@@ -13,6 +13,8 @@ import type { StoredItem } from '@/server/workflow/documents';
  */
 export type StoredRun = Run & {
   chat?: true;
+  /** The provider of the model it runs on, as its instance last said, for its row elsewhere. */
+  provider?: string;
   /** What its branch's name starts with, the split's when it started; else its orchestrator's key. */
   stem?: string;
   brief?: string;
@@ -119,6 +121,7 @@ export const publicSplit = (split: {
         move: _move,
         attempt: _attempt,
         carrying: _carrying,
+        provider: _provider,
         ...run
       }) => runCopy(run),
     ),
@@ -155,6 +158,7 @@ export const noteRuns = (item: StoredItem, runs: readonly StoredRun[]) => {
       title: run.title,
       state: run.state,
       ...(run.waiting ? { waiting: run.waiting } : {}),
+      ...(run.provider ? { provider: run.provider } : {}),
     }));
   else delete item.runs;
 };

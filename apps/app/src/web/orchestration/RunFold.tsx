@@ -1,18 +1,19 @@
 import type { Ticket } from '@visor/shared/types';
+import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
+import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, GitFork } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { GridListItem } from 'react-aria-components';
 
-import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
-import { useProjectOf } from '@/web/chats/projects/useProjectOf';
 import { currentRow, useRowPress } from '@/web/conversation-list/row';
 import { usePrefetchSnapshot } from '@/web/data/snapshots';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
 
+import { useRunPlace } from './instances';
 import { runRowStatus, runStatus, runTitle } from './runs';
 import { useOpenRun } from './useOpenRun';
 import type { useRunFold } from './useRunFold';
@@ -47,7 +48,24 @@ export const RunsPill: FC<RunsPillProps> = ({ fold, lead, children }) => {
   );
 };
 
-type Orchestrator = Pick<Ticket, 'summary' | 'repository'>;
+type Orchestrator = Pick<Ticket, 'summary'>;
+
+type RunProviderProps = {
+  provider?: string;
+  /** Whether its status shows the provider's working pet, which stands in for the mark. */
+  pet?: boolean;
+};
+
+// A run's provider, after its status where an ordinary row has it.
+const RunProvider: FC<RunProviderProps> = ({ provider, pet }) =>
+  provider && !pet && <ProviderIcon provider={provider} size={14} />;
+
+// Where a run works, at its row's end: its instance, or this one while it's linked to others.
+const RunPlaceMark: FC<{ instance?: { url: string; name: string } }> = ({ instance }) => {
+  const place = useRunPlace(instance);
+
+  return place && <LinkedInstanceMark url={place.url} name={place.name} />;
+};
 
 type RunRowProps = {
   run: Ticket;
@@ -60,16 +78,14 @@ type RunRowProps = {
 const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
   const press = useRowPress(run.key, onSelect);
   const prefetch = usePrefetchSnapshot(run.key);
-  const projectOf = useProjectOf();
-  const elsewhere = run.repository !== orchestrator.repository;
-  const project = elsewhere ? projectOf(run.repository) : undefined;
   const { status, label } = runRowStatus(run);
+  const pet = useWorkingPet(status, run.provider, run.key);
   const current = open === run.key;
 
   return (
     <GridListItem
       id={run.key}
-      textValue={`${run.summary}, a run of ${orchestrator.summary}${project ? `, in ${project.name}` : ''}`}
+      textValue={`${run.summary}, a run of ${orchestrator.summary}`}
       ref={currentRow(current)}
       className={current ? 'ticket-item run-row selected' : 'ticket-item run-row'}
       {...{ [VIM.item]: true }}
@@ -77,12 +93,9 @@ const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
       onPress={press}
     >
       <StatusIcon status={status} label={label} pet={{ key: run.key, provider: run.provider }} />
-      {project && (
-        <span className="run-row-project" role="img" aria-label={project.name} title={project.name}>
-          <ProjectIcon project={project} size={14} />
-        </span>
-      )}
+      <RunProvider provider={run.provider} pet={Boolean(pet)} />
       <span className="ticket-summary">{run.summary}</span>
+      <RunPlaceMark />
     </GridListItem>
   );
 };
@@ -115,8 +128,9 @@ const RemoteRunRow: FC<RemoteRunRowProps> = ({ run, orchestrator }) => {
       }
     >
       <StatusIcon status={status} label={label} />
+      <RunProvider provider={run.provider} />
       <span className="ticket-summary">{run.title}</span>
-      {instance && <LinkedInstanceMark url={instance.url} name={instance.name} />}
+      <RunPlaceMark instance={instance} />
       <InstanceUnanswered name={opener.unanswered} />
     </GridListItem>
   );

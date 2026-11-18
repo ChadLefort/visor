@@ -24,6 +24,7 @@ import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 
 import { CarryOnDialog } from './CarryOnDialog';
 import { CombineDialog } from './CombineDialog';
+import { useRunPlace } from './instances';
 import { MoveRunDialog } from './MoveRunDialog';
 import { type RunWorkflows, useRunWorkflows } from './run-workflows';
 import { RunInstanceBadge } from './RunInstanceBadge';
@@ -98,8 +99,9 @@ const RunItem: FC<RunItemProps> = ({ run, home, actions, workflows }) => {
   const openMenu = useContextMenu();
   const projectOf = useProjectOf();
   const project = run.project && run.project !== home ? projectOf(run.project)?.name : undefined;
+  const place = useRunPlace(run.instance);
   const { status, label } = runStatus(run);
-  const detail = runDetail(run, project, workflows?.stops(run));
+  const detail = runDetail(run, { project, place: place?.name }, workflows?.stops(run));
   const sections = runMenu(run, actions);
 
   return (
@@ -111,7 +113,7 @@ const RunItem: FC<RunItemProps> = ({ run, home, actions, workflows }) => {
         onContextMenu={(event) => openMenu?.(event, sections)}
       >
         <StatusIcon status={status} label={label} />
-        {run.instance && <RunInstanceBadge url={run.instance.url} name={run.instance.name} />}
+        {place && <RunInstanceBadge url={place.url} name={place.name} />}
         <span className="run-panel-text">
           <Link
             className="run-panel-title"

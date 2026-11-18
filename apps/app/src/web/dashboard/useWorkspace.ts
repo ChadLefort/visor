@@ -22,6 +22,7 @@ import {
   movedItemView,
   useDashboardView,
   useFollowItem,
+  useOpenView,
   useSelectedTicket,
   useTerminalLayout,
   useZenMode,
@@ -115,7 +116,9 @@ export const useWorkspace = () => {
   );
 
   // One that changed kind stays open while its address catches up, rather than the list showing.
-  const moved = movedItemView(dashboard.data, requestedKey, view);
+  // It's read against the view the key came from, not the one the router is on its way to.
+  const openView = useOpenView();
+  const moved = movedItemView(dashboard.data, requestedKey, openView);
 
   useFollowItem(requestedKey, moved);
 

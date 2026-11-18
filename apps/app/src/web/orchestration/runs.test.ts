@@ -51,11 +51,11 @@ test('the Start button counts the conversations, or the ones a split under way a
 test("a run's line names its stage, a project apart from the orchestrator's, and why it waits", () => {
   const run: Run = { key: 'chat-1', line: 'tests', title: 'Tests', state: 'working' };
 
-  expect(runDetail({ ...run, stage: 'Implement' }, undefined)).toBe('Implement');
-  expect(runDetail({ ...run, state: 'waiting', waiting: 'approval' }, 'Studio')).toBe(
+  expect(runDetail({ ...run, stage: 'Implement' }, {})).toBe('Implement');
+  expect(runDetail({ ...run, state: 'waiting', waiting: 'approval' }, { project: 'Studio' })).toBe(
     'Studio · needs your approval',
   );
-  expect(runDetail({ ...run, state: 'handed-back' }, undefined)).toBe('Handed back');
+  expect(runDetail({ ...run, state: 'handed-back' }, {})).toBe('Handed back');
 });
 
 test('a run elsewhere is named with its instance where it waits and where it shows', () => {

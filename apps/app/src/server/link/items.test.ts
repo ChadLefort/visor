@@ -184,12 +184,13 @@ test("reads a linked item without an origin, as older instances send, and one it
   ]);
 });
 
-test('an orchestrator carries its runs, each with the instance it lives on and its page there', () => {
+test('an orchestrator carries its runs, each with the instance it lives on, its page there and its provider', () => {
   const cake = {
     key: 'chat-split-cake',
     title: 'Note from Cake',
     state: 'working' as const,
     instance: { url: 'https://cake.example.test', name: 'Cake', key: 'chat-there' },
+    provider: 'openai',
   };
 
   const orchestrator: Ticket = {
@@ -204,6 +205,7 @@ test('an orchestrator carries its runs, each with the instance it lives on and i
     ...chat,
     key: 'chat-here',
     summary: 'Note from this Mac',
+    provider: 'anthropic',
     runOf: { key: 'chat-split', summary: 'Split it', state: 'waiting' },
   };
 
@@ -225,6 +227,7 @@ test('an orchestrator carries its runs, each with the instance it lives on and i
       title: 'Note from this Mac',
       state: 'waiting',
       waiting: 'question',
+      provider: 'anthropic',
       instance: { ...self, key: 'chat-here', path: '/chat/chat-here' },
     },
     cake,

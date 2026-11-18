@@ -11,6 +11,7 @@ import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
+import { linkedView } from './instances-data.fixture';
 import { RunReport } from './RunReport';
 import { RunsPanel } from './RunsPanel';
 
@@ -282,4 +283,39 @@ it("shows a run on another instance with that instance's badge, and its full nam
     'run-panel-text',
   );
   expect(row?.querySelector('.instance-mark')).toBeNull();
+});
+
+it("names this instance on its own runs once it's linked to another, and nothing while it's alone", async () => {
+  const linked = testQueryClient();
+
+  linked.setQueryData(['link'], linkedView);
+
+  const view = await renderWebComponent(
+    <RunsPanel orchestrator={orchestrator} runs={[runs[2]]} onAddRun={() => {}} />,
+    { queryClient: linked },
+  );
+
+  const link = await screen.findByRole('link', {
+    name: 'Remove the old cache, MacBook · Handed back',
+  });
+
+  const row = link.closest('.run-panel-row');
+
+  expect(row?.querySelector('.instance-badge')?.nextElementSibling?.className).toBe(
+    'run-panel-text',
+  );
+
+  view.unmount();
+
+  const alone = testQueryClient();
+
+  alone.setQueryData(['link'], { linked: false });
+  await renderWebComponent(
+    <RunsPanel orchestrator={orchestrator} runs={[runs[2]]} onAddRun={() => {}} />,
+    { queryClient: alone },
+  );
+
+  const single = screen.getByRole('link', { name: 'Remove the old cache, Handed back' });
+
+  expect(single.closest('.run-panel-row')?.querySelector('.instance-badge')).toBeNull();
 });

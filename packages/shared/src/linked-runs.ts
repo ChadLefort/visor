@@ -76,6 +76,8 @@ export const LinkedRunLookSchema = z.object({
   question: z.optional(z.string().check(z.maxLength(2000))),
   answer: z.optional(z.string().check(z.maxLength(20_000))),
   stage: z.optional(z.string().check(z.maxLength(200))),
+  /** The provider of the model it runs on; older instances leave it out. */
+  provider: z.optional(z.string().check(z.maxLength(100))),
   branch: z.optional(z.string().check(z.maxLength(250))),
   head: z.optional(z.string().check(z.regex(/^[0-9a-f]{40,64}$/))),
   /** The moves it was asked to wrap up for and has handled, newest last, by each move's token. */

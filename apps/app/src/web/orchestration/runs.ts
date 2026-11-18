@@ -47,19 +47,22 @@ const stateWords = (run: Run) => {
 /** A chat's run's workflow and the stage it stops after, by name. */
 export type RunStops = { workflow: string; after: string };
 
+/** Where a run works, as its line names it: its project and its instance, by name, when given. */
+export type RunWhere = { project?: string; place?: string };
+
 /**
  * A run's one line under its title: a chat's run's workflow, its stage, its project when it isn't
- * the orchestrator's, the instance it's on when it isn't this one, where a chat's run stops, and
- * what it waits for or how it ended. One that stopped where its line says only says so.
+ * the orchestrator's, the instance it's on, where a chat's run stops, and what it waits for or how
+ * it ended. One that stopped where its line says only says so.
  */
-export const runDetail = (run: Run, project: string | undefined, stops?: RunStops) => {
+export const runDetail = (run: Run, { project, place }: RunWhere, stops?: RunStops) => {
   const stopped = Boolean(stops && run.state === 'handed-back' && run.stoppedAt);
 
   return [
     stops?.workflow,
     stopped ? undefined : run.stage,
     project,
-    run.instance?.name,
+    place,
     stops && `${stopped ? 'stopped' : 'stops'} after ${stops.after}`,
     stopped ? undefined : stateWords(run),
   ]

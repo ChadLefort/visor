@@ -1,5 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useRouterState,
+  useSearch,
+} from '@tanstack/react-router';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { isChat, type Ticket } from '@visor/shared/types';
@@ -83,13 +89,27 @@ export const useDashboardView = () => {
   return [view, setView] as const;
 };
 
+/**
+ * The view of the page the router shows, from the same matches its params come from. While it
+ * opens the next page, the location already has the next path but the params are still the open
+ * page's, so a key goes with this view and never with the next one's: a chat's key read under
+ * Development looks like a chat that moved.
+ */
+export const useOpenView = () =>
+  viewFromPath(
+    useRouterState({
+      select: (state) => state.matches.at(-1)?.pathname ?? state.location.pathname,
+    }),
+  );
+
 // The open chat or ticket comes from the path, under the view it belongs to.
 export const useSelectedTicket = () => {
   const [view] = useDashboardView();
+  const open = useOpenView();
   const params: { key?: string } = useParams({ strict: false });
   const navigate = useNavigate();
   const client = useQueryClient();
-  const key = carriesItem(view) ? params.key : undefined;
+  const key = carriesItem(open) ? params.key : undefined;
 
   const select = (ticket: string) => {
     const dashboard = client.getQueryData<Dashboard>(DASHBOARD_KEY);

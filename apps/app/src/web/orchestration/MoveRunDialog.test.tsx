@@ -122,7 +122,8 @@ it('shows a moved run as moved, with nothing left to do but open it', async () =
 
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(sent).toEqual([{ instance: 'https://tower.example.test' }]);
-  expect(await screen.findByText('Moved to Tower')).toBeTruthy();
+  // It ran here, which is linked, so its line names this instance before where it went.
+  expect(await screen.findByText('MacBook · Moved to Tower')).toBeTruthy();
 
   const menu = aria.createTester('Menu', {
     root: screen.getByRole('button', { name: 'More for Port the chamber fixtures' }),
