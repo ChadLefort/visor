@@ -147,14 +147,17 @@ const iconAndSplashTests = () => {
       expect(at(x, y)).toBe(LAUNCH_BACKGROUND);
   });
 
-  it("fills nearly all of the iPhone's home screen icon with Sentinel's sphere", async () => {
+  it("fills four fifths of the iPhone's home screen icon with Sentinel's sphere, on a tile that shows", async () => {
     const at = pixels(await png('/pwa/icon-180.png'));
 
+    // A shade lighter than the panel, so its edge shows on a dark wallpaper.
+    expect(at(0, 0)).toBe(ONE_DARK.border);
+
     const drawn = Array.from({ length: 180 }, (_, x) => x).filter(
-      (x) => at(x, 90) !== LAUNCH_BACKGROUND,
+      (x) => at(x, 90) !== ONE_DARK.border,
     );
 
-    expect(((drawn.at(-1) ?? 0) - (drawn[0] ?? 0) + 1) / 180).toBeCloseTo(0.98, 2);
+    expect(((drawn.at(-1) ?? 0) - (drawn[0] ?? 0) + 1) / 180).toBeCloseTo(0.83, 2);
   });
 
   it('gives notifications the app icon, its sphere filling the tile as in the Dock', async () => {

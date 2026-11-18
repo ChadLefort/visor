@@ -18,6 +18,8 @@ type PngOptions = {
   mark?: number;
   /** A rounded tile, clear outside it; without one, the whole image is the panel colour. */
   tile?: Tile;
+  /** The panel's colour; One Dark's panel unless it says. */
+  background?: string;
 };
 
 const chunk = (type: string, data: Uint8Array) => {
@@ -53,9 +55,15 @@ const tileCoverage = (x: number, y: number, size: number, { inset, radius }: Til
  * multiple of 64 on an even size that lands on whole pixels, so each mark pixel stays square and
  * sharp, the way the loader draws it.
  */
-export const sentinelPng = ({ width, height, mark = 0, tile }: PngOptions) => {
+export const sentinelPng = ({
+  width,
+  height,
+  mark = 0,
+  tile,
+  background: panelColor = LAUNCH_BACKGROUND,
+}: PngOptions) => {
   const grid = sentinelGrid();
-  const background = channels(LAUNCH_BACKGROUND);
+  const background = channels(panelColor);
   const [centreX, centreY] = sentinelCentre();
   const left = width / 2 - (centreX * mark) / SENTINEL_SIZE;
   const top = height / 2 - (centreY * mark) / SENTINEL_SIZE;
