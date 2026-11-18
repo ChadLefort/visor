@@ -59,11 +59,39 @@ const lift = (element: HTMLElement, box: Box) => {
 
 const windowBox = (): Box => ({ left: 0, top: 0, width: innerWidth, height: innerHeight });
 
+/** A still copy of `element` in its place, for the page behind something that grows over it. */
+const still_copy = (element: Element | null) => {
+  if (!(element instanceof HTMLElement)) return () => undefined;
+
+  const box = element.getBoundingClientRect();
+  const copy = element.cloneNode(true) as HTMLElement;
+
+  copy.removeAttribute('id');
+  copy.setAttribute('aria-hidden', 'true');
+  copy.inert = true;
+  Object.assign(copy.style, {
+    display: getComputedStyle(element).display,
+    position: 'fixed',
+    margin: '0',
+    zIndex: '59',
+    pointerEvents: 'none',
+    ...frame(box),
+  });
+  element.after(copy);
+
+  return () => copy.remove();
+};
+
 /**
- * Lifts the element off the page and grows it over everything to fill the window, then applies
- * `apply`, the layout that fills it for real, as Markdown's focus mode opens.
+ * Lifts the element off the page, applies `apply`, the layout that fills the window, and grows it
+ * from its place to fill the window in that layout, as Markdown's focus mode opens. `behind` is
+ * what the layout hides that showed around it, like the sidebar, held still behind it meanwhile.
  */
-export const growOver = (element: Element | null, apply: () => unknown) => {
+export const growOver = (
+  element: Element | null,
+  apply: () => unknown,
+  behind?: Element | null,
+) => {
   if (!(element instanceof HTMLElement) || still()) {
     void apply();
 
@@ -72,18 +100,17 @@ export const growOver = (element: Element | null, apply: () => unknown) => {
 
   const from = element.getBoundingClientRect();
   const drop = lift(element, from);
+  const release = still_copy(behind ?? null);
 
-  const animation = element.animate([frame(from), frame(windowBox())], {
-    ...TIMING,
-    fill: 'forwards',
-  });
+  void Promise.resolve(apply()).then(() => {
+    const animation = element.animate([frame(from), frame(windowBox())], TIMING);
 
-  animation.onfinish = () => {
-    void Promise.resolve(apply()).then(() => {
-      animation.cancel();
+    animation.onfinish = () => {
       drop();
-    });
-  };
+      release();
+    };
+    animation.oncancel = animation.onfinish;
+  });
 };
 
 /**

@@ -255,6 +255,10 @@ test("Settings' rail, expanded or collapsed, leaves the Mac window buttons clear
 
   await sidebarToggle(page).click();
   await expect(page.locator(COLLAPSED)).toBeAttached();
+  // The rail narrows with a short animation.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== 'running'),
+  );
   await settingsScreenshot(page, `${phase}-collapsed-dark`, CORNER);
   await showTheme(page, 'github-light');
   await settingsScreenshot(page, `${phase}-collapsed-light`, CORNER);

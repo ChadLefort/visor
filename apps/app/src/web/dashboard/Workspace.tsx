@@ -98,8 +98,9 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
   const { dashboard, view, selected, select, zen, terminal } = workspace;
   const isMobile = useIsMobile();
 
-  // The fixed rail leaves the native buttons beside it, including in Code.
-  const rail = !isMobile && !zen;
+  // The fixed rail leaves the native buttons beside it, including in Code, and they stay there in
+  // focus mode, where the navigation button takes the rail's corner.
+  const rail = !isMobile;
 
   // What the first view didn't need loads once it has painted, so switching never waits.
   useEffect(() => {

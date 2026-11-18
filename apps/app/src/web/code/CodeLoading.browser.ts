@@ -115,6 +115,10 @@ test('with the tree hidden, the file takes the whole width while it loads, as it
 
   try {
     await page.getByRole('button', { name: 'Hide file tree' }).click();
+    // The tree slides away first.
+    await page.waitForFunction(() =>
+      document.getAnimations().every((animation) => animation.playState !== 'running'),
+    );
 
     const loading = await boxes(page);
 

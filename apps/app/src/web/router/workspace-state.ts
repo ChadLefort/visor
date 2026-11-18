@@ -165,7 +165,8 @@ export const useZenMode = () => {
 
     // The conversation grows over the page to fill the window, or shrinks back onto its place, as
     // Markdown's focus mode does.
-    if (enabled) growOver(main(), go);
+    if (enabled)
+      growOver(main(), go, document.querySelector('.app-shell > .desktop-ticket-sidebar'));
     else shrinkBack(main, go);
   };
 

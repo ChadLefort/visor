@@ -186,6 +186,51 @@
   }
 }
 
+/* Focus mode keeps the buttons beside where the rail was, so the conversation's heading starts after
+   them and its navigation button takes the Sentinel's corner. */
+@media (min-width: 761px) {
+  :root[data-desktop-frame][data-frame-buttons='rail']
+    .zen-mode
+    .conversation-panel
+    > .panel-heading {
+    padding-left: calc(var(--frame-buttons) + 61px);
+  }
+
+  :root[data-desktop-frame][data-frame-buttons='rail'] .zen-mode .topbar {
+    padding-left: calc(var(--frame-buttons) + 61px);
+  }
+
+  :root[data-desktop-frame][data-frame-buttons='rail']
+    .zen-mode
+    .conversation-panel
+    > .panel-heading
+    .mobile-sheet-trigger {
+    display: inline-flex;
+    position: fixed;
+    top: 8px;
+    left: 12px;
+    justify-content: center;
+    align-items: center;
+    animation: disclosure-in var(--motion) var(--ease-out);
+  }
+}
+
+/* Every view that covers the window, with the buttons beside where the rail was, has a top row as
+   tall as the top bar, 52px, so the buttons, the row and its controls line up the same way in each. */
+@media (min-width: 761px) {
+  :root[data-desktop-frame][data-frame-buttons='rail']
+    :is(
+      .zen-mode .conversation-panel > .panel-heading,
+      .app-shell[data-terminal='full'] .terminal-heading,
+      .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
+      .artifact-dialog-full .artifact-toolbar
+    ) {
+    align-items: center;
+    min-height: 52px;
+    padding-block: 0;
+  }
+}
+
 /* The terminal's heading is short; at the other top rows' height it centers on the buttons. */
 :root[data-desktop-frame] .app-shell[data-terminal='full'] .terminal-heading {
   min-height: 70px;
