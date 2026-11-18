@@ -397,15 +397,10 @@
     display: inline;
   }
   .runtime-quota .limits-meter-group {
-    gap: 4px;
+    gap: 8px;
   }
   .runtime-quota .limits-meter-item {
-    gap: 0;
-  }
-  .runtime-quota .limits-meter-item + .limits-meter-item::before {
-    content: '/';
-    margin-right: 4px;
-    color: var(--muted);
+    gap: 4px;
   }
 }
 
@@ -431,13 +426,11 @@
   }
 }
 
-/* Phones keep the most used limit; the popover still lists them all. */
+/* Narrow, only the session limit shows, or the fullest without one; the popover lists them all. */
 @container (max-width: 480px) {
-  .runtime-quota .limits-meter-item:not([data-peak]) {
+  .runtime-quota:has([data-session]) .limits-meter-item:not([data-session]),
+  .runtime-quota:not(:has([data-session])) .limits-meter-item:not([data-peak]) {
     display: none;
-  }
-  .runtime-quota .limits-meter-item[data-peak]::before {
-    content: none;
   }
 }
 

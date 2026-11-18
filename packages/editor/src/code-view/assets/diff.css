@@ -55,6 +55,11 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* As tall as the finder's header. */
+.diff-heading {
+  padding: var(--space-3) var(--space-4);
+}
+
 .diff-heading > div {
   display: flex;
   align-items: baseline;

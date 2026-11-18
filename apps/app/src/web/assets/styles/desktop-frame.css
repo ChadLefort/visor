@@ -113,13 +113,29 @@
 /* A todo in Focus covers the window: its header's column starts after the buttons when it's near. */
 @media (min-width: 761px) {
   :root[data-desktop-frame] .item-modal.todo-modal-focus .form-modal-header {
+    align-items: center;
+    min-height: 68px;
+    padding-block: 0;
     padding-left: max(var(--frame-buttons), var(--todo-gutter));
+  }
+
+  :root[data-desktop-frame][data-frame-buttons='rail']
+    .item-modal.todo-modal-focus
+    .form-modal-header {
+    min-height: 52px;
+    padding-left: calc(var(--frame-buttons) + 61px);
   }
 }
 
 /* The frame's screen editor covers the window: its bar starts after the buttons. */
 :root[data-desktop-frame] .se-bar {
-  padding-left: var(--frame-buttons);
+  min-height: 68px;
+  padding-left: calc(var(--frame-buttons) + var(--space-2));
+}
+
+:root[data-desktop-frame][data-frame-buttons='rail'] .se-bar {
+  min-height: 52px;
+  padding-left: calc(var(--frame-buttons) + 61px + var(--space-2));
 }
 
 /* A Markdown editor in focus mode covers the window, the rail and its buttons too: its bar is as
@@ -137,6 +153,21 @@
 
 :root[data-desktop-frame] .markdown-focus .markdown-editor-label {
   margin-left: calc(var(--frame-left) - var(--space-4));
+}
+
+/* With the buttons in the top bar's spot, match its height and show the mark in the rail column. */
+@media (min-width: 761px) {
+  :root[data-desktop-frame][data-frame-buttons='rail'] .markdown-focus .markdown-editor-bar {
+    min-height: 52px;
+  }
+
+  :root[data-desktop-frame][data-frame-buttons='rail'] .markdown-focus-mark {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: calc(30px - 16px);
+    transform: translateY(-50%);
+  }
 }
 
 /* The artifact viewer covers the window: its list starts below the buttons, and without the list,

@@ -239,8 +239,8 @@ for (const [width, isMobile] of [
       // Focus grows them with the window, and a shorter window shrinks them.
       const focused = await fills(844);
 
-      // Edge to edge inside one modest padding.
-      expect(focused.width).toBeCloseTo(width - 2 * 32, 0);
+      // Their column runs to the details' 320px column, inside its 24px padding.
+      expect(focused.width).toBeCloseTo(width - 320 - 2 * 24, 0);
       expect(focused.height).toBeGreaterThan(write.height);
       await page.setViewportSize({ width, height: 700 });
       await expect.poll(async () => (await notes.boundingBox())?.height).toBe(focused.height - 144);

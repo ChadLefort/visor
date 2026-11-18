@@ -70,7 +70,10 @@
   .image-preview-overlay,
   .pi-fork-overlay,
   .settings-leave-overlay,
-  .form-modal-overlay
+  .form-modal-overlay,
+  .editor-overlay,
+  .key-guide-overlay,
+  .markdown-focus-overlay
 )[data-entering] {
   animation: fade-in var(--motion) var(--ease-out);
 }
@@ -83,7 +86,10 @@
   .image-preview-overlay,
   .pi-fork-overlay,
   .settings-leave-overlay,
-  .form-modal-overlay
+  .form-modal-overlay,
+  .editor-overlay,
+  .key-guide-overlay,
+  .markdown-focus-overlay
 )[data-exiting] {
   animation: fade-in var(--motion) var(--ease-in) reverse forwards;
 }
@@ -96,7 +102,10 @@
   .image-preview,
   .pi-fork-modal,
   .settings-leave-modal,
-  .form-modal
+  .form-modal,
+  .editor-modal,
+  .key-guide-modal,
+  .markdown-focus
 )[data-entering] {
   animation: dialog-in var(--motion) var(--ease-out);
 }
@@ -109,7 +118,10 @@
   .image-preview,
   .pi-fork-modal,
   .settings-leave-modal,
-  .form-modal
+  .form-modal,
+  .editor-modal,
+  .key-guide-modal,
+  .markdown-focus
 )[data-exiting] {
   animation: dialog-in var(--motion-fast) var(--ease-in) reverse forwards;
 }
@@ -208,5 +220,81 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* A new page fades in the main column only. */
+:root:active-view-transition-type(page) #main-content {
+  view-transition-name: page;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(page) {
+  animation: page-out 90ms var(--ease-out) both;
+}
+
+::view-transition-new(page) {
+  animation: page-in 180ms var(--ease-out) both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page),
+  ::view-transition-new(page) {
+    animation: none;
+  }
+}
+
+/* Disclosures: native ones ease their height both ways; React Aria's fade down as they open. */
+details {
+  interpolate-size: allow-keywords;
+}
+
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height var(--motion) var(--ease-out),
+    content-visibility var(--motion) allow-discrete;
+}
+
+details[open]::details-content {
+  height: auto;
+}
+
+[data-expanded] > [role='group'][id] {
+  animation: disclosure-in var(--motion) var(--ease-out);
+}
+
+@keyframes disclosure-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  details::details-content {
+    transition: none;
+  }
+
+  [data-expanded] > [role='group'][id] {
+    animation: none;
   }
 }

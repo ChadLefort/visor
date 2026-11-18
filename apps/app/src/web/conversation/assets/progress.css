@@ -1,6 +1,9 @@
 .conversation-progress {
   min-width: 0;
   max-height: min(34dvh, 340px);
+  /* Room for focus rings, which the scroller would clip. */
+  margin-inline: -4px;
+  padding-inline: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   font-size: 1rem;

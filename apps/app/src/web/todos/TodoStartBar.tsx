@@ -4,7 +4,9 @@ import { type Todo, type TodoStart } from '@visor/shared/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todo-start';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { InstanceName } from '@visor/ui/InstanceMark';
+import { ChevronRight, MessageSquare } from 'lucide-react';
 import { type FC, useState } from 'react';
+import { Button as AriaButton, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { InstanceSelect } from '@/web/orchestration/InstancePicker';
 import { useInstanceChoices, useLinkMember } from '@/web/orchestration/instances';
@@ -181,17 +183,71 @@ const useSentAsWritten = (draft: Draft, todo: Todo) => {
   return { literal, instance };
 };
 
+// How Start runs it in a few words, for the folded row on a phone.
+const useRunSummary = (draft: Draft) => {
+  const values = useSelector(draft.form.store, (state) => state.values);
+  const start = values.start ?? {};
+  const where = useInstanceName(start.instance) ?? 'This instance';
+  const plain = !values.ticket && !values.project;
+
+  const workflow =
+    start.chat || plain
+      ? 'Chat'
+      : (start.workflow ?? (values.ticket ? "Ticket's workflow" : "Project's workflow"));
+
+  return [workflow, start.model?.modelId ?? 'Default model', where].join(' · ');
+};
+
+type StartBarOptions = { draft: Draft; todo: Todo; folded: boolean };
+
 /**
- * The details' Start, with its choices, saving what changed first so Start runs what's shown, from
- * the revision what's shown was read at. Where its work stands takes Start's place once it's going.
+ * How Start runs it, with whether its words go as they are: open in the details' column, or folded
+ * to one row on a phone.
  */
-export const TodoStartBar: FC<StartBarProps> = ({ draft, todo, onStarted, onSelect }) => {
+export const TodoStartBar: FC<StartBarOptions> = ({ draft, todo, folded }) => {
+  const title = useSelector(draft.form.store, (state) => state.values.title);
+  const { literal, instance } = useSentAsWritten(draft, todo);
+  const summary = useRunSummary(draft);
+
+  const choices = (
+    <>
+      <StartChoices draft={draft} title={title} />
+      {literal && <SentAsWritten instance={instance} />}
+    </>
+  );
+
+  if (!folded)
+    return (
+      <section className="todo-start-bar" aria-label="Run">
+        <h3 className="todo-side-heading">Run</h3>
+        {choices}
+      </section>
+    );
+
+  return (
+    <Disclosure className="todo-start-bar todo-start-fold">
+      <Heading level={3} className="todo-start-fold-heading">
+        <AriaButton slot="trigger" className="todo-start-summary" aria-label={`Run: ${summary}`}>
+          <MessageSquare size={16} aria-hidden="true" />
+          <span className="todo-start-summary-text">{summary}</span>
+          <ChevronRight size={16} className="todo-start-summary-chevron" aria-hidden="true" />
+        </AriaButton>
+      </Heading>
+      <DisclosurePanel className="todo-start-fold-panel">{choices}</DisclosurePanel>
+    </Disclosure>
+  );
+};
+
+/**
+ * Start, in the footer beside Save, saving what changed first so Start runs what's shown, from the
+ * revision what's shown was read at. Where its work stands takes Start's place once it's going.
+ */
+export const TodoStartGo: FC<StartBarProps> = ({ draft, todo, onStarted, onSelect }) => {
   const values = useSelector(draft.form.store, (state) => state.values);
   const shown = { ...todo, ...values, start: values.start };
   const state = useTodoStates([todo]).get(todo.id);
   const plan = useStartPlan(shown, state?.finished);
   const press = useStartPress(todo, onSelect);
-  const { literal, instance } = useSentAsWritten(draft, todo);
 
   const revisionOf = () =>
     draft.changed
@@ -202,29 +258,23 @@ export const TodoStartBar: FC<StartBarProps> = ({ draft, todo, onStarted, onSele
       : draft.revision;
 
   return (
-    <div className="todo-start-bar">
-      <StartChoices draft={draft} title={values.title} />
-      <div className="todo-start-go">
-        <StartOrWork
-          work={state?.work}
+    <div className="todo-start-go">
+      <StartOrWork
+        work={state?.work}
+        label={plan.label}
+        conversations={draft.conversations}
+        onSelect={(key) => {
+          onStarted();
+          onSelect(key);
+        }}
+      >
+        <StartButton
           label={plan.label}
-          conversations={draft.conversations}
-          onSelect={(key) => {
-            onStarted();
-            onSelect(key);
-          }}
-          prominent
-        >
-          {literal && <SentAsWritten instance={instance} />}
-          <StartButton
-            prominent
-            label={plan.label}
-            refusal={plan.refusal ?? (draft.canSave ? undefined : draft.problem)}
-            pending={press.pending || draft.pending}
-            onPress={() => press.press(revisionOf, onStarted)}
-          />
-        </StartOrWork>
-      </div>
+          refusal={plan.refusal ?? (draft.canSave ? undefined : draft.problem)}
+          pending={press.pending || draft.pending}
+          onPress={() => press.press(revisionOf, onStarted)}
+        />
+      </StartOrWork>
     </div>
   );
 };

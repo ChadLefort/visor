@@ -20,9 +20,12 @@ const usageWarning = persistedStore<UsageWarning>({
 
 type LimitMeter = { label: string; percentage: number };
 
+// A window for one model family, like "Fable Weekly limit", shows only in the popover.
+const MODEL_WINDOW = /^(fable|opus|sonnet|haiku)\b/i;
+
 /**
- * The meters the status line shows: the time windows, such as 5-hour and weekly, and paid extra
- * usage when the account has it, the fullest of them and whether it's near its limit.
+ * The meters the status line shows: the account's time windows, such as 5-hour and weekly, and
+ * paid extra usage when the account has it, the fullest of them and whether it's near its limit.
  */
 export const usageMeters = (usage?: ProviderUsageSnapshot) => {
   const account = usage?.account;
@@ -30,7 +33,9 @@ export const usageMeters = (usage?: ProviderUsageSnapshot) => {
   const meters: LimitMeter[] =
     account?.status === 'success'
       ? account.limits
-          .flatMap(({ label, percentage }) => (percentage === null ? [] : [{ label, percentage }]))
+          .flatMap(({ label, percentage }) =>
+            percentage === null || MODEL_WINDOW.test(label) ? [] : [{ label, percentage }],
+          )
           .slice(0, 3)
       : [];
 

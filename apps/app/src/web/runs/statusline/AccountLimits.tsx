@@ -189,11 +189,12 @@ const LimitsSummary: React.FC<LimitsSummaryProps> = ({ usage, meters, peakIndex,
       {meters.map((limit, index) => (
         <span
           className="limits-meter-item"
-          data-stale={stale || undefined}
           data-peak={index === peakIndex || undefined}
-          style={{ color: usageColor(limit.percentage) }}
+          data-session={/hour|minute|session/i.test(limit.label) || undefined}
+          style={{ color: stale ? 'var(--muted)' : usageColor(limit.percentage) }}
           key={`${limit.label}:${index}`}
         >
+          {windowIcon(limit.label)}
           <span>{Math.round(limit.percentage)}%</span>
         </span>
       ))}
@@ -221,11 +222,11 @@ export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage, unavailable
     <div
       className="runtime-segment runtime-select runtime-quota"
       data-warning={near || undefined}
-      style={{ color: usageColor(peak) }}
+      style={{ color: stale ? 'var(--muted)' : usageColor(peak) }}
     >
       <DialogTrigger>
         <Button className="runtime-control" aria-label={`Provider account limits: ${summary}`}>
-          <CalendarDays size={15} />
+          {!meters.length && <CalendarDays size={15} />}
           <LimitsSummary usage={usage} meters={meters} peakIndex={peakIndex} stale={stale} />
           <ChevronDown size={14} />
         </Button>

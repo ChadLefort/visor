@@ -55,13 +55,16 @@ export const useDesktopFrame = () => {
   return frame ? FRAME_BAND : undefined;
 };
 
+const placeButtons = (spot: DesktopFrameButtons) => {
+  desktopBridge()?.placeButtons(spot);
+  document.documentElement.dataset.frameButtons = spot;
+};
+
 // The fixed rail leaves native buttons beside it; full-window views use the heading instead.
 export const useFrameButtons = (spot: DesktopFrameButtons) => {
   useEffect(() => {
-    desktopBridge()?.placeButtons(spot);
+    placeButtons(spot);
 
-    return () => {
-      desktopBridge()?.placeButtons('heading');
-    };
+    return () => placeButtons('heading');
   }, [spot]);
 };

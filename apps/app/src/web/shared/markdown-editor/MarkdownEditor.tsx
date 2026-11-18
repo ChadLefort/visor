@@ -5,6 +5,7 @@ import { IMAGE_TYPES, type ImageAttachment, MAX_IMAGES } from '@visor/shared/ima
 import { Button, IconButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { keyLabel, matchesAction, useKeybindings } from '@visor/ui/keys/keymap';
+import { SentinelMark } from '@visor/ui/SentinelMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { VimMode, type VimModeName } from '@visor/ui/vim/VimMode';
@@ -397,6 +398,7 @@ type EditorBarProps = {
 const EditorBar: FC<EditorBarProps> = ({ label, labelId, mode, focus, save, children }) => (
   <>
     <div className="markdown-editor-bar">
+      {focus?.open && <SentinelMark className="markdown-focus-mark" />}
       <Label className="markdown-editor-label" id={labelId}>
         {label}
       </Label>

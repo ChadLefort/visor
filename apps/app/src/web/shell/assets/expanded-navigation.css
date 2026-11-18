@@ -38,11 +38,15 @@
     :is(.diff-overlay-expanded, .pull-panel-frame[data-expanded], .terminal-panel[data-full]):has(
       .expanded-rail-slot
     )
-    :is(.diff-heading, .diff-toolbar, .checks-heading, .terminal-heading) {
+    :is(.diff-heading, .checks-heading, .terminal-heading),
+  :root[data-desktop-frame]
+    .pull-panel-frame[data-expanded]:has(.expanded-rail-slot)
+    .diff-toolbar {
     padding-left: var(--frame-buttons);
   }
-  :root[data-desktop-frame] .diff-overlay-expanded:has(.expanded-rail-slot) .diff-toolbar {
-    padding-left: var(--space-4);
+  :root[data-desktop-frame][data-frame-buttons='rail'] .diff-overlay-expanded .diff-heading {
+    min-height: 52px;
+    padding-block: 0;
   }
   .artifact-modal:has(.expanded-rail-slot) {
     padding-top: 0;

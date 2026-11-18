@@ -138,6 +138,13 @@
   border: 0;
   background: transparent;
 }
+.todo-capture[data-links] .todo-capture-form input[data-vim] {
+  padding-inline-end: var(--vim-mode-width);
+}
+.todo-capture[data-links] .todo-capture-form .vim-mode {
+  top: 19px;
+  right: 0;
+}
 /* The box rings as one after Tab, as a multi-part field does; a Vim field keeps its own ring. */
 .todo-capture[data-links]
   .todo-capture-form
@@ -564,23 +571,57 @@
 }
 .todo-start-go {
   justify-content: flex-end;
-  margin-left: auto;
+  min-width: 0;
 }
+/* A phone's card: Start as an icon at the end of the title's line, and the date with the chips
+   under the title, packed close while their touch areas overlap. */
 @media (max-width: 760px) {
+  .todo-row {
+    gap: 0 var(--space-2);
+  }
   .todo-row-main {
-    grid-column: 3 / -1;
+    gap: 2px var(--space-2);
   }
   .todo-row-end {
+    display: contents;
+  }
+  .todo-row-end > .todo-due {
     grid-row: 2;
     grid-column: 3 / -1;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: var(--space-1) var(--space-3);
-    padding: 0 0 var(--space-2);
+    justify-self: start;
+    margin-bottom: var(--space-1);
   }
   .todo-row-start {
-    justify-content: flex-start;
-    max-width: none;
+    grid-row: 1;
+    grid-column: 4;
+    max-width: 45vw;
+  }
+  .todo-row .todo-start,
+  .todo-start-go .todo-start {
+    width: var(--row-line, 44px);
+    min-width: var(--row-line, 44px);
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--accent);
+  }
+  .todo-row .todo-start > span,
+  .todo-start-go .todo-start > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .todo-row .todo-start > svg,
+  .todo-start-go .todo-start > svg {
+    width: 18px;
+    height: 18px;
+  }
+  /* Notes start a few lines tall and grow with what's written. */
+  .item-modal.todo-modal .todo-notes .markdown-editor:not([data-resized]) .markdown-editor-panel {
+    min-height: 10rem;
   }
   .todos-page {
     gap: var(--space-5);
@@ -598,6 +639,15 @@
   }
   .todo-row .todo-start {
     min-height: 44px;
+  }
+}
+@media (pointer: coarse) and (max-width: 760px) {
+  .todo-row {
+    --drag-size: 28px;
+  }
+  .todo-row-main .todo-chip,
+  .todo-row-end > .todo-due {
+    margin-block: -6px;
   }
 }
 .todo-completion {
@@ -732,4 +782,132 @@
   .todo-focus {
     display: none;
   }
+}
+/* The open todo: its notes in a wide column, and beside them its details, how Start runs it and
+   Start itself. */
+.todo-side-heading {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.todo-side .todo-start-bar {
+  flex-direction: column;
+  align-items: stretch;
+}
+.todo-side .todo-start-choices {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.todo-side .todo-start-literal {
+  align-self: flex-start;
+}
+@media (min-width: 761px) {
+  .item-modal.todo-modal .form-modal-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+  }
+  .todo-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    min-height: 0;
+    padding: var(--space-2) var(--space-6) var(--space-6);
+  }
+  .todo-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-height: 0;
+    padding: var(--space-5);
+    overflow-y: auto;
+    border-left: 1px solid var(--border-subtle);
+  }
+  .todo-side > .todo-start-go .todo-start {
+    width: 100%;
+    justify-content: center;
+    border-color: var(--accent-border);
+    background: transparent;
+    color: var(--accent);
+  }
+}
+/* A phone's open todo is one column: details, notes, then how Start runs it, folded to one row.
+   Start sits in the header beside Close, as the cards' play icon. */
+@media (max-width: 760px) {
+  .todo-main,
+  .todo-side {
+    display: contents;
+  }
+  .todo-side > * {
+    order: 1;
+  }
+  .todo-notes {
+    order: 3;
+  }
+  .todo-side > .todo-start-bar {
+    order: 4;
+  }
+  .todo-main > :not(.todo-notes) {
+    order: 5;
+  }
+}
+.todo-start-fold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+.todo-start-fold-heading {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.todo-start-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 400;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+.todo-start-summary[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.todo-start-summary-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todo-start-summary-chevron {
+  color: var(--dim);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.todo-start-fold[data-expanded] .todo-start-summary-chevron {
+  transform: rotate(90deg);
+}
+.todo-start-fold-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }

@@ -3,6 +3,7 @@ import { carriesItem } from '@visor/shared/web-shell';
 import { useId } from 'react';
 
 import { useDashboardView } from '@/web/router/workspace-state';
+import { useRevealed } from '@/web/shared/useRevealed';
 
 import { SidebarWorkList } from './SidebarLists';
 import { SidebarRail } from './SidebarRail';
@@ -22,11 +23,13 @@ export const Sidebar = ({ dashboard, selected, onSelect, onNavigate }: SidebarPr
   const layout = useSidebarLayout();
   const compact = dashboard?.appearance?.sidebarDensity !== 'comfortable';
   const conversation = carriesItem(view);
+  const revealed = useRevealed(!layout.collapsed);
 
   return (
     <aside
       className="sidebar"
       data-collapsed={layout.collapsed}
+      data-reveal={revealed || undefined}
       data-cards={compact ? 'compact' : undefined}
       aria-label="Development navigation"
     >

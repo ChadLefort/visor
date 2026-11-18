@@ -12,10 +12,6 @@
 .limits-meter-item {
   gap: 6px;
 }
-/* Its inline usage color would win over a rule on the item itself. */
-.limits-meter-item[data-stale] > span {
-  color: var(--muted);
-}
 .limits-window-track {
   display: block;
   height: 12px;

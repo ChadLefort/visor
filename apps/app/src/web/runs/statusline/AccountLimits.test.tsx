@@ -226,7 +226,7 @@ it('marks stale meters', () => {
   );
 
   expect(stale).toContain('Weekly: 25% used · stale');
-  expect(stale).toContain('data-stale="true"');
+  expect(stale).toContain('class="limits-meter-item" data-peak="true" style="color:var(--muted)"');
 });
 
 it('keeps account stale warnings and actual over-limit percentages visible', () => {
@@ -258,7 +258,11 @@ it.each([
 
     const html = renderToStaticMarkup(
       <AccountLimits
-        usage={{ ...usage, account: { ...account, limits: [{ ...first, percentage: percent }] } }}
+        usage={{
+          ...usage,
+          stale: false,
+          account: { ...account, stale: false, limits: [{ ...first, percentage: percent }] },
+        }}
         unavailableReason="Unknown"
       />,
     );
@@ -269,7 +273,7 @@ it.each([
     expect(html).toContain(
       `class="runtime-segment runtime-select runtime-quota"${warning} style="color:${color}"`,
     );
-    expect(html).toContain('class="lucide lucide-calendar-days"');
+    expect(html).toContain('class="lucide lucide-clock"');
     expect(html).toContain('class="lucide lucide-chevron-down"');
     expect(html).toMatch(
       new RegExp(`class="limits-meter-item"[^>]*style="color:${color.replace(/[()]/g, '\\$&')}"`),

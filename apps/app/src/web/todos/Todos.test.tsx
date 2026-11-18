@@ -997,7 +997,7 @@ it("the details' Start saves unsaved edits once, then starts once from the saved
 
   await page.user.type(field, ' tonight');
 
-  const start = within(page.query('.todo-start-bar')).getByRole('button', { name: 'Start chat' });
+  const start = within(page.query('.form-modal')).getByRole('button', { name: 'Start chat' });
 
   act(() => {
     fireEvent.click(start);
@@ -1015,7 +1015,7 @@ it("the details' Start saves unsaved edits once, then starts once from the saved
 
 it("the details' Start sends the revision its label was read at, so a todo changed meanwhile is refused", async () => {
   const page = await open(`?todo=${chatTodo.id}`, { todos: [chatTodo], dashboard: { projects } });
-  const bar = await waitFor(() => page.query('.todo-start-bar'));
+  const bar = await waitFor(() => page.query('.form-modal'));
 
   // A sync links a project while the details are open; the draft still shows the chat.
   page.changeBehind({ ...chatTodo, project: '/repos/visor', revision: 1 });
@@ -1045,12 +1045,12 @@ it('shows no Start until where the work stands is answered, and the details show
     progressHeld: () => held.promise,
   });
 
-  await waitFor(() => page.query('.todo-start-bar .todo-start-waiting'));
+  await waitFor(() => page.query('.todo-start-go .todo-start-waiting'));
   expect(screen.queryAllByRole('button', { name: /^Start/ })).toEqual([]);
   expect(document.querySelectorAll('.todo-row .todo-start-waiting')).toHaveLength(2);
   held.resolve();
 
-  const bar = page.query('.todo-start-bar');
+  const bar = page.query('.form-modal');
 
   expect(await within(bar).findByRole('button', { name: /^Working: open/ })).toBeTruthy();
   expect(within(bar).queryByRole('button', { name: /^Start/ })).toBeNull();
@@ -1737,7 +1737,7 @@ it('when the instance it started on does not answer, the details close and a toa
     unanswered: true,
   });
 
-  const bar = await waitFor(() => page.query<HTMLElement>('.todo-start-bar'));
+  const bar = await waitFor(() => page.query<HTMLElement>('.form-modal'));
 
   await page.click(within(bar).getByRole('button', { name: 'Start chat' }));
   await waitFor(() =>
@@ -1761,7 +1761,7 @@ it('with todo sync off, or the instance chosen unlinked, this instance can be ch
   for (const [link, reason] of cases) {
     const mine = item('i', { start: { instance: glados } });
     const page = await open(`?todo=${mine.id}`, { todos: [mine], link });
-    const bar = await waitFor(() => page.query('.todo-start-bar'));
+    const bar = await waitFor(() => page.query('.form-modal'));
     const start = await within(bar).findByRole('button', { name: 'Start chat' });
 
     await waitFor(() => expect(start.getAttribute('aria-disabled')).toBe('true'));
@@ -1798,7 +1798,7 @@ it("the instance chip offers members that can take it, and one that can't is dis
     ],
   });
 
-  const bar = await waitFor(() => page.query('.todo-start-bar'));
+  const bar = await waitFor(() => page.query('.form-modal'));
   const trigger = await within(bar).findByRole('button', { name: /Instance/ });
   const select = page.aria.createTester('Select', { root: trigger });
 

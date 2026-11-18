@@ -385,6 +385,12 @@
   border-bottom: 1px solid var(--border);
   background: var(--panel);
 }
+.markdown-focus-mark {
+  display: none;
+}
+.markdown-focus .markdown-editor-bar {
+  position: relative;
+}
 .markdown-focus .markdown-editor-label {
   overflow: hidden;
   text-overflow: ellipsis;
