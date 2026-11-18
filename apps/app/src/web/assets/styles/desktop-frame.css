@@ -8,12 +8,23 @@
 
   /* How far the buttons reach into a row that covers the whole window. */
   --frame-left: var(--frame-buttons);
+
+  /* How tall a row covering the top of the window is, so the buttons sit centred in it: in the
+     sidebar's heading they centre 34px down. */
+  --frame-row: 68px;
 }
 
 /* Full-window rows clear the rail, 61px with its border, and the native buttons beside it. */
 @media (min-width: 761px) {
   :root[data-desktop-frame]:has(.app-shell:not(.zen-mode, [data-terminal='full']) .sidebar) {
     --frame-left: calc(var(--frame-buttons) + 61px);
+  }
+
+  /* Beside the collapsed rail the buttons move up into the top bar, centred 25px down. */
+  :root[data-desktop-frame]:has(
+      .app-shell:not(.zen-mode, [data-terminal='full']) .sidebar[data-collapsed='true']
+    ) {
+    --frame-row: 50px;
   }
 }
 
@@ -111,10 +122,21 @@
   padding-left: var(--frame-buttons);
 }
 
-/* A Markdown editor in focus mode covers the window: its label starts after the buttons, and the
-   controls, on a row of their own in a narrow window, start under them. */
+/* A Markdown editor in focus mode covers the window, the rail and its buttons too: its bar is as
+   tall as the row the buttons centre in, and its label starts after them. The controls, on a row of
+   their own in a narrow window, start under them. */
+:root[data-desktop-frame] .markdown-focus .markdown-editor-bar {
+  min-height: var(--frame-row);
+}
+
+@media (min-width: 761px) {
+  :root[data-desktop-frame] .markdown-focus .markdown-editor-bar {
+    padding-block: 0;
+  }
+}
+
 :root[data-desktop-frame] .markdown-focus .markdown-editor-label {
-  margin-left: calc(var(--frame-buttons) - var(--space-4));
+  margin-left: calc(var(--frame-left) - var(--space-4));
 }
 
 /* The artifact viewer covers the window: its list starts below the buttons, and without the list,

@@ -25,6 +25,7 @@
     .slash-menu,
     .toast,
     .mention-list,
+    .markdown-focus,
     [data-vim-prompt]
   ) {
   --bg: var(--bg-solid);
