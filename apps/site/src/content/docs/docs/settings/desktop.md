@@ -55,7 +55,7 @@ The backend needs Local Network access to reach anything at an address on your n
 
 macOS gives a process the permissions of the app responsible for it. Visor starts the backend through a small part of the app itself, which stays with the backend for as long as it runs. So the backend keeps Visor's Local Network and Full Disk Access after you quit the window, and System Settings lists it as Visor. That part has no window or Dock icon, and it stops when the backend stops.
 
-If you denied access, linked instances show as away and local services don't answer, while the internet still works. Open System Settings, Privacy & Security, Local Network, turn Visor on, then choose **Check again** here. If the switch is on but has no effect, as after an update of an ad hoc signed build, turn it off and on again, then choose **Restart Backend** from the Visor menu.
+If you denied access, linked instances show as away and local services don't answer, while the internet still works. Open System Settings, Privacy & Security, Local Network, turn Visor on, then choose **Check again** here. If the switch is on but has no effect, as after a new ad hoc signed build from source, turn it off and on again, then choose **Restart Backend** from the Visor menu.
 
 ### What the checks can confirm
 
@@ -69,7 +69,7 @@ macOS only reports the notifications answer directly. Opening the section, retur
 
 Anything else says **Can't confirm** and explains how to turn it on. A missing check doesn't necessarily mean access is off.
 
-Downloads, and builds from a checkout without a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds), are signed ad hoc, so an approval belongs to one exact build. After an update, a switch may look on without applying to Visor. Remove Visor with **−**, then add it again.
+Downloads are signed with Visor's Developer ID, so approvals carry over to each update. Builds from a checkout without a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds) are signed ad hoc, so an approval belongs to one exact build. After a new build, a switch may look on without applying to Visor. Remove Visor with **−**, then add it again.
 
 ## Open projects in an external editor
 

@@ -26,7 +26,7 @@ Read [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-vis
 
 Download the app from the [latest release](../../releases/latest): a DMG for macOS on Apple silicon, and `.deb`, `.rpm` and Arch packages for Linux on x86-64. Each download has a `.sha256` beside it to check with `sha256sum -c`.
 
-- [macOS](https://visor.chadlefort.com/docs/install/macos/): open the DMG and drag Visor to Applications. The app is signed ad hoc, not with an Apple Developer ID, and isn't notarized, so the first launch needs **Open Anyway** in System Settings, Privacy & Security, and macOS asks for its permissions again after each update. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
+- [macOS](https://visor.chadlefort.com/docs/install/macos/): open the DMG and drag Visor to Applications. The app is signed with an Apple Developer ID and notarized, and keeps its macOS permissions through updates. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
 - [Linux](https://visor.chadlefort.com/docs/install/linux/): install the package with your distro's package manager, then open Visor from your app menu.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): each release also has `Visor-Frame-<version>.apk`, the Android app for a wall photo frame. Install it with `adb install -r`, then pair it from Settings, Frame.
 

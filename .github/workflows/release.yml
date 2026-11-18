@@ -33,9 +33,9 @@
 #   VISOR_FRAME_KEY_ALIAS        the key's alias; without it, frame
 #   VISOR_FRAME_KEY_PASS         the key's password; without it, the keystore's
 #
-# Secrets from an Apple Developer account, all or none. Without them the Mac app is signed ad hoc
-# and not notarized, as the install docs say; with all six it's signed with the Developer ID,
-# notarized and stapled. Some but not all stops the run, so a release is never quietly ad hoc:
+# Secrets from the Apple Developer account. Required: the docs promise a Mac app signed with the
+# Developer ID, notarized and stapled, so without all six the run stops before building anything
+# rather than shipping an app signed ad hoc:
 #   MACOS_CERTIFICATE           the Developer ID Application certificate and key, as a base64 .p12
 #   MACOS_CERTIFICATE_PASSWORD  the .p12's password
 #   MACOS_SIGN_IDENTITY         "Developer ID Application: Name (TEAMID)"
@@ -69,7 +69,6 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
-      developer-id: ${{ steps.secrets.outputs.developer-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,7 +109,6 @@ jobs:
 
       # Only whether each is set; no value is printed.
       - name: Check the secrets
-        id: secrets
         env:
           VISOR_FRAME_KEYSTORE_BASE64: ${{ secrets.VISOR_FRAME_KEYSTORE_BASE64 }}
           VISOR_FRAME_KEYSTORE_PASS: ${{ secrets.VISOR_FRAME_KEYSTORE_PASS }}
@@ -133,13 +131,8 @@ jobs:
             [ -n "${!name}" ] || missing+=("$name")
           done
 
-          if [ "${#missing[@]}" = 0 ]; then
-            echo "developer-id=true" >> "$GITHUB_OUTPUT"
-          elif [ "${#missing[@]}" = "${#apple[@]}" ]; then
-            echo "::notice::No Apple Developer ID secrets, so the Mac app is signed ad hoc and not notarized."
-            echo "developer-id=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::Signing with a Developer ID needs all six Apple secrets. Missing: ${missing[*]}."
+          if [ "${#missing[@]}" != 0 ]; then
+            echo "::error::The Mac app is signed with the Developer ID and notarized: set ${missing[*]}, with bun run release:secrets."
             exit 1
           fi
 
@@ -173,7 +166,6 @@ jobs:
 
       # The certificate lives in a throwaway keychain that goes away with the runner.
       - name: Import the Developer ID certificate
-        if: needs.preflight.outputs.developer-id == 'true'
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -192,8 +184,7 @@ jobs:
           while read -r line; do existing+=("${line//\"/}"); done < <(security list-keychains -d user)
           security list-keychains -d user -s "$keychain" "${existing[@]}"
 
-      # Preflight let through all six Apple secrets or none, and with none these are empty, which
-      # desktop/release.ts takes as ad hoc.
+      # desktop/release.ts signs with the Developer ID, then notarizes and staples the app and the DMG.
       - name: Build and sign
         env:
           VISOR_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
@@ -202,26 +193,25 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bun run desktop:release
 
-      # The DMG's app is signed the way the docs say, and carries its notices.
+      # The DMG and its app are signed and notarized the way the docs say, with Apple's approval
+      # stapled to both, and the app carries its notices.
       - name: Check the DMG
         env:
           VERSION: ${{ needs.preflight.outputs.version }}
-          DEVELOPER_ID: ${{ needs.preflight.outputs.developer-id }}
         run: |
+          dmg="apps/app/desktop-release/Visor-$VERSION.dmg"
+          xcrun stapler validate "$dmg"
           mount="$RUNNER_TEMP/dmg"
-          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "apps/app/desktop-release/Visor-$VERSION.dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
           trap 'hdiutil detach "$mount"' EXIT
           app="$mount/Visor.app"
           test -s "$app/Contents/Resources/app/licenses/THIRD-PARTY-NOTICES.md"
           codesign --verify --deep --strict "$app"
           signature="$(codesign -dv --verbose=2 "$app" 2>&1)"
-
-          if [ "$DEVELOPER_ID" = true ]; then
-            grep -q '^Authority=Developer ID Application' <<< "$signature"
-            spctl --assess --type execute -vv "$app"
-          else
-            grep -qx 'Signature=adhoc' <<< "$signature"
-          fi
+          grep -q '^Authority=Developer ID Application' <<< "$signature"
+          xcrun stapler validate "$app"
+          assessment="$(spctl --assess --type execute -vv "$app" 2>&1)"
+          grep -q '^source=Notarized Developer ID' <<< "$assessment"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

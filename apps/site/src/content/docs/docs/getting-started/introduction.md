@@ -17,7 +17,7 @@ Visor's backend keeps your conversations in a private profile folder, uses your 
 
 ## Get going
 
-1. Install the app: [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/). To build it yourself, see [run from source](/docs/install/from-source/). On a Mac, macOS blocks the first launch until you allow it, because the app isn't signed with an Apple Developer ID or notarized. [Open it the first time](/docs/install/macos/#open-it-the-first-time) has the steps.
+1. Install the app: [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/). To build it yourself, see [run from source](/docs/install/from-source/).
 2. Open it. The [setup page](/docs/install/first-launch/) asks for your name, a theme, a model sign-in, your tools, Jira if you use it, skills and the folder your repositories live in.
 3. [Start your first chat](/docs/getting-started/first-chat/).
 

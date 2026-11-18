@@ -3,7 +3,8 @@
 // desktop/linux.Dockerfile builds: a .deb, an .rpm and an Arch package.
 //
 // VISOR_SIGN_IDENTITY       "Developer ID Application: Name (TEAMID)"; without it the app is signed
-//                        ad hoc and nothing is notarized, as releases are today.
+//                        ad hoc and nothing is notarized, which only a local build does: the
+//                        Release workflow always passes one.
 // APPLE_NOTARY_PROFILE   A notarytool keychain profile (`xcrun notarytool store-credentials`), for
 //                        building on the owner's Mac.
 // APPLE_ID, APPLE_APP_PASSWORD, APPLE_TEAM_ID

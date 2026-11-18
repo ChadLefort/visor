@@ -21,7 +21,7 @@ The package manager brings WebKitGTK, GTK, AppIndicator and `git` with it. On Ub
 sudo pacman -S bubblewrap
 ```
 
-Open Visor from your app menu. Linux has no Gatekeeper and no per-app permissions tied to a signature, so the macOS signing steps don't apply here. The packages aren't signed with a GPG key either. The `.sha256` is what ties a download to the release.
+Open Visor from your app menu. Linux has no Gatekeeper and no per-app permissions tied to a signature. The packages aren't signed with a GPG key either. The `.sha256` is what ties a download to the release.
 
 ## First launch
 

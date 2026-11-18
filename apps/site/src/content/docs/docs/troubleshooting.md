@@ -7,7 +7,7 @@ Start with the backend's log. A running backend writes `~/.config/visor/backend.
 
 ## Visor won't open
 
-**macOS says the app can't be opened, can't be checked for malware, or is damaged.** Visor's downloads aren't signed with an Apple Developer ID or notarized, so Gatekeeper blocks the first launch. See [open it the first time](/docs/install/macos/#open-it-the-first-time).
+**macOS says the app is damaged or can't be checked for malware.** Apple notarized Visor's downloads, so your copy isn't the one that was published. The download broke, or something changed it. [Check the download](/docs/install/macos/#check-the-download), and download it again if it doesn't match.
 
 **"Visor could not start."** Another backend may already be using the profile, something else may hold port 3141, or the app's files are incomplete. Check for another Visor with `lsof -i :3141`, stop it with **Stop Backend** in the Visor menu or `bun run backend:stop` from a checkout, and open Visor again. Reinstall the app if it still fails.
 
@@ -15,7 +15,7 @@ Start with the backend's log. A running backend writes `~/.config/visor/backend.
 
 **Linked instances show as away, or Home Assistant or Beszel don't answer, while the internet works.** macOS isn't letting Visor reach your local network. In System Settings, Privacy & Security, Local Network, turn Visor on. If it's on and the trouble began after you quit and reopened Visor, choose **Restart Backend** from the Visor menu once. A backend that an older Visor or a checkout started doesn't have Visor's access. See [Local Network](/docs/settings/desktop/#local-network).
 
-**macOS asks for permissions again after every update.** macOS sees each ad hoc signed build as a new app, so your approvals stay with the old one. See [permissions after an update](/docs/install/macos/#permissions-after-an-update). A build from source keeps them with a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). If a switch looks on but doesn't work, remove Visor from the list in System Settings with **−**, add it again, and choose **Check again** in Settings, macOS permissions.
+**macOS asks for permissions again after every build from source.** macOS sees each ad hoc signed build as a new app, so your approvals stay with the old one. A [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds) keeps them. Downloads keep them through updates, since every release is signed with the same Developer ID. If a switch looks on but doesn't work, remove Visor from the list in System Settings with **−**, add it again, and choose **Check again** in Settings, macOS permissions.
 
 ## Tokens and your shell
 

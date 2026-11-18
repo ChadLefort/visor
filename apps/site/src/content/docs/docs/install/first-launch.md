@@ -46,7 +46,7 @@ Each row says **Ready**, **From the app**, **Signed out** or **Not installed**. 
 
 In the Mac app, this step also shows **macOS permissions**: notifications, Local Network, App Management, Full Disk Access and Accessibility. Each row opens the System Settings pane where you allow it, and macOS asks for the microphone the first time you record a voice message. See [macOS permissions](/docs/settings/desktop/#macos-permissions).
 
-macOS ties these to the app's signature. A downloaded update, or a new build from source, asks for them again. A build from source keeps them once you set up a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). See [permissions after an update](/docs/install/macos/#permissions-after-an-update).
+macOS ties these to the app's signature. Downloads keep them through updates, because every release is signed with the same Developer ID. A build from source asks for them again after each build, until you set up a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). See [how the Mac app is signed](/docs/install/macos/#how-the-mac-app-is-signed).
 
 ![Setup step 4, Check your tools: Git and visor are Ready, GitHub CLI is Signed out with gh auth login --web, and Jira CLI is Not installed with its brew command](../../../../assets/screenshots/setup-tools.webp)
 

@@ -10,7 +10,7 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 
 ### Installing
 
-- **macOS on Apple silicon.** Open `Visor-0.1.0.dmg` and drag Visor to Applications. The app isn't signed with an Apple Developer ID or notarized, so macOS blocks the first launch until you choose **Open Anyway** in System Settings, Privacy & Security. [Install on macOS](https://visor.chadlefort.com/docs/install/macos/) has the steps.
+- **macOS on Apple silicon.** Open `Visor-0.1.0.dmg` and drag Visor to Applications. The app is signed with an Apple Developer ID and notarized by Apple. See [install on macOS](https://visor.chadlefort.com/docs/install/macos/).
 - **Linux on x86-64.** Install the `.deb` on Ubuntu 24.04 or newer, the `.rpm` on Fedora 42 or newer, or the Arch package, then open Visor from your app menu. See [install on Linux](https://visor.chadlefort.com/docs/install/linux/).
 - **Wall frame.** `Visor-Frame-0.1.0.apk` is the Android app for a wall photo frame. See [the frame's install steps](https://visor.chadlefort.com/docs/frame/overview/#install-the-app).
 - Each download has a `.sha256` beside it, to check with `sha256sum -c`.

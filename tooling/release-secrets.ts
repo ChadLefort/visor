@@ -35,7 +35,7 @@ export const RELEASE_SECRETS = {
   ],
 } as const;
 
-// Without these the workflow stops: all six Apple ones or none, and the frame's keystore always.
+// Without these the workflow stops before building anything.
 const REQUIRED = [
   ...RELEASE_SECRETS.developerId,
   'VISOR_FRAME_KEYSTORE_BASE64',

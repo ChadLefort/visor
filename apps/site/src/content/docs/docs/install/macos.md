@@ -1,6 +1,6 @@
 ---
 title: Install on macOS
-description: Download the DMG for Apple silicon, check it, open it past Gatekeeper, and know how it's signed and what quitting does.
+description: Download the DMG for Apple silicon, check it, and know how it's signed and what quitting does.
 ---
 
 Visor's Mac app runs on Apple silicon. It carries its own Bun, its own `visor` CLI and the backend that runs your conversations, so you don't need a checkout or any developer tools beyond `git`. If `git --version` in Terminal asks you to install the command line developer tools, accept, or run `xcode-select --install`.
@@ -10,33 +10,7 @@ Visor's Mac app runs on Apple silicon. It carries its own Bun, its own `visor` C
 1. Download `Visor-<version>.dmg` from the [latest release](https://github.com/ChadLefort/visor/releases/latest), or with the download button on [visor.chadlefort.com](https://visor.chadlefort.com).
 2. [Check the download](#check-the-download).
 3. Open the DMG and drag Visor to Applications.
-4. Open Visor from Applications. The first time, macOS blocks it until you allow it. See below.
-
-### Open it the first time
-
-Visor's downloads aren't signed with an Apple Developer ID or notarized. The project doesn't pay for a Developer ID, so Apple hasn't scanned the build. Gatekeeper blocks any app like that the first time, with a message that Apple could not verify Visor is free of malware.
-
-On macOS Sequoia 15 and later:
-
-1. Open Visor once. When macOS says Visor wasn't opened, choose **Done**, not **Move to Trash**.
-2. Open System Settings, Privacy & Security, and scroll down to Security, where it says Visor was blocked.
-3. Choose **Open Anyway** there. Apple keeps the button for about an hour after you try to open the app.
-4. If macOS asks once more whether to open Visor, choose **Open Anyway**.
-5. Enter your login password, or use Touch ID, and choose **OK**. Visor opens.
-
-On macOS Sonoma 14 and earlier, the same steps work, and so does Control-clicking Visor in Applications, choosing **Open**, then **Open** again. From Sequoia on, [Control-click no longer gets past Gatekeeper](https://developer.apple.com/news/?id=saqachfa). Apple describes the steps in [open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
-
-macOS remembers the choice, so later launches open normally.
-
-If macOS says Visor is damaged and can't be opened, or you'd rather use Terminal, remove the quarantine flag your browser put on the download:
-
-```sh
-xattr -dr com.apple.quarantine /Applications/Visor.app
-```
-
-Gatekeeper only checks files that carry that flag, so this lets this one copy of Visor open without the check. Do it only for a copy you've [checked](#check-the-download).
-
-Don't turn Gatekeeper off for the whole Mac (`spctl --master-disable`). That stops the check for every app you download from then on, not just Visor.
+4. Open Visor from Applications. The first time, macOS asks whether to open an app downloaded from the internet. Choose **Open**.
 
 ### Check the download
 
@@ -52,12 +26,10 @@ It prints `OK` when the DMG matches what was published. The checksum comes from 
 
 Run `codesign -dv --verbose=2 /Applications/Visor.app` to see which of these you have, and `spctl -a -vv /Applications/Visor.app` to see what Gatekeeper makes of it.
 
-- **A download.** The release script signs with a Developer ID, then notarizes and staples the app, only when it's given one. Today's releases are built without one, so they're signed ad hoc. For those, `codesign` prints `Signature=adhoc` and `spctl` says `rejected`. A notarized download would show `Authority=Developer ID Application` from `codesign`, and `accepted` with `source=Notarized Developer ID` from `spctl`. An ad hoc signature names nobody and anyone can make one, so it says nothing about who built your copy. The [checksum](#check-the-download) is what ties it to the release.
-- **Built from source.** Signed ad hoc the same way, unless you set up a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). Then it's signed with a certificate made on your Mac, which nobody else trusts.
+- **A download.** Signed with Visor's Apple Developer ID and notarized. Apple scanned the build before it was published, and the release staples Apple's approval to the app, so Gatekeeper can check it offline. `codesign` shows `Authority=Developer ID Application`, and `spctl` says `accepted` with `source=Notarized Developer ID`.
+- **Built from source.** Signed ad hoc, unless you set up a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). Then it's signed with a certificate made on your Mac, which nobody else trusts.
 
-### Permissions after an update
-
-macOS ties a permission like Accessibility or Full Disk Access to the app's signature. An ad hoc signature names the exact build, so each new version of Visor looks like a new app, and macOS asks for its permissions again after every update. Downloads have no way around that yet. Builds from source keep them with a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds).
+macOS ties a permission like Accessibility or Full Disk Access to the app's signature. Every release is signed with the same Developer ID, so a downloaded update keeps the permissions you gave Visor. An ad hoc signature names the exact build, so a build from source asks for them again each time, unless it has a local signing identity.
 
 ## First launch
 
@@ -73,7 +45,7 @@ Quitting the app doesn't stop the backend. Crons, Discord and your other devices
 
 ## Update
 
-Stop Visor's backend and quit Visor, then download the new DMG and drag Visor to Applications again, replacing the old copy. Gatekeeper treats the new download as an app it hasn't seen, so [open it the first time](#open-it-the-first-time) again. macOS then [asks for Visor's permissions again](#permissions-after-an-update). If a switch in System Settings looks on but doesn't work, remove Visor with **−** and add it again.
+Stop Visor's backend and quit Visor, then download the new DMG and drag Visor to Applications again, replacing the old copy. Visor keeps its macOS permissions.
 
 ## Uninstall
 
