@@ -147,6 +147,22 @@ export const pullTicket = (
   ticketKeys(projectKeys, pull.branch, 'branch')[0] ??
   ticketKeys(projectKeys, pull.title, 'title')[0];
 
+/**
+ * GitHub's merge state: `unstable` has failing checks that aren't required, `blocked` waits on
+ * required reviews or checks, `behind` needs the base branch merged in first.
+ */
+export const GithubMergeStatusSchema = z.enum([
+  'clean',
+  'unstable',
+  'blocked',
+  'behind',
+  'conflicting',
+  'draft',
+  'unknown',
+]);
+
+export type GithubMergeStatus = z.infer<typeof GithubMergeStatusSchema>;
+
 export const GithubStackSchema = z.object({
   number: z.number(),
   base: z.string(),
@@ -158,6 +174,7 @@ export const GithubStackSchema = z.object({
       state: z.enum(PULL_STATES),
       draft: z.boolean(),
       position: z.number(),
+      status: GithubMergeStatusSchema,
     }),
   ),
 });
@@ -252,11 +269,7 @@ export const GithubMergeSchema = z.object({
   /** The methods the repository allows, in GitHub's order. */
   methods: z.array(z.enum(GITHUB_MERGE_METHODS)),
   preferred: z.enum(GITHUB_MERGE_METHODS),
-  /**
-   * GitHub's merge state: `unstable` has failing checks that aren't required, `blocked` waits on
-   * required reviews or checks, `behind` needs the base branch merged in first.
-   */
-  status: z.enum(['clean', 'unstable', 'blocked', 'behind', 'conflicting', 'draft', 'unknown']),
+  status: GithubMergeStatusSchema,
   /** An admin can merge a blocked or behind pull request anyway. */
   bypass: z.boolean(),
   /** The head commit the page shows; a merge of anything newer fails. */
@@ -412,13 +425,27 @@ export type GithubReviewerChange = z.infer<typeof GithubReviewerChangeSchema>;
 const headCommit = (error: string) =>
   z.string({ error }).check(z.regex(/^[0-9a-f]{40}$/, { error }));
 
-/** The owner merging a pull request from its page, as of the head commit they saw. */
+/**
+ * The owner merging a pull request from its page, as of the head commit they saw. In a stack it
+ * takes the open pull requests below it too. `bypass` skips the rules an admin may skip.
+ */
 export const GithubMergeInputSchema = z.object({
   method: z.enum(GITHUB_MERGE_METHODS, { error: 'Choose how to merge.' }),
   head: headCommit('Reload the pull request and merge again.'),
+  bypass: z.optional(z.boolean()),
 });
 
 export type GithubMergeInput = z.infer<typeof GithubMergeInputSchema>;
+
+/**
+ * How a merge ended: `pending` is still running on GitHub after Visor stopped waiting, and
+ * `enqueued` joined a merge queue.
+ */
+export const GithubMergeResultSchema = z.object({
+  status: z.enum(['merged', 'enqueued', 'pending']),
+});
+
+export type GithubMergeResult = z.infer<typeof GithubMergeResultSchema>;
 
 export const GithubRerunInputSchema = z.object({ mode: z.enum(['failed', 'all']) });
 

@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { Outlet } from '@tanstack/react-router';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import type { GithubPullDetail } from '@visor/shared/github';
+import type { GithubMergeStatus, GithubPullDetail } from '@visor/shared/github';
 import { toastViews } from '@visor/ui/toast';
 
 import { renderWebComponent } from '@/web/testing/render.fixture';
@@ -96,7 +96,7 @@ const backend = (data: GithubPullDetail) => {
     if (path === '/api/github/pulls/fixture/ready/1/merge' && request.method === 'POST') {
       writes.push(path);
 
-      return Response.json({ ok: true });
+      return Response.json({ status: 'merged' });
     }
 
     if (path === '/api/github/pulls/fixture/ready/1') {
@@ -306,6 +306,80 @@ it('a merge refreshes the lists and tickets the pull shows in', async () => {
   await f.user.click(within(dialog).getByRole('button', { name: 'Merge' }));
   await waitFor(() => expect(f.invalidated()).toBe(true));
   expect(f.writes).toEqual(['/api/github/pulls/fixture/ready/1/merge']);
+});
+
+// Below it in the stack: #9, open, on main.
+const stacked = (status: GithubMergeStatus) => {
+  const data = detail();
+
+  data.pull.draft = false;
+  data.pull.base = 'stack-9';
+  data.merge.status = 'clean';
+  data.stack = {
+    number: 4,
+    base: 'main',
+    pulls: [
+      {
+        number: 8,
+        title: 'Merged',
+        branch: 'stack-8',
+        state: 'merged',
+        draft: false,
+        position: 1,
+        status: 'conflicting',
+      },
+      {
+        number: 9,
+        title: 'Below',
+        branch: 'stack-9',
+        state: 'open',
+        draft: false,
+        position: 2,
+        status,
+      },
+      {
+        number: 1,
+        title: 'Ready fixture',
+        branch: 'ready',
+        state: 'open',
+        draft: false,
+        position: 3,
+        status: 'clean',
+      },
+    ],
+  };
+
+  return data;
+};
+
+it('a stack waits on the open pull requests below, not the merged ones', async () => {
+  const f = await openPull(stacked('blocked'));
+
+  const button = within(f.aside()).getByRole<HTMLButtonElement>('button', {
+    name: 'Merge 2 pull requests',
+  });
+
+  expect(button.disabled).toBe(true);
+  expect(f.aside().textContent).toContain('#9 is waiting on required reviews or checks.');
+});
+
+it('merges the stack from this one down, into the stack base', async () => {
+  const f = await openPull(stacked('clean'));
+
+  await f.user.click(screen.getByRole('button', { name: 'Merge 2 pull requests' }));
+
+  const dialog = await screen.findByRole('alertdialog', {
+    name: 'Squash and merge 2 pull requests into main?',
+  });
+
+  expect(
+    within(dialog)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent),
+  ).toEqual(['#9 Below', '#1 Ready fixture']);
+
+  await f.user.click(within(dialog).getByRole('button', { name: 'Merge' }));
+  await waitFor(() => expect(f.writes).toEqual(['/api/github/pulls/fixture/ready/1/merge']));
 });
 
 it('closes at once, stopping the merge, and a refusal opens it again', async () => {

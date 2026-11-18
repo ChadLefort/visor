@@ -534,7 +534,10 @@ const pullDetail = () => ({
           baseRefName: 'main',
           entries: {
             nodes: [
-              { position: 2, pullRequest: { ...node(4), state: 'OPEN' } },
+              {
+                position: 2,
+                pullRequest: { ...node(4), state: 'OPEN', mergeStateStatus: 'BLOCKED' },
+              },
               { position: 1, pullRequest: { ...node(3), state: 'MERGED' } },
             ],
           },
@@ -745,6 +748,7 @@ test('a pull request detail orders the conversation and leaves out empty reviews
         state: 'merged',
         draft: false,
         position: 1,
+        status: 'unknown',
       },
       {
         number: 4,
@@ -753,6 +757,7 @@ test('a pull request detail orders the conversation and leaves out empty reviews
         state: 'open',
         draft: false,
         position: 2,
+        status: 'blocked',
       },
     ],
   });
@@ -823,22 +828,36 @@ test('a merged pull request says when, who merged it and the merge commit', asyn
   expect(detail.merge.closedAt).toBe('2026-10-20T12:00:00Z');
 });
 
-test('merging goes through the API with the method and the head commit the owner saw', async () => {
+// The asynchronous merge GitHub needs for a stack, asked again until it says how it went.
+const asyncMerge = (...answers: object[]) => {
   const calls: { args: string[]; input?: string }[] = [];
 
   const panel = createGithubPanel(async (args, options) => {
     calls.push({ args, input: options?.input });
 
-    return '{}';
+    return JSON.stringify(answers.shift() ?? {});
   });
 
-  await panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD });
+  return { calls, panel };
+};
 
+const PENDING = { status: 'pending', details: { message: 'Merge request enqueued.', uuid: 'u-1' } };
+
+test('merging goes through the API with the method and the head commit the owner saw', async () => {
+  const { calls, panel } = asyncMerge(PENDING, {
+    status: 'merged',
+    details: { message: 'Merged.', sha: 'b'.repeat(40) },
+  });
+
+  expect(await panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).toEqual({
+    status: 'merged',
+  });
   expect(calls).toEqual([
     {
-      args: ['api', '--method', 'PUT', 'repos/example/site/pulls/4/merge', '--input', '-'],
-      input: JSON.stringify({ merge_method: 'squash', sha: HEAD }),
+      args: ['api', '--method', 'PUT', 'repos/example/site/pulls/4/merge-async', '--input', '-'],
+      input: JSON.stringify({ merge_method: 'squash', merge_action: 'direct_merge', sha: HEAD }),
     },
+    { args: ['api', 'repos/example/site/pulls/4/merge-async/u-1'], input: undefined },
   ]);
 
   const refused = createGithubPanel(async () => {
@@ -847,6 +866,27 @@ test('merging goes through the API with the method and the head commit the owner
 
   await expect(refused.merge('example/site', 4, { method: 'REBASE', head: HEAD })).rejects.toThrow(
     "GitHub didn't accept that.",
+  );
+});
+
+test('a merge that skips requirements asks GitHub to bypass its rules', async () => {
+  const { calls, panel } = asyncMerge({ status: 'enqueued', details: { message: 'Queued.' } });
+
+  expect(
+    await panel.merge('example/site', 4, { method: 'REBASE', head: HEAD, bypass: true }),
+  ).toEqual({ status: 'enqueued' });
+  expect(JSON.parse(calls[0]?.input ?? '{}')).toMatchObject({ bypass_rules: true });
+});
+
+// GitHub checks its rules only once the merge runs, so a refusal shows up in the result.
+test('a merge GitHub fails once it runs shows its reason', async () => {
+  const { panel } = asyncMerge(PENDING, {
+    status: 'failed',
+    details: { message: 'Required status check "verify" is failing.' },
+  });
+
+  await expect(panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).rejects.toThrow(
+    'GitHub said no: Required status check "verify" is failing.',
   );
 });
 

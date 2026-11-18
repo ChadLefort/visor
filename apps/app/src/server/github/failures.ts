@@ -40,7 +40,7 @@ const TOKEN = /\b(?:gh[opsur]_|github_pat_)\w+/g;
 const REASON_LENGTH = 200;
 
 /** GitHub's own reason from what gh printed or an API answer's message, short and safe to show. */
-const githubReason = (said: string) => {
+export const githubReason = (said: string) => {
   const line =
     Bun.stripANSI(said)
       .split('\n')

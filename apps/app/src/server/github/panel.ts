@@ -12,6 +12,7 @@ import {
   type GithubMerge,
   type GithubMergeInput,
   type GithubMergeMethod,
+  type GithubMergeResult,
   type GithubPull,
   type GithubPullDetail,
   type GithubPulls,
@@ -47,6 +48,7 @@ import {
   GITHUB_CHANGE_FAILED,
   GITHUB_READ_FAILED,
   GithubFailure,
+  githubReason,
 } from './failures';
 import { githubImageSources } from './image-sources';
 import { fetchGithubImage } from './images';
@@ -150,6 +152,7 @@ const parseStack = (node: Raw): GithubStack | undefined => {
             state: GITHUB_PULL_STATES[text(pull.state)] ?? ('open' as const),
             draft: pull.isDraft === true,
             position: entry.position,
+            status: MERGE_STATES[text(pull.mergeStateStatus)] ?? ('unknown' as const),
           },
         ]
       : [];
@@ -503,7 +506,7 @@ const PULL_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!)
           mergedAt mergedBy { login } mergeCommit { oid } closedAt
           author { avatarUrl }
           stack { number baseRefName entries(first: 50) { nodes {
-            position pullRequest { number title state isDraft headRefName }
+            position pullRequest { number title state isDraft headRefName mergeStateStatus }
           } } }
           reviewThreads(first: 100) { nodes {
             id path line startLine originalLine originalStartLine diffSide isResolved isOutdated
@@ -790,17 +793,63 @@ const review = (command: GhCommand, repository: string, number: number, input: G
     }),
   );
 
-// Through the API rather than `gh pr merge`, which can touch a local checkout. GitHub refuses it if
-// the head moved past the commit the owner saw, and deletes the branch if the repository says to.
-const merge = (command: GhCommand, repository: string, number: number, input: GithubMergeInput) =>
-  write(
-    command,
-    ['api', '--method', 'PUT', `repos/${repository}/pulls/${number}/merge`, '--input', '-'],
-    JSON.stringify({
-      merge_method: input.method.toLowerCase(),
-      sha: input.head,
-    }),
-  );
+// How long a merge is watched before the page is left to catch up, and how often it's asked after.
+const MERGE_WAIT_MS = 60_000;
+const MERGE_POLL_MS = 1_000;
+
+const mergeAnswer = (value: unknown) => {
+  const answer = record(value);
+  const details = record(answer.details);
+
+  return { status: text(answer.status), uuid: text(details.uuid), message: text(details.message) };
+};
+
+// Through the API rather than `gh pr merge`, which can touch a local checkout. The asynchronous
+// merge is the one GitHub takes for a stack, and merges the open pull requests below this one with
+// it. GitHub refuses it if the head moved past the commit the owner saw, and checks its rules only
+// once it runs, so Visor waits a while to tell the owner how it went.
+const merge = async (
+  command: GhCommand,
+  repository: string,
+  number: number,
+  input: GithubMergeInput,
+): Promise<GithubMergeResult> => {
+  const path = `repos/${repository}/pulls/${number}/merge-async`;
+  let answer;
+
+  try {
+    answer = mergeAnswer(
+      JSON.parse(
+        await command(['api', '--method', 'PUT', path, '--input', '-'], {
+          input: JSON.stringify({
+            merge_method: input.method.toLowerCase(),
+            merge_action: 'direct_merge',
+            sha: input.head,
+            ...(input.bypass ? { bypass_rules: true } : {}),
+          }),
+        }),
+      ),
+    );
+  } catch (error) {
+    throw githubError(error, { change: true });
+  }
+
+  const until = Date.now() + MERGE_WAIT_MS;
+
+  while (answer.status === 'pending' && answer.uuid && Date.now() < until) {
+    await Bun.sleep(MERGE_POLL_MS);
+    answer = mergeAnswer(await read(command, ['api', `${path}/${answer.uuid}`]));
+  }
+
+  if (answer.status === 'failed')
+    throw githubError(new GithubFailure('other', githubReason(answer.message) || undefined), {
+      change: true,
+    });
+
+  return {
+    status: answer.status === 'merged' || answer.status === 'enqueued' ? answer.status : 'pending',
+  };
+};
 
 // Asking someone who has reviewed is how GitHub asks again. Only an open request can be taken off;
 // a review already given stays.

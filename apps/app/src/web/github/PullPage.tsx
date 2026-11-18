@@ -792,7 +792,12 @@ const PullAside: FC<PullSectionProps & Pick<PullPageState, 'status'>> = ({
         <h2>Merge</h2>
         <MergeStatus data={data} />
         <PullReadyButton data={data} status={status} />
-        <PullMerge repository={route.repository} pull={data.pull} merge={data.merge} />
+        <PullMerge
+          repository={route.repository}
+          pull={data.pull}
+          merge={data.merge}
+          stack={data.stack}
+        />
       </section>
       {ticket && <PullTicket ticket={ticket} />}
       <LinkedItems target={{ kind: 'pull', url: data.pull.url, repository: route.repository }} />

@@ -1,5 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { GithubMerge, GithubMergeMethod, GithubPull } from '@visor/shared/github';
+import type {
+  GithubMerge,
+  GithubMergeMethod,
+  GithubMergeResult,
+  GithubPull,
+  GithubStack,
+} from '@visor/shared/github';
 import { call } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
@@ -44,35 +50,100 @@ const waiting = (merge: GithubMerge, pull: GithubPull) => {
   }
 };
 
+type StackPart = GithubStack['pulls'][number];
+
+/** What a merge takes: in a stack, GitHub merges every open pull request below this one with it. */
+const mergeParts = (number: number, stack?: GithubStack): StackPart[] => {
+  const place = stack?.pulls.find((part) => part.number === number);
+
+  return place && stack
+    ? stack.pulls.filter((part) => part.state === 'open' && part.position <= place.position)
+    : [];
+};
+
+// Why one below holds the stack back, lowest first. Only conflicts and drafts can't be skipped.
+const heldBy = (parts: StackPart[], number: number) => {
+  for (const part of parts) {
+    if (part.number === number) continue;
+
+    if (part.draft)
+      return {
+        reason: `#${part.number} is a draft. Mark it ready for review first.`,
+        skippable: false,
+      };
+
+    if (part.status === 'conflicting')
+      return { reason: `#${part.number} has conflicts with its base branch.`, skippable: false };
+
+    if (part.status === 'blocked' || part.status === 'behind')
+      return {
+        reason: `#${part.number} is waiting on required reviews or checks.`,
+        skippable: true,
+      };
+  }
+
+  return undefined;
+};
+
+// Why it can't merge yet, this one's reason first, and whether an admin may merge anyway, as GitHub
+// lets them, which never covers conflicts or a draft.
+const readiness = (merge: GithubMerge, pull: GithubPull, parts: StackPart[]) => {
+  const own = waiting(merge, pull);
+  const held = heldBy(parts, pull.number);
+  const reason = own ?? held?.reason;
+
+  const skippable =
+    merge.bypass &&
+    Boolean(reason) &&
+    (!own || merge.status === 'blocked' || merge.status === 'behind') &&
+    (!held || held.skippable);
+
+  return { reason, skippable };
+};
+
 type PullMergeProps = {
   repository: string;
   pull: GithubPull;
   merge: GithubMerge;
+  stack?: GithubStack;
 };
 
-const usePullMerge = ({ repository, pull, merge }: PullMergeProps) => {
+// What the owner confirms: the method, whether to skip requirements and the head commit as the
+// dialog opened.
+type Chosen = { method: GithubMergeMethod; head: string; bypass?: boolean };
+
+const usePullMerge = ({ repository, pull, merge }: PullMergeProps, parts: StackPart[]) => {
   const client = useQueryClient();
   const [method, setMethod] = useState(merge.preferred);
   const [bypass, setBypass] = useState(false);
-  // What the owner confirms: the method and the head commit as the dialog opened.
-  const [confirming, setConfirming] = useState<{ method: GithubMergeMethod; head: string }>();
+  const [confirming, setConfirming] = useState<Chosen>();
+  const [result, setResult] = useState<GithubMergeResult['status']>();
 
   const send = useMutation({
-    mutationFn: (chosen: { method: GithubMergeMethod; head: string }) =>
+    mutationFn: (chosen: Chosen) =>
       call(
         github.pulls[':owner'][':name'][':number'].merge.$post({
           param: pullParam(repository, pull.number),
           json: chosen,
         }),
       ),
-    onSuccess: () => {
+    onSuccess: (merged) => {
       setConfirming(undefined);
-      void invalidatePull(client, repository, pull.number);
+      setResult(merged.status);
+
+      for (const number of new Set([pull.number, ...parts.map((part) => part.number)]))
+        void invalidatePull(client, repository, number);
+
       void client.invalidateQueries({ queryKey: pullHistoryOptions('merged').queryKey });
     },
   });
 
-  return { method, setMethod, bypass, setBypass, confirming, setConfirming, send };
+  return { method, setMethod, bypass, setBypass, confirming, setConfirming, result, send };
+};
+
+const RESULTS: Partial<Record<GithubMergeResult['status'], string>> = {
+  pending: 'GitHub is still merging. This page catches up when it’s done.',
+  enqueued: 'Added to the merge queue.',
 };
 
 type MergeMethodProps = {
@@ -112,8 +183,9 @@ const MergeMethod: FC<MergeMethodProps> = ({ methods, value, onChange }) => {
   );
 };
 
-type MergeConfirmationProps = Pick<PullMergeProps, 'pull' | 'merge'> & {
-  chosen: { method: GithubMergeMethod; head: string };
+type MergeConfirmationProps = Pick<PullMergeProps, 'pull' | 'merge' | 'stack'> & {
+  chosen: Chosen;
+  parts: StackPart[];
   ready: boolean;
   send: ReturnType<typeof usePullMerge>['send'];
   onClose: () => void;
@@ -122,7 +194,9 @@ type MergeConfirmationProps = Pick<PullMergeProps, 'pull' | 'merge'> & {
 const MergeConfirmation: FC<MergeConfirmationProps> = ({
   pull,
   merge,
+  stack,
   chosen,
+  parts,
   ready,
   send,
   onClose,
@@ -132,7 +206,11 @@ const MergeConfirmation: FC<MergeConfirmationProps> = ({
     onOpenChange={(open) => {
       if (!open) onClose();
     }}
-    title={`${LABELS[chosen.method]} #${pull.number} into ${pull.base}?`}
+    title={
+      parts.length > 1 && stack
+        ? `${LABELS[chosen.method]} ${parts.length} pull requests into ${stack.base}?`
+        : `${LABELS[chosen.method]} #${pull.number} into ${pull.base}?`
+    }
     confirmLabel="Merge"
     pendingLabel="Merging…"
     pending={send.isPending}
@@ -141,9 +219,20 @@ const MergeConfirmation: FC<MergeConfirmationProps> = ({
     confirmDisabled={!ready || merge.head !== chosen.head}
     onConfirm={() => send.mutate(chosen)}
   >
+    {parts.length > 1 && (
+      <ol className="pull-merge-parts">
+        {parts.map((part) => (
+          <li key={part.number}>
+            #{part.number} {part.title}
+          </li>
+        ))}
+      </ol>
+    )}
     <p>
       {merge.head === chosen.head
-        ? 'This merges it on GitHub for everyone.'
+        ? parts.length > 1
+          ? 'GitHub merges them from the bottom up, for everyone. Any failing rule stops it.'
+          : 'This merges it on GitHub for everyone.'
         : 'A new commit came in while this was open. Close this and look at it first.'}
       {merge.status === 'unstable' ? ' Some checks are failing, though none are required.' : ''}
     </p>
@@ -152,20 +241,21 @@ const MergeConfirmation: FC<MergeConfirmationProps> = ({
 
 /** Merges the pull request on GitHub, as its own merge button does, after the owner confirms. */
 export const PullMerge: FC<PullMergeProps> = (props) => {
-  const { pull, merge } = props;
+  const { pull, merge, stack } = props;
+  const parts = mergeParts(pull.number, stack);
 
-  const { method, setMethod, bypass, setBypass, confirming, setConfirming, send } =
-    usePullMerge(props);
+  const { method, setMethod, bypass, setBypass, confirming, setConfirming, result, send } =
+    usePullMerge(props, parts);
 
-  if (pull.state !== 'open' || !merge.methods.length) return null;
+  if (pull.state !== 'open' || !merge.methods.length)
+    return result && RESULTS[result] ? <p className="panel-muted">{RESULTS[result]}</p> : null;
 
-  const reason = waiting(merge, pull);
-  // An admin may skip what's still required, as GitHub lets them, but never conflicts or a draft.
-  const skippable = merge.bypass && (merge.status === 'blocked' || merge.status === 'behind');
+  const { reason, skippable } = readiness(merge, pull, parts);
   const ready = !reason || (skippable && bypass);
 
   return (
     <div className="pull-merge">
+      {result && RESULTS[result] && <p className="panel-muted">{RESULTS[result]}</p>}
       {reason && <p className="panel-muted">{reason}</p>}
       {skippable && (
         <CheckboxField isSelected={bypass} onChange={setBypass}>
@@ -183,15 +273,17 @@ export const PullMerge: FC<PullMergeProps> = (props) => {
         isDisabled={!ready}
         onPress={() => {
           send.reset();
-          setConfirming({ method, head: merge.head });
+          setConfirming({ method, head: merge.head, ...(skippable && bypass ? { bypass } : {}) });
         }}
       >
-        {LABELS[method]}
+        {parts.length > 1 ? `Merge ${parts.length} pull requests` : LABELS[method]}
       </Button>
       {confirming && (
         <MergeConfirmation
           pull={pull}
           merge={merge}
+          stack={stack}
+          parts={parts}
           chosen={confirming}
           ready={ready}
           send={send}

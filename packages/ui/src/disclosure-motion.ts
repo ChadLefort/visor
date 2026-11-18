@@ -104,33 +104,6 @@ export const slideSideColumn = (selector: string, hide: boolean, apply: () => vo
   });
 };
 
-type TypedTransition = (options: { update: () => Promise<void>; types: string[] }) => unknown;
-
-/**
- * Runs `change`, which redraws much of the page at once, under a short crossfade of the whole
- * window, where the browser has view transitions.
- */
-export const crossfade = (type: string, change: () => void) => {
-  const start = (document as Document & { startViewTransition?: TypedTransition })
-    .startViewTransition;
-
-  if (still() || typeof start !== 'function') {
-    change();
-
-    return;
-  }
-
-  start.call(document, {
-    types: [type],
-    update: () =>
-      new Promise<void>((done) => {
-        change();
-        // The page redraws on the next frames; the new state is captured after them.
-        requestAnimationFrame(() => requestAnimationFrame(() => done()));
-      }),
-  });
-};
-
 /** Moves one style property from one value to another, then runs `done`. */
 export const resize = (
   element: HTMLElement,

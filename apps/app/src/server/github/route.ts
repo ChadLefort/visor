@@ -198,9 +198,7 @@ const createGithubWriteRoutes = ({ github }: Panels) =>
     .post(`${PULL}/merge`, pull, jsonBody(GithubMergeInputSchema), async (c) => {
       const { repository, number } = c.req.valid('param');
 
-      await github.merge(repository, number, c.req.valid('json'));
-
-      return c.json(ok);
+      return c.json(await github.merge(repository, number, c.req.valid('json')));
     })
     .post(`${PULL}/labels`, pull, jsonBody(GithubLabelChangeSchema), async (c) => {
       const { repository, number } = c.req.valid('param');

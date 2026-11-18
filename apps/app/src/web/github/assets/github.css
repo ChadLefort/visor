@@ -381,6 +381,13 @@
 .pull-merge > .button {
   width: 100%;
 }
+.pull-merge-parts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
 
 /* Labels: the name in the app's colors, with the label's own color in its dot. */
 .label-list {

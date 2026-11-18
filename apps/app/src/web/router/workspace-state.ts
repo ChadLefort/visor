@@ -157,6 +157,8 @@ export const useZenMode = () => {
         ...previous,
         zen: enabled === isMobile ? undefined : enabled,
       }),
+      // The router crossfades the window once the new layout has drawn (motion.css).
+      viewTransition: { types: ['focus'] },
     });
   };
 
