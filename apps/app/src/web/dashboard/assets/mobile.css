@@ -151,6 +151,75 @@
   animation: side-sheet-out var(--motion) var(--ease-out) forwards;
 }
 
+/* The navigation's close button: the menu's lines, folded into an X while it's open. */
+.menu-close line {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.menu-close line:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+.menu-close line:nth-child(2) {
+  opacity: 0;
+}
+.menu-close line:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+.side-sheet[data-entering] .menu-close line {
+  animation: var(--motion-slow) var(--ease-out) both;
+}
+.side-sheet[data-exiting] .menu-close line {
+  animation: var(--motion) var(--ease-out) forwards;
+}
+.side-sheet[data-entering] .menu-close line:nth-child(1) {
+  animation-name: menu-to-close-top;
+}
+.side-sheet[data-entering] .menu-close line:nth-child(2) {
+  animation-name: menu-to-close-middle;
+}
+.side-sheet[data-entering] .menu-close line:nth-child(3) {
+  animation-name: menu-to-close-bottom;
+}
+.side-sheet[data-exiting] .menu-close line:nth-child(1) {
+  animation-name: close-to-menu-top;
+}
+.side-sheet[data-exiting] .menu-close line:nth-child(2) {
+  animation-name: close-to-menu-middle;
+}
+.side-sheet[data-exiting] .menu-close line:nth-child(3) {
+  animation-name: close-to-menu-bottom;
+}
+@keyframes menu-to-close-top {
+  from {
+    transform: none;
+  }
+}
+@keyframes menu-to-close-middle {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes menu-to-close-bottom {
+  from {
+    transform: none;
+  }
+}
+@keyframes close-to-menu-top {
+  to {
+    transform: none;
+  }
+}
+@keyframes close-to-menu-middle {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes close-to-menu-bottom {
+  to {
+    transform: none;
+  }
+}
+
 /* A swipe hands over where the finger let go: --sheet-from opening, --sheet-at closing. */
 @keyframes side-sheet-in {
   from {

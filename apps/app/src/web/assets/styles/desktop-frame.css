@@ -215,6 +215,63 @@
   }
 }
 
+/* The navigation sheet that focus mode's button opens closes from the same corner: its X takes that
+   button's place, holding still there while the sheet slides, as the button's lines fold into it. */
+@media (min-width: 761px) {
+  :root[data-desktop-frame][data-frame-buttons='rail'] .side-sheet-left {
+    container-type: inline-size;
+  }
+
+  :root[data-desktop-frame][data-frame-buttons='rail'] .side-sheet-left .side-sheet-heading {
+    position: relative;
+  }
+
+  :root[data-desktop-frame][data-frame-buttons='rail']:has(.side-sheet-overlay-left)
+    .zen-mode
+    .mobile-sheet-trigger {
+    visibility: hidden;
+  }
+
+  :root[data-desktop-frame][data-frame-buttons='rail']
+    .side-sheet-left[data-entering]
+    .side-sheet-close {
+    animation: side-sheet-close-hold var(--motion-slow) var(--ease-out);
+  }
+
+  :root[data-desktop-frame][data-frame-buttons='rail']
+    .side-sheet-left[data-exiting]
+    .side-sheet-close {
+    animation: side-sheet-close-stay var(--motion) var(--ease-out) forwards;
+  }
+
+  @keyframes side-sheet-close-hold {
+    from {
+      transform: translateX(100cqw);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes side-sheet-close-stay {
+    to {
+      transform: translateX(100cqw);
+    }
+  }
+
+  :root[data-desktop-frame][data-frame-buttons='rail'] .side-sheet-left .side-sheet-close {
+    position: absolute;
+    /* 8px down the window, as the button it replaces, less the sheet's top border. */
+    top: 7px;
+    left: 12px;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+  }
+}
+
 /* Every view that covers the window, with the buttons beside where the rail was, has a top row as
    tall as the top bar, 52px, so the buttons, the row and its controls line up the same way in each. */
 @media (min-width: 761px) {

@@ -12,6 +12,25 @@ import { swipeToClose } from './sheet-close';
 import { openReporter, registerSheet, trackOpenSheet } from './sheet-registry';
 import '../assets/mobile.css';
 
+// The menu's three lines, which fold into an X as the navigation slides in and back as it leaves.
+const MenuClose: FC = () => (
+  <svg
+    className="menu-close"
+    viewBox="0 0 24 24"
+    width={22}
+    height={22}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <line x1="4" x2="20" y1="6" y2="6" />
+    <line x1="4" x2="20" y1="12" y2="12" />
+    <line x1="4" x2="20" y1="18" y2="18" />
+  </svg>
+);
+
 // On a phone the heading is hidden, so its close button doesn't take focus; the dialog does. The
 // navigation sliding in from the left goes without saying, so its title is only for screen readers.
 type SideSheetHeadingProps = { title: string; focusClose: boolean; quiet: boolean };
@@ -29,7 +48,7 @@ const SideSheetHeading: FC<SideSheetHeadingProps> = ({ title, focusClose, quiet 
         autoFocus={focusClose}
         aria-label={`Close ${title.toLowerCase()}`}
       >
-        <X size={22} />
+        {quiet ? <MenuClose /> : <X size={22} />}
       </Button>
       <Tooltip>Close {title.toLowerCase()}</Tooltip>
     </TooltipTrigger>
