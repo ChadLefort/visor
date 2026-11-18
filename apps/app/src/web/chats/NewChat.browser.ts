@@ -705,7 +705,10 @@ test("Home has Customize Home in its corner under the top bar, and a project's n
   await assertFits(page);
 
   await navigate(page, openFixture, '?in-project', 1280, 900);
-  await expect(page.getByText('What are we working on in Example project?')).toBeVisible();
+  // The composer's placeholder can ask the same, so the intro is read from its own paragraph.
+  await expect(page.locator('.new-chat-intro')).toHaveText(
+    'What are we working on in Example project?',
+  );
   await expect(page.getByRole('link', { name: 'Customize Home' })).toHaveCount(0);
 });
 
