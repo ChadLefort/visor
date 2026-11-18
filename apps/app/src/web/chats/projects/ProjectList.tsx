@@ -1,6 +1,7 @@
 import type { Project, Ticket } from '@visor/shared/types';
 import { type ContextMenuItem, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { reflow } from '@visor/ui/disclosure-motion';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -244,7 +245,10 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
         fold={{
           collapsed,
           controls: chatsId,
-          onToggle: () => setProjectFolded(project.path, !collapsed),
+          onToggle: () =>
+            reflow(document.getElementById(chatsId), () =>
+              setProjectFolded(project.path, !collapsed),
+            ),
         }}
       />
       <ConversationList

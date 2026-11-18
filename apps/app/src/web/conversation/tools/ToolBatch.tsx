@@ -1,5 +1,6 @@
 import type { TicketStage } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
+import { growIn, reflow, shrinkClosed } from '@visor/ui/disclosure-motion';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
@@ -41,7 +42,17 @@ export const ToolBatch = ({ calls, working, stoppedOnFailure, stages }: ToolBatc
         <Button
           className="tool-batch-toggle"
           aria-expanded={expanded}
-          onPress={() => setChoice(!expanded)}
+          onPress={(event) => {
+            const batch = event.target.closest('.tool-batch');
+            const list = batch?.querySelector<HTMLElement>(':scope > .tool-batch-calls');
+
+            if (expanded && list) shrinkClosed(list, () => setChoice(false));
+            else
+              growIn(
+                () => batch?.querySelector(':scope > .tool-batch-calls') ?? null,
+                () => setChoice(true),
+              );
+          }}
         >
           <span className="tool-batch-kinds">
             {batchKinds(calls).map((kind) => (
@@ -56,7 +67,10 @@ export const ToolBatch = ({ calls, working, stoppedOnFailure, stages }: ToolBatc
         </Button>
       )}
       {!single && expanded && folded && (
-        <Button className="tool-batch-earlier" onPress={() => setChoice(true)}>
+        <Button
+          className="tool-batch-earlier"
+          onPress={(event) => reflow(event.target.closest('.tool-batch'), () => setChoice(true))}
+        >
           Show {calls.length - LATEST_SHOWN} earlier
         </Button>
       )}

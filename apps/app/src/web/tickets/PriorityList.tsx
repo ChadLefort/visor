@@ -2,6 +2,7 @@ import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
 import type { NeedDismissal, NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
 import { isChat, type Project, type Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
+import { reflow } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, type ReactNode, useState } from 'react';
 
@@ -175,7 +176,7 @@ const Group: FC<GroupProps> = ({
           list={listId}
           hidden={total - limit}
           more={more}
-          onToggle={() => setMore(!more)}
+          onToggle={() => reflow(document.getElementById(listId), () => setMore(!more))}
         />
       )}
       {!collapsed && <DismissedNeeds dismissed={dismissed} handoffs={handoffs} grid={listId} />}

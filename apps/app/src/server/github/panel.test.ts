@@ -198,7 +198,7 @@ test('history respects the configured repository scope and retries failed reads'
   ]);
 });
 
-test('review requests hide only the viewer approval, unless their review is requested again', async () => {
+test('review requests hide approved pull requests and the viewer approval, unless their review is requested again', async () => {
   const opinion = (login: string, state: string) => ({
     author: { login },
     state,
@@ -231,21 +231,21 @@ test('review requests hide only the viewer approval, unless their review is requ
 
   const numbers = async () => (await panel.readPulls()).reviewing.map((pull) => pull.number);
 
-  expect(await numbers()).toEqual([2, 3]);
+  expect(await numbers()).toEqual([3]);
   expect(calls.filter((args) => query(args).includes('search('))).toHaveLength(1);
   updatedAt = '2026-11-02T12:00:00Z';
-  expect(await numbers()).toEqual([2, 3]);
+  expect(await numbers()).toEqual([3]);
 
   requests = [{ requestedReviewer: { slug: 'team' } }];
-  expect(await numbers()).toEqual([2, 3]);
+  expect(await numbers()).toEqual([3]);
   requests = [{ requestedReviewer: { login: 'Owner' } }];
-  expect(await numbers()).toEqual([1, 2, 3]);
+  expect(await numbers()).toEqual([1, 3]);
 
   requests = [];
   reviews = [opinion('owner', 'DISMISSED')];
-  expect(await numbers()).toEqual([1, 2, 3]);
+  expect(await numbers()).toEqual([1, 3]);
   reviews = [opinion('owner', 'CHANGES_REQUESTED')];
-  expect(await numbers()).toEqual([1, 2, 3]);
+  expect(await numbers()).toEqual([1, 3]);
 });
 
 test('a dismissed required review returns even without a pending review request, without duplicates', async () => {

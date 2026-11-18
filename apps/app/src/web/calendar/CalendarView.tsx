@@ -3,6 +3,7 @@ import { type Reminder, REMINDER_LABELS } from '@visor/shared/calendar';
 import type { CalendarInfo } from '@visor/shared/calendar-sources';
 import type { Cron } from '@visor/shared/crons';
 import { Button } from '@visor/ui/controls';
+import { slideSideColumn } from '@visor/ui/disclosure-motion';
 import { Bone, lineWidth, skeleton, wave } from '@visor/ui/Skeleton';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -470,7 +471,9 @@ export const CalendarView: FC<CalendarViewProps> = ({
         onView={onView}
         onCreate={onCreate}
         dayHidden={mobile ? undefined : hidden}
-        onDayHidden={(next) => setFold('calendarDayHidden', next)}
+        onDayHidden={(next) =>
+          slideSideColumn('.calendar-content', next, () => setFold('calendarDayHidden', next))
+        }
       />
       <div className="calendar-content" data-view={view} data-day-hidden={dayHidden || undefined}>
         {view === 'week' && <CalendarWeek {...props} onOpen={onOpen} loading={loading} />}

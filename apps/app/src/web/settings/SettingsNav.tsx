@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { SettingsValues } from '@visor/shared/settings';
 import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { morph } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
@@ -166,7 +167,12 @@ export const SettingsNav: FC<SettingsNavProps> = ({
 }) => {
   // Settings opens with its sections showing and leaves the workspace's collapse preference alone.
   const [collapsed, setCollapsed] = useState(false);
-  const layout = { collapsed, toggle: () => setCollapsed(!collapsed) };
+
+  const layout = {
+    collapsed,
+    toggle: () =>
+      morph(document.querySelector('.settings-sidebar'), () => setCollapsed(!collapsed)),
+  };
 
   useSidebarCommand(layout);
 

@@ -20,13 +20,21 @@ import { OpenInEditor } from '@visor/editor/open-in/OpenInEditor';
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import type { DiffScope } from '@visor/shared/types';
+import { useCommands } from '@visor/ui/commands/registry';
 import { Button } from '@visor/ui/controls';
 import { slideStartColumn } from '@visor/ui/disclosure-motion';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { scrollDistance } from '@visor/ui/vim/scroll-distance';
-import { Check, ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from 'lucide-react';
 import {
   type CSSProperties,
   type FC,
@@ -114,6 +122,8 @@ type DiffBrowserProps = {
   threads?: DiffThread[];
   /** Sends what's waiting at once, for a diff with a conversation for its comments to go to. */
   sendNow?: DiffSendNow;
+  /** Covering the window, where the sidebar's toggle hides its file tree instead, as Code's does. */
+  fullScreen?: boolean;
 };
 
 const countComments = (comments: CodeComment[], scope: DiffScope, threads: DiffThread[]) => {
@@ -240,9 +250,26 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
   ready,
   threads = [],
   sendNow,
+  fullScreen = false,
 }) => {
   const [layout, setLayout] = useState<Layout>('unified');
   const tree = useDiffTree();
+
+  useCommands(
+    fullScreen
+      ? [
+          {
+            id: 'diff-file-tree',
+            label: tree.visible ? 'Hide file tree' : 'Show file tree',
+            icon: PanelLeft,
+            keys: 'app.sidebar',
+            replaces: 'sidebar',
+            run: tree.toggle,
+          },
+        ]
+      : [],
+  );
+
   const folding = useFileFolding(firstFile);
   const { view, selected, jumpTo } = useFileJump(files, folding.fold, { firstFile, firstLine });
 

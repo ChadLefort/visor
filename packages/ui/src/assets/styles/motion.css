@@ -259,8 +259,19 @@
   }
 }
 
-/* React Aria's disclosures fade in as they open; native ones and the sidebar's sections grow open
-   through disclosure-motion.ts, since WebKit can't animate a height to auto in CSS. */
+/* React Aria's disclosures grow open and shut: it sets the panel's height in pixels while it moves,
+   which WebKit can animate, and hides it once the transition ends. They fade in as they open too.
+   Native ones and the sidebar's sections move through disclosure-motion.ts. */
+[style*='--disclosure-panel-height'] {
+  height: var(--disclosure-panel-height);
+  transition: height var(--motion) var(--ease-out);
+}
+
+/* Clipped only while it moves, so an open panel never cuts off a focus ring. */
+[style*='--disclosure-panel-height']:not([style*='--disclosure-panel-height: auto']) {
+  overflow: clip;
+}
+
 [data-expanded] > [role='group'][id] {
   animation: disclosure-in var(--motion) var(--ease-out);
 }
@@ -274,5 +285,9 @@
 @media (prefers-reduced-motion: reduce) {
   [data-expanded] > [role='group'][id] {
     animation: none;
+  }
+
+  [style*='--disclosure-panel-height'] {
+    transition: none;
   }
 }

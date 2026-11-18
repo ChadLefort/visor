@@ -1,6 +1,7 @@
 import type { Ticket } from '@visor/shared/types';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
+import { reflow } from '@visor/ui/disclosure-motion';
 import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -37,7 +38,7 @@ export const RunsPill: FC<RunsPillProps> = ({ fold, lead, children }) => {
         className="run-fold-pill"
         aria-label={count === 1 ? '1 run' : `${count} runs`}
         aria-expanded={fold.unfolded}
-        onPress={fold.toggle}
+        onPress={(event) => reflow(event.target.closest('[role="grid"]'), fold.toggle)}
       >
         <GitFork size={13} aria-hidden="true" />
         <span aria-hidden="true">{count}</span>

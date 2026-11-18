@@ -134,6 +134,7 @@ export const PullFiles: FC<PullFilesProps> = ({
           firstFile={arrival?.file}
           firstLine={arrival?.line}
           scope="branch"
+          fullScreen={expanded}
           review={review}
           ready={query.isSuccess}
           threads={diffThreads(threads, pull, onResolve)}

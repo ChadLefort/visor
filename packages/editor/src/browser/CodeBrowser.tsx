@@ -4,6 +4,7 @@ import type { CodeFolder, CodeTree } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 import { runCommand, useCommands } from '@visor/ui/commands/registry';
 import { Button } from '@visor/ui/controls';
+import { slidePanel, slideStartColumn } from '@visor/ui/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 import { matchesAction } from '@visor/ui/keys/keymap';
@@ -131,7 +132,7 @@ const useTreeToggle = (isMobile: boolean, linkedFile?: string) => {
       icon: PanelLeft,
       keys: 'app.sidebar',
       replaces: 'sidebar',
-      run: () => toggleTree(!showTree),
+      run: () => slideStartColumn('.code-content', showTree, () => toggleTree(!showTree)),
     },
   ]);
 
@@ -289,7 +290,8 @@ const useSymbolMapToggle = (isMobile: boolean) => {
             leader: 'leader.symbol-map' as const,
             label: open ? 'Hide symbols' : 'Show symbols',
             icon: ListTree,
-            run: () => setViewPreference('symbolMap', !open),
+            run: () =>
+              slidePanel('.symbol-panel', open, () => setViewPreference('symbolMap', !open)),
           },
         ],
   );
@@ -432,7 +434,12 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
   if (folders.isPending)
     return (
       <>
-        <CodeToolbar showTree={showTree} onToggleTree={() => toggleTree(!showTree)}>
+        <CodeToolbar
+          showTree={showTree}
+          onToggleTree={() =>
+            slideStartColumn('.code-content', showTree, () => toggleTree(!showTree))
+          }
+        >
           <FolderPickerBone />
         </CodeToolbar>
         <CodeContentSkeleton label="Finding your folders" tree={showTree} />
@@ -463,7 +470,12 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
 
   return (
     <>
-      <CodeToolbar showTree={showTree} onToggleTree={() => toggleTree(!showTree)}>
+      <CodeToolbar
+        showTree={showTree}
+        onToggleTree={() =>
+          slideStartColumn('.code-content', showTree, () => toggleTree(!showTree))
+        }
+      >
         <FolderControls
           folders={folders.data ?? []}
           folder={folder}

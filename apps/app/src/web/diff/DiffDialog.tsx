@@ -63,7 +63,7 @@ export const DiffModal: FC<DiffDialogProps & { file?: string }> = ({
               </div>
             </header>
             <Suspense fallback={<DiffSkeleton label="Loading diff viewer" />}>
-              <DiffViewer ticketKey={ticketKey} file={file} />
+              <DiffViewer ticketKey={ticketKey} file={file} fullScreen={expanded} />
             </Suspense>
           </div>
         </Dialog>

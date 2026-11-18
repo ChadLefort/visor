@@ -312,7 +312,8 @@ const readReviewRequests = async (command: GhCommand, signal?: AbortSignal) => {
 
   const pulls = [...nodes.filter((node) => needsViewerReview(node, login)), ...dismissed]
     .flatMap((node) => parsePull(node) ?? [])
-    .filter((pull) => pull.state === 'open' && !pull.draft);
+    // One already approved needs nothing more from the owner; All PRs still lists it.
+    .filter((pull) => pull.state === 'open' && !pull.draft && pull.review !== 'approved');
 
   return { requested: nodes.length, pulls: uniquePulls(pulls) };
 };

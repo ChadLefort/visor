@@ -131,6 +131,35 @@ export const showGrowing = (element: HTMLElement, apply: () => void) => {
   growOpen(element);
 };
 
+/** Shows something that isn't drawn until `apply` runs, found by `find`, and grows it open. */
+export const growIn = (find: () => Element | null, apply: () => void) => {
+  flushSync(apply);
+
+  const element = find();
+
+  if (element instanceof HTMLElement) growOpen(element);
+};
+
+/**
+ * Changes what a list holds with `change`, like showing more of it or folding it to one row, and
+ * moves its height from the old to the new rather than jumping.
+ */
+export const reflow = (element: Element | null, change: () => void) => {
+  if (!(element instanceof HTMLElement) || still()) {
+    change();
+
+    return;
+  }
+
+  const from = element.offsetHeight;
+
+  flushSync(change);
+
+  const to = element.offsetHeight;
+
+  if (from !== to) run(element, [{ height: `${from}px` }, { height: `${to}px` }]);
+};
+
 /** Shrinks an element to nothing, then runs `done`, which hides it. */
 export const shrinkClosed = (element: HTMLElement, done: () => void) => {
   if (still()) {
@@ -310,6 +339,72 @@ export const slideStartColumn = (selector: string, hide: boolean, apply: () => v
   resize(grid, 'gridTemplateColumns', folded(shown), opened(shown), release);
 };
 
+/**
+ * Shows or hides a panel beside others in a flex row, like the symbol map, with `apply`, growing its
+ * width from nothing or shrinking it away. Its contents keep their width meanwhile, clipped.
+ */
+export const slidePanel = (selector: string, hide: boolean, apply: () => void) => {
+  const find = () =>
+    typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(selector);
+
+  if (still()) {
+    apply();
+
+    return;
+  }
+
+  const hold = (panel: HTMLElement, width: number) => {
+    const releases = [...panel.children].map((child) => holdWidth(child, width));
+
+    return () => releases.forEach((release) => release());
+  };
+
+  if (hide) {
+    const panel = find();
+
+    if (!panel) {
+      apply();
+
+      return;
+    }
+
+    const width = panel.getBoundingClientRect().width;
+    const release = hold(panel, width);
+
+    run(
+      panel,
+      [
+        { width: `${width}px`, flexBasis: `${width}px` },
+        { width: '0px', flexBasis: '0px' },
+      ],
+      () => {
+        apply();
+        release();
+      },
+    );
+
+    return;
+  }
+
+  flushSync(apply);
+
+  const panel = find();
+
+  if (!panel) return;
+
+  const width = panel.getBoundingClientRect().width;
+  const release = hold(panel, width);
+
+  run(
+    panel,
+    [
+      { width: '0px', flexBasis: '0px' },
+      { width: `${width}px`, flexBasis: `${width}px` },
+    ],
+    release,
+  );
+};
+
 /** Moves one style property from one value to another, then runs `done`. */
 export const resize = (
   element: HTMLElement,
@@ -334,11 +429,38 @@ export const resize = (
 export const animateDetails = () => {
   const pressed = new WeakSet<HTMLDetailsElement>();
 
+  const contents = (details: HTMLDetailsElement) =>
+    [...details.children].filter(
+      (child): child is HTMLElement => child instanceof HTMLElement && child.tagName !== 'SUMMARY',
+    );
+
   const onClick = (event: Event) => {
-    const summary = event.target instanceof Element ? event.target.closest('summary') : null;
+    const target = event.target instanceof Element ? event.target : null;
+    const summary = target?.closest('summary');
     const details = summary?.parentElement;
 
-    if (details instanceof HTMLDetailsElement) pressed.add(details);
+    if (!(details instanceof HTMLDetailsElement)) return;
+
+    // A control inside the summary does its own thing rather than toggling.
+    const control = target?.closest('a, button, input, select, textarea, label');
+
+    if (control && control !== summary && summary?.contains(control)) return;
+
+    pressed.add(details);
+
+    // Closing shrinks the contents away first, then shuts it.
+    if (!details.open || still()) return;
+
+    const parts = contents(details);
+
+    if (parts.length === 0) return;
+
+    event.preventDefault();
+    parts.forEach((part, index) =>
+      shrinkClosed(part, () => {
+        if (index === parts.length - 1) details.open = false;
+      }),
+    );
   };
 
   const onToggle = (event: Event) => {
@@ -350,8 +472,19 @@ export const animateDetails = () => {
 
     if (!details.open) return;
 
-    for (const child of details.children)
-      if (child instanceof HTMLElement && child.tagName !== 'SUMMARY') growOpen(child);
+    // Contents drawn by the details' own toggle handler aren't there yet, so they're measured on the
+    // next frame, held shut until then.
+    for (const part of contents(details)) {
+      const { height, overflow } = part.style;
+
+      part.style.height = '0px';
+      part.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        part.style.height = height;
+        part.style.overflow = overflow;
+        growOpen(part);
+      });
+    }
   };
 
   document.addEventListener('click', onClick, true);

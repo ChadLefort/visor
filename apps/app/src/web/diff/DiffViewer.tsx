@@ -21,13 +21,14 @@ import { useWorkspaceDiff } from './useWorkspaceDiff';
 type DiffViewerProps = {
   ticketKey: string;
   file?: string;
+  fullScreen?: boolean;
 };
 
 type WorkspaceDiff = ReturnType<typeof useWorkspaceDiff>;
 
 type Snapshot = NonNullable<WorkspaceDiff['data']>['snapshot'];
 
-export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file }) => {
+export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen }) => {
   const [scope, setScope] = useState<DiffScope>('working');
   const query = useWorkspaceDiff(ticketKey, scope);
   const data = query.data?.snapshot;
@@ -50,6 +51,7 @@ export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file }) => {
       <DiffBrowser
         files={query.data?.files ?? []}
         firstFile={file}
+        fullScreen={fullScreen}
         folder={folder}
         scope={scope}
         review={review}

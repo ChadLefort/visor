@@ -2,6 +2,7 @@ import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { dismissKey, muteKey, type NeedDismissal } from '@visor/shared/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from '@visor/ui/controls';
+import { growIn, shrinkClosed } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Undo2 } from 'lucide-react';
 import { type FC, useEffect, useId, useRef, useState } from 'react';
@@ -161,7 +162,16 @@ export const DismissedNeeds: FC<DismissedNeedsProps> = ({ dismissed, handoffs, g
         className="button button-quiet priority-more"
         aria-controls={listId}
         aria-expanded={open}
-        onPress={() => setOpen(!open)}
+        onPress={() => {
+          const shown = document.getElementById(listId);
+
+          if (open && shown) shrinkClosed(shown, () => setOpen(false));
+          else
+            growIn(
+              () => document.getElementById(listId),
+              () => setOpen(true),
+            );
+        }}
         {...{ [VIM.stop]: true }}
       >
         {open ? 'Hide dismissed' : `Show dismissed (${dismissed.length})`}
