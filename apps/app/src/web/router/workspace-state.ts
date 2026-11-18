@@ -11,6 +11,7 @@ import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { isChat, type Ticket } from '@visor/shared/types';
 import type { ViewId } from '@visor/shared/views';
 import { carriesItem, ITEM_PATHS, type ItemView } from '@visor/shared/web-shell';
+import { growOver, shrinkBack } from '@visor/ui/disclosure-motion';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { useEffect } from 'react';
 
@@ -151,15 +152,21 @@ export const useZenMode = () => {
   const isMobile = useIsMobile();
 
   const setZen = (enabled: boolean) => {
-    void navigate({
-      to: '.',
-      search: (previous: DashboardSearch) => ({
-        ...previous,
-        zen: enabled === isMobile ? undefined : enabled,
-      }),
-      // The router crossfades the window once the new layout has drawn (motion.css).
-      viewTransition: { types: ['focus'] },
-    });
+    const main = () => document.querySelector('.workspace-main');
+
+    const go = () =>
+      navigate({
+        to: '.',
+        search: (previous: DashboardSearch) => ({
+          ...previous,
+          zen: enabled === isMobile ? undefined : enabled,
+        }),
+      });
+
+    // The conversation grows over the page to fill the window, or shrinks back onto its place, as
+    // Markdown's focus mode does.
+    if (enabled) growOver(main(), go);
+    else shrinkBack(main, go);
   };
 
   return [zen ?? isMobile, setZen] as const;

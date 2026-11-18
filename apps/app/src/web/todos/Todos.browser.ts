@@ -301,6 +301,10 @@ for (const [width, isMobile] of [
       const rows = page.locator('.todo-row');
 
       await expect(rows).toHaveCount(spread.length);
+      // The section clips what's outside it while it grows open.
+      await page.waitForFunction(() =>
+        document.getAnimations().every((animation) => animation.playState !== 'running'),
+      );
 
       for (const row of await rows.all()) {
         await row.focus();

@@ -1,4 +1,4 @@
-import { resize } from '@visor/ui/disclosure-motion';
+import { morph } from '@visor/ui/disclosure-motion';
 import { useStore } from 'zustand';
 
 import { layout, setFold } from '@/web/preferences/layout';
@@ -9,18 +9,7 @@ const panel = () =>
     : document.querySelector<HTMLElement>('.app-shell > .desktop-ticket-sidebar');
 
 // The docked sidebar folds, its width moving from where it was to where the fold leaves it.
-const fold = (collapsed: boolean) => {
-  const element = panel();
-  const from = element?.getBoundingClientRect().width;
-
-  setFold('sidebarCollapsed', collapsed);
-
-  if (!element || from === undefined) return;
-
-  requestAnimationFrame(() =>
-    resize(element, 'width', `${from}px`, `${element.getBoundingClientRect().width}px`),
-  );
-};
+const fold = (collapsed: boolean) => morph(panel(), () => setFold('sidebarCollapsed', collapsed));
 
 export const useSidebarLayout = () => {
   const collapsed = useStore(layout, (state) => state.sidebarCollapsed);

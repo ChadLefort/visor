@@ -1,5 +1,5 @@
 import { Button } from '@visor/ui/controls';
-import { growOpen, shrinkClosed } from '@visor/ui/disclosure-motion';
+import { showGrowing, shrinkClosed } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
@@ -34,10 +34,8 @@ export const SectionToggle: FC<SectionToggleProps> = ({
       }
 
       // Closing, the list shrinks away before it hides; opening, it grows once it shows.
-      if (collapsed) {
-        onToggle();
-        requestAnimationFrame(() => growOpen(list));
-      } else shrinkClosed(list, onToggle);
+      if (collapsed) showGrowing(list, onToggle);
+      else shrinkClosed(list, onToggle);
     }}
     {...{ [VIM.section]: true }}
   >

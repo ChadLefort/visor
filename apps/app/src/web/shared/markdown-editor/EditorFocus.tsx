@@ -1,4 +1,5 @@
 import { IconButton } from '@visor/ui/controls';
+import { glide } from '@visor/ui/disclosure-motion';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import {
   type FC,
@@ -39,18 +40,21 @@ const useEditorFocus = () => {
   // Where the text and the preview were scrolled, read before the move, since a moved or detached
   // element forgets.
   const scrolls = useRef<Scrolls>([]);
+  // Where the editor stood before the move, for it to grow from or shrink back from.
+  const from = useRef<DOMRect>(undefined);
 
   const toggle = (next: boolean) => {
     if (!host || next === open) return;
 
     scrolls.current = [...host.querySelectorAll(SCROLLERS)].map((it) => [it, it.scrollTop]);
+    from.current = host.querySelector('.markdown-editor')?.getBoundingClientRect();
 
     if (next) setHeld(host.querySelector('.markdown-editor')?.getBoundingClientRect().height);
 
     setOpen(next);
   };
 
-  return { open, held, host, scrolls, toggle };
+  return { open, held, host, scrolls, from, toggle };
 };
 
 export type EditorFocus = ReturnType<typeof useEditorFocus>;
@@ -84,7 +88,7 @@ const useMove = (
   place: RefObject<HTMLDivElement | null>,
   layer: RefObject<HTMLDivElement | null>,
 ) => {
-  const { open, host, scrolls } = focus;
+  const { open, host, scrolls, from } = focus;
 
   useLayoutEffect(() => {
     const target = open ? layer.current : place.current;
@@ -100,13 +104,14 @@ const useMove = (
     if (!placed) return;
 
     restoreScrolls(scrolls.current);
+    glide(host.querySelector('.markdown-editor'), from.current);
 
     // Moving the focused element blurs it. Going in, focus stays where it was, the button or the
     // text; coming back, it lands on the button that brought the editor here.
     if (open && active instanceof HTMLElement && host.contains(active))
       active.focus({ preventScroll: true });
     else focusButton(host);
-  }, [open, host, scrolls, place, layer]);
+  }, [open, host, scrolls, from, place, layer]);
 };
 
 type EditorFocusFrameProps = {

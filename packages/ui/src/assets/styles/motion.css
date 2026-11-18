@@ -104,8 +104,7 @@
   .settings-leave-modal,
   .form-modal,
   .editor-modal,
-  .key-guide-modal,
-  .markdown-focus
+  .key-guide-modal
 )[data-entering] {
   animation: dialog-in var(--motion) var(--ease-out);
 }
@@ -120,8 +119,7 @@
   .settings-leave-modal,
   .form-modal,
   .editor-modal,
-  .key-guide-modal,
-  .markdown-focus
+  .key-guide-modal
 )[data-exiting] {
   animation: dialog-in var(--motion-fast) var(--ease-in) reverse forwards;
 }
@@ -221,15 +219,6 @@
     opacity: 1;
     transform: none;
   }
-}
-
-/* Entering or leaving focus mode crossfades the whole window, since its layout changes at once. */
-:root:active-view-transition-type(focus)::view-transition-old(root) {
-  animation: fade-in var(--motion) var(--ease-in) reverse both;
-}
-
-:root:active-view-transition-type(focus)::view-transition-new(root) {
-  animation: fade-in var(--motion) var(--ease-out) both;
 }
 
 /* A new page fades in the main column only. */
