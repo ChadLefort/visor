@@ -265,39 +265,21 @@ it("offers Carry on from a chat's report while its run stays handed back", async
   expect(await screen.findByRole('alertdialog', { name: 'Carry on Change the web' })).toBeTruthy();
 });
 
-it("ends a run on another instance's row with that instance's mark, as it's linked here", async () => {
+it("shows a run on another instance with that instance's badge, and its full name in the run's line", async () => {
   const cake = { url: 'https://cake.example.test', name: 'Cake' };
-  const onCake: Run = { ...runs[1], key: 'chat-on-cake', instance: { ...cake, key: 'chat-x' } };
+  const onCake: Run = { ...runs[2], key: 'chat-on-cake', instance: { ...cake, key: 'chat-x' } };
 
   await renderWebComponent(
     <RunsPanel orchestrator={orchestrator} runs={[onCake]} onAddRun={() => {}} />,
-    {
-      handleRequest: (request) =>
-        new URL(request.url).pathname === '/api/link'
-          ? Response.json({
-              linked: true,
-              self: 'https://here.example.test',
-              master: cake.url,
-              members: [{ ...cake, icon: 'ubuntu', shortName: 'Ck' }],
-              sync: { todos: false, calendar: false },
-            })
-          : undefined,
-    },
   );
 
-  const link = screen.getByRole('link', { name: 'Port the chamber fixtures, on Cake, studio' });
+  const link = screen.getByRole('link', { name: 'Remove the old cache, Cake · Handed back' });
+  const row = link.closest('.run-panel-row');
 
-  const mark = await waitFor(() => {
-    const found = screen.getByRole('img', { name: 'On Cake' });
-
-    expect(found.textContent).toBe('Ck');
-
-    return found;
-  });
-
-  // After the title and its line, before the row's menu.
-  expect(link.closest('.run-panel-text')?.nextElementSibling).toBe(mark);
-  expect(mark.nextElementSibling?.getAttribute('aria-label')).toBe(
-    'More for Port the chamber fixtures',
+  expect(row?.querySelector('.run-panel-detail')?.textContent).toBe('Cake · Handed back');
+  // The badge follows the status, before the title; no short-name mark ends the row.
+  expect(row?.querySelector('.instance-badge')?.nextElementSibling?.className).toBe(
+    'run-panel-text',
   );
+  expect(row?.querySelector('.instance-mark')).toBeNull();
 });

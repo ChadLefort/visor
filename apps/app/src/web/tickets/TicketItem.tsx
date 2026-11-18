@@ -6,6 +6,7 @@ import { type ReactNode } from 'react';
 import { ticketLinksOptions } from '@/web/ci/queries';
 import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
+import { rowKey } from '@/web/conversation-list/row-key';
 import { RowMarks } from '@/web/conversation-list/RowMarks';
 import { orchestratorReason, runOfLabel } from '@/web/orchestration/runs';
 
@@ -23,8 +24,6 @@ type TicketItemProps = {
   notice?: ReactNode;
 };
 
-const ticketLabel = (ticket: Ticket) => (ticket.source === 'local' ? 'Local task' : ticket.key);
-
 // What a ticket that split its work waits on, else its stage.
 const stageLabel = (ticket: Ticket) =>
   orchestratorReason(ticket) ??
@@ -39,13 +38,20 @@ export const TicketItem = ({
   notice,
 }: TicketItemProps) => {
   const client = useQueryClient();
+  const key = rowKey(ticket.key);
 
   return (
     <ConversationRow
       ticket={ticket}
       selected={selected}
       onSelect={onSelect}
-      textValue={[ticketLabel(ticket), ticket.summary, stageLabel(ticket), runOfLabel(ticket)]
+      // A screen reader still hears that a local task is one, though its row shows no key.
+      textValue={[
+        key ?? (ticket.source === 'local' ? 'Local task' : undefined),
+        ticket.summary,
+        stageLabel(ticket),
+        runOfLabel(ticket),
+      ]
         .filter(Boolean)
         .join(', ')}
       menu={(actions) =>
@@ -66,7 +72,7 @@ export const TicketItem = ({
       <ConversationRowContent
         header={
           <>
-            <span className="mono">{ticketLabel(ticket)}</span>
+            {key && <span className="mono">{key}</span>}
             <RowMarks item={ticket} status={ticket.status} />
           </>
         }

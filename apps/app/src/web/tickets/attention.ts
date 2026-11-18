@@ -1,6 +1,5 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import {
-  isChat,
   type RemoteWaiting,
   remoteWaitingLabel,
   type Ticket,
@@ -8,6 +7,7 @@ import {
 } from '@visor/shared/types';
 import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
+import { rowKey } from '@/web/conversation-list/row-key';
 import { switchInstance } from '@/web/instances/useInstances';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 import { orchestratorReason } from '@/web/orchestration/runs';
@@ -102,8 +102,8 @@ export const attentionState = (item: AttentionItem) => {
   return item.status !== 'completed' && TICKET_STATUS[item.status].label;
 };
 
-/** An item's key, when it has one. The linked instance it's on is its row's mark. */
-export const attentionPlace = (item: AttentionItem) => !isChat(item) && item.key;
+/** An item's ticket key, when it has one. The linked instance it's on is its row's mark. */
+export const attentionPlace = (item: AttentionItem) => rowKey(item.key);
 
 /** Where an item is and what it's doing, in words short enough for a row. */
 export const attentionDetail = (item: AttentionItem) =>

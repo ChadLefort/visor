@@ -57,7 +57,7 @@ A run's header says "Run of" and the orchestrator's title. Select it to open the
 
 ### The Runs panel
 
-The Runs panel heads the conversation's progress, titled like "Runs · 3 · 1 needs you". Each run shows its status, the title, and a line with its stage and its project when it differs from the orchestrator's. A run on another instance ends with that instance's badge and [short name](/docs/settings/instances/#name-and-switch-instances). A chat's run adds its workflow and where it stops. Select the title to open the run. A note under a run says why it failed or what holds it up.
+The Runs panel heads the conversation's progress, titled like "Runs · 3 · 1 needs you". Each run shows its status, the title, and a line with its stage, its project when it differs from the orchestrator's, and its instance. A chat's run adds its workflow and where it stops. Select the title to open the run. A note under a run says why it failed or what holds it up.
 
 | Status                                                           | Means                                                  |
 | ---------------------------------------------------------------- | ------------------------------------------------------ |
