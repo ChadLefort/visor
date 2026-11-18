@@ -12,12 +12,15 @@ import { swipeToClose } from './sheet-close';
 import { openReporter, registerSheet, trackOpenSheet } from './sheet-registry';
 import '../assets/mobile.css';
 
-// On a phone the heading is hidden, so its close button doesn't take focus; the dialog does.
-type SideSheetHeadingProps = { title: string; focusClose: boolean };
+// On a phone the heading is hidden, so its close button doesn't take focus; the dialog does. The
+// navigation sliding in from the left goes without saying, so its title is only for screen readers.
+type SideSheetHeadingProps = { title: string; focusClose: boolean; quiet: boolean };
 
-const SideSheetHeading: FC<SideSheetHeadingProps> = ({ title, focusClose }) => (
+const SideSheetHeading: FC<SideSheetHeadingProps> = ({ title, focusClose, quiet }) => (
   <header className="side-sheet-heading">
-    <Heading slot="title">{title}</Heading>
+    <Heading slot="title" className={quiet ? 'sr-only' : undefined}>
+      {title}
+    </Heading>
     <TooltipTrigger>
       <Button
         className="side-sheet-close"
@@ -173,7 +176,7 @@ export const SideSheet: FC<SideSheetProps> = ({
           <Dialog className="side-sheet-dialog">
             {({ close }) => (
               <>
-                <SideSheetHeading title={title} focusClose={!isMobile} />
+                <SideSheetHeading title={title} focusClose={!isMobile} quiet={side === 'left'} />
                 <div className="side-sheet-body">{children(close)}</div>
                 {!isMobile && <SidebarResize side={sidebarSide} />}
               </>

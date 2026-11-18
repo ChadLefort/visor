@@ -70,11 +70,15 @@ import '@/web/shared/review/assets/review.css';
 
 type Layout = 'unified' | 'split';
 
+// A file's header stays over its code as it scrolls, so it's solid, and a shade darker than the
+// code, as the hunk separators are; the panel itself lets the window show through.
+const STICKY_HEADER_CSS = '[data-diffs-header][data-sticky]{background-color:var(--sidebar-solid)}';
+
 const COMMON_OPTIONS = {
   overflow: 'wrap',
   hunkSeparators: 'metadata',
   diffIndicators: 'classic',
-  unsafeCSS: reviewSelectionCss,
+  unsafeCSS: reviewSelectionCss + STICKY_HEADER_CSS,
   stickyHeaders: true,
   itemMetrics: METRICS,
 } as const;

@@ -223,7 +223,8 @@
       .zen-mode .conversation-panel > .panel-heading,
       .app-shell[data-terminal='full'] .terminal-heading,
       .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
-      .artifact-dialog-full .artifact-toolbar
+      .artifact-dialog-full .artifact-toolbar,
+      .side-sheet-left .side-sheet-heading
     ) {
     align-items: center;
     min-height: 52px;

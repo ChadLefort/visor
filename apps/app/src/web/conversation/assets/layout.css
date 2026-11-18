@@ -56,7 +56,7 @@
 
 @media (min-width: 761px) {
   .app-shell:not(.zen-mode, .code-mode) {
-    --topbar-height: 52px;
+    --topbar-height: var(--bar-height);
   }
   /* Pages that scroll the whole window, like a pull request or a Jira ticket, keep the bar in view. */
   .app-shell:not(.zen-mode, .code-mode) .topbar {
@@ -116,8 +116,8 @@
     flex-shrink: 0;
   }
   .app-shell:not(.zen-mode) .panel-heading {
-    min-height: 44px;
-    padding: 10px 18px;
+    min-height: var(--bar-height);
+    padding: var(--space-1) 18px;
   }
   .app-shell:not(.zen-mode) .conversation-bottom {
     padding: 0 18px 12px;

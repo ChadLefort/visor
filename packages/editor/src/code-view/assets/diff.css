@@ -57,7 +57,8 @@
 
 /* As tall as the finder's header. */
 .diff-heading {
-  padding: var(--space-3) var(--space-4);
+  min-height: var(--bar-height);
+  padding: var(--space-1) var(--space-4);
 }
 
 .diff-heading > div {
@@ -86,7 +87,8 @@
 .diff-toolbar {
   flex-wrap: wrap;
   justify-content: flex-start;
-  padding-block: 12px;
+  min-height: var(--bar-height);
+  padding-block: var(--space-1);
 }
 
 .diff-tabs,

@@ -35,7 +35,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  min-height: var(--bar-height);
+  padding: var(--space-1) var(--space-4);
 }
 
 .finder-header .code-folder-select {

@@ -423,9 +423,9 @@ button.summary-badge[data-pressed] {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 17px 23px;
+  padding: var(--space-1) 23px;
   border-bottom: 1px solid var(--border-subtle);
-  min-height: 51px;
+  min-height: var(--bar-height);
 }
 
 .panel-heading > div {
