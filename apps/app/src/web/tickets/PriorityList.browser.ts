@@ -215,7 +215,80 @@ test('an orchestrator on another instance folds its runs under its row, and the 
   await expect(page.locator('.run-row')).toHaveCount(0);
 });
 
-test("a ticket on another instance keeps its key in the key slot and ends with the instance's mark, then its runs", async ({
+// The parent row's title, whether its mark shows the short name, and its key slot.
+const parentRow = (page: Page, text: string) =>
+  row(page, text).evaluate((item) => {
+    const mark = item.querySelector('.instance-mark > .mono');
+
+    return {
+      key: item.querySelector('.ticket-item-top > .mono')?.textContent ?? null,
+      shortName: mark instanceof HTMLElement && mark.offsetWidth > 0,
+      title: item.querySelector('.ticket-summary')?.getBoundingClientRect().width ?? 0,
+    };
+  });
+
+for (const width of [320, 390])
+  test(`a chat on another instance that took on stages shows no id, and its mark keeps its short name at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await openFixture(new URL('./PriorityList.fixture.tsx', import.meta.url), {
+      search: `?runs&cards=compact&width=${width}`,
+    });
+
+    const orchestrator = row(page, 'Split this into two conversations');
+
+    await expect(orchestrator.getByRole('button', { name: '3 runs' })).toBeVisible();
+    await expect(orchestrator).not.toContainText('chat-');
+
+    const sizes = await parentRow(page, 'Split this into two conversations');
+
+    expect(sizes.key).toBeNull();
+    expect(sizes.shortName).toBe(true);
+    expect(sizes.title).toBeGreaterThan(40);
+    await expect(orchestrator.getByRole('img', { name: 'On Cake' }).locator('.mono')).toHaveText(
+      'Cake',
+    );
+  });
+
+test("a local task's row shows nothing in the key slot, and its runs on Cake show Cake's short name", async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(new URL('./PriorityList.fixture.tsx', import.meta.url), {
+    search: '?local&cards=compact&width=320',
+  });
+
+  const task = row(page, 'Check the staging deploy');
+
+  await expect(task).toBeVisible();
+  await expect(task).not.toContainText('Local task');
+  expect((await parentRow(page, 'Check the staging deploy')).key).toBeNull();
+  // A screen reader still hears what it is.
+  await expect(
+    page.getByRole('row', { name: /^Local task, Check the staging deploy/ }),
+  ).toHaveCount(1);
+  await expect(
+    row(page, 'Note from Cake').getByRole('img', { name: 'On Cake' }).locator('.mono'),
+  ).toHaveText('Cake');
+});
+
+test("a ticket on another instance with runs keeps its mark's short name in a normal sidebar", async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(new URL('./PriorityList.fixture.tsx', import.meta.url), {
+    search: '?runs&cards=compact&width=400',
+  });
+
+  const sizes = await parentRow(page, 'Approve the payments provider');
+
+  expect(sizes.key).toBe('TEST-1042');
+  expect(sizes.shortName).toBe(true);
+  expect(sizes.title).toBeGreaterThan(40);
+});
+
+test("a narrow ticket on another instance keeps its key and ends with the instance's badge alone, then its runs", async ({
   page,
   openFixture,
 }) => {
@@ -246,7 +319,7 @@ test("a ticket on another instance keeps its key in the key slot and ends with t
   expect(sizes.wholeKey).toBe(true);
   expect(sizes.markBeforePill).toBe(true);
   expect(sizes.inside).toBe(true);
-  // With a key and runs too, the mark keeps only its badge so the title stays readable.
+  // With a key and runs too in a narrow row, the mark keeps only its badge so the title stays readable.
   expect(sizes.badgeOnly).toBe(true);
   await expect(ticket.getByRole('img', { name: 'On Cake' })).toHaveAttribute('title', 'Cake');
   expect(sizes.title).toBeGreaterThan(40);

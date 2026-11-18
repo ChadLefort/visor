@@ -7,6 +7,7 @@ import type { FC } from 'react';
 import { GridListItem } from 'react-aria-components';
 
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
+import { rowKey } from '@/web/conversation-list/row-key';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 import { RunRows, RunsPill } from '@/web/orchestration/RunFold';
@@ -27,6 +28,7 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
   const { opening, unanswered, open } = useOpenOnInstance();
   const fold = useLinkedRunFold(linkedRowKey(item), item);
   const linked = useIsLinked();
+  const key = rowKey(item.key);
 
   // A working pet already says whose model it is, so the provider's mark steps aside for it.
   const pet = useWorkingPet(
@@ -53,7 +55,7 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
         <ConversationRowContent
           header={
             <>
-              {item.kind !== 'chat' && <span className="mono">{item.key}</span>}
+              {key && <span className="mono">{key}</span>}
               <span className="ticket-item-marks">
                 {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
                 {item.remoteWaiting || item.runsWaiting?.length ? (

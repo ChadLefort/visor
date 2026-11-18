@@ -82,12 +82,13 @@ const HERE = { url: 'https://here.example.test', name: 'MacBook' };
 const CAKE = { url: 'https://cake.example.test', name: 'Cake' };
 
 /**
- * With `runs`: Cake's orchestrator, still working, with one run on Cake and one here, which waits
- * on the owner, as Cake sends it.
+ * With `runs`: Cake's orchestrator, a chat that took on stages, still working, with one run on Cake
+ * and one here, which waits on the owner, as Cake sends it.
  */
+const ORCHESTRATOR_KEY = 'chat-f8ff6bcc-1d2e-4f3a-9b8c-0123456789ab';
+
 const orchestrator: LinkedItem = {
-  key: 'chat-split',
-  kind: 'chat',
+  key: ORCHESTRATOR_KEY,
   summary: 'Split this into two conversations',
   status: 'running',
   updatedAt: generalTicket.updatedAt,
@@ -131,15 +132,30 @@ const runHere: Ticket = {
   status: 'waiting',
   question: 'Which note?',
   runOf: {
-    key: 'chat-split',
+    key: ORCHESTRATOR_KEY,
     summary: 'Split this into two conversations',
-    instance: { ...CAKE, path: '/chat/chat-split' },
+    instance: { ...CAKE, path: `/chat/${ORCHESTRATOR_KEY}` },
     state: 'waiting',
   },
 };
 
+const CAKE_RUN = { ...CAKE, key: 'chat-note-cake', path: '/chat/chat-note-cake' };
+
+/** With `local`: a local task here with two runs on Cake, one of them waiting on the owner. */
+const localTask: Ticket = {
+  ...generalTicket,
+  summary: 'Check the staging deploy',
+  status: 'running',
+  runs: [
+    { key: 'run-log', title: 'Read the deploy log', state: 'handed-back', instance: CAKE_RUN },
+    { key: 'run-cake', title: 'Note from Cake', state: 'waiting', instance: CAKE_RUN },
+  ],
+  runsWaiting: [{ key: 'run-cake', summary: 'Note from Cake', kind: 'question', instance: CAKE }],
+};
+
 const MEMBERS = [HERE, CAKE, GLADOS];
 const withRuns = search.has('runs');
+const withLocal = search.has('local');
 
 const remote = priorityItems({
   tickets: withRuns
@@ -162,7 +178,7 @@ const Fixture = () => {
         <div style={{ width: 60, flexShrink: 0 }} />
         <div className="sidebar-content">
           <PriorityList
-            items={{ waiting, working: [] }}
+            items={{ waiting: withLocal ? [localTask, ...waiting] : waiting, working: [] }}
             remote={remote}
             selected={selected}
             onSelect={setSelected}
