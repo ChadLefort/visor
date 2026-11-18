@@ -2,12 +2,12 @@ import type { SplitLine } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
+import { ResponsiveSelectPopover } from '@visor/ui/ResponsivePopover';
 import { ChevronDown, Monitor } from 'lucide-react';
 import type { FC } from 'react';
 import {
   ListBox,
   ListBoxItem,
-  Popover,
   type PopoverProps,
   Select,
   SelectValue,
@@ -69,7 +69,11 @@ export const InstanceSelect: FC<InstanceSelectProps> = ({
         <SelectValue>{chosen?.name ?? 'This instance'}</SelectValue>
         <ChevronDown size={14} aria-hidden="true" />
       </Button>
-      <Popover className="popover instance-options" placement={placement}>
+      <ResponsiveSelectPopover
+        title="Instance"
+        className="popover instance-options"
+        placement={placement}
+      >
         <ListBox aria-label="Instances">
           <ListBoxItem id={HERE} textValue="This instance">
             This instance
@@ -85,7 +89,7 @@ export const InstanceSelect: FC<InstanceSelectProps> = ({
             </ListBoxItem>
           ))}
         </ListBox>
-      </Popover>
+      </ResponsiveSelectPopover>
     </Select>
   );
 };

@@ -5,6 +5,7 @@ import {
   OverlayTriggerStateContext,
   Popover,
   type PopoverProps,
+  SelectStateContext,
 } from 'react-aria-components';
 
 import { BottomSheet } from './bottom-sheet/BottomSheet';
@@ -60,6 +61,25 @@ export const ResponsivePopover: FC<ResponsivePopoverProps> = ({
       onOpenChange={onOpenChange}
       contentClassName={dialogClassName}
     >
+      {children}
+    </BottomSheet>
+  );
+};
+
+type SelectPopoverProps = Omit<PopoverProps, 'children'> & { title: string; children: ReactNode };
+
+/**
+ * A select's list: a popover, or a bottom sheet on a phone. It follows the select's own open state,
+ * not that of a dialog the select sits in.
+ */
+export const ResponsiveSelectPopover: FC<SelectPopoverProps> = ({ title, children, ...props }) => {
+  const isMobile = useIsMobile();
+  const select = useContext(SelectStateContext);
+
+  if (!isMobile || !select) return <Popover {...props}>{children}</Popover>;
+
+  return (
+    <BottomSheet title={title} isOpen={select.isOpen} onOpenChange={(open) => select.setOpen(open)}>
       {children}
     </BottomSheet>
   );

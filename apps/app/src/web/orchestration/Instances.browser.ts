@@ -49,6 +49,9 @@ for (const width of [1280, 390]) {
       await expect(pickers).toHaveCount(3);
       await pickers.first().click();
 
+      // A phone lists them in a sheet.
+      if (width < 760) await sheetSettled(page);
+
       const options = page.getByRole('option');
 
       await expect(options).toHaveText([

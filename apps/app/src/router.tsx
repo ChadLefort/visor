@@ -61,8 +61,12 @@ export const getRouter = () => {
     getScrollRestorationKey: (location) => location.pathname,
     // Hovering or touching a link loads its route's code and starts its data. Queries keep the
     // data, so the router keeps none of its own.
-    // Fades only on a new path (motion.css).
-    defaultViewTransition: { types: ({ pathChanged }) => (pathChanged ? ['page'] : false) },
+    // Fades only on a new path (motion.css), and never under the launch intro, which a transition's
+    // snapshot would freeze mid-flight.
+    defaultViewTransition: {
+      types: ({ pathChanged }) =>
+        pathChanged && !document.querySelector('.launch-intro') ? ['page'] : false,
+    },
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
     defaultPendingComponent: RoutePending,

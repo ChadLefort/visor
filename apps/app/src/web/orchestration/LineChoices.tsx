@@ -2,9 +2,10 @@ import type { SplitLine } from '@visor/shared/orchestration';
 import type { ModelChoice, ThinkingLevel, Ticket } from '@visor/shared/types';
 import { workflowChoices } from '@visor/shared/workflow-config';
 import { Button } from '@visor/ui/controls';
+import { ResponsiveSelectPopover } from '@visor/ui/ResponsivePopover';
 import { Brain, ChevronDown, FolderGit2, Workflow } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
-import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
+import { ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
@@ -38,7 +39,7 @@ export const ChoiceChip: FC<ChoiceChipProps> = ({ label, icon, choices, value, o
       <SelectValue />
       <ChevronDown size={14} aria-hidden="true" />
     </Button>
-    <Popover className="popover">
+    <ResponsiveSelectPopover title={label} className="popover">
       <ListBox items={choices}>
         {(choice) => (
           <ListBoxItem id={choice.id} textValue={choice.name}>
@@ -46,7 +47,7 @@ export const ChoiceChip: FC<ChoiceChipProps> = ({ label, icon, choices, value, o
           </ListBoxItem>
         )}
       </ListBox>
-    </Popover>
+    </ResponsiveSelectPopover>
   </Select>
 );
 
