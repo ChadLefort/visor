@@ -261,40 +261,25 @@
   }
 }
 
-/* Disclosures: native ones ease their height both ways; React Aria's fade down as they open. */
-details {
-  interpolate-size: allow-keywords;
-}
-
-details::details-content {
-  height: 0;
-  overflow: clip;
-  transition:
-    height var(--motion) var(--ease-out),
-    content-visibility var(--motion) allow-discrete;
-}
-
-details[open]::details-content {
-  height: auto;
-}
-
-[data-expanded] > [role='group'][id] {
+/* Disclosures fade in as they open: native sections, React Aria's, and the sidebar's lists as their
+   heading shows them again. A keyframe on what appears, which WebKit runs as Chromium does, and only
+   opacity, so nothing moves where a layout is measured. */
+details[open] > :not(summary),
+[data-expanded] > [role='group'][id],
+.sidebar .ticket-list:not([hidden]) {
   animation: disclosure-in var(--motion) var(--ease-out);
 }
 
 @keyframes disclosure-in {
   from {
     opacity: 0;
-    transform: translateY(-4px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  details::details-content {
-    transition: none;
-  }
-
-  [data-expanded] > [role='group'][id] {
+  details[open] > :not(summary),
+  [data-expanded] > [role='group'][id],
+  .sidebar .ticket-list:not([hidden]) {
     animation: none;
   }
 }
