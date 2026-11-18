@@ -226,9 +226,11 @@
     position: relative;
   }
 
-  :root[data-desktop-frame][data-frame-buttons='rail']:has(.side-sheet-overlay-left)
+  /* Its own button is under the sheet's X meanwhile. An attribute, not :has(), which WebKit doesn't
+     always recheck once the sheet is gone. */
+  :root[data-desktop-frame][data-frame-buttons='rail']
     .zen-mode
-    .mobile-sheet-trigger {
+    .mobile-sheet-trigger[data-covered] {
     visibility: hidden;
   }
 

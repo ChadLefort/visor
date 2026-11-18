@@ -132,14 +132,41 @@ const useSheetOpen = ({ side, title, isOpen, onOpenChange, isMobile }: SheetOpen
 };
 
 type SheetTriggerProps = Pick<SideSheetProps, 'title' | 'icon'> & {
+  /** While its sheet is open or sliding away, which may draw its own button in this one's place. */
+  covered: boolean;
   onOpen: () => void;
 };
 
-const SheetTrigger: FC<SheetTriggerProps> = ({ title, icon, onOpen }) => (
+// As long as a sheet takes to slide away; motion.css's --motion, and a little.
+const LEAVE_MS = 200;
+
+// Whether the sheet is open or still sliding away after it closed.
+const useCovered = (shown: boolean) => {
+  const [was, setWas] = useState(shown);
+  const [leaving, setLeaving] = useState(false);
+
+  if (was !== shown) {
+    setWas(shown);
+    setLeaving(!shown);
+  }
+
+  useEffect(() => {
+    if (!leaving) return;
+
+    const timer = setTimeout(() => setLeaving(false), LEAVE_MS);
+
+    return () => clearTimeout(timer);
+  }, [leaving]);
+
+  return shown || leaving;
+};
+
+const SheetTrigger: FC<SheetTriggerProps> = ({ title, icon, covered, onOpen }) => (
   <TooltipTrigger>
     <Button
       className="mobile-sheet-trigger"
       data-sheet-trigger
+      data-covered={covered || undefined}
       aria-label={`Open ${title.toLowerCase()}`}
       onPress={onOpen}
     >
@@ -162,6 +189,7 @@ export const SideSheet: FC<SideSheetProps> = ({
   const sidebarSide = side === 'left' ? 'navigation' : 'details';
   const width = useSidebarWidth(sidebarSide);
   const sheet = useSheetOpen({ side, title, isOpen, onOpenChange, isMobile });
+  const covered = useCovered(sheet.shown);
 
   if (!isMobile && !availableOnDesktop) return null;
 
@@ -170,6 +198,7 @@ export const SideSheet: FC<SideSheetProps> = ({
       <SheetTrigger
         title={title}
         icon={icon}
+        covered={covered}
         onOpen={() => {
           sheet.openFromTrigger();
           sheet.setOpen(true);
