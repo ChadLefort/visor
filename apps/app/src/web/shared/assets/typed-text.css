@@ -36,6 +36,12 @@
     typed-caret-along var(--typing) steps(var(--letters)) both,
     typed-caret 1.6s step-end var(--typing) forwards;
 }
+/* A kept caret goes on blinking at the same beat, so a centred line stays centred on it. */
+.typed-text-kept::after {
+  animation:
+    typed-caret-along var(--typing) steps(var(--letters)) both,
+    typed-caret-blink 0.8s step-end var(--typing) infinite;
+}
 @keyframes typed-letters {
   from {
     clip-path: inset(0 100% 0 0);
@@ -64,11 +70,22 @@
     opacity: 0;
   }
 }
+@keyframes typed-caret-blink {
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .typed-letters {
     animation: none;
   }
   .typed-text::after {
     display: none;
+  }
+  /* Kept, it holds still after the letters. */
+  .typed-text-kept::after {
+    display: inline-block;
+    animation: none;
   }
 }

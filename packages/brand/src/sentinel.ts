@@ -96,6 +96,24 @@ export const sentinelGrid = (pupilX = 0, pupilY = 0) => {
 };
 
 /**
+ * The middle of the sphere's own outline in grid pixels, `[x, y]`. The sphere sits a pixel above the
+ * grid's middle, so icons centre this rather than the grid.
+ */
+export const sentinelCentre = () => {
+  const drawn = sentinelGrid().flatMap((row, y) =>
+    row.flatMap((tone, x) => (tone ? [[x, y]] : [])),
+  );
+
+  const middle = (axis: 0 | 1) => {
+    const values = drawn.map((point) => point[axis] ?? 0);
+
+    return (Math.min(...values) + Math.max(...values) + 1) / 2;
+  };
+
+  return [middle(0), middle(1)] as const;
+};
+
+/**
  * The mark's colour over a box of its grid, from (`left`, `top`) to (`right`, `bottom`) in mark
  * pixels: each covered pixel weighed by how much of it the box covers, with `alpha` the share that
  * isn't clear. Images draw the mark at any size through this, and the CLI shrinks it to a few cells.
