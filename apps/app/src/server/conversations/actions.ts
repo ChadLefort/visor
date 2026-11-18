@@ -34,6 +34,7 @@ export const createConversationActions = (core: ConversationActionDependencies) 
       context,
     }),
     addTodo: engine.addTodo,
+    warmServices: engine.warmServices,
     ...createSubagents({
       harness: core.harness,
       conversationFor: engine.conversationFor,

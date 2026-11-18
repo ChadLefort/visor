@@ -556,6 +556,37 @@ const withEngineAsides = (
   return asides.length ? { ...note, asides } : note;
 };
 
+// One start of a conversation's worktree services at a time, from its page opening or a message.
+const restarting = new Map<ConversationId, Promise<void>>();
+
+const restartServices = (options: EngineOptions, id: ConversationId) => {
+  if (restarting.has(id)) return;
+
+  const start = options
+    .workspaces()
+    .startServices(id, BACKGROUND_CONTEXT)
+    .then(
+      () => undefined,
+      () => logger.warning('Workspace services could not resume.'),
+    )
+    .finally(() => restarting.delete(id));
+
+  restarting.set(id, start);
+};
+
+/**
+ * Brings a working conversation's worktree services back once its page opens, after Visor started
+ * again without them, so they're up by the time the owner writes. Only the conversations the owner
+ * opens start theirs, never every one at once.
+ */
+const warmServices = async (options: EngineOptions, key: string) => {
+  const conversation = await conversationFor(options, key);
+  const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
+
+  if (item?.status === 'running' && item.services === undefined && item.workspace)
+    restartServices(options, conversation.id);
+};
+
 const message = async (
   options: EngineOptions,
   key: string,
@@ -588,11 +619,7 @@ const message = async (
   // take half a minute: they start again beside it, and the agent hears they may not be up yet.
   const servicesRestarting = Boolean(running && ticket.services === undefined && ticket.workspace);
 
-  if (servicesRestarting)
-    void options
-      .workspaces()
-      .startServices(conversation.id, BACKGROUND_CONTEXT)
-      .catch(() => logger.warning('Workspace services could not resume after a message.'));
+  if (servicesRestarting) restartServices(options, conversation.id);
 
   await send(
     options,
@@ -1106,6 +1133,7 @@ export const createEngine = (options: EngineOptions) => {
     handOff: (key: string, content: string, pull: string, requestId: string) =>
       handOff(options, key, content, pull, requestId),
     addTodo: (key: string, subject: string) => addTodo(options, key, subject),
+    warmServices: (key: string) => warmServices(options, key),
     approve: (key: string) => approve(options, key),
     stop: (key: string) => stop(options, key),
     compact: (key: string, instructions?: string) => compact(options, key, instructions),

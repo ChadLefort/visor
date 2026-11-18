@@ -450,6 +450,38 @@ const settledChat = async (
   return { key, requests };
 };
 
+test("opening a working conversation brings its worktree's services back, once, and a stopped one's stay down", async () => {
+  let starts = 0;
+  let finish = () => {};
+
+  const f = await fixture({
+    startServices: () => {
+      starts += 1;
+
+      return new Promise((resolve) => {
+        finish = () => resolve({ services: [], notes: [] });
+      });
+    },
+  });
+
+  const { key } = await settledChat(f, (item) => {
+    item.workspace = f.folder;
+    item.status = 'running';
+  });
+
+  await Promise.all([f.engine.warmServices(key), f.engine.warmServices(key)]);
+  expect(starts).toBe(1);
+  finish();
+
+  const stopped = await settledChat(f, (item) => {
+    item.workspace = f.folder;
+    item.status = 'stopped';
+  });
+
+  await f.engine.warmServices(stopped.key);
+  expect(starts).toBe(1);
+});
+
 test("a reply goes in at once while the worktree's services start again, and tells the agent", async () => {
   // Services that never finish starting don't hold the reply back.
   const f = await fixture({ startServices: () => new Promise(() => {}) });

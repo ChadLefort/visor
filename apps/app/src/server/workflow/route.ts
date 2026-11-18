@@ -115,11 +115,15 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
     .get(`${TICKET}/diff`, queryOf(DiffQuerySchema), async (c) =>
       c.json(await app.conversations.diffForTicket(c.req.param('key'), c.req.valid('query').scope)),
     )
-    // Resolving the conversation is enough to answer 404 before the stream starts.
+    // Resolving the conversation is enough to answer 404 before the stream starts. Its page opening
+    // brings its worktree's services back, if Visor started again without them.
     .get(`${TICKET}/events`, async (c) => {
       const key = c.req.param('key');
+      const stream = events(c.req.raw, key, await app.conversations.conversationId(key));
 
-      return events(c.req.raw, key, await app.conversations.conversationId(key));
+      void app.conversations.warmServices(key).catch(() => undefined);
+
+      return stream;
     });
 
 // The instances a message mentions get it once it's checked, so the note on what they started goes
