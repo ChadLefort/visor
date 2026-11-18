@@ -41,6 +41,21 @@ it('loads a profile saved with a Projects folder, which startup carries over to 
   expect(retiredProjectsFolder({})).toBeUndefined();
 });
 
+it('loads a profile saved with short names, which rows no longer show', () => {
+  const saved = {
+    instanceName: 'Desk',
+    instanceShortName: 'DK',
+    instances: [{ name: 'Cake', url: 'https://cake.example.com', shortName: 'Ck' }],
+  };
+
+  expect(readStoredSettings(saved)).toEqual(
+    parseSettings({
+      instanceName: 'Desk',
+      instances: [{ name: 'Cake', url: 'https://cake.example.com' }],
+    }),
+  );
+});
+
 it('loads a profile saved with one worktree folder, whose projects keep theirs beside them', () => {
   expect(readStoredSettings({ worktreeRoot: '/Users/owner/wt' })).toEqual(parseSettings({}));
 });

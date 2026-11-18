@@ -80,11 +80,11 @@ test("a chat's line about another instance quotes names and titles as they are",
       .locator('.ticket-item-stage')
       .evaluate((element) => (element instanceof HTMLElement ? element.innerText : ''));
 
-  // GLaDOS is named by its mark, its short name made from its name and its full name its tooltip.
+  // GLaDOS is named by its badge, its full name its tooltip.
   const from = row(page, 'Draft release notes').locator('.ticket-item-stage');
 
   await expect(from.getByRole('img', { name: 'GLaDOS' })).toHaveAttribute('title', 'GLaDOS');
-  expect(await from.locator('.instance-mark .mono').innerText()).toBe('GLaDO');
+  await expect(from.locator('.instance-mark .mono')).toHaveCount(0);
   expect(await detail('Draft release notes')).toMatch(/^from\s.*release notes for the week$/s);
   expect(await detail('Audit the staging migrations')).toBe('GLaDOS asks a question');
 });

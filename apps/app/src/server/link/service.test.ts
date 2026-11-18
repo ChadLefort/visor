@@ -38,7 +38,7 @@ type Node = {
   reads: number;
   restarts: number;
   /** What it sends besides its name, like its short name; older instances send none. */
-  badge?: Partial<Pick<LinkMember, 'color' | 'icon' | 'shortName'>>;
+  badge?: Partial<Pick<LinkMember, 'color' | 'icon'>> & { shortName?: string };
 };
 
 const cleanups: (() => void)[] = [];
@@ -340,9 +340,10 @@ test('joining takes the group’s settings and keeps its own where the group has
   });
 });
 
-test("an instance's short name reaches the others, and one that sends none still links", async () => {
+test("an instance's badge reaches the others, and a short name from older code is dropped", async () => {
   const { tower, macbook, imac } = await linkedTrio();
 
+  // Older code still sends the short name rows no longer show.
   macbook.badge = { icon: 'apple', shortName: 'M3' };
   await macbook.tick();
   await tower.tick();
@@ -350,20 +351,8 @@ test("an instance's short name reaches the others, and one that sends none still
 
   const seen = (node: Node) => node.instances.find((member) => member.url === macbookUrl);
 
-  expect(seen(tower)).toEqual({ url: macbookUrl, name: 'MacBook', icon: 'apple', shortName: 'M3' });
-  expect(seen(imac)).toEqual({ url: macbookUrl, name: 'MacBook', icon: 'apple', shortName: 'M3' });
-  // Older code sends no short name, and rows make one from its name.
-  expect(imac.instances.find((member) => member.url === towerUrl)).toEqual({
-    url: towerUrl,
-    name: 'Tower',
-  });
-
-  // A short name that doesn't read costs only itself, not the instance's place.
-  macbook.badge = { shortName: 'Not short' };
-  await macbook.tick();
-  await tower.tick();
-  await imac.tick();
-  expect(seen(imac)).toEqual({ url: macbookUrl, name: 'MacBook' });
+  expect(seen(tower)).toEqual({ url: macbookUrl, name: 'MacBook', icon: 'apple' });
+  expect(seen(imac)).toEqual({ url: macbookUrl, name: 'MacBook', icon: 'apple' });
 });
 
 test('sidebar density follows appearance between linked instances in both directions', async () => {

@@ -5,28 +5,22 @@ import { renderComponent } from '@visor/testing/render.fixture';
 
 import { InstanceMark, InstanceName } from './InstanceMark';
 
-it('shows the badge and the short name, named for the instance it is on', () => {
+it('shows the badge alone, named for the instance it is on, its full name the tooltip', () => {
   const { getByRole } = renderComponent(
-    <InstanceMark name="Mac M3" color="#000000" icon="apple" shortName="Desk" />,
+    <InstanceMark name="Mac M3" color="#000000" icon="apple" />,
   );
 
   const mark = getByRole('img', { name: 'On Mac M3' });
 
   expect(mark.getAttribute('title')).toBe('Mac M3');
-  expect(mark.textContent).toBe('Desk');
+  expect(mark.textContent).toBe('');
   expect(mark.querySelector('.instance-badge svg')).not.toBeNull();
 });
 
-it('makes a short name from the name when none is set, and takes the words around it', () => {
-  const { getByRole } = renderComponent(
-    <>
-      <InstanceMark name="Mac M1" />
-      <InstanceMark name="Cake" label="from Cake" />
-    </>,
-  );
+it('takes the words around it for what a screen reader hears', () => {
+  const { getByRole } = renderComponent(<InstanceMark name="Cake" label="from Cake" />);
 
-  expect(getByRole('img', { name: 'On Mac M1' }).textContent).toBe('MM1');
-  expect(getByRole('img', { name: 'from Cake' }).textContent).toBe('CCake');
+  expect(getByRole('img', { name: 'from Cake' }).textContent).toBe('C');
 });
 
 it('shows the full name beside the badge where there is room', () => {

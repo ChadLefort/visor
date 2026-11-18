@@ -40,8 +40,6 @@ export const parseSettings = (input: unknown): SettingsValues => {
 
   if (provided.instanceName === '') delete provided.instanceName;
 
-  if (provided.instanceShortName === '') delete provided.instanceShortName;
-
   if (!Object.hasOwn(provided, 'origin')) {
     if (typeof provided.host === 'string' && !isLoopbackHost(provided.host)) {
       throw new RequestError('invalid-request', 'LAN access requires an explicit public origin.');
@@ -123,6 +121,18 @@ export const readStoredSettings = (input: unknown) => {
   const values: Record<string, unknown> = { ...input };
 
   delete values.projectsFolder;
+  // Rows show an instance by its badge alone now, so the short name beside it went.
+  delete values.instanceShortName;
+
+  if (Array.isArray(values.instances))
+    values.instances = values.instances.map((instance: unknown) => {
+      if (!instance || typeof instance !== 'object') return instance;
+
+      const { shortName: _shortName, ...rest } = instance as Record<string, unknown>;
+
+      return rest;
+    });
+
   // Each project's worktrees go beside it now, unless it names a folder of its own.
   delete values.worktreeRoot;
 

@@ -1,12 +1,13 @@
 import type { Context } from '@earendil-works/chord/context';
 import {
   defineTool,
+  type PromptSection,
   section,
   type ToolExecutionApi,
   type ToolRegistration,
 } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
-import { toolInfo, toolRegistration } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES, toolInfo, toolRegistration } from '@visor/shared/tool-catalog';
 import { LRUCache } from 'lru-cache';
 
 import { personalSection } from '@/server/chats/capabilities';
@@ -54,18 +55,45 @@ import {
 } from './page';
 import { credentialTool, fillLoginTool, saveLoginTool, vaultLoginsTool } from './vault-tools';
 
+/**
+ * The screen tools a code mode script calls while code mode is on, so a page's steps chain in one
+ * script. screen_screenshot stays the model's own, since a script reads results as text.
+ */
+export const SCRIPTED_SCREEN_TOOLS: ReadonlySet<string> = new Set([
+  'screen_list',
+  'screen_open',
+  'screen_navigate',
+  'screen_snapshot',
+  'screen_click',
+  'screen_type',
+  'screen_swipe',
+  'screen_press',
+  'screen_boot',
+  'screen_fill_credential',
+  'screen_fill_login',
+]);
+
+const hasCodemode = (input: Parameters<PromptSection['render']>[0]) =>
+  input.agent.tools.some((tool) => tool.name === TOOL_NAMES.codemode);
+
+const SCREENS =
+  'You have screens of your own, a browser and this machine’s iOS simulators and Android emulators, through the screen tools. screen_list, screen_screenshot, screen_click and screen_type work on both; screen_open, screen_navigate, screen_snapshot and screen_fill_credential on browser pages; screen_boot, screen_swipe and screen_press on devices.';
+
+const CONNECTED =
+  'The connected_tab_ tools are only for a tab the user connected through the Chrome extension, and load with their own search.';
+
 // The browser's tools load on demand, so every chat that has them hears about them here.
-export const browserSection = section(
-  'browser',
-  async () =>
-    'You have screens of your own, a browser and this machine’s iOS simulators and Android emulators, through the screen tools. They start unloaded: one tool_search for "screen tools" loads every one of them, and you call them from your next response. screen_list, screen_screenshot, screen_click and screen_type work on both; screen_open, screen_navigate, screen_snapshot and screen_fill_credential on browser pages; screen_boot, screen_swipe and screen_press on devices. screen_screenshot shows you these screens; the connected_tab_ tools are only for a tab the user connected through the Chrome extension, and load with their own search.',
+export const browserSection = section('browser', async (input) =>
+  hasCodemode(input)
+    ? `${SCREENS} Call them from codemode scripts, as tools.screen_snapshot() and the like, so one script opens or navigates, snapshots, clicks or types and snapshots again. screen_screenshot, which shows you a screen, is yours: one tool_search for "screen tools" loads it, callable from your next response. ${CONNECTED}`
+    : `${SCREENS} They start unloaded: one tool_search for "screen tools" loads every one of them, and you call them from your next response. screen_screenshot shows you these screens. ${CONNECTED}`,
 );
 
 // The vault's tools load on demand, so general chats, which have them, hear about them here.
-export const vaultSection = personalSection(
-  'vault',
-  async () =>
-    'Sign in to sites with your Vaultwarden logins through vault_logins, screen_fill_login and vault_save_login, which one tool_search for "vault" loads together, callable from your next response. Never type a password with agent-desktop; sign in through these instead.',
+export const vaultSection = personalSection('vault', async (input) =>
+  hasCodemode(input)
+    ? 'Sign in to sites with your Vaultwarden logins: vault_logins and vault_save_login, which one tool_search for "vault" loads, callable from your next response, and screen_fill_login, called from codemode scripts. Never type a password with agent-desktop; sign in through these instead.'
+    : 'Sign in to sites with your Vaultwarden logins through vault_logins, screen_fill_login and vault_save_login, which one tool_search for "vault" loads together, callable from your next response. Never type a password with agent-desktop; sign in through these instead.',
 );
 
 const listTool = (scope: Scope) =>

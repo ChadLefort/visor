@@ -203,7 +203,7 @@ An HTML page runs in a sandboxed frame on an opaque origin, so it has no cookies
 
 ## Visor's browser and devices
 
-Agents load the `screen_` tools through `tool_search` to work on screens of their own. One search loads all of them, never only some. One kind is a browser page, in the [desktop browser pane](/docs/settings/desktop/#conversation-browser) or a private context in the configured Chrome. There they reach only the conversation's own pages. The other is this machine's [iOS simulators and Android emulators](/docs/using/devices/). `screen_list` lists both.
+Agents work on screens of their own through the `screen_` tools. While [code mode](#code-mode-and-deferred-tools) is on, they call the page steps, such as opening, snapshotting, clicking and typing, from code mode scripts, so one script runs a page's steps in a row. `screen_screenshot` stays a direct call, loaded through `tool_search`, since the agent needs to see the image. With code mode off, one `tool_search` loads every `screen_` tool, never only some. One kind is a browser page, in the [desktop browser pane](/docs/settings/desktop/#conversation-browser) or a private context in the configured Chrome. There they reach only the conversation's own pages. The other is this machine's [iOS simulators and Android emulators](/docs/using/devices/). `screen_list` lists both.
 
 `screen_open` and `screen_navigate` take any http or https address, including one with a user name and password, and `file://` URLs, so an agent can preview a page it wrote. A sandboxed conversation stays on http and https, since Chrome runs outside the sandbox and could show a file the sandbox hides.
 
@@ -257,7 +257,7 @@ Originals are saved under `generated-images` beside the database, in one folder 
 
 ## Code mode and deferred tools
 
-`codemode` runs JavaScript in a QuickJS sandbox and calls conversation tools as `await tools.<name>(args)`. Only script output reaches the model. Scripts survive restarts. Visor's prompt asks agents to batch, chain and filter tool calls in one script rather than issue many calls separately.
+`codemode` runs JavaScript in a QuickJS sandbox and calls conversation tools as `await tools.<name>(args)`. Only script output reaches the model. Scripts survive restarts. Visor's prompt asks agents to batch, chain and filter tool calls in one script rather than issue many calls separately, with examples such as reading several files or searching and then reading what was found. A single shell command, edit or report stays a direct call.
 
 `tool_search` loads deferred tools on demand. These include MCP tools with `deferred` exposure and rarely used bot cron, vault-login, Google, Home Assistant, voice note and script tools, image generation, `planning_context` and `tidy_up`. Their prompt sections point to them.
 

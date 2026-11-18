@@ -64,7 +64,7 @@ const RunProvider: FC<RunProviderProps> = ({ provider, pet }) =>
 const RunPlaceMark: FC<{ instance?: { url: string; name: string } }> = ({ instance }) => {
   const place = useRunPlace(instance);
 
-  return place && <LinkedInstanceMark url={place.url} name={place.name} iconOnly />;
+  return place && <LinkedInstanceMark url={place.url} name={place.name} />;
 };
 
 type RunRowProps = {

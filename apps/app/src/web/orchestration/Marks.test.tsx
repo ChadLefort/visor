@@ -61,5 +61,5 @@ it("ends a run's origin with its instance's mark when it started on another one"
 
   expect(link.querySelector('.linked-from-text')?.textContent).toBe('Run of Rework the loader');
   expect(link.lastElementChild?.getAttribute('aria-label')).toBe('On Cake');
-  expect(link.lastElementChild?.textContent).toEndWith('Cake');
+  expect(link.lastElementChild?.getAttribute('title')).toBe('Cake');
 });

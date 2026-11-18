@@ -513,21 +513,6 @@ body:has(.settings-page),
   min-width: 140px;
 }
 
-.settings-instance-short {
-  grid-column: 1 / -1;
-}
-
-/* The field is as wide as five letters, with the mark it makes beside it. */
-.settings-instance-short-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.settings-instance-short-row > input {
-  width: 9ch;
-}
-
 .settings-instance-color .select-trigger {
   justify-content: flex-start;
 }

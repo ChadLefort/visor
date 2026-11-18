@@ -321,7 +321,6 @@ const SECTION_LIST = [
     title: 'Instances',
     settings: [
       { id: 'instanceName', label: "This instance's name" },
-      { id: 'instanceShortName', label: 'Short name' },
       { id: 'instances.name', label: 'Name' },
       { id: 'instances.address', label: 'Address' },
       { id: 'instances.links', label: 'Linked instances' },

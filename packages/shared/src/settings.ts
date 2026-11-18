@@ -8,7 +8,6 @@ import {
   InstanceIconSchema,
   InstanceNameSchema,
   InstanceSchema,
-  InstanceShortNameSchema,
   MAX_INSTANCES,
 } from './instances';
 import { DEFAULT_JIRA_BOARD, JiraBoardSchema, JiraProjectKeySchema } from './jira-panel';
@@ -215,8 +214,6 @@ export const SETTINGS = {
   instanceColor: { schema: z.optional(InstanceColorSchema), restart: 'live' },
   /** Its badge picture in the switcher; unset shows the name's first letter. */
   instanceIcon: { schema: z.optional(InstanceIconSchema), restart: 'live' },
-  /** What tight rows call it beside its badge, like M3; unset makes one from the name. */
-  instanceShortName: { schema: z.optional(InstanceShortNameSchema), restart: 'live' },
   /** Other Visor instances the sidebar switches to. */
   instances: {
     schema: z.optional(z.array(InstanceSchema).check(z.maxLength(MAX_INSTANCES))),

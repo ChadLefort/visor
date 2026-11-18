@@ -116,7 +116,6 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
         name: settings.instanceName ?? 'Visor',
         ...(settings.instanceColor ? { color: settings.instanceColor } : {}),
         ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
-        ...(settings.instanceShortName ? { shortName: settings.instanceShortName } : {}),
       };
     },
     // Every change to the group's members comes through here, leaving included.

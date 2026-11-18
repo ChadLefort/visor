@@ -167,7 +167,7 @@ If the other instance stops answering after that check, before its run starts, t
 
 A run that has to clone its repository first, or bring a branch with it, shows a note while the other instance gets ready, like "Cloning github.com/acme/site here before the run starts."
 
-Reports and questions come back as they do for a run here, with the instance's name after the run's title. Visor looks at a run on another instance every 30 seconds. On that instance, the run is an ordinary conversation. Its header reads like "Run of Fix the login bug", followed by MacBook's badge and short name.
+Reports and questions come back as they do for a run here, with the instance's name after the run's title. Visor looks at a run on another instance every 30 seconds. On that instance, the run is an ordinary conversation. Its header reads like "Run of Fix the login bug", followed by MacBook's badge.
 
 ### The branch comes home
 

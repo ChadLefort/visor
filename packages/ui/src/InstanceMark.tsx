@@ -1,22 +1,19 @@
-import { type Instance, instanceShortName } from '@visor/shared/instances';
+import type { Instance } from '@visor/shared/instances';
 import type { FC } from 'react';
 
 import { InstanceBadge } from './InstanceBadge';
 
 import './assets/instances.css';
 
-type InstanceMarkProps = Pick<Instance, 'name' | 'color' | 'icon' | 'shortName'> & {
+type InstanceMarkProps = Pick<Instance, 'name' | 'color' | 'icon'> & {
   /** What a screen reader hears, "On" and its name unless the words around it say otherwise. */
   label?: string;
-  /** Just the badge, for sidebar rows, where the full name stays its tooltip. */
-  iconOnly?: boolean;
 };
 
 /**
- * Another instance in a tight row: its badge, then its short name, so two instances with the same
- * badge still read apart. Its full name is its tooltip.
+ * Another instance in a row: its badge, its full name the tooltip and what a screen reader hears.
  */
-export const InstanceMark: FC<InstanceMarkProps> = ({ label, iconOnly, ...instance }) => (
+export const InstanceMark: FC<InstanceMarkProps> = ({ label, ...instance }) => (
   <span
     className="instance-mark"
     role="img"
@@ -24,7 +21,6 @@ export const InstanceMark: FC<InstanceMarkProps> = ({ label, iconOnly, ...instan
     title={instance.name}
   >
     <InstanceBadge name={instance.name} color={instance.color} icon={instance.icon} />
-    {!iconOnly && <span className="mono">{instanceShortName(instance)}</span>}
   </span>
 );
 

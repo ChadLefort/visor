@@ -20,7 +20,12 @@ import {
 } from '@/server/browser-extension/tools';
 import { createDesktopBrowsers, type DesktopBrowsers } from '@/server/browser/desktop';
 import { resolveBrowserScope } from '@/server/browser/scope';
-import { browserSection, createBrowserTools, vaultSection } from '@/server/browser/tools';
+import {
+  browserSection,
+  createBrowserTools,
+  SCRIPTED_SCREEN_TOOLS,
+  vaultSection,
+} from '@/server/browser/tools';
 import { type LinkedReportTask } from '@/server/chats/linked-chats';
 import { nothingToAddTool } from '@/server/chats/nothing-to-add-tool';
 import { type ChatPruner } from '@/server/chats/prune';
@@ -301,6 +306,21 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
   ];
 };
 
+// With code mode on, the screen tools that chain a page's steps are called from scripts only.
+export const scriptedScreens = (extensions: readonly Extension[], codemode: boolean) =>
+  codemode
+    ? extensions.map((extension) => ({
+        ...extension,
+        tools: extension.tools?.map((tool) => {
+          if (!SCRIPTED_SCREEN_TOOLS.has(tool.name)) return tool;
+
+          const { deferred: _deferred, ...scripted } = tool;
+
+          return { ...scripted, callers: ['tools'] as const };
+        }),
+      }))
+    : extensions;
+
 // The extensions with one tool swapped for another of the same name.
 const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
   extensions.map((extension) =>
@@ -349,13 +369,14 @@ export const createToolRegistry = async (
   let linked = false;
 
   const install = () => {
-    const offered = linked ? withTool(extensions, startChat.linked) : extensions;
+    const codemode = !disabledTools?.includes(TOOL_NAMES.codemode);
 
-    installExtensions(
-      registry,
-      [...offered, mcp.extension(!disabledTools?.includes(TOOL_NAMES.codemode))],
-      disabledTools,
+    const offered = scriptedScreens(
+      linked ? withTool(extensions, startChat.linked) : extensions,
+      codemode,
     );
+
+    installExtensions(registry, [...offered, mcp.extension(codemode)], disabledTools);
   };
 
   install();
