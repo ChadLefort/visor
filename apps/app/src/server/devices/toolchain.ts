@@ -21,6 +21,8 @@ type Probe = {
   exists?: (path: string) => boolean;
   applications?: () => string[];
   selected?: () => Promise<string | undefined>;
+  /** Whether that Xcode still has to install its first-launch components. */
+  needsFirstLaunch?: (developerDir: string) => Promise<boolean>;
 };
 
 const XCODE_DEVELOPER = 'Contents/Developer';
@@ -35,6 +37,19 @@ const selectedDeveloperDir = async () => {
   );
 
   return result?.ok ? result.stdout.trim() : undefined;
+};
+
+// After an install or update, Xcode's tools install its components before they run, and simctl
+// asks macOS to install Apple's software to do it. Asking only reads the status, which is 69 then.
+const xcodeNeedsFirstLaunch = async (developerDir: string) => {
+  const result = await capture(
+    [join(developerDir, 'usr/bin/xcodebuild'), '-checkFirstLaunchStatus'],
+    {
+      timeout: 10_000,
+    },
+  ).catch(() => undefined);
+
+  return result?.code === 69;
 };
 
 // Xcode.app first, then other copies like Xcode-beta.app, by name.
@@ -77,19 +92,23 @@ const findSdk = ({ env = process.env, home = homeDirectory(), exists = existsSyn
   return candidates.find((root) => exists(adbPath(root)) && exists(emulatorPath(root)));
 };
 
+const xcodeProblem = (mac: boolean, found: string | undefined) => {
+  if (found) return 'No simulators until Xcode finishes setting up: open Xcode once.';
+
+  return mac
+    ? 'No simulators: install Xcode from the App Store.'
+    : 'iOS simulators need a Mac with Xcode.';
+};
+
 export const findToolchain = async (probe: Probe = {}): Promise<DeviceToolchain> => {
   const mac = (probe.platform ?? process.platform) === 'darwin';
-  const developerDir = mac ? await findXcode(probe) : undefined;
+  const found = mac ? await findXcode(probe) : undefined;
+  const settingUp = found ? await (probe.needsFirstLaunch ?? xcodeNeedsFirstLaunch)(found) : false;
+  const developerDir = settingUp ? undefined : found;
   const sdk = findSdk(probe);
 
   return {
-    ...(developerDir
-      ? { developerDir }
-      : {
-          xcodeProblem: mac
-            ? 'No simulators: install Xcode from the App Store.'
-            : 'iOS simulators need a Mac with Xcode.',
-        }),
+    ...(developerDir ? { developerDir } : { xcodeProblem: xcodeProblem(mac, found) }),
     ...(sdk
       ? { sdk }
       : {

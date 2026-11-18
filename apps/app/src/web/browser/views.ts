@@ -27,6 +27,8 @@ import {
 import { startPage, type StartServer, startTheme } from './start-page';
 
 type WebviewElement = HTMLElement & {
+  /** Electrobun's own: the native view's id once it has started. */
+  webviewId?: number | null;
   loadURL: (url: string) => void;
   loadHTML: (html: string) => void;
   goBack: () => void;
@@ -36,7 +38,10 @@ type WebviewElement = HTMLElement & {
   toggleDevTools: () => void;
   syncDimensions: (force?: boolean) => void;
   executeJavascript: (js: string) => void;
-  on: (event: 'new-window-open' | 'host-message', listener: (event: CustomEvent) => void) => void;
+  on: (
+    event: 'new-window-open' | 'host-message' | 'dom-ready',
+    listener: (event: CustomEvent) => void,
+  ) => void;
 };
 
 /**
@@ -145,6 +150,31 @@ const parkShown = () => {
 };
 
 const isWebview = (element: HTMLElement): element is WebviewElement => 'loadURL' in element;
+
+const LOAD_CHECK_MS = 1000;
+const LOAD_TRIES = 5;
+
+// Electrobun makes a view, then sends it its HTML 100 ms later. The first view in a profile Chrome
+// hasn't opened yet this session isn't ready by then and stays blank, so the backend never finds its
+// start page. Until the start page reports it loaded, the HTML goes again.
+const loadWhenReady = (element: WebviewElement, html: string) => {
+  let loaded = false;
+  let tries = 0;
+
+  element.on('dom-ready', ({ detail }) => {
+    if (typeof detail === 'string' && !detail.startsWith('about:')) loaded = true;
+  });
+
+  const check = () => {
+    if (loaded || !element.isConnected || tries++ >= LOAD_TRIES) return;
+
+    if (element.webviewId != null) element.loadHTML(html);
+
+    setTimeout(check, LOAD_CHECK_MS);
+  };
+
+  setTimeout(check, LOAD_CHECK_MS);
+};
 
 // Only the Electrobun desktop window defines the tag; a normal browser has no inline pane.
 export const desktopBrowserSupport = () =>
@@ -415,6 +445,7 @@ const create = (
   element.setAttribute('preload', preload);
   Object.assign(element.style, { position: 'fixed', ...PARKED });
   document.body.append(element);
+  loadWhenReady(element, html);
   keepBrowserProfile(key, profile);
   element.on('new-window-open', (event) => {
     const url = newWindowUrl(event);

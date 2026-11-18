@@ -13,11 +13,29 @@ test('finds Xcode when xcode-select points at the Command Line Tools', async () 
     selected: async () => TOOLS,
     applications: () => ['/Applications/Xcode.app'],
     exists: (path) => path === `${XCODE}/usr/bin/simctl`,
+    needsFirstLaunch: async () => false,
   });
 
   expect(toolchain.developerDir).toBe(XCODE);
   expect(toolchain.sdk).toBeUndefined();
   expect(toolchain.androidProblem).toContain('No Android SDK');
+});
+
+test('leaves simctl alone while Xcode still has components to install', async () => {
+  const toolchain = await findToolchain({
+    platform: 'darwin',
+    env: {},
+    home: '/Users/owner',
+    selected: async () => TOOLS,
+    applications: () => ['/Applications/Xcode.app'],
+    exists: (path) => path === `${XCODE}/usr/bin/simctl`,
+    needsFirstLaunch: async (folder) => folder === XCODE,
+  });
+
+  expect(toolchain.developerDir).toBeUndefined();
+  expect(toolchain.xcodeProblem).toBe(
+    'No simulators until Xcode finishes setting up: open Xcode once.',
+  );
 });
 
 test('says what to install when there is no Xcode or SDK', async () => {
