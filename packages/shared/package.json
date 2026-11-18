@@ -92,6 +92,7 @@
     "./integrations/immich": "./src/integrations/immich.ts",
     "./integrations/vault": "./src/integrations/vault.ts",
     "./jira-boards": "./src/jira-boards.ts",
+    "./jira-attachments": "./src/jira-attachments.ts",
     "./jira-issues": "./src/jira-issues.ts",
     "./jira-panel": "./src/jira-panel.ts",
     "./jira-panel.fixture": "./src/jira-panel.fixture.ts",

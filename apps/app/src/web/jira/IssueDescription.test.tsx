@@ -112,6 +112,30 @@ it('edits the description as Markdown and sends the one it started from', async 
   expect((await screen.findByText('today')).tagName).toBe('STRONG');
 });
 
+it('shows the issue’s own images in the description and in Preview, and nothing else', async () => {
+  const description =
+    'Look\n\n![shot.png](/api/jira/attachments/10010)\n\n![local](/tmp/private.png)';
+
+  const card = await openCard(detail({ description: 'Look' }));
+
+  const sources = () =>
+    [...document.querySelectorAll('.feed-card img')].map((image) => image.getAttribute('src'));
+
+  act(() => card.queryClient.setQueryData(issueOptions(KEY).queryKey, detail({ description })));
+  await waitFor(() => expect(sources()).toEqual(['/api/jira/attachments/10010']));
+  expect(screen.getByText('[Image not loaded: local]')).toBeTruthy();
+
+  await openEditor();
+  await card.user.click(screen.getByRole('tab', { name: 'Preview' }));
+  await waitFor(() =>
+    expect(
+      [...document.querySelectorAll('.markdown-editor-preview img')].map((image) =>
+        image.getAttribute('src'),
+      ),
+    ).toEqual(['/api/jira/attachments/10010']),
+  );
+});
+
 it('keeps the draft open when Jira changed the description meanwhile', async () => {
   const card = await openCard();
 

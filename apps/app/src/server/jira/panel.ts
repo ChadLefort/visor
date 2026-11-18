@@ -1,4 +1,5 @@
 import { RASTER_IMAGE_TYPES } from '@visor/shared/images/local-images';
+import { JIRA_ATTACHMENT_ID, jiraImages } from '@visor/shared/jira-attachments';
 import {
   jiraName,
   jiraPerson,
@@ -24,7 +25,7 @@ import { createPromiseCache } from '@/server/cache/promises';
 import { readImageResponse } from '@/server/images/remote-image';
 
 import { markdownToAdf } from './adf';
-import { descriptionEdit } from './description';
+import { descriptionEdit, descriptionMedia } from './description';
 
 /** Calls Jira's REST API v3, or with `api: 'agile'` its boards API, as the owner and returns the JSON. */
 export type JiraRest = {
@@ -38,8 +39,12 @@ export type JiraRest = {
     },
   ) => Promise<unknown>;
   site: () => Promise<string | undefined>;
-  avatar: (url: string, signal?: AbortSignal) => Promise<{ body: ArrayBuffer; type: string }>;
+  avatar: (url: string, signal?: AbortSignal) => Promise<JiraImage>;
+  /** An attachment's bytes, when it's a raster image. */
+  attachment: (id: string, signal?: AbortSignal) => Promise<JiraImage>;
 };
+
+type JiraImage = { body: ArrayBuffer; type: string };
 
 // Jira errors can carry request details, so callers only learn that the call failed.
 export class JiraError extends Error {}
@@ -60,6 +65,7 @@ export class JiraRefusal extends JiraError {
 export const JIRA_READ_FAILED = 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.';
 const MAX_JSON = 8 * 1024 * 1024;
 const MAX_AVATAR = 512 * 1024;
+const MAX_ATTACHMENT = 10 * 1024 * 1024;
 const MAX_REFUSAL = 64 * 1024;
 
 // Avatars come from the Jira site itself or Atlassian's and Gravatar's public image hosts.
@@ -178,12 +184,41 @@ const avatar = async (
       /* The bounded avatar reader below turns a failed fetch into a Jira read failure. */ undefined,
   );
 
-  const image = await readImageResponse(response, MAX_AVATAR);
+  return rasterImage(response, MAX_AVATAR);
+};
+
+// Only a raster image, read up to `max` bytes; anything else is a failed read.
+const rasterImage = async (response: Response | undefined, max: number): Promise<JiraImage> => {
+  const image = await readImageResponse(response, max);
 
   if (!image || !RASTER_IMAGE_TYPES.some((allowed) => allowed === image.type))
     throw new JiraError(JIRA_READ_FAILED);
 
   return { body: image.bytes, type: image.type };
+};
+
+// Without `redirect=false` Jira sends the file's media store address rather than the file.
+const attachment = async (
+  options: JiraRestOptions,
+  run: typeof fetch,
+  id: string,
+  signal?: AbortSignal,
+) => {
+  if (!JIRA_ATTACHMENT_ID.test(id))
+    throw new WorkflowControlError('invalid-request', 'That attachment isn’t one Jira names.');
+
+  const { server, authorization } = await connection(options, signal);
+
+  const response = await run(`${server}/rest/api/3/attachment/content/${id}?redirect=false`, {
+    redirect: 'error',
+    signal: AbortSignal.any([AbortSignal.timeout(30_000), ...(signal ? [signal] : [])]),
+    headers: { Authorization: authorization },
+  }).catch(
+    () =>
+      /* The bounded image reader below turns a failed fetch into a Jira read failure. */ undefined,
+  );
+
+  return rasterImage(response, MAX_ATTACHMENT);
 };
 
 export const createJiraRest = (options: JiraRestOptions): JiraRest => {
@@ -193,6 +228,7 @@ export const createJiraRest = (options: JiraRestOptions): JiraRest => {
     site: async () => (await options.readAccount()).server,
     request: (path, requestOptions) => request(options, run, path, requestOptions),
     avatar: (url, signal) => avatar(options, run, url, signal),
+    attachment: (id, signal) => attachment(options, run, id, signal),
   };
 };
 
@@ -208,7 +244,14 @@ const FIELDS = [
   'subtasks',
 ];
 
-const DETAIL_FIELDS = [...FIELDS, 'reporter', 'labels', 'description', 'comment'].join(',');
+const DETAIL_FIELDS = [
+  ...FIELDS,
+  'reporter',
+  'labels',
+  'description',
+  'attachment',
+  'comment',
+].join(',');
 
 /** The board with Jira's id `id`, from settings, or the default board. */
 export type ReadJiraBoard = (id?: number) => Promise<JiraBoard>;
@@ -352,7 +395,8 @@ const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
 
     if (!detail || detail.key !== key) throw new JiraError(JIRA_READ_FAILED);
 
-    const edit = descriptionEdit(record(record(value).fields).description);
+    const fields = record(record(value).fields);
+    const edit = descriptionEdit(fields.description, jiraImages(fields.attachment));
 
     return {
       ...detail,
@@ -389,16 +433,18 @@ const comment = async (rest: JiraRest, key: string, markdown: string) => {
 
 // The owner's own description; the agent never calls this. Jira is read again first, so a description
 // changed there since the owner started, or one that now holds what Markdown can't keep, isn't
-// overwritten.
+// overwritten. Its images go back as Jira has them now, never as the client describes them.
 const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescriptionInput) => {
   const current = await read(() =>
-    rest.request(`/issue/${key}?fields=description&expand=editmeta`),
+    rest.request(`/issue/${key}?fields=description,attachment&expand=editmeta`),
   );
 
   if (!descriptionEditable(current))
     throw new WorkflowControlError('stale', "Jira doesn't let you edit this description.");
 
-  const edit = descriptionEdit(record(record(current).fields).description);
+  const fields = record(record(current).fields);
+  const images = jiraImages(fields.attachment);
+  const edit = descriptionEdit(fields.description, images);
 
   if ('locked' in edit) throw new WorkflowControlError('stale', edit.locked);
 
@@ -411,7 +457,13 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
   try {
     await rest.request(`/issue/${key}`, {
       method: 'PUT',
-      body: { fields: { description: body ? markdownToAdf(body) : null } },
+      body: {
+        fields: {
+          description: body
+            ? markdownToAdf(body, descriptionMedia(fields.description, images))
+            : null,
+        },
+      },
     });
   } catch (error) {
     throw changeFailure(
@@ -495,6 +547,7 @@ export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
     transition: (key: string, id: string) => transition(rest, key, id),
     assign: (key: string, accountId: string | null) => assign(rest, key, accountId),
     avatar: (url: string, signal?: AbortSignal) => rest.avatar(url, signal),
+    attachment: (id: string, signal?: AbortSignal) => rest.attachment(id, signal),
     exists: (key: string, signal?: AbortSignal) => exists(rest, key, signal),
   };
 };

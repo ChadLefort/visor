@@ -726,6 +726,9 @@ export const demoJiraRest: JiraRest = {
       type: 'image/svg+xml',
     };
   },
+  attachment: async () => {
+    throw new Error('The demo has no attachments.');
+  },
   request: async (path, options = {}) => {
     if (options.api === 'agile') return demoBoardRequest(path) ?? {};
 

@@ -9,6 +9,7 @@ import { createPanelRoutes } from '@/server/integrations/panel-http.fixture';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 
 import { memoryJira } from './boards.fixture';
+import { JIRA_READ_FAILED, JiraError } from './panel';
 
 const routes = () => {
   const { view, boards } = memoryJira(demoJiraRest, {
@@ -117,4 +118,32 @@ test('a description saved from its page reads back, and one Jira changed meanwhi
   expect((await save({ body: 'x'.repeat(32_001), base: 'Ship it **today**' })).status).toBe(400);
   // The demo keeps its issues in memory, so this one goes back as it was.
   expect((await save({ body: before.description, base: 'Ship it **today**' })).status).toBe(200);
+});
+
+test('an attachment image is served by id, and anything else is not found', async () => {
+  const asked: string[] = [];
+
+  const panels = {
+    jira: () => ({
+      attachment: async (id: string) => {
+        asked.push(id);
+
+        if (id !== '10010') throw new JiraError(JIRA_READ_FAILED);
+
+        return { body: new Uint8Array([1, 2]).buffer, type: 'image/png' };
+      },
+    }),
+    jiraBoards: {},
+  } as unknown as Parameters<typeof createPanelRoutes>[0]['panels'];
+
+  const app = mountRoutes('/api', createPanelRoutes({ panels }));
+  const image = await get(app, '/jira/attachments/10010');
+
+  expect(image.status).toBe(200);
+  expect(image.headers.get('content-type')).toBe('image/png');
+  expect(new Uint8Array(await image.arrayBuffer())).toEqual(new Uint8Array([1, 2]));
+  expect((await get(app, '/jira/attachments/10011')).status).toBe(404);
+  expect((await get(app, '/jira/attachments/shot.png')).status).toBe(404);
+  expect((await get(app, `/jira/attachments/${'1'.repeat(21)}`)).status).toBe(404);
+  expect(asked).toEqual(['10010', '10011']);
 });

@@ -1,3 +1,5 @@
+import { jiraAttachmentId } from '@visor/shared/jira-attachments';
+import { isRecord } from '@visor/shared/json-shape';
 import type { Link, ListItem, Nodes, PhrasingContent, RootContent } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
@@ -5,7 +7,7 @@ import { gfm } from 'micromark-extension-gfm';
 
 type Mark = { type: string; attrs?: Record<string, unknown> };
 
-type AdfNode = {
+export type AdfNode = {
   type: string;
   text?: string;
   attrs?: Record<string, unknown>;
@@ -73,17 +75,70 @@ const paragraph = (children: PhrasingContent[]): AdfNode => ({
   content: children.flatMap((child) => inline(child)),
 });
 
+/** The issue's images as Jira had them, by attachment id, to put back where Markdown names them. */
+export type AdfMedia = ReadonlyMap<string, AdfNode>;
+
+/** A node from a document Jira sent, which only needs its kind to be put back. */
+export const isAdfNode = (value: unknown): value is AdfNode =>
+  isRecord(value) && typeof value.type === 'string';
+
+// Text beside an image loses the line break and spaces that parted them.
+const trimmed = (run: PhrasingContent[]) => {
+  const parts = run.filter(
+    (child, index) => child.type !== 'break' || (index && index < run.length - 1),
+  );
+
+  const first = parts[0];
+
+  if (first?.type === 'text') parts[0] = { ...first, value: first.value.trimStart() };
+
+  const last = parts.at(-1);
+
+  if (last?.type === 'text') parts[parts.length - 1] = { ...last, value: last.value.trimEnd() };
+
+  return parts;
+};
+
+// Each of the issue's images in a line is that image again, as a block of its own between the text
+// around it. A line left with nothing in it is left out.
+const lines = (children: PhrasingContent[], media: AdfMedia) => {
+  const blocks: AdfNode[] = [];
+  let run: PhrasingContent[] = [];
+
+  const flush = () => {
+    const line = paragraph(trimmed(run));
+
+    if (line.content?.length) blocks.push(line);
+
+    run = [];
+  };
+
+  for (const child of children) {
+    const id = child.type === 'image' ? jiraAttachmentId(child.url) : undefined;
+    const node = id && media.get(id);
+
+    if (node) {
+      flush();
+      blocks.push(structuredClone(node));
+    } else run.push(child);
+  }
+
+  flush();
+
+  return blocks;
+};
+
 // Jira wants something in every item, so an empty one holds an empty paragraph.
-const listItem = (item: ListItem): AdfNode => {
-  const content = item.children.flatMap(block);
+const listItem = (item: ListItem, media: AdfMedia): AdfNode => {
+  const content = item.children.flatMap((child) => block(child, media));
 
   return { type: 'listItem', content: content.length ? content : [{ type: 'paragraph' }] };
 };
 
-const block = (node: RootContent | Nodes): AdfNode[] => {
+const block = (node: RootContent | Nodes, media: AdfMedia): AdfNode[] => {
   switch (node.type) {
     case 'paragraph':
-      return [paragraph(node.children)];
+      return lines(node.children, media);
     case 'heading':
       return [
         {
@@ -101,7 +156,9 @@ const block = (node: RootContent | Nodes): AdfNode[] => {
         },
       ];
     case 'blockquote':
-      return [{ type: 'blockquote', content: node.children.flatMap(block) }];
+      return [
+        { type: 'blockquote', content: node.children.flatMap((child) => block(child, media)) },
+      ];
     case 'list':
       return [
         {
@@ -109,7 +166,7 @@ const block = (node: RootContent | Nodes): AdfNode[] => {
           ...(node.ordered && node.start != null && node.start !== 1
             ? { attrs: { order: node.start } }
             : {}),
-          content: node.children.map(listItem),
+          content: node.children.map((item) => listItem(item, media)),
         },
       ];
     case 'thematicBreak':
@@ -132,12 +189,16 @@ const block = (node: RootContent | Nodes): AdfNode[] => {
 };
 
 // Markdown from the comment or description editor as an Atlassian document, with mentions Jira
-// notifies.
-export const markdownToAdf = (markdown: string) => {
+// notifies. An image Jira didn't already have is left out.
+export const markdownToAdf = (markdown: string, media: AdfMedia = new Map()) => {
   const tree = fromMarkdown(markdown, {
     extensions: [gfm()],
     mdastExtensions: [gfmFromMarkdown()],
   });
 
-  return { type: 'doc', version: 1, content: tree.children.flatMap(block) };
+  return {
+    type: 'doc',
+    version: 1,
+    content: tree.children.flatMap((child) => block(child, media)),
+  };
 };

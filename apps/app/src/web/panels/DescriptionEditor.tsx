@@ -13,6 +13,7 @@ type DescriptionEditorProps = {
   placeholder: string;
   maxLength: number;
   mentions: ComponentProps<typeof LazyMarkdownEditor>['mentions'];
+  imagePolicy?: ComponentProps<typeof LazyMarkdownEditor>['imagePolicy'];
   /** Sends the new description. A refusal keeps the draft open for another go. */
   save: (text: string) => Promise<unknown>;
   /** Shows the saved description before the read that follows it. */
@@ -55,6 +56,7 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
   placeholder,
   maxLength,
   mentions,
+  imagePolicy,
   ...props
 }) => {
   const { form, pending, canSave } = useDescriptionForm(props);
@@ -72,6 +74,7 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
             isDisabled={pending}
             placeholder={placeholder}
             mentions={mentions}
+            imagePolicy={imagePolicy}
             autoFocus
             save={{ run: () => submitDraft(form), pending, canSave }}
           />

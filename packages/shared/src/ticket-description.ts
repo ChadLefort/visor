@@ -53,8 +53,14 @@ const adfDocument = (value: unknown): value is AdfNode => {
   return node(value, 0);
 };
 
-/** `mentions` writes each mention as `[@Name](mention:id)`, which keeps who it names for an edit. */
-export type AdfMarkdownOptions = { mentions?: boolean };
+/**
+ * `mentions` writes each mention as `[@Name](mention:id)`, which keeps who it names for an edit.
+ * `media` gives the address of a media node's image; without it, or without one, it's left out.
+ */
+export type AdfMarkdownOptions = {
+  mentions?: boolean;
+  media?: (attrs: Record<string, unknown>) => string | undefined;
+};
 
 // Only what Markdown would read as formatting anywhere in a line, so the text reads as written.
 // An underscore inside a word, like snake_case, is left alone, as Markdown does.
@@ -167,6 +173,17 @@ const renderCard = (node: AdfNode) => {
   return /^https?:\/\/[^\s<>]+$/i.test(url) ? `<${url}>` : escape(url);
 };
 
+// An image on its own line, as Jira lays one out.
+const renderImage = (node: AdfNode, options: AdfMarkdownOptions) => {
+  const media = node.content?.find((child) => child.type === 'media');
+  const src = media && options.media?.(media.attrs ?? {});
+  const alt = media?.attrs?.alt;
+
+  if (!src) return renderChildren(node, options);
+
+  return `![${escape(typeof alt === 'string' ? alt : '')}](${destination(src)})\n\n`;
+};
+
 const renderCode = (node: AdfNode) => {
   const text = literalText(node);
   const fence = codeFence(text, 3);
@@ -237,6 +254,7 @@ const RENDERERS: Partial<Record<string, Render>> = {
   blockquote: (node, options) => `${renderChildren(node, options).trim().replace(/^/gm, '> ')}\n\n`,
   mention: renderMention,
   inlineCard: renderCard,
+  mediaSingle: renderImage,
 };
 
 // Blocks Markdown has no form for still keep their text, a paragraph each.

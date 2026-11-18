@@ -1,3 +1,4 @@
+import { JIRA_ATTACHMENT_ID } from '@visor/shared/jira-attachments';
 import {
   JiraAssigneeInputSchema,
   JiraCommentInputSchema,
@@ -31,26 +32,32 @@ const connection = async ({ jira }: Panels, signal: AbortSignal) => {
   }
 };
 
-// Avatars load through the backend so the page keeps its same-origin image policy.
-const avatar = async ({ jira }: Panels, request: Request, url: string) => {
-  const image = await jira().avatar(url, request.signal);
+const attachmentParam = paramOf(z.object({ id: z.string().regex(JIRA_ATTACHMENT_ID) }));
 
-  return new Response(image.body, {
-    headers: {
-      'Content-Type': image.type,
-      'Cache-Control': 'private, max-age=86400',
-    },
-  });
+// Avatars and the images in descriptions load through the backend so the page keeps its same-origin
+// image policy. One Jira won't give is missing.
+const image = async (read: () => Promise<{ body: ArrayBuffer; type: string }>) => {
+  try {
+    const { body, type } = await read();
+
+    return new Response(body, {
+      headers: { 'Content-Type': type, 'Cache-Control': 'private, max-age=86400' },
+    });
+  } catch (error) {
+    if (error instanceof WorkflowControlError) throw error;
+
+    return new Response(null, { status: 404 });
+  }
 };
 
-export const createJiraImageRoutes = (panels: Panels) =>
-  new Hono<ApiEnv>().get('/jira/avatar', (c) =>
-    avatar(panels, c.req.raw, c.req.query('u') ?? '').catch((error: unknown) => {
-      if (error instanceof WorkflowControlError) throw error;
-
-      return new Response(null, { status: 404 });
-    }),
-  );
+export const createJiraImageRoutes = ({ jira }: Panels) =>
+  new Hono<ApiEnv>()
+    .get('/jira/avatar', (c) =>
+      image(() => jira().avatar(c.req.query('u') ?? '', c.req.raw.signal)),
+    )
+    .get('/jira/attachments/:id', attachmentParam, (c) =>
+      image(() => jira().attachment(c.req.valid('param').id, c.req.raw.signal)),
+    );
 
 export const createJiraRoutes = (panels: Panels) => {
   const { jira, jiraBoards: boards } = panels;

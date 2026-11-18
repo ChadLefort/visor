@@ -34,6 +34,7 @@ const fake = (
   const rest: JiraRest = {
     site: async () => SITE,
     avatar: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
+    attachment: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
     request: async (path, options = {}) => {
       calls.push({ path, method: options.method, body: options.body });
 
@@ -289,7 +290,7 @@ test('a description saves as an Atlassian document only over the one the owner s
 
   await panel.describe('PROJ-8', { body: 'Ship it **today**', base: 'Ship it' });
   expect(calls.map((call) => call.path)).toEqual([
-    '/issue/PROJ-8?fields=description&expand=editmeta',
+    '/issue/PROJ-8?fields=description,attachment&expand=editmeta',
     '/issue/PROJ-8',
   ]);
   expect(calls[1]).toMatchObject({
@@ -321,6 +322,50 @@ test('a description saves as an Atlassian document only over the one the owner s
     );
     expect(calls.map((call) => call.method)).toEqual([undefined]);
   }
+});
+
+test('an image in a description reads from its attachment and saves back as Jira has it now', async () => {
+  const media = {
+    type: 'mediaSingle',
+    attrs: { layout: 'center' },
+    content: [
+      { type: 'media', attrs: { id: 'uuid-1', type: 'file', collection: '', alt: 'shot.png' } },
+    ],
+  };
+
+  const issue8 = described({ ...words('Look'), content: [...words('Look').content, media] });
+
+  const current = {
+    ...issue8,
+    fields: {
+      ...issue8.fields,
+      attachment: [{ id: '10010', filename: 'shot.png', mimeType: 'image/png' }],
+    },
+  };
+
+  const { calls, panel } = fake((path) => (path === '/myself' ? user('me', 'Chad') : current));
+  const issue = await panel.issue('PROJ-8');
+  const base = 'Look\n\n![shot.png](/api/jira/attachments/10010)';
+
+  expect(calls[0]?.path).toContain(',attachment,');
+  expect(issue).toMatchObject({ description: base, descriptionEditable: true });
+  expect(issue.descriptionLocked).toBeUndefined();
+
+  calls.length = 0;
+  await panel.describe('PROJ-8', { body: `${base}\n\nLater`, base });
+  expect(calls[1]?.body).toEqual({
+    fields: {
+      description: {
+        type: 'doc',
+        version: 1,
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Look' }] },
+          media,
+          { type: 'paragraph', content: [{ type: 'text', text: 'Later' }] },
+        ],
+      },
+    },
+  });
 });
 
 test('comments post an Atlassian document and users come from the issue', async () => {
@@ -467,6 +512,39 @@ test('an avatar past the size cap is refused before or while it streams, not aft
   await expect(rest.avatar(`${SITE}/avatar/me.png`)).rejects.toThrow('Jira read failed');
   expect(pulled).toBeLessThan(16);
   expect(cancelled).toBe(true);
+});
+
+test('an attachment loads from Jira with its credentials, and only as a raster image', async () => {
+  const requests: { url: string; authorization?: string }[] = [];
+  let type = 'image/png';
+
+  const rest = createJiraRest({
+    readAccount: async () => ({ server: SITE, login: 'chad@example.com' }),
+    token: () => 'secret',
+    fetch: (async (input: string | URL | Request, init?: RequestInit) => {
+      requests.push({
+        url: String(input),
+        authorization: new Headers(init?.headers).get('authorization') ?? undefined,
+      });
+
+      return new Response(new Uint8Array([1]), { headers: { 'content-type': type } });
+    }) as typeof fetch,
+  });
+
+  expect(await rest.attachment('10010')).toMatchObject({ type: 'image/png' });
+  await expect(rest.attachment('../myself')).rejects.toThrow('isn’t one Jira names');
+  type = 'image/svg+xml';
+  await expect(rest.attachment('10011')).rejects.toThrow('Jira read failed');
+  expect(requests).toEqual([
+    {
+      url: `${SITE}/rest/api/3/attachment/content/10010?redirect=false`,
+      authorization: `Basic ${btoa('chad@example.com:secret')}`,
+    },
+    {
+      url: `${SITE}/rest/api/3/attachment/content/10011?redirect=false`,
+      authorization: `Basic ${btoa('chad@example.com:secret')}`,
+    },
+  ]);
 });
 
 test('a missing token fails without calling Jira', async () => {

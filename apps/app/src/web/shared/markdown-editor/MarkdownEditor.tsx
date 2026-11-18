@@ -11,6 +11,7 @@ import { useVimPreference } from '@visor/ui/vim/preference';
 import { VimMode, type VimModeName } from '@visor/ui/vim/VimMode';
 import { ImagePlus } from 'lucide-react';
 import {
+  type ComponentProps,
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -74,6 +75,8 @@ type MarkdownEditorProps = {
   save?: EditorSave;
   /** False leaves out Focus, which fills the window with the editor, where that makes no sense. */
   focusMode?: boolean;
+  /** Which images Preview loads, as `Markdown` takes it. */
+  imagePolicy?: ComponentProps<typeof Markdown>['imagePolicy'];
 };
 
 const MENTION_QUERY = /(^|\s)@([\p{L}\p{N}._-]{0,30})$/u;
@@ -425,14 +428,12 @@ const EditorTabs: FC<{ label: string; previewing: boolean }> = ({ label, preview
   </TabList>
 );
 
-type MarkdownPreviewProps = {
-  value: string;
-};
+type MarkdownPreviewProps = Pick<MarkdownEditorProps, 'value' | 'imagePolicy'>;
 
-const MarkdownPreview: FC<MarkdownPreviewProps> = ({ value }) => (
+const MarkdownPreview: FC<MarkdownPreviewProps> = ({ value, imagePolicy }) => (
   <TabPanel id="preview" className="markdown-editor-panel markdown-editor-preview">
     {value.trim() ? (
-      <Markdown text={value} />
+      <Markdown text={value} imagePolicy={imagePolicy} />
     ) : (
       <p className="markdown-editor-empty">Nothing to preview.</p>
     )}
@@ -466,10 +467,10 @@ const PlainTabs: FC<{ previewing: boolean; onPreview: (previewing: boolean) => v
   </div>
 );
 
-const PlainPreview: FC<MarkdownPreviewProps> = ({ value }) => (
+const PlainPreview: FC<MarkdownPreviewProps> = ({ value, imagePolicy }) => (
   <div className="markdown-editor-panel markdown-editor-preview" data-markdown-editor-panel>
     {value.trim() ? (
-      <Markdown text={value} />
+      <Markdown text={value} imagePolicy={imagePolicy} />
     ) : (
       <p className="markdown-editor-empty">Nothing to preview.</p>
     )}
@@ -522,6 +523,7 @@ type EditorLayoutProps = Omit<EditorBarProps, 'children'> & {
   /** Vim's waiting for the rest of a command, so Space isn't the leader. */
   pending: boolean;
   value: string;
+  imagePolicy: MarkdownEditorProps['imagePolicy'];
   write: ReactNode;
   attachments: ReactNode;
   /** Back from Preview to the text. */
@@ -585,7 +587,7 @@ const usePreviewing = ({ defaultPreview, vim, onWrite, onStartWriting }: Preview
 
 // The text stays mounted, hidden, while previewing, so Vim keeps its mode and undo history.
 const CompactEditorLayout: FC<
-  Pick<EditorLayoutProps, 'value' | 'write' | 'attachments'> & {
+  Pick<EditorLayoutProps, 'value' | 'imagePolicy' | 'write' | 'attachments'> & {
     bar: EditorBarProps;
     previewing: boolean;
     onPreview: (previewing: boolean) => void;
@@ -594,7 +596,18 @@ const CompactEditorLayout: FC<
     /** The dragged height, where there is one. */
     sized: ReturnType<typeof editorHeightProps>;
   }
-> = ({ bar, previewing, onPreview, keys, value, vimAttributes, sized, write, attachments }) => {
+> = ({
+  bar,
+  previewing,
+  onPreview,
+  keys,
+  value,
+  imagePolicy,
+  vimAttributes,
+  sized,
+  write,
+  attachments,
+}) => {
   return (
     <div
       ref={keys}
@@ -614,7 +627,7 @@ const CompactEditorLayout: FC<
       >
         {write}
       </div>
-      {previewing && <PlainPreview value={value} />}
+      {previewing && <PlainPreview value={value} imagePolicy={imagePolicy} />}
       {attachments}
     </div>
   );
@@ -624,6 +637,7 @@ const EditorLayout: FC<EditorLayoutProps> = ({
   compact,
   pending,
   value,
+  imagePolicy,
   write,
   attachments,
   onWrite,
@@ -652,7 +666,7 @@ const EditorLayout: FC<EditorLayoutProps> = ({
   if (compact)
     return (
       <CompactEditorLayout
-        {...{ bar, previewing, value, vimAttributes, sized, write, attachments, keys }}
+        {...{ bar, previewing, value, imagePolicy, vimAttributes, sized, write, attachments, keys }}
         onPreview={preview}
       />
     );
@@ -678,7 +692,7 @@ const EditorLayout: FC<EditorLayoutProps> = ({
       >
         {write}
       </TabPanel>
-      <MarkdownPreview value={value} />
+      <MarkdownPreview value={value} imagePolicy={imagePolicy} />
       {attachments}
     </Tabs>
   );
@@ -764,6 +778,7 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
   resizeKey,
   save,
   focusMode = true,
+  imagePolicy,
 }) => {
   const place = resizeKey ?? label;
   const [height] = useEditorHeight(place);
@@ -817,6 +832,7 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
           mode={vim.mode}
           pending={Boolean(vim.pending)}
           value={value}
+          imagePolicy={imagePolicy}
           write={write}
           attachments={attachments}
           height={height}

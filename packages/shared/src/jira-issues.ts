@@ -1,4 +1,5 @@
 // Jira's REST issues in the shapes the Jira view reads, for the server and visor alike.
+import { jiraImages } from './jira-attachments';
 import {
   JIRA_KEY,
   type JiraComment,
@@ -134,8 +135,11 @@ export const parseJiraIssueDetail = (
 
   return {
     ...issue,
-    // Mentions keep who they name, so the description can be edited and saved back.
-    description: jiraText(fields.description, { mentions: true }),
+    // Mentions keep who they name and images their attachment, so it can be edited and saved back.
+    description: jiraText(fields.description, {
+      mentions: true,
+      media: jiraImages(fields.attachment),
+    }),
     ...(reporter ? { reporter } : {}),
     ...(created ? { created } : {}),
     labels: Array.isArray(fields.labels)

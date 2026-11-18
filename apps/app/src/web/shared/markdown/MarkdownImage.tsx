@@ -1,14 +1,18 @@
 import type { GithubPull } from '@visor/shared/github';
 import { githubImageUrl } from '@visor/shared/images/github-images';
 import { localImagePath } from '@visor/shared/images/local-images';
+import { jiraAttachmentId, jiraAttachmentPath } from '@visor/shared/jira-attachments';
 import type * as React from 'react';
 import { createContext, useContext, useState } from 'react';
 
 import { InsideLink } from './inside-link';
 
 type MarkdownImageProviderProps = {
-  /** `none` is for a file's own text, whose images could otherwise reach outside its folder. */
-  policy: 'local' | 'none' | Pick<GithubPull, 'repository' | 'number'>;
+  /**
+   * `none` is for a file's own text, whose images could otherwise reach outside its folder, and
+   * `jira` for a Jira issue's, which shows only the issue's own attachments.
+   */
+  policy: 'local' | 'none' | 'jira' | Pick<GithubPull, 'repository' | 'number'>;
   children: React.ReactNode;
 };
 
@@ -85,7 +89,7 @@ type MarkdownImageProps = {
 // GitHub content can't request local files; other Markdown keeps remote images off to prevent tracking.
 export const MarkdownImage: React.FC<MarkdownImageProps> = ({ src, alt }) => {
   const policy = useContext(ImagePolicy);
-  const pull = policy === 'local' || policy === 'none' ? undefined : policy;
+  const pull = typeof policy === 'object' ? policy : undefined;
   const source = pull && src ? githubImageUrl(src) : undefined;
 
   if (source && pull) {
@@ -95,6 +99,19 @@ export const MarkdownImage: React.FC<MarkdownImageProps> = ({ src, alt }) => {
         source={source}
         alt={alt}
         pull={pull}
+      />
+    );
+  }
+
+  const attachment = policy === 'jira' && src ? jiraAttachmentId(src) : undefined;
+
+  if (attachment) {
+    return (
+      <img
+        className="markdown-local-image"
+        src={jiraAttachmentPath(attachment)}
+        alt={alt ?? ''}
+        loading="lazy"
       />
     );
   }

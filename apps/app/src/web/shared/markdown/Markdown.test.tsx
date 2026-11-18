@@ -125,6 +125,25 @@ it('keeps unsafe, local and arbitrary remote sources blocked in GitHub content',
   expect(html).toContain('[Image not loaded: local]');
 });
 
+it('loads only a Jira issue’s own attachments under the Jira image policy', () => {
+  const text = [
+    '![shot.png](/api/jira/attachments/10010)',
+    '![local](/tmp/private.png)',
+    '![tracking](https://track.test/pixel.png)',
+    '![around](/api/jira/attachments/10010/../../local-image)',
+  ].join('\n\n');
+
+  const html = renderToStaticMarkup(<Markdown imagePolicy="jira" text={text} />);
+
+  expect(html.match(/<img[^>]*>/g)).toEqual([
+    '<img class="markdown-local-image" src="/api/jira/attachments/10010" alt="shot.png" loading="lazy"/>',
+  ]);
+  expect(html).toContain('[Image not loaded: local]');
+  expect(html).toContain('[Image not loaded: tracking]');
+  expect(html).toContain('[Image not loaded: around]');
+  expect(renderToStaticMarkup(<Markdown text={text} />)).not.toContain('/api/jira/attachments');
+});
+
 it('keeps picture sources from loading images around the image policy', () => {
   const text = [
     '<picture>',

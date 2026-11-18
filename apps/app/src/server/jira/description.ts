@@ -1,8 +1,9 @@
 // Whether an issue's description can be edited as Markdown and saved back without losing anything.
+import { jiraAttachmentId, type JiraImages } from '@visor/shared/jira-attachments';
 import { isRecord, type Raw, record } from '@visor/shared/json-shape';
 import { adfMarkdown } from '@visor/shared/ticket-description';
 
-import { markdownToAdf } from './adf';
+import { type AdfMedia, type AdfNode, isAdfNode, markdownToAdf } from './adf';
 
 // What Markdown has a form for, both ways.
 const KEPT = new Set([
@@ -19,6 +20,7 @@ const KEPT = new Set([
   'rule',
   'mention',
   'inlineCard',
+  'mediaSingle',
 ]);
 
 const KEPT_MARKS = new Set(['strong', 'em', 'strike', 'code', 'link']);
@@ -26,7 +28,6 @@ const KEPT_MARKS = new Set(['strong', 'em', 'strike', 'code', 'link']);
 // What the owner would lose, in their words.
 const LOST: Record<string, string> = {
   media: 'images and attachments',
-  mediaSingle: 'images and attachments',
   mediaGroup: 'images and attachments',
   mediaInline: 'images and attachments',
   table: 'tables',
@@ -56,9 +57,23 @@ const children = (node: Raw) => (Array.isArray(node.content) ? node.content.filt
 
 const marksOf = (node: Raw) => (Array.isArray(node.marks) ? node.marks.filter(isRecord) : []);
 
+// The attachment an image block shows, which saving puts back as Jira had it.
+const imageId = (node: Raw, images: JiraImages | undefined) => {
+  const [media, ...rest] = children(node);
+  const src = media?.type === 'media' && !rest.length ? images?.(record(media.attrs)) : undefined;
+
+  return src && jiraAttachmentId(src);
+};
+
 // Every kind of content in the document Markdown can't keep, each named once.
-const lost = (node: Raw, found = new Set<string>()) => {
+const lost = (node: Raw, images: JiraImages | undefined, found = new Set<string>()) => {
   const type = String(node.type);
+
+  if (type === 'mediaSingle') {
+    if (!imageId(node, images)) found.add('images and attachments');
+
+    return found;
+  }
 
   if (!KEPT.has(type)) found.add(LOST[type] ?? 'formatting Visor has no Markdown for');
 
@@ -75,7 +90,7 @@ const lost = (node: Raw, found = new Set<string>()) => {
   }
 
   // A kind Markdown can't keep is named once, not again for what's inside it.
-  if (KEPT.has(type)) for (const child of children(node)) lost(child, found);
+  if (KEPT.has(type)) for (const child of children(node)) lost(child, images, found);
 
   return found;
 };
@@ -95,6 +110,9 @@ const keptAttrs = (type: string, attrs: Raw): Raw | undefined => {
   if (type === 'mention') return { id: attrs.id };
 
   if (type === 'inlineCard') return { url: attrs.url };
+
+  // An image goes back as Jira had it, so all of it counts.
+  if (type === 'mediaSingle' || type === 'media') return attrs;
 
   return undefined;
 };
@@ -220,28 +238,46 @@ const same = (a: unknown, b: unknown) =>
 const and = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : (items[0] ?? '');
 
+/** The description's images by attachment id, as Jira has them, for saving the Markdown back. */
+export const descriptionMedia = (description: unknown, images: JiraImages): AdfMedia => {
+  const media = new Map<string, AdfNode>();
+
+  const visit = (node: Raw) => {
+    const id = node.type === 'mediaSingle' ? imageId(node, images) : undefined;
+
+    if (id && isAdfNode(node)) media.set(id, node);
+    else children(node).forEach(visit);
+  };
+
+  visit(record(description));
+
+  return media;
+};
+
 export type DescriptionEdit = { markdown: string } | { locked: string };
 
 /**
  * The description as Markdown for the editor, or why Visor can't edit it: it holds something
  * Markdown can't keep, or saving the Markdown back wouldn't give the same document.
  */
-export const descriptionEdit = (description: unknown): DescriptionEdit => {
+export const descriptionEdit = (description: unknown, images?: JiraImages): DescriptionEdit => {
   if (description == null) return { markdown: '' };
 
-  const markdown = adfMarkdown(description, { mentions: true });
+  const markdown = adfMarkdown(description, { mentions: true, media: images });
 
   if (markdown === undefined || !isRecord(description))
     return {
       locked: "Visor can't edit this description, since Jira didn't send it as a document.",
     };
 
-  const missing = [...lost(description)];
+  const missing = [...lost(description, images)];
 
   if (missing.length)
     return { locked: `Visor can't edit this description without losing its ${and(missing)}.` };
 
-  if (!same(description, markdownToAdf(markdown)))
+  const media = images ? descriptionMedia(description, images) : undefined;
+
+  if (!same(description, markdownToAdf(markdown, media)))
     return { locked: "Visor can't edit this description without changing how it's laid out." };
 
   return { markdown };

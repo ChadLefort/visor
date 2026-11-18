@@ -61,6 +61,7 @@ export const IssueDescription: FC<IssueDescriptionProps> = ({ issue, mentions })
           placeholder="Describe this issue, and type @ to mention someone"
           maxLength={32_000}
           mentions={mentions}
+          imagePolicy="jira"
           save={(text) =>
             call(
               issues[':key'].description.$post({
@@ -80,7 +81,7 @@ export const IssueDescription: FC<IssueDescriptionProps> = ({ issue, mentions })
       )}
       {base === undefined &&
         (issue.description.trim() ? (
-          <Markdown className="feed-card-body" text={issue.description} />
+          <Markdown className="feed-card-body" text={issue.description} imagePolicy="jira" />
         ) : (
           <p className="feed-card-body panel-muted">No description.</p>
         ))}

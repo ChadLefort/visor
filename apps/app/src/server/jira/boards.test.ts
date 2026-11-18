@@ -23,6 +23,7 @@ const pages = (respond: (path: string, api?: string, signal?: AbortSignal) => un
   const rest: JiraRest = {
     site: async () => SITE,
     avatar: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
+    attachment: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
     request: async (path, options = {}) => {
       calls.push(`${options.api ?? 'api'} ${path}`);
 
