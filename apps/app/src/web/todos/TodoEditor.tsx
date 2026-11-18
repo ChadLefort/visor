@@ -65,7 +65,7 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
     >
       <TodoProperties draft={draft} />
       <TodoLinks draft={draft} todo={todo} onOpen={onSelect && open} />
-      <TodoNotes draft={draft} isNew={!todo} saveLabel={saveLabel} />
+      <TodoNotes draft={draft} isNew={!todo} />
       {todo && !todo.completedAt && (
         <TodoStartBar
           draft={draft}

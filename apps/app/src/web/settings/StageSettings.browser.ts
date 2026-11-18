@@ -752,7 +752,7 @@ test("the save key saves the workflow with a stage's instructions from focus mod
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.insertText(' Focused.');
   await expect(
-    page.locator('.markdown-focus').getByRole('button', { name: 'Save workflow' }),
+    page.locator('.markdown-focus').getByRole('button', { name: /^Save/ }),
   ).toBeEnabled();
 
   await page.keyboard.press('ControlOrMeta+s');

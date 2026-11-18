@@ -234,6 +234,95 @@ test('on a phone, Focus shows and focus mode is a full-screen sheet with 16px te
   await expect(page.locator('.markdown-focus .cm-editor')).toHaveCSS('font-size', '16px');
 });
 
+// The Mac app's frameless, see-through window: the attributes it sets on the page, and the rail
+// collapsed beside the buttons, or not there at all.
+const macWindow = (page: Page, rail: boolean) =>
+  page.evaluate((collapsed) => {
+    const root = document.documentElement;
+
+    root.setAttribute('data-desktop-frame', '');
+    root.setAttribute('data-window-translucent', '');
+    root.style.setProperty('--window-opacity', '40%');
+
+    if (!collapsed) return;
+
+    const shell = document.body.appendChild(document.createElement('div'));
+    const sidebar = shell.appendChild(document.createElement('nav'));
+
+    shell.className = 'app-shell';
+    sidebar.className = 'sidebar';
+    sidebar.dataset.collapsed = 'true';
+  }, rail);
+
+// The alpha of each surface's own background, drawn to read it: 0 for none, 255 for solid.
+const surfaces = (page: Page) =>
+  page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+
+    const alpha = (selector: string) => {
+      const element = document.querySelector(selector);
+
+      if (!context || !element) return -1;
+
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = getComputedStyle(element).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+
+      return context.getImageData(0, 0, 1, 1).data[3];
+    };
+
+    return {
+      root: alpha('.markdown-focus'),
+      bar: alpha('.markdown-focus .markdown-editor-bar'),
+      panel: alpha('.markdown-focus .markdown-editor-panel:not([hidden])'),
+      toolbar: alpha('.markdown-focus .markdown-toolbar'),
+    };
+  });
+
+for (const rail of [false, true])
+  test(`in the Mac app's see-through window, focus mode is solid and clears the window's buttons${rail ? ' beside the rail' : ''}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1288, height: 703 });
+    await macWindow(page, rail);
+    await enterFocus(page);
+
+    for (const view of ['Write', 'Preview']) {
+      await tab(page, view).click();
+
+      const { root, bar, panel, toolbar } = await surfaces(page);
+
+      expect(root).toBe(255);
+      expect(bar).toBe(255);
+      // Drawn over the solid layer: their own colors are solid, or none at all.
+      expect([0, 255]).toContain(panel);
+
+      if (view === 'Write') expect([0, 255]).toContain(toolbar);
+    }
+
+    // The window's buttons: 52px wide at x 20, y 28 by the sidebar's heading, or x 81, y 19 beside
+    // the collapsed rail. The label starts after them, and the bar centres on them.
+    const buttons = rail ? { right: 133, middle: 25 } : { right: 72, middle: 34 };
+
+    const [label, bar, write, exit] = await Promise.all(
+      [
+        '.markdown-editor-label',
+        '.markdown-editor-bar',
+        '.markdown-editor-tabs',
+        '.markdown-editor-focus',
+      ].map((selector) => page.locator(`.markdown-focus ${selector}`).boundingBox()),
+    );
+
+    expect(label?.x).toBeGreaterThan(buttons.right);
+    expect(Math.abs((bar?.y ?? 0) + (bar?.height ?? 0) / 2 - buttons.middle)).toBeLessThanOrEqual(
+      1,
+    );
+    // Save, Write and Preview and Focus are one row of the same height.
+    expect(exit?.height).toBeCloseTo(write?.height ?? 0, 0);
+    expect(exit?.y).toBeCloseTo(write?.y ?? 0, 0);
+    expect(exit?.width).toBeCloseTo(exit?.height ?? 0, 0);
+  });
+
 test('a host can leave Focus out', async ({ page }) => {
   await expect(focusButton(page)).toBeVisible();
   await page.evaluate('window.setMarkdownFocusMode(false)');
@@ -287,7 +376,7 @@ test('a failed save keeps focus mode open, with the text and the error', async (
   await expect(layer(page).getByRole('alert')).toHaveText(/could not be saved/);
   await expect(layer(page)).toBeVisible();
   await value(page, 'Some notes!');
-  await expect(layer(page).getByRole('button', { name: 'Save notes' })).toBeEnabled();
+  await expect(layer(page).getByRole('button', { name: /^Save/ })).toBeEnabled();
 });
 
 test('the save key saves outside focus mode too, and never opens the browser’s Save', async ({

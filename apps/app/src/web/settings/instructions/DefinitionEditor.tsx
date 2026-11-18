@@ -268,7 +268,7 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
         defaultPreview={preview}
         save={{
           run: () => save.mutate(text),
-          label: save.isPending ? 'Saving...' : `Save ${file.name}.md`,
+          pending: save.isPending,
           canSave: draft !== undefined && !save.isPending && canSave,
           error: draft === undefined ? undefined : error,
         }}

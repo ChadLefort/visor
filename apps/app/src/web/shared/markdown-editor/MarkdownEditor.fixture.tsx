@@ -1,5 +1,6 @@
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import '@/web/assets/styles/styles.css';
+import '@/web/assets/styles/desktop-frame.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/form-modal.css';
 
@@ -64,7 +65,7 @@ const useHostSave = (value: string) => {
 
   return {
     run,
-    label: 'Save notes',
+    pending: false,
     canSave: dirty,
     status: !dirty && !error ? 'Saved' : undefined,
     error,

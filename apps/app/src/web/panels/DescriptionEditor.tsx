@@ -73,7 +73,7 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
             placeholder={placeholder}
             mentions={mentions}
             autoFocus
-            save={{ run: () => submitDraft(form), label: saveLabel, canSave }}
+            save={{ run: () => submitDraft(form), pending, canSave }}
           />
         )}
       </form.Field>
