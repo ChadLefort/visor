@@ -23,6 +23,18 @@
   display: flex;
   align-items: center;
 }
+.file-preview video {
+  align-self: center;
+  max-width: 100%;
+  max-height: calc(
+    100dvh - 72px - max(var(--space-6), var(--safe-top)) - max(var(--space-6), var(--safe-bottom))
+  );
+  border-radius: var(--radius-md);
+  background: #000;
+}
+.file-preview audio {
+  width: 100%;
+}
 .file-preview iframe {
   width: 100%;
   height: calc(

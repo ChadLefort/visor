@@ -1,5 +1,6 @@
 import { call } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls';
+import { morph } from '@visor/ui/disclosure-motion';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Maximize2, Minimize2, Power, SquareTerminal, X } from 'lucide-react';
@@ -98,7 +99,9 @@ const TerminalHeading: FC<TerminalHeadingProps> = ({ id, folder, full, onFullCha
       <IconButton
         label={full ? 'Restore terminal' : 'Full screen terminal'}
         aria-pressed={full}
-        onPress={() => onFullChange(!full)}
+        onPress={(event) =>
+          morph(event.target.closest('.terminal-panel'), () => onFullChange(!full))
+        }
       >
         {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
       </IconButton>

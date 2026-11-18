@@ -1,5 +1,6 @@
 import { SYMBOL_MAP_WIDTH } from '@visor/editor/layout';
 import type { SidebarSide } from '@visor/shared/appearance/sidebar-widths';
+import { slideSideColumn } from '@visor/ui/disclosure-motion';
 import { hasFields, isBoolean, isRecordOf, persistedStore } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
@@ -110,5 +111,8 @@ export const setSymbolMapWidth = (symbolMapWidth: number) => layout.setState({ s
 export const useDetailsHidden = () => {
   const hidden = useStore(layout, (state) => state.detailsHidden);
 
-  return [hidden, () => setFold('detailsHidden', !hidden)] as const;
+  return [
+    hidden,
+    () => slideSideColumn('.run-workspace', !hidden, () => setFold('detailsHidden', !hidden)),
+  ] as const;
 };

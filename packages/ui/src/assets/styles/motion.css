@@ -223,6 +223,15 @@
   }
 }
 
+/* Entering or leaving focus mode crossfades the whole window, since its layout changes at once. */
+:root:active-view-transition-type(focus)::view-transition-old(root) {
+  animation: fade-in var(--motion) var(--ease-in) reverse both;
+}
+
+:root:active-view-transition-type(focus)::view-transition-new(root) {
+  animation: fade-in var(--motion) var(--ease-out) both;
+}
+
 /* A new page fades in the main column only. */
 :root:active-view-transition-type(page) #main-content {
   view-transition-name: page;
@@ -261,12 +270,9 @@
   }
 }
 
-/* Disclosures fade in as they open: native sections, React Aria's, and the sidebar's lists as their
-   heading shows them again. A keyframe on what appears, which WebKit runs as Chromium does, and only
-   opacity, so nothing moves where a layout is measured. */
-details[open] > :not(summary),
-[data-expanded] > [role='group'][id],
-.sidebar .ticket-list:not([hidden]) {
+/* React Aria's disclosures fade in as they open; native ones and the sidebar's sections grow open
+   through disclosure-motion.ts, since WebKit can't animate a height to auto in CSS. */
+[data-expanded] > [role='group'][id] {
   animation: disclosure-in var(--motion) var(--ease-out);
 }
 
@@ -277,9 +283,7 @@ details[open] > :not(summary),
 }
 
 @media (prefers-reduced-motion: reduce) {
-  details[open] > :not(summary),
-  [data-expanded] > [role='group'][id],
-  .sidebar .ticket-list:not([hidden]) {
+  [data-expanded] > [role='group'][id] {
     animation: none;
   }
 }

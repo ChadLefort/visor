@@ -113,6 +113,8 @@
 }
 .image-gallery-open {
   display: block;
+  /* On the button, since an image's percentage cap doesn't shrink the box drawn around it. */
+  max-width: min(100%, 420px);
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -122,7 +124,7 @@
 }
 .image-gallery-open img {
   display: block;
-  max-width: min(100%, 420px);
+  max-width: 100%;
   max-height: 280px;
   object-fit: contain;
 }

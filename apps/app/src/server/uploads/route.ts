@@ -8,8 +8,9 @@ import { type ApiEnv, jsonBody, paramOf } from '@/lib/http/middleware.server';
 
 import { UPLOAD_ERROR, type Uploads } from './uploads';
 
-// Types a browser shows without running anything, like its PDF viewer, which a sandbox would block.
-const SHOWN = /^(?:application\/pdf|image\/(?:png|jpeg|gif|webp)|text\/plain)\b/;
+// Types a browser shows without running anything, like its PDF viewer or its player, which a
+// sandbox would block.
+const SHOWN = /^(?:application\/pdf|image\/(?:png|jpeg|gif|webp)|text\/plain|video\/|audio\/)/;
 
 // Shown in the app's preview or its own tab. Anything else, like an uploaded page, is sandboxed so
 // it can't run as the app.
@@ -19,7 +20,7 @@ const uploadedFile = (path: string) => {
   return new Response(file, {
     headers: {
       'Content-Security-Policy': SHOWN.test(file.type)
-        ? "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"
+        ? "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"
         : "sandbox; default-src 'none'; frame-ancestors 'self'",
       'Content-Type': file.type || 'application/octet-stream',
       'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(basename(path))}`,

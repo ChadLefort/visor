@@ -5,6 +5,7 @@ import { SHELL_COMMANDS } from '@visor/shared/web-shell';
 import { errorText } from '@visor/ui/api';
 import { type Command, useCommands } from '@visor/ui/commands/registry';
 import { IconButton } from '@visor/ui/controls';
+import { slideSideColumn } from '@visor/ui/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Globe, PanelRight, Smartphone } from 'lucide-react';
@@ -35,7 +36,6 @@ import { SidePaneContext, useRunSpace, useSidePanes } from '@/web/runs/side-pane
 import { SidePaneToggle } from '@/web/runs/side-panes/SidePane';
 import type { SidePaneVisibility } from '@/web/runs/side-panes/state';
 import { RunToolbar } from '@/web/runs/toolbar/RunToolbar';
-import { useRevealed } from '@/web/shared/useRevealed';
 import { Conversation, EvidencePanel } from '@/web/views/preload';
 
 const BrowserPane = lazy(() =>
@@ -172,7 +172,9 @@ const useRunDetails = (zen: boolean) => {
     detailsOpen,
     setDetailsOpen,
     detailsHidden: zen ? !detailsOpen : detailsHidden,
-    toggleDetails: zen ? () => setDetailsOpen(!detailsOpen) : toggleDetails,
+    toggleDetails: zen
+      ? () => slideSideColumn('.run-workspace', detailsOpen, () => setDetailsOpen(!detailsOpen))
+      : toggleDetails,
   };
 };
 
@@ -412,13 +414,6 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
   );
 };
 
-// Whether the docked details are hidden, and whether they've been shown again since it opened.
-const useWorkspaceDetails = (hidden: boolean, narrow: boolean) => {
-  const shown = !hidden && !narrow;
-
-  return { hidden: !shown, revealed: useRevealed(shown) };
-};
-
 export const ActiveRun = (props: ActiveRunProps) => {
   const { ticketKey, zen } = props;
   const { observe, workspace, width, narrow } = useRunSpace();
@@ -427,7 +422,6 @@ export const ActiveRun = (props: ActiveRunProps) => {
   // Behind another instance's frame nobody's reading it, so it waits until the frame closes.
   const seenRoot = useConversationSeen(useFramedInstance() !== null ? undefined : snapshot.data);
   const ticket = snapshot.data?.ticket ?? run.listed;
-  const details = useWorkspaceDetails(run.detailsHidden, narrow);
 
   useRememberRunShape(seenRoot, ticketKey, ticket && isChat(ticket));
 
@@ -474,8 +468,7 @@ export const ActiveRun = (props: ActiveRunProps) => {
           <div
             className="run-workspace"
             ref={observe}
-            data-details={details.hidden ? 'hidden' : undefined}
-            data-reveal={details.revealed || undefined}
+            data-details={run.detailsHidden || narrow ? 'hidden' : undefined}
             {...run.panes.workspaceProps}
           >
             <RunBody {...props} ticket={ticket} run={run} />

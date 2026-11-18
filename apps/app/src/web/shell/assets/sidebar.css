@@ -498,15 +498,6 @@
   .code-mode .desktop-ticket-sidebar .sidebar-work-list {
     display: none;
   }
-  /* Shown again, it opens from its edge like the navigation sheet. */
-  .desktop-ticket-sidebar .sidebar[data-reveal] .sidebar-work-list {
-    animation: panel-from-left var(--motion-slow) var(--ease-out);
-  }
-  @keyframes panel-from-left {
-    from {
-      clip-path: inset(0 100% 0 0);
-    }
-  }
   .sidebar[data-cards='compact'] .ticket-start {
     width: 24px;
     min-width: 24px;

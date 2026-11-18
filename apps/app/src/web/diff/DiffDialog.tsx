@@ -1,5 +1,6 @@
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import { IconButton } from '@visor/ui/controls';
+import { morph } from '@visor/ui/disclosure-motion';
 import { FileDiff, Maximize2, Minimize2, X } from 'lucide-react';
 import { type FC, lazy, Suspense, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
@@ -50,7 +51,9 @@ export const DiffModal: FC<DiffDialogProps & { file?: string }> = ({
                 <IconButton
                   label={expanded ? 'Restore diff size' : 'Expand diff'}
                   aria-pressed={expanded}
-                  onPress={() => setExpanded(!expanded)}
+                  onPress={(event) =>
+                    morph(event.target.closest('.diff-modal'), () => setExpanded(!expanded))
+                  }
                 >
                   {expanded ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
                 </IconButton>

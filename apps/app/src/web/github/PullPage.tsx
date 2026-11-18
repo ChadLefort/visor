@@ -12,6 +12,7 @@ import {
 import { call } from '@visor/ui/api';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { Button, IconButton, RefreshButton } from '@visor/ui/controls';
+import { morph } from '@visor/ui/disclosure-motion';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import {
@@ -419,7 +420,7 @@ const ExpandToggle: FC<ExpandToggleProps> = ({ expanded, onExpand }) => (
   <IconButton
     label={expanded ? 'Exit full screen' : 'Full screen'}
     aria-pressed={expanded}
-    onPress={() => onExpand(!expanded)}
+    onPress={(event) => morph(event.target.closest('.pull-panel-frame'), () => onExpand(!expanded))}
   >
     {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
   </IconButton>

@@ -48,6 +48,7 @@
     "./search-params": "./src/search-params.ts",
     "./state/persisted": "./src/state/persisted.ts",
     "./status-presentation": "./src/status-presentation.ts",
+    "./disclosure-motion": "./src/disclosure-motion.ts",
     "./tab-focus": "./src/tab-focus.ts",
     "./toast": "./src/toast.ts",
     "./tooltip-inset": "./src/tooltip-inset.ts",

@@ -1,3 +1,4 @@
+import { crossfade } from '@visor/ui/disclosure-motion';
 import { type LucideIcon, Maximize2, Minimize2, SquareTerminal } from 'lucide-react';
 
 import type { useTerminalLayout } from '@/web/router/workspace-state';
@@ -18,5 +19,5 @@ export const focusToggle = (zen: boolean, setZen: (zen: boolean) => void): Layou
   label: zen ? 'Exit focus conversation' : 'Focus conversation',
   icon: zen ? Minimize2 : Maximize2,
   on: zen,
-  toggle: () => setZen(!zen),
+  toggle: () => crossfade('focus', () => setZen(!zen)),
 });

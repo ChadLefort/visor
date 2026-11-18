@@ -407,17 +407,6 @@
   display: none;
 }
 
-/* Docked details, shown again, open from their edge as their sheet does. */
-.run-workspace[data-reveal] > .desktop-run-details {
-  animation: panel-from-right var(--motion-slow) var(--ease-out);
-}
-
-@keyframes panel-from-right {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
-}
-
 .app-shell .mobile-palette-trigger {
   display: none;
 }

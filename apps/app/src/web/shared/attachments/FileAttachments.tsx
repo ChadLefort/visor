@@ -10,6 +10,31 @@ import './assets/file-attachments.css';
 /** A chip's file: uploaded, with its id, or still on its way. */
 export type FileChip = { key: string; name: string; size: string; id?: string };
 
+// What plays in the app's own player rather than a page of its own.
+const VIDEO = /\.(?:mov|mp4|m4v|webm)$/i;
+const AUDIO = /\.(?:mp3|m4a|aac|wav|ogg|opus|flac)$/i;
+
+const FileView: FC<{ file: FileChip & { id: string } }> = ({ file }) => {
+  const src = uploadPath(file.id);
+
+  if (VIDEO.test(file.name))
+    return (
+      // oxlint-disable-next-line jsx-a11y/media-has-caption -- The owner's own clips have no captions to give.
+      <video src={src} title={file.name} controls playsInline preload="metadata" />
+    );
+
+  if (AUDIO.test(file.name))
+    return (
+      // oxlint-disable-next-line jsx-a11y/media-has-caption -- The owner's own clips have no captions to give.
+      <audio src={src} title={file.name} controls preload="metadata" />
+    );
+
+  return (
+    // oxlint-disable-next-line react-doctor/iframe-missing-sandbox -- A sandbox blocks the browser's PDF viewer; uploads are the owner's own files.
+    <iframe src={src} title={file.name} />
+  );
+};
+
 // Pressing a file shows it in the app, since a new window would replace the desktop app's view.
 const FilePreview: FC<{ file: FileChip & { id: string } }> = ({ file }) => (
   <DialogTrigger>
@@ -38,8 +63,7 @@ const FilePreview: FC<{ file: FileChip & { id: string } }> = ({ file }) => (
               </Button>
             </span>
           </header>
-          {/* oxlint-disable-next-line react-doctor/iframe-missing-sandbox -- A sandbox blocks the browser's PDF viewer; uploads are the owner's own files. */}
-          <iframe src={uploadPath(file.id)} title={file.name} />
+          <FileView file={file} />
         </Dialog>
       </Modal>
     </ModalOverlay>

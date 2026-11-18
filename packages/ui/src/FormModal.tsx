@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
+import { type FC, type ReactNode, useRef, useState } from 'react';
 import { Dialog, Form, FormContext, Heading, Modal, ModalOverlay } from 'react-aria-components';
 
 import { errorText } from './api';
@@ -119,43 +119,61 @@ export const FormModal: FC<FormModalProps> = ({
   actions,
   className,
   children,
-}) => (
-  <ModalOverlay
-    className="form-modal-overlay"
-    isOpen
-    isDismissable={!pending}
-    onOpenChange={(open) => {
-      if (!open && !pending) onClose();
-    }}
-  >
-    <Modal
-      className={className ? `form-modal ${className}` : 'form-modal'}
-      isKeyboardDismissDisabled={pending}
+}) => {
+  const [closing, setClosing] = useState(false);
+  const overlay = useRef<HTMLDivElement>(null);
+
+  // Closing plays the dialog's way out first, then tells the page, which takes it away.
+  const close = () => {
+    setClosing(true);
+    requestAnimationFrame(() => {
+      const leaving = overlay.current?.getAnimations({ subtree: true }) ?? [];
+
+      void Promise.all(leaving.map((animation) => animation.finished.catch(() => undefined))).then(
+        onClose,
+      );
+    });
+  };
+
+  return (
+    <ModalOverlay
+      ref={overlay}
+      className="form-modal-overlay"
+      isOpen={!closing}
+      isDismissable={!pending}
+      onOpenChange={(open) => {
+        if (!open && !pending) close();
+      }}
     >
-      <Dialog className="form-modal-dialog" aria-label={heading ? title : undefined}>
-        {/* A form opened from another's dialog would take on that form's props, its submit too. */}
-        <FormContext.Provider value={null}>
-          <Form onSubmit={onDraftSubmit(form)} validationErrors={validationErrors}>
-            <header className="form-modal-header">
-              {heading ?? <Heading slot="title">{title}</Heading>}
-              {actions}
-              <IconButton label="Close" slot="close" isDisabled={pending}>
-                <X size={20} />
-              </IconButton>
-            </header>
-            <FormModalBody form={form}>{children}</FormModalBody>
-            <FormModalFooter
-              pending={pending}
-              canSave={canSave}
-              saveLabel={saveLabel}
-              problem={problem}
-              error={error}
-            >
-              {footer}
-            </FormModalFooter>
-          </Form>
-        </FormContext.Provider>
-      </Dialog>
-    </Modal>
-  </ModalOverlay>
-);
+      <Modal
+        className={className ? `form-modal ${className}` : 'form-modal'}
+        isKeyboardDismissDisabled={pending}
+      >
+        <Dialog className="form-modal-dialog" aria-label={heading ? title : undefined}>
+          {/* A form opened from another's dialog would take on that form's props, its submit too. */}
+          <FormContext.Provider value={null}>
+            <Form onSubmit={onDraftSubmit(form)} validationErrors={validationErrors}>
+              <header className="form-modal-header">
+                {heading ?? <Heading slot="title">{title}</Heading>}
+                {actions}
+                <IconButton label="Close" slot="close" isDisabled={pending}>
+                  <X size={20} />
+                </IconButton>
+              </header>
+              <FormModalBody form={form}>{children}</FormModalBody>
+              <FormModalFooter
+                pending={pending}
+                canSave={canSave}
+                saveLabel={saveLabel}
+                problem={problem}
+                error={error}
+              >
+                {footer}
+              </FormModalFooter>
+            </Form>
+          </FormContext.Provider>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+};

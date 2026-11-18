@@ -27,6 +27,12 @@ const search = (page: Page) => page.getByRole('searchbox', { name: 'Search todos
 const searchButton = (page: Page) => page.getByRole('button', { name: 'Search todos' });
 const filterButton = (page: Page) => page.getByRole('button', { name: /^Filter todos/ });
 
+// Waits out a dialog's own size animation, as it grows to the window or shrinks back.
+const grown = (dialog: Locator) =>
+  dialog.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  );
+
 for (const [width, isMobile] of [
   [390, true],
   [1280, false],
@@ -234,6 +240,8 @@ for (const [width, isMobile] of [
       const exit = dialog.getByRole('button', { name: 'Exit focus todo' });
 
       await expect(exit).toHaveAttribute('aria-pressed', 'true');
+      // The dialog grows to the window before it's measured.
+      await grown(dialog);
       expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height: 844 });
 
       // Focus grows them with the window, and a shorter window shrinks them.
@@ -247,6 +255,7 @@ for (const [width, isMobile] of [
       await fills(700);
       await page.setViewportSize({ width, height: 844 });
       await page.keyboard.press('Enter');
+      await grown(dialog);
       expect((await dialog.boundingBox())?.width).toBeCloseTo(960, 0);
     });
 

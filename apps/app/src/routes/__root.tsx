@@ -12,6 +12,7 @@ import { jitlessScript } from '@visor/ui/api';
 import monoFont from '@visor/ui/assets/fonts/jetbrains-mono.woff2?url';
 import textFont from '@visor/ui/assets/fonts/roboto.woff2?url';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
+import { animateDetails } from '@visor/ui/disclosure-motion';
 import { useTabFocus } from '@visor/ui/tab-focus';
 import { themeScript } from '@visor/ui/themes/cache';
 import { Toasts } from '@visor/ui/Toasts';
@@ -67,6 +68,7 @@ const RootPage = () => {
   useResume();
   useEffect(registerPwa, []);
   useEffect(markHydrated, []);
+  useEffect(animateDetails, []);
   useDesktopMenu();
   useWindowLookSync();
 
