@@ -36,7 +36,7 @@ export const InstanceGlyph: FC<{ icon: InstanceIcon }> = ({ icon }) => {
   if (Machine) return <Machine size={14} strokeWidth={2.25} aria-hidden="true" />;
 
   return (
-    <svg viewBox="0 0 24 24" width={13} height={13} fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width={14} height={14} fill="currentColor" aria-hidden="true">
       <path d={BRAND_ICONS[icon]} />
     </svg>
   );

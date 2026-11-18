@@ -64,7 +64,7 @@ const RunProvider: FC<RunProviderProps> = ({ provider, pet }) =>
 const RunPlaceMark: FC<{ instance?: { url: string; name: string } }> = ({ instance }) => {
   const place = useRunPlace(instance);
 
-  return place && <LinkedInstanceMark url={place.url} name={place.name} />;
+  return place && <LinkedInstanceMark url={place.url} name={place.name} iconOnly />;
 };
 
 type RunRowProps = {
@@ -142,21 +142,22 @@ type RunRowsProps = {
   onSelect: (key: string) => void;
 };
 
-/** The runs under their orchestrator's row while they show, those here first. */
+/** The runs under their orchestrator's row while they show, in the order its instance lists them. */
 export const RunRows: FC<RunRowsProps> = ({ orchestrator, fold, onSelect }) =>
   fold.unfolded && (
     <>
-      {fold.runs.map((run) => (
-        <RunRow
-          key={run.key}
-          run={run}
-          orchestrator={orchestrator}
-          open={fold.open}
-          onSelect={onSelect}
-        />
-      ))}
-      {fold.remote.map((run) => (
-        <RemoteRunRow key={run.key} run={run} orchestrator={orchestrator} />
-      ))}
+      {fold.rows.map((row) =>
+        'here' in row ? (
+          <RunRow
+            key={row.here.key}
+            run={row.here}
+            orchestrator={orchestrator}
+            open={fold.open}
+            onSelect={onSelect}
+          />
+        ) : (
+          <RemoteRunRow key={row.remote.key} run={row.remote} orchestrator={orchestrator} />
+        ),
+      )}
     </>
   );

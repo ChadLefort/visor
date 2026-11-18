@@ -10,6 +10,13 @@
   line-height: 1;
 }
 
+/* A control's muted icon color would dim the badge's glyph. */
+.instance-badge svg {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+}
+
 .instance-status {
   flex-shrink: 0;
   width: 8px;

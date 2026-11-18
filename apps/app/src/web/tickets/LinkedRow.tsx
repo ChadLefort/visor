@@ -39,7 +39,7 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
 
   const label = `${item.summary} on ${item.instance.name}${item.snoozedUntil ? `. Open on ${item.instance.name} to unsnooze.` : ''}`;
   // It isn't on this instance, so it ends with that instance's mark, before its runs.
-  const mark = <InstanceMark {...item.instance} />;
+  const mark = <InstanceMark {...item.instance} iconOnly />;
 
   return (
     <>

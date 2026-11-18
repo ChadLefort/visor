@@ -8,13 +8,15 @@ import './assets/instances.css';
 type InstanceMarkProps = Pick<Instance, 'name' | 'color' | 'icon' | 'shortName'> & {
   /** What a screen reader hears, "On" and its name unless the words around it say otherwise. */
   label?: string;
+  /** Just the badge, for sidebar rows, where the full name stays its tooltip. */
+  iconOnly?: boolean;
 };
 
 /**
  * Another instance in a tight row: its badge, then its short name, so two instances with the same
  * badge still read apart. Its full name is its tooltip.
  */
-export const InstanceMark: FC<InstanceMarkProps> = ({ label, ...instance }) => (
+export const InstanceMark: FC<InstanceMarkProps> = ({ label, iconOnly, ...instance }) => (
   <span
     className="instance-mark"
     role="img"
@@ -22,7 +24,7 @@ export const InstanceMark: FC<InstanceMarkProps> = ({ label, ...instance }) => (
     title={instance.name}
   >
     <InstanceBadge name={instance.name} color={instance.color} icon={instance.icon} />
-    <span className="mono">{instanceShortName(instance)}</span>
+    {!iconOnly && <span className="mono">{instanceShortName(instance)}</span>}
   </span>
 );
 

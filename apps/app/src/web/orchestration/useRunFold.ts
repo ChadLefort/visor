@@ -15,16 +15,19 @@ const NO_REMOTE: NonNullable<Ticket['runs']> = [];
 
 type RunRow = NonNullable<Ticket['runs']>[number];
 
+/** A run under its orchestrator's row: a conversation here, or one on another instance. */
+type FoldRow = { here: Ticket } | { remote: RunRow };
+
 // Its runs here and elsewhere, and whether they show under its row, kept by `fold`.
-const useFold = (fold: string, runs: Ticket[], remote: readonly RunRow[], waiting: boolean) => {
+const useFold = (fold: string, runs: Ticket[], rows: readonly FoldRow[], waiting: boolean) => {
   const open = use(OpenRowContext);
   const chosen = useStore(layout, (state) => state.openRuns[fold]);
   const unfolded = runsUnfolded({ chosen, waiting, runs, open });
 
   return {
     runs,
-    remote,
-    count: runs.length + remote.length,
+    rows,
+    count: rows.length,
     unfolded,
     open,
     toggle: () => setRunsOpen(fold, !unfolded),
@@ -32,17 +35,19 @@ const useFold = (fold: string, runs: Ticket[], remote: readonly RunRow[], waitin
 };
 
 /**
- * An orchestrator's runs here, then those on other instances, and whether they show under its
- * row. An archived one folds nothing.
+ * An orchestrator's runs here, then those on other instances, as every linked instance lists them,
+ * and whether they show under its row. An archived one folds nothing.
  */
 export const useRunFold = (orchestrator: Ticket) => {
   const archived = isArchived(orchestrator);
-  const runs = useDashboardPart((dashboard) => runsOf(dashboard, orchestrator.key)).data;
+  const found = useDashboardPart((dashboard) => runsOf(dashboard, orchestrator.key)).data;
+  const runs = archived ? NO_RUNS : (found ?? NO_RUNS);
+  const remote = archived ? NO_REMOTE : (orchestrator.runs ?? NO_REMOTE);
 
   return useFold(
     orchestrator.key,
-    archived ? NO_RUNS : (runs ?? NO_RUNS),
-    archived ? NO_REMOTE : (orchestrator.runs ?? NO_REMOTE),
+    runs,
+    [...runs.map((here) => ({ here })), ...remote.map((run) => ({ remote: run }))],
     Boolean(orchestrator.runsWaiting?.length),
   );
 };
@@ -67,12 +72,18 @@ export const useLinkedRunFold = (fold: string, orchestrator: LinkedOrchestrator)
     ).data ?? NO_RUNS;
 
   const runs = here.filter((item) => all.some((run) => run.instance?.key === item.key));
-  const remote = all.filter((run) => !runs.some((item) => item.key === run.instance?.key));
+
+  // In the order the orchestrator's instance lists them, so every instance shows them alike.
+  const rows = all.map((run): FoldRow => {
+    const local = runs.find((item) => item.key === run.instance?.key);
+
+    return local ? { here: local } : { remote: run };
+  });
 
   return useFold(
     fold,
     runs,
-    remote,
+    rows,
     all.some((run) => run.state === 'waiting'),
   );
 };

@@ -122,10 +122,10 @@ it('opens a run on another instance there, and never picks it', async () => {
   });
 
   const remote = await waitFor(() => within(needsYou()).getByRole('row', { name: RUNS[3] }));
-  // It ends with Tower's mark, its badge and short name, which takes no focus of its own.
+  // It ends with Tower's badge alone, named for a screen reader, which takes no focus of its own.
   const mark = within(remote).getByRole('img', { name: 'On Tower' });
 
-  expect(mark.textContent).toEndWith('Tower');
+  expect(mark.textContent).toBe('T');
   expect(mark.getAttribute('title')).toBe('Tower');
   expect(mark.querySelector('[tabindex]') ?? mark.getAttribute('tabindex')).toBeNull();
   expect(remote.querySelector('.ticket-summary')?.nextElementSibling).toBe(mark);

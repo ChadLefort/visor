@@ -193,9 +193,9 @@ test('an orchestrator on another instance folds its runs under its row, and the 
   // A run waits on the owner, so the runs show; the one here has no row of its own besides.
   await expect(pill).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.run-row')).toHaveText([
-    /Note from this Mac/,
     /Note from Cake/,
     /Note from nowhere/,
+    /Note from this Mac/,
   ]);
 
   // A run on an instance that isn't linked here opens nothing; one on Cake asks Cake first.
@@ -204,8 +204,8 @@ test('an orchestrator on another instance folds its runs under its row, and the 
   await expect.poll(() => asked).toEqual(['https://cake.example.test']);
   await expect(row(page, 'Note from this Mac')).toHaveCount(1);
   await expect(
-    row(page, 'Note from Cake').getByRole('img', { name: 'On Cake' }).locator('.mono'),
-  ).toHaveText('Cake');
+    row(page, 'Note from Cake').getByRole('img', { name: 'On Cake' }).locator('.instance-badge'),
+  ).toBeVisible();
   await expect(row(page, 'Note from Cake').getByRole('status')).toHaveText("Cake isn't answering.");
 
   await row(page, 'Note from this Mac').click();
@@ -218,17 +218,17 @@ test('an orchestrator on another instance folds its runs under its row, and the 
 // The parent row's title, whether its mark shows the short name, and its key slot.
 const parentRow = (page: Page, text: string) =>
   row(page, text).evaluate((item) => {
-    const mark = item.querySelector('.instance-mark > .mono');
+    const mark = item.querySelector('.instance-mark > .instance-badge');
 
     return {
       key: item.querySelector('.ticket-item-top > .mono')?.textContent ?? null,
-      shortName: mark instanceof HTMLElement && mark.offsetWidth > 0,
+      badge: mark instanceof HTMLElement && mark.offsetWidth > 0,
       title: item.querySelector('.ticket-summary')?.getBoundingClientRect().width ?? 0,
     };
   });
 
 for (const width of [320, 390])
-  test(`a chat on another instance that took on stages shows no id, and its mark keeps its short name at ${width}px`, async ({
+  test(`a chat on another instance that took on stages shows no id, and its mark keeps its badge at ${width}px`, async ({
     page,
     openFixture,
   }) => {
@@ -244,14 +244,14 @@ for (const width of [320, 390])
     const sizes = await parentRow(page, 'Split this into two conversations');
 
     expect(sizes.key).toBeNull();
-    expect(sizes.shortName).toBe(true);
+    expect(sizes.badge).toBe(true);
     expect(sizes.title).toBeGreaterThan(40);
-    await expect(orchestrator.getByRole('img', { name: 'On Cake' }).locator('.mono')).toHaveText(
-      'Cake',
+    await expect(orchestrator.getByRole('img', { name: 'On Cake' }).locator('.mono')).toHaveCount(
+      0,
     );
   });
 
-test("a local task's row shows nothing in the key slot, and its runs on Cake show Cake's short name", async ({
+test("a local task's row shows nothing in the key slot, and its runs on Cake show Cake's badge", async ({
   page,
   openFixture,
 }) => {
@@ -269,11 +269,11 @@ test("a local task's row shows nothing in the key slot, and its runs on Cake sho
     page.getByRole('row', { name: /^Local task, Check the staging deploy/ }),
   ).toHaveCount(1);
   await expect(
-    row(page, 'Note from Cake').getByRole('img', { name: 'On Cake' }).locator('.mono'),
-  ).toHaveText('Cake');
+    row(page, 'Note from Cake').getByRole('img', { name: 'On Cake' }).locator('.instance-badge'),
+  ).toBeVisible();
 });
 
-test("a ticket on another instance with runs keeps its mark's short name in a normal sidebar", async ({
+test("a ticket on another instance with runs keeps its mark's badge in a normal sidebar", async ({
   page,
   openFixture,
 }) => {
@@ -284,7 +284,7 @@ test("a ticket on another instance with runs keeps its mark's short name in a no
   const sizes = await parentRow(page, 'Approve the payments provider');
 
   expect(sizes.key).toBe('TEST-1042');
-  expect(sizes.shortName).toBe(true);
+  expect(sizes.badge).toBe(true);
   expect(sizes.title).toBeGreaterThan(40);
 });
 
