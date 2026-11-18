@@ -113,8 +113,12 @@ test('an artifact', async ({ page }) => {
 
   const artifact = page.getByRole('dialog', { name: 'Login redirect flow' });
 
-  // It draws in its own frame, sandboxed from the app.
-  await expect(artifact.frameLocator('iframe').getByText('next set?')).toBeVisible();
+  // It draws in its own frame, sandboxed from the app. The source in the frame already says
+  // "next set?", and Mermaid empties it while its diagram's code loads from the CDN, so only the
+  // drawn diagram says it's ready.
+  await expect(
+    artifact.frameLocator('iframe').locator('pre.mermaid > svg').getByText('next set?'),
+  ).toBeVisible();
   // When the chat made it.
   await capturePart(artifact, 'one-dark-artifact.png', [artifact.getByText(/^Diagram ·/)]);
 });
