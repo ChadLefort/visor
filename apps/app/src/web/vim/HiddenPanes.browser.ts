@@ -21,8 +21,15 @@ const landedIn = async (page: Page, selector: string) => {
     await expect(parts.nth(index)).toHaveAttribute('data-vim-landed');
 };
 
-const sidebarToggle = (page: Page, name: string) =>
-  page.locator(RAIL).getByRole('button', { name, exact: true });
+// The sidebar folds and unfolds with a short animation, which the press waits out.
+const sidebarToggle = (page: Page, name: string) => ({
+  click: async () => {
+    await page.locator(RAIL).getByRole('button', { name, exact: true }).click();
+    await page.waitForFunction(() =>
+      document.getAnimations().every((animation) => animation.playState !== 'running'),
+    );
+  },
+});
 
 test('the sidebar shown again is between the rail and the page', async ({ page, openSidebar }) => {
   await openSidebar('?vim', { width: 1280, height: 900 });

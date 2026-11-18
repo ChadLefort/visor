@@ -34,6 +34,10 @@ const enterFocus = async (page: Page) => {
   await focusButton(page).click();
   await expect(layer(page)).toBeVisible();
   await expect(exitButton(page)).toHaveAttribute('aria-pressed', 'true');
+  // The editor grows from its place to the window before it's measured.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== 'running'),
+  );
 };
 
 const vimOn = async (page: Page) => {

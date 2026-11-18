@@ -62,10 +62,15 @@ export const getRouter = () => {
     // Hovering or touching a link loads its route's code and starts its data. Queries keep the
     // data, so the router keeps none of its own.
     // Fades only on a new path (motion.css), and never under the launch intro, which a transition's
-    // snapshot would freeze mid-flight.
+    // snapshot would freeze mid-flight. The Mac app's see-through window would show the desktop
+    // through the fade, so it swaps pages at once.
     defaultViewTransition: {
       types: ({ pathChanged }) =>
-        pathChanged && !document.querySelector('.launch-intro') ? ['page'] : false,
+        pathChanged &&
+        !document.querySelector('.launch-intro') &&
+        !document.documentElement.hasAttribute('data-desktop-frame')
+          ? ['page']
+          : false,
     },
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,

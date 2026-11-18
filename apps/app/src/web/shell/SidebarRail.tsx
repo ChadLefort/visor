@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { FILE_TREE_ID, setFileTreeOpen, useFileTreeOpen } from '@visor/editor/browser/file-tree';
 import { railGroups } from '@visor/shared/views';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { slideStartColumn } from '@visor/ui/disclosure-motion';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { PanelLeft, Settings } from 'lucide-react';
@@ -94,7 +95,10 @@ const FilesToggle = () => {
   return (
     <SidebarToggle
       contentId={FILE_TREE_ID}
-      layout={{ collapsed: !open, toggle: () => setFileTreeOpen(!open) }}
+      layout={{
+        collapsed: !open,
+        toggle: () => slideStartColumn('.code-content', open, () => setFileTreeOpen(!open)),
+      }}
       name="files"
     />
   );

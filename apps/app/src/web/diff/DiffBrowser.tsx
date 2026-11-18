@@ -21,6 +21,7 @@ import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import type { DiffScope } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
+import { slideStartColumn } from '@visor/ui/disclosure-motion';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -218,7 +219,10 @@ const useDiffTree = () => {
     setDrawerOpen,
     width,
     setWidth,
-    toggle: () => (isMobile ? setDrawerOpen(true) : setVisible(!visible)),
+    toggle: () =>
+      isMobile
+        ? setDrawerOpen(true)
+        : slideStartColumn('.diff-content', visible, () => setVisible(!visible)),
   };
 };
 
