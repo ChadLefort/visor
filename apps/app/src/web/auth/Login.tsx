@@ -66,7 +66,7 @@ export const Login: React.FC = () => {
     <main className="login-page">
       <div className="login-brand" ref={readName}>
         <SentinelMark size={96} />
-        <TypedText text={NAME} className="login-name" />
+        <TypedText text={NAME} className="login-name" keepCaret />
       </div>
       <Form className="login-card" onSubmit={onDraftSubmit(form)}>
         <header className="login-header">
