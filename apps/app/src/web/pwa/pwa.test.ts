@@ -608,8 +608,8 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
 
 type Head = { framed?: boolean; loadedBefore?: boolean };
 
-// The head script runs in a context of its own, on the real clock, even where a test froze this one.
-const now = () => runInNewContext('Date.now()') as number;
+// The head script reads this fixed clock, so how long ago the launch was is exact.
+const NOW = 1_800_000_000_000;
 
 const runHead = (
   window: Record<string, unknown>,
@@ -636,7 +636,7 @@ const runHead = (
     }
   }
 
-  const context = { window, document, CSSStyleSheet, sessionStorage };
+  const context = { window, document, CSSStyleSheet, sessionStorage, Date: { now: () => NOW } };
 
   // The head runs again on some navigations.
   runInNewContext(launchIntroScript, context);
@@ -652,31 +652,26 @@ const desktopHead = (window: Record<string, unknown>, framed = false) =>
   runHead(window, { framed }).sheets;
 
 it('shows the launch intro in the desktop window once, and not in a tab', () => {
-  const [sheet, ...more] = desktopHead({ visorDesktop: {}, __visorLaunchShown: now() });
+  const [sheet, ...more] = desktopHead({ visorDesktop: {}, __visorLaunchShown: NOW });
 
   expect(more).toEqual([]);
   expect(sheet).toStartWith('@media (prefers-reduced-motion: no-preference){');
   expect(sheet).toContain(`.launch-intro{position:fixed;inset:0;z-index:200;display:grid`);
   expect(sheet).toContain(`background:var(--panel,${LAUNCH_BACKGROUND})`);
-
-  // The clock can tick between the launch and the head running, so the fade starts a moment sooner.
-  const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms forwards/.exec(sheet ?? '')?.[1]);
-
-  expect(fade).toBeLessThanOrEqual(INTRO_MS);
-  expect(fade).toBeGreaterThan(INTRO_MS - 100);
+  expect(Number(/launch-intro-out 200ms ease-out (\d+)ms forwards/.exec(sheet ?? '')?.[1])).toBe(
+    INTRO_MS,
+  );
   expect(desktopHead({})).toEqual([]);
 });
 
 // The window plays the intro on its own page while the backend starts, so the app's carries on.
 it("carries on from the window's launch page, and plays none once that has played", () => {
-  const [sheet] = desktopHead({ visorDesktop: {}, __visorLaunchShown: now() - 400 });
+  const [sheet] = desktopHead({ visorDesktop: {}, __visorLaunchShown: NOW - 400 });
   const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms/.exec(sheet ?? '')?.[1]);
   const eye = Number(/launch-intro-eye \d+ms step-end (-\d+)ms both/.exec(sheet ?? '')?.[1]);
 
-  expect(fade).toBeLessThanOrEqual(INTRO_MS - 400);
-  expect(fade).toBeGreaterThan(INTRO_MS - 500);
-  expect(eye).toBe(fade - INTRO_MS);
-  expect(desktopHead({ visorDesktop: {}, __visorLaunchShown: now() - INTRO_MS })).toEqual([]);
+  expect([fade, eye]).toEqual([INTRO_MS - 400, -400]);
+  expect(desktopHead({ visorDesktop: {}, __visorLaunchShown: NOW - INTRO_MS })).toEqual([]);
 });
 
 // Only the page the window launched with is told when its intro began.
@@ -687,7 +682,7 @@ it('plays no intro on switching to another instance, in the window or a frame', 
 
 // The loading screen keeps Sentinel only for a launch; a switch shows just the theme.
 it('hides Sentinel while loading after a switch or a switch back, and shows it on launch', () => {
-  const launch = { visorDesktop: {}, __visorLaunchShown: now() - 400 };
+  const launch = { visorDesktop: {}, __visorLaunchShown: NOW - 400 };
 
   expect(runHead({ ...launch }, {}).quiet).toBe(false);
   expect(runHead({ ...launch }, { loadedBefore: true }).quiet).toBe(true);
@@ -706,8 +701,6 @@ it('plays only the launch intro eye scan, with Sentinel whole from the first fra
     lit,
   ]);
 
-  expect(launchIntroCss).toContain(`launch-intro-eye ${shown}ms step-end both`);
-  expect(launchIntroCss).toContain(`launch-intro-out 200ms ease-out ${shown}ms forwards`);
   expect(launchIntroCss).toContain('@media (prefers-reduced-motion: no-preference)');
   // The eye starts dark and lights a tenth of a second in.
   expect(stops[0]).toEqual([0, '0']);

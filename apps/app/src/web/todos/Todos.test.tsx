@@ -1556,6 +1556,9 @@ it('a ticket chip taken off in capture leaves the new todo unlinked, and nothing
   });
 });
 
+// Stops the clock, so a hold lasts however slow the run is, until the test moves it on.
+const freeze = () => setSystemTime(new Date());
+
 // Moves the clock on past every hold, as waiting that long would.
 const later = (ms: number) => setSystemTime(new Date(Date.now() + ms));
 
@@ -1570,6 +1573,7 @@ it('a refused Start holds the other Starts for a second, then one press sends on
   // The other Start waits while the press goes, and is drawn again once it's let go.
   const other = () => screen.getAllByRole('button', { name: 'Start chat' })[1] ?? second;
 
+  freeze();
   await page.click(first);
   await waitFor(() => expect(startPaths(page)).toEqual(['/start']));
   await waitFor(() => expect(startHolder()).toBeUndefined());
@@ -1589,6 +1593,7 @@ it('a row joining above holds every Start for a moment, whatever brought it', as
   const list = [item('c'), item('a')];
 
   // A todo synced in from elsewhere lands above the row under the pointer.
+  freeze();
   act(() => page.queryClient.setQueryData(DASHBOARD_KEY, { ...page.current(), todos: list }));
   await waitFor(() => expect(titles()).toEqual(['Todo c', 'Todo a']));
   await waitFor(() => expect(isHeld()).toBe(true));
