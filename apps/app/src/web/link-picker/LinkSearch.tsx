@@ -298,7 +298,7 @@ export const LinkSearch: FC<LinkSearchProps> = (props) => {
             onSelectionChange={(keys) => toggle(group, keys, props)}
           >
             <Header>{group.name}</Header>
-            <Collection items={group.rows} dependencies={[linked]}>
+            <Collection items={group.rows} dependencies={[linked, props.locked, props.full]}>
               {(row) => (
                 <MenuItem
                   id={row.id}

@@ -31,8 +31,12 @@ test('a chat shows as linked at once, and a removal the backend refuses comes ba
   await panel.getByRole('button', { name: 'Link a chat' }).click();
   await expect(page.locator('input:focus')).toBeAttached();
   await page.keyboard.insertText('Conversation 7');
-  await page.getByRole('menuitem').filter({ hasText: 'Conversation 7' }).first().click();
+  await page.getByRole('menuitemcheckbox').filter({ hasText: 'Conversation 7' }).first().click();
   await expect(panel.getByRole('button', { name: 'Remove link to Conversation 7' })).toBeVisible();
+  // The picker stays open to link more: with its search empty, Esc closes it.
+  await page.getByRole('searchbox').fill('');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.link-picker-popover')).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Link a chat' })).toBeEnabled();
 
   await answer(page, 'link Conversation 7', 'ok');

@@ -95,11 +95,13 @@ export const autoArchiveReasons = (
     const [key, ...others] = jiraKeys(item);
     const issue = key ? keyed.get(key) : undefined;
 
-    // A chat about several tickets waits until each one has shipped.
+    // A chat about several tickets waits until each the board lists has shipped. One it doesn't
+    // list, like a sub-task or another project's ticket, can't hold it back for good.
     const done = (ticket: JiraIssue | undefined) => ticket !== undefined && shipped(board, ticket);
+    const unlisted = (other: string) => !keyed.has(other);
 
     if (key)
-      return done(issue) && others.every((other) => done(keyed.get(other)))
+      return done(issue) && others.every((other) => unlisted(other) || done(keyed.get(other)))
         ? [{ key: item.key, reason: `jira:${key}:${issue?.status}` }]
         : [];
 
