@@ -32,6 +32,7 @@
     "./assets/styles/typography.css": "./src/assets/styles/typography.css",
     "./autocomplete-keys": "./src/autocomplete-keys.ts",
     "./bottom-sheet/BottomSheet": "./src/bottom-sheet/BottomSheet.tsx",
+    "./breakpoints": "./src/breakpoints.ts",
     "./bottom-sheet/bottom-sheet-state": "./src/bottom-sheet/bottom-sheet-state.ts",
     "./commands/registry": "./src/commands/registry.ts",
     "./context-menu/ContextMenu": "./src/context-menu/ContextMenu.tsx",
