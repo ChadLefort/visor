@@ -26,6 +26,26 @@ Agree on scope before starting each one.
 
 Researched in [Agent VMs with Boxery](experiments/boxery.md): not for coding isolation, and Boxery (agent stays in Visor, VMs as tools) is the fit for parallel desktop work, on a Mac with room for a VM. Try it when a real task needs a GUI the Chrome tools can't drive.
 
+### Portable settings in dotfiles
+
+Many owners keep their tools' settings in a dotfiles repo, stowed into place. `~/.config/visor/config.json` should work that way: a stowed file, edited by hand or by Visor, that follows the owner to each machine.
+
+Agreed so far:
+
+- **Preferences only.** The file holds what follows the owner: theme and custom themes, sidebar layout, workflow, models, retention and Jira. Settings that only make sense on one machine (`host`, `port`, `origin`, the managed port range, the setup flags and the window look) move to a local file in the profile that dotfiles leave alone.
+- **A stow link is fine.** Visor follows one link to a file the owner owns that others can read but not write. Git checks files out as 0644, and the file holds no secrets, which stay in the database.
+- **JSONC, comments kept.** Owners edit it by hand, so Visor patches only the values it changes and leaves comments and order alone.
+
+The backend stays the one owner of settings, and the file becomes a second way in and out. The backend watches the file, so an edit in an editor or a `git pull` applies live through the same change events open pages, the wall frame, Home Assistant and linked instances already follow. A change from the app, the CLI, the menu or a linked instance goes back through the link. Visor writes a temporary file beside the real one and renames it onto that file, so the link survives and the dotfiles repo shows a diff. The CLI reads settings and the theme through the backend, so it needs no change of its own.
+
+What stands in the way today:
+
+- `apps/app/src/server/settings/file-settings.ts` reads and writes the file through `private-files.ts`, which uses `lstat` and requires a regular file with one link, owned by the owner and readable by no one else. A stow link fails with "Private local storage is unsafe", and so does a 0644 copy. Saving renames a temporary file over the path, which would replace a link.
+- The file mixes portable and machine-only settings under one `settings` key.
+- Appearance isn't in the file at all. It's the `durable.appearance` owner doc in the database (`apps/app/src/server/appearance/appearance.ts`), which the frame and Home Assistant watch with `watchAppearance` and linked instances share. Moving it means a one-time copy out of that doc, and a file-backed store that fires the same events.
+
+It also fixes a launch flash. The native window fill (`electrobun-host.ts`), the desktop launch page (`apps/app/src/desktop/launch-page.ts`) and the launch intro (`apps/app/src/web/pwa/launch-intro.ts`) paint One Dark's panel color, `LAUNCH_BACKGROUND`, until the app's cached theme loads, so an owner with a light theme sees dark first, then a fade through grey. With the theme in the file, the desktop host reads it as the window opens and paints the theme's panel and accent from the first frame. Without this work, a smaller fix: the page sends the host its theme's panel and accent whenever it draws a theme for real, and the host saves them beside `desktop-window.json` for the next launch.
+
 ### Proactive agents
 
 Agents should be able to start useful work on their own instead of waiting to be told. Crons can already continue a chat, and a pause switch and daily spend cap cover crons and the heartbeat. What's left builds on the existing cron and conversation systems:
