@@ -2,7 +2,7 @@ import { Bone, Lines, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleto
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
-import { FORMATS } from '@/web/shared/markdown-editor/formats';
+import { EditorBarBones, ToolbarBones } from '@/web/shared/markdown-editor/EditorBones';
 import './assets/panels.css';
 import '@/web/shared/markdown-editor/assets/markdown-editor.css';
 import '@/web/shared/markdown/assets/markdown.css';
@@ -193,28 +193,13 @@ export const FeedCardBone: FC<FeedCardBoneProps> = ({
 export const ComposerBone: FC = () => (
   <div className="feed-card feed-composer">
     <div className="markdown-editor" data-markdown-editor>
-      <div className="markdown-editor-bar">
-        <span className="markdown-editor-label" data-setting-label>
-          <TextBone text="Add a comment" />
-        </span>
-        <div className="markdown-editor-controls">
-          <div className="markdown-editor-tabs">
-            <span className="markdown-editor-tab" data-selected>
-              <TextBone text="Write" />
-            </span>
-            <span className="markdown-editor-tab">
-              <TextBone text="Preview" />
-            </span>
-          </div>
-          <span className="icon-button markdown-editor-focus" />
-        </div>
-      </div>
+      <EditorBarBones
+        label={<TextBone text="Add a comment" />}
+        previewing={false}
+        tabs={[<TextBone key="write" text="Write" />, <TextBone key="preview" text="Preview" />]}
+      />
       <div className="markdown-editor-panel" data-markdown-editor-panel>
-        <div className="markdown-toolbar">
-          {FORMATS.map((format) => (
-            <span key={format.label} className="icon-button" />
-          ))}
-        </div>
+        <ToolbarBones />
         <div className="markdown-editor-field">
           <div className="cm-editor">
             <div className="cm-scroller">
