@@ -224,8 +224,8 @@ test.describe('on a phone', () => {
 
       const measured = await crowdedLayout(page);
 
-      expect(measured).toMatchObject({ sideways: 0, page: 0, outside: [], projects: 5 });
-      expect(measured.buttons).toHaveLength(10);
+      expect(measured).toMatchObject({ sideways: 0, page: 0, outside: [], projects: 6 });
+      expect(measured.buttons).toHaveLength(11);
 
       for (const button of measured.buttons) {
         expect(button).toMatchObject({ inside: true });
@@ -233,9 +233,14 @@ test.describe('on a phone', () => {
         expect(button.height).toBeGreaterThanOrEqual(44);
       }
 
-      const lantern = sidebarRoot(page).locator(
-        '.project-group[aria-label="lantern-archive-sweeper"] .project-working',
+      // An open project lists its running chats, so only a folded one counts them.
+      const project = sidebarRoot(page).locator(
+        '.project-group[aria-label="lantern-archive-sweeper"]',
       );
+
+      await project.locator('.project-name').first().click();
+
+      const lantern = project.locator('.project-working');
 
       await expect(lantern).toBeVisible();
       await expect(lantern.getByText('12 chats working')).toBeAttached();

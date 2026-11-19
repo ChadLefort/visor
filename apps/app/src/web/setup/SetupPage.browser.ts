@@ -60,7 +60,7 @@ test('on a phone, Ready has Edit buttons a finger can hit and a one-line step co
 
   const count = page.locator('.setup-count');
 
-  await expect(count).toHaveText('Step 10 of 10');
+  await expect(count).toHaveText('Step 8 of 8');
 
   const lineHeight = await count.evaluate((node) => parseFloat(getComputedStyle(node).lineHeight));
 
@@ -80,13 +80,13 @@ test('on a phone, a project row shows its whole path rather than cutting the fol
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('the step rail fits all ten steps on a laptop and as a phone bar', async ({
+test('the step rail fits all eight steps on a laptop and as a phone bar', async ({
   page,
   openFixture,
 }) => {
   await openStep(page, openFixture, 'Appearance');
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(page.locator('.setup-steps li')).toHaveCount(10);
+  await expect(page.locator('.setup-steps li')).toHaveCount(8);
 
   // A short step, so the rail is what sets the card's height.
   const [rail, last] = await Promise.all([
@@ -100,19 +100,10 @@ test('the step rail fits all ten steps on a laptop and as a phone bar', async ({
   );
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('.setup-progress span')).toHaveCount(10);
+  await expect(page.locator('.setup-progress span')).toHaveCount(8);
   expect(
     await page.locator('.setup-rail').evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
-
-test("on a phone, GitHub's three choices fit without scrolling the page sideways", async ({
-  page,
-  openFixture,
-}) => {
-  await openStep(page, openFixture, 'GitHub');
-  await expect(page.getByRole('radio', { name: "Only my organizations'" })).toBeAttached();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
