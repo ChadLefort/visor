@@ -9,11 +9,12 @@
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import { GITHUB } from '../apps/site/src/links';
+import { GITHUB, SITE } from '../apps/site/src/links';
+import { APP_NAME, BUNDLE_ID, MAC_APP } from '../packages/shared/src/desktop-runtime';
 import { ROOT } from './repo';
 
-/** The DMG the Release workflow publishes for `version`. */
-export const caskDmg = (version: string) => `Visor-${version}.dmg`;
+// The DMG the Release workflow publishes for `version`.
+const dmg = (version: string) => `${APP_NAME}-${version}.dmg`;
 
 /** The cask for one release. */
 export const visorCask = ({ version, sha256 }: { version: string; sha256: string }) => {
@@ -25,10 +26,10 @@ export const visorCask = ({ version, sha256 }: { version: string; sha256: string
   version "${version}"
   sha256 "${sha256}"
 
-  url "${GITHUB}/releases/download/v#{version}/${caskDmg('#{version}')}"
-  name "Visor"
+  url "${GITHUB}/releases/download/v#{version}/${dmg('#{version}')}"
+  name "${APP_NAME}"
   desc "Local development dashboard that works tickets with coding agents"
-  homepage "https://visor.chadlefort.com/"
+  homepage "${SITE}/"
 
   livecheck do
     url :url
@@ -38,11 +39,11 @@ export const visorCask = ({ version, sha256 }: { version: string; sha256: string
   depends_on arch: :arm64
   depends_on macos: :sequoia
 
-  app "Visor.app"
+  app "${MAC_APP}"
 
   zap trash: [
     "~/.config/visor",
-    "~/Library/Application Support/dev.visor.desktop",
+    "~/Library/Application Support/${BUNDLE_ID}",
   ]
 end
 `;
@@ -50,7 +51,7 @@ end
 
 // The first field of a `shasum -a 256` line.
 const releaseSha256 = (version: string) => {
-  const name = `${caskDmg(version)}.sha256`;
+  const name = `${dmg(version)}.sha256`;
   const repository = new URL(GITHUB).pathname.slice(1);
 
   const { exitCode, stdout, stderr } = Bun.spawnSync(

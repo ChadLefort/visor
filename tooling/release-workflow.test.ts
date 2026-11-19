@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import * as z from 'zod/mini';
 
 import { pickDownloads } from '../apps/site/src/download/release';
 import { LATEST_RELEASE } from '../apps/site/src/links';
-import { caskDmg } from './release-cask';
+import { visorCask } from './release-cask';
 import { OPTIONAL_SECRETS, REQUIRED_SECRETS } from './release-secrets';
 
 const root = join(import.meta.dir, '..');
@@ -54,7 +54,10 @@ test('the release uploads exactly the files the docs name', async () => {
 });
 
 test('the Homebrew cask installs the DMG the release uploads', () => {
-  expect(files).toContain(caskDmg('<version>'));
+  const cask = visorCask({ version: '0.1.0', sha256: '0'.repeat(64) });
+  const url = /^ {2}url "(.+)"$/m.exec(cask)?.[1] ?? '';
+
+  expect(files).toContain(basename(url).replaceAll('#{version}', '<version>'));
 });
 
 test("the site's download buttons find each desktop package in the release", () => {
