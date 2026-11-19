@@ -8,6 +8,7 @@ import {
 import { createRoot } from 'react-dom/client';
 
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { markSwitched } from '@/web/pwa/launch-protocol';
 
 import { WorkspaceLoading } from './WorkspaceLoading';
 
@@ -20,8 +21,7 @@ import '@visor/ui/assets/styles/components.css';
 // script marks the page.
 const container = document.getElementById('root');
 
-if (new URLSearchParams(location.search).has('switched'))
-  document.documentElement.dataset.quietStart = '';
+if (new URLSearchParams(location.search).has('switched')) markSwitched();
 
 if (container) {
   const root = createRootRoute();

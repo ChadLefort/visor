@@ -84,6 +84,16 @@ const TodoInstancePicker: FC<{ draft: Draft }> = ({ draft: { form, disabled } })
   );
 };
 
+type StartValues = Draft['form']['state']['values'];
+
+// What Start runs with no workflow chosen: a chat, or the workflow of the ticket or project it has.
+const autoWorkflow = (values: StartValues) =>
+  !values.ticket && !values.project
+    ? { name: 'Chat', chat: true as const }
+    : { name: values.ticket ? "Ticket's workflow" : "Project's workflow" };
+
+const DEFAULT_MODEL = 'Default model';
+
 /**
  * How Start runs it, chosen ahead: workflow or chat, model and effort, and which instance. They
  * save with the todo and never start anything.
@@ -93,20 +103,11 @@ const StartChoices: FC<ChoicesProps> = ({ draft, title }) => {
   const values = useSelector(form.store, (state) => state.values);
   const start = values.start ?? {};
   const set = (change: Partial<TodoStart>) => form.setFieldValue('start', { ...start, ...change });
-  const plain = !values.ticket && !values.project;
 
   return (
     <div className="todo-start-choices" role="group" aria-label="How Start runs it">
-      <WorkflowChoice
-        line={start}
-        auto={
-          plain
-            ? { name: 'Chat', chat: true }
-            : { name: values.ticket ? "Ticket's workflow" : "Project's workflow" }
-        }
-        onChange={set}
-      />
-      <ModelChoiceChips line={{ ...start, title }} placeholder="Default model" onChange={set} />
+      <WorkflowChoice line={start} auto={autoWorkflow(values)} onChange={set} />
+      <ModelChoiceChips line={{ ...start, title }} placeholder={DEFAULT_MODEL} onChange={set} />
       <TodoInstancePicker draft={draft} />
     </div>
   );
@@ -188,14 +189,10 @@ const useRunSummary = (draft: Draft) => {
   const values = useSelector(draft.form.store, (state) => state.values);
   const start = values.start ?? {};
   const where = useInstanceName(start.instance) ?? 'This instance';
-  const plain = !values.ticket && !values.project;
+  const auto = autoWorkflow(values);
+  const workflow = start.chat || auto.chat ? 'Chat' : (start.workflow ?? auto.name);
 
-  const workflow =
-    start.chat || plain
-      ? 'Chat'
-      : (start.workflow ?? (values.ticket ? "Ticket's workflow" : "Project's workflow"));
-
-  return [workflow, start.model?.modelId ?? 'Default model', where].join(' · ');
+  return [workflow, start.model?.modelId ?? DEFAULT_MODEL, where].join(' · ');
 };
 
 type StartBarOptions = { draft: Draft; todo: Todo; folded: boolean };

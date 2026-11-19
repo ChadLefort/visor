@@ -1,7 +1,7 @@
 import type { CouncilRun } from '@visor/shared/council';
-import { SegmentIndicator } from '@visor/ui/controls';
+import { SegmentTab } from '@visor/ui/controls';
 import type { FC, ReactNode } from 'react';
-import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { TabList, TabPanel, Tabs } from 'react-aria-components';
 
 type ReviewTabsProps = {
   reviews: CouncilRun['reviews'];
@@ -18,10 +18,9 @@ export const ReviewTabs: FC<ReviewTabsProps> = ({ reviews, children }) => {
     <Tabs>
       <TabList className="segmented" aria-label="Reviewers">
         {reviews.map((review) => (
-          <Tab key={review.number} id={String(review.number)} className="segment">
-            <SegmentIndicator />
+          <SegmentTab key={review.number} id={String(review.number)} className="segment">
             Reviewer {review.number}
-          </Tab>
+          </SegmentTab>
         ))}
       </TabList>
       {reviews.map((review) => (

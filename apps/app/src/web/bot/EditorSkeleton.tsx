@@ -1,6 +1,8 @@
 import { Lines } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
 
+import { EditorBarBones } from '@/web/shared/markdown-editor/EditorBones';
+
 type EditorSkeletonProps = { label: string; lines: number; offset?: number };
 
 /**
@@ -10,20 +12,7 @@ type EditorSkeletonProps = { label: string; lines: number; offset?: number };
  */
 export const EditorSkeleton: FC<EditorSkeletonProps> = ({ label, lines, offset = 0 }) => (
   <div className="markdown-editor" inert>
-    <div className="markdown-editor-bar">
-      <span className="markdown-editor-label" data-setting-label>
-        {label}
-      </span>
-      <div className="markdown-editor-controls">
-        <div className="markdown-editor-tabs">
-          <span className="markdown-editor-tab">Write</span>
-          <span className="markdown-editor-tab" data-selected>
-            Preview
-          </span>
-        </div>
-        <span className="icon-button markdown-editor-focus" />
-      </div>
-    </div>
+    <EditorBarBones label={label} previewing />
     <div className="markdown-editor-panel markdown-editor-preview skeleton-stack">
       <Lines count={lines} offset={offset} />
     </div>

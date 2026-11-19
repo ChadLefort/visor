@@ -1,106 +1,33 @@
-import { conversationToken, type Mention, type MentionConversation } from '@visor/shared/mentions';
 import { errorText } from '@visor/ui/api';
-import { Cpu } from 'lucide-react';
 import type { FC } from 'react';
 import { useInteractOutside } from 'react-aria';
 import { Pressable } from 'react-aria-components';
 
-import { AGENT_STATUS_LABELS } from '@/web/runs/agents/agent-identity';
 import { useRoomAbove } from '@/web/shared/layout/useRoomAbove';
 
-import { InlineMention } from './InlineMention';
-import type { MentionItem, useMentionMenu } from './useMentionMenu';
+import { InlineMention, OwnModelIdentity } from './InlineMention';
+import { mentionKind, MENU_GROUPS, type MenuGroup } from './mention-kinds';
+import { type MentionItem, unavailable, type useMentionMenu } from './useMentionMenu';
 
 type Menu = ReturnType<typeof useMentionMenu>;
 
-const mentionOf = (item: MentionItem): Mention | undefined => {
-  if (item.kind === 'own-model') return undefined;
-
-  if (item.kind === 'definition') return { kind: 'definition', definition: item.definition };
-
-  if (item.kind === 'new-agent') return { kind: 'new-agent' };
-
-  if (item.kind === 'instance') return { kind: 'instance', instance: item.instance };
-
-  if (item.kind === 'conversation')
-    return { kind: 'conversation', conversation: item.conversation };
-
-  if (item.kind === 'file') return { kind: 'file', path: item.path };
-
-  if (item.kind === 'agent') return { kind: 'agent', agent: item.agent };
-
-  if (item.kind === 'workflow') return { kind: 'workflow', workflow: item.workflow };
-
-  if (item.kind === 'council') return { kind: 'council', council: item.council };
-
-  return item.thinkingLevel
-    ? { kind: 'model', model: item.model, thinkingLevel: item.thinkingLevel }
-    : { kind: 'model', model: item.model };
-};
-
-const detail = (item: MentionItem) => {
-  if (item.kind === 'definition') return item.definition.description;
-
-  if (item.kind === 'new-agent') return 'Start a general helper';
-
-  if (item.kind === 'instance') return new URL(item.instance.url).host;
-
-  if (item.kind === 'conversation') return conversationDetail(item.conversation);
-
-  if (item.kind === 'file') return item.path.slice(0, item.path.lastIndexOf('/') + 1);
-
-  if (item.kind === 'agent') return AGENT_STATUS_LABELS[item.agent.status];
-
-  if (item.kind === 'council') return item.council.problem ?? item.council.description;
-
-  if (item.kind === 'own-model') return item.model;
-
-  return item.insert.trim().slice(1);
-};
-
-// How it's mentioned, its model, whether it's working, and archived, as far as its instance said.
-const conversationDetail = (conversation: MentionConversation) => {
-  const { model, status, archived } = conversation;
-
-  return [
-    conversationToken(conversation),
-    model,
-    status === 'running' ? 'Running' : status && 'Done',
-    archived && 'Archived',
-    !status && 'Not reachable',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-};
-
 // A chat started on an instance is listed under it, and a subagent's own model above the others.
-const groupOf = (item: MentionItem) => {
-  if (item.kind === 'conversation') return 'instance';
+const groupOf = (item: MentionItem) =>
+  item.kind === 'own-model' ? 'model' : mentionKind(item).group;
 
-  return item.kind === 'own-model' ? 'model' : item.kind;
-};
-
-const GROUPS = [
-  { kind: 'instance', label: 'Instances' },
-  { kind: 'agent', label: 'Subagents' },
-  { kind: 'definition', label: 'Start a subagent' },
-  { kind: 'new-agent', label: 'General helper' },
-  { kind: 'workflow', label: 'Workflows' },
-  { kind: 'council', label: 'Councils' },
-  { kind: 'model', label: 'Models' },
-  { kind: 'file', label: 'Files' },
-] as const;
+const detail = (item: MentionItem) =>
+  item.kind === 'own-model' ? item.model : mentionKind(item).detail(item);
 
 // Instances with the chats this conversation started there say so.
 const groupLabel = (
-  kind: (typeof GROUPS)[number]['kind'],
+  group: MenuGroup,
   label: string,
   menu: Menu,
   rows: readonly { item: MentionItem }[],
 ) => {
-  if (kind === 'model' && menu.levelsOf) return `${menu.levelsOf.name} thinking`;
+  if (group === 'model' && menu.levelsOf) return `${menu.levelsOf.name} thinking`;
 
-  if (kind === 'model' && menu.modelsFor) return `Model for ${menu.modelsFor}`;
+  if (group === 'model' && menu.modelsFor) return `Model for ${menu.modelsFor}`;
 
   return rows.some(({ item }) => item.kind === 'conversation')
     ? 'Instances and their chats'
@@ -126,24 +53,9 @@ const status = (menu: Menu) => {
   return 'No instances, subagents, models or indexed files match.';
 };
 
-// A file past the limit, or a council whose file has a mistake, shows but can't be picked.
-const unavailable = (item: MentionItem, limitReached: boolean) =>
-  (item.kind === 'file' && limitReached) ||
-  (item.kind === 'council' && Boolean(item.council.problem));
-
 // What a row names: its mention, or a subagent's own model, which isn't one.
-const MenuIdentity: FC<{ item: MentionItem }> = ({ item }) => {
-  const mention = mentionOf(item);
-
-  return mention ? (
-    <InlineMention mention={mention} inMenu />
-  ) : (
-    <span className="inline-mention" data-mention="own-model">
-      <Cpu size={14} aria-hidden="true" />
-      <span className="inline-mention-name">Its own model</span>
-    </span>
-  );
-};
+const MenuIdentity: FC<{ item: MentionItem }> = ({ item }) =>
+  item.kind === 'own-model' ? <OwnModelIdentity /> : <InlineMention mention={item} inMenu />;
 
 type MentionMenuProps = { menu: Menu };
 
@@ -168,16 +80,16 @@ export const MentionMenu: FC<MentionMenuProps> = ({ menu }) => {
   return (
     <div ref={ref} className="slash-menu mention-menu" data-popup>
       <div id={menu.menuId} role="listbox" aria-label="Mentions" aria-busy={menu.loading}>
-        {GROUPS.map(({ kind, label }) => {
-          const rows = indexed.filter(({ item }) => groupOf(item) === kind);
-          const heading = `${menu.menuId}-${kind}`;
+        {MENU_GROUPS.map(({ group, label }) => {
+          const rows = indexed.filter(({ item }) => groupOf(item) === group);
+          const heading = `${menu.menuId}-${group}`;
 
           if (!rows.length) return null;
 
           return (
-            <div key={kind} role="group" aria-labelledby={heading}>
+            <div key={group} role="group" aria-labelledby={heading}>
               <div id={heading} className="mention-menu-heading">
-                {groupLabel(kind, label, menu, rows)}
+                {groupLabel(group, label, menu, rows)}
               </div>
               {/* A press, not a pointerdown, so a finger scrolling the menu doesn't pick a row. */}
               {rows.map(({ item, index }) => (

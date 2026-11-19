@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import type { DiffScope } from '@visor/shared/types';
-import { Button, SegmentIndicator } from '@visor/ui/controls';
+import { Button, Segment } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { toast } from '@visor/ui/toast';
 import { GitBranch, RefreshCw } from 'lucide-react';
 import { type FC, useState } from 'react';
-import { Radio, RadioGroup } from 'react-aria-components';
+import { RadioGroup } from 'react-aria-components';
 
 import { sendToConversation } from '@/web/code/ask-agent';
 import { useSnapshot } from '@/web/data/snapshots';
@@ -120,20 +120,15 @@ const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query }
       onChange={(value) => onScope(SCOPES.find((option) => option === value) ?? 'working')}
     >
       {SCOPES.map((value) => (
-        <Radio
+        <Segment
           key={value}
           className="diff-scope-option"
           value={value}
           aria-label={SCOPE_LABELS[value].full}
         >
-          {({ isSelected }) => (
-            <>
-              <SegmentIndicator isSelected={isSelected} />
-              <span className="diff-label">{SCOPE_LABELS[value].full}</span>
-              <span className="diff-label-short">{SCOPE_LABELS[value].short}</span>
-            </>
-          )}
-        </Radio>
+          <span className="diff-label">{SCOPE_LABELS[value].full}</span>
+          <span className="diff-label-short">{SCOPE_LABELS[value].short}</span>
+        </Segment>
       ))}
     </RadioGroup>
     <Button

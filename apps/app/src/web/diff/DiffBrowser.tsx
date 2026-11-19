@@ -21,7 +21,7 @@ import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button, SegmentIndicator } from '@visor/ui/controls';
+import { Button, SegmentToggle } from '@visor/ui/controls';
 import { slideStartColumn } from '@visor/ui/disclosure-motion';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useIsMobile } from '@visor/ui/useIsMobile';
@@ -47,7 +47,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Checkbox, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
+import { Checkbox, ToggleButtonGroup } from 'react-aria-components';
 
 import { createScrollKeys, isJump } from '@/web/conversation/scroll-keys';
 import {
@@ -369,14 +369,8 @@ const DiffToolbar: FC<DiffToolbarProps> = ({
         if (next === 'unified' || next === 'split') onLayout(next);
       }}
     >
-      <ToggleButton id="unified">
-        <SegmentIndicator />
-        Unified
-      </ToggleButton>
-      <ToggleButton id="split">
-        <SegmentIndicator />
-        Side by side
-      </ToggleButton>
+      <SegmentToggle id="unified">Unified</SegmentToggle>
+      <SegmentToggle id="split">Side by side</SegmentToggle>
     </ToggleButtonGroup>
     {trailing}
   </div>

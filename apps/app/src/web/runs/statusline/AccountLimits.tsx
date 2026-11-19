@@ -1,7 +1,8 @@
 import { providerLabel } from '@visor/shared/models/model-availability';
-import type {
-  ProviderUsageAccount,
-  ProviderUsageSnapshot,
+import {
+  type ProviderUsageAccount,
+  type ProviderUsageSnapshot,
+  usageWindowKind,
 } from '@visor/shared/models/provider-usage';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
@@ -23,17 +24,12 @@ import { limitsLabel } from './format';
 import { usageMeters, useRememberUsageWarning } from './usage-warning';
 import '../assets/account-limits.css';
 
-// An icon for each kind of window: hours, days and weeks, or paid credits.
+const WINDOW_ICONS = { clock: Clock, calendar: CalendarDays, credits: Coins, gauge: Gauge };
+
 const windowIcon = (label: string) => {
-  if (/hour|minute/i.test(label)) return <Clock size={14} aria-hidden="true" />;
+  const Icon = WINDOW_ICONS[usageWindowKind(label)];
 
-  if (/week|day|month/i.test(label)) return <CalendarDays size={14} aria-hidden="true" />;
-
-  return /extra|credit|usage/i.test(label) ? (
-    <Coins size={14} aria-hidden="true" />
-  ) : (
-    <Gauge size={14} aria-hidden="true" />
-  );
+  return <Icon size={14} aria-hidden="true" />;
 };
 
 const WindowName: React.FC<{ label: string }> = ({ label }) => (
