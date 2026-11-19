@@ -42,8 +42,14 @@ const Setup = () => (
   </Suspense>
 );
 
+type SetupGateProps = {
+  children: ReactNode;
+  /** Shown while the settings load, in the shape of the page it opens. */
+  pending?: ReactNode;
+};
+
 /** Shows setup instead of the workspace until a fresh install's owner finishes it. */
-export const SetupGate: FC<{ children: ReactNode }> = ({ children }) => {
+export const SetupGate: FC<SetupGateProps> = ({ children, pending }) => {
   const settings = useSettings();
   const intro = useIntro(settings.data ? settings.data.settings.setupRerun === true : undefined);
   const unfinished = settings.data?.settings.setupComplete === false;
@@ -53,7 +59,7 @@ export const SetupGate: FC<{ children: ReactNode }> = ({ children }) => {
     if (unfinished) void SetupPage.preload();
   }, [unfinished]);
 
-  if (settings.isPending) return <StartupLoading label="Connecting to Visor" />;
+  if (settings.isPending) return pending ?? <StartupLoading label="Connecting to Visor" />;
 
   // Setup's page shows the error when the settings can't be read.
   if (!settings.data) return <Setup />;

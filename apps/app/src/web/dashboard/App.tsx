@@ -8,6 +8,7 @@ import { AuthGate } from '@/web/auth/AuthGate';
 import { editorHost, sessionAgent } from '@/web/code/editor-host';
 import { openConversation } from '@/web/code/open-conversation';
 import { SetupGate } from '@/web/setup/SetupGate';
+import { WorkspaceLoading } from '@/web/shell/WorkspaceLoading';
 
 import { Workspace } from './Workspace';
 
@@ -24,13 +25,15 @@ const useEditorHost = () => {
   };
 };
 
+const loading = <WorkspaceLoading label="Connecting to Visor" />;
+
 export const App = () => {
   const host = useEditorHost();
 
   return (
-    <AuthGate>
+    <AuthGate pending={loading}>
       {(session) => (
-        <SetupGate>
+        <SetupGate pending={loading}>
           <EditorHostContext value={host}>
             <Workspace canLogout={session.authenticated && session.requiresAuth} />
           </EditorHostContext>

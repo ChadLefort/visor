@@ -9,12 +9,16 @@ import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import { SignIn } from './sign-in';
 import './assets/login.css';
 
-type AuthGateProps = { children: (session: Session) => ReactNode };
+type AuthGateProps = {
+  children: (session: Session) => ReactNode;
+  /** Shown while the session loads, in the shape of the page it opens. */
+  pending?: ReactNode;
+};
 
-export const AuthGate: FC<AuthGateProps> = ({ children }) => {
+export const AuthGate: FC<AuthGateProps> = ({ children, pending }) => {
   const session = useSession();
 
-  if (session.isPending) return <StartupLoading label="Connecting to Visor" />;
+  if (session.isPending) return pending ?? <StartupLoading label="Connecting to Visor" />;
 
   // A failed check after signing in is the network or a restarting backend, not a sign-out, so the
   // app stays up and its streams keep reconnecting.

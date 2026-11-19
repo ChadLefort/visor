@@ -53,6 +53,9 @@ ${introEyeKeyframes('launch-intro-eye')}`;
  * The window's own page counts as a switch back once it has loaded in this window before. The head
  * can run again on navigation; the guard keeps it to one sheet.
  */
+/** Whether this page was switched to, or back to, as `launchIntroScript` marked it. */
+export const switchedHere = () => document.documentElement.hasAttribute('data-quiet-start');
+
 export const launchIntroScript = `if (!window.__visorLaunchIntro) {
   window.__visorLaunchIntro = true;
   const started = window.__visorLaunchShown;
