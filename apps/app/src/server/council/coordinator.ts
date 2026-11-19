@@ -54,7 +54,6 @@ export const isUnfinished = (run: Pick<CouncilRun, 'phase'>) =>
 
 const LIVE_TASK = ['pending', 'running', 'waiting', 'sleeping', 'completing'];
 
-/** Whether the task carrying a run out is still alive. */
 export const coordinatorAlive = async (tx: Tx, run: Pick<StoredCouncilRun, 'coordinator'>) => {
   const task = coordinatorTask(run);
   const found = task === undefined ? undefined : await tx.task(task);

@@ -101,7 +101,6 @@ async function* markdownFiles(
   }
 }
 
-// The folder itself, through a link, or nothing when it isn't there.
 const folderRoot = async (path: string) => {
   try {
     return await realpath(path);
