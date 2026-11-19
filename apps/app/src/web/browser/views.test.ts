@@ -1,5 +1,5 @@
-/** @jest-environment happy-dom */
-import { expect, it, jest } from 'bun:test';
+/** @vitest-environment happy-dom */
+import { expect, it, vi } from 'bun:test';
 
 import { waitFor } from '@testing-library/react';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
@@ -279,7 +279,7 @@ it("signs out of a browser by clearing its profile and reloading the project's p
   const reloads = [first, second].map(({ key }) => {
     const view = viewOf(key, 'tab');
 
-    return jest.spyOn(view, 'reload');
+    return vi.spyOn(view, 'reload');
   });
 
   // Only what signing out clears, not the profile of the ticket this sync left behind.
@@ -502,8 +502,8 @@ it("refuses a frame message to another origin's frame, from a page that isn't a 
 });
 
 it('swaps a view that never gets a browser for a new one in its place', () => {
-  jest.useFakeTimers();
-  restoreAfterTest(() => jest.useRealTimers());
+  vi.useFakeTimers();
+  restoreAfterTest(() => vi.useRealTimers());
   deadNext = true;
 
   const before = made();
@@ -511,7 +511,7 @@ it('swaps a view that never gets a browser for a new one in its place', () => {
   const dead = viewOf(key, 'tab');
 
   dead.style.left = '40px';
-  jest.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(1000);
 
   const fresh = viewOf(key, 'tab');
 
@@ -520,13 +520,13 @@ it('swaps a view that never gets a browser for a new one in its place', () => {
   expect(made()).toBe(before + 2);
 
   // The new view loaded, so nothing more is made.
-  jest.advanceTimersByTime(5000);
+  vi.advanceTimersByTime(5000);
   expect(made()).toBe(before + 2);
 });
 
 it('hides a loaded view while it goes to another page, until that page loads or a moment passes', () => {
-  jest.useFakeTimers();
-  restoreAfterTest(() => jest.useRealTimers());
+  vi.useFakeTimers();
+  restoreAfterTest(() => vi.useRealTimers());
 
   const { key } = open();
   const view = viewOf(key, 'tab');
@@ -543,25 +543,25 @@ it('hides a loaded view while it goes to another page, until that page loads or 
   expect(shown).toEqual([false, true]);
 
   view.listeners.get('will-navigate')?.(new CustomEvent('will-navigate'));
-  jest.advanceTimersByTime(800);
+  vi.advanceTimersByTime(800);
   expect(shown).toEqual([false, true, false, true]);
 });
 
 it("lets Firebase's retry through when an answer is late, counting from the preload's acknowledgement", async () => {
-  jest.useFakeTimers();
-  restoreAfterTest(() => jest.useRealTimers());
+  vi.useFakeTimers();
+  restoreAfterTest(() => vi.useRealTimers());
 
   const { popup, confirm, post, frames } = openPopup();
 
   // The preload acknowledged as the message left; the page takes a second to confirm it.
   post({});
-  jest.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(1000);
   confirm();
   expect(frames).toHaveLength(1);
 
   // The rest of Firebase's 3 s: the handler has given up on that answer and sends again.
-  jest.advanceTimersByTime(2000);
-  jest.useRealTimers();
+  vi.advanceTimersByTime(2000);
+  vi.useRealTimers();
   await waitFor(() =>
     expect(scripts.get(popup)?.at(-1)).toContain(`frameReply("${'b'.repeat(32)}", undefined, `),
   );

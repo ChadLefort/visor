@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from 'bun:test';
+import { afterEach, describe, expect, test, vi } from 'bun:test';
 
 import { CONTROL_POLL_MS } from '@visor/shared/browser-extension-control';
 
@@ -238,7 +238,7 @@ describe('stale tab', () => {
     await polled.promise;
 
     try {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       f.state.onTab = async () => {
         if (reads++) return;
 
@@ -255,7 +255,7 @@ describe('stale tab', () => {
       await advance(CONTROL_POLL_MS);
       await f.arrived('control-result');
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
 
     expect(calls(f, '/control-revoke')).toHaveLength(0);

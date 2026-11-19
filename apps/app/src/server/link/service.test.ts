@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import type { FrameChat } from '@visor/shared/frame';
@@ -535,7 +535,7 @@ type Poll = { at: number; summary?: string; waited: boolean };
 const drive = async (up: (at: number) => boolean, polls: number[]) => {
   const { tower, macbook, advance } = await linkedTrio();
 
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const start = Date.now();
   const never = new Promise<void>(() => {});
@@ -544,7 +544,7 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
   // The tower answers as it is when it's asked.
   const step = async (ms: number) => {
     tower.hold = up(Date.now() - start) ? undefined : never;
-    jest.advanceTimersByTime(ms);
+    vi.advanceTimersByTime(ms);
     advance(ms);
     await flush();
   };
@@ -573,7 +573,7 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
       found.push({ at, summary: entry?.items[0]?.summary, waited: Date.now() - asked >= CALL_MS });
     }
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 
   return found;

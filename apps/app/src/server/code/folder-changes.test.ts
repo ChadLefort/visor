@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, jest } from 'bun:test';
+import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
 
 import type { WatchEvent } from '@ff-labs/fff-bun';
 import type { CodeChanges } from '@visor/shared/code/code';
@@ -7,12 +7,12 @@ import { createChangeHub } from './folder-changes';
 
 const hubs: ReturnType<typeof createChangeHub>[] = [];
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => vi.useFakeTimers());
 
 afterEach(() => {
   for (const hub of hubs.splice(0)) hub.end();
 
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 const event = (kind: WatchEvent['kind'], path: string, from?: string): WatchEvent => ({
@@ -44,7 +44,7 @@ it('costs nothing with nobody listening', () => {
   const { hub, listing } = setup();
 
   hub.note([event('modified', 'a.ts')]);
-  jest.advanceTimersByTime(GATHERED_MS);
+  vi.advanceTimersByTime(GATHERED_MS);
   expect(listing.reads).toBe(0);
 });
 
@@ -55,11 +55,11 @@ it('gathers a burst of writes into one look', () => {
 
   for (let write = 0; write < 5; write += 1) {
     hub.note([event('modified', 'a.ts')]);
-    jest.advanceTimersByTime(20);
+    vi.advanceTimersByTime(20);
   }
 
   hub.note([event('modified', 'b.ts')]);
-  jest.advanceTimersByTime(GATHERED_MS);
+  vi.advanceTimersByTime(GATHERED_MS);
   expect(heard).toEqual([{ changed: ['a.ts', 'b.ts'], removed: [] }]);
 });
 
@@ -70,7 +70,7 @@ it('shows a steady run of writes while it goes on, rather than once it stops', (
 
   for (let write = 0; write < 8; write += 1) {
     hub.note([event('modified', 'a.ts')]);
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
   }
 
   expect(heard.length).toBeGreaterThanOrEqual(2);
@@ -81,7 +81,7 @@ it('only passes on what the index lists', () => {
 
   listen();
   hub.note([event('modified', 'a.ts'), event('modified', '.env'), event('removed', 'never.ts')]);
-  jest.advanceTimersByTime(GATHERED_MS);
+  vi.advanceTimersByTime(GATHERED_MS);
   expect(heard).toEqual([{ changed: ['a.ts'], removed: [] }]);
 });
 
@@ -91,12 +91,12 @@ it('goes by the list from before for what’s gone, and not if it came straight 
   listen();
   listing.files = ['a.ts'];
   hub.note([event('removed', 'b.ts')]);
-  jest.advanceTimersByTime(GATHERED_MS);
+  vi.advanceTimersByTime(GATHERED_MS);
   expect(heard).toEqual([{ changed: [], removed: ['b.ts'] }]);
 
   heard.length = 0;
   hub.note([event('removed', 'a.ts'), event('created', 'a.ts')]);
-  jest.advanceTimersByTime(GATHERED_MS);
+  vi.advanceTimersByTime(GATHERED_MS);
   expect(heard).toEqual([{ changed: ['a.ts'], removed: [] }]);
 });
 
@@ -106,7 +106,7 @@ it('takes a rename as one going and one arriving', () => {
   listen();
   listing.files = ['a.ts', 'c.ts'];
   hub.note([event('renamed', 'c.ts', 'b.ts')]);
-  jest.advanceTimersByTime(GATHERED_MS);
+  vi.advanceTimersByTime(GATHERED_MS);
   expect(heard).toEqual([{ changed: ['c.ts'], removed: ['b.ts'] }]);
 });
 
@@ -116,9 +116,9 @@ it('says to look again when the watcher lost track, or too much changed to list'
 
   listen();
   hub.note([event('rescan', '')]);
-  jest.advanceTimersByTime(GATHERED_MS);
+  vi.advanceTimersByTime(GATHERED_MS);
   hub.note(many.map((path) => event('modified', path)));
-  jest.advanceTimersByTime(GATHERED_MS);
+  vi.advanceTimersByTime(GATHERED_MS);
 
   const lookAgain: CodeChanges = { changed: [], removed: [], rescan: true };
 
@@ -134,7 +134,7 @@ it('tells listeners when it ends, and stops telling one that’s left', () => {
   hub.watch({ change: () => {}, ended: () => (ended += 1) });
   stop();
   hub.note([event('modified', 'a.ts')]);
-  jest.advanceTimersByTime(GATHERED_MS);
+  vi.advanceTimersByTime(GATHERED_MS);
   expect(heard).toEqual([]);
 
   hub.end();

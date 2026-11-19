@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test';
 
 import { DEFAULT_FRAME_LAYOUT, FrameEventNames, type FrameToday } from '@visor/shared/frame';
 
@@ -76,14 +76,14 @@ const fixtureSources = () => {
   };
 };
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => vi.useFakeTimers());
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => vi.useRealTimers());
 
 // Runs the hub's timers that are due by then; each read publishes once its source has answered,
 // a few microtasks later.
 const settle = async (ms = 0) => {
-  jest.advanceTimersByTime(ms);
+  vi.advanceTimersByTime(ms);
 
   for (let tick = 0; tick < 5; tick++) await Promise.resolve();
 };

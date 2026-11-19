@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, jest, mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock, vi } from 'bun:test';
 
 import { advanceTime } from '../timers.fixture';
 import type { RunningProcess } from '../types/common';
@@ -300,7 +300,7 @@ describe('killProcess', () => {
     identity.present = true;
   });
 
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
   it('returns as soon as SIGTERM terminates the process', async () => {
     const { runCapture } = await import('@visor/cli-shared/utils/shell');
@@ -314,7 +314,7 @@ describe('killProcess', () => {
 
     const { killProcess } = await import('@visor/cli-shared/utils/process');
 
-    jest.useFakeTimers();
+    vi.useFakeTimers();
 
     const completed = killProcess(12345);
 
@@ -324,7 +324,7 @@ describe('killProcess', () => {
   });
 
   it('allows graceful termination before escalating to SIGKILL', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
 
     const { runCapture } = await import('@visor/cli-shared/utils/shell');
     const command = runCapture as ReturnType<typeof mock>;
@@ -355,7 +355,7 @@ describe('killProcess', () => {
 
     const { killProcess } = await import('@visor/cli-shared/utils/process');
 
-    jest.useFakeTimers();
+    vi.useFakeTimers();
 
     const completed = killProcess(12345);
 
@@ -365,7 +365,7 @@ describe('killProcess', () => {
   });
 
   it('reports failure when the owned process survives every signal', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
 
     const { runCapture } = await import('@visor/cli-shared/utils/shell');
     const command = runCapture as ReturnType<typeof mock>;

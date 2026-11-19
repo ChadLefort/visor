@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, setSystemTime, spyOn, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, spyOn, test, vi } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { type HeldValue, splitChanges } from '@visor/shared/snapshot-patch';
@@ -41,13 +41,13 @@ const saved = {
 };
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
   Object.assign(globals, saved);
   FakeSource.opened = [];
 });
 
 test('a stream the browser gave up on opens again, and right away once the app is back', () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const page = new EventTarget();
   const document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
@@ -69,9 +69,9 @@ test('a stream the browser gave up on opens again, and right away once the app i
 
   // A 502 while the backend restarts closes it for good, so it's opened again after a moment.
   FakeSource.opened[0]?.fail(true);
-  jest.advanceTimersByTime(999);
+  vi.advanceTimersByTime(999);
   expect(FakeSource.opened).toHaveLength(1);
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   expect(FakeSource.opened).toHaveLength(2);
 
   FakeSource.opened[1]?.fail(true);
@@ -80,7 +80,7 @@ test('a stream the browser gave up on opens again, and right away once the app i
 
   close();
   FakeSource.opened[2]?.fail(true);
-  jest.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(1000);
   expect(FakeSource.opened).toHaveLength(3);
 });
 
@@ -441,13 +441,13 @@ test('only the first drop of a connected stream refetches, leaving retries to po
 });
 
 test("the server's error event on an open stream opens it again, so it can recover", () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const { stream, refetches, close } = connectedDashboard();
 
   stream.dispatchEvent(new MessageEvent('error', { data: '{"error":"Snapshot unavailable"}' }));
   expect(refetches()).toBe(1);
-  jest.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(1000);
   expect(FakeSource.opened).toHaveLength(2);
   expect(stream.readyState).toBe(FakeSource.CLOSED);
 
@@ -455,13 +455,13 @@ test("the server's error event on an open stream opens it again, so it can recov
 });
 
 test('a stream that opens only to fail again keeps backing off', () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const { stream, close } = connectedDashboard();
   const failing = { data: '{"error":"Snapshot unavailable"}' };
 
   stream.dispatchEvent(new MessageEvent('error', failing));
-  jest.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(1000);
 
   const second = FakeSource.opened[1];
 
@@ -471,9 +471,9 @@ test('a stream that opens only to fail again keeps backing off', () => {
   second.dispatchEvent(new Event('open'));
   second.dispatchEvent(new MessageEvent('error', failing));
   // The second try waits two seconds, so a third hasn't opened yet.
-  jest.advanceTimersByTime(1999);
+  vi.advanceTimersByTime(1999);
   expect(FakeSource.opened).toHaveLength(2);
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   expect(FakeSource.opened).toHaveLength(3);
 
   close();

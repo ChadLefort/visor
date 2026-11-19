@@ -1,16 +1,16 @@
-import { afterEach, expect, it, jest, spyOn } from 'bun:test';
+import { afterEach, expect, it, spyOn, vi } from 'bun:test';
 
 import { watchSelection } from './selection-watch';
 
 const original = globalThis.document;
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
   Object.assign(globalThis, { document: original });
 });
 
 it('shares one pair of document listeners and settles every message once', () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const target = new EventTarget();
   const added = spyOn(target, 'addEventListener');
@@ -26,9 +26,9 @@ it('shares one pair of document listeners and settles every message once', () =>
 
   target.dispatchEvent(new Event('selectionchange'));
   target.dispatchEvent(new Event('scroll'));
-  jest.advanceTimersByTime(299);
+  vi.advanceTimersByTime(299);
   expect(settled).toEqual([]);
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   expect(settled).toEqual(['first', 'second']);
 
   stopFirst();
@@ -39,7 +39,7 @@ it('shares one pair of document listeners and settles every message once', () =>
 });
 
 it('drops a pending settle once the last message stops watching', () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const target = new EventTarget();
   let settled = 0;
@@ -52,7 +52,7 @@ it('drops a pending settle once the last message stops watching', () => {
 
   target.dispatchEvent(new Event('selectionchange'));
   stop();
-  jest.advanceTimersByTime(60_000);
+  vi.advanceTimersByTime(60_000);
 
   expect(settled).toBe(0);
 });

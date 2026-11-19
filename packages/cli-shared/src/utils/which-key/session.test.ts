@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, jest, mock, setSystemTime } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, vi } from 'bun:test';
 
 import {
   SEQUENCE_TIMEOUT,
@@ -36,12 +36,12 @@ const sync = (session: ReturnType<typeof createWhichKeySession>, buffer: Sequenc
 
 describe('createWhichKeySession', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     setSystemTime(NOW);
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('shows the current prefix after the reveal delay', () => {
@@ -49,10 +49,10 @@ describe('createWhichKeySession', () => {
 
     sync(session, { keys: '', time: NOW });
 
-    jest.advanceTimersByTime(WHICH_KEY_DELAY - 1);
+    vi.advanceTimersByTime(WHICH_KEY_DELAY - 1);
     expect(updates).toEqual([]);
 
-    jest.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1);
     expect(updates).toEqual(['']);
   });
 
@@ -61,13 +61,13 @@ describe('createWhichKeySession', () => {
 
     sync(session, { keys: '', time: NOW });
 
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
     sync(session, { keys: 'g', time: NOW });
 
-    jest.advanceTimersByTime(WHICH_KEY_DELAY - 100 - 1);
+    vi.advanceTimersByTime(WHICH_KEY_DELAY - 100 - 1);
     expect(updates).toEqual([]);
 
-    jest.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1);
     expect(updates).toEqual(['g']);
   });
 
@@ -75,7 +75,7 @@ describe('createWhichKeySession', () => {
     const { session, updates } = createRecorder();
 
     sync(session, { keys: '', time: NOW });
-    jest.advanceTimersByTime(WHICH_KEY_DELAY);
+    vi.advanceTimersByTime(WHICH_KEY_DELAY);
 
     sync(session, { keys: 'g', time: NOW });
 
@@ -86,9 +86,9 @@ describe('createWhichKeySession', () => {
     const { session, updates } = createRecorder();
 
     sync(session, { keys: '', time: NOW });
-    jest.advanceTimersByTime(WHICH_KEY_DELAY);
+    vi.advanceTimersByTime(WHICH_KEY_DELAY);
 
-    jest.advanceTimersByTime(SEQUENCE_TIMEOUT - WHICH_KEY_DELAY);
+    vi.advanceTimersByTime(SEQUENCE_TIMEOUT - WHICH_KEY_DELAY);
 
     expect(updates).toEqual(['', null]);
   });
@@ -98,7 +98,7 @@ describe('createWhichKeySession', () => {
     const { session } = createRecorder({ onHide });
 
     sync(session, { keys: '', time: NOW });
-    jest.advanceTimersByTime(SEQUENCE_TIMEOUT);
+    vi.advanceTimersByTime(SEQUENCE_TIMEOUT);
 
     expect(onHide).toHaveBeenCalledTimes(1);
   });
@@ -110,7 +110,7 @@ describe('createWhichKeySession', () => {
 
     expect(activeUpdates).toEqual([true]);
 
-    jest.advanceTimersByTime(SEQUENCE_TIMEOUT);
+    vi.advanceTimersByTime(SEQUENCE_TIMEOUT);
 
     expect(activeUpdates).toEqual([true, false]);
   });
@@ -119,10 +119,10 @@ describe('createWhichKeySession', () => {
     const { session, updates } = createRecorder();
 
     sync(session, { keys: '', time: NOW });
-    jest.advanceTimersByTime(WHICH_KEY_DELAY / 2);
+    vi.advanceTimersByTime(WHICH_KEY_DELAY / 2);
 
     session.setInputLocked(true);
-    jest.advanceTimersByTime(SEQUENCE_TIMEOUT);
+    vi.advanceTimersByTime(SEQUENCE_TIMEOUT);
 
     expect(updates).toEqual([null]);
   });
@@ -131,7 +131,7 @@ describe('createWhichKeySession', () => {
     const { session, updates } = createRecorder();
 
     sync(session, { keys: '', time: NOW });
-    jest.advanceTimersByTime(WHICH_KEY_DELAY);
+    vi.advanceTimersByTime(WHICH_KEY_DELAY);
 
     session.setInputLocked(true);
 

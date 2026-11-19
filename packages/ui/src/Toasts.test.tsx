@@ -1,5 +1,5 @@
-/** @jest-environment happy-dom */
-import { afterEach, beforeEach, expect, jest, test } from 'bun:test';
+/** @vitest-environment happy-dom */
+import { afterEach, beforeEach, expect, test, vi } from 'bun:test';
 
 import { act, fireEvent, within } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
@@ -7,10 +7,10 @@ import { renderComponent } from '@visor/testing/render.fixture';
 import { toast, toastQueue } from './toast';
 import { Toasts } from './Toasts';
 
-beforeEach(() => jest.useFakeTimers());
-afterEach(() => jest.useRealTimers());
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
 
-const pass = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
 const renderToasts = () => {
   const view = renderComponent(<Toasts />);
@@ -74,7 +74,7 @@ test('the timer holds while the region asks and counts on after', () => {
 });
 
 test('the action runs once and closes its toast', () => {
-  const undo = jest.fn();
+  const undo = vi.fn();
   const { named, getByRole } = renderToasts();
 
   act(() => void toast.show('Dismissed PROJ-4', { action: { label: 'Undo', onPress: undo } }));
@@ -129,7 +129,7 @@ test('a promise shows working, then turns into its result in place', async () =>
 });
 
 test('a failed promise becomes an error that stays and offers Try again', async () => {
-  const retry = jest.fn();
+  const retry = vi.fn();
   const { named, getByRole } = renderToasts();
 
   await act(async () => {
@@ -180,8 +180,8 @@ test('three show at once and the rest wait their turn', () => {
 });
 
 test('toasts with actions never merge, and an id refreshes its own toast in place', () => {
-  const first = jest.fn();
-  const second = jest.fn();
+  const first = vi.fn();
+  const second = vi.fn();
   const { shown, getAllByRole } = renderToasts();
 
   act(() => {

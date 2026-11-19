@@ -1,4 +1,4 @@
-import { expect, jest, test } from 'bun:test';
+import { expect, test, vi } from 'bun:test';
 
 import type { Terminals } from '@/server/terminals/sessions';
 
@@ -36,7 +36,7 @@ test('a terminal stream nobody reads ends instead of piling up output', async ()
 });
 
 test('a terminal stream ends once its session has expired', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   try {
     const terminals = { subscribe: () => () => {} } as unknown as Terminals;
@@ -50,10 +50,10 @@ test('a terminal stream ends once its session has expired', async () => {
 
     const reader = response?.body?.getReader();
 
-    jest.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(5_000);
 
     expect((await reader?.read())?.done).toBe(true);
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });

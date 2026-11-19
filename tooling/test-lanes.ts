@@ -39,7 +39,7 @@ const HEAVY_PARALLEL = 2;
 const TEST_FOLDERS = ['apps', 'packages', 'tooling'];
 
 /**
- * Test files that ask for a DOM of their own with a `@jest-environment happy-dom` comment: the
+ * Test files that ask for a DOM of their own with a `@vitest-environment happy-dom` comment: the
  * in-process component tests. They run in a lane of their own with the React Compiler, as the app
  * ships, since the flag applies to every module a process loads.
  */
@@ -52,7 +52,7 @@ export const componentTests = async (root: string) => {
 
     const head = await Bun.file(`${root}/${file}`).slice(0, 300).text();
 
-    if (/@(?:jest|vitest)-environment\s+happy-dom/.test(head)) files.push(file);
+    if (/@vitest-environment\s+happy-dom/.test(head)) files.push(file);
   }
 
   return files.sort();

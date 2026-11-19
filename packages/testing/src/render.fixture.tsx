@@ -176,7 +176,7 @@ export const resetComponentTest = () => {
 
 /**
  * Renders `ui` in this process's DOM, in English, with a query client. Only for a test file that
- * starts with a `@jest-environment happy-dom` comment, which gives it a DOM of its own.
+ * starts with a `@vitest-environment happy-dom` comment, which gives it a DOM of its own.
  */
 export const renderComponent = (
   ui: ReactElement,
@@ -188,7 +188,7 @@ export const renderComponent = (
   }: RenderOptions = {},
 ) => {
   if (typeof document === 'undefined')
-    throw new Error('A component test starts with a /** @jest-environment happy-dom */ comment.');
+    throw new Error('A component test starts with a /** @vitest-environment happy-dom */ comment.');
 
   if (timeZone) setTestTimeZone(timeZone);
 

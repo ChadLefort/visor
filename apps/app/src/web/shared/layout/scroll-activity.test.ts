@@ -1,5 +1,5 @@
-/** @jest-environment happy-dom */
-import { afterEach, expect, it, jest } from 'bun:test';
+/** @vitest-environment happy-dom */
+import { afterEach, expect, it, vi } from 'bun:test';
 
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
@@ -12,7 +12,7 @@ import {
   trackScrollActivity,
 } from './scroll-activity';
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => vi.useRealTimers());
 
 // Two scrolling regions on the page, gone after the test.
 const regions = () => {
@@ -33,7 +33,7 @@ const scroll = (target: EventTarget) => target.dispatchEvent(new Event('scroll')
 const scrolling = (element: Element | null) => element?.classList.contains('is-scrolling');
 
 it('marks only the region that scrolls, until it has rested', () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const { sidebar, timeline } = regions();
   const dispose = trackScrollActivity(document, 5);
@@ -44,9 +44,9 @@ it('marks only the region that scrolls, until it has rested', () => {
 
   scroll(timeline);
   scroll(sidebar);
-  jest.advanceTimersByTime(4);
+  vi.advanceTimersByTime(4);
   expect(scrolling(sidebar)).toBe(true);
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   expect([scrolling(sidebar), scrolling(timeline)]).toEqual([false, false]);
 
   dispose();
@@ -55,7 +55,7 @@ it('marks only the region that scrolls, until it has rested', () => {
 });
 
 it('marks the page itself when the document scrolls, and clears every mark when it stops tracking', () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const { sidebar } = regions();
   const dispose = trackScrollActivity(document, 5);
@@ -65,7 +65,7 @@ it('marks the page itself when the document scrolls, and clears every mark when 
   expect(scrolling(document.scrollingElement)).toBe(true);
   dispose();
   expect([scrolling(document.scrollingElement), scrolling(sidebar)]).toEqual([false, false]);
-  expect(jest.getTimerCount()).toBe(0);
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 const setup = () => {

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, jest, type Mock, mock, spyOn } from 'bun:test';
+import { beforeEach, expect, it, type Mock, mock, spyOn, vi } from 'bun:test';
 
 await mock.module('./containers/container', () => ({
   containerCommand: mock(),
@@ -37,7 +37,7 @@ const input = {
 };
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  vi.resetAllMocks();
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(false);
   (findGitDir as Mock<typeof findGitDir>).mockResolvedValue('/worktrees/ticket/.git');
   (prepare as Mock<typeof prepare>).mockResolvedValue({

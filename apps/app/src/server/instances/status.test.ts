@@ -1,9 +1,9 @@
-import { afterEach, expect, jest, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import { AWAY_MS, createInstanceStatus } from './status';
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 test('an instance counts only when it answers, not when its proxy says it is down', async () => {
@@ -86,7 +86,7 @@ const flush = async () => {
 
 const advance = async (ms: number) => {
   for (let passed = 0; passed < ms; passed += STEP_MS) {
-    jest.advanceTimersByTime(Math.min(STEP_MS, ms - passed));
+    vi.advanceTimersByTime(Math.min(STEP_MS, ms - passed));
     await flush();
   }
 };
@@ -99,7 +99,7 @@ type Poll = { at: number; online: boolean; waited: boolean };
  * had to wait for the clock.
  */
 const drive = async (up: (at: number) => boolean, polls: number[]) => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const start = Date.now();
   const url = 'https://flaky.example';

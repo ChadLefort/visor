@@ -19,6 +19,10 @@ import {
   testsNamingPaths,
 } from './test-lanes';
 
+// Bun gives a DOM to any test file whose text asks for one, even in a string, so the ask these
+// tests look for is put together rather than written out.
+const DOM_COMMENT = ['@vitest', 'environment happy-dom'].join('-');
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 
 it('names only test files that exist, so a moved one cannot slip back into the main lane', () => {
@@ -58,7 +62,7 @@ it('runs the component tests, and only them, compiled in a lane of their own', a
   for (const file of components)
     expect([file, (await Bun.file(join(root, file)).text()).slice(0, 300)]).toEqual([
       file,
-      expect.stringContaining('@jest-environment happy-dom'),
+      expect.stringContaining(DOM_COMMENT),
     ]);
 
   const [main, compiled, heavy] = testLanes(6, [], components);
@@ -219,8 +223,7 @@ const repository = async () => {
     'apps/cli/src/bench.test.ts': "Bun.spawn(['bun', import.meta.dir + '/bench.ts']);\n",
     'apps/cli/src/bench.ts': 'export const bench = 1;\n',
     'apps/cli/src/plain.test.ts': "import { store } from './store';\nstore();\n",
-    'apps/cli/src/Page.test.tsx':
-      "/** @jest-environment happy-dom */\nnew URL('./store.ts', import.meta.url);\n",
+    'apps/cli/src/Page.test.tsx': `/** ${DOM_COMMENT} */\nnew URL('./store.ts', import.meta.url);\n`,
     'tooling/boundaries.test.ts': "new URL('../apps/cli/src/store.ts', import.meta.url);\n",
   };
 

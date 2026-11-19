@@ -1,4 +1,4 @@
-/** @jest-environment happy-dom */
+/** @vitest-environment happy-dom */
 import { afterAll, expect, it } from 'bun:test';
 
 import { renderComponent } from './render.fixture';

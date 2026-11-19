@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -35,7 +35,7 @@ const realFetch = globalThis.fetch;
 const realEventSource = globalThis.EventSource;
 
 const fakeServers = () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   globalThis.fetch = (async () => Response.json({ ok: true })) as unknown as typeof fetch;
   FakeEventSource.opened = [];
   globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
@@ -44,7 +44,7 @@ const fakeServers = () => {
 afterEach(() => {
   globalThis.fetch = realFetch;
   globalThis.EventSource = realEventSource;
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 const noop = () => {};
@@ -59,23 +59,23 @@ test('a server outlasts tab switches, and stops once nothing has used it for a w
   source?.emit('session');
 
   first.release();
-  jest.advanceTimersByTime(MINUTES / 2);
+  vi.advanceTimersByTime(MINUTES / 2);
 
   // Back before it stopped: the same one, and the wait starts over.
   const second = holdLspClient('/idle', () => {}, 'typescript');
 
   expect(FakeEventSource.opened).toHaveLength(1);
-  jest.advanceTimersByTime(10 * MINUTES);
+  vi.advanceTimersByTime(10 * MINUTES);
   expect(source?.closed).toBe(false);
 
   const third = holdLspClient('/idle', () => {}, 'typescript');
 
   second.release();
-  jest.advanceTimersByTime(10 * MINUTES);
+  vi.advanceTimersByTime(10 * MINUTES);
   expect(source?.closed).toBe(false);
 
   third.release();
-  jest.advanceTimersByTime(10 * MINUTES);
+  vi.advanceTimersByTime(10 * MINUTES);
   expect(source?.closed).toBe(true);
 
   holdLspClient('/idle', noop, 'typescript').release();
@@ -109,7 +109,7 @@ test('an old server’s idle timer leaves its replacement alone', () => {
 
   FakeEventSource.opened[1]?.emit('session');
 
-  jest.advanceTimersByTime(10 * MINUTES);
+  vi.advanceTimersByTime(10 * MINUTES);
   holdLspClient('/replaced', () => {}, 'typescript');
 
   expect(FakeEventSource.opened).toHaveLength(2);

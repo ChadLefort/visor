@@ -1,10 +1,10 @@
-import { afterEach, expect, jest, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import { autosaveReadiness, startAutosave } from './autosave';
 import { setAutosaveMode } from './autosave-mode';
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
   setAutosaveMode('off');
 });
 
@@ -49,11 +49,11 @@ test('only normal mode’s rule is Vim’s', () => {
 const counting = (readiness: () => 'save' | 'wait' | 'never') => {
   const count = { saves: 0 };
 
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   return {
     count,
-    pass: (ms: number) => jest.advanceTimersByTime(ms),
+    pass: (ms: number) => vi.advanceTimersByTime(ms),
     autosave: startAutosave({
       readiness,
       save: () => {

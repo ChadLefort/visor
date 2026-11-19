@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, setSystemTime, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test, vi } from 'bun:test';
 
 import { CONTROL_COMMAND_MS, CONTROL_POLL_MS } from '@visor/shared/browser-extension-control';
 
@@ -19,7 +19,7 @@ const fixture = async () => {
 };
 
 afterEach(async () => {
-  jest.useRealTimers();
+  vi.useRealTimers();
   setSystemTime();
 
   for (const f of fixtures.splice(0)) {
@@ -294,7 +294,7 @@ test('agent screenshots are results, never draft captures or messages', async ()
 test('mutation UUIDs are never replayed after an unknown Chrome response', async () => {
   const f = await fixture();
 
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   await f.queue({ type: 'snapshot' });
   await f.request(true);
   await advance(0);
@@ -331,7 +331,7 @@ const stalled = async () => {
   const injected = gate();
   const stall = gate();
 
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   await f.queue({ type: 'snapshot' });
   f.control.beforeScript = async () => {
     injected.release();

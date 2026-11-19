@@ -1,13 +1,13 @@
-import { afterEach, expect, jest, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import { killWithGrace } from './process-termination.server';
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => vi.useRealTimers());
 
 test('termination sends TERM immediately, KILL after grace, then releases pipes', () => {
   const events: string[] = [];
 
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   killWithGrace(
     (signal) => events.push(signal),
     5,
@@ -15,8 +15,8 @@ test('termination sends TERM immediately, KILL after grace, then releases pipes'
   );
 
   expect(events).toEqual(['SIGTERM']);
-  jest.advanceTimersByTime(4);
+  vi.advanceTimersByTime(4);
   expect(events).toEqual(['SIGTERM']);
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   expect(events).toEqual(['SIGTERM', 'SIGKILL', 'release']);
 });

@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -28,7 +28,7 @@ const alive = async (origin: string) =>
   );
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 
   for (const hub of opened.splice(0)) hub.stop();
 });
@@ -53,16 +53,16 @@ test('stops the hub after the last hold lets go and it sits idle', async () => {
   expect(hub.running()).toBe(true);
 
   // From here the idle clock runs on fake time, which the test moves rather than waits on.
-  jest.useFakeTimers();
-  jest.advanceTimersByTime(60_000);
+  vi.useFakeTimers();
+  vi.advanceTimersByTime(60_000);
   expect(hub.running()).toBe(true);
 
   release();
   expect(hub.running()).toBe(true);
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   expect(hub.running()).toBe(false);
 
-  jest.useRealTimers();
+  vi.useRealTimers();
   await eventually(async () => !(await alive(origin)));
 });
 

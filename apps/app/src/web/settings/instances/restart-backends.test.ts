@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, jest, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, expect, spyOn, test, vi } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import type { BackendStatus } from '@visor/shared/link';
@@ -64,17 +64,17 @@ const settle = async (restart: Promise<void>) => {
 
   while (!done) {
     await new Promise((resolve) => queueMicrotask(() => resolve(undefined)));
-    jest.advanceTimersByTime(500);
+    vi.advanceTimersByTime(500);
   }
 
   await restart;
 };
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => vi.useFakeTimers());
 
 afterEach(() => {
-  jest.useRealTimers();
-  jest.restoreAllMocks();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 test('group restart skips offline members and reconnects peers before self', async () => {

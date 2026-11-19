@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, jest, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test, vi } from 'bun:test';
 
 import { type ConnectorOptions, createDiscordConnector } from './connector';
 import type { DiscordGateway } from './gateway';
@@ -38,9 +38,9 @@ const flush = async () => {
   for (let turn = 0; turn < 20; turn++) await Promise.resolve();
 };
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => vi.useFakeTimers());
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => vi.useRealTimers());
 
 test('start answers after the first try, and a failed connect tries again with backoff', async () => {
   const { connector, life } = connectorFailing(new Error('offline'), new Error('still offline'));
@@ -48,16 +48,16 @@ test('start answers after the first try, and a failed connect tries again with b
   await connector.start();
   expect(connector.status()).toMatchObject({ connected: false, error: 'offline' });
 
-  jest.advanceTimersByTime(14_999);
+  vi.advanceTimersByTime(14_999);
   await flush();
   expect(life.starts).toBe(1);
 
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   await flush();
   expect(life.starts).toBe(2);
   expect(connector.status().error).toBe('still offline');
 
-  jest.advanceTimersByTime(30_000);
+  vi.advanceTimersByTime(30_000);
   await flush();
   expect(life.starts).toBe(3);
   expect(connector.status()).toMatchObject({ connected: true, bot: 'Visor#0001' });
@@ -68,7 +68,7 @@ test('a rejected token waits for Settings instead of trying again', async () => 
   const { connector, life } = connectorFailing(tokenRejected);
 
   await connector.start();
-  jest.advanceTimersByTime(10 * 60_000);
+  vi.advanceTimersByTime(10 * 60_000);
   await flush();
 
   expect(life.starts).toBe(1);
@@ -86,7 +86,7 @@ test('a connect Discord aborts is tried again like any other failure', async () 
     error: 'The operation was aborted.',
   });
 
-  jest.advanceTimersByTime(15_000);
+  vi.advanceTimersByTime(15_000);
   await flush();
   expect(life.starts).toBe(2);
   expect(connector.status()).toMatchObject({ connected: true, bot: 'Visor#0001' });
@@ -97,7 +97,7 @@ test('closing stops the next try', async () => {
 
   await connector.start();
   await connector.close();
-  jest.advanceTimersByTime(10 * 60_000);
+  vi.advanceTimersByTime(10 * 60_000);
   await flush();
 
   expect(life).toEqual({ starts: 1, closes: 1 });

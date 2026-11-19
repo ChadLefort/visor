@@ -1,4 +1,4 @@
-import { expect, jest, test } from 'bun:test';
+import { expect, test, vi } from 'bun:test';
 
 import { CONTROL_LEASE_MS } from '@visor/shared/browser-extension-control';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -239,7 +239,7 @@ test('a grant, revoke or lapse says which conversation changed, and a renewal st
   const changes: string[] = [];
 
   // The sweep runs on fake timers, beside the broker's own fake clock.
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const broker = createExtensionControl({
     now: () => time,
@@ -265,7 +265,7 @@ test('a grant, revoke or lapse says which conversation changed, and a renewal st
 
     // Nothing renews the other lease, so the sweep lets it go on its own.
     time += 2;
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
     expect(changes).toHaveLength(4);
     expect(changes.at(-1)).toBe(`${origin} another`);
 
@@ -273,7 +273,7 @@ test('a grant, revoke or lapse says which conversation changed, and a renewal st
     expect(changes).toHaveLength(4);
   } finally {
     broker.close();
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });
 

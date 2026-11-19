@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, jest, mock } from 'bun:test';
+import { afterEach, beforeEach, expect, it, mock, vi } from 'bun:test';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,7 +21,7 @@ const child = (result: Record<string, unknown>) =>
     kill: mock(),
   });
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => vi.resetAllMocks());
 
 it("keeps a failure's output with its credentials taken out, and names port conflicts", async () => {
   const token = `ghp_${'a1'.repeat(18)}`;
@@ -88,7 +88,7 @@ it('passes credentials as command input without changing the host environment', 
 it.each(['SIGINT', 'SIGTERM'] as const)(
   'sends %s through stdin and stops heartbeats without killing Docker',
   async (signal) => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     let finish!: (result: Record<string, unknown>) => void;
 
     const stdin = {
@@ -137,14 +137,14 @@ it.each(['SIGINT', 'SIGTERM'] as const)(
       await pending;
       expect(stdin.destroy).toHaveBeenCalledTimes(1);
       expect(process.listeners(signal)).toEqual(listeners);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   },
 );
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => vi.useRealTimers());
 
 it('a repository that names no private registry gets no login and never asks gh for a token', async () => {
   const root = await mkdtemp(join(tmpdir(), 'managed-credentials-'));

@@ -1,4 +1,4 @@
-import { expect, it, jest, mock, spyOn } from 'bun:test';
+import { expect, it, mock, spyOn, vi } from 'bun:test';
 
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 
@@ -81,7 +81,7 @@ it('bounds cached log memory without refusing an oversized read', async () => {
 
 it('reuses a settled read until it is refreshed or expires', async () => {
   // lru-cache dates entries by performance.now, which fake timers leave alone.
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   spyOn(performance, 'now').mockImplementation(() => Date.now());
 
   const cache = createCiReadCache<string>(40, 10000);
@@ -93,13 +93,13 @@ it('reuses a settled read until it is refreshed or expires', async () => {
     expect(await cache('key', BACKGROUND_CONTEXT, load)).toBe('read 1');
     expect(await cache('key', withAbortSignal(signal, BACKGROUND_CONTEXT), load)).toBe('read 1');
     expect(await cache('key', BACKGROUND_CONTEXT, load, true)).toBe('read 2');
-    jest.advanceTimersByTime(39);
+    vi.advanceTimersByTime(39);
     expect(await cache('key', BACKGROUND_CONTEXT, load)).toBe('read 2');
-    jest.advanceTimersByTime(2);
+    vi.advanceTimersByTime(2);
     expect(await cache('key', BACKGROUND_CONTEXT, load)).toBe('read 3');
     await cache.close();
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
     mock.restore();
   }
 });

@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import type { CodeChanges } from '@visor/shared/code/code';
 
@@ -41,7 +41,7 @@ const page = () => {
   });
 
   Object.assign(globals, { EventSource: FakeSource, document, window: new EventTarget() });
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   return document;
 };
@@ -51,8 +51,8 @@ const stops: (() => void)[] = [];
 afterEach(() => {
   for (const stop of stops.splice(0)) stop();
 
-  jest.advanceTimersByTime(LINGER_MS);
-  jest.useRealTimers();
+  vi.advanceTimersByTime(LINGER_MS);
+  vi.useRealTimers();
   Object.assign(globals, saved);
   FakeSource.opened = [];
 });
@@ -110,12 +110,12 @@ test('switching files doesn’t cost a new connection, and leaving for good clos
 
   const { stop: stopAgain } = listen('/four');
 
-  jest.advanceTimersByTime(LINGER_MS);
+  vi.advanceTimersByTime(LINGER_MS);
   expect(FakeSource.opened).toHaveLength(1);
   expect(FakeSource.opened[0]?.readyState).toBe(FakeSource.OPEN);
 
   stopAgain();
-  jest.advanceTimersByTime(LINGER_MS);
+  vi.advanceTimersByTime(LINGER_MS);
   expect(FakeSource.opened[0]?.readyState).toBe(FakeSource.CLOSED);
 });
 

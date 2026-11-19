@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, setSystemTime, spyOn, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, spyOn, test, vi } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,7 +23,7 @@ import { createEvents } from './events';
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
-  jest.useRealTimers();
+  vi.useRealTimers();
   setSystemTime();
 
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
@@ -58,7 +58,7 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
 
   usage.readSnapshot(selection);
   await Bun.sleep(0);
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   setSystemTime(new Date(now));
 
   const id = 1 as ConversationId;
@@ -113,7 +113,7 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
   const tick = async () => {
     now += 150;
     setSystemTime(new Date(now));
-    jest.advanceTimersByTime(150);
+    vi.advanceTimersByTime(150);
     await Promise.all([...reads]);
   };
 
@@ -185,7 +185,7 @@ const openStreams = async (keys: string[] = []) => {
   const streams = new Set<() => void>();
   const reads = new Set<Promise<void>>();
 
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const events = createEvents({
     app,
@@ -210,7 +210,7 @@ const openStreams = async (keys: string[] = []) => {
     },
     // Runs the streams' timers for `ms`, and waits for the reads they started.
     tick: async (ms: number) => {
-      jest.advanceTimersByTime(ms);
+      vi.advanceTimersByTime(ms);
       await Promise.all([...reads]);
     },
     poll: () =>

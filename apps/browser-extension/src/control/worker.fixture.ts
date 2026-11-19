@@ -1,4 +1,4 @@
-import { jest } from 'bun:test';
+import { vi } from 'bun:test';
 
 import { chromeFixture } from '../testing/chrome.fixture';
 import { createWorker } from '../worker';
@@ -101,7 +101,7 @@ export const controlFixture = ({ now }: { now?: () => number } = {}) => {
  */
 export const advance = async (ms: number) => {
   await nextTurn();
-  jest.advanceTimersByTime(ms);
+  vi.advanceTimersByTime(ms);
 };
 
 export const until = async (condition: () => boolean, timeout = 2000) => {

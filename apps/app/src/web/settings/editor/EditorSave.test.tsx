@@ -1,4 +1,4 @@
-/** @jest-environment happy-dom */
+/** @vitest-environment happy-dom */
 import { afterEach, expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';

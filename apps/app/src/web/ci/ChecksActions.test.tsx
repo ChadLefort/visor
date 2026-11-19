@@ -1,4 +1,4 @@
-/** @jest-environment happy-dom */
+/** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
 import { type AnyRootRoute, createRoute, Outlet } from '@tanstack/react-router';

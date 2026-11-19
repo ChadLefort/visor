@@ -1,4 +1,4 @@
-/** @jest-environment happy-dom */
+/** @vitest-environment happy-dom */
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import { QueryObserver } from '@tanstack/react-query';

@@ -1,4 +1,4 @@
-import { afterEach, expect, it, jest, mock, spyOn } from 'bun:test';
+import { afterEach, expect, it, mock, spyOn, vi } from 'bun:test';
 
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import { CI_LOG_MAX_BYTES, ciLogViewSchema } from '@visor/shared/ci/view';
@@ -18,7 +18,7 @@ const OTHER_HEAD = 'b'.repeat(40);
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
-  jest.useRealTimers();
+  vi.useRealTimers();
   mock.restore();
 
   for (const close of cleanups.splice(0).reverse()) await close();
@@ -647,7 +647,7 @@ it('cancels all abandoned observations, isolates singleflight waiters and applie
 
 it('expires observations and rechecks authorization even for cached views', async () => {
   // lru-cache dates entries by performance.now, which fake timers leave alone.
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   spyOn(performance, 'now').mockImplementation(() => Date.now());
 
   const f = await fixture(2000, 1000);
@@ -656,10 +656,10 @@ it('expires observations and rechecks authorization even for cached views', asyn
 
   const children = f.commands.length;
 
-  jest.advanceTimersByTime(999);
+  vi.advanceTimersByTime(999);
   await f.service.view('ticket-1', context);
   expect(f.commands.length).toBe(children);
-  jest.advanceTimersByTime(2);
+  vi.advanceTimersByTime(2);
   f.state.runList[0] = { ...f.state.runList[0], status: 'queued', conclusion: '' };
   expect((await f.service.view('ticket-1', context)).runs[0]?.state).toBe('running');
   expect(f.commands.length).toBeGreaterThan(children);

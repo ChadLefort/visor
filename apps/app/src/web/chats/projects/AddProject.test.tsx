@@ -1,4 +1,4 @@
-/** @jest-environment happy-dom */
+/** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';

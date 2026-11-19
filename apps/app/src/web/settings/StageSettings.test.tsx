@@ -1,4 +1,4 @@
-/** @jest-environment happy-dom */
+/** @vitest-environment happy-dom */
 import { expect, it, spyOn } from 'bun:test';
 
 import { EditorView } from '@codemirror/view';

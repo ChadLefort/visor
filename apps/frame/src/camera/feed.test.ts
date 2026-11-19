@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from 'bun:test';
+import { afterEach, describe, expect, test, vi } from 'bun:test';
 
 import type { CameraView } from './connect';
 import { type CameraFeed, createFeeds } from './feed';
@@ -24,7 +24,7 @@ const fakeOpen = () => {
 const LINGER_MS = 40;
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 describe('camera feeds', () => {
@@ -44,24 +44,24 @@ describe('camera feeds', () => {
   });
 
   test('stay connected a while after the last view goes, so a quick return reuses it', () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
 
     const fake = fakeOpen();
     const feeds = createFeeds(fake.open, LINGER_MS);
 
     feeds.watch('camera.door', () => {})();
-    jest.advanceTimersByTime(LINGER_MS - 1);
+    vi.advanceTimersByTime(LINGER_MS - 1);
 
     const back = feeds.watch('camera.door', () => {});
 
-    jest.advanceTimersByTime(LINGER_MS);
+    vi.advanceTimersByTime(LINGER_MS);
     expect(fake.opened).toHaveLength(1);
     expect(fake.opened[0]?.closed).toBe(false);
 
     back();
-    jest.advanceTimersByTime(LINGER_MS - 1);
+    vi.advanceTimersByTime(LINGER_MS - 1);
     expect(fake.opened[0]?.closed).toBe(false);
-    jest.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1);
     expect(fake.opened[0]?.closed).toBe(true);
     expect(feeds.open()).toBe(0);
   });

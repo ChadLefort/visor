@@ -1,9 +1,9 @@
-import { afterEach, expect, jest, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 import { runInNewContext } from 'node:vm';
 
 import { webkitGtkPageScripts } from './webkitgtk';
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => vi.useRealTimers());
 
 const page = () => {
   const posted: unknown[] = [];
@@ -21,7 +21,7 @@ const page = () => {
 };
 
 test('the host runs the page scripts once per page, sending through the native bridge', () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   const f = page();
   const scripts = webkitGtkPageScripts(7, 'window.preloads += 1;');
@@ -33,7 +33,7 @@ test('the host runs the page scripts once per page, sending through the native b
 
   (f.window.__electrobunSendToHost as (message: unknown) => void)({ kind: 'restart' });
   expect(f.posted).toEqual([]);
-  jest.runAllTimers();
+  vi.runAllTimers();
   expect(f.posted).toEqual([
     {
       id: 'webviewEvent',
