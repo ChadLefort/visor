@@ -11,7 +11,7 @@ import {
   resolveMention,
 } from '@visor/shared/mentions';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
-import type { ModelOption } from '@visor/shared/types';
+import { type ModelOption, modelReference } from '@visor/shared/types';
 import { type WorkflowChoice, workflowChoices } from '@visor/shared/workflow-config';
 import { request } from '@visor/ui/api';
 
@@ -61,7 +61,7 @@ const mentionConversations = (
   models: readonly ModelOption[],
 ): MentionConversation[] =>
   chats.map(({ instance, key, summary, number, state }) => {
-    const model = models.find((item) => `${item.provider}/${item.id}` === state?.model);
+    const model = models.find((item) => modelReference(item.provider, item.id) === state?.model);
 
     return {
       instance: instances.find((item) => item.url === instance.url) ?? instance,

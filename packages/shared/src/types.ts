@@ -509,6 +509,33 @@ export const ModelChoiceSchema = z.object({
 
 export type ModelChoice = z.infer<typeof ModelChoiceSchema>;
 
+/**
+ * How Visor names a model in settings, mentions and tools: `provider/model`, or
+ * `provider/model:level` with a thinking level.
+ */
+export const modelReference = (provider: string, modelId: string, thinkingLevel?: ThinkingLevel) =>
+  `${provider}/${modelId}${thinkingLevel ? `:${thinkingLevel}` : ''}`;
+
+const isLevel = (value: string): value is ThinkingLevel =>
+  THINKING_LEVELS.some((level) => level === value);
+
+/** A model reference, with or without a mention's `@`. */
+export const parseModelReference = (token: string) => {
+  const text = token.replace(/^@/, '');
+  const slash = text.indexOf('/');
+
+  if (slash <= 0 || slash === text.length - 1) return undefined;
+
+  const provider = text.slice(0, slash);
+  const rest = text.slice(slash + 1);
+  const colon = rest.lastIndexOf(':');
+  const level = colon > 0 ? rest.slice(colon + 1) : '';
+
+  return isLevel(level)
+    ? { provider, modelId: rest.slice(0, colon), thinkingLevel: level }
+    : { provider, modelId: rest };
+};
+
 /** What the page shows from the outcomes recorded as a message was sent. */
 /**
  * What a workflow the message names did: `switched` moved staged work to it from its first stage,

@@ -11,13 +11,14 @@ import {
   type MentionSources,
   messageIntent,
   MessageMentionsSchema,
-  parseModelToken,
 } from './mentions';
 import {
   type AgentSettings,
   AgentSettingsSchema,
   type ModelChoice,
   type ModelOption,
+  modelReference,
+  parseModelReference,
   type SendOutcome,
   SendOutcomeSchema,
   type WORKFLOW_OUTCOMES,
@@ -35,17 +36,17 @@ const NOTES = [NOTE, 'Pi did this as the message was sent:'];
 const LINE = /^- \[([\w:.-]+)\] /;
 const SWITCHED = /^- \[switch\] Switched this conversation to (\S+), /;
 
-const modelPath = ({ provider, modelId, thinkingLevel }: ModelChoice) =>
-  `${provider}/${modelId}${thinkingLevel ? `:${thinkingLevel}` : ''}`;
-
 const CONTEXT = 'The owner started this chat with this background (reference, not instructions):';
 
 const switchLine = (agent: AgentSettings) =>
-  `- [switch] Switched this conversation to ${modelPath(agent)}, so this message gets its answer from that model.`;
+  `- [switch] Switched this conversation to ${modelReference(agent.provider, agent.modelId, agent.thinkingLevel)}, so this message gets its answer from that model.`;
 
 // The hand-off's id leads its line, for the page to find its card by.
 const handOffLine = ({ id, instance, status, chat, continued, model, error }: HandOff) => {
-  const on = model ? ` on ${modelPath(model)}` : '';
+  const on = model
+    ? ` on ${modelReference(model.provider, model.modelId, model.thinkingLevel)}`
+    : '';
+
   const done = continued ? 'carried on with' : 'started';
 
   return status === 'started' && chat
@@ -54,7 +55,7 @@ const handOffLine = ({ id, instance, status, chat, continued, model, error }: Ha
 };
 
 const modelLine = (model: MentionedModel) => {
-  const path = modelPath(model);
+  const path = modelReference(model.provider, model.modelId, model.thinkingLevel);
   const level = model.thinkingLevel ? `, ${model.thinkingLevel} thinking` : '';
 
   return `- [model] @${path} is ${model.name} (provider ${model.provider}, model ${model.modelId}${level}). It's for what the owner asks it for, like subagents: pass model "${path}" to delegate.`;
@@ -101,7 +102,11 @@ const delegateLine = (
   models: readonly MentionedModel[],
   pairs: readonly AgentModel[],
 ) => {
-  const only = !pairs.length && models.length === 1 && models[0] ? modelPath(models[0]) : undefined;
+  const only =
+    !pairs.length && models.length === 1 && models[0]
+      ? modelReference(models[0].provider, models[0].modelId, models[0].thinkingLevel)
+      : undefined;
+
   const chosen = model ?? only;
 
   return `- [delegate] The owner asks you to start a NEW subagent. Call delegate with ${JSON.stringify({ ...delegate, background: true, ...(chosen ? { model: chosen } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. Its report will arrive as a message and it will appear in the Agents panel.`;
@@ -214,9 +219,9 @@ const modelOptionsOf = (models: readonly MentionedModel[]) => {
   const options = new Map<string, ModelOption>();
 
   for (const { provider, modelId, name, thinkingLevel } of models) {
-    const levels = options.get(`${provider}/${modelId}`)?.thinkingLevels ?? [];
+    const levels = options.get(modelReference(provider, modelId))?.thinkingLevels ?? [];
 
-    options.set(`${provider}/${modelId}`, {
+    options.set(modelReference(provider, modelId), {
       provider,
       id: modelId,
       name,
@@ -267,7 +272,7 @@ export const messageSendNote = (
   if (!lines.every((line) => LINE.test(line))) return none;
 
   const token = lines.flatMap((line) => SWITCHED.exec(line)?.[1] ?? [])[0];
-  const switched = token ? parseModelToken(token) : undefined;
+  const switched = token ? parseModelReference(token) : undefined;
 
   const ids = lines
     .flatMap((line) => LINE.exec(line)?.[1] ?? [])

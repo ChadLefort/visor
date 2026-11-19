@@ -3,6 +3,7 @@ import { AgentDoc, type AgentState, type ConversationId } from '@earendil-works/
 import { getLogger } from '@logtape/logtape';
 import type { CouncilLineup, CouncilSlot } from '@visor/shared/council';
 import type { SettingsValues } from '@visor/shared/settings';
+import { modelReference } from '@visor/shared/types';
 
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
@@ -85,11 +86,6 @@ export const conversationSources = async (
 
 export type ConversationSources = Awaited<ReturnType<typeof conversationSources>>;
 
-type ModelName = { provider: string; modelId: string; thinkingLevel?: string };
-
-const modelPath = ({ provider, modelId, thinkingLevel }: ModelName) =>
-  `${provider}/${modelId}${thinkingLevel ? `:${thinkingLevel}` : ''}`;
-
 /**
  * The definition a slot names and the model it runs on, or what keeps it from running, in words
  * the card shows under its row.
@@ -109,7 +105,9 @@ export const resolveSlot = async (
       { models },
       definition,
       inherited,
-      slot.model ? modelPath(slot.model) : undefined,
+      slot.model
+        ? modelReference(slot.model.provider, slot.model.modelId, slot.model.thinkingLevel)
+        : undefined,
     );
 
     return { definition, resolved };
@@ -117,7 +115,9 @@ export const resolveSlot = async (
     const model = slot.model ?? definition?.model;
 
     throw new Error(
-      model ? `This instance can't use ${modelPath(model)}.` : (error as Error).message,
+      model
+        ? `This instance can't use ${modelReference(model.provider, model.modelId, slot.model?.thinkingLevel)}.`
+        : (error as Error).message,
       { cause: error },
     );
   }

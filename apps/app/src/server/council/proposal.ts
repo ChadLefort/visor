@@ -10,7 +10,7 @@ import {
   type EditCouncil,
 } from '@visor/shared/council';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { hasStages } from '@visor/shared/types';
+import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
@@ -257,7 +257,7 @@ const membersOf = (slots: readonly CouncilSlot[], role: StoredMember['role']): S
       slot: slot.id,
       state: 'waiting',
       ...(slot.agent ? { agentName: slot.agent } : {}),
-      ...(slot.model ? { model: `${slot.model.provider}/${slot.model.modelId}` } : {}),
+      ...(slot.model ? { model: modelReference(slot.model.provider, slot.model.modelId) } : {}),
       ...(slot.model?.thinkingLevel ? { thinking: slot.model.thinkingLevel } : {}),
     }));
 

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { markFor, type ModelMark } from '@visor/shared/models/model-availability';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
-import type { ModelOption } from '@visor/shared/types';
+import { type ModelOption, modelReference } from '@visor/shared/types';
 import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
 import { ProviderIcon, sharesProviderIcon } from '@visor/ui/BrandIcons';
 import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
@@ -174,7 +174,7 @@ export const ModelPickerContent: React.FC<ModelPickerContentProps> = ({
       ) : (
         missingSelection && (
           <p className="model-picker-meta model-picker-feedback">
-            Current: {selected.provider}/{selected.id} · Not listed
+            Current: {modelReference(selected.provider, selected.id)} · Not listed
           </p>
         )
       )}

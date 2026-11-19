@@ -3,7 +3,7 @@ import { configure, type Conversation } from '@earendil-works/pi-durable';
 import type { AgentChoice } from '@visor/shared/conversation';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import type { AgentSettings, ModelChoice } from '@visor/shared/types';
+import { type AgentSettings, type ModelChoice, modelReference } from '@visor/shared/types';
 
 import { modelOption } from '@/server/models/agent';
 import { FastDoc } from '@/server/models/fast-mode';
@@ -68,7 +68,7 @@ export const chosenAgentSettings = async (
       'invalid-request',
       model
         ? `${model.name} can't think at ${thinkingLevel} on this instance.`
-        : `${provider}/${modelId} isn't signed in on this instance.`,
+        : `${modelReference(provider, modelId)} isn't signed in on this instance.`,
     );
 
   const level =

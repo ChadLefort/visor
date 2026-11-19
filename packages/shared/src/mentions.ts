@@ -8,7 +8,8 @@ import {
   type AgentSettings,
   ModelChoiceSchema,
   type ModelOption,
-  THINKING_LEVELS,
+  modelReference,
+  parseModelReference,
   type ThinkingLevel,
 } from './types';
 import type { WorkflowChoice } from './workflow-config';
@@ -95,28 +96,8 @@ export const instanceHandle = (name: string) =>
 export const mentionInstances = (view: LinkView): readonly MentionInstance[] =>
   view.linked ? view.members.filter((member) => member.url !== view.self) : [];
 
-const isLevel = (value: string): value is ThinkingLevel =>
-  THINKING_LEVELS.some((level) => level === value);
-
-/** `provider/model` or `provider/model:level`, with or without its `@`. */
-export const parseModelToken = (token: string) => {
-  const text = token.replace(/^@/, '');
-  const slash = text.indexOf('/');
-
-  if (slash <= 0 || slash === text.length - 1) return undefined;
-
-  const provider = text.slice(0, slash);
-  const rest = text.slice(slash + 1);
-  const colon = rest.lastIndexOf(':');
-  const level = colon > 0 ? rest.slice(colon + 1) : '';
-
-  return isLevel(level)
-    ? { provider, modelId: rest.slice(0, colon), thinkingLevel: level }
-    : { provider, modelId: rest };
-};
-
 export const modelToken = (model: Pick<ModelOption, 'provider' | 'id'>, level?: ThinkingLevel) =>
-  `@${model.provider}/${model.id}${level ? `:${level}` : ''}`;
+  `@${modelReference(model.provider, model.id, level)}`;
 
 export const instanceToken = (instance: Pick<MentionInstance, 'name'>) =>
   `@${instanceHandle(instance.name)}`;
@@ -196,7 +177,7 @@ const resolveToken = (
     return definition ? ({ kind: 'definition', definition } as const) : undefined;
   }
 
-  const parsed = parseModelToken(token);
+  const parsed = parseModelReference(token);
 
   const model =
     parsed &&
@@ -444,7 +425,7 @@ const besides = (text: string, first: FoundMention, second: FoundMention) =>
 const isModel = (found?: FoundMention): found is FoundModel => found?.mention.kind === 'model';
 
 const pathOf = ({ mention }: FoundModel) =>
-  modelToken(mention.model, mention.thinkingLevel).slice(1);
+  modelReference(mention.model.provider, mention.model.id, mention.thinkingLevel);
 
 /**
  * Each new subagent mentioned right beside a model, with only spaces between, and the model that

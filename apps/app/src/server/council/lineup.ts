@@ -1,6 +1,5 @@
 import { type CouncilLineup, CouncilLineupSchema, type CouncilSlot } from '@visor/shared/council';
-import { parseModelToken } from '@visor/shared/mentions';
-import { THINKING_LEVELS, type ThinkingLevel } from '@visor/shared/types';
+import { parseModelReference, THINKING_LEVELS, type ThinkingLevel } from '@visor/shared/types';
 import * as z from 'zod';
 
 // One row of Pi's `bestOfN` lineup, as its prompt files write it. `cwd` is Pi's own and ignored.
@@ -40,7 +39,7 @@ const levelOf = (value: string | undefined, field: string) => {
 const modelOf = (slot: PiSlot, field: string) => {
   if (!slot.model) return undefined;
 
-  const parsed = parseModelToken(slot.model);
+  const parsed = parseModelReference(slot.model);
 
   if (!parsed) throw new Error(`Name the model as provider/model, in ${field}.`);
 

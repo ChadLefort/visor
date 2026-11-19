@@ -5,11 +5,16 @@ import { extname, join } from 'node:path';
 import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 import type { ModelRef, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { isMissing } from '@visor/shared/fs-errors';
-import { type MentionAgentDefinition, parseModelToken } from '@visor/shared/mentions';
+import type { MentionAgentDefinition } from '@visor/shared/mentions';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { AGENT_COLORS, type AgentColor } from '@visor/shared/stage-agents';
 import type { SubagentFolder } from '@visor/shared/subagent-files';
-import { THINKING_LEVELS, type ThinkingLevel } from '@visor/shared/types';
+import {
+  modelReference,
+  parseModelReference,
+  THINKING_LEVELS,
+  type ThinkingLevel,
+} from '@visor/shared/types';
 import { parseDocument } from 'yaml';
 
 import { modelOption } from '@/server/models/agent';
@@ -278,9 +283,7 @@ export const mentionAgentDefinitions = (
       source,
       ...(color ? { color } : {}),
       ...(icon ? { icon } : {}),
-      ...(model
-        ? { model: `${model.provider}/${model.modelId}${thinking ? `:${thinking}` : ''}` }
-        : {}),
+      ...(model ? { model: modelReference(model.provider, model.modelId, thinking) } : {}),
     }));
 
 export const resolveAgentModel = async (
@@ -300,7 +303,7 @@ export const resolveAgentModel = async (
     !(await api.models.getAvailable(model.provider)).some((item) => item.id === model.modelId)
   )
     throw new Error(
-      `Agent ${definition.name} model ${model.provider}/${model.modelId} is unavailable.`,
+      `Agent ${definition.name} model ${modelReference(model.provider, model.modelId)} is unavailable.`,
     );
 
   if (!modelOption(registered).thinkingLevels.includes(thinkingLevel))
@@ -318,7 +321,7 @@ export const resolveRequestedModel = async (
   requested: string,
   inherited: ThinkingLevel,
 ) => {
-  const parsed = parseModelToken(requested);
+  const parsed = parseModelReference(requested);
 
   if (!parsed)
     throw new Error(
@@ -333,7 +336,7 @@ export const resolveRequestedModel = async (
 
   if (!registered || !available)
     throw new Error(
-      `${parsed.provider}/${parsed.modelId} isn't signed in here. Use one of the models your instructions list.`,
+      `${modelReference(parsed.provider, parsed.modelId)} isn't signed in here. Use one of the models your instructions list.`,
     );
 
   const levels = modelOption(registered).thinkingLevels;
