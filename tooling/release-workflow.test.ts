@@ -15,6 +15,7 @@ const text = await read('.github/workflows/release.yml');
 
 const StepSchema = z.object({
   name: z.optional(z.string()),
+  run: z.optional(z.string()),
   uses: z.optional(z.string()),
   env: z.optional(z.record(z.string(), z.string())),
 });
@@ -94,6 +95,8 @@ test('the preflight checks the secrets release:secrets says a release needs', ()
   const check = steps.find((step) => step.name === 'Check the secrets');
 
   expect(Object.keys(check?.env ?? {}).toSorted()).toEqual([...REQUIRED_SECRETS].toSorted());
+
+  for (const name of REQUIRED_SECRETS) expect(check?.run).toContain(name);
 });
 
 test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {

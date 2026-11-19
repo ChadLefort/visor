@@ -96,7 +96,6 @@ const setSecret = (name: ReleaseSecret, value: string) => {
   console.log(`Set ${name}.`);
 };
 
-// The .p12's identity, from a keychain that exists only while this looks.
 const p12Identity = async (p12: string, password: string) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-p12-'));
   const keychain = join(folder, 'check.keychain-db');
