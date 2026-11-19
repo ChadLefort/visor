@@ -100,10 +100,11 @@ export type ChildSpec = {
   resolved?: Awaited<ReturnType<typeof resolveAgentModel>>;
   cwd?: string;
   tools?: AgentChange['tools'];
-  readOnly: boolean;
+} & (
+  | { readOnly: boolean }
   /** Where it works and what it may change there, in place of the primary's shared workspace. */
-  place?: string;
-};
+  | { place: string }
+);
 
 const SUBAGENT =
   'You are a subagent: the conversation that delegated to you reads your final answer. Only the primary conversation reports or changes the stage, prepares the workspace and its services, asks the owner and starts chats, so put anything for those in your answer.';
@@ -137,7 +138,7 @@ export const createChild = async (tx: Tx, spec: ChildSpec, ownership: Conversati
     instructions: [
       definition?.prompt,
       SUBAGENT,
-      ...(spec.place ? [spec.place] : [workplace(spec.item), permission(spec.readOnly)]),
+      ...('place' in spec ? [spec.place] : [workplace(spec.item), permission(spec.readOnly)]),
     ]
       .filter(Boolean)
       .join('\n\n'),

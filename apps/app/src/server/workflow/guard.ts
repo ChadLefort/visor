@@ -17,7 +17,7 @@ import {
   WORKFLOW_RESTRICTIONS,
 } from '@visor/shared/workflow-policy';
 
-import { councilMemberRule, type MemberRule } from '@/server/council/documents';
+import { councilMemberRule, type MemberRule, ownWorktree } from '@/server/council/access';
 import { DEFAULT_BRANCHES, PUSH_HOOKS } from '@/server/workspaces/git-policy';
 
 import {
@@ -318,7 +318,7 @@ export const forbiddenCommand = (
 
 // Where a call's commands run: a council worker's own worktree, else the conversation's.
 const workingFolder = (council: MemberRule, workspace: string | undefined) =>
-  council && 'worktree' in council ? council.worktree : workspace;
+  ownWorktree(council) ?? workspace;
 
 const lookedUpBlock = async (command: string, cwd?: string) =>
   (await rerunBlock(command, undefined, cwd)) ?? (await pushBlock(command, undefined, cwd));

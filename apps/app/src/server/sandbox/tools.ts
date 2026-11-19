@@ -18,7 +18,7 @@ import {
 } from '@earendil-works/pi-durable/tools';
 
 import { memoPromise } from '@/server/cache/promises';
-import { councilMemberRule } from '@/server/council/documents';
+import { councilMemberRule, ownWorktree } from '@/server/council/access';
 import { canonicalPath, FileAccessDenied, fileEnvironment } from '@/server/files/access';
 import { contains } from '@/server/files/paths';
 import type { FolderInstructionsNote } from '@/server/instructions/project-instructions';
@@ -77,9 +77,7 @@ export const sandboxedConversation = async (api: ShellPreparationApi, context: C
 const workerWorktree = async (api: ToolExecutionApi, owner: ConversationId, context: Context) => {
   if (owner === api.conversationId) return undefined;
 
-  const rule = await councilMemberRule(api, owner, api.conversationId, context);
-
-  return rule && 'worktree' in rule ? rule.worktree : undefined;
+  return ownWorktree(await councilMemberRule(api, owner, api.conversationId, context));
 };
 
 // The one folder outside temp that a conversation's edits stay in, when they stay in one: a

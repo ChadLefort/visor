@@ -10,14 +10,12 @@ import {
 import {
   type Council,
   type CouncilMember,
-  type CouncilMode,
   type CouncilProposal,
   type CouncilRun,
   CouncilSchema,
 } from '@visor/shared/council';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { AgentsDoc } from '@/server/workflow/subagents/documents';
 
 import { removeOnce } from './worktrees';
 
@@ -206,48 +204,4 @@ export const readPublicCouncil = async (tx: Tx, id: ConversationId) => {
   }
 
   return council;
-};
-
-const REVIEW_ONLY =
-  'You are a member of a review council, which only reads: run nothing that changes files or Git state, and put what should change in your answer.';
-
-const REVIEWER =
-  "You review a council's workers, which only reads: run nothing that changes files or Git state, and put what should change in your answer.";
-
-/**
- * What a member may change: nothing, and why; its own worktree, for a worker of a council that
- * makes changes; or what any subagent may, for the Apply agent.
- */
-export type MemberRule = { block: string } | { worktree: string } | undefined;
-
-// What each kind of council lets its members change, by run mode.
-const MEMBER_RULES: Record<CouncilMode, (member: StoredMember | undefined) => MemberRule> = {
-  review: () => ({ block: REVIEW_ONLY }),
-  changes: (member) => {
-    if (member?.role === 'apply') return undefined;
-
-    return member?.role === 'worker' && member.worktree
-      ? { worktree: member.worktree }
-      : { block: REVIEWER };
-  },
-};
-
-/** What a council's member may change, or nothing for a conversation that isn't one. */
-export const councilMemberRule = async (
-  read: DocumentReader,
-  owner: ConversationId,
-  member: ConversationId,
-  context: Context,
-): Promise<MemberRule> => {
-  const agents = (await read.snapshot(AgentsDoc, owner, context))?.agents ?? {};
-
-  const [id, record] =
-    Object.entries(agents).find(([, agent]) => agent.conversationId === member) ?? [];
-
-  if (!record?.council) return undefined;
-
-  const runs = (await read.snapshot(CouncilDoc, owner, context))?.runs ?? [];
-  const run = runs.find((each) => each.id === record.council);
-
-  return MEMBER_RULES[run?.mode ?? 'review'](run?.members.find((each) => each.agent === id));
 };
