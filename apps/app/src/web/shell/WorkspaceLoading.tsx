@@ -1,10 +1,12 @@
+import { SentinelMark } from '@visor/ui/SentinelMark';
 import { StartupLoading } from '@visor/ui/ui';
 import { type FC, useSyncExternalStore } from 'react';
 
 import { NavigationSidebar } from '@/web/dashboard/resize/NavigationSidebar';
 import { switchedHere } from '@/web/pwa/launch-intro';
+import { useDashboardView } from '@/web/router/workspace-state';
 
-import { Sidebar } from './Sidebar';
+import { ListsSkeleton } from './SidebarLists';
 
 const unchanging = () => () => {};
 
@@ -13,11 +15,13 @@ const useSwitchedHere = () => useSyncExternalStore(unchanging, switchedHere, () 
 
 /**
  * The workspace while it loads. A launch shows Sentinel. A switch from another instance draws the
- * workspace's own rail, remembered lists and top bar with nothing in them yet, so the page fills
- * in where it already stands rather than flashing a splash.
+ * workspace's rail, this view's lists as they last showed and an empty top bar, so the page fills
+ * in where it already stands rather than flashing a splash. It asks the server nothing: a request
+ * refused before the switch has signed in would read as signed out.
  */
 export const WorkspaceLoading: FC<{ label: string }> = ({ label }) => {
   const switched = useSwitchedHere();
+  const [view] = useDashboardView();
 
   if (!switched) return <StartupLoading label={label} />;
 
@@ -27,7 +31,23 @@ export const WorkspaceLoading: FC<{ label: string }> = ({ label }) => {
         {label}
       </span>
       <NavigationSidebar className="desktop-ticket-sidebar">
-        <Sidebar selected="" onSelect={() => undefined} />
+        <aside className="sidebar">
+          <div className="sidebar-rail">
+            <div className="sidebar-heading">
+              <span className="brand">
+                <span className="brand-icon">
+                  <SentinelMark />
+                </span>
+              </span>
+            </div>
+          </div>
+          <div className="sidebar-work-list">
+            <div className="sidebar-instance" />
+            <div className="sidebar-route-content">
+              <ListsSkeleton view={view} />
+            </div>
+          </div>
+        </aside>
       </NavigationSidebar>
       <div className="workspace-main">
         <header className="topbar" />

@@ -154,7 +154,7 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
 
 // The lists before the dashboard lands, as this view last showed them, each heading where it will
 // be. Never seen here, it's the view's own list, if it has one.
-const ListsSkeleton = ({ view }: { view: ViewId }) => {
+export const ListsSkeleton = ({ view }: { view: ViewId }) => {
   const sections = useListsShape(view);
   const heading = LIST_HEADINGS[view];
 
