@@ -606,8 +606,10 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
     if (resumePage(page) === '/') expect(offlinePage(page)).toBe('/');
 });
 
-const desktopHead = (window: Record<string, unknown>) => {
+const desktopHead = (window: Record<string, unknown>, framed = false) => {
   const document = { adoptedStyleSheets: [] as { css: string }[] };
+
+  window.top = framed ? {} : window;
 
   class CSSStyleSheet {
     css = '';
@@ -626,7 +628,7 @@ const desktopHead = (window: Record<string, unknown>) => {
 };
 
 it('shows the launch intro in the desktop window once, and not in a tab', () => {
-  const [sheet, ...more] = desktopHead({ visorDesktop: {} });
+  const [sheet, ...more] = desktopHead({ visorDesktop: {}, __visorLaunchShown: Date.now() });
 
   expect(more).toEqual([]);
   expect(sheet).toStartWith('@media (prefers-reduced-motion: no-preference){');
@@ -646,6 +648,12 @@ it("carries on from the window's launch page, and plays none once that has playe
   expect(fade).toBeGreaterThan(INTRO_MS - 500);
   expect(eye).toBe(fade - INTRO_MS);
   expect(desktopHead({ visorDesktop: {}, __visorLaunchShown: Date.now() - INTRO_MS })).toEqual([]);
+});
+
+// Only the page the window launched with is told when its intro began.
+it('plays no intro on switching to another instance, in the window or a frame', () => {
+  expect(desktopHead({ visorDesktop: {} })).toEqual([]);
+  expect(desktopHead({}, true)).toEqual(['.launch-intro{display:none!important}']);
 });
 
 it('plays only the launch intro eye scan, with Sentinel whole from the first frame', () => {

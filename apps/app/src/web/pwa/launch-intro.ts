@@ -45,17 +45,23 @@ ${introEyeKeyframes('launch-intro-eye')}`;
  * The desktop window has no display mode of its own, but its preload has added `visorDesktop` by
  * the time the head runs, so this shows the intro there from the first paint too. The window plays
  * the intro on its own launch page while the backend starts, and its preload says when that began
- * (`__visorLaunchShown`), so the page carries on from there, or shows none once it has played. The
- * head can run again on navigation; the guard keeps it to one sheet.
+ * (`__visorLaunchShown`), so the page carries on from there, or shows none once it has played. It
+ * tells only the page it launched with, so another instance's, opened by switching, shows straight
+ * away. So does one framed in the installed app, which is a switch there too. The head can run again
+ * on navigation; the guard keeps it to one sheet.
  */
-export const launchIntroScript = `if (window.visorDesktop && !window.__visorLaunchIntro) {
-  const started = window.__visorLaunchShown;
-  const elapsed = typeof started === 'number' ? Math.max(0, Date.now() - started) : 0;
+export const launchIntroScript = `if (!window.__visorLaunchIntro) {
   window.__visorLaunchIntro = true;
-  if (elapsed < ${INTRO_MS}) {
+  const started = window.__visorLaunchShown;
+  const elapsed = typeof started === 'number' ? Math.max(0, Date.now() - started) : ${INTRO_MS};
+  let css = '';
+  if (window !== window.top) css = '.launch-intro{display:none!important}';
+  else if (window.visorDesktop && elapsed < ${INTRO_MS})
+    css = ${JSON.stringify(shown('FADE_DELAY', 'EYE_DELAY'))}
+      .replace('FADE_DELAY', (${INTRO_MS} - elapsed) + 'ms').replace('EYE_DELAY', -elapsed + 'ms');
+  if (css) {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(${JSON.stringify(shown('FADE_DELAY', 'EYE_DELAY'))}
-      .replace('FADE_DELAY', (${INTRO_MS} - elapsed) + 'ms').replace('EYE_DELAY', -elapsed + 'ms'));
+    sheet.replaceSync(css);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }
 }`;
