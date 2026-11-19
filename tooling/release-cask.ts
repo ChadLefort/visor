@@ -1,0 +1,91 @@
+// Writes the Homebrew cask for a published release into a checkout of the tap repository,
+// ChadLefort/homebrew-visor, so `brew install --cask chadlefort/visor/visor` installs it. Run it
+// once the release is public, then commit and push the tap:
+//
+//   bun run release:cask [version] [tap checkout]
+//
+// The version defaults to apps/app/package.json's, and the tap to ../homebrew-visor beside this
+// repository. The checksum comes from the release's own `.sha256` beside the DMG, through `gh`.
+import { mkdir } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+import { GITHUB } from '../apps/site/src/links';
+import { ROOT } from './repo';
+
+/** The DMG the Release workflow publishes for `version`. */
+export const caskDmg = (version: string) => `Visor-${version}.dmg`;
+
+/** The cask for one release. */
+export const visorCask = ({ version, sha256 }: { version: string; sha256: string }) => {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Not a release version: ${version}`);
+
+  if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error(`Not a SHA-256: ${sha256}`);
+
+  return `cask "visor" do
+  version "${version}"
+  sha256 "${sha256}"
+
+  url "${GITHUB}/releases/download/v#{version}/${caskDmg('#{version}')}"
+  name "Visor"
+  desc "Local development dashboard that works tickets with coding agents"
+  homepage "https://visor.chadlefort.com/"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  depends_on arch: :arm64
+  depends_on macos: :sequoia
+
+  app "Visor.app"
+
+  zap trash: [
+    "~/.config/visor",
+    "~/Library/Application Support/dev.visor.desktop",
+  ]
+end
+`;
+};
+
+// The first field of a `shasum -a 256` line.
+const releaseSha256 = (version: string) => {
+  const name = `${caskDmg(version)}.sha256`;
+  const repository = new URL(GITHUB).pathname.slice(1);
+
+  const { exitCode, stdout, stderr } = Bun.spawnSync(
+    [
+      'gh',
+      'release',
+      'download',
+      `v${version}`,
+      '--repo',
+      repository,
+      '--pattern',
+      name,
+      '--output',
+      '-',
+    ],
+    { stdout: 'pipe', stderr: 'pipe' },
+  );
+
+  if (exitCode !== 0)
+    throw new Error(`No ${name} in release v${version}: ${stderr.toString().trim()}`);
+
+  return stdout.toString().trim().split(/\s+/)[0] ?? '';
+};
+
+if (import.meta.main) {
+  const [given, tapArg] = process.argv.slice(2);
+
+  const app: { version: string } = await Bun.file(join(ROOT, 'apps/app/package.json')).json();
+  const version = given ?? app.version;
+
+  const tap = resolve(tapArg ?? join(ROOT, '..', 'homebrew-visor'));
+  const cask = join(tap, 'Casks', 'visor.rb');
+
+  await mkdir(join(tap, 'Casks'), { recursive: true });
+  await Bun.write(cask, visorCask({ version, sha256: releaseSha256(version) }));
+
+  console.log(`Wrote ${cask} for v${version}. Commit and push the tap to publish it.`);
+}

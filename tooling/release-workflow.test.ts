@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 
 import { pickDownloads } from '../apps/site/src/download/release';
 import { LATEST_RELEASE } from '../apps/site/src/links';
+import { caskDmg } from './release-cask';
 import { RELEASE_SECRETS } from './release-secrets';
 
 const root = join(import.meta.dir, '..');
@@ -49,6 +50,10 @@ test('the release uploads exactly the files the docs name', async () => {
     .map((name) => name.replace(/\.sha256$/, ''));
 
   expect(files.toSorted()).toEqual([...new Set(named)].toSorted());
+});
+
+test('the Homebrew cask installs the DMG the release uploads', () => {
+  expect(files).toContain(caskDmg('<version>'));
 });
 
 test("the site's download buttons find each desktop package in the release", () => {
