@@ -183,7 +183,7 @@ export const BottomSheet: FC<BottomSheetProps> = ({ isOpen, onOpenChange, ...con
       {({ isEntering }) => (
         <>
           <SheetBackdrop className="bottom-sheet-backdrop" />
-          <Sheet className="bottom-sheet">
+          <Sheet className="bottom-sheet" data-popup>
             <BottomSheetContent {...content} ready={!isEntering} />
           </Sheet>
         </>

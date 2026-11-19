@@ -497,6 +497,7 @@ type MentionListProps = {
 const MentionList: FC<MentionListProps> = ({ list }) => (
   <ul
     className="mention-list"
+    data-popup
     id={list.listId}
     role="listbox"
     aria-label={list.label}

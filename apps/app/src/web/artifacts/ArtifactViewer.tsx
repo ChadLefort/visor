@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ArtifactKind, artifactPath, type ArtifactSummary } from '@visor/shared/artifacts';
 import { ApiError, call, errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { preloadable } from '@visor/ui/preloadable';
@@ -30,7 +30,6 @@ import {
   Menu,
   MenuItem,
   MenuTrigger,
-  Modal,
   ModalOverlay,
   Text,
 } from 'react-aria-components';

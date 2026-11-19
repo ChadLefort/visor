@@ -1,34 +1,10 @@
 @import '@visor/ui/assets/styles/styles.css';
 @import '@visor/ui/assets/styles/media.css';
 
-:root[data-window-translucent]
-  :is(
-    [data-placement],
-    .finder,
-    .command-palette,
-    .key-guide-modal,
-    .which-key,
-    .confirm-modal,
-    .editor-modal,
-    .bottom-sheet,
-    .settings-leave-modal,
-    .form-modal,
-    .pi-fork-modal,
-    .checks-modal,
-    .diff-modal,
-    .artifact-modal,
-    .agent-sheet,
-    .image-preview,
-    .pick-markup,
-    .side-sheet,
-    .sheet-pull-panel,
-    .pull-panel-frame[data-expanded],
-    .slash-menu,
-    .toast,
-    .mention-list,
-    .markdown-focus,
-    [data-vim-prompt]
-  ) {
+/* Floating layers keep solid surfaces in the see-through window: React Aria's popovers and tooltips
+   by their placement, and every other layer by `data-popup`, which the shared Modal in controls.tsx
+   sets. */
+:root[data-window-translucent] :is([data-placement], [data-popup]) {
   --bg: var(--bg-solid);
   --sidebar: var(--sidebar-solid);
   --panel: var(--panel-solid);

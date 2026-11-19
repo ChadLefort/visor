@@ -166,7 +166,7 @@ export const MentionMenu: FC<MentionMenuProps> = ({ menu }) => {
   const indexed = menu.items.map((item, index) => ({ item, index }));
 
   return (
-    <div ref={ref} className="slash-menu mention-menu">
+    <div ref={ref} className="slash-menu mention-menu" data-popup>
       <div id={menu.menuId} role="listbox" aria-label="Mentions" aria-busy={menu.loading}>
         {GROUPS.map(({ kind, label }) => {
           const rows = indexed.filter(({ item }) => groupOf(item) === kind);
