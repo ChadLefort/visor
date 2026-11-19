@@ -3,7 +3,7 @@ import { ONE_DARK } from '@visor/shared/appearance/themes';
 import { BRAND_COLORS } from '../palette';
 import { SENTINEL_VIEW_BOX } from '../sentinel';
 import { sentinelPaths } from '../svg';
-import { TAGLINE, WORDMARK } from '../wordmark';
+import { WORDMARK } from '../wordmark';
 import { FONT_FACE } from './fonts';
 
 /**
@@ -66,49 +66,32 @@ body::before {
   background: ${ONE_DARK.dim};
 }
 .arrow { position: absolute; width: 10px; height: 10px; background: ${ONE_DARK.accent}; }
-.lockup {
-  position: absolute;
-  top: 27px;
-  left: 0;
-  width: 640px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 18px;
-}
 .sentinel {
+  position: absolute;
+  top: 28px;
+  left: 288px;
   width: 64px;
   height: 64px;
   filter: drop-shadow(0 0 10px color-mix(in srgb, ${BRAND_COLORS.accent} 18%, transparent));
 }
 .name {
-  margin: 0 -0.14em 0 0;
-  font-size: 34px;
+  position: absolute;
+  top: 136px;
+  left: 0;
+  width: 640px;
+  margin: 0;
+  font-size: 22px;
   line-height: 1;
   font-weight: ${WORDMARK.weight};
   letter-spacing: ${WORDMARK.tracking};
+  text-align: center;
+  text-indent: ${WORDMARK.tracking};
   color: ${ONE_DARK.text};
-}
-.tag {
-  margin: 8px 0 0;
-  font-size: 13px;
-  line-height: 1.2;
-  font-weight: ${WORDMARK.weight};
-  color: ${ONE_DARK.muted};
-}
-.cursor {
-  display: inline-block;
-  width: 0.55em;
-  height: 0.95em;
-  margin-left: 0.08em;
-  vertical-align: -0.1em;
-  background: ${ONE_DARK.accent};
 }`;
 
 // Two panel tiles that Visor.app and Applications sit on (dmg-settings.py places them at 170,200
 // and 470,200), a dim strip under each label that Finder's black (light mode) and white (dark mode)
-// label text both read on, and the teal arrow. Above them, the banner's lockup: Sentinel, the
-// wordmark, and the tagline as it ends up once the site has typed it, block cursor and all.
+// label text both read on, and the teal arrow with the wordmark over it. Sentinel sits above.
 export const dmgBackgroundHtml = () => `<!doctype html>
 <html lang="en">
 <head>
@@ -123,13 +106,8 @@ ${STYLE}
 <div class="label" style="left: 104px"></div>
 <div class="label" style="left: 404px"></div>
 ${ARROW.map(([x, y]) => `<div class="arrow" style="left: ${x}px; top: ${y}px"></div>`).join('\n')}
-<div class="lockup">
 <svg class="sentinel" viewBox="${SENTINEL_VIEW_BOX}" shape-rendering="crispEdges">${sentinelPaths()}</svg>
-<div>
 <h1 class="name">${WORDMARK.text}</h1>
-<p class="tag">${TAGLINE}<span class="cursor"></span></p>
-</div>
-</div>
 </body>
 </html>
 `;
