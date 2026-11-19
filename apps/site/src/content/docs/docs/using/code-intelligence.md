@@ -95,7 +95,9 @@ A project's `eslint.config.js` and lint plugins are code. Linting executes them 
 
 ## Copilot suggestions
 
-Copilot suggestions are on by default. The bundled Copilot language server shows dim inline text after a typing pause, in insert mode when Vim is enabled. Suggestions send what you type to GitHub. The server uses an existing Copilot sign-in from `~/.config/github-copilot`, including one left by another editor.
+Copilot suggestions are on by default. GitHub's Copilot language server shows dim inline text after a typing pause, in insert mode when Vim is enabled. Suggestions send what you type to GitHub. The server uses an existing Copilot sign-in from `~/.config/github-copilot`, including one left by another editor.
+
+The desktop app doesn't include the server, which is about 100 MB. Download it from the Tools step of setup, or with **Download Copilot** under the switch in Settings, Editor. Visor fetches the version it was built with from npm, checks it against that release's checksum, and keeps it in `~/.config/visor/copilot-language-server`. **Remove** in Settings, Editor deletes it again; turning suggestions off leaves it in place. A checkout uses the server its own install has.
 
 - Tab accepts the whole suggestion, unless the suggestions menu is open and owns Tab.
 - Alt+→ accepts the next word.

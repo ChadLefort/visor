@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import type { FC } from 'react';
 
+import { useCopilotServer } from '@/web/settings/editor/copilot-server';
+import { CopilotDownload } from '@/web/settings/editor/CopilotDownload';
 import { PermissionsSection } from '@/web/settings/permissions/PermissionsSection';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
@@ -122,6 +124,35 @@ const ToolRow: FC<ToolRowProps> = ({ check, linking, onLink }) => {
   );
 };
 
+const CopilotRow: FC = () => {
+  const state = useCopilotServer().data?.state;
+
+  if (!state || state === 'unsupported') return null;
+
+  const ready = state === 'ready';
+  const Icon = ready ? CircleCheck : CircleMinus;
+
+  return (
+    <li className="setup-row" data-tone={ready ? 'ready' : 'optional'}>
+      <Icon size={20} aria-hidden="true" />
+      <div className="setup-row-text">
+        <span className="setup-row-title">
+          <strong>GitHub Copilot</strong>
+        </span>
+        <span className="setup-muted">Suggestions as you type in the editor.</span>
+        <span className="setup-muted">
+          Optional. Uses the Copilot sign-in this machine already has, and sends what you type to
+          GitHub.
+        </span>
+        {!ready && <CopilotDownload />}
+      </div>
+      <span className={ready ? 'badge badge-accent' : 'badge'}>
+        {ready ? 'Ready' : 'Not downloaded'}
+      </span>
+    </li>
+  );
+};
+
 /** Whether the command-line tools Visor works through are installed and signed in. */
 export const ToolsStep: FC = () => {
   const tools = useToolChecks();
@@ -166,6 +197,7 @@ export const ToolsStep: FC = () => {
           {tools.data.map((check) => (
             <ToolRow key={check.tool} check={check} linking={link.isPending} onLink={linkTool} />
           ))}
+          <CopilotRow />
         </ul>
       )}
       <PermissionsSection />

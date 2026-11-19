@@ -17,6 +17,7 @@ import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 import './assets/editor.css';
 import { AutosaveChoice } from './AutosaveChoice';
+import { CopilotDownload } from './CopilotDownload';
 import { EditorViewSwitches } from './EditorViewSwitches';
 import { LanguageSettings } from './LanguageSettings';
 import { VimMappingSettings } from './VimMappingSettings';
@@ -97,6 +98,7 @@ const CopilotSwitch: FC = () => {
 
 export const EditorSettings: FC<EditorSettingsProps> = ({ editor, saving }) => {
   const inApp = useStore(editorSettings, ({ inApp }) => inApp);
+  const copilot = useStore(editorSettings, ({ copilot }) => copilot);
 
   return (
     <fieldset className="settings-section" disabled={saving}>
@@ -106,6 +108,7 @@ export const EditorSettings: FC<EditorSettingsProps> = ({ editor, saving }) => {
       {inApp && <FormatOnSaveSwitch />}
       {inApp && <AutosaveChoice />}
       {inApp && <CopilotSwitch />}
+      {inApp && <CopilotDownload offerDownload={copilot} />}
       {inApp && <EditorViewSwitches />}
       {inApp && <LanguageSettings />}
       {inApp && <VimMappingSettings />}

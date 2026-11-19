@@ -22,6 +22,7 @@ export const profileFolders = (root: string) => ({
   framePhotos: join(root, 'frame-photos'),
   /** The frame app's APK the owner gave Visor to send frames, replaced by the next. */
   frameApp: join(root, 'frame-app'),
+  copilotServer: join(root, 'copilot-language-server'),
   providerUsage: join(root, 'provider-usage.json'),
   ownerPhoto: join(root, 'owner-photo'),
 });

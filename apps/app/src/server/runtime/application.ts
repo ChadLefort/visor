@@ -37,6 +37,7 @@ import { type ChatRemoval, createChatRemoval, createRemovableRuns } from '@/serv
 import { repositoryIdentity } from '@/server/chats/repository-identity';
 import { createChatScopes } from '@/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '@/server/chats/startup';
+import { createCopilotServer } from '@/server/code/lsp/copilot';
 import { createLspSessions } from '@/server/code/lsp/sessions';
 import { createCodeView } from '@/server/code/view';
 import { createShellTask } from '@/server/conversation-shell/task';
@@ -836,6 +837,9 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     devices,
     terminals: createTerminals(),
     lspSessions: createLspSessions(),
+    copilot: createCopilotServer({
+      folder: profilePaths(core.options.config.database).copilotServer,
+    }),
     projects,
     views,
     lifecycle,
@@ -972,6 +976,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     installedTools: core.integrations.installedTools,
     code,
     lspSessions: parts.lspSessions,
+    copilot: parts.copilot,
     terminals: parts.terminals,
     uploads: core.uploads,
     settings,

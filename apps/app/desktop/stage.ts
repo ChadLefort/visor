@@ -81,11 +81,16 @@ const bun = await realpath(process.execPath);
 const runtimeBytes = await Bun.file(bun).bytes();
 const runtime = describeRuntime(runtimeBytes);
 
-await bundleManagedClis(repository, output, {
-  PATH: SYSTEM_PATH,
-  HOME: callerEnv.HOME,
-  TMPDIR: temporary,
-});
+await bundleManagedClis(
+  repository,
+  output,
+  {
+    PATH: SYSTEM_PATH,
+    HOME: callerEnv.HOME,
+    TMPDIR: temporary,
+  },
+  platform,
+);
 
 const originalEntry = join(source, 'dist/server/server.js');
 
@@ -226,7 +231,7 @@ await cp(
   join(project, STAGED.licenses, 'THIRD-PARTY-NOTICES.md'),
 );
 
-const runtimeRoots = await runtimePackages(repository, platform);
+const runtimeRoots = await runtimePackages(repository);
 const productionPackages = await copyProductionDependencies(repository, output, runtimeRoots);
 
 await mkdir(join(project, STAGED.bin), { recursive: true });

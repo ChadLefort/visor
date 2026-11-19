@@ -64,9 +64,9 @@ const STEPS: Step[] = [
   {
     id: 'tools',
     title: 'Tools',
-    hint: 'Command-line tools',
+    hint: 'CLIs and Copilot',
     heading: 'Check your tools',
-    lead: 'Visor works through your own command-line tools and their sign-ins. It keeps no GitHub or Jira credentials of its own.',
+    lead: 'Visor works through your own command-line tools and their sign-ins, and keeps no GitHub or Jira credentials of its own. Copilot’s editor suggestions are an optional download.',
   },
   {
     id: 'projects',

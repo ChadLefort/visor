@@ -29,6 +29,7 @@ import { createFlowRoutes } from '@/server/chats/flow-route';
 import { createProjectRoutes } from '@/server/chats/project-route';
 import { createChatRemovalRoutes, createChatRoutes } from '@/server/chats/route';
 import { createCodeChangeRoutes } from '@/server/code/changes-route';
+import { createCopilotServerRoutes } from '@/server/code/lsp/copilot-route';
 import { createLspRoutes } from '@/server/code/lsp/route';
 import { languageServer } from '@/server/code/lsp/servers';
 import { createCodeRoutes } from '@/server/code/route';
@@ -241,6 +242,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createBrowserRoutes(app.browser))
     .route('/', createDeviceRoutes(app.devices, hooks))
     .route('/', createSpeechRoutes(app.speech, app.context))
+    .route('/', createCopilotServerRoutes(app.copilot))
     .route('/', createUploadRoutes(app.uploads))
     .route('/', createLocalTaskRoutes(app.localTasks))
     .route('/', createCronRoutes(app.crons))
@@ -258,7 +260,12 @@ const workRoutes = (app: Application, hooks: Hooks) =>
 // Code's editor routes live under their shared root, which its client builds paths from.
 const codeRoutes = (app: Application, hooks: Hooks) =>
   new Hono<ApiEnv>()
-    .route('/', createLspRoutes(app.code, app.lspSessions, hooks, languageServer))
+    .route(
+      '/',
+      createLspRoutes(app.code, app.lspSessions, hooks, (language) =>
+        languageServer(language, undefined, app.copilot.binary),
+      ),
+    )
     .route('/', createCodeChangeRoutes(app.code, hooks))
     .route('/', createCodeRoutes(app.code));
 

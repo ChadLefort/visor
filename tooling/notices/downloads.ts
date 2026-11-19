@@ -77,8 +77,6 @@ const createReader = (root: string) => {
     return [
       ...copied,
       ...copied.flatMap((item) => install.platformBuilds(item.folder, platforms)),
-      // The app's own optional dependencies are the platform builds it copies, like Copilot's server.
-      ...install.platformBuilds('apps/app', platforms),
     ].map((item) => ({ ...item, whole: true }));
   };
 
@@ -117,13 +115,7 @@ type Reader = ReturnType<typeof createReader>;
 const desktop = async (root: string, reader: Reader): Promise<Download> => {
   const platforms = [MAC, LINUX];
 
-  // Copilot's language server is one platform build per platform, which `whole` adds.
-  const roots = [
-    ...new Set([
-      ...(await runtimePackages(root, 'macos-arm64')),
-      ...(await runtimePackages(root, 'linux-x64')),
-    ]),
-  ].filter((name) => !name.startsWith('@github/copilot-language-server-'));
+  const roots = await runtimePackages(root);
 
   const items = [
     ...reader.bundled([...APP_ENTRIES, ...appRoutes(root)], platforms, new Set(roots)),

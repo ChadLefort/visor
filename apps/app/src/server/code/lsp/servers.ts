@@ -27,28 +27,14 @@ const typeScript = (): LanguageServer | undefined => {
   }
 };
 
-// Shipped with Visor as its platform's own native build, so it needs neither Node nor an install. It
-// signs in as the owner already has in another editor, from what's under HOME.
-const copilot = (): LanguageServer | undefined => {
-  try {
-    const manifest = Bun.resolveSync(
-      `@github/copilot-language-server-${process.platform}-${process.arch}/package.json`,
-      import.meta.dir,
-    );
-
-    return {
-      name: 'GitHub Copilot',
-      provider: 'copilot',
-      command: [join(dirname(manifest), 'copilot-language-server'), '--stdio'],
-      // Where its sign-in is, if the owner's moved their config folder.
-      env: { PATH: absoluteFolders().join(delimiter), ...toolchainOf(['XDG_CONFIG_HOME']) },
-    };
-  } catch {
-    // Copilot is optional and may not have a server for this platform.
-
-    return undefined;
-  }
-};
+// It signs in as the owner already has in another editor, from what's under HOME.
+const copilot = (binary: string): LanguageServer => ({
+  name: 'GitHub Copilot',
+  provider: 'copilot',
+  command: [binary, '--stdio'],
+  // Where its sign-in is, if the owner's moved their config folder.
+  env: { PATH: absoluteFolders().join(delimiter), ...toolchainOf(['XDG_CONFIG_HOME']) },
+});
 
 type Installed = {
   name: string;
@@ -181,10 +167,18 @@ const installed = async (entry: Installed, lookup: Lookup): Promise<LanguageServ
 };
 
 /** The server for a language, if there is one here. The language is all the page gets to choose. */
-export const languageServer = async (language: string, lookup?: Lookup) => {
+export const languageServer = async (
+  language: string,
+  lookup?: Lookup,
+  copilotBinary: () => string | undefined = () => undefined,
+) => {
   if (language === 'typescript') return typeScript();
 
-  if (language === 'copilot') return copilot();
+  if (language === 'copilot') {
+    const binary = copilotBinary();
+
+    return binary ? copilot(binary) : undefined;
+  }
 
   return Object.hasOwn(INSTALLED, language)
     ? installed(INSTALLED[language] as Installed, lookup)
@@ -195,7 +189,8 @@ export const languageServer = async (language: string, lookup?: Lookup) => {
 export const noServerReason = (language: string) => {
   if (language === 'typescript') return 'Visor’s TypeScript language server is missing.';
 
-  if (language === 'copilot') return 'Visor’s GitHub Copilot language server is missing.';
+  if (language === 'copilot')
+    return 'Download the GitHub Copilot language server in Settings, Editor.';
 
   if (!Object.hasOwn(INSTALLED, language)) return undefined;
 

@@ -1,5 +1,5 @@
 import { rename, rm } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 
 import { checkCompiler } from './compiler';
 
@@ -25,19 +25,68 @@ export const nativeDefines = (
   return { 'process.env.OPENTUI_LIBC': JSON.stringify(glibc ? 'glibc' : 'musl') };
 };
 
+const sharedOptions = (entrypoint: string) =>
+  ({
+    entrypoints: [entrypoint],
+    target: 'bun',
+    define: nativeDefines(process.platform, process.report.getReport()),
+    reactCompiler: true,
+    // Bun defaults server targets to SSR output, which strips the state, effects and refs a TUI runs on.
+    reactCompilerOutputMode: 'client',
+    format: 'esm',
+    metafile: true,
+    throw: false,
+  }) satisfies Bun.BuildConfig;
+
 export const cliBuildOptions = (entrypoint: string, outfile: string): Bun.BuildConfig => ({
-  entrypoints: [entrypoint],
-  target: 'bun',
-  define: nativeDefines(process.platform, process.report.getReport()),
-  reactCompiler: true,
-  // Bun defaults server targets to SSR output, which strips the state, effects and refs a TUI runs on.
-  reactCompilerOutputMode: 'client',
+  ...sharedOptions(entrypoint),
   compile: { outfile },
   // Precompiled bytecode spares each start parsing the whole bundle, most of visor's startup.
   bytecode: true,
-  format: 'esm',
-  metafile: true,
-  throw: false,
+});
+
+// OpenTUI imports every platform's native package, but only this host's is installed.
+const otherPlatforms: Bun.BunPlugin = {
+  name: 'other-platforms',
+  setup(build) {
+    build.onResolve({ filter: /^@opentui\/core-/ }, ({ path, importer }) => {
+      try {
+        Bun.resolveSync(path, dirname(importer));
+
+        return undefined;
+      } catch {
+        return { path, external: true };
+      }
+    });
+  },
+};
+
+// Without `compile`, Bun resolves `with { type: 'file' }` imports against the working directory.
+const besideBundle = (outdir: string): Bun.BunPlugin => ({
+  name: 'beside-bundle',
+  setup(build) {
+    build.onLoad({ filter: /\.(?:dylib|so|dll|wasm|scm)$/ }, async ({ path }) => {
+      const bytes = await Bun.file(path).bytes();
+      const extension = extname(path);
+      const name = `${basename(path, extension)}-${Bun.hash(bytes).toString(36)}${extension}`;
+
+      await Bun.write(join(outdir, name), bytes);
+
+      return {
+        loader: 'js',
+        contents: `export default Bun.fileURLToPath(new URL(${JSON.stringify(`./${name}`)}, import.meta.url));`,
+      };
+    });
+  },
+});
+
+// For the desktop app, which runs it on its own Bun rather than ship a second one inside a compiled
+// visor. Bun has no ESM bytecode without `compile`, so each start parses the bundle.
+export const cliBundleOptions = (entrypoint: string, outdir: string): Bun.BuildConfig => ({
+  ...sharedOptions(entrypoint),
+  outdir,
+  naming: { entry: 'visor.js' },
+  plugins: [otherPlatforms, besideBundle(outdir)],
 });
 
 // Packages whose module state visor's code and an entry's own have to share, so a second copy of one
@@ -165,14 +214,21 @@ export const buildCli = async ({
   }
 };
 
+export const bundleCli = async ({ entrypoint, outdir }: { entrypoint: string; outdir: string }) =>
+  checkBuild(await Bun.build(cliBundleOptions(entrypoint, outdir)));
+
 if (import.meta.main) {
-  const [outfile, ...rest] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const bundle = args[0] === '--bundle';
+  const [out, ...rest] = bundle ? args.slice(1) : args;
 
-  if (rest.length) throw new Error('Usage: build.ts [outfile]');
+  if (rest.length || (bundle && !out))
+    throw new Error('Usage: build.ts [outfile], or build.ts --bundle <outdir>');
 
-  const target = cliTarget(process.env, outfile);
+  const target = cliTarget(process.env, out);
 
   for (const { folders, cwd } of target.preflight) await checkCompiler(folders, cwd);
 
-  await buildCli(target);
+  if (bundle) await bundleCli({ entrypoint: target.entrypoint, outdir: target.outfile });
+  else await buildCli(target);
 }

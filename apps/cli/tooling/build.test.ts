@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import {
   buildCli,
+  bundleCli,
   bundledInputs,
   cliBuildOptions,
   cliTarget,
@@ -101,6 +102,45 @@ it('keeps React state and effects in the compiled TUI', async () => {
     expect(exitCode).toBe(0);
     // SSR output left the bar at its initial 0% and dropped the effect that animates it.
     expect(stdout).toBe('████░░░░░░  42%');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('finds a bundle’s native files beside it when it runs from another folder', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-cli-bundle-'));
+  const source = join(root, 'source');
+  const outdir = join(root, 'app/visor-cli');
+  const elsewhere = join(root, 'elsewhere');
+
+  try {
+    await mkdir(source);
+    await mkdir(elsewhere);
+    await writeFile(join(source, 'native.wasm'), 'native fixture');
+    await writeFile(
+      join(source, 'index.ts'),
+      `import native from './native.wasm' with { type: 'file' };
+      console.log(await Bun.file(native).text());`,
+    );
+
+    await bundleCli({ entrypoint: join(source, 'index.ts'), outdir });
+    await rm(source, { recursive: true });
+
+    const child = Bun.spawn([process.execPath, join(outdir, 'visor.js')], {
+      cwd: elsewhere,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+
+    const [stdout, stderr, exitCode] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    expect(stderr).toBe('');
+    expect(exitCode).toBe(0);
+    expect(stdout.trim()).toBe('native fixture');
   } finally {
     await rm(root, { recursive: true, force: true });
   }

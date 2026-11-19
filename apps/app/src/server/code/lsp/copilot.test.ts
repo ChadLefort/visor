@@ -1,0 +1,142 @@
+import { afterEach, expect, it } from 'bun:test';
+import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+import { COPILOT_SERVER, createCopilotServer } from './copilot';
+
+const folders: string[] = [];
+
+const scratch = async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'pi-copilot-'));
+
+  folders.push(folder);
+
+  return folder;
+};
+
+afterEach(async () => {
+  await Promise.all(
+    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+  );
+});
+
+const packed = async () => {
+  const bytes = await new Bun.Archive(
+    {
+      'package/copilot-language-server': new Blob(['#!/bin/sh\n']),
+      'package/package.json': '{}',
+    },
+    { compress: 'gzip' },
+  ).bytes();
+
+  return { bytes, integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}` };
+};
+
+const PLATFORM = 'darwin-arm64';
+
+const serving = (bytes: Uint8Array<ArrayBuffer>, urls: string[] = []) =>
+  (async (url: string | URL | Request) => {
+    urls.push(String(url));
+
+    return new Response(bytes);
+  }) as typeof fetch;
+
+it('pins the version and integrity bun.lock installs in a checkout', async () => {
+  const lock = await Bun.file(resolve(import.meta.dir, '../../../../../../bun.lock')).text();
+
+  for (const [platform, integrity] of Object.entries(COPILOT_SERVER.integrity)) {
+    const name = `@github/copilot-language-server-${platform}`;
+
+    expect(lock).toContain(
+      `"${name}": ["${name}@${COPILOT_SERVER.version}", "", { "os": "${platform.split('-')[0]}", "cpu": "${platform.split('-')[1]}" }, "${integrity}"]`,
+    );
+  }
+});
+
+it('uses a checkout’s own install and downloads nothing', async () => {
+  const copilot = createCopilotServer({
+    folder: await scratch(),
+    platform: PLATFORM,
+    checkout: () => '/repo/node_modules/copilot-language-server',
+    download: (() => Promise.reject(new Error('no downloads'))) as unknown as typeof fetch,
+  });
+
+  expect(copilot.binary()).toBe('/repo/node_modules/copilot-language-server');
+  expect(copilot.status()).toEqual({ state: 'ready' });
+  await copilot.install();
+});
+
+it('downloads the pinned package once, keeps only this version, and removes it', async () => {
+  const folder = await scratch();
+  const { bytes, integrity } = await packed();
+  const urls: string[] = [];
+
+  COPILOT_SERVER.integrity.test = integrity;
+
+  try {
+    await mkdir(join(folder, '1.0.0'));
+
+    const copilot = createCopilotServer({
+      folder,
+      platform: 'test',
+      checkout: () => undefined,
+      download: serving(bytes, urls),
+    });
+
+    expect(copilot.status()).toEqual({ state: 'missing' });
+
+    const first = copilot.install();
+
+    expect(copilot.status()).toEqual({ state: 'downloading' });
+    await Promise.all([first, copilot.install()]);
+
+    const binary = join(folder, COPILOT_SERVER.version, 'copilot-language-server');
+
+    expect(urls).toEqual([
+      `https://registry.npmjs.org/@github/copilot-language-server-test/-/copilot-language-server-test-${COPILOT_SERVER.version}.tgz`,
+    ]);
+    expect(copilot.binary()).toBe(binary);
+    expect((await stat(binary)).mode & 0o111).toBeTruthy();
+    expect(copilot.status()).toEqual({ state: 'ready', downloaded: true });
+    expect(await readdir(folder)).toEqual([COPILOT_SERVER.version]);
+
+    await copilot.remove();
+    expect(copilot.binary()).toBeUndefined();
+    expect(copilot.status()).toEqual({ state: 'missing' });
+  } finally {
+    delete COPILOT_SERVER.integrity.test;
+  }
+});
+
+it('keeps nothing that doesn’t match the lockfile, and says why', async () => {
+  const folder = await scratch();
+  const { bytes } = await packed();
+
+  const copilot = createCopilotServer({
+    folder,
+    platform: PLATFORM,
+    checkout: () => undefined,
+    download: serving(bytes),
+  });
+
+  await expect(copilot.install()).rejects.toThrow('didn’t match its published checksum');
+  expect(copilot.binary()).toBeUndefined();
+  expect(copilot.status()).toEqual({
+    state: 'missing',
+    error: 'The Copilot language server didn’t match its published checksum.',
+  });
+  expect(await readdir(folder)).toEqual([]);
+});
+
+it('offers nothing on a platform GitHub doesn’t build for', async () => {
+  const copilot = createCopilotServer({
+    folder: await scratch(),
+    platform: 'plan9-mips',
+    checkout: () => undefined,
+  });
+
+  expect(copilot.status()).toEqual({ state: 'unsupported' });
+  await expect(copilot.install()).rejects.toThrow('no Copilot language server for this computer');
+});

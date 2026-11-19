@@ -11,6 +11,7 @@ export const STAGED = {
   nodeModules: `${STAGE}/node_modules`,
   packageJson: `${STAGE}/package.json`,
   bin: `${STAGE}/bin`,
+  visorBundle: `${STAGE}/visor-cli`,
   runtime: `${STAGE}/runtime`,
   macIcons: `${STAGE}/Visor.iconset`,
   linuxIcon: `${STAGE}/visor-icon.png`,

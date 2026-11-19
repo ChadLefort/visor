@@ -176,16 +176,14 @@ it('keeps JSON, CSS and HTML out of the heavy servers’ one place', async () =>
   expect((await languageServer('typescript'))?.light).toBeFalsy();
 });
 
-it('runs the Copilot language server Visor ships with, as a lane of its own', async () => {
-  const found = await languageServer('copilot');
+it('runs the Copilot language server the app has, as a lane of its own', async () => {
+  const found = await languageServer('copilot', undefined, () => '/profile/copilot/server');
 
-  expect(found?.command).toEqual([
-    expect.stringMatching(/copilot-language-server-[a-z0-9]+-[a-z0-9]+\/copilot-language-server$/),
-    '--stdio',
-  ]);
+  expect(found?.command).toEqual(['/profile/copilot/server', '--stdio']);
   expect(found?.provider).toBe('copilot');
   expect(found?.light).toBeFalsy();
-  expect(noServerReason('copilot')).toBe('Visor’s GitHub Copilot language server is missing.');
+  expect(await languageServer('copilot')).toBeUndefined();
+  expect(noServerReason('copilot')).toMatch(/Download .* in Settings, Editor/);
 });
 
 it('probes the selected toolchain again when an executable at the same path changes', async () => {

@@ -5,10 +5,7 @@ import * as z from 'zod';
 
 import { AppManifestSchema } from '../../../packages/shared/src/app-manifest';
 // Hutch's config bundler cannot resolve workspace package aliases.
-import {
-  DESKTOP_RUNTIME,
-  type DesktopPlatform,
-} from '../../../packages/shared/src/desktop-runtime';
+import { DESKTOP_RUNTIME } from '../../../packages/shared/src/desktop-runtime';
 import release from './release.json';
 import { STAGED } from './stage-layout';
 
@@ -20,6 +17,7 @@ export const STAGE_RESOURCES = {
   [STAGED.nodeModules]: 'node_modules',
   [STAGED.packageJson]: 'package.json',
   [STAGED.bin]: DESKTOP_RUNTIME.tools,
+  [STAGED.visorBundle]: DESKTOP_RUNTIME.visorBundle,
 };
 
 const runtimeSources = {
@@ -126,7 +124,7 @@ export const stageInputs = async (repository: string) => [
 ];
 
 /** What the desktop app loads from node_modules, declared across the workspace at `repository`. */
-export const runtimePackages = async (repository: string, platform: DesktopPlatform) => {
+export const runtimePackages = async (repository: string) => {
   const locations = ['', ...(await workspacePackages(repository)).values()];
 
   const metadata = await Promise.all(
@@ -141,13 +139,8 @@ export const runtimePackages = async (repository: string, platform: DesktopPlatf
     })),
   );
 
-  const copilot = platform === 'macos-arm64' ? 'darwin-arm64' : 'linux-x64';
-
-  const names = [
-    ...RESOURCE_PACKAGES,
-    ...HOST_PACKAGES,
-    `@github/copilot-language-server-${copilot}`,
-  ];
+  // Copilot's language server is downloaded on request instead; see lsp/copilot.ts.
+  const names = [...RESOURCE_PACKAGES, ...HOST_PACKAGES];
 
   for (const name of names) {
     const declared = declarations[name];

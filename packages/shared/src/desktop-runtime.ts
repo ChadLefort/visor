@@ -20,6 +20,8 @@ export const DESKTOP_RUNTIME = {
   frame: 'frame',
   /** The CLIs built into the app, `visor` among them. */
   tools: 'bin',
+  /** The bundled visor that `bin/visor` starts with the app's runtime. */
+  visorBundle: 'visor-cli',
   skills: 'skills',
   /** What the build says about itself; see `app-manifest`. */
   manifest: 'app.json',

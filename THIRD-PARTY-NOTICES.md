@@ -6,7 +6,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Download | Notices | In the download | Components |
 | --- | --- | --- | --- |
-| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` folder | 509 |
+| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` folder | 507 |
 | the `visor` CLI | [apps/cli/src/THIRD-PARTY-NOTICES.md](apps/cli/src/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 38 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s folder | 25 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 9 |
@@ -15,7 +15,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 375 |
+| MIT | 373 |
 | Apache-2.0 | 72 |
 | ISC | 30 |
 | BSD-3-Clause | 16 |
@@ -55,7 +55,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 - **Brand marks art**: The Immich flower comes from immich-app/immich (design/immich-logo.svg), whose repository is AGPL-3.0; its logo's terms aren't stated. Trademarks need no licence text but aren't granted by CC0.
 
-### Licence text missing (25)
+### Licence text missing (23)
 
 - **@aws-sdk/credential-provider-http 3.972.86**: the package ships no licence text.
 - **@aws-sdk/credential-provider-login 3.972.92**: the package ships no licence text.
@@ -63,8 +63,6 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@ff-labs/fff-bin-darwin-arm64 0.11.0**: the package ships no licence text.
 - **@ff-labs/fff-bin-linux-x64-gnu 0.11.0**: the package ships no licence text.
 - **@ff-labs/fff-bun 0.11.0**: the package ships no licence text.
-- **@github/copilot-language-server-darwin-arm64 1.570.0**: the package ships no licence text.
-- **@github/copilot-language-server-linux-x64 1.570.0**: the package ships no licence text.
 - **@node-datachannel/darwin-arm64 0.33.6**: the package ships no licence text.
 - **@node-datachannel/linux-x64-gnu 0.33.6**: the package ships no licence text.
 - **@sapphire/async-queue 1.5.5**: the package ships no licence text.
