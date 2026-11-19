@@ -37,7 +37,7 @@ import { parseCommentChange } from '@/server/workflow/code-comments';
 
 /**
  * What a conversation's routes reach: it, its models and hand-offs, the chats it started on other
- * instances, Code and other instances.
+ * instances, Code, other instances, and its split and councils.
  */
 type Conversations = Pick<
   Application,

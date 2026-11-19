@@ -49,14 +49,12 @@ export type RunWatchInput = {
 };
 
 export type SplitDependencies = FeatureContext & {
-  /** The other linked instances, which runs may work on. */
   peers: Peers;
   engine: () => Engine;
   readSettings: () => Promise<SettingsValues>;
   projectFolders: () => Promise<string[]>;
   /** Refuses, in plain words, a model this instance can't run. */
   checkModel: (model: ModelChoice) => Promise<unknown>;
-  /** A chosen model's settings here. */
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
   /** Drops what's kept of the instances' answers about a repository, once Start asked afresh. */
@@ -519,7 +517,6 @@ const admitRuns = async (
   return admitted;
 };
 
-/** The input a run's watcher starts with. */
 export const watchInput = (item: StoredItem, run: StoredRun): RunWatchInput => ({
   orchestrator: item.key,
   run: run.key,
