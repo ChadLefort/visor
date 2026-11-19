@@ -60,67 +60,18 @@
   }
 }
 
-/* Dialogs: the backdrop fades while the dialog rises into place. */
-:is(
-  .artifact-overlay,
-  .checks-overlay,
-  .confirm-overlay,
-  .diff-overlay,
-  .finder-overlay,
-  .image-preview-overlay,
-  .pi-fork-overlay,
-  .settings-leave-overlay,
-  .form-modal-overlay,
-  .editor-overlay,
-  .key-guide-overlay,
-  .markdown-focus-overlay
-)[data-entering] {
+/* Dialogs: the backdrop fades while the dialog rises into place. A dialog's overlay takes
+   .dialog-overlay and its modal .dialog-modal. */
+.dialog-overlay[data-entering] {
   animation: fade-in var(--motion) var(--ease-out);
 }
-:is(
-  .artifact-overlay,
-  .checks-overlay,
-  .confirm-overlay,
-  .diff-overlay,
-  .finder-overlay,
-  .image-preview-overlay,
-  .pi-fork-overlay,
-  .settings-leave-overlay,
-  .form-modal-overlay,
-  .editor-overlay,
-  .key-guide-overlay,
-  .markdown-focus-overlay
-)[data-exiting] {
+.dialog-overlay[data-exiting] {
   animation: fade-in var(--motion) var(--ease-in) reverse forwards;
 }
-:is(
-  .artifact-modal,
-  .checks-modal,
-  .confirm-modal,
-  .diff-modal,
-  .finder,
-  .image-preview,
-  .pi-fork-modal,
-  .settings-leave-modal,
-  .form-modal,
-  .editor-modal,
-  .key-guide-modal
-)[data-entering] {
+.dialog-modal[data-entering] {
   animation: dialog-in var(--motion) var(--ease-out);
 }
-:is(
-  .artifact-modal,
-  .checks-modal,
-  .confirm-modal,
-  .diff-modal,
-  .finder,
-  .image-preview,
-  .pi-fork-modal,
-  .settings-leave-modal,
-  .form-modal,
-  .editor-modal,
-  .key-guide-modal
-)[data-exiting] {
+.dialog-modal[data-exiting] {
   animation: dialog-in var(--motion-fast) var(--ease-in) reverse forwards;
 }
 

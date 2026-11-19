@@ -115,7 +115,7 @@ export const PickMarkup: FC<PickMarkupProps> = ({ ticketKey, item, onClose }) =>
 
   return (
     <ModalOverlay
-      className="image-preview-overlay"
+      className="image-preview-overlay dialog-overlay"
       isOpen
       isDismissable
       onOpenChange={(open) => {

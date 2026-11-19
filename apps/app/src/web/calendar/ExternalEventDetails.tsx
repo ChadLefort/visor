@@ -156,14 +156,14 @@ export const ExternalEventDetails: FC<ExternalEventDetailsProps> = ({
 
   return (
     <ModalOverlay
-      className="form-modal-overlay"
+      className="form-modal-overlay dialog-overlay"
       isOpen
       isDismissable
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <Modal className="form-modal item-modal home-event-modal">
+      <Modal className="form-modal dialog-modal item-modal home-event-modal">
         <Dialog className="form-modal-dialog">
           <header className="form-modal-header">
             <Heading slot="title">{event.title}</Heading>

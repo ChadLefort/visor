@@ -77,8 +77,8 @@ export const ImagePreview: FC<ImagePreviewProps> = ({
     <Button className={className} aria-label={label}>
       {children}
     </Button>
-    <ModalOverlay className="image-preview-overlay" isDismissable>
-      <Modal className="image-preview">
+    <ModalOverlay className="image-preview-overlay dialog-overlay" isDismissable>
+      <Modal className="image-preview dialog-modal">
         <Dialog className="image-preview-dialog">
           <header>
             <Heading slot="title">Image #{index + 1}</Heading>

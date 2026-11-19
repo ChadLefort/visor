@@ -18,7 +18,7 @@ export const CronDetails: FC<CronDetailsProps> = ({ cron, onClose }) => {
 
   return (
     <ModalOverlay
-      className="form-modal-overlay"
+      className="form-modal-overlay dialog-overlay"
       isOpen
       isDismissable
       onOpenChange={(open) => {

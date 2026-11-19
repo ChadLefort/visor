@@ -145,7 +145,7 @@ const EditorFocusFrame: FC<EditorFocusFrameProps> = ({ focus, label, children })
       />
       {createPortal(children, focus.host)}
       <ModalOverlay
-        className="markdown-focus-overlay"
+        className="markdown-focus-overlay dialog-overlay"
         isOpen={focus.open}
         onOpenChange={focus.toggle}
       >

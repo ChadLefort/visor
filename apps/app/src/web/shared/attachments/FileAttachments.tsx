@@ -43,8 +43,8 @@ const FilePreview: FC<{ file: FileChip & { id: string } }> = ({ file }) => (
       <span>{file.name}</span>
       <span className="file-chip-size">{file.size}</span>
     </Button>
-    <ModalOverlay className="image-preview-overlay" isDismissable>
-      <Modal className="image-preview file-preview">
+    <ModalOverlay className="image-preview-overlay dialog-overlay" isDismissable>
+      <Modal className="image-preview dialog-modal file-preview">
         <Dialog className="image-preview-dialog">
           <header>
             <Heading slot="title">{file.name}</Heading>

@@ -101,12 +101,12 @@ export const SnoozeDialog: FC<SnoozeDialogProps> = ({ conversationKeys, isOpen, 
 
   return (
     <ModalOverlay
-      className="confirm-overlay"
+      className="confirm-overlay dialog-overlay"
       isOpen={isOpen}
       isDismissable
       onOpenChange={onOpenChange}
     >
-      <Modal className="confirm-modal snooze-modal">
+      <Modal className="confirm-modal dialog-modal snooze-modal">
         <Dialog>
           <Heading slot="title">Snooze</Heading>
           <SnoozeChoices conversationKeys={conversationKeys} onClose={() => onOpenChange(false)} />

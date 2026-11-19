@@ -162,14 +162,14 @@ export const FinderOverlay: FC<FinderOverlayProps> = ({
   children,
 }) => (
   <ModalOverlay
-    className="finder-overlay"
+    className="finder-overlay dialog-overlay"
     isOpen={isOpen}
     isDismissable
     onOpenChange={(open) => {
       if (!open) onClose();
     }}
   >
-    <Modal className={className}>
+    <Modal className={`${className} dialog-modal`}>
       <Dialog className="finder-dialog" aria-label={label}>
         {children}
       </Dialog>

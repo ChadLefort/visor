@@ -28,14 +28,14 @@ export const EditorLaunchError: FC<EditorErrorProps> = ({ selection, launch }) =
 
   return (
     <ModalOverlay
-      className="editor-overlay"
+      className="editor-overlay dialog-overlay"
       isOpen={Boolean(error)}
       onOpenChange={(value) => {
         if (!value) dismiss();
       }}
       isDismissable
     >
-      <Modal className="editor-modal">
+      <Modal className="editor-modal dialog-modal">
         <Dialog className="editor-dialog">
           <div className="editor-dialog-heading">
             <Heading slot="title">{launch.label}</Heading>
