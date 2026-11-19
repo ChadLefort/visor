@@ -202,10 +202,14 @@ const reviewerPreamble = (task: string, workers: readonly WorkerOutput[], digest
 /** A reviewer reads every worker's answer, then Pi's reviewer task and its slot's focus. */
 export const reviewerAssignment = (
   input: { task: string; request: string; digest?: string },
-  workers: readonly WorkerOutput[],
+  members: readonly WorkerOutput[],
   slot: CouncilSlot,
 ) =>
-  `${reviewerPreamble(input.task, workers, input.digest)}\n\n${slotTask(DEFAULT_COMPARE_REVIEWER_TASK, slot, input.request)}`;
+  `${reviewerPreamble(
+    input.task,
+    members.filter((member) => member.role === 'worker'),
+    input.digest,
+  )}\n\n${slotTask(DEFAULT_COMPARE_REVIEWER_TASK, slot, input.request)}`;
 
 const reviewerFindings = (reviewers: readonly StoredMember[]) =>
   reviewers

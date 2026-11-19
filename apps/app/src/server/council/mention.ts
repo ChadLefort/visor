@@ -2,7 +2,9 @@ import { getLogger } from '@logtape/logtape';
 import { COUNCIL_PREFIX, type CouncilChoice, messageIntent } from '@visor/shared/mentions';
 import type { SendNote } from '@visor/shared/send-notes';
 
-import type { CouncilEntry, CouncilScope } from './catalog';
+import type { DefinitionScope } from '@/server/workflow/definition-catalog';
+
+import type { CouncilEntry } from './catalog';
 import { proposeCouncil } from './proposal';
 import { conversationSources, type CouncilDependencies, projectSources } from './sources';
 
@@ -56,7 +58,7 @@ export const applyCouncilMention = async (
 export const newChatCouncil = async (
   dependencies: CouncilDependencies,
   text: string,
-  scope: CouncilScope,
+  scope: DefinitionScope,
 ) => {
   if (!text.includes(MENTION)) return undefined;
 

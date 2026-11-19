@@ -1,8 +1,7 @@
-import { constants } from 'node:fs';
-import { lstat, open, readdir, realpath } from 'node:fs/promises';
+import { lstat, readdir, realpath } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
-import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
+import type { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 import type { ModelRef, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { isMissing } from '@visor/shared/fs-errors';
 import type { MentionAgentDefinition } from '@visor/shared/mentions';
@@ -15,9 +14,16 @@ import {
   THINKING_LEVELS,
   type ThinkingLevel,
 } from '@visor/shared/types';
-import { parseDocument } from 'yaml';
 
 import { modelOption } from '@/server/models/agent';
+import {
+  DEFINITION_COUNT_LIMIT,
+  type DefinitionScope,
+  loadDefinitions,
+  readFrontmatter,
+  readStampedFile,
+  type StampCache,
+} from '@/server/workflow/definition-catalog';
 
 export type AgentDefinition = {
   name: string;
@@ -31,8 +37,6 @@ export type AgentDefinition = {
   disallowedTools: string[];
   enabled: boolean;
 };
-
-export type AgentCatalogScope = { workspace?: string; sourceProject?: string };
 
 const list = (value: unknown, field: string): string[] => {
   if (value === undefined || value === 'none') return [];
@@ -62,23 +66,6 @@ type AgentFields = ReturnType<typeof parseFrontmatter>['frontmatter'];
 const checkEnabled = (name: string, fields: AgentFields) => {
   if (fields.enabled !== undefined && typeof fields.enabled !== 'boolean')
     throw new Error(`Invalid agent ${name} enabled flag.`);
-};
-
-const HEADER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
-
-/**
- * A Markdown definition's YAML header and body: `missing` without a header, `malformed` when its
- * YAML doesn't parse. Councils read Pi's prompts the same way subagents read their files.
- */
-export const readFrontmatter = (content: string) => {
-  const header = content.match(HEADER);
-
-  if (!header) return { kind: 'missing' } as const;
-
-  if (parseDocument(header[1]).errors.length)
-    return { kind: 'malformed', yaml: header[1] } as const;
-
-  return { kind: 'parsed', ...parseFrontmatter(content) } as const;
 };
 
 export const parseAgentDefinition = (name: string, content: string): AgentDefinition => {
@@ -122,48 +109,6 @@ export const parseAgentDefinition = (name: string, content: string): AgentDefini
     disallowedTools: list(fields.disallowed_tools, 'disallowed_tools'),
     enabled: fields.enabled !== false,
   };
-};
-
-/** The most a definition file holds, and the most definitions one folder has. */
-const DEFINITION_FILE_LIMIT = 64000;
-
-export const DEFINITION_COUNT_LIMIT = 100;
-
-/** Parsed files by path, each with the stamp of the file it was parsed from. */
-export type StampCache<T> = Map<string, { stamp: string; value: T }>;
-
-/**
- * Reads and parses a regular Markdown file, again only once it changes: the picker, @ messages and
- * every delegation list the definitions.
- */
-export const readStampedFile = async <T>(
-  cache: StampCache<T>,
-  name: string,
-  target: string,
-  parse: (content: string) => T,
-) => {
-  const known = cache.get(target);
-  const current = await lstat(target);
-  const stamp = `${name}:${current.ino}:${current.size}:${current.mtimeMs}:${current.ctimeMs}`;
-
-  if (known?.stamp === stamp) return known.value;
-
-  const file = await open(target, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-
-  try {
-    const stat = await file.stat();
-
-    if (!stat.isFile() || stat.size > DEFINITION_FILE_LIMIT)
-      throw new Error(`${name}.md exceeds the regular-file limit.`);
-
-    const value = parse(await file.readFile('utf8'));
-
-    cache.set(target, { stamp, value });
-
-    return value;
-  } finally {
-    await file.close();
-  }
 };
 
 const parsedFiles: StampCache<AgentDefinition> = new Map();
@@ -232,9 +177,6 @@ export const agentFolders = (global: GlobalAgentFolders, project?: string): Suba
     : []),
 ];
 
-const pathsOf = (folders: SubagentFolder[], scope: SubagentFolder['scope']) =>
-  folders.flatMap((folder) => (folder.scope === scope ? [folder.path] : []));
-
 // Later folders replace an earlier folder's definitions of the same name.
 const readDirectories = async (directories: string[]) => {
   const definitions = new Map<string, AgentDefinition>();
@@ -246,31 +188,17 @@ const readDirectories = async (directories: string[]) => {
   return [...definitions.values()];
 };
 
-export const loadAgentCatalog = async (scope: AgentCatalogScope, global: GlobalAgentFolders) => {
-  const definitions = new Map<string, AgentDefinition & { source: 'global' | 'project' }>(
-    (await readDirectories(pathsOf(agentFolders(global), 'global'))).map((definition) => [
-      definition.name,
-      { ...definition, source: 'global' as const },
-    ]),
-  );
-
-  for (const project of [
-    ...new Set(
-      [scope.workspace, scope.sourceProject].filter((item): item is string => Boolean(item)),
-    ),
-  ]) {
-    const local = await readDirectories(pathsOf(agentFolders(global, project), 'project'));
-
-    if (!local.length) continue;
-
-    for (const definition of local)
-      definitions.set(definition.name, { ...definition, source: 'project' });
-
-    break;
-  }
-
-  return { definitions: [...definitions.values()].sort((a, b) => a.name.localeCompare(b.name)) };
-};
+export const loadAgentCatalog = async (scope: DefinitionScope, global: GlobalAgentFolders) => ({
+  definitions: await loadDefinitions(
+    scope,
+    (project) => agentFolders(global, project),
+    async (folders, source) =>
+      (await readDirectories(folders.map((folder) => folder.path))).map((definition) => ({
+        ...definition,
+        source,
+      })),
+  ),
+});
 
 export const mentionAgentDefinitions = (
   catalog: Awaited<ReturnType<typeof loadAgentCatalog>>,

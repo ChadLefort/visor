@@ -22,7 +22,7 @@ import {
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { cliExecutable } from '@/server/cli/executable';
-import { councilWait } from '@/server/council/documents';
+import { councilWait } from '@/server/council/coordinator';
 import { ticketProjects } from '@/server/jira/ticket-projects';
 import { splitWait, withSplitNote } from '@/server/orchestration/stages';
 import type { ReadSettings } from '@/server/settings/repository';

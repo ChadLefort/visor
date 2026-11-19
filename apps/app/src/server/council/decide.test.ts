@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 
+import type { Runtime } from './coordinator';
 import { land } from './decide';
 import type { StoredCouncilRun } from './documents';
-import type { Runtime } from './members';
 import type { CouncilDependencies } from './sources';
 
 const cleanup: string[] = [];
