@@ -82,7 +82,7 @@ const besideBundle = (outdir: string): Bun.BunPlugin => ({
 
 // For the desktop app, which runs it on its own Bun rather than ship a second one inside a compiled
 // visor. Bun has no ESM bytecode without `compile`, so each start parses the bundle.
-export const cliBundleOptions = (entrypoint: string, outdir: string): Bun.BuildConfig => ({
+const cliBundleOptions = (entrypoint: string, outdir: string): Bun.BuildConfig => ({
   ...sharedOptions(entrypoint),
   outdir,
   naming: { entry: 'visor.js' },

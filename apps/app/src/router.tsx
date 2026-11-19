@@ -59,8 +59,6 @@ export const getRouter = () => {
     // and Back puts it where it was. Kept by path, so a tab or filter in the URL leaves it alone.
     scrollToTopSelectors: ['window', '#main-content'],
     getScrollRestorationKey: (location) => location.pathname,
-    // Hovering or touching a link loads its route's code and starts its data. Queries keep the
-    // data, so the router keeps none of its own.
     // Fades only on a new path (motion.css), and never under the launch intro, which a transition's
     // snapshot would freeze mid-flight. The Mac app's see-through window would show the desktop
     // through the fade, so it swaps pages at once.
@@ -72,6 +70,8 @@ export const getRouter = () => {
           ? ['page']
           : false,
     },
+    // Hovering or touching a link loads its route's code and starts its data. Queries keep the
+    // data, so the router keeps none of its own.
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
     defaultPendingComponent: RoutePending,
