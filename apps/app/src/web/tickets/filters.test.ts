@@ -73,6 +73,54 @@ it('keeps an archived chat the dashboard has while it runs out of every list, an
   expect(pins).toEqual([{ kind: 'project', path: '/projects/chamber' }]);
 });
 
+it('leaves chats that need you or run in Projects too, and keeps them out of the other views', () => {
+  const chat = (key: string, status: Ticket['status'], updatedAt: string): Ticket => ({
+    key,
+    source: 'local',
+    kind: 'chat',
+    summary: key,
+    description: '',
+    conversationId: `conversation-${key}`,
+    mode: 'manual',
+    status,
+    stage: 'research',
+    stages: [],
+    results: [],
+    createdAt: '2026-11-12T08:00:00.000Z',
+    updatedAt,
+    repository: '/projects/chamber',
+  });
+
+  const dashboard: Dashboard = {
+    tickets: [],
+    chats: [
+      chat('chat-running', 'running', '2026-11-12T09:00:00.000Z'),
+      chat('chat-blocked', 'blocked', '2026-11-12T09:01:00.000Z'),
+      chat('chat-snoozed', 'running', '2026-11-12T09:02:00.000Z'),
+      chat('chat-pinned', 'completed', '2026-11-12T09:03:00.000Z'),
+    ].map((item) =>
+      item.key === 'chat-snoozed' ? { ...item, snoozedUntil: '2099-01-01T00:00:00.000Z' } : item,
+    ),
+    pins: [{ kind: 'item', key: 'chat-pinned' }],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    doneTodos: 0,
+    capabilities: { chrome: false },
+  };
+
+  const projects = sidebarItems(dashboard, 'projects');
+
+  expect(projects.priority.working.map(({ key }) => key)).toEqual(['chat-running']);
+  expect(projects.priority.waiting.map(({ key }) => key)).toEqual(['chat-blocked']);
+  expect([...projects.excluded].toSorted()).toEqual(['chat-pinned', 'chat-snoozed']);
+  expect([...sidebarItems(dashboard, 'chat').excluded].toSorted()).toEqual([
+    'chat-blocked',
+    'chat-pinned',
+    'chat-running',
+    'chat-snoozed',
+  ]);
+});
+
 it('orders rows stamped at the same time by kind, staged work first, then by key', () => {
   const at = '2036-03-03T09:30:00.000Z';
 

@@ -87,7 +87,13 @@ it('folds and unfolds the runs with the pill, and a run row opens the run', asyn
 
   await view.user.click(run);
   await waitFor(() => expect(view.path()).toEndWith('/chat-loader-modules'));
-  expect(screen.queryAllByRole('row', { name: RUNS[1] })).toHaveLength(1);
+  // The open run shows under its orchestrator in Needs you and in its project, which lists the
+  // orchestrator too, and has no row of its own.
+  expect(
+    screen
+      .queryAllByRole('row', { name: RUNS[1] })
+      .map((row) => row.closest('[role="grid"]')?.getAttribute('aria-label')),
+  ).toEqual(['Needs you', 'chambers chats']);
 });
 
 it("names a run's own row with whose run it is, where its orchestrator has no row", async () => {

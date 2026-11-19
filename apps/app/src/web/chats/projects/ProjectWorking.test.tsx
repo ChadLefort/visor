@@ -56,9 +56,20 @@ const renderProjects = (chats: Ticket[], excluded?: ReadonlySet<string>) =>
     { dashboard: { ...dashboard, projects: [site, plain], chats } },
   );
 
-it("counts a project's running chats on its banner, those Working lists apart too", async () => {
+it("lists an open project's running chats under it, with no count on its banner", async () => {
+  await renderProjects([chat('a', site.path), chat('b', site.path, false)]);
+
+  const row = banner('site');
+
+  expect(row.dataset.working).toBeUndefined();
+  expect(row.querySelector('.project-working')).toBeNull();
+  expect(within(screen.getByRole('region', { name: 'site' })).getByText('Chat a')).toBeDefined();
+});
+
+it("counts a folded project's running chats on its banner, those Working lists apart too", async () => {
   const chats = [chat('a', site.path), chat('b', site.path), chat('c', site.path, false)];
 
+  act(() => setProjectFolded(site.path, true));
   await renderProjects(chats, new Set(['b']));
 
   const row = banner('site');
@@ -70,25 +81,13 @@ it("counts a project's running chats on its banner, those Working lists apart to
 });
 
 it('says one chat in the singular', async () => {
+  act(() => setProjectFolded(site.path, true));
   await renderProjects([chat('a', site.path), chat('b', plain.path, false)]);
 
   expect(within(banner('site')).getByText('1 chat working')).toBeDefined();
   expect(banner('site').querySelector('.project-working')?.textContent).toBe(
     '1 working1 chat working',
   );
-});
-
-it('keeps the count while the project is folded', async () => {
-  act(() => setProjectFolded(site.path, true));
-  await renderProjects([chat('a', site.path), chat('b', site.path)]);
-
-  const row = banner('site');
-
-  expect(within(row).getByRole('button', { name: 'site' }).getAttribute('aria-expanded')).toBe(
-    'false',
-  );
-  expect(screen.queryByText('Chat a')).toBeNull();
-  expect(within(row).getByText('2 chats working')).toBeDefined();
 });
 
 it('leaves a project with nothing running as it was', async () => {
@@ -106,6 +105,8 @@ it('leaves a project with nothing running as it was', async () => {
 const menu = () => document.querySelector('[role="menu"][aria-label="site actions"]');
 
 it('keeps the buttons the count stands in for in the tab order, and marks an open menu', async () => {
+  act(() => setProjectFolded(site.path, true));
+
   const { user } = await renderProjects([chat('a', site.path)]);
   const row = banner('site');
 

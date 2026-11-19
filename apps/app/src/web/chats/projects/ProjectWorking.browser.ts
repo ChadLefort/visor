@@ -46,6 +46,16 @@ test.beforeEach(async ({ page, openFixture }) => {
   await page.locator('.desktop-ticket-sidebar .workspace-nav[aria-label="Projects"]').click();
   await expect(page.locator('output')).toHaveText('/projects');
   await expect(banner(page, 'bookshop')).toBeVisible();
+
+  // An open project lists its running chats, so only a folded one counts them.
+  for (const name of ['bookshop', 'scripts']) {
+    await banner(page, name).locator('.project-name').click();
+    await expect(banner(page, name).getByRole('button', { name, exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  }
+
   // Away from the sidebar, so nothing starts out hovered.
   await page.mouse.move(1200, 880);
 });
@@ -125,9 +135,17 @@ test('Tab reaches the hidden buttons and shows them, and an open menu keeps them
   expect((await layout(row)).buttons).toEqual([1, 1]);
 });
 
-test('a project folded by clicking its name still counts its running chats', async ({ page }) => {
+test('opening a project drops its count for its rows, and folding it again counts them', async ({
+  page,
+}) => {
   const row = banner(page, 'bookshop');
   const toggle = row.getByRole('button', { name: 'bookshop', exact: true });
+  const group = page.locator('.desktop-ticket-sidebar .project-group[aria-label="bookshop"]');
+
+  await row.locator('.project-name').click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(row.locator('.project-working')).toHaveCount(0);
+  await expect(group.getByRole('row').filter({ hasText: 'Fix the conflicts' })).toBeVisible();
 
   await row.locator('.project-name').click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');

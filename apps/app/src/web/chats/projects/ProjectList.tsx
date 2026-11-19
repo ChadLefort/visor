@@ -47,7 +47,7 @@ type ProjectRowProps = {
   /** Left out for a folder that isn't a project: it has no pin or remove, only its chats. */
   onRemove?: (project: Project) => void;
   fold?: { collapsed: boolean; controls: string; onToggle: () => void };
-  /** Its chats that are running, which the banner counts even while it's folded. */
+  /** Its chats that are running, which the banner counts while it's folded and they're out of sight. */
   working?: Ticket[];
 };
 
@@ -255,7 +255,7 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
         project={project}
         onNew={onNew}
         onRemove={onRemove}
-        working={working}
+        working={collapsed ? working : []}
         fold={{
           collapsed,
           controls: chatsId,
@@ -383,7 +383,7 @@ export const ProjectList: FC<ProjectListProps> = ({
               splits={splits.flatMap(({ row, repository }) =>
                 repository === project.path ? [row] : [],
               )}
-              // Counted from every chat, since Working and Pinned list theirs apart.
+              // Counted from every chat, since Pinned lists its own apart.
               working={chats.filter(
                 (chat) => chat.status === 'running' && chat.repository === project.path,
               )}
