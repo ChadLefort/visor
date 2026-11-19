@@ -1,4 +1,5 @@
 /* The model picker's trigger reads as one more chip beside the others, wherever they sit. */
+@import '@visor/ui/assets/styles/media.css';
 .model-choice-chip {
   display: contents;
 }
@@ -41,7 +42,7 @@
   height: 14px;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .model-choice-chip .settings-model-trigger {
     min-height: 44px;
   }

@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 :root:has(.settings-page),
 body:has(.settings-page),
 #root:has(.settings-page) {
@@ -523,7 +524,7 @@ body:has(.settings-page),
   gap: var(--space-4);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   /* Only the control is narrow; its label, help and row divider keep the card's width. */
   .settings-narrow > :is(.unit-number-group, .select-trigger) {
     max-width: 260px;
@@ -539,7 +540,7 @@ body:has(.settings-page),
  * password medium, an address, path or token wide. Its label, help and row divider keep the full
  * width. Text areas, editors and lists still fill the card.
  */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .settings-section-page .field > :is(input, .password-input) {
     max-width: var(--field-width-lg);
   }
@@ -726,7 +727,7 @@ body:has(.settings-page),
  * starts below the status bar, as the app shell does, so nothing ever passes under it for iOS to
  * blur.
  */
-@media (max-width: 760px) {
+@media (--phone) {
   .settings-page {
     position: fixed;
     inset: var(--safe-top) 0 0;
@@ -1132,7 +1133,7 @@ body:has(.settings-page),
   }
 }
 
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .settings-section > .settings-panel {
     padding-block: 0;
   }
@@ -1159,7 +1160,7 @@ body:has(.settings-page),
 }
 
 /* An empty field's bone, as wide as the field it stands in for. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .settings-section-page .field > .bone-field {
     max-width: var(--field-width-lg);
   }

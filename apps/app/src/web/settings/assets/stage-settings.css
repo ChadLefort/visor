@@ -1,4 +1,5 @@
 /* The workflows as tabs over the shown one's file actions and stages, spaced as the page is. */
+@import '@visor/ui/assets/styles/media.css';
 .stage-workflow-panels {
   display: flex;
   flex-direction: column;
@@ -448,7 +449,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .stage-form-kind .segment,
   .stage-form-kind .select-trigger,
   .stage-workflow-tabs .segment,

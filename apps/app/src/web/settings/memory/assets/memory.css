@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .memory-settings {
   display: flex;
   flex-direction: column;
@@ -323,7 +324,7 @@
   align-self: flex-start;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .memory-page {
     padding: var(--space-5) var(--space-4);
   }

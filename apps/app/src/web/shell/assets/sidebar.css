@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .sidebar {
   display: flex;
   flex-direction: row;
@@ -456,7 +457,7 @@
   padding: var(--space-1);
 }
 /* A phone's tap area reaches past the button without moving it. */
-@media (max-width: 760px) {
+@media (--phone) {
   .sidebar .row-trailing > .icon-button::after {
     content: '';
     position: absolute;
@@ -483,7 +484,7 @@
 .sidebar-priority .priority-list:has(~ .needs-pending) {
   margin-bottom: 0;
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .app-shell:not(.zen-mode) > .desktop-ticket-sidebar {
     display: block;
     flex-shrink: 0;

@@ -1,5 +1,6 @@
 /* The split above the composer: a card like the suggested replies, its parts split by hairlines.
    Beside the runs and the composer it keeps to a share of the height and scrolls. */
+@import '@visor/ui/assets/styles/media.css';
 .split-card {
   display: grid;
   gap: var(--space-2);
@@ -154,7 +155,7 @@
   font-size: var(--text-sm);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .split-card
     :is(.icon-button, .split-chip, .settings-model-trigger, .split-line-brief-toggle, .button) {
     min-height: 44px;

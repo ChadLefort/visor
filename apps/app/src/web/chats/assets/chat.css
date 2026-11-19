@@ -2,6 +2,7 @@
  * A new chat fills the page like a conversation: a greeting in the middle, the composer below. It
  * fits what the iPhone keyboard leaves, or iOS pans the whole page up, header and all.
  */
+@import '@visor/ui/assets/styles/media.css';
 :root[data-layout='new-chat'] .app-shell {
   height: var(--visual-viewport-height, 100dvh);
   min-height: 0;
@@ -351,7 +352,7 @@
     white-space: nowrap;
   }
 }
-@media (max-width: 760px) {
+@media (--phone) {
   /* With the keyboard up there's only room for the greeting. */
   :root[data-keyboard] .new-chat-mark {
     display: none;

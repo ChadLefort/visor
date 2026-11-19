@@ -1,4 +1,5 @@
 /* The picker also opens from settings, without the status line's runtime surface. */
+@import '@visor/ui/assets/styles/media.css';
 .model-picker-popover.model-picker-popover {
   z-index: 100;
   width: min(560px, calc(100vw - 24px));
@@ -385,7 +386,7 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .bottom-sheet-content .model-picker-filters {
     padding: 0 0 var(--space-3);
   }

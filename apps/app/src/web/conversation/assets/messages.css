@@ -1,4 +1,5 @@
 /* A conversation's messages: who wrote each and when, the owner's own, notes from Visor, and the welcome. */
+@import '@visor/ui/assets/styles/media.css';
 .message-heading {
   display: flex;
   align-items: center;
@@ -95,7 +96,7 @@
   margin: auto;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .message-heading strong {
     font-size: 10px;
   }
@@ -144,7 +145,7 @@
   border-radius: var(--radius-md);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .system-message {
     margin-left: 0;
   }

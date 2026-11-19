@@ -1,4 +1,5 @@
 /* The app shell gives Code the whole window (see code-mode in focus.css). */
+@import '@visor/ui/assets/styles/media.css';
 .code-browser {
   display: flex;
   flex: 1;
@@ -521,7 +522,7 @@
   font-size: var(--text-sm);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .code-search-buttons kbd {
     display: none;
   }

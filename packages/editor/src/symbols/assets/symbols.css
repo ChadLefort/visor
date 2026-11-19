@@ -1,4 +1,5 @@
 /* The code and the symbols beside it. Whatever holds the editors stays one piece on the left. */
+@import '@visor/ui/assets/styles/media.css';
 .code-main {
   display: flex;
   min-width: 0;
@@ -254,7 +255,7 @@
 }
 
 /* Phones show the tree or the code, and this has no room there. */
-@media (max-width: 760px) {
+@media (--phone) {
   .symbol-map-toggle {
     display: none;
   }

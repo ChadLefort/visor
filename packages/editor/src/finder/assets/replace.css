@@ -1,4 +1,5 @@
 /* The filters share the header with what kind of search this is. */
+@import '@visor/ui/assets/styles/media.css';
 .finder-paths {
   display: flex;
   flex: 1 1 200px;
@@ -118,7 +119,7 @@
   z-index: 131;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .finder-paths {
     flex: 1 1 100%;
     order: 3;

@@ -2,6 +2,7 @@
  * The details panel, beside the conversation or in a sheet. It opens on what the item is and how
  * far along, then flat sections separated by hairlines, all on one left edge.
  */
+@import '@visor/ui/assets/styles/media.css';
 .evidence-panel {
   --evidence-inset: var(--space-4);
 
@@ -33,7 +34,7 @@
 }
 
 /* The desktop header shows the title, links and stages, so the panel doesn't repeat them. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .app-shell:not(.zen-mode) .desktop-run-details :is(.evidence-overview, .stage-list) {
     display: none;
   }

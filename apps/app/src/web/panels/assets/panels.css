@@ -1,4 +1,5 @@
 /* Full pages for GitHub and Jira: list pages, item pages with a sidebar, and their shared parts. */
+@import '@visor/ui/assets/styles/media.css';
 .main-content:has(> .page) {
   max-width: none;
 }
@@ -672,7 +673,7 @@ a.page-row:hover .page-row-title {
     background: var(--panel);
   }
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .page {
     padding: var(--space-4) var(--space-4) max(var(--space-4), var(--safe-bottom));
   }

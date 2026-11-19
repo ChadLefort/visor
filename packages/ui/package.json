@@ -25,6 +25,7 @@
     "./assets/fonts/*": "./src/assets/fonts/*",
     "./assets/styles/base.css": "./src/assets/styles/base.css",
     "./assets/styles/components.css": "./src/assets/styles/components.css",
+    "./assets/styles/media.css": "./src/assets/styles/media.css",
     "./assets/styles/motion.css": "./src/assets/styles/motion.css",
     "./assets/styles/styles.css": "./src/assets/styles/styles.css",
     "./assets/styles/tokens.css": "./src/assets/styles/tokens.css",

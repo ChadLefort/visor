@@ -1,3 +1,4 @@
+@import './media.css';
 :root {
   font-size: 16px;
   --body-size: 1rem;
@@ -31,7 +32,7 @@ body {
   max-width: 520px;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .notice {
     font-size: var(--meta-size);
     padding: 12px;

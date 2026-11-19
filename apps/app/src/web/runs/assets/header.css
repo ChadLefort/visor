@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .run-header {
   display: flex;
   flex-direction: column;
@@ -65,7 +66,7 @@
   padding: 0;
 }
 /* A phone has no room for these above the conversation; the details panel holds them. */
-@media (max-width: 760px) {
+@media (--phone) {
   .active-run > :is(.run-header, .lifecycle) {
     display: none;
   }

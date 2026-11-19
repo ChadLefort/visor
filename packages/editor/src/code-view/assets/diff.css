@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .diff-overlay {
   position: fixed;
   inset: 0;
@@ -367,7 +368,7 @@ diffs-container.edit-diff {
   padding: 12px 20px 0;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   /* Side by side has no room on a phone, so the diff stays unified. Each file says whether it's
      viewed. */
   .diff-layout-buttons,
@@ -530,7 +531,7 @@ diffs-container.edit-diff {
 }
 
 /* Phones keep the tree in a drawer, so the skeleton has only the files. */
-@media (max-width: 760px) {
+@media (--phone) {
   .diff-skeleton {
     grid-template-columns: minmax(0, 1fr);
   }

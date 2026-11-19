@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .settings-instance {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto auto;
@@ -61,7 +62,7 @@
   gap: var(--space-1);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   /* The actions take the whole row under the name, their labels lined up with the badge. */
   .settings-member-actions {
     grid-column: 1 / -1;
@@ -81,7 +82,7 @@
   min-width: 0;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .settings-instance {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
@@ -92,7 +93,7 @@
   }
 }
 
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .settings-section-page .settings-instance-own {
     grid-template-columns: minmax(0, var(--field-width-md)) auto;
     justify-content: start;

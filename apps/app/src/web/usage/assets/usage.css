@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .usage-view {
   display: flex;
   flex-direction: column;
@@ -132,7 +133,7 @@
   gap: var(--space-3);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .usage-view {
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4) max(var(--space-4), var(--safe-bottom));

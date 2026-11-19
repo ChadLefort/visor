@@ -1,4 +1,5 @@
 /* Bones that take the size of the text or control they stand in for. */
+@import '@visor/ui/assets/styles/media.css';
 
 /* The text is set, unseen, so the bone is exactly as wide; the bar is a line's x-height, centred. */
 .bone.bone-text {
@@ -53,7 +54,7 @@
 }
 
 /* A title's second line, which only a phone's narrow column wraps it onto. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .bone-phone-line {
     display: none;
   }

@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .todos-page {
   display: flex;
   flex-direction: column;
@@ -58,7 +59,7 @@
   grid-area: group;
 }
 /* On a phone the grouping takes a row of its own, so the field has room to open. */
-@media (max-width: 760px) {
+@media (--phone) {
   .todos-heading {
     grid-template-columns: auto auto minmax(0, 1fr);
     grid-template-areas:
@@ -475,7 +476,7 @@
 /* Beside a title with a second line, the date and Start sit in the row's middle. The check's button
    is 2px taller than a line on a desktop, so a margin as tall keeps a one-line row's end where it
    was, at the top of that line. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .todo-row-end {
     align-self: center;
     margin-bottom: max(0px, 22px + 2 * var(--space-2) - var(--row-line));
@@ -575,7 +576,7 @@
 }
 /* A phone's card: Start as an icon at the end of the title's line, and the date with the chips
    under the title, packed close while their touch areas overlap. */
-@media (max-width: 760px) {
+@media (--phone) {
   .todo-row {
     gap: 0 var(--space-2);
   }
@@ -641,7 +642,7 @@
     min-height: 44px;
   }
 }
-@media (pointer: coarse) and (max-width: 760px) {
+@media (pointer: coarse) and (--phone) {
   .todo-row {
     --drag-size: 28px;
   }
@@ -720,7 +721,7 @@
   --todo-column: 960px;
   --form-modal-width: var(--todo-column);
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .item-modal.todo-modal {
     --todo-notes-least: 11rem;
     height: min(940px, calc(100dvh - 2 * var(--space-6)));
@@ -778,7 +779,7 @@
   }
 }
 /* A phone's dialog is already the whole screen. */
-@media (max-width: 760px) {
+@media (--phone) {
   .todo-focus {
     display: none;
   }
@@ -802,7 +803,7 @@
 .todo-side .todo-start-literal {
   align-self: flex-start;
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .item-modal.todo-modal .form-modal-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
@@ -837,7 +838,7 @@
 }
 /* A phone's open todo is one column: details, notes, then how Start runs it, folded to one row.
    Start sits in the header beside Close, as the cards' play icon. */
-@media (max-width: 760px) {
+@media (--phone) {
   .todo-main,
   .todo-side {
     display: contents;

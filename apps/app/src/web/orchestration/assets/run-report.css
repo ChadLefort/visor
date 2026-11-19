@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .run-report-avatar {
   display: inline-flex;
   align-items: center;
@@ -28,7 +29,7 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .run-report-open {
     min-height: 44px;
   }

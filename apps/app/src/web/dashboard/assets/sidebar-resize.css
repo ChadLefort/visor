@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .sidebar-resize {
   position: absolute;
   inset-block: 0;
@@ -39,7 +40,7 @@
 .desktop-run-details {
   position: relative;
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .app-shell:not(.zen-mode) > .desktop-ticket-sidebar,
   .settings-sidebar {
     position: sticky;
@@ -68,7 +69,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .navigation-sidebar > .sidebar-resize {
     display: none;
   }

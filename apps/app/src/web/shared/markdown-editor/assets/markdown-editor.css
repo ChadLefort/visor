@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .markdown-editor {
   display: flex;
   flex: 1;
@@ -247,7 +248,7 @@
 .mention-option:hover {
   background: var(--surface-hover);
 }
-@media (max-width: 760px) {
+@media (--phone) {
   /* One swipeable row of formatting buttons instead of two. */
   .markdown-toolbar {
     flex-wrap: nowrap;
@@ -444,7 +445,7 @@
 .markdown-editor-save-status:empty {
   display: none;
 }
-@media (max-width: 760px) {
+@media (--phone) {
   /* A phone's sheet: clear of the notch and the home indicator, with the phone's 16px text. The
      controls take a row of their own under the label when they don't fit beside it. */
   .markdown-focus .markdown-editor-bar {

@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .checks-log.log-editor {
   flex: none;
   min-width: 0;
@@ -67,7 +68,7 @@
   padding-left: var(--space-4);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .log-editor .cm-line {
     padding-right: var(--space-4);
     padding-left: var(--space-2);

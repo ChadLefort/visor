@@ -1,4 +1,5 @@
 /* Every lane gets the same width and runs the full height, as Jira shows a board. */
+@import '@visor/ui/assets/styles/media.css';
 .board-columns {
   display: grid;
   flex: 1;
@@ -143,7 +144,7 @@
   color: var(--dim);
   font-size: var(--text-xs);
 }
-@media (max-width: 760px) {
+@media (--phone) {
   /* Every lane takes most of the screen, empty or full, with the next peeking in so the row reads
      as one to swipe. */
   .board-columns {

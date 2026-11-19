@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .jira-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -57,7 +58,7 @@
 }
 /* Phones drop the main content's padding, so the board keeps its own gutter. This file's padding
    above outweighs the phone layout's, whatever order the styles load in, so it's dropped here too. */
-@media (max-width: 760px) {
+@media (--phone) {
   :root[data-layout='jira-board'] .main-content {
     padding: 0;
   }

@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .calendar-page {
   container: calendar / inline-size;
   display: flex;
@@ -194,7 +195,7 @@
   min-width: 0;
   min-height: 0;
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .app-shell:has(.calendar-page) {
     height: var(--visual-viewport-height, 100dvh);
     min-height: 0;
@@ -676,7 +677,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .calendar-page {
     flex: none;
     gap: var(--space-4);

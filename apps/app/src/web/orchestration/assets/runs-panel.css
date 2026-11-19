@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .progress-heading > .progress-action {
   min-height: 28px;
   margin-inline-start: auto;
@@ -54,7 +55,7 @@
   flex: none;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .run-panel-more,
   .progress-heading > .progress-action {
     min-width: 44px;

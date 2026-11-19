@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .runtime-statusline-container {
   container-type: inline-size;
   min-width: 0;
@@ -358,14 +359,14 @@
   color: var(--muted);
   font: 14px/1.5 var(--mono);
 }
-@media (max-width: 760px), (pointer: coarse) {
+@media (--phone), (pointer: coarse) {
   .runtime-option {
     min-height: 44px;
   }
 }
 
 /* Phones have no room for it, and Visor compacts on its own as the window fills. */
-@media (max-width: 760px) {
+@media (--phone) {
   .runtime-context {
     display: none;
   }
