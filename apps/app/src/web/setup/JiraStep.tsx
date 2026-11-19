@@ -137,8 +137,10 @@ export const JiraStep: FC<JiraStepProps> = (props) => {
       {jira.part === 2 && (
         <div className="setup-jira-mapping">
           <p className="setup-muted">
-            Guessed from Jira's status names and categories. Move any that are wrong; Settings, Jira
-            keeps it.
+            Visor put each Jira status in the stage its name and category suggest. Move any that
+            landed in the wrong stage
+            {jira.unsure?.length ? ', starting with the ones marked not sure' : ''}. You can change
+            this later in Settings, Jira.
           </p>
           <WorkflowMapping
             board={value.jiraBoard}

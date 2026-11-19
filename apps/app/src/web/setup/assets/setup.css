@@ -520,6 +520,14 @@ button.setup-step[data-focus-visible] {
   min-height: 0;
 }
 
+/* Three lines at most, so one long summary doesn't stretch its row of cards. */
+.setup-skill-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .setup-summary {
   display: grid;
   margin: 0;

@@ -11,10 +11,13 @@ import '@/web/settings/assets/settings.css';
 
 import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
+// A skill's description opens with what it does; the rest tells agents when to use it.
+const summary = (description: string) => /^.+?[.!?](?=\s|$)/s.exec(description)?.[0] ?? description;
+
 const SkillText: FC<{ skill: SkillCheck }> = ({ skill }) => (
   <span className="setup-row-text">
     <strong className="mono">{skill.name}</strong>
-    <span className="setup-muted">{skill.description}</span>
+    <span className="setup-muted setup-skill-summary">{summary(skill.description)}</span>
   </span>
 );
 

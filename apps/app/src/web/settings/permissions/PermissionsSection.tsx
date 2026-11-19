@@ -48,10 +48,6 @@ export const PermissionsSection: FC<PermissionsSectionProps> = ({ settings = fal
         ))}
       </ul>
       <p className="setup-muted">
-        Already on but not confirmed? macOS can lose track of Visor after an update. Remove Visor
-        from the list with −, then add it back.
-      </p>
-      <p className="setup-muted">
         If macOS asks to restart Visor, finish active work, then restart its backend in Settings →
         Instances. Quitting Visor or closing its window leaves the backend running. If macOS asks to
         restart this Mac, do that instead.

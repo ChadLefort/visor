@@ -365,18 +365,6 @@
         "maxCognitive": 45,
         "reason": "One dispatch whose authority checks must sit between each await; splitting it hides that order.",
       },
-      {
-        "files": ["apps/browser-extension/src/connection/backend.ts"],
-        "functions": ["request"],
-        "maxCognitive": 40,
-        "reason": "Maps each backend status to its message in one place.",
-      },
-      {
-        "files": ["apps/app/src/demo/integrations.ts"],
-        "functions": ["demoGh"],
-        "maxCrap": 700,
-        "reason": "The demo's stand-in gh: a flat list of argument cases that only the demo runs.",
-      },
     ],
   },
   // Stand-ins for EventSource that tests put on window: the app reads these members through
