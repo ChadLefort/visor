@@ -113,6 +113,16 @@ export const sentinelCentre = () => {
   return [middle(0), middle(1)] as const;
 };
 
+/** The favicon's tile in grid pixels: the mark's width on it and its corners' radius. */
+export const SENTINEL_TILE = { mark: 56, radius: 12 };
+
+/**
+ * Where a mark `mark` pixels wide starts along a side `side` pixels long, so that the sphere's
+ * centre, `centre` grid pixels in, lands in the side's middle.
+ */
+export const markStart = (side: number, centre: number, mark: number) =>
+  side / 2 - (centre * mark) / SENTINEL_SIZE;
+
 /**
  * The mark's colour over a box of its grid, from (`left`, `top`) to (`right`, `bottom`) in mark
  * pixels: each covered pixel weighed by how much of it the box covers, with `alpha` the share that

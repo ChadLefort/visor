@@ -3,7 +3,14 @@ import { deflateSync } from 'node:zlib';
 import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
 
 import { LAUNCH_BACKGROUND } from './palette';
-import { SENTINEL_SIZE, sentinelCentre, sentinelGrid, sentinelSample } from './sentinel';
+import {
+  markStart,
+  SENTINEL_SIZE,
+  SENTINEL_TILE,
+  sentinelCentre,
+  sentinelGrid,
+  sentinelSample,
+} from './sentinel';
 
 // Raster images of Sentinel for places with no theme: launch images, app, web app and extension
 // icons, and the Home Assistant integration's. Each draws the eye in One Dark's accent on its panel.
@@ -65,8 +72,8 @@ export const sentinelPng = ({
   const grid = sentinelGrid();
   const background = channels(panelColor);
   const [centreX, centreY] = sentinelCentre();
-  const left = width / 2 - (centreX * mark) / SENTINEL_SIZE;
-  const top = height / 2 - (centreY * mark) / SENTINEL_SIZE;
+  const left = markStart(width, centreX, mark);
+  const top = markStart(height, centreY, mark);
   const scale = SENTINEL_SIZE / mark;
   const stride = width * 4 + 1;
   const rows = Buffer.alloc(stride * height);
@@ -146,8 +153,8 @@ export const sentinelIconPng = (size: number) =>
   sentinelPng({
     width: size,
     height: size,
-    mark: Math.round((size * 56) / 64),
-    tile: { inset: 0, radius: (size * 12) / 64 },
+    mark: Math.round((size * SENTINEL_TILE.mark) / SENTINEL_SIZE),
+    tile: { inset: 0, radius: (size * SENTINEL_TILE.radius) / SENTINEL_SIZE },
   });
 
 /** Every image a macOS iconset holds, by file name: each size at one and two pixels to a point. */
