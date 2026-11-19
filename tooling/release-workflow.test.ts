@@ -6,7 +6,7 @@ import * as z from 'zod/mini';
 import { pickDownloads } from '../apps/site/src/download/release';
 import { LATEST_RELEASE } from '../apps/site/src/links';
 import { caskDmg } from './release-cask';
-import { RELEASE_SECRETS } from './release-secrets';
+import { OPTIONAL_SECRETS, REQUIRED_SECRETS } from './release-secrets';
 
 const root = join(import.meta.dir, '..');
 const read = (path: string) => Bun.file(join(root, path)).text();
@@ -14,6 +14,7 @@ const read = (path: string) => Bun.file(join(root, path)).text();
 const text = await read('.github/workflows/release.yml');
 
 const StepSchema = z.object({
+  name: z.optional(z.string()),
   uses: z.optional(z.string()),
   env: z.optional(z.record(z.string(), z.string())),
 });
@@ -81,9 +82,15 @@ test('the secrets the header lists are the ones the jobs use', () => {
 });
 
 test('release:secrets sets the secrets the jobs use', () => {
-  const set: string[] = [...RELEASE_SECRETS.developerId, ...RELEASE_SECRETS.frame];
+  const set: string[] = [...REQUIRED_SECRETS, ...OPTIONAL_SECRETS];
 
   expect(set.toSorted()).toEqual(used.toSorted());
+});
+
+test('the preflight checks the secrets release:secrets says a release needs', () => {
+  const check = steps.find((step) => step.name === 'Check the secrets');
+
+  expect(Object.keys(check?.env ?? {}).toSorted()).toEqual([...REQUIRED_SECRETS].toSorted());
 });
 
 test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {
