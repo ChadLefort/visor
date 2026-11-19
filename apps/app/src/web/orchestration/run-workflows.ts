@@ -1,4 +1,4 @@
-import { chatRunWorkflows, stopName } from '@visor/shared/orchestration';
+import { chatRunWorkflows, stopName, stoppedAfter } from '@visor/shared/orchestration';
 import type { Project } from '@visor/shared/types';
 import {
   DEFAULT_WORKFLOW_ID,
@@ -35,7 +35,7 @@ const runWorkflowsOf = (settings: WorkflowSettings, projects: readonly Project[]
       stoppedAt?: string;
       instance?: unknown;
     }): RunStops | undefined => {
-      const after = run.stoppedAt ?? run.stopsAfter;
+      const after = stoppedAfter(run);
 
       // Another instance follows its own plan, so a run there shows no stop of this one's.
       return after && !run.instance

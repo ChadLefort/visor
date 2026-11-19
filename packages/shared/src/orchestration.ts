@@ -175,6 +175,23 @@ export type CombineRuns = z.infer<typeof CombineRunsSchema>;
 export const chatRunWorkflows = (settings: WorkflowSettings) =>
   workflowLookup({ ...settings, orchestrator: true });
 
+type RunStop = { state: Run['state']; stopsAfter?: string; instance?: unknown };
+
+/**
+ * Whether a chat's run handed back on this instance, so it can carry on further. One on another
+ * instance follows that instance's plan.
+ */
+export const canCarryOn = (run: RunStop) =>
+  run.state === 'handed-back' && Boolean(run.stopsAfter) && !run.instance;
+
+/** Whether a run's branch can stack with others' in Combine. */
+export const canCombine = (run: RunStop & { branch?: string }) =>
+  canCarryOn(run) && Boolean(run.branch);
+
+/** The stage a chat's run stopped after, or stops after while it hasn't yet. */
+export const stoppedAfter = (run: { stopsAfter?: string; stoppedAt?: string }) =>
+  run.stoppedAt ?? run.stopsAfter;
+
 /** The stages a chat's run can stop after: its workflow's own, without the split lane. */
 export const stopStages = (workflow: WorkflowConfig) => enabledStages(workflow);
 

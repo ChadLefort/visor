@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Run } from '@visor/shared/orchestration';
+import { canCarryOn, type Run } from '@visor/shared/orchestration';
 import type { Message } from '@visor/shared/types';
 import { StatusIcon } from '@visor/ui/ui';
 import { type FC, useState } from 'react';
@@ -10,7 +10,7 @@ import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { Markdown } from '@/web/shared/markdown/Markdown';
 
 import { CarryOnDialog } from './CarryOnDialog';
-import { canCarryOn, runStatus, runTitle } from './runs';
+import { runStatus, runTitle } from './runs';
 import { useOpenRun } from './useOpenRun';
 import './assets/run-report.css';
 

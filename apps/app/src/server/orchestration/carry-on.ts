@@ -1,4 +1,4 @@
-import { laterStages, opensPullRequest, stopName } from '@visor/shared/orchestration';
+import { laterStages, opensPullRequest, stopName, stoppedAfter } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { findStage, type WorkflowConfig, workflowLookup } from '@visor/shared/workflow-config';
 
@@ -93,8 +93,7 @@ export const carryOnRun = async (
 
   const workflow = workflowLookup(await dependencies.readSettings())(run.workflow);
 
-  const next =
-    run.carrying?.next ?? nextStage(workflow, run, run.stoppedAt ?? run.stopsAfter ?? '', stage);
+  const next = run.carrying?.next ?? nextStage(workflow, run, stoppedAfter(run) ?? '', stage);
 
   // Noted first, so a retry after any step below goes on from the same stage.
   await changeRun(dependencies, conversation, run.key, (stored) => {

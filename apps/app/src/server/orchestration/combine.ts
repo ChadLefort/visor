@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import type { CombineRuns, SplitLine } from '@visor/shared/orchestration';
+import { canCombine, type CombineRuns, type SplitLine } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
 
@@ -44,15 +44,15 @@ const briefOf = (runs: readonly StoredRun[], stem: string) =>
     'Then go on through your workflow to the stage your part stops after.',
   ].join('\n\n');
 
-// The runs the owner picked, in their order: each handed back a branch, all in one project.
+// The runs the owner picked, in their order: each handed back a branch here, all in one project.
 const pickedRuns = (runs: readonly StoredRun[], names: readonly string[]) => {
   const picked = [...new Set(names)].map((name) => {
     const run = findRun(runs, name);
 
     if (!run) throw invalid(`This chat has no run called ${name}.`);
 
-    if (run.state !== 'handed-back' || !run.branch)
-      throw invalid(`"${run.title}" hasn't handed back a branch to combine.`);
+    if (!canCombine(run))
+      throw invalid(`"${run.title}" hasn't handed back a branch here to combine.`);
 
     return run;
   });

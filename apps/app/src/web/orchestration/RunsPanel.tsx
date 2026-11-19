@@ -1,4 +1,4 @@
-import type { Run } from '@visor/shared/orchestration';
+import { canCarryOn, type Run } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
 import { type ContextMenuSections, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button, IconButton } from '@visor/ui/controls';
@@ -28,7 +28,7 @@ import { useRunPlace } from './instances';
 import { MoveRunDialog } from './MoveRunDialog';
 import { type RunWorkflows, useRunWorkflows } from './run-workflows';
 import { RunInstanceBadge } from './RunInstanceBadge';
-import { canCarryOn, canStopRun, combinableRuns, runDetail, runStatus } from './runs';
+import { canStopRun, combinableRuns, runDetail, runStatus } from './runs';
 import { useStopRun } from './split-api';
 import { useOpenRun } from './useOpenRun';
 import './assets/runs-panel.css';
