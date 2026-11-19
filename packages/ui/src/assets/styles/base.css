@@ -99,8 +99,8 @@ select {
   outline: none;
 }
 /* A ring follows its element's corners, so whatever has none of its own gets small ones while it
-   shows a ring. The layer puts this under every component's radius, Tailwind's included. A link in
-   running text gets smaller ones, and a clicked text field, which shows no ring, keeps its own. */
+   shows a ring. The layer puts this under every component's radius. A link in running text gets
+   smaller ones, and a clicked text field, which shows no ring, keeps its own. */
 @layer base {
   :where(
     :is(button, a, input, textarea, select, summary, [tabindex]):not([data-rac]):focus-visible,

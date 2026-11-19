@@ -9,8 +9,8 @@ export const Avatar: FC = () => {
 
   if (photo)
     return (
-      <span className="message-avatar user-avatar overflow-hidden" aria-hidden="true">
-        <img className="h-full w-full object-cover" src={photo} alt="" width={34} height={34} />
+      <span className="message-avatar user-avatar user-photo" aria-hidden="true">
+        <img src={photo} alt="" width={34} height={34} />
       </span>
     );
 

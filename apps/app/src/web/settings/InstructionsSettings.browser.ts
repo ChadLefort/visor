@@ -559,12 +559,6 @@ test('the list reads apart: headings as labels, names at a row size, places one 
   });
   await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
   await expect(row(page, 'Pi-Test-Writer')).toBeVisible();
-  // The agents' colors come from the app's Tailwind theme, which this page doesn't build.
-  await page.addStyleTag({
-    content: `:root { ${['teal', 'blue', 'purple', 'yellow', 'red']
-      .map((color) => `--color-one-${color}: var(--${color});`)
-      .join(' ')} }`,
-  });
   await page.evaluate(() => document.fonts.ready);
   // Both groups in view on a laptop's window.
   await page.locator('a.instructions-row').last().scrollIntoViewIfNeeded();

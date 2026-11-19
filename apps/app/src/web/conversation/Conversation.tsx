@@ -497,7 +497,7 @@ const PendingMessages = ({ pending, agents, action, withdraw }: PendingMessagesP
               action.mutate({ action: 'send-all-now', ids: pending.map((message) => message.id) })
             }
           >
-            <SendHorizontal size={15} className="-rotate-90" aria-hidden="true" />
+            <SendHorizontal size={15} className="send-now-icon" aria-hidden="true" />
             Send all now ({pending.length})
           </Button>
         )}
@@ -516,7 +516,7 @@ const PendingMessages = ({ pending, agents, action, withdraw }: PendingMessagesP
               isDisabled={busy}
               onPress={() => action.mutate({ action: 'send-now', id: message.id })}
             >
-              <SendHorizontal size={15} className="-rotate-90" aria-hidden="true" />
+              <SendHorizontal size={15} className="send-now-icon" aria-hidden="true" />
               Send now
             </Button>
             <Button

@@ -361,6 +361,8 @@ button.summary-badge[data-pressed] {
 .workspace-summary time {
   color: var(--dim);
   font-size: var(--text-xs);
+  /* text-sm's 20px line as a ratio, so the smaller text keeps the same proportions. */
+  line-height: calc(1.25 / 0.875);
   white-space: nowrap;
 }
 
@@ -487,6 +489,15 @@ button.summary-badge[data-pressed] {
   border: 1px solid var(--border);
 }
 
+.user-photo {
+  overflow: hidden;
+}
+.user-photo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* Until the owner adds a photo, their initials fill the tile. */
 .user-initials {
   display: grid;
@@ -567,6 +578,11 @@ button.summary-badge[data-pressed] {
 .pending-message .pending-cancel {
   flex-shrink: 0;
   padding: 4px 10px;
+}
+
+/* Points the send arrow up. */
+.send-now-icon {
+  rotate: -90deg;
 }
 
 .latest-button {

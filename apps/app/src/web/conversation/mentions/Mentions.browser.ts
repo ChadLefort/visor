@@ -720,19 +720,12 @@ for (const menuOf of MENUS)
       });
     });
 
-// Bun's fixture build doesn't expand Tailwind's @theme block as Vite does.
-const themeStyles = async (themeId: string) => {
+const themeStyles = (themeId: string) => {
   const theme = BUILT_IN_THEMES.find((each) => each.id === themeId);
 
-  const tailwind = await Bun.file(
-    new URL('../../assets/styles/tailwind.css', import.meta.url),
-  ).text();
+  if (!theme) throw new Error(`No ${themeId} theme.`);
 
-  const aliases = /@theme static \{([^}]+)\}/.exec(tailwind)?.[1];
-
-  if (!theme || !aliases) throw new Error(`No ${themeId} theme or Tailwind aliases.`);
-
-  return `${themeCss(theme)}:root{${aliases}}`;
+  return themeCss(theme);
 };
 
 const applyTheme = (page: Page, css: string) =>
@@ -863,7 +856,7 @@ for (const width of [1280, 390])
         openMentions,
       }) => {
         await openMentions();
-        await applyTheme(page, await themeStyles(themeId));
+        await applyTheme(page, themeStyles(themeId));
         await page.keyboard.insertText('@');
         await waitForOption(page, 'Start Shop-Reviewer, a new project subagent');
         await waitForOption(page, 'src/app.ts');

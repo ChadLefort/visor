@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'node:url';
 
-import tailwindcss from '@tailwindcss/vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
 import { type Connect, defineConfig, type Plugin, type UserConfig } from 'vite';
@@ -236,7 +235,6 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
     plugins: [
       tanstackStart(),
       react({ compiler: reactCompilerOptions }),
-      tailwindcss(),
       diffJavaScriptHighlighter(),
       diffWorkerSingleCopy(),
       ghosttyWebFixes(),
