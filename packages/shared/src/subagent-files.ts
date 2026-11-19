@@ -1,55 +1,47 @@
 import * as z from 'zod/mini';
 
-import { DEFINITION_NAME } from './definition-name';
+import {
+  DefinitionTextSchema,
+  NewDefinitionNameSchema,
+  ProjectPathSchema,
+} from './definition-files';
 import { INSTRUCTIONS_LIMIT } from './instructions';
 import { AGENT_COLORS } from './stage-agents';
 import { ThinkingLevelSchema } from './types';
-
-/** A definition's size on disk, in bytes, which the catalog refuses to read past. */
-export const SUBAGENT_FILE_LIMIT = 64_000;
 
 /** Visor's own folder and Pi's, at each level. Visor's wins for a name both define. */
 export const SUBAGENT_FOLDERS = ['visor', 'pi'] as const;
 
 export type SubagentFolderKind = (typeof SUBAGENT_FOLDERS)[number];
 
-const PathSchema = z.string().check(z.minLength(1), z.maxLength(4096));
-
 // A file that's already there, whatever it's called, as long as it stays in its folder.
 const NameSchema = z
   .string()
   .check(z.minLength(1), z.maxLength(200), z.regex(/^[^./\\\0][^/\\\0]*$/u));
 
-export const SUBAGENT_NAME_ERROR =
-  'Use letters, numbers, dots, hyphens and underscores, starting with a letter or number.';
-
-const NewNameSchema = z.string().check(z.regex(DEFINITION_NAME, SUBAGENT_NAME_ERROR));
-
-const TextSchema = z.string().check(z.maxLength(SUBAGENT_FILE_LIMIT));
-
 // Never a path: the project is checked against the owner's, and the folder is one of its two.
 const place = {
-  project: z.optional(PathSchema),
+  project: z.optional(ProjectPathSchema),
   folder: z.enum(SUBAGENT_FOLDERS),
   name: NameSchema,
 };
 
-export const SubagentSaveSchema = z.strictObject({ ...place, text: TextSchema });
+export const SubagentSaveSchema = z.strictObject({ ...place, text: DefinitionTextSchema });
 
 export const SubagentCreateSchema = z.strictObject({
   ...place,
-  name: NewNameSchema,
-  text: TextSchema,
+  name: NewDefinitionNameSchema,
+  text: DefinitionTextSchema,
 });
 
-export const SubagentRenameSchema = z.strictObject({ ...place, to: NewNameSchema });
+export const SubagentRenameSchema = z.strictObject({ ...place, to: NewDefinitionNameSchema });
 
 export const SubagentRemoveSchema = z.strictObject(place);
 
-export const SubagentCheckSchema = z.strictObject({ name: NameSchema, text: TextSchema });
+export const SubagentCheckSchema = z.strictObject({ name: NameSchema, text: DefinitionTextSchema });
 
 export const ProjectInstructionsSchema = z.strictObject({
-  project: PathSchema,
+  project: ProjectPathSchema,
   text: z.string().check(z.maxLength(INSTRUCTIONS_LIMIT)),
 });
 

@@ -47,6 +47,7 @@
     "./cron-schedule": "./src/cron-schedule.ts",
     "./crons": "./src/crons.ts",
     "./dashboard": "./src/dashboard.ts",
+    "./definition-files": "./src/definition-files.ts",
     "./definition-name": "./src/definition-name.ts",
     "./deploy": "./src/deploy.ts",
     "./desktop-runtime": "./src/desktop-runtime.ts",

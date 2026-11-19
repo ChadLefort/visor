@@ -4,6 +4,7 @@ import { constants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 
 import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
+import { DEFINITION_FILE_LIMIT } from '@visor/shared/definition-files';
 import { parseDocument } from 'yaml';
 
 import type { StoredItem } from './documents';
@@ -25,9 +26,7 @@ export const readFrontmatter = (content: string) => {
   return { kind: 'parsed', ...parseFrontmatter(content) } as const;
 };
 
-/** The most a definition file holds, and the most definitions one folder has. */
-const DEFINITION_FILE_LIMIT = 64000;
-
+/** The most definitions one folder has. */
 export const DEFINITION_COUNT_LIMIT = 100;
 
 /** Parsed files by path, each with the stamp of the file it was parsed from. */
@@ -85,6 +84,13 @@ export const definitionScope = (
 type Level = 'global' | 'project';
 
 /**
+ * The definition each name resolves to, given lowest first: a later one replaces an earlier one of
+ * the same name.
+ */
+export const latestByName = <D extends { name: string }>(definitions: Iterable<D>) =>
+  new Map([...definitions].map((definition) => [definition.name, definition]));
+
+/**
  * A kind's definitions: its global folders', then those of the first project root that has any, a
  * later folder's definition replacing an earlier one's of the same name, sorted by name. `folders`
  * gives a kind's folders lowest first, and `read` reads some of them in that order.
@@ -100,21 +106,18 @@ export const loadDefinitions = async <F extends { scope: Level }, D extends { na
       level,
     );
 
-  const definitions = new Map(
-    (await readLevel('global')).map((definition) => [definition.name, definition]),
-  );
+  const global = await readLevel('global');
+  let local: D[] = [];
 
   for (const project of new Set(
     [scope.workspace, scope.sourceProject].filter((item): item is string => Boolean(item)),
   )) {
-    const local = await readLevel('project', project);
+    local = await readLevel('project', project);
 
-    if (!local.length) continue;
-
-    for (const definition of local) definitions.set(definition.name, definition);
-
-    break;
+    if (local.length) break;
   }
 
-  return [...definitions.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...latestByName([...global, ...local]).values()].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
 };

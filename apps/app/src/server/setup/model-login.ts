@@ -15,10 +15,8 @@ import * as z from 'zod';
 import { imageProvider } from '@/server/images/auth';
 import { modelOption } from '@/server/models/agent';
 import { readGlobalSettings } from '@/server/models/model-runtime';
-import { BUNDLED_PROVIDERS } from '@/server/models/settings/package-providers';
+import { BUNDLED_PROVIDERS, isBundledProvider } from '@/server/models/settings/package-providers';
 import { homeDirectory } from '@/server/runtime/home';
-
-const bundled = new Set(BUNDLED_PROVIDERS.map((provider) => provider.id));
 
 /** The parts of Pi's model runtime that sign in and report who is signed in. */
 export type LoginRuntime = Pick<
@@ -241,7 +239,11 @@ const loginStatus = async (
       const ready = readyIds.has(provider.id);
 
       // Claude Code keeps its own sign-in, so once its models run, it's signed in.
-      return describe(provider, signedIn(provider) || (bundled.has(provider.id) && ready), ready);
+      return describe(
+        provider,
+        signedIn(provider) || (isBundledProvider(provider.id) && ready),
+        ready,
+      );
     }),
     models: ready.flatMap((provider) => provider.getModels().map(modelOption)),
     ...(preferred ? { piDefault: preferred } : {}),

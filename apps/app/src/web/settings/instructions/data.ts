@@ -1,7 +1,7 @@
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import type { CouncilFile } from '@visor/shared/council-files';
 import type { InstructionsFile } from '@visor/shared/instructions';
-import type { SubagentFile, SubagentFolderKind } from '@visor/shared/subagent-files';
+import type { SubagentFile } from '@visor/shared/subagent-files';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -12,6 +12,7 @@ import type {
   SubagentFilesApp,
 } from '@/server/instructions/route';
 import { AGENT_DEFINITIONS_KEY } from '@/web/conversation/mentions/agent-definitions';
+import { COUNCILS_KEY } from '@/web/council/council-api';
 
 export const instructionsApi = hc<InstructionsApp>('/api');
 
@@ -81,28 +82,23 @@ export const councilFilesOptions = (project?: string) =>
 export const refreshCouncils = (client: QueryClient) =>
   Promise.all([
     client.invalidateQueries({ queryKey: [...INSTRUCTIONS_KEY, 'councils'] }),
-    client.invalidateQueries({ queryKey: ['councils'] }),
+    client.invalidateQueries({ queryKey: COUNCILS_KEY }),
   ]);
 
 /** What's open in the editor, as the page's `file` search param names it. */
 export const subagentFileId = (file: Pick<SubagentFile, 'folder' | 'name'>) =>
   `${file.folder}/${file.name}`;
 
-/** A council's, which never reads as a subagent's: those start with their folder. */
+/** A council's, which never reads as a subagent's while no subagent folder is named `council`. */
 export const councilFileId = (file: Pick<CouncilFile, 'folder' | 'file'>) =>
   `council/${file.folder}/${file.file}`;
 
-type FolderLabels = Record<SubagentFile['scope'], Record<SubagentFolderKind, string>>;
-
-export const FOLDER_LABELS: FolderLabels = {
-  global: { visor: 'Profile folder', pi: 'Agents directory' },
-  project: { visor: '.visor/agents', pi: '.pi/agents' },
-};
-
-export const COUNCIL_FOLDER_LABELS: FolderLabels = {
-  global: { visor: 'Profile folder', pi: 'Pi prompts' },
-  project: { visor: '.visor/councils', pi: '.pi/prompts' },
-};
+/** Where the page remembers how many rows each list had, for its bones. */
+export const LIST_COUNTS = {
+  files: 'instructions:files',
+  subagents: 'instructions:subagents',
+  councils: 'instructions:councils',
+} as const;
 
 /** Where a file's location keeps its height, for its bones: every project's own files share one. */
 export const locationHeights = (name: string, project: string | undefined) =>

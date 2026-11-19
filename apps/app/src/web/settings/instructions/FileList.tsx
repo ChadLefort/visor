@@ -11,14 +11,8 @@ import type { FC, ReactNode } from 'react';
 import { AgentGlyph } from '@/web/runs/agents/agent-identity';
 
 import { CouncilGlyph } from './CouncilEditor';
-import {
-  COUNCIL_FOLDER_LABELS,
-  councilFileId,
-  draftKey,
-  FOLDER_LABELS,
-  subagentFileId,
-} from './data';
-import type { DefinitionFile } from './kinds';
+import { draftKey } from './data';
+import { COUNCIL_KIND, type DefinitionFile, SUBAGENT_KIND, subagentOff } from './kinds';
 
 type FileLinkProps = {
   project?: string;
@@ -97,19 +91,19 @@ const DefinitionRow: FC<DefinitionRowProps> = ({ row, project, current, unsaved 
 };
 
 const subagentRow = (file: SubagentFile): DefinitionRowData => ({
-  id: subagentFileId(file),
+  id: SUBAGENT_KIND.fileId(file),
   file,
   glyph: <AgentGlyph agent={{ icon: file.look?.icon }} />,
   color: file.look?.color,
-  note: FOLDER_LABELS[file.scope][file.folder],
-  off: Boolean(file.look && !file.look.enabled),
+  note: SUBAGENT_KIND.folderLabels[file.scope][file.folder],
+  off: subagentOff(file.look),
 });
 
 const councilRow = (file: CouncilFiles['files'][number]): DefinitionRowData => ({
-  id: councilFileId(file),
+  id: COUNCIL_KIND.fileId(file),
   file,
   glyph: <CouncilGlyph />,
-  note: COUNCIL_FOLDER_LABELS[file.scope][file.folder],
+  note: COUNCIL_KIND.folderLabels[file.scope][file.folder],
 });
 
 type DefinitionGroupProps = {

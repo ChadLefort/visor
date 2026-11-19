@@ -21,12 +21,14 @@ import {
   draftKey,
   draftProject,
   instructionsOptions,
+  LIST_COUNTS,
   subagentFileId,
   subagentFilesOptions,
 } from './instructions/data';
-import { NewCouncil, NewSubagent } from './instructions/DefinitionDialogs';
+import { NewDefinition } from './instructions/DefinitionDialogs';
 import { FileEditor } from './instructions/FileEditor';
 import { FileList } from './instructions/FileList';
+import { COUNCIL_KIND, SUBAGENT_KIND } from './instructions/kinds';
 import { SubagentEditor } from './instructions/SubagentEditor';
 import { InstructionsSkeleton } from './InstructionsSkeleton';
 import { useRememberCounts } from './remembered-counts';
@@ -163,21 +165,22 @@ type NewFileProps = Pick<FilesProps, 'project' | 'subagents' | 'councils'> & {
   onCreated: (id: string) => void;
 };
 
-// The dialog that names a new subagent or council, in Visor's folder for this scope.
 const NewFile: FC<NewFileProps> = ({ kind, project, subagents, councils, onClose, onCreated }) =>
   kind === 'subagent' ? (
-    <NewSubagent
+    <NewDefinition
+      kind={SUBAGENT_KIND}
       project={project?.path}
       folder={visorFolder(subagents.folders, project)}
       onClose={onClose}
-      onCreated={(next) => onCreated(subagentFileId(next))}
+      onCreated={onCreated}
     />
   ) : (
-    <NewCouncil
+    <NewDefinition
+      kind={COUNCIL_KIND}
       project={project?.path}
       folder={visorFolder(councils.folders, project)}
       onClose={onClose}
-      onCreated={(next) => onCreated(councilFileId(next))}
+      onCreated={onCreated}
     />
   );
 
@@ -280,9 +283,9 @@ export const InstructionsSettings: FC<SectionProps> = ({
     instructions.data &&
       subagents.data &&
       councils.data && {
-        'instructions:files': instructions.data.length,
-        'instructions:subagents': subagents.data.files.length,
-        'instructions:councils': councils.data.files.length,
+        [LIST_COUNTS.files]: instructions.data.length,
+        [LIST_COUNTS.subagents]: subagents.data.files.length,
+        [LIST_COUNTS.councils]: councils.data.files.length,
         // Whether each file is there, and has text, which opens it on Preview.
         ...Object.fromEntries(
           instructions.data.flatMap((file) => [
