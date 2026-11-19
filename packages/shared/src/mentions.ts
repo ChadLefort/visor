@@ -297,7 +297,16 @@ export type MentionedModel = z.infer<typeof MentionedModelSchema>;
 export type MentionedAgent = z.infer<typeof MentionedAgentSchema>;
 
 /** A subagent named right beside a model, by its definition's name, or a new one without. */
-export type AgentModel = { agent?: string; model: string };
+export const AgentModelSchema = z.object({ agent: z.optional(z.string()), model: z.string() });
+
+export type AgentModel = z.infer<typeof AgentModelSchema>;
+
+/** A new subagent a message leads with, what it's asked, and the model it runs on. */
+export const DelegationSchema = z.object({
+  agent: z.optional(z.string()),
+  assignment: z.string(),
+  model: z.optional(z.string()),
+});
 
 /** What a message's mentions ask for as it's sent. */
 export type MessageIntent = {
@@ -305,7 +314,7 @@ export type MessageIntent = {
   switchTo?: AgentSettings;
   definitions?: MentionAgentDefinition[];
   /** A new subagent it leads with, on the model it names just before that, if it does. */
-  delegate?: { agent?: string; assignment: string; model?: string };
+  delegate?: z.infer<typeof DelegationSchema>;
   /** The subagents it names beside a model elsewhere, which run on that model if delegated to. */
   pairs?: AgentModel[];
   /** The instances it mentions take it, on the model it mentions, or each one's own default. */

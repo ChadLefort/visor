@@ -65,7 +65,12 @@ const reportBody = (
 
   return reviews.length === 1
     ? reviews[0]!.text
-    : reviews.map((review) => `## Reviewer ${review.number}\n\n${review.text}`).join('\n\n');
+    : reviews
+        .map(
+          (review) =>
+            `## ${memberTitle({ role: 'reviewer', number: review.number })}\n\n${review.text}`,
+        )
+        .join('\n\n');
 };
 
 type Outcome = { reviews: { number: number; text: string }[]; error?: string; auto: boolean };

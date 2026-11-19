@@ -5,6 +5,8 @@ import { COUNCIL_OUTCOMES, type CouncilOutcome } from './council';
 import { type HandOff, HandOffSchema } from './hand-offs';
 import {
   type AgentModel,
+  AgentModelSchema,
+  DelegationSchema,
   type MentionAgentDefinition,
   MentionAgentDefinitionsSchema,
   type MentionedAgent,
@@ -156,15 +158,9 @@ export const SendNoteSchema = z.object({
   models: z.optional(MessageMentionsSchema.shape.models),
   agents: z.optional(MessageMentionsSchema.shape.agents),
   definitions: z.optional(MentionAgentDefinitionsSchema),
-  delegate: z.optional(
-    z.object({
-      agent: z.optional(z.string()),
-      assignment: z.string(),
-      model: z.optional(z.string()),
-    }),
-  ),
+  delegate: z.optional(DelegationSchema),
   /** The subagents the message names beside a model, past its lead. */
-  pairs: z.optional(z.array(z.object({ agent: z.optional(z.string()), model: z.string() }))),
+  pairs: z.optional(z.array(AgentModelSchema)),
   /** The workflow the message named, and what that did. */
   workflow: z.optional(WorkflowNoteSchema),
   /** The council the message named, and what Visor did with it. */

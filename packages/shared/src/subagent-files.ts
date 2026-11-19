@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { COUNCIL_NAME } from './council-name';
 import { INSTRUCTIONS_LIMIT } from './instructions';
 import { AGENT_COLORS } from './stage-agents';
 import { ThinkingLevelSchema } from './types';
@@ -19,13 +20,10 @@ const NameSchema = z
   .string()
   .check(z.minLength(1), z.maxLength(200), z.regex(/^[^./\\\0][^/\\\0]*$/u));
 
-/** A name `@` can mention: letters and numbers, then dots, underscores and hyphens too. */
-export const SUBAGENT_NAME = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,79}$/u;
-
 export const SUBAGENT_NAME_ERROR =
   'Use letters, numbers, dots, hyphens and underscores, starting with a letter or number.';
 
-const NewNameSchema = z.string().check(z.regex(SUBAGENT_NAME, SUBAGENT_NAME_ERROR));
+const NewNameSchema = z.string().check(z.regex(COUNCIL_NAME, SUBAGENT_NAME_ERROR));
 
 const TextSchema = z.string().check(z.maxLength(SUBAGENT_FILE_LIMIT));
 

@@ -155,7 +155,7 @@ const workerOutputs = (workers: readonly WorkerOutput[]) =>
     .filter(answered)
     .map(
       (worker) =>
-        `=== Worker ${worker.number} (${memberLabel(worker)}) ===\n${worker.output}${worktreeChanges(worker)}`,
+        `=== ${memberTitle(worker)} (${memberLabel(worker)}) ===\n${worker.output}${worktreeChanges(worker)}`,
     )
     .join('\n\n');
 
