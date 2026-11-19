@@ -456,10 +456,21 @@ const linkTicket = async (page: Page, key: string, phone: boolean) => {
 
   await page.keyboard.type(key);
 
-  const item = page.getByRole('menuitem', { name: new RegExp(key) });
+  const item = page.getByRole('menuitemcheckbox', { name: new RegExp(key) });
 
   await (phone ? item.tap() : item.click());
   await expect(linkChip(page, `Jira ticket ${key}`)).toBeVisible();
+
+  // The picker stays open to link more; with its search empty, Esc closes it.
+  if (phone)
+    await page
+      .getByRole('button', { name: 'Close link a todo, event, ticket or pull request' })
+      .tap();
+  else {
+    await page.getByRole('searchbox').fill('');
+    await page.keyboard.press('Escape');
+  }
+
   await expect(page.locator('.link-picker-popover')).toHaveCount(0);
 };
 

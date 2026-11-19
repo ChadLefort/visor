@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { type ChatLink, parseChatLink } from '@visor/shared/chats';
 import { type GithubPull, PULL_REQUEST_URL } from '@visor/shared/github';
 import type { PlanningSource } from '@visor/shared/planning';
@@ -61,98 +61,159 @@ const pullTarget = (url: string | undefined) => {
     : undefined;
 };
 
-/**
- * What a new chat starts linked to: where it works, a Jira ticket, a pull request and a todo or
- * event, one of each, whichever way each was linked. Picking a worktree links the ticket its branch
- * names at once, and its open pull request once GitHub says.
- */
-export const useNewChatLinks = (project: Project | undefined, link: string | undefined) => {
-  const [place, setPlace] = useState<Place>({ kind: 'folder' });
-  const [ticket, setTicket] = useState<DraftTicket | undefined>(() => seeded(link).linkedTicket);
-  const [pull, setPull] = useState(() => seeded(link).pullRequest);
+const seededTickets = (link: string | undefined): DraftTicket[] => {
+  const ticket = seeded(link).linkedTicket;
+
+  return ticket ? [ticket] : [];
+};
+
+const seededPulls = (link: string | undefined) => {
+  const pull = seeded(link).pullRequest;
+
+  return pull ? [pull] : [];
+};
+
+// The worktree's ticket first, as it names the branch, in place of the one the last worktree named.
+const withWorktreeTicket = (tickets: DraftTicket[], key: string | undefined): DraftTicket[] => {
+  const picked = tickets.filter((ticket) => !ticket.fromWorktree && ticket.key !== key);
+
+  return key ? [{ key, fromWorktree: true }, ...picked] : picked;
+};
+
+/** Each ticket with what Jira says of it, and each pull request with what GitHub says. */
+const useLinkDetails = (tickets: DraftTicket[], urls: string[]) => {
+  // Each is asked for once it's linked, as the page's other reads wait to be.
+  const issues = useQueries({
+    queries: tickets.map(({ key }) => ({ ...issueOptions(key), enabled: true })),
+  });
+
+  const targets = urls.flatMap((url) => {
+    const target = pullTarget(url);
+
+    return target ? [{ url, ...target }] : [];
+  });
+
+  const details = useQueries({
+    queries: targets.map(({ repository, number }) => ({
+      ...pullOptions(repository, number),
+      enabled: true,
+    })),
+  });
+
+  return {
+    tickets: tickets.map(({ key, summary }, index) => ({
+      key,
+      summary,
+      issue: issues[index]?.data,
+    })),
+    pulls: targets.map((target, index) => ({ ...target, detail: details[index]?.data?.pull })),
+  };
+};
+
+const requestLinks = (tickets: ReturnType<typeof useLinkDetails>['tickets'], pulls: string[]) => {
+  const [primary, ...others] = tickets.map(({ key, summary, issue }) => {
+    const short = (summary ?? issue?.summary)?.slice(0, 300);
+
+    return { key, ...(short ? { summary: short } : {}) };
+  });
+
+  const [pull, ...morePulls] = pulls;
+
+  // The first of each goes in the single field older instances read too.
+  return primary || pull
+    ? {
+        ...(primary ? { linkedTicket: primary } : {}),
+        ...(others.length ? { linkedTickets: others } : {}),
+        ...(pull ? { pullRequest: pull } : {}),
+        ...(morePulls.length ? { pullRequests: morePulls } : {}),
+      }
+    : undefined;
+};
+
+/** The tickets and pull requests a new chat starts with, as the owner picks and removes them. */
+const useDraftLinks = (link: string | undefined) => {
+  const [tickets, setTickets] = useState(() => seededTickets(link));
+  const [picked, setPicked] = useState(() => seededPulls(link));
   const [source, setSource] = useState(() => seeded(link).source);
   const [seed, setSeed] = useState(link);
-  // The worktree branch whose pull request is still to be found, until it's found or removed.
-  const [awaiting, setAwaiting] = useState<string>();
 
   // Starting from another ticket, pull request, todo or event, the chat links that one instead.
   if (seed !== link) {
     setSeed(link);
-    setTicket(seeded(link).linkedTicket);
-    setPull(seeded(link).pullRequest);
+    setTickets(seededTickets(link));
+    setPicked(seededPulls(link));
     setSource(seeded(link).source);
   }
 
-  const pulls = useQuery({ ...pullsOptions, enabled: Boolean(awaiting) });
+  // Tickets and pull requests join the ones linked; a todo and an event take each other's place.
+  const add = (choice: LinkChoice) => {
+    if (choice.kind === 'todo' || choice.kind === 'event')
+      setSource({ kind: choice.kind, id: choice.item.id });
+    else if (choice.kind === 'ticket' && !tickets.some(({ key }) => key === choice.key))
+      setTickets([
+        ...tickets,
+        { key: choice.key, ...(choice.summary ? { summary: choice.summary } : {}) },
+      ]);
+    else if (choice.kind === 'pull' && !picked.includes(choice.url))
+      setPicked([...picked, choice.url]);
+  };
+
+  const remove = (kind: 'ticket' | 'pull' | 'source', value?: string) => {
+    if (kind === 'ticket') setTickets(tickets.filter(({ key }) => key !== value));
+    else if (kind === 'source') setSource(undefined);
+    else setPicked(picked.filter((url) => url !== value));
+  };
+
+  return { tickets, setTickets, picked, source, add, remove };
+};
+
+/**
+ * What a new chat starts linked to: where it works, its Jira tickets and pull requests and a todo or
+ * event, whichever way each was linked. Picking a worktree links the ticket its branch names at
+ * once, first, and its open pull request once GitHub says.
+ */
+export const useNewChatLinks = (project: Project | undefined, link: string | undefined) => {
+  const [place, setPlace] = useState<Place>({ kind: 'folder' });
+  const draft = useDraftLinks(link);
+  // The worktree branch whose pull request is still to be found, until it's found or removed.
+  const [awaiting, setAwaiting] = useState<string>();
+  const mine = useQuery({ ...pullsOptions, enabled: Boolean(awaiting) });
 
   const found =
     awaiting && project
-      ? worktreePull(pulls.data?.authored ?? [], project.path, awaiting)
+      ? worktreePull(mine.data?.authored ?? [], project.path, awaiting)
       : undefined;
 
-  const pullUrl = pull ?? found?.url;
-  const target = pullTarget(pullUrl);
-  const issue = useQuery({ ...issueOptions(ticket?.key ?? ''), enabled: Boolean(ticket) }).data;
-
-  const pullDetail = useQuery({
-    ...pullOptions(target?.repository ?? '', target?.number ?? 0),
-    enabled: Boolean(target),
-  }).data?.pull;
+  // The worktree's pull request first, as it's the one the work is on.
+  const urls = [...(found ? [found.url] : []), ...draft.picked.filter((url) => url !== found?.url)];
+  const details = useLinkDetails(draft.tickets, urls);
 
   const choosePlace = (next: Place) => {
     setPlace(next);
     setAwaiting(next.kind === 'existing' ? next.worktree.branch : undefined);
-
-    const worktreeTicket = next.kind === 'existing' ? next.worktree.ticket : undefined;
-
-    if (worktreeTicket) setTicket({ key: worktreeTicket, fromWorktree: true });
-    else if (ticket?.fromWorktree) setTicket(undefined);
+    draft.setTickets((list) =>
+      withWorktreeTicket(list, next.kind === 'existing' ? next.worktree.ticket : undefined),
+    );
   };
-
-  // A second of a kind takes the first one's place; a todo and an event take each other's.
-  const add = (choice: LinkChoice) => {
-    if (choice.kind === 'todo' || choice.kind === 'event')
-      setSource({ kind: choice.kind, id: choice.item.id });
-    else if (choice.kind === 'ticket')
-      setTicket({ key: choice.key, ...(choice.summary ? { summary: choice.summary } : {}) });
-    else if (choice.kind === 'pull') {
-      setPull(choice.url);
-      setAwaiting(undefined);
-    }
-  };
-
-  const remove = (kind: 'ticket' | 'pull' | 'source') => {
-    if (kind === 'ticket') setTicket(undefined);
-    else if (kind === 'source') setSource(undefined);
-    else {
-      setPull(undefined);
-      setAwaiting(undefined);
-    }
-  };
-
-  const summary = (ticket?.summary ?? issue?.summary)?.slice(0, 300);
 
   return {
     place,
     choosePlace,
-    ticket: ticket && { key: ticket.key, issue },
-    pull: pullUrl && target ? { url: pullUrl, ...target, detail: pullDetail } : undefined,
-    source,
-    finding: Boolean(awaiting) && !pullUrl && pulls.isPending,
-    add,
-    remove,
-    request: () => {
-      const links = {
-        ...(ticket ? { linkedTicket: { key: ticket.key, ...(summary ? { summary } : {}) } } : {}),
-        ...(pullUrl ? { pullRequest: pullUrl } : {}),
-      };
+    tickets: details.tickets,
+    pulls: details.pulls,
+    source: draft.source,
+    finding: Boolean(awaiting) && !found && mine.isPending,
+    add: draft.add,
+    remove: ({ kind, value }: { kind: 'ticket' | 'pull' | 'source'; value?: string }) => {
+      draft.remove(kind, value);
 
-      return {
-        ...placeRequest(project, place),
-        links: ticket || pullUrl ? links : undefined,
-        planningSource: source,
-      };
+      if (kind === 'pull' && value === found?.url) setAwaiting(undefined);
     },
+    request: () => ({
+      ...placeRequest(project, place),
+      links: requestLinks(details.tickets, urls),
+      planningSource: draft.source,
+    }),
     /** Keeps a folder outside projects among the recent ones, once a chat starts there. */
     remember: () => {
       if (place.kind === 'chosen') rememberFolder(place.path, place.label);

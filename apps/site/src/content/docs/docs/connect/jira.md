@@ -124,7 +124,7 @@ Visor's stages are its own. By default they're Research, Branch, Reproduce, Impl
 
 - Agents can only move a ticket's status, by default at Publish and Babysit, once the pull request is up. They never comment on Jira or change anything else. Before Publish, Visor refuses a move with "Jira changes wait for Publish: move the ticket once the pull request is up." In Settings, Workflow stages, **Jira tickets can move here** picks the stages where tickets move, and **Statuses tickets can move to** limits the statuses. See [workflow stages](/docs/settings/settings/#workflow-stages).
 - Needs you suggests the next move to you, like **Move to** your first Testing status when a ticket In review has every pull request approved and passing. Visor doesn't move it for you.
-- A conversation linked to a ticket archives itself when the ticket reaches a status the default board maps as Merged, Done or Stopped, or one Jira counts as done. Needs you and archiving follow the default board on every device, whichever board a device has open.
+- A conversation linked to a ticket archives itself when the ticket reaches a status the default board maps as Merged, Done or Stopped, or one Jira counts as done. A chat linked to several tickets waits for each one the board lists. Needs you and archiving follow the default board on every device, whichever board a device has open.
 
 On a ticket's Jira page you can change its status with **Move to status**, **Assign to me** or **Unassign**, and comment with `@` mentions. See [GitHub, Jira and usage](/docs/using/github-and-jira/#jira).
 

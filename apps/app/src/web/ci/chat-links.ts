@@ -1,3 +1,4 @@
+import { relinkedTickets } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
@@ -25,29 +26,32 @@ const ChatLinkChangeSchema = z.discriminatedUnion('kind', [
 
 export type ChatLinkChange = z.infer<typeof ChatLinkChangeSchema>;
 
-// A chat holds one ticket, which a new one replaces; pull requests join and come off one at a time.
+type TicketChange = Extract<ChatLinkChange, { kind: 'ticket' }>;
+
+// Tickets and pull requests join a chat and come off one at a time; the first ticket is its primary.
+const ticketBody = ({ key, summary, set }: TicketChange) => {
+  if (!set) return { unlinkTicket: key };
+
+  const short = summary?.slice(0, 300);
+
+  return { linkedTickets: [{ key, ...(short ? { summary: short } : {}) }] };
+};
+
 export const chatLinkBody = (change: ChatLinkChange) => {
-  if (change.kind === 'pull')
-    return change.set ? { pullRequest: change.url } : { unlinkPullRequest: change.url };
+  if (change.kind === 'ticket') return ticketBody(change);
 
-  if (!change.set) return { linkedTicket: null };
-
-  const summary = change.summary?.slice(0, 300);
-
-  return { linkedTicket: { key: change.key, ...(summary ? { summary } : {}) } };
+  return change.set ? { pullRequest: change.url } : { unlinkPullRequest: change.url };
 };
 
 /** The conversation as it reads once the change is made, as the backend records it. */
 export const relinked = (item: Ticket, change: ChatLinkChange): Ticket => {
-  const next = { ...item };
-
   if (change.kind === 'ticket') {
-    delete next.linkedTicket;
+    const { linkedTicket: _primary, linkedTickets: _others, ...rest } = item;
 
-    const body = chatLinkBody(change);
-
-    return body.linkedTicket ? { ...next, linkedTicket: body.linkedTicket } : next;
+    return { ...rest, ...relinkedTickets(item, ticketBody(change)) };
   }
+
+  const next = { ...item };
 
   const others = ticketPulls(item).filter((pull) => pull.url !== change.url);
   const number = Number(PULL_REQUEST_URL.exec(change.url)?.[3] ?? 0);

@@ -374,6 +374,65 @@ it('drops a pull request with its ×, and leaving the worktree takes its ticket 
   expect(page.bodies[0]).not.toHaveProperty('links');
 });
 
+it("starts linked to several tickets and pull requests, the worktree's own first", async () => {
+  const other = {
+    ...openPull,
+    number: 1335,
+    title: 'Filter settings',
+    url: prUrl.replace('1329', '1335'),
+  };
+
+  const page = await openProject((path) =>
+    path === '/api/jira/issues/board'
+      ? Response.json([
+          {
+            key: 'PROJ-5340',
+            summary: 'Filter settings by section',
+            status: 'To Do',
+            statusCategory: 'new',
+            type: 'Story',
+            priority: 'Medium',
+            updated: '2026-11-10T10:00:00.000Z',
+          },
+        ])
+      : undefined,
+  );
+
+  await page.pick('In the folder', 'PROJ-5334-settings-update');
+  page.answerPulls([openPull, other]);
+  await screen.findByRole('link', { name: /^Pull request bookshop#1329/ });
+  await page.user.click(
+    screen.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
+  );
+  await page.user.click(await screen.findByRole('menuitemcheckbox', { name: /PROJ-5340/ }));
+  await page.user.click(await screen.findByRole('menuitemcheckbox', { name: /bookshop#1335/ }));
+  await page.user.keyboard('{Escape}');
+
+  expect(
+    within(screen.getByRole('group', { name: 'Where and links' }))
+      .getAllByRole('button', { name: /^Remove link to / })
+      .map((button) => button.getAttribute('aria-label')),
+  ).toEqual([
+    'Remove link to Jira ticket PROJ-5334',
+    'Remove link to Jira ticket PROJ-5340',
+    expect.stringMatching(/^Remove link to Pull request bookshop#1329/),
+    expect.stringMatching(/^Remove link to Pull request bookshop#1335/),
+  ]);
+
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({
+      worktree: worktreePath,
+      links: {
+        linkedTicket: { key: 'PROJ-5334' },
+        linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }],
+        pullRequest: prUrl,
+        pullRequests: [other.url],
+      },
+    }),
+  ]);
+});
+
 it('links a ticket picked from + Link, from the board before any search', async () => {
   const page = await openProject((path) =>
     path === '/api/jira/issues/board'
@@ -395,9 +454,10 @@ it('links a ticket picked from + Link, from the board before any search', async 
 
   await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
   await page.user.click(add);
-  await page.user.click(await screen.findByRole('menuitem', { name: /PROJ-5340/ }));
+  await page.user.click(await screen.findByRole('menuitemcheckbox', { name: /PROJ-5340/ }));
 
   expect(screen.getByRole('button', { name: 'Remove link to Jira ticket PROJ-5340' })).toBeTruthy();
+  await page.user.keyboard('{Escape}');
 
   await page.send();
   expect(page.bodies).toEqual([
@@ -432,7 +492,8 @@ const openPicker = async (page: Awaited<ReturnType<typeof open>>) => {
   await page.user.click(add);
 };
 
-const todoItem = (title: string) => screen.findByRole('menuitem', { name: new RegExp(title) });
+// A new chat starts from one todo or event, so todos pick as radios.
+const todoItem = (title: string) => screen.findByRole('menuitemradio', { name: new RegExp(title) });
 
 it('shows a todo the chat was started from as a chip in the Link row, marked in + Link', async () => {
   const page = await openWithTodos(plan.id);
@@ -447,8 +508,8 @@ it('shows a todo the chat was started from as a chip in the Link row, marked in 
   const linked = await todoItem('Plan the release');
 
   expect(linked.textContent).toContain('Linked');
-  expect(linked.getAttribute('aria-disabled')).toBe('true');
-  expect((await todoItem('Write the notes')).getAttribute('aria-disabled')).toBeNull();
+  expect(linked.getAttribute('aria-checked')).toBe('true');
+  expect((await todoItem('Write the notes')).getAttribute('aria-checked')).toBe('false');
   await page.user.keyboard('{Escape}');
 
   await page.send();
@@ -469,7 +530,7 @@ it('removing a linked todo takes it out of the row, + Link and the chat it start
   const item = await todoItem('Plan the release');
 
   expect(item.textContent).not.toContain('Linked');
-  expect(item.getAttribute('aria-disabled')).toBeNull();
+  expect(item.getAttribute('aria-checked')).toBe('false');
   await page.user.keyboard('{Escape}');
 
   await page.send();
@@ -483,9 +544,10 @@ it('links a todo picked from + Link as the same chip, beside a ticket, and a sec
   await page.user.click(await todoItem('Plan the release'));
   expect(screen.getByRole('button', { name: 'Remove link to Plan the release' })).toBeTruthy();
 
-  await openPicker(page);
+  // The picker stays open, and the second todo takes the first one's place.
   await page.user.click(await todoItem('Write the notes'));
   expect(screen.queryByRole('button', { name: 'Remove link to Plan the release' })).toBeNull();
+  await page.user.keyboard('{Escape}');
   expect(
     within(linkRow())
       .getAllByRole('button', { name: /^Remove link to / })
@@ -529,10 +591,11 @@ it('links an event picked from + Link in place of a todo, and starts the chat fr
 
   await openPicker(page);
 
-  const item = await screen.findByRole('menuitem', { name: /Release review/ });
+  const item = await screen.findByRole('menuitemradio', { name: /Release review/ });
 
   expect(item.closest('[role="group"]')?.firstChild?.textContent).toBe('Events');
   await page.user.click(item);
+  await page.user.keyboard('{Escape}');
   expect(screen.queryByRole('button', { name: 'Remove link to Plan the release' })).toBeNull();
   expect(
     await within(linkRow()).findByRole('button', { name: 'Remove link to Release review' }),

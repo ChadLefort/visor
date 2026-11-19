@@ -5,6 +5,7 @@ import type { FC } from 'react';
 import { useConversationsWith } from '@/web/archive/archive';
 import { useDashboard } from '@/web/data/dashboard';
 import { LinkPicker } from '@/web/link-picker/LinkPicker';
+import { linkedId } from '@/web/link-picker/offer';
 import type { LinkChoice } from '@/web/link-picker/useLinkSearch';
 import { conversationChip, webLinkChip } from '@/web/planning/link-chip-data';
 import { type LinkChip, LinkChips } from '@/web/planning/LinkChips';
@@ -112,8 +113,11 @@ export const CaptureLinks: FC<CaptureLinksProps> = (props) => {
             chat: links.conversationKeys,
             url: links.urls,
           }}
-          isDisabled={disabled || count >= MAX_LINKS}
+          single={['ticket', 'project']}
+          full={count >= MAX_LINKS ? ['chat', 'url'] : []}
+          isDisabled={disabled}
           onLink={(choice) => onChange(picked(links, choice))}
+          onUnlink={(choice) => onChange(removed(links, linkedId(choice), ticket))}
         />
       }
     />

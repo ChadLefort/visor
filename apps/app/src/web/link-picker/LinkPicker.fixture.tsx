@@ -15,7 +15,7 @@ import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { useVimNavigation } from '@/web/vim/useVimNavigation';
 
 import { LinkPicker } from './LinkPicker';
-import type { LinkOffer } from './offer';
+import { type Linked, linkedValue, type LinkOffer } from './offer';
 import type { LinkChoice } from './useLinkSearch';
 
 import '@/web/assets/styles/styles.css';
@@ -25,7 +25,7 @@ import '@visor/ui/assets/styles/components.css';
 
 /**
  * A todo's Link menu: tickets without pull requests, events, projects and a typed web link, or with
- * `?pulls`, tickets, pull requests and a web link.
+ * `?pulls`, tickets, pull requests and a web link. What's linked shows in the `output`.
  */
 const OFFER: LinkOffer = new URLSearchParams(location.search).has('pulls')
   ? { work: true, web: true }
@@ -47,7 +47,16 @@ client.setQueryData(DASHBOARD_KEY, {
 if (new URLSearchParams(location.search).has('vim')) setVimMode(true);
 
 const Fixture = () => {
-  const [chosen, setChosen] = useState<LinkChoice[]>([]);
+  const [linked, setLinked] = useState<Linked>({ project: ['/repos/site'] });
+
+  // A todo holds one ticket and one project, which a new pick replaces.
+  const toggle = (choice: LinkChoice, set: boolean) => {
+    const value = linkedValue(choice);
+    const one = choice.kind === 'ticket' || choice.kind === 'project';
+    const others = one ? [] : (linked[choice.kind] ?? []).filter((item) => item !== value);
+
+    setLinked({ ...linked, [choice.kind]: set ? [...others, value] : others });
+  };
 
   useVimNavigation();
 
@@ -57,13 +66,15 @@ const Fixture = () => {
         <h1>Fix the login redirect loop</h1>
         <LinkPicker
           offer={OFFER}
-          linked={{ project: ['/repos/site'] }}
-          onLink={(choice) => setChosen((list) => [...list, choice])}
+          linked={linked}
+          onLink={(choice) => toggle(choice, true)}
+          onUnlink={(choice) => toggle(choice, false)}
+          single={['ticket', 'project']}
           className="chip"
           placement="bottom start"
         />
       </header>
-      <output>{JSON.stringify(chosen)}</output>
+      <output>{JSON.stringify(linked)}</output>
     </main>
   );
 };

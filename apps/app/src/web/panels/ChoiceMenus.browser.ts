@@ -28,8 +28,11 @@ const search = async (page: Page, value: string) => {
   await page.keyboard.insertText(value);
 };
 
-const pick = (page: Page, text: string, role: 'menuitem' | 'option' = 'menuitem') =>
-  page.getByRole(role).filter({ hasText: text }).click();
+const pick = (
+  page: Page,
+  text: string,
+  role: 'menuitem' | 'menuitemcheckbox' | 'option' = 'menuitem',
+) => page.getByRole(role).filter({ hasText: text }).click();
 
 const MutationSchema = z.object({ body: z.unknown() });
 
@@ -106,9 +109,11 @@ test.describe('on a phone', () => {
     await button(page, 'Link a chat').first().click();
     await shown(page);
     await search(page, 'Conversation 39');
-    await pick(page, 'Conversation 39');
-    await hidden(page);
+    await pick(page, 'Conversation 39', 'menuitemcheckbox');
     await expect.poll(() => mutation(page)).toEqual({ pullRequest: 'https://example.test/pull/1' });
+    // The picker stays open to link more, until its sheet is closed.
+    await page.getByRole('button', { name: 'Close link a chat' }).click();
+    await hidden(page);
     await button(page, 'Start a chat').first().click();
     await shown(page);
     await fits(

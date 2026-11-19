@@ -72,6 +72,7 @@ import {
   WorkspaceDoc,
 } from './documents';
 import { itemWorkflow } from './item-workflow';
+import { relinkTickets } from './linked-tickets';
 import { addPull, pullRequestsOf, removePull } from './pulls';
 import { type SendNow } from './send-now';
 import {
@@ -124,7 +125,10 @@ type Admission = {
   /** The model a new chat starts with, chosen before its first message. */
   agent?: AgentSettings;
   linkedTicket?: Ticket['linkedTicket'];
+  linkedTickets?: Ticket['linkedTickets'];
   pullRequest?: Ticket['pullRequest'];
+  /** Pull requests linked beside `pullRequest` from the start. */
+  linkedPulls?: StoredItem['linkedPulls'];
   origin?: Ticket['origin'];
   planningSources?: StoredItem['planningSources'];
   /** A chat a ticket's agent started keeps the ticket's hard rules (see guard.ts). */
@@ -1068,11 +1072,12 @@ const startStages = async (
 
 const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
   update(options, await conversationFor(options, key), (item) => {
-    if (links.linkedTicket === null) delete item.linkedTicket;
-    else if (links.linkedTicket) item.linkedTicket = links.linkedTicket;
+    relinkTickets(item, links);
 
     if (links.pullRequest === null && item.pullRequest) removePull(item, item.pullRequest.url);
     else if (links.pullRequest) addPull(item, links.pullRequest);
+
+    for (const pull of links.pullRequests ?? []) addPull(item, pull);
 
     if (links.unlinkPullRequest) removePull(item, links.unlinkPullRequest);
   });

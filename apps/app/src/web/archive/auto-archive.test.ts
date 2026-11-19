@@ -83,6 +83,38 @@ it('archives a conversation once its Jira ticket is released or done', () => {
   ]);
 });
 
+it('archives a chat about several tickets once each the board lists has shipped', () => {
+  const both = chat('both', {
+    linkedTicket: { key: 'PROJ-1' },
+    linkedTickets: [{ key: 'PROJ-2' }],
+  });
+
+  const waiting = chat('waiting', {
+    linkedTicket: { key: 'PROJ-1' },
+    linkedTickets: [{ key: 'PROJ-3' }],
+  });
+
+  // A sub-task the board doesn't list can't hold it back.
+  const unlisted = chat('unlisted', {
+    linkedTicket: { key: 'PROJ-1' },
+    linkedTickets: [{ key: 'PROJ-99' }],
+  });
+
+  expect(
+    autoArchiveReasons([both, waiting, unlisted], {
+      board: DELIVERY_BOARD,
+      issues: [
+        issue('PROJ-1', 'Ready to Release'),
+        issue('PROJ-2', 'Done', { statusCategory: 'done' }),
+        issue('PROJ-3', 'In QA'),
+      ],
+    }),
+  ).toEqual([
+    { key: 'both', reason: 'jira:PROJ-1:Ready to Release' },
+    { key: 'unlisted', reason: 'jira:PROJ-1:Ready to Release' },
+  ]);
+});
+
 it('archives a ticketless chat once its pull request merges, reading the merged list only when needed', () => {
   const merged = chat('merged', onPull(1));
   const open = chat('open', onPull(2));

@@ -12,18 +12,18 @@ import {
   X,
 } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
+import type { PopoverProps } from 'react-aria-components';
 
 import { useCalendarEvent } from '@/web/calendar/hooks';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { LinkPicker } from '@/web/link-picker/LinkPicker';
-import type { LinkChoice } from '@/web/link-picker/useLinkSearch';
 import type { ChatPlanningLinks } from '@/web/planning/chat-planning-links';
 import { eventSearch } from '@/web/planning/event-search';
 import { useTodosWith } from '@/web/todos/data';
 
 import type { ChatLinkChanges } from './chat-links';
 import { pullOf } from './link-targets';
-import { ticketPulls } from './pulls';
+import { useChatLinkPicker } from './useChatLinkPicker';
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
@@ -211,33 +211,18 @@ export const ChatPlanningChips: FC<ChatPlanningProps> = ({ chat, links }) => {
   );
 };
 
-type AddChatLinkProps = { ticket: Ticket; links: ChatLinkChanges; planning: ChatPlanningLinks };
-
-// Each kind goes where the backend keeps it: a ticket or pull request on the chat, a todo or event
-// on that todo or event.
-const linkChoice = ({ links, planning }: Omit<AddChatLinkProps, 'ticket'>, choice: LinkChoice) => {
-  if (choice.kind === 'ticket') links.change({ ...choice, set: true });
-  else if (choice.kind === 'pull') links.change({ kind: 'pull', url: choice.url, set: true });
-  else if (choice.kind === 'todo' || choice.kind === 'event')
-    planning.change({ ...choice, set: true });
+type AddChatLinkProps = {
+  ticket: Ticket;
+  links: ChatLinkChanges;
+  planning: ChatPlanningLinks;
+  /** The button's look where it sits: a header button, or one of the composer's controls. */
+  className?: string;
+  placement?: PopoverProps['placement'];
 };
 
-/** The "+ Link" after a running chat's header chips. */
-export const AddChatLink: FC<AddChatLinkProps> = ({ ticket, links, planning }) => {
-  const todos = useDashboardPart(({ todos }) => todos ?? []).data ?? [];
-
-  return (
-    <LinkPicker
-      className="button header-link"
-      placement="bottom end"
-      offer={{ work: true, events: true, todos: todos.filter((todo) => !todo.completedAt) }}
-      linked={{
-        ticket: ticket.linkedTicket ? [ticket.linkedTicket.key] : [],
-        pull: ticketPulls(ticket).map(({ url }) => url),
-        todo: planning.planning?.todos.map(({ id }) => id) ?? [],
-        event: planning.planning?.events.map(({ id }) => id) ?? [],
-      }}
-      onLink={(choice) => linkChoice({ links, planning }, choice)}
-    />
-  );
-};
+/** A running chat's "+ Link", after its header chips and in its composer. */
+export const AddChatLink: FC<AddChatLinkProps> = ({
+  className = 'button header-link',
+  placement = 'bottom end',
+  ...picker
+}) => <LinkPicker className={className} placement={placement} {...useChatLinkPicker(picker)} />;

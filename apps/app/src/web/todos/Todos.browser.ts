@@ -823,10 +823,14 @@ test('a new pick of a ticket replaces the one linked, and its chip removes it', 
 
   await dialog.getByRole('button', { name: /^Link an event/ }).click();
   await page.getByRole('searchbox', { name: /^Search events/ }).fill('TEST-77');
+  // A todo holds one ticket, so tickets pick as radios, and the picker stays open until Esc.
   await page
-    .getByRole('menuitem', { name: /TEST-77/ })
+    .getByRole('menuitemradio', { name: /TEST-77/ })
     .first()
     .click();
+  await page.getByRole('searchbox', { name: /^Search events/ }).fill('');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.link-picker-popover')).toHaveCount(0);
 
   const links = dialog.getByRole('group', { name: 'Linked to this todo' });
 

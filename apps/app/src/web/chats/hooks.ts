@@ -20,7 +20,12 @@ export type NewChat = {
   folder?: string;
   mode: 'folder' | 'worktree';
   agent?: AgentSettings;
-  links?: { linkedTicket?: { key: string }; pullRequest?: string };
+  links?: {
+    linkedTicket?: { key: string };
+    linkedTickets?: { key: string; summary?: string }[];
+    pullRequest?: string;
+    pullRequests?: string[];
+  };
   planningSource?: PlanningSource;
   /** Background Visor reads with the first message, which the page doesn't show. */
   context?: string;

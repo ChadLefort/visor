@@ -83,8 +83,8 @@
   color: var(--dim);
 }
 
-/* Linked rows stay readable; the mark says why they can't be picked. */
-.link-picker-menu [data-disabled] {
+/* A linked row this place can't take off stays readable; its mark says it's linked. */
+.link-picker-menu [data-disabled][data-selected] {
   opacity: 1;
 }
 

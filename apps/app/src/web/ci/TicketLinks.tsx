@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { chatTickets } from '@visor/shared/chats';
 import { isChat, type Ticket } from '@visor/shared/types';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { Bone } from '@visor/ui/Skeleton';
@@ -120,23 +121,22 @@ const PullLinks: React.FC<PullLinksProps> = ({ ticket, links, removable }) => {
   );
 };
 
-// A chat's Jira is the ticket it links, which shows as soon as it's linked and comes off from the
-// header; the read only says where it opens in Jira. A Jira run is its ticket, which stays.
-const ChatJiraLink: React.FC<{ ticket: Ticket; links: ChatLinkChanges }> = ({ ticket, links }) => {
+// A chat's Jira tickets, its primary first, each showing as soon as it's linked and coming off from
+// the header; the read only says where the primary opens in Jira. A Jira run is its ticket, which
+// stays.
+const ChatJiraLinks: React.FC<{ ticket: Ticket; links: ChatLinkChanges }> = ({ ticket, links }) => {
   const jira = useQuery(ticketLinksOptions(ticket)).data?.jira;
   const url = jira?.state === 'available' ? jira.url : undefined;
-  const key = ticket.linkedTicket?.key;
 
-  if (!key) return null;
-
-  return (
+  return chatTickets(ticket).map(({ key }) => (
     <Removable
+      key={key}
       target={{ kind: 'ticket', key, url: url && jiraKeyOf(url) === key ? url : undefined }}
       onRemove={() => links.change({ kind: 'ticket', key, set: false })}
     >
       <JiraKeyLink jiraKey={key} />
     </Removable>
-  );
+  ));
 };
 
 const RunJiraLink: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
@@ -156,7 +156,7 @@ const ChatTicketLinks: React.FC<{ ticket: Ticket }> = ({ ticket: reported }) => 
 
   return (
     <>
-      <ChatJiraLink ticket={ticket} links={links} />
+      <ChatJiraLinks ticket={ticket} links={links} />
       <PullLinks ticket={ticket} links={links} removable />
       <ChatPlanningChips chat={ticket.key} links={planning} />
       <TicketExtras ticket={ticket} />

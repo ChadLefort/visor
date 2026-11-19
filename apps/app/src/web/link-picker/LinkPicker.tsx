@@ -4,8 +4,8 @@ import { Plus } from 'lucide-react';
 import { type FC, lazy, Suspense, useState } from 'react';
 import { DialogTrigger, type PopoverProps } from 'react-aria-components';
 
-import { type Linked, type LinkOffer, listed, offered } from './offer';
-import type { LinkChoice } from './useLinkSearch';
+import type { LinkSearchProps } from './LinkSearch';
+import { type LinkOffer, listed, offered } from './offer';
 import '@/web/runs/assets/toolbar.css';
 import './assets/link-picker.css';
 
@@ -29,10 +29,7 @@ const linkTitle = (offer: LinkOffer) => {
   return `Link ${/^[aeiou]/.test(kinds) ? 'an' : 'a'} ${kinds}`;
 };
 
-type LinkPickerProps = {
-  offer: LinkOffer;
-  linked: Linked;
-  onLink: (choice: LinkChoice) => void;
+type LinkPickerProps = LinkSearchProps & {
   isDisabled?: boolean;
   /** The button's look where it sits: a chip in a chip row, a header button over a running chat. */
   className: string;
@@ -41,16 +38,16 @@ type LinkPickerProps = {
 
 /**
  * The one way to link anything: a dashed "+ Link" that searches whatever its place can link,
- * whether that's a chat's tickets, pull requests, todos and events or an item's chats.
+ * whether that's a chat's tickets, pull requests, todos and events or an item's chats. It stays open
+ * while each row links or unlinks.
  */
 export const LinkPicker: FC<LinkPickerProps> = ({
-  offer,
-  linked,
-  onLink,
   isDisabled,
   className,
   placement,
+  ...search
 }) => {
+  const { offer } = search;
   const [open, setOpen] = useState(false);
   const title = linkTitle(offer);
 
@@ -72,14 +69,7 @@ export const LinkPicker: FC<LinkPickerProps> = ({
         dialogClassName="picker-dialog"
       >
         <Suspense fallback={<p className="picker-note">Searching…</p>}>
-          <LinkSearch
-            offer={offer}
-            linked={linked}
-            onLink={(choice) => {
-              setOpen(false);
-              onLink(choice);
-            }}
-          />
+          <LinkSearch {...search} />
         </Suspense>
       </ResponsivePopover>
     </DialogTrigger>

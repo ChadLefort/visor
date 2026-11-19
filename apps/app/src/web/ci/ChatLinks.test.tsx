@@ -171,7 +171,8 @@ const openHeader = async ({
   planning = { todos: [], events: [] },
   refuse = false,
   done = false,
-}: { planning?: LinkedPlanning; refuse?: boolean; done?: boolean } = {}) => {
+  ticket = chat,
+}: { planning?: LinkedPlanning; refuse?: boolean; done?: boolean; ticket?: Ticket } = {}) => {
   const posted: Posted[] = [];
   const answers: Record<string, unknown> = routes();
   let linked = planning;
@@ -183,7 +184,7 @@ const openHeader = async ({
     {
       dashboard: {
         ...dashboard,
-        chats: [chat],
+        chats: [ticket],
         todos: [
           ...(done ? [] : [todo(TODO, 'Plan the release', [KEY])]),
           todo(OTHER_TODO, 'Write release notes'),
@@ -222,7 +223,7 @@ const openHeader = async ({
 
 const header = () => screen.getByRole('navigation', { name: 'Chat links' });
 
-it('links anything from + Link, grouped, with what is linked marked and not offered', async () => {
+it('links and unlinks anything from + Link, grouped, with what is linked checked', async () => {
   const page = await openHeader({
     planning: { todos: [{ id: TODO, title: 'Plan the release', completed: false }], events: [] },
   });
@@ -252,23 +253,72 @@ it('links anything from + Link, grouped, with what is linked marked and not offe
     ).toEqual(['Todos', 'Events', 'Tickets', 'Pull requests']),
   );
 
-  expect(within(menu).getByRole('menuitem', { name: /Team offsite/ }).textContent).toContain(
-    `${displayDay(offsiteDay)}, all day`,
-  );
+  expect(
+    within(menu).getByRole('menuitemcheckbox', { name: /Team offsite/ }).textContent,
+  ).toContain(`${displayDay(offsiteDay)}, all day`);
   expect(displayDay(offsiteDay)).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/);
 
   for (const name of [/Plan the release/, /PROJ-5334/, /bookshop#1329/]) {
-    const linked = within(menu).getByRole('menuitem', { name });
+    const linked = within(menu).getByRole('menuitemcheckbox', { name });
 
-    expect(linked.getAttribute('aria-disabled')).toBe('true');
+    expect(linked.getAttribute('aria-checked')).toBe('true');
+    expect(linked.getAttribute('aria-disabled')).toBeNull();
     expect(linked.textContent).toContain('Linked');
   }
 
-  await page.user.click(within(menu).getByRole('menuitem', { name: /bookshop#1335/ }));
+  // Each pick links or unlinks in place, and the menu stays open for the next.
+  await page.user.click(within(menu).getByRole('menuitemcheckbox', { name: /bookshop#1335/ }));
+  await page.user.click(within(menu).getByRole('menuitemcheckbox', { name: /PROJ-5340/ }));
+  await page.user.click(within(menu).getByRole('menuitemcheckbox', { name: /PROJ-5334/ }));
   await waitFor(() =>
-    expect(page.posted).toEqual([
-      { path: `/api/tickets/${KEY}/links`, body: { pullRequest: pull(1335, '').url } },
+    expect(page.posted.map(({ body }) => body)).toEqual([
+      { pullRequest: pull(1335, '').url },
+      { linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] },
+      { unlinkTicket: 'PROJ-5334' },
     ]),
+  );
+  expect(
+    within(menu)
+      .getByRole('menuitemcheckbox', { name: /bookshop#1335/ })
+      .getAttribute('aria-checked'),
+  ).toBe('true');
+});
+
+it('shows every ticket the chat links, its primary first, and keeps a todo linked elsewhere', async () => {
+  const page = await openHeader({
+    ticket: { ...chat, linkedTickets: [{ key: 'PROJ-5340' }] },
+    // Linked through an event rather than naming this chat, so it can't come off here.
+    planning: {
+      todos: [{ id: OTHER_TODO, title: 'Write release notes', completed: false }],
+      events: [],
+    },
+  });
+
+  await waitFor(() =>
+    expect(
+      within(header())
+        .getAllByRole('link', { name: /PROJ-/ })
+        .map((chip) => chip.textContent?.slice(0, 9)),
+    ).toEqual(['PROJ-5334', 'PROJ-5340']),
+  );
+
+  await page.user.click(
+    await screen.findByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
+  );
+
+  const kept = await screen.findByRole('menuitemcheckbox', { name: /Write release notes/ });
+
+  expect(kept.getAttribute('aria-checked')).toBe('true');
+  expect(kept.getAttribute('aria-disabled')).toBe('true');
+
+  // Taking the primary off makes the next one the primary at once.
+  await page.user.keyboard('{Escape}');
+  await page.user.click(
+    screen.getByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' }),
+  );
+  expect(within(header()).getAllByRole('link', { name: /PROJ-/ })).toHaveLength(1);
+  await waitFor(() =>
+    expect(page.posted.map(({ body }) => body)).toEqual([{ unlinkTicket: 'PROJ-5334' }]),
   );
 });
 
@@ -278,7 +328,9 @@ it('links a todo to the running chat through the todo, and shows its chip at onc
   await page.user.click(
     await screen.findByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   );
-  await page.user.click(await screen.findByRole('menuitem', { name: /Write release notes/ }));
+  await page.user.click(
+    await screen.findByRole('menuitemcheckbox', { name: /Write release notes/ }),
+  );
 
   expect(await within(header()).findByRole('link', { name: /Write release notes/ })).toBeTruthy();
   await waitFor(() =>
@@ -366,7 +418,7 @@ it('removes the ticket and the pull request from their ×, at once', async () =>
   expect(within(header()).queryByRole('link', { name: /PROJ-5334|bookshop#1329/ })).toBeNull();
   await waitFor(() =>
     expect(page.posted.map(({ body }) => body)).toEqual([
-      { linkedTicket: null },
+      { unlinkTicket: 'PROJ-5334' },
       { unlinkPullRequest: PULL },
     ]),
   );
@@ -405,6 +457,6 @@ it("offers Open, Open in Jira and Remove link from a chip's right-click menu", a
 
   await page.user.click(within(menu).getByRole('menuitem', { name: 'Remove link' }));
   await waitFor(() =>
-    expect(page.posted.map(({ body }) => body)).toEqual([{ linkedTicket: null }]),
+    expect(page.posted.map(({ body }) => body)).toEqual([{ unlinkTicket: 'PROJ-5334' }]),
   );
 });

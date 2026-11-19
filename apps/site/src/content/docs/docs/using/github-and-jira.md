@@ -65,9 +65,9 @@ The pencil on an issue's description edits it as Markdown, with `@` mentions, wh
 
 ## Link a chat
 
-From a PR or issue, **Linked work** starts a linked chat, or links an existing one from **+ Link**. A link shows at once, and each one you added has an × to remove it. If Visor can't save a change, it undoes it and says why. An issue chat can start without a project or in any project.
+From a PR or issue, **Linked work** starts a linked chat, or links existing ones from **+ Link**, which stays open so you can tick several. A link shows at once, and each one you added has an × to remove it. If Visor can't save a change, it undoes it and says why. An issue chat can start without a project or in any project. A chat can link several issues, like a ticket and its sub-tasks, and several pull requests, so any chat can be linked here.
 
-Copy a ticket key or Jira link from its Jira page, details panel or sidebar menu. Agents can set the same associations with `link`, using kind `ticket` or `pull_request`. In a chat you set them from its composer or header, and the agent reads a note about each change. See [linking a running chat](/docs/using/conversations/#link-a-running-chat).
+Copy a ticket key or Jira link from its Jira page, details panel or sidebar menu. Agents can set the same associations with `link`, using kind `ticket` or `pull_request`. A ticket an agent links joins the chat's tickets, and the first one stays its primary. In a chat you set them from its composer or header, and the agent reads a note about each change. See [linking a running chat](/docs/using/conversations/#link-a-running-chat).
 
 ## Read usage and cache metrics
 

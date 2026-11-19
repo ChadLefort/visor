@@ -180,7 +180,7 @@ test('opened, it stays open through the editor blurring as iOS does, so the mode
   await expectResting(page);
 });
 
-test('opened, the Link row links a todo after the editor blurs as iOS does', async ({
+test('opened, the Link row links a todo after the editor blurs as iOS does, and stays open', async ({
   page,
   openFixture,
 }) => {
@@ -192,11 +192,19 @@ test('opened, the Link row links a todo after the editor blurs as iOS does', asy
   await page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }).tap();
   await sheetSettled(page);
   await screenshot(page, 'link-picker-open');
-  await page.getByRole('menuitem', { name: /Plan the release/ }).tap();
-  await expect(page.locator('.link-picker-popover')).toHaveCount(0);
+  // A new chat starts from one todo or event, so todos pick as radios.
+  await page.getByRole('menuitemradio', { name: /Plan the release/ }).tap();
   await expect(
     page.locator('.composer-wrap .new-chat-links').getByText('Plan the release'),
   ).toBeVisible();
+  await expect(page.getByRole('menuitemradio', { name: /Plan the release/ })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page
+    .getByRole('button', { name: 'Close link a todo, event, ticket or pull request' })
+    .tap();
+  await expect(page.locator('.link-picker-popover')).toHaveCount(0);
 
   // A link keeps it open even once it's left.
   await tapAway(page);
@@ -257,9 +265,20 @@ test('a conversation rests as one row and opens on a tap', async ({ page, openFi
   expect((await composer(page).boundingBox())?.height).toBeLessThan(60);
   await screenshot(page, 'conversation-compact');
 
+  await expect(page.locator('.composer-wrap .composer-link')).toBeHidden();
   await field(page).tap();
   await expect(page.locator('.composer-wrap .composer-attach')).toBeVisible();
   expect((await composer(page).boundingBox())?.height).toBeGreaterThan(60);
+
+  // A chat's "+ Link" sits with the other controls once it's open, at their compact phone size.
+  const link = page
+    .locator('.composer-wrap')
+    .getByRole('button', { name: 'Link a todo, event, ticket or pull request' });
+
+  await expect(link).toBeVisible();
+  expect((await link.boundingBox())?.height).toBe(
+    (await page.locator('.composer-wrap .composer-attach').boundingBox())?.height,
+  );
   await screenshot(page, 'conversation-open');
 
   // Its model menu works once the editor blurs as iOS does, and a tap on the page folds it away.

@@ -213,10 +213,28 @@ export const EventLinks: FC<EventLinksProps> = ({ draft, todos: carried, convers
                 todo: values.todoIds.flatMap((id) => linkedTodo(todos, id)?.id ?? []),
                 chat: values.conversationKeys,
               }}
+              full={[
+                ...(values.todoIds.length >= MAX_LINKS ? (['todo'] as const) : []),
+                ...(values.conversationKeys.length >= MAX_LINKS ? (['chat'] as const) : []),
+              ]}
               isDisabled={pending}
               onLink={(choice) => {
                 if (choice.kind === 'todo') link('todoIds', choice.item.id);
                 else if (choice.kind === 'chat') link('conversationKeys', choice.key);
+              }}
+              onUnlink={(choice) => {
+                if (choice.kind === 'todo')
+                  form.setFieldValue(
+                    'todoIds',
+                    values.todoIds.filter(
+                      (id) => (linkedTodo(todos, id)?.id ?? id) !== choice.item.id,
+                    ),
+                  );
+                else if (choice.kind === 'chat')
+                  form.setFieldValue(
+                    'conversationKeys',
+                    without(values.conversationKeys, choice.key),
+                  );
               }}
             />
             <WebLinkChip

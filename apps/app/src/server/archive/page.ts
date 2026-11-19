@@ -1,5 +1,6 @@
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { type ArchivedPage, type ArchivedQuery, matchesConversation } from '@visor/shared/archive';
+import { chatTickets } from '@visor/shared/chats';
 import { withCompletionView } from '@visor/shared/completion-views';
 import { type Project } from '@visor/shared/types';
 
@@ -64,7 +65,7 @@ const pageOrder = (page: Row[]) => {
 // A Jira run is its issue; anything else works on an issue or pull request through a link or a part.
 const worksOn = (item: StoredItem, linked: string) =>
   (item.source === 'jira' && item.key === linked) ||
-  item.linkedTicket?.key === linked ||
+  chatTickets(item).some(({ key }) => key === linked) ||
   pullRequestsOf(item).some((pull) => pull.url === linked);
 
 const matches = (

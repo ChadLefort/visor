@@ -111,7 +111,10 @@ const renderLinked = async (linked: string[]) => {
 
   const link = async (summary: string) => {
     await view.user.click(within(section()).getByRole('button', { name: 'Link a chat' }));
-    await view.user.click(await screen.findByRole('menuitem', { name: new RegExp(`^${summary}`) }));
+    await view.user.click(
+      await screen.findByRole('menuitemcheckbox', { name: new RegExp(`^${summary}`) }),
+    );
+    await view.user.keyboard('{Escape}');
   };
 
   const unlink = (summary: string) =>
@@ -133,13 +136,13 @@ it('lists a linked chat at once, marks it linked in the picker, and keeps the co
 
   await f.user.click(within(f.section()).getByRole('button', { name: 'Link a chat' }));
 
-  const linked = screen.getByRole('menuitem', { name: /^Login flow/ });
+  const linked = screen.getByRole('menuitemcheckbox', { name: /^Login flow/ });
 
-  expect(linked.getAttribute('aria-disabled')).toBe('true');
+  expect(linked.getAttribute('aria-checked')).toBe('true');
   expect(linked.textContent).toContain('Linked');
   expect(
-    screen.getByRole('menuitem', { name: /^Export button/ }).getAttribute('aria-disabled'),
-  ).toBeNull();
+    screen.getByRole('menuitemcheckbox', { name: /^Export button/ }).getAttribute('aria-checked'),
+  ).toBe('false');
   await f.user.keyboard('{Escape}');
 
   await f.backend.answer('link Login flow');

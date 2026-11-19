@@ -11,6 +11,7 @@ import { PullStatus } from '@/web/github/parts';
 import { pullStatusLabel } from '@/web/github/stage';
 import { JiraStatus } from '@/web/jira/JiraStatus';
 import { LinkPicker } from '@/web/link-picker/LinkPicker';
+import { linkedId } from '@/web/link-picker/offer';
 import { useSourceTitle } from '@/web/planning/hooks';
 import { type LinkChip, LinkChips } from '@/web/planning/LinkChips';
 
@@ -18,24 +19,20 @@ import type { NewChatLinks as Links } from './useNewChatLinks';
 import { WhereChip } from './WhereChip';
 import './assets/new-chat-links.css';
 
-const ticketChip = (ticket: NonNullable<Links['ticket']>): LinkChip => {
-  const { key, issue } = ticket;
+const ticketChip = ({ key, issue }: Links['tickets'][number]): LinkChip => ({
+  id: `ticket:${key}`,
+  label: key,
+  name: `Jira ticket ${key}${issue ? `, ${issue.status}` : ''}`,
+  icon: <SquareKanban size={15} aria-hidden="true" />,
+  detail: issue && <JiraStatus status={issue.status} category={issue.statusCategory} inline />,
+  href: issue?.url,
+});
 
-  return {
-    id: 'ticket',
-    label: key,
-    name: `Jira ticket ${key}${issue ? `, ${issue.status}` : ''}`,
-    icon: <SquareKanban size={15} aria-hidden="true" />,
-    detail: issue && <JiraStatus status={issue.status} category={issue.statusCategory} inline />,
-    href: issue?.url,
-  };
-};
-
-const pullChip = (pull: NonNullable<Links['pull']>): LinkChip => {
+const pullChip = (pull: Links['pulls'][number]): LinkChip => {
   const label = `${pull.repository.split('/').at(-1)}#${pull.number}`;
 
   return {
-    id: 'pull',
+    id: `pull:${pull.url}`,
     label,
     name: `Pull request ${label}${pull.detail ? `, ${pullStatusLabel(pull.detail)}` : ''}`,
     icon: <GitPullRequest size={15} aria-hidden="true" />,
@@ -55,6 +52,17 @@ const sourceChip = (source: PlanningSource, title: string | undefined): LinkChip
       <CalendarDays size={15} aria-hidden="true" />
     ),
 });
+
+// A chip's or a row's id, `ticket:KEY` or `pull:URL`, as what to take off; anything else is the
+// todo or event the chat starts from.
+const removal = (id: string) => {
+  const colon = id.indexOf(':');
+  const value = id.slice(colon + 1);
+
+  if (id.startsWith('ticket:')) return { kind: 'ticket' as const, value };
+
+  return id.startsWith('pull:') ? { kind: 'pull' as const, value } : { kind: 'source' as const };
+};
 
 // Says the worktree's pull request is still being looked for; sending doesn't wait on it.
 const FindingPull = () => (
@@ -82,8 +90,8 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, isDisabled
 
   const chips = [
     ...(links.source ? [sourceChip(links.source, source.title)] : []),
-    ...(links.ticket ? [ticketChip(links.ticket)] : []),
-    ...(links.pull ? [pullChip(links.pull)] : []),
+    ...links.tickets.map(ticketChip),
+    ...links.pulls.map(pullChip),
   ];
 
   return (
@@ -100,7 +108,7 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, isDisabled
         }
         links={chips}
         disabled={isDisabled}
-        onRemove={(id) => links.remove(id === 'source' || id === 'ticket' ? id : 'pull')}
+        onRemove={(id) => links.remove(removal(id))}
         picker={
           <>
             {links.finding && <FindingPull />}
@@ -110,12 +118,14 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, isDisabled
               isDisabled={isDisabled}
               offer={{ work: true, events: true, todos: open }}
               linked={{
-                ticket: links.ticket ? [links.ticket.key] : [],
-                pull: links.pull ? [links.pull.url] : [],
+                ticket: links.tickets.map(({ key }) => key),
+                pull: links.pulls.map(({ url }) => url),
                 todo: linkedTodoId ? [linkedTodoId] : [],
                 event: links.source?.kind === 'event' ? [links.source.id] : [],
               }}
+              single={['todo', 'event']}
               onLink={links.add}
+              onUnlink={(choice) => links.remove(removal(linkedId(choice)))}
             />
           </>
         }

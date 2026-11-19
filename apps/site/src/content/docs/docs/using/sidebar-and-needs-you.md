@@ -140,7 +140,7 @@ A new answer, an error, an approval or a blocker brings an archived conversation
 
 Visor also archives work that's done, using the Jira and GitHub reads Needs you already makes:
 
-- A conversation linked to a Jira ticket, when the ticket reaches a status the board maps as Merged, Done or Stopped.
+- A conversation linked to a Jira ticket, when the ticket reaches a status the board maps as Merged, Done or Stopped. A chat linked to several tickets waits until each one the board lists has got there. A ticket the board doesn't list, like a sub-task, doesn't hold it back.
 - A chat with no ticket, when its pull request merges. Once a chat's PR leaves your open list, Visor reads GitHub's merged list to tell a merge from a close.
 - A [cron run](/docs/using/bot/#schedule-a-cron) that finishes cleanly.
 

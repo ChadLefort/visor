@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { planningEvent } from '@visor/shared/planning';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
 
@@ -115,7 +115,10 @@ const fakeChat = async (page: Page) => {
 
 const header = (page: Page) => page.getByRole('navigation', { name: 'Chat links' });
 
-test('searches tickets and pull requests from + Link, grouped, with what is linked marked', async ({
+// The picker's rows, all checkboxes for a chat, which holds several of each kind.
+const rows = (within: Locator) => within.locator('[role^="menuitem"]');
+
+test('searches tickets and pull requests from + Link, grouped, with what is linked checked', async ({
   page,
   openFixture,
 }) => {
@@ -141,26 +144,45 @@ test('searches tickets and pull requests from + Link, grouped, with what is link
   expect(box && button && Math.abs(box.x + box.width - (button.x + button.width))).toBeLessThan(2);
 
   await page.keyboard.type('settings');
-  await expect(dialog.getByRole('menuitem')).toHaveCount(6);
+  await expect(rows(dialog)).toHaveCount(6);
   await expect(dialog.getByRole('group')).toHaveText([/^Tickets/, /^Pull requests/]);
 
-  const linked = dialog.getByRole('menuitem', { name: /PROJ-5334/ });
+  const linked = dialog.getByRole('menuitemcheckbox', { name: /PROJ-5334/ });
 
-  await expect(linked).toHaveAttribute('aria-disabled', 'true');
+  await expect(linked).toHaveAttribute('aria-checked', 'true');
   await expect(linked).toContainText('Linked');
-  await expect(dialog.getByRole('menuitem', { name: /bookshop#1329/ })).toContainText('Linked');
-  await expect(dialog.getByRole('menuitem', { name: /bookshop#1335/ })).toContainText('Draft');
 
-  // The first row that can be picked takes the keys.
+  await expect(dialog.getByRole('menuitemcheckbox', { name: /bookshop#1329/ })).toContainText(
+    'Linked',
+  );
+
+  await expect(dialog.getByRole('menuitemcheckbox', { name: /bookshop#1335/ })).toContainText(
+    'Draft',
+  );
+
+  // The first row takes the keys, linked or not; the next one down links, and the menu stays.
   await expect(dialog.getByRole('searchbox')).toHaveAttribute(
     'aria-activedescendant',
-    (await dialog.getByRole('menuitem', { name: /PROJ-5340/ }).getAttribute('id')) ?? '',
+    (await linked.getAttribute('id')) ?? '',
   );
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(dialog).toHaveCount(0);
   await expect
     .poll(() => posted)
-    .toEqual([{ linkedTicket: { key: 'PROJ-5340', summary: 'Filter settings by section' } }]);
+    .toEqual([{ linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] }]);
+  // This header shows a fixed chat, so what's linked shows from the dashboard elsewhere, as
+  // ChatLinks.test.tsx checks; here the picker just stays open for the next pick.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => posted)
+    .toEqual([
+      { linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] },
+      { pullRequest: 'https://github.com/acme/bookshop/pull/1335' },
+    ]);
+  await expect(dialog).toBeVisible();
 });
 
 test("shows a chip's × on hover and keyboard focus, and offers Remove link in its menu", async ({
@@ -206,12 +228,12 @@ test("shows a chip's × on hover and keyboard focus, and offers Remove link in i
   await expect
     .poll(() => posted)
     .toEqual([
-      { linkedTicket: null },
+      { unlinkTicket: 'PROJ-5334' },
       { unlinkPullRequest: 'https://github.com/acme/bookshop/pull/1329' },
     ]);
 });
 
-test('with Vim on, l reaches + Link along the header, and the picker types and picks with keys', async ({
+test('with Vim on, l reaches + Link along the header, the picker links with keys and Esc closes it', async ({
   page,
   openFixture,
 }) => {
@@ -247,12 +269,15 @@ test('with Vim on, l reaches + Link along the header, and the picker types and p
   await expect(search).toHaveValue('jk');
   await search.fill('');
   await page.keyboard.type('settings');
-  await expect(page.getByRole('menuitem')).toHaveCount(6);
+  await expect(rows(page.locator('.link-picker-menu'))).toHaveCount(6);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect
     .poll(() => posted)
-    .toEqual([{ linkedTicket: { key: 'PROJ-5212', summary: 'Settings card thumbnails' } }]);
+    .toEqual([{ linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] }]);
+  await expect(search).toBeFocused();
+  await search.fill('');
+  await page.keyboard.press('Escape');
   await expect(add).toBeFocused();
 });
 
@@ -291,7 +316,7 @@ test.describe('on a phone', () => {
 
     await add.tap();
     await sheetSettled(page);
-    await page.getByRole('menuitem', { name: /bookshop#1335/ }).tap();
+    await page.getByRole('menuitemcheckbox', { name: /bookshop#1335/ }).tap();
     await expect
       .poll(() => posted)
       .toEqual([{ pullRequest: 'https://github.com/acme/bookshop/pull/1335' }]);

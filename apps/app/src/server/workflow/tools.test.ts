@@ -242,7 +242,7 @@ test('a ticket whose key links several projects starts in the first, and its age
   expect((await app.conversations.snapshot('PROJ-1')).ticket.repository).toBe(api);
 });
 
-test('link replaces the Jira ticket and switches current PR while retaining previous PRs', async () => {
+test('link adds Jira tickets beside the first and switches current PR while retaining previous PRs', async () => {
   const first = 'https://github.com/example/site/pull/7';
   const second = 'https://github.com/example/api/pull/9';
 
@@ -254,7 +254,8 @@ test('link replaces the Jira ticket and switches current PR while retaining prev
     { kind: 'pull_request', target: second },
   ]);
 
-  expect(ticket.linkedTicket).toEqual({ key: 'PROJ-2', summary: 'Second' });
+  expect(ticket.linkedTicket).toEqual({ key: 'PROJ-1', summary: 'First' });
+  expect(ticket.linkedTickets).toEqual([{ key: 'PROJ-2', summary: 'Second' }]);
   expect(ticket.pullRequest).toEqual({ number: 9, url: second });
   expect(ticket.pullRequests).toEqual([
     { number: 7, url: first },

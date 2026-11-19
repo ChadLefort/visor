@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { chatTickets } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
 import {
@@ -317,22 +318,34 @@ const ArtifactsSection = ({ artifacts }: ArtifactsSectionProps) => (
   </details>
 );
 
-const ChatProperties = ({ ticket }: { ticket: Ticket }) => (
-  <>
-    <div className="context-property">
-      <span>Folder</span>
-      <span className="mono">
-        {ticket.repository ? repositoryName(ticket.repository) : 'No project'}
-      </span>
-    </div>
-    <div className="context-property">
-      <span>Edits</span>
-      <span>{ticket.workspaceMode === 'worktree' ? 'In its own worktree' : 'In the folder'}</span>
-    </div>
-    <div className="context-property">
-      <span>Linked ticket</span>
-      <span className="mono">{ticket.linkedTicket?.key ?? 'None yet'}</span>
-    </div>
-    {ticket.linkedTicket?.summary && <p className="brief">{ticket.linkedTicket.summary}</p>}
-  </>
-);
+// A chat's tickets, its primary first, with each one's summary under them.
+const ChatProperties = ({ ticket }: { ticket: Ticket }) => {
+  const tickets = chatTickets(ticket);
+
+  return (
+    <>
+      <div className="context-property">
+        <span>Folder</span>
+        <span className="mono">
+          {ticket.repository ? repositoryName(ticket.repository) : 'No project'}
+        </span>
+      </div>
+      <div className="context-property">
+        <span>Edits</span>
+        <span>{ticket.workspaceMode === 'worktree' ? 'In its own worktree' : 'In the folder'}</span>
+      </div>
+      <div className="context-property">
+        <span>{tickets.length > 1 ? 'Linked tickets' : 'Linked ticket'}</span>
+        <span className="mono">{tickets.map(({ key }) => key).join(', ') || 'None yet'}</span>
+      </div>
+      {tickets.map(
+        ({ key, summary }) =>
+          summary && (
+            <p key={key} className="brief">
+              {summary}
+            </p>
+          ),
+      )}
+    </>
+  );
+};
