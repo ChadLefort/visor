@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { Machine } from '../machines/Machines';
+import { Machine } from '../motion/Machine';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
@@ -52,7 +52,6 @@ const Remote = ({ line, t }: { line: Line; t: number }) => {
   );
 };
 
-/** The orchestrator's stages, the one it's at marked. */
 const Stages = ({ t }: { t: number }) => {
   const stage = stageAt(t);
 
