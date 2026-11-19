@@ -77,7 +77,8 @@
 :root:has(.full-loading) {
   background: var(--panel);
 }
-/* After a switch between instances, the loading screen shows only the theme, without Sentinel. */
+/* After a switch between instances, the loading screen shows only the theme, without Sentinel. The
+   head script sets the attribute, by the name apps/app/src/web/pwa/launch-protocol.ts gives it. */
 :root[data-quiet-start] .full-loading > .startup-mark {
   visibility: hidden;
 }

@@ -1,6 +1,8 @@
 import { INTRO_MS, type IntroFrame, introFrame } from '@visor/brand/intro';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 
+import { LAUNCH_HANDLED, LAUNCH_SHOWN, LOADED_KEY, QUIET_START } from './launch-protocol';
+
 // The intro is CSS, so it plays from the first paint, before the app's scripts run. Its keyframes come
 // from the timeline the CLI plays: a step wherever a frame differs from the one before. Sentinel
 // shows whole from the first frame, and the eye lights and scans.
@@ -45,29 +47,26 @@ ${introEyeKeyframes('launch-intro-eye')}`;
  * The desktop window has no display mode of its own, but its preload has added `visorDesktop` by
  * the time the head runs, so this shows the intro there from the first paint too. The window plays
  * the intro on its own launch page while the backend starts, and its preload says when that began
- * (`__visorLaunchShown`), so the page carries on from there, or shows none once it has played. Only
+ * (`LAUNCH_SHOWN`), so the page carries on from there, or shows none once it has played. Only
  * the page the window launched with gets that time, so another instance's page, opened by a switch,
  * plays no intro. Neither does a page framed in the installed app, since that's a switch too.
  *
- * After a switch, the loading screen hides Sentinel (`data-quiet-start`) and shows only the theme.
+ * After a switch, the loading screen hides Sentinel (`QUIET_START`) and shows only the theme.
  * The window's own page counts as a switch back once it has loaded in this window before. The head
  * can run again on navigation; the guard keeps it to one sheet.
  */
-/** Whether this page was switched to, or back to, as `launchIntroScript` marked it. */
-export const switchedHere = () => document.documentElement.hasAttribute('data-quiet-start');
-
-export const launchIntroScript = `if (!window.__visorLaunchIntro) {
-  window.__visorLaunchIntro = true;
-  const started = window.__visorLaunchShown;
+export const launchIntroScript = `if (!window.${LAUNCH_HANDLED}) {
+  window.${LAUNCH_HANDLED} = true;
+  const started = window.${LAUNCH_SHOWN};
   const elapsed = typeof started === 'number' ? Math.max(0, Date.now() - started) : ${INTRO_MS};
   const framed = window !== window.top;
   let returned = false;
   try {
-    returned = sessionStorage.getItem('visor:loaded') === '1';
-    sessionStorage.setItem('visor:loaded', '1');
+    returned = sessionStorage.getItem(${JSON.stringify(LOADED_KEY)}) === '1';
+    sessionStorage.setItem(${JSON.stringify(LOADED_KEY)}, '1');
   } catch {}
   if (framed || (window.visorDesktop && (typeof started !== 'number' || returned)))
-    document.documentElement.dataset.quietStart = '';
+    document.documentElement.dataset.${QUIET_START} = '';
   let css = '';
   if (framed) css = '.launch-intro{display:none!important}';
   else if (window.visorDesktop && elapsed < ${INTRO_MS})

@@ -1,3 +1,5 @@
+import { launchShownScript } from '@/web/pwa/launch-protocol';
+
 import { ownedOrigin } from './navigation';
 
 /**
@@ -9,11 +11,7 @@ export const desktopSessionPreload = (origin: string, launchShown?: number) => {
 
   return `(() => {
     if (window !== window.top || location.origin !== ${JSON.stringify(exact)}) return;
-    ${
-      launchShown === undefined
-        ? ''
-        : `Object.defineProperty(window, '__visorLaunchShown', { value: ${Math.trunc(launchShown)} });`
-    }
+    ${launchShown === undefined ? '' : launchShownScript(launchShown)}
     let finish;
     const ready = new Promise(resolve => { finish = resolve; });
     const timer = setTimeout(() => finish(), 8000);

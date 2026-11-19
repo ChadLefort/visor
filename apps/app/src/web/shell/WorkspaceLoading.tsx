@@ -3,7 +3,7 @@ import { StartupLoading } from '@visor/ui/ui';
 import { type FC, useSyncExternalStore } from 'react';
 
 import { NavigationSidebar } from '@/web/dashboard/resize/NavigationSidebar';
-import { switchedHere } from '@/web/pwa/launch-intro';
+import { switchedHere } from '@/web/pwa/launch-protocol';
 import { useDashboardView } from '@/web/router/workspace-state';
 
 import { ListsSkeleton } from './SidebarLists';
