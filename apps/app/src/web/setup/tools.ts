@@ -14,7 +14,3 @@ export const neededTools = (checks: readonly ToolCheck[]) => {
 
   return { total: needed.length, ready: needed.filter(toolReady).length };
 };
-
-/** Whether gh is installed and signed in, which GitHub's step and the Ready summary go by. */
-export const ghReady = (checks: readonly ToolCheck[]) =>
-  checks.some((check) => check.tool === 'gh' && toolReady(check));

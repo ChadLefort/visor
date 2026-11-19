@@ -14,7 +14,6 @@ import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { chosenSkills, useInstallSkills, useRefreshBackend } from './api';
 import { AppearanceStep } from './AppearanceStep';
-import { GithubStep } from './GithubStep';
 import { type JiraSetup, useJiraSetup } from './jira-setup';
 import { JiraStep } from './JiraStep';
 import { ModelsStep } from './ModelsStep';
@@ -82,14 +81,6 @@ const STEPS: Step[] = [
     skip: 'Skip Jira',
   },
   {
-    id: 'github',
-    title: 'GitHub',
-    hint: 'Optional',
-    heading: 'Connect GitHub',
-    lead: 'Visor shows pull requests, checks and runs through your gh sign-in. Choose whose repositories show here.',
-    skip: 'Skip GitHub',
-  },
-  {
     id: 'skills',
     title: 'Skills',
     hint: 'Agent skills',
@@ -111,7 +102,6 @@ const BODIES: Record<Exclude<StepId, 'jira'>, FC<StepProps>> = {
   models: ModelsStep,
   tools: ToolsStep,
   projects: ProjectsStep,
-  github: GithubStep,
   skills: SkillsStep,
   done: ReadyStep,
 };

@@ -5,14 +5,13 @@ import type { FC, ReactNode } from 'react';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { ownerInitials, useOwnerName, useOwnerPhoto } from '@/web/profile/api';
-import { GITHUB_CHOICES } from '@/web/settings/github-choices';
 import { useModelLogins } from '@/web/settings/model-logins/api';
 import { useAppearance } from '@/web/themes/apply';
 
 import { useSkillChecks, useToolChecks } from './api';
 import { implicitModel } from './providers';
 import type { StepId, StepProps } from './steps';
-import { ghReady, neededTools } from './tools';
+import { neededTools } from './tools';
 
 type SummaryRowProps = {
   step: StepId;
@@ -45,18 +44,6 @@ const JiraSummary: FC<Pick<StepProps, 'value' | 'onEdit'>> = ({ value, onEdit })
       : `${value.jiraBoard.name}${value.jiraEnabled ? ', starts tickets automatically' : ''}`}
   </SummaryRow>
 );
-
-// GitHub is optional too, so without gh it's skipped rather than wrong.
-const GithubSummary: FC<Pick<StepProps, 'value' | 'onEdit'>> = ({ value, onEdit }) => {
-  const tools = useToolChecks().data;
-  const chosen = value.githubRepositories ?? 'all';
-
-  return (
-    <SummaryRow step="github" label="GitHub" ready onEdit={onEdit}>
-      {tools && ghReady(tools) ? GITHUB_CHOICES.find(([id]) => id === chosen)?.[1] : 'Skipped'}
-    </SummaryRow>
-  );
-};
 
 const ProjectsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects ?? []).data ?? [];
@@ -115,7 +102,6 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
         )}
         <ProjectsSummary onEdit={onEdit} />
         <JiraSummary value={value} onEdit={onEdit} />
-        <GithubSummary value={value} onEdit={onEdit} />
         {skills && skills.skills.length > 0 && skillsInstalled !== undefined && (
           <SummaryRow
             step="skills"

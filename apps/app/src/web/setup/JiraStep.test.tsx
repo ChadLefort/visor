@@ -102,7 +102,7 @@ test('connects, picks a board, reviews the guessed mapping and saves it', async 
   await setup.user.click(intake);
 
   await setup.next();
-  await waitFor(() => expect(setup.title()).toBe('Connect GitHub'));
+  await waitFor(() => expect(setup.title()).toBe('Install skills'));
 
   const saved = (await setup.settings.snapshot()).settings;
 
@@ -130,7 +130,7 @@ test('without a Building column, Ready offers no automatic start', async () => {
   expect(screen.queryByRole('switch', { name: INTAKE })).toBeNull();
 
   await setup.next();
-  await waitFor(() => expect(setup.title()).toBe('Connect GitHub'));
+  await waitFor(() => expect(setup.title()).toBe('Install skills'));
   expect((await setup.settings.snapshot()).settings.jiraEnabled).toBe(false);
 });
 
@@ -160,13 +160,13 @@ test('without a connection, Continue goes on past Jira, as Skip does', async () 
 
   await screen.findByText('Jira is not connected');
   await setup.next();
-  await waitFor(() => expect(setup.title()).toBe('Connect GitHub'));
+  await waitFor(() => expect(setup.title()).toBe('Install skills'));
   expect(setup.calls.some((call) => call.includes('/boards/'))).toBe(false);
 
   await setup.user.click(screen.getByRole('button', { name: /Jira/ }));
   await waitFor(() => expect(setup.title()).toBe('Connect Jira'));
   await setup.user.click(screen.getByRole('button', { name: 'Skip Jira' }));
-  await waitFor(() => expect(setup.title()).toBe('Connect GitHub'));
+  await waitFor(() => expect(setup.title()).toBe('Install skills'));
 });
 
 test('a Jira with no boards says so on the Board part', async () => {

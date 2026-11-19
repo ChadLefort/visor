@@ -3,7 +3,7 @@ title: First launch and setup
 description: The ten setup steps, what each one asks and saves, and how to run setup again.
 ---
 
-A new profile opens on the setup page instead of the workspace. It has nine steps, listed down the side under **Setup steps**. **Continue** saves each step before moving on, **Back** returns to the one before, and you can click any step you've already reached. Everything you choose here lives in Settings afterwards.
+A new profile opens on the setup page instead of the workspace. It has eight steps, listed down the side under **Setup steps**. **Continue** saves each step before moving on, **Back** returns to the one before, and you can click any step you've already reached. Everything you choose here lives in Settings afterwards.
 
 ![Visor's setup on step 1, Welcome to Visor, with the ten stages, Add a photo, the Name field and the optional Sign in from your phone section](../../../../assets/screenshots/setup-welcome.webp)
 
@@ -44,6 +44,8 @@ If you continue without choosing, the first signed-in provider's default model b
 
 Each row says **Ready**, **From the app**, **Signed out** or **Not installed**. A row that isn't ready shows the command that fixes it, like `brew install gh` and `gh auth login --web`, with a copy button. Run it in a terminal, then **Check again**. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/).
 
+Once `gh` is signed in, Visor shows pull requests and runs from every repository you can see. Settings, GitHub narrows that to only yours or only your organizations'.
+
 **Use in Terminal too**, beside `visor`, links the app's copy into `~/.local/bin` so you can run `visor` in your own terminal. It never replaces an existing `~/.local/bin/visor`. If your shell doesn't search `~/.local/bin` yet, setup shows the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
 
 Setup doesn't ask for macOS permissions, like notifications, Local Network or Full Disk Access. macOS asks the first time a feature needs one, and Settings, macOS permissions lists them all, each with the System Settings pane where you allow it. See [macOS permissions](/docs/settings/desktop/#macos-permissions).
@@ -71,13 +73,7 @@ Setup doesn't ask for macOS permissions, like notifications, Local Network or Fu
 
 ![Setup step 6, Connect Jira, on its Mapping part: TEST Sprint board's statuses in the stage lanes Visor guessed for them](../../../../assets/screenshots/setup-jira.webp)
 
-## 7. GitHub
-
-**Connect GitHub.** This step is optional: **Skip GitHub** moves on. Visor shows pull requests, checks and runs through your `gh` sign-in. If the GitHub CLI isn't signed in, the step says so. Run `gh auth login`, then **Check again**, or **Continue** to skip GitHub for now. See [GitHub](/docs/connect/github/).
-
-Once `gh` is signed in, **Whose repositories show** picks **All**, **Only mine** or **Only my organizations'**. Change it any time in Settings, GitHub.
-
-## 8. Skills
+## 7. Skills
 
 **Install skills.** Visor's stages follow a few agent skills, such as writing a pull request description and watching it until it's green. `visor-cli` shows agents how to run the `visor` CLI safely. Setup checks each skill you don't have yet. Uncheck any you don't want. **Continue** copies the checked ones into your skills folder, `~/.agents/skills` by default. There you can edit them, and other agents can use them too. Setup remembers what you unchecked when you run it again. A skill you already have stays as it is. Setup never replaces or changes a skill, or a folder, of the same name in your skills folder.
 
@@ -85,9 +81,9 @@ The app carries six plain, generic skills: `pr-description`, `pr-babysit`, `merg
 
 Add your own skills beside them in the same folder. To layer your team's rules on a bundled skill without editing it, write an add-on skill, like `team-pr-description` with your reviewers and ticket rules. Then name both in the stage's instructions in [Settings, Workflow stages](/docs/settings/settings/#workflow-stages): "Read the `pr-description` skill, then `team-pr-description`, and follow both." Each bundled skill tells the agent to read an add-on the workflow names and apply its rules on top.
 
-## 9. Ready
+## 8. Ready
 
-**You're all set.** A summary lists your profile, theme, model, tools, projects, Jira board, GitHub and skills, each with **Edit**. New tasks start in **Manual**, which pauses after each stage, and each task has its own switch to **Auto**, which keeps going until Visor needs you. Settings, Workflow changes the default, and in the desktop app, Settings, Background can start Visor when you log in. Below it, a note points to what else lives in Settings: workflow stages, which models the picker offers, calendars, linked instances, notifications and keyboard shortcuts. **Start using Visor** finishes setup. Visor reads your shell and your model sign-ins again first, so a token, tool or sign-in you added during setup works straight away, without restarting anything.
+**You're all set.** A summary lists your profile, theme, model, tools, projects, Jira board and skills, each with **Edit**. New tasks start in **Manual**, which pauses after each stage, and each task has its own switch to **Auto**, which keeps going until Visor needs you. Settings, Workflow changes the default, and in the desktop app, Settings, Background can start Visor when you log in. Below it, a note points to what else lives in Settings: workflow stages, which models the picker offers, calendars, linked instances, notifications and keyboard shortcuts. **Start using Visor** finishes setup. Visor reads your shell and your model sign-ins again first, so a token, tool or sign-in you added during setup works straight away, without restarting anything.
 
 ## Run setup again
 
