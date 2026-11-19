@@ -9,7 +9,7 @@ import { type ModelOption, THINKING_LEVELS } from '@visor/shared/types';
 
 import { listedProvider, modelOption } from '../agent';
 import { readPiJson } from './global-settings-file';
-import { loadPackageProviders } from './package-providers';
+import { BUNDLED_PROVIDERS, loadPackageProviders } from './package-providers';
 
 export type SettingsModelCatalog = { models: ModelOption[] };
 
@@ -162,7 +162,7 @@ export const readSettingsModelCatalog = async (
     refreshOnCreate: false,
   });
 
-  for (const provider of await loadPackageProviders(agentDir))
+  for (const provider of [...BUNDLED_PROVIDERS, ...(await loadPackageProviders(agentDir))])
     catalog.registerNativeProvider(provider);
 
   const known = catalog.getModels();

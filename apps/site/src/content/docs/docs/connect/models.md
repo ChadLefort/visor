@@ -1,6 +1,6 @@
 ---
 title: Model providers
-description: Sign in to Anthropic, OpenAI, GitHub Copilot or an API-key provider, choose a default model, and what happens when a model stops working.
+description: Use Claude Code's sign-in, or sign in to Anthropic, OpenAI, GitHub Copilot or an API-key provider, choose a default model, and what happens when a model stops working.
 ---
 
 Visor runs every conversation on a model from a provider you sign in to. The list of providers and models comes from [Pi](https://github.com/earendil-works/pi), the agent under Visor, so it grows as Pi adds providers. Visor saves sign-ins in Pi's `~/.pi/agent/auth.json`, the same file Pi uses in your terminal, so a sign-in made in either works in both.
@@ -9,7 +9,9 @@ Visor runs every conversation on a model from a provider you sign in to. The lis
 
 Sign in during setup's **Models** step. After setup, **Run setup again** in Settings, Account brings you back to it. Settings, Models picks models but doesn't sign in.
 
-You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app. You only need Pi itself for the `pi` command, for example to add a Pi package like the [Claude Code](#claude-through-claude-code) one. If you already use Pi, Visor picks up what it has set up, so there's less to do: your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show **Signed in** straight away.
+You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copy of the [Claude Code](#claude-through-claude-code) provider. If you already use Pi, Visor picks up what it has set up, so there's less to do. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show **Signed in** straight away.
+
+A Pi package that adds a provider works in Visor too. Install it with `pi install`, and its models show in Visor without a restart. Visor loads only the part of a package that adds a provider, not its commands or anything else it does in Pi's terminal app.
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
@@ -17,7 +19,7 @@ Each provider has a card with **Sign in**. Choosing it opens a panel, **Sign in 
 
 ### Anthropic
 
-Signs in with a Claude Pro or Max subscription.
+**Anthropic bills what Visor runs at API prices, not against your Claude plan.** You still sign in with your Claude account. To run Claude on your plan, use [Claude Code](#claude-through-claude-code) instead. The Anthropic card in setup says the same.
 
 1. Choose **Sign in** on the Anthropic card.
 2. Choose **Open sign-in page**, sign in to Claude and approve Visor.
@@ -37,17 +39,29 @@ Uses a device code.
 
 ### Claude through Claude Code
 
-**Use your Claude subscription** runs Claude through Claude Code's own sign-in, with Pi's `pi-claude-code` extension:
+If you use Claude Code with a Claude plan, Visor runs Claude through Claude Code's own sign-in, on that plan. There's nothing to set up in Visor. When Claude Code is installed and signed in, the **Claude Code Subscription** card says **Signed in**, and its `claude-code` models are in the list.
 
-1. Install the Pi command-line tool, as [Pi's README](https://github.com/earendil-works/pi) describes, and Claude Code.
-2. Add the extension with **Copy command**, then run it:
+If it isn't signed in yet, **Use your Claude subscription** shows how:
+
+1. Install Claude Code, if you haven't.
+2. Sign in with your plan, in a terminal:
 
    ```sh
-   pi install https://github.com/earendil-works/pi-claude-code
+   claude auth login
    ```
 
-3. Sign in to Claude Code with your subscription.
-4. Finish setup, then pick a `claude-code` model in Settings, Models.
+3. Come back to Visor. The card says **Signed in**, with Claude Code's models.
+
+Claude Code keeps this sign-in, not Visor or Pi, so **Sign in** on the card can't do it for you. Sign out in Claude Code too. Visor ships its copy of the [`pi-claude-code`](https://github.com/earendil-works/pi-claude-code) provider. If you also installed that package with Pi, Visor uses its own copy.
+
+### Claude Code or Anthropic
+
+**Only Claude Code runs on your Claude plan. Anthropic bills at API prices.**
+
+- **Claude Code** uses the sign-in Claude Code already has, and Visor's requests run through the `claude` command, on your plan. It needs Claude Code installed.
+- **Anthropic** signs Visor in to your Claude account on its own, through a sign-in page, and bills what Visor runs at API prices. It doesn't need Claude Code. Pi saves this sign-in in `~/.pi/agent/auth.json`, so Pi in your terminal can use it too.
+
+You can use both, and pick the model per chat.
 
 ### API keys
 
@@ -67,7 +81,7 @@ Visor doesn't sign out of providers. Remove a sign-in with Pi in a terminal, or 
 
 Settings, Models sets what new tasks and chats start on.
 
-- **Default model** is the model new chats, tasks, crons and the heartbeat use unless they name another.
+- **Default model** is the model new chats, tasks, crons and the heartbeat use unless they name another. Until you choose one, and when Pi has no default either, they start on the first model with a working sign-in. For Claude Code that's its recommended model, **Default**.
 - **Thinking** sets the default thinking level, from the levels the model supports.
 - **Fast mode** asks for faster answers at about twice the usage, on models that have a fast tier, like OpenAI's GPT models through the API or a ChatGPT login.
 - **Keep conversations cached for** is five minutes or one hour. One hour is the default. Replies within that window read history from the provider's cache. After it expires, a long conversation is slow to resume. Writing to the cache costs a little more with the hour.

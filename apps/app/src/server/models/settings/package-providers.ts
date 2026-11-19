@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Provider } from '@earendil-works/pi-ai';
+import { createClaudeCodeProvider } from '@earendil-works/pi-claude-code/src/provider.ts';
 import {
   DefaultPackageManager,
   discoverAndLoadExtensions,
@@ -15,6 +16,14 @@ import { isRecord } from '@visor/shared/json-shape';
 import { readSettingsJson } from './global-settings-file';
 
 const logger = getLogger(['visor', 'models', 'package-providers']);
+
+/**
+ * Providers Visor ships, so a Claude subscription needs only Claude Code signed in, not Pi or a
+ * package of its own. A Pi package that adds one of these is left out.
+ */
+export const BUNDLED_PROVIDERS: readonly Provider[] = [createClaudeCodeProvider()];
+
+const bundled = new Set(BUNDLED_PROVIDERS.map((provider) => provider.id));
 
 // A provider that hangs while loading shouldn't hold the backend's start.
 const LOAD_TIMEOUT_MS = 5000;
@@ -66,7 +75,9 @@ const load = async (agentDir: string) => {
   try {
     const { runtime } = await discoverAndLoadExtensions(paths, empty, empty);
 
-    return runtime.pendingNativeProviderRegistrations.map(({ provider }) => provider);
+    return runtime.pendingNativeProviderRegistrations
+      .map(({ provider }) => provider)
+      .filter((provider) => !bundled.has(provider.id));
   } finally {
     await rm(empty, { recursive: true, force: true });
   }

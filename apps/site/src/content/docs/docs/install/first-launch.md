@@ -23,7 +23,9 @@ A new profile opens on the setup page instead of the workspace. It has ten steps
 
 **Connect a model.** Visor needs at least one model provider to work. Each provider has a card with **Sign in**. A signed-in card says **Signed in** and offers **Reconnect**. You don't need Pi installed, and if you already use it, the providers you signed in to there are already **Signed in** here. Once a model is available, **New tasks start on** picks the **Default model** and its **Thinking** level.
 
-Two options sit under the cards: **Use your Claude subscription**, which runs Claude through Claude Code's sign-in, and **Use an API key** for providers that take one. [Model providers](/docs/connect/models/) walks through each.
+If Claude Code is installed and signed in, its card already says **Signed in**, with nothing to install. Two options sit under the cards: **Use your Claude subscription**, which shows how to sign in to Claude Code when you haven't, and **Use an API key** for providers that take one. [Model providers](/docs/connect/models/) walks through each, and how Claude Code and Anthropic differ.
+
+**Anthropic bills at API prices, not against your Claude plan.** Claude Code runs on your plan. The Anthropic card in setup says the same.
 
 If you continue without choosing, the first signed-in provider's default model becomes the default.
 

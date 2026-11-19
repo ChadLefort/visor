@@ -12,7 +12,7 @@ Visor's backend keeps your conversations in a private profile folder, uses your 
 ## What you need
 
 - A Mac with Apple silicon, or an x86-64 Linux machine running Ubuntu 24.04, Fedora 42, Arch or a close relative.
-- An account with at least one model provider: a Claude Pro or Max subscription, ChatGPT, GitHub Copilot, or an API key for OpenRouter, Google Gemini, xAI and others.
+- An account with at least one model provider: a Claude plan through Claude Code, ChatGPT, GitHub Copilot, or an API key for OpenRouter, Google Gemini, xAI and others.
 - `git`. On a Mac it comes with Apple's command line developer tools. If `git --version` asks for them, run `xcode-select --install`. The GitHub CLI (`gh`) and the Jira CLI (`jira`) are optional. Without them, Visor leaves out its GitHub and Jira pages.
 
 ## Get going

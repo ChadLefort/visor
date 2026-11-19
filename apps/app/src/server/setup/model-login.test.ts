@@ -124,6 +124,25 @@ test('a key from the environment runs the models without counting as signed in',
   expect(status.models.map((model) => model.id)).toEqual(['gpt-6.1-sol']);
 });
 
+test('Claude Code counts as signed in once its own sign-in runs its models', async () => {
+  const { runtime } = fakeRuntime();
+  const providers = runtime.getProviders();
+
+  runtime.getProviders = () => [
+    ...providers,
+    provider('claude-code', 'Claude Code', { oauth: 'Claude Code', models: ['default'] }),
+  ];
+  runtime.checkAuth = async (id) =>
+    id === 'claude-code' ? { type: 'api_key', source: 'Claude Code CLI' } : undefined;
+
+  const status = await createModelLogin(async () => runtime).status();
+
+  expect(status.providers.find((item) => item.id === 'claude-code')).toMatchObject({
+    configured: true,
+    defaultModel: 'default',
+  });
+});
+
 test('a sign-in shows its page, waits for the pasted code, then picks the default model', async () => {
   const { runtime } = fakeRuntime();
   const login = createModelLogin(async () => runtime);

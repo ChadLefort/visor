@@ -171,8 +171,21 @@ export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
   );
 };
 
-// Pi labels some sign-ins with the provider's name too, like "Anthropic (Claude Pro/Max)".
-const signInLabel = ({ name, signIn }: ModelProvider) => {
+// Pi calls Anthropic's sign-in "Claude Pro/Max", but Anthropic bills what runs on it at API prices,
+// not against the owner's Claude plan.
+const PROVIDER_COPY: Record<string, { label: string; note: string }> = {
+  anthropic: {
+    label: 'Your Claude account',
+    note: 'Billed at API prices, not against your Claude plan.',
+  },
+};
+
+// Pi labels some sign-ins with the provider's name too, with the sign-in in parentheses.
+const signInLabel = ({ id, name, signIn }: ModelProvider) => {
+  const own = PROVIDER_COPY[id]?.label;
+
+  if (own) return own;
+
   if (!signIn || signIn === name) return 'Your account';
 
   return /^.+ \((.+)\)$/.exec(signIn)?.[1] ?? signIn;
@@ -211,6 +224,9 @@ export const ProviderCard: FC<ProviderCardProps> = ({ provider, busy, onSignIn }
     <span className="setup-provider-text">
       <strong>{provider.name}</strong>
       <span>{signInLabel(provider)}</span>
+      {PROVIDER_COPY[provider.id] && (
+        <span className="setup-provider-note">{PROVIDER_COPY[provider.id]?.note}</span>
+      )}
     </span>
     {/* A login whose refresh was revoked still counts as signed in, so it can reconnect. */}
     {provider.configured ? (

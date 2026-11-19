@@ -166,7 +166,8 @@ export const createInstall = (root: string) => {
     const version = String(data.version);
     const locked = entry(folder)?.[0];
 
-    if (locked && !locked.endsWith(`@${version}`))
+    // A package pinned to a Git commit locks as `name@github:owner/repo#commit`, without a version.
+    if (locked && !locked.includes('@github:') && !locked.endsWith(`@${version}`))
       throw new Error(`${folder} is ${version} but bun.lock has ${locked}; run bun install.`);
 
     return { name: String(data.name), version, folder, whole: false };

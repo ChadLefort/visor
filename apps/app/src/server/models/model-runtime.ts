@@ -22,7 +22,7 @@ import type { Config } from '@/server/runtime/config';
 
 import { createDiscoveryRuntime } from './discovery-runtime';
 import { readSettingsJson } from './settings/global-settings-file';
-import { loadPackageProviders } from './settings/package-providers';
+import { BUNDLED_PROVIDERS, loadPackageProviders } from './settings/package-providers';
 import type { SettingsModelCatalog } from './settings/settings-catalog';
 import type { ProviderUsageOptions } from './usage/provider-usage';
 
@@ -119,7 +119,10 @@ const loadRuntime = async (options: ApplicationModelsOptions, time: TimePhase) =
 
     // Before the catalog loads, so a package's provider can be Pi's default model too.
     if (!options.createRuntime)
-      for (const provider of await time('Pi packages', () => loadPackageProviders()))
+      for (const provider of [
+        ...BUNDLED_PROVIDERS,
+        ...(await time('Pi packages', () => loadPackageProviders())),
+      ])
         models.registerNativeProvider(provider);
 
     // Restore cached dynamic catalogs without refreshing OAuth or contacting providers.

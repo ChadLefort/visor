@@ -39,6 +39,8 @@ const RESOURCE_PACKAGES = [
   '@devcontainers/cli',
   '@earendil-works/chord',
   '@earendil-works/pi-ai',
+  // Runs Claude Code with an MCP config it loads from beside its source.
+  '@earendil-works/pi-claude-code',
   '@earendil-works/pi-codemode',
   '@earendil-works/pi-coding-agent',
   '@earendil-works/pi-durable',

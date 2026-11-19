@@ -159,32 +159,33 @@ const DefaultModel: FC<DefaultModelProps> = ({
   );
 };
 
-const CLAUDE_CODE_INSTALL = 'pi install https://github.com/earendil-works/pi-claude-code';
+const CLAUDE_CODE = 'claude-code';
+const CLAUDE_LOGIN = 'claude auth login';
 
-const ClaudeCodeSteps: FC = () => (
-  <ol className="setup-login-steps">
-    <li>
-      <span>Install the Pi command-line tool.</span>
-    </li>
-    <li>
-      <span>Add the extension.</span>
-      <span className="setup-command">
-        <code>{CLAUDE_CODE_INSTALL}</code>
-        <IconButton label="Copy command" onPress={() => copy(CLAUDE_CODE_INSTALL)}>
-          <Copy size={14} />
-        </IconButton>
-      </span>
-    </li>
-    <li>
-      <span>Sign in to Claude Code with your subscription.</span>
-    </li>
-    <li>
-      <span>
-        Finish setup, then pick a <code>claude-code</code> model in Settings, Models.
-      </span>
-    </li>
-  </ol>
-);
+const ClaudeCodeSteps: FC<{ ready: boolean }> = ({ ready }) =>
+  ready ? (
+    <p className="setup-muted">
+      You're signed in to Claude Code, so its models are in the list above.
+    </p>
+  ) : (
+    <ol className="setup-login-steps">
+      <li>
+        <span>Install Claude Code, if you haven't.</span>
+      </li>
+      <li>
+        <span>Sign in with your Claude plan.</span>
+        <span className="setup-command">
+          <code>{CLAUDE_LOGIN}</code>
+          <IconButton label="Copy command" onPress={() => copy(CLAUDE_LOGIN)}>
+            <Copy size={14} />
+          </IconButton>
+        </span>
+      </li>
+      <li>
+        <span>Come back here. Claude Code shows as signed in, with its models.</span>
+      </li>
+    </ol>
+  );
 
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -225,9 +226,13 @@ export const ModelsStep: FC<SettingsGroupProps> = (group) => {
         <SetupOption
           icon={ClaudeIcon}
           title="Use your Claude subscription"
-          description="Run Claude through Claude Code's sign-in, with the pi-claude-code extension."
+          description="Visor uses Claude Code's own sign-in, so there's nothing else to install."
         >
-          <ClaudeCodeSteps />
+          <ClaudeCodeSteps
+            ready={providers.some(
+              ({ id, defaultModel }) => id === CLAUDE_CODE && Boolean(defaultModel),
+            )}
+          />
         </SetupOption>
         <SetupOption icon={KeyRound} title="Use an API key" description={keyedProviders(providers)}>
           <ApiKeyStart providers={providers} waiting={waiting} />

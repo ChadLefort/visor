@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { loadPackageProviders } from './package-providers';
+import { BUNDLED_PROVIDERS, loadPackageProviders } from './package-providers';
 
 const folders: string[] = [];
 
@@ -60,6 +60,25 @@ it('offers nothing when Pi has no packages', async () => {
   folders.push(agentDir);
 
   expect(await loadPackageProviders(agentDir)).toEqual([]);
+});
+
+it('leaves out a package provider Visor ships its own copy of', async () => {
+  const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
+
+  folders.push(agentDir);
+
+  const claudeCode = await piPackage(
+    agentDir,
+    'pi-claude-code',
+    `export default (pi) => {
+      pi.registerProvider({ id: 'claude-code', name: 'Claude Code', models: [] });
+    };`,
+  );
+
+  await writeFile(join(agentDir, 'settings.json'), JSON.stringify({ packages: [claudeCode] }));
+
+  expect(await loadPackageProviders(agentDir)).toEqual([]);
+  expect(BUNDLED_PROVIDERS.map((item) => item.id)).toEqual(['claude-code']);
 });
 
 it('loads the provider a package adds once Pi lists it, without a restart', async () => {
