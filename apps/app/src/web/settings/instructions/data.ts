@@ -12,6 +12,7 @@ import type {
   SubagentFilesApp,
 } from '@/server/instructions/route';
 import { AGENT_DEFINITIONS_KEY } from '@/web/conversation/mentions/agent-definitions';
+import { COUNCILS_KEY } from '@/web/council/council-api';
 
 export const instructionsApi = hc<InstructionsApp>('/api');
 
@@ -81,7 +82,7 @@ export const councilFilesOptions = (project?: string) =>
 export const refreshCouncils = (client: QueryClient) =>
   Promise.all([
     client.invalidateQueries({ queryKey: [...INSTRUCTIONS_KEY, 'councils'] }),
-    client.invalidateQueries({ queryKey: ['councils'] }),
+    client.invalidateQueries({ queryKey: COUNCILS_KEY }),
   ]);
 
 /** What's open in the editor, as the page's `file` search param names it. */
