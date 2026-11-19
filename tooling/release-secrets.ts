@@ -60,7 +60,7 @@ export const developerIdentity = (output: string) => {
   return { identity, team };
 };
 
-// The command's output. A failure names only the command, never its arguments, which hold secrets.
+// A failure names only the command, never its arguments, which hold secrets.
 const run = (command: string[], input?: string) => {
   const { exitCode, stdout, stderr } = Bun.spawnSync(command, {
     stdin: input === undefined ? 'ignore' : Buffer.from(input),

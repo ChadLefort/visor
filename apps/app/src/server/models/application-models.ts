@@ -204,7 +204,6 @@ const modelLoading = (
   const readPackages =
     modelOptions?.readPiPackages ?? (modelOptions?.createRuntime ? () => undefined : piPackages);
 
-  // Pi's packages when the models last loaded.
   let packages: string | undefined;
 
   const load = async () => {
@@ -219,9 +218,7 @@ const modelLoading = (
   const ready = Promise.race([after.catch(() => {}), asked]).then(load);
   let latest = ready;
 
-  // Asks for them now, for a reader that can't wait for the window. Once `pi install` has changed
-  // Pi's packages, as setup's Claude Code subscription step has the owner do, they load again the
-  // way a restart would load them, so the package's provider and models show without one.
+  // Asks for them now, for a reader that can't wait for the window.
   const whenLoaded = () => {
     ask();
     latest = latest.then(() => {
