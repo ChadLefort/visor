@@ -1,6 +1,6 @@
 import type { Project, Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
-import { growIn, shrinkClosed } from '@visor/ui/disclosure-motion';
+import { toggleSection } from '@visor/ui/disclosure-motion';
 import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { hasFields, persistedStore } from '@visor/ui/state/persisted';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -97,16 +97,13 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
               className="project-card-toggle"
               aria-expanded={open}
               aria-controls={chatsId}
-              onPress={() => {
-                const list = document.getElementById(chatsId);
-
-                if (open && list) shrinkClosed(list, () => setProjectOpen(project.path, false));
-                else
-                  growIn(
-                    () => document.getElementById(chatsId),
-                    () => setProjectOpen(project.path, true),
-                  );
-              }}
+              onPress={() =>
+                toggleSection(
+                  () => document.getElementById(chatsId),
+                  open,
+                  (next) => setProjectOpen(project.path, next),
+                )
+              }
             >
               <ChevronRight size={14} aria-hidden="true" />
               {chatCount(chats.length)}

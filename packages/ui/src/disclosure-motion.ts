@@ -144,28 +144,13 @@ export const shrinkBack = (find: () => Element | null, apply: () => unknown) => 
 };
 
 /** Grows an element from nothing to its height, as an accordion opens. */
-export const growOpen = (element: HTMLElement) => {
+const growOpen = (element: HTMLElement) => {
   if (still()) return;
 
   run(element, [
     { height: '0px', opacity: 0 },
     { height: `${element.scrollHeight}px`, opacity: 1 },
   ]);
-};
-
-/** Shows an element with `apply` and grows it open before the browser paints it full height. */
-export const showGrowing = (element: HTMLElement, apply: () => void) => {
-  flushSync(apply);
-  growOpen(element);
-};
-
-/** Shows something that isn't drawn until `apply` runs, found by `find`, and grows it open. */
-export const growIn = (find: () => Element | null, apply: () => void) => {
-  flushSync(apply);
-
-  const element = find();
-
-  if (element instanceof HTMLElement) growOpen(element);
 };
 
 /**
@@ -189,7 +174,7 @@ export const reflow = (element: Element | null, change: () => void) => {
 };
 
 /** Shrinks an element to nothing, then runs `done`, which hides it. */
-export const shrinkClosed = (element: HTMLElement, done: () => void) => {
+const shrinkClosed = (element: HTMLElement, done: () => void) => {
   if (still()) {
     done();
 
@@ -204,6 +189,31 @@ export const shrinkClosed = (element: HTMLElement, done: () => void) => {
     ],
     done,
   );
+};
+
+/**
+ * Opens or closes a section with `set`, its contents found by `find`: closing, they shrink away
+ * before they hide; opening, they grow in once they're drawn, before the browser paints them.
+ */
+export const toggleSection = (
+  find: () => Element | null,
+  open: boolean,
+  set: (open: boolean) => void,
+) => {
+  if (!open) {
+    flushSync(() => set(true));
+
+    const element = find();
+
+    if (element instanceof HTMLElement) growOpen(element);
+
+    return;
+  }
+
+  const element = find();
+
+  if (element instanceof HTMLElement) shrinkClosed(element, () => set(false));
+  else set(false);
 };
 
 /**
@@ -455,7 +465,7 @@ export const heldElement = () => {
 };
 
 /** Moves one style property from one value to another, then runs `done`. */
-export const resize = (
+const resize = (
   element: HTMLElement,
   property: 'width' | 'gridTemplateColumns',
   from: string,
