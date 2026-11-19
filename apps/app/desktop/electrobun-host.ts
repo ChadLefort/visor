@@ -3,7 +3,6 @@ import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { ViewId } from '@visor/shared/views';
 import Electrobun, { ApplicationMenu, BrowserWindow, Session, Utils } from 'electrobun/main';
@@ -465,7 +464,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   placeButtons(window, 'heading');
 
   // The launch colour at once, before the web view has painted; the app's page clears it.
-  fillWindowBackground(window.ptr, LAUNCH_BACKGROUND);
+  fillWindowBackground(window.ptr, options.launchColors.background);
 
   const look = windowLook(window, options);
 
@@ -484,6 +483,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
       placeButtons: (spot) => placeButtons(window, spot),
       windowLook: look.current,
       setWindowLook: look.set,
+      setLaunchColors: options.saveLaunchColors,
     },
   });
 

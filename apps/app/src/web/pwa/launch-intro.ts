@@ -28,7 +28,7 @@ const shown = (
   fadeDelay = `${INTRO_MS}ms`,
   eyeDelay = '',
 ) => `@media (prefers-reduced-motion: no-preference){
-.launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:${LAUNCH_BACKGROUND};animation:launch-intro-out ${FADE_MS}ms ease-out ${fadeDelay} forwards}
+.launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--panel,${LAUNCH_BACKGROUND});animation:launch-intro-out ${FADE_MS}ms ease-out ${fadeDelay} forwards}
 .launch-intro .sentinel-pupil{animation:launch-intro-eye ${INTRO_MS}ms step-end${eyeDelay ? ` ${eyeDelay}` : ''} both}}`;
 
 /** The eye's look, a step wherever the timeline changes; the desktop window's launch page plays it too. */

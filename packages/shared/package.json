@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./appearance/launch-colors": "./src/appearance/launch-colors.ts",
     "./appearance/sidebar-widths": "./src/appearance/sidebar-widths.ts",
     "./appearance/themes": "./src/appearance/themes.ts",
     "./appearance/window-look": "./src/appearance/window-look.ts",

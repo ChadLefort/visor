@@ -279,6 +279,7 @@ test('another instance gets the bridge to switch back, but no notifications', as
   expect(bridge?.restartBackend).toBeUndefined();
   expect(bridge?.stopBackend).toBeUndefined();
   expect(bridge?.setWindowLook).toBeUndefined();
+  expect(bridge?.setLaunchColors).toBeUndefined();
   expect(bridge?.notify(notification)).toBe(false);
   expect(await bridge?.requestNotificationPermission()).toBe('unavailable');
 
@@ -338,6 +339,31 @@ test('the host opens only listed instances', () => {
     payload: { url: tower, page: `/api/auth/linked?claim=${claim}&next=%2F%2Fevil.example.com` },
   });
   expect(opened.at(-1)).toBe(`${tower}/`);
+});
+
+test("only this Mac's page keeps launch colors, and only plain hex ones", () => {
+  const kept: unknown[] = [];
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    adapter: { activate: () => {}, setLaunchColors: (colors) => kept.push(colors) },
+  });
+
+  const colors = { background: '#f4f5f8', accent: '#7c3aed' };
+
+  host.receive({ token: tokens.switching, kind: 'launch-colors', payload: colors });
+  host.receive({
+    token,
+    kind: 'launch-colors',
+    payload: { background: 'red;}</style><script>', accent: '#7c3aed' },
+  });
+  expect(kept).toEqual([]);
+
+  host.receive({ token, kind: 'launch-colors', payload: { ...colors, extra: true } });
+  expect(kept).toEqual([colors]);
 });
 
 test("another instance's token only switches, even sent straight to the host", () => {

@@ -1,3 +1,4 @@
+import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { Instance } from '@visor/shared/instances';
 import { isReminderPath } from '@visor/shared/needs-you-calendar';
@@ -75,6 +76,8 @@ export type DesktopBrowserBridge = {
   onWindowLook: (listener: (look: WindowLook) => void) => () => void;
   /** Changes and saves the window's look. Only this Mac's pages have it. */
   setWindowLook?: (look: WindowLook) => void;
+  /** Keeps the drawn theme's colors for the window's next launch. Only this Mac's pages have it. */
+  setLaunchColors?: (colors: LaunchColors) => void;
   /**
    * Restarts this Mac's backend once the owner confirms, or straight away for a step they already
    * chose, like finishing setup. Only this Mac's pages have it.

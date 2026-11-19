@@ -1,3 +1,4 @@
+import { type LaunchColors, LaunchColorsSchema } from '@visor/shared/appearance/launch-colors';
 import { type WindowLook, WindowLookSchema } from '@visor/shared/appearance/window-look';
 import { isLinkedSignInPage } from '@visor/shared/link';
 import type { ViewId } from '@visor/shared/views';
@@ -45,6 +46,7 @@ type NativeInteractionAdapter = {
   windowLook?: () => WindowLook;
   /** Applies a new look to the window and saves it. */
   setWindowLook?: (look: WindowLook) => void;
+  setLaunchColors?: (colors: LaunchColors) => void;
   /** Clears a browser pane's partition: its cookies and storage. */
   clearBrowser?: (partition: string) => void;
   /** The system's folder dialog: the folder the owner picked, or nothing. */
@@ -218,6 +220,11 @@ const handleInteraction = (
       return;
     case 'look':
       applyLook(adapter, deliverLook, payload);
+
+      return;
+    case 'launch-colors':
+      if (z.validate(LaunchColorsSchema, payload))
+        adapter.setLaunchColors?.({ background: payload.background, accent: payload.accent });
 
       return;
     case 'restart':

@@ -17,6 +17,7 @@ import type { AppearanceApp } from '@/server/appearance/route';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { updateDashboard } from '@/web/data/update-dashboard';
+import { desktopBridge } from '@/web/shared/desktop-bridge';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 
 const api = hc<AppearanceApp>('/api');
@@ -28,8 +29,14 @@ export const drawTheme = (theme: Theme, preview = false) => {
   themeSheet().replaceSync(css);
   setSyntaxTheme({ theme: theme.syntax, themeType: theme.scheme });
 
+  if (preview) return;
+
   // Without storage the theme still draws now; the next load just starts in One Dark.
-  if (!preview) themeCache.setState({ css, syntax: theme.syntax, scheme: theme.scheme });
+  themeCache.setState({ css, syntax: theme.syntax, scheme: theme.scheme });
+  desktopBridge()?.setLaunchColors?.({
+    background: theme.palette.panel,
+    accent: theme.palette.accent,
+  });
 };
 
 export const useAppearance = (): Appearance | undefined =>

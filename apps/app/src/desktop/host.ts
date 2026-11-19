@@ -1,3 +1,4 @@
+import { DEFAULT_LAUNCH_COLORS, type LaunchColors } from '@visor/shared/appearance/launch-colors';
 import { DEFAULT_WINDOW_LOOK, type WindowLook } from '@visor/shared/appearance/window-look';
 import { DEFAULT_EDITOR_PREFERENCES, type EditorPreferences } from '@visor/shared/code/editor';
 import type { Instance, InstanceColor, InstanceIcon } from '@visor/shared/instances';
@@ -6,7 +7,7 @@ import type { LaunchTiming } from '@/server/runtime/launch-timing';
 
 import { desktopInstances } from './instances';
 import type { DesktopInstance } from './interactions';
-import { LAUNCH_PAGE } from './launch-page';
+import { launchPage } from './launch-page';
 import { createDesktopLifecycle, type DesktopLifetime } from './lifecycle';
 import { classifyNavigation, ownedOrigin } from './navigation';
 import { createTrustedClaim } from './protocol';
@@ -32,6 +33,9 @@ export type DesktopWindowSetup = {
   /** How see-through the window draws, as last saved. */
   windowLook?: WindowLook;
   saveWindowLook?: (look: WindowLook) => Promise<void>;
+  /** The colors the window opens in, as this Mac's page last drew its theme. */
+  launchColors?: LaunchColors;
+  saveLaunchColors?: (colors: LaunchColors) => Promise<void>;
   editorPreferences?: EditorPreferences;
   saveEditorPreferences?: (preferences: EditorPreferences) => Promise<void>;
 };
@@ -66,6 +70,10 @@ export type DesktopHost = {
     look: WindowLook;
     /** Keeps a changed look for the next launch. */
     saveLook: (look: WindowLook) => void;
+    /** What the window fills with before the launch page paints. */
+    launchColors: LaunchColors;
+    /** Keeps the colors this Mac's page last drew its theme in, for the next launch. */
+    saveLaunchColors: (colors: LaunchColors) => void;
     editorPreferences: EditorPreferences;
     saveEditorPreferences: (preferences: EditorPreferences) => Promise<void>;
     onLaunchShown?: () => void;
@@ -163,14 +171,33 @@ const bindDesktopLifetime = (
   return lifecycle;
 };
 
+// The page sends its theme's colors on every load, so only a change is written.
+const launchColorsOf = (setup: DesktopWindowSetup) => {
+  let kept = setup.launchColors ?? DEFAULT_LAUNCH_COLORS;
+
+  return {
+    launchColors: kept,
+    saveLaunchColors: (colors: LaunchColors) => {
+      if (colors.background === kept.background && colors.accent === kept.accent) return;
+
+      kept = colors;
+      void setup.saveLaunchColors?.(colors).catch(() => {
+        console.error('Visor could not save the launch colors.');
+      });
+    },
+  };
+};
+
 export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
   const { setup } = launch;
   const origin = ownedOrigin(`${setup.origin}/`);
   const lifecycle = bindDesktopLifetime(followApplication(launch.application), host);
+  const launchColors = launchColorsOf(setup);
 
   const window = host.createWindow({
     origin,
-    launchPage: LAUNCH_PAGE,
+    launchPage: launchPage(launchColors.launchColors),
+    ...launchColors,
     launchShown: Date.now(),
     opened: launch.application,
     claimSession: createTrustedClaim(
