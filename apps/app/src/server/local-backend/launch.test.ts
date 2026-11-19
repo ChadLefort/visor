@@ -15,7 +15,12 @@ import { dirname, join } from 'node:path';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 
 import { type BackendClient, daemonFile } from './control';
-import { backendEnvironment, ensureBackend, readBackendEnvironment } from './launch';
+import {
+  backendEnvironment,
+  ensureBackend,
+  readBackendEnvironment,
+  refreshBackendEnvironment,
+} from './launch';
 
 const roots: string[] = [];
 
@@ -498,5 +503,26 @@ require('node:fs').writeFileSync(3, Buffer.from('HOME=' + process.env.HOME + '\\
     user: 'owner',
     shell,
     args: ['-lic', '/usr/bin/env -0 >&3'],
+  });
+});
+
+test('reading the shell again sets what changed on this process, and only says how many', async () => {
+  const env: NodeJS.ProcessEnv = { PATH: '/usr/bin', HOME: '/Users/owner', KEPT: 'yes' };
+
+  const changed = await refreshBackendEnvironment(
+    async () => ({
+      PATH: '/opt/homebrew/bin:/usr/bin',
+      HOME: '/Users/owner',
+      JIRA_API_TOKEN: 'secret-from-profile',
+    }),
+    env,
+  );
+
+  expect(changed).toBe(2);
+  expect(env).toEqual({
+    PATH: '/opt/homebrew/bin:/usr/bin',
+    HOME: '/Users/owner',
+    KEPT: 'yes',
+    JIRA_API_TOKEN: 'secret-from-profile',
   });
 });

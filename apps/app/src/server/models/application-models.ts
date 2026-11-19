@@ -234,7 +234,14 @@ const modelLoading = (
     return latest;
   };
 
-  return { ready, whenLoaded };
+  // Loads them again after anything already loading, as a restart would.
+  const reload = () => {
+    latest = latest.then(load);
+
+    return latest;
+  };
+
+  return { ready, whenLoaded, reload };
 };
 
 /**
@@ -251,7 +258,7 @@ export const createApplicationModelState = (
 ) => {
   // Replaced whole as Pi's models reload, so nothing from the last load lingers.
   const current: Current = { loaded: unloaded(), initialized: false };
-  const { ready, whenLoaded } = modelLoading(config, modelOptions, current, after);
+  const { ready, whenLoaded, reload } = modelLoading(config, modelOptions, current, after);
 
   const runtimeModels = new Proxy(current.loaded.models, {
     get: (_target, property) => {
@@ -282,6 +289,8 @@ export const createApplicationModelState = (
     ready,
     /** Asks for Pi's models now and settles once they have loaded. */
     whenLoaded,
+    /** Loads Pi's models again, for sign-ins and settings setup just made. */
+    reload,
     runtimeModels,
     initialize,
     availableModels,

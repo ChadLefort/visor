@@ -51,6 +51,9 @@ export const CopilotServerStatusSchema = z.object({
   error: z.optional(z.string()),
   /** Removable, unlike a checkout's install. */
   downloaded: z.optional(z.boolean()),
+  /** While downloading: the bytes in so far, and the size when GitHub says it. */
+  received: z.optional(z.number()),
+  total: z.optional(z.number()),
 });
 
 export type CopilotServerStatus = z.infer<typeof CopilotServerStatusSchema>;

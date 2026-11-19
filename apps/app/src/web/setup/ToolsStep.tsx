@@ -15,7 +15,6 @@ import type { FC } from 'react';
 
 import { useCopilotServer } from '@/web/settings/editor/copilot-server';
 import { CopilotDownload } from '@/web/settings/editor/CopilotDownload';
-import { PermissionsSection } from '@/web/settings/permissions/PermissionsSection';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
@@ -130,6 +129,7 @@ const CopilotRow: FC = () => {
   if (!state || state === 'unsupported') return null;
 
   const ready = state === 'ready';
+  const downloading = state === 'downloading';
   const Icon = ready ? CircleCheck : CircleMinus;
 
   return (
@@ -147,7 +147,7 @@ const CopilotRow: FC = () => {
         {!ready && <CopilotDownload />}
       </div>
       <span className={ready ? 'badge badge-accent' : 'badge'}>
-        {ready ? 'Ready' : 'Not downloaded'}
+        {ready ? 'Ready' : downloading ? 'Downloading' : 'Not downloaded'}
       </span>
     </li>
   );
@@ -200,7 +200,6 @@ export const ToolsStep: FC = () => {
           <CopilotRow />
         </ul>
       )}
-      <PermissionsSection />
     </>
   );
 };

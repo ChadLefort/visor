@@ -57,7 +57,26 @@ export const createCopilotServer = ({
   const downloaded = join(folder, COPILOT_SERVER.version, BINARY);
   const integrity = COPILOT_SERVER.integrity[platform];
   let installing: Promise<void> | undefined;
+  let progress: { received: number; total?: number } | undefined;
   let failed: string | undefined;
+
+  // Read as it arrives, so the status can say how far along the download is.
+  const readBody = async (response: Response) => {
+    const total = Number(response.headers.get('content-length')) || undefined;
+    const reader = response.body?.getReader();
+    const chunks: Uint8Array[] = [];
+
+    progress = { received: 0, ...(total ? { total } : {}) };
+
+    if (!reader) return new Uint8Array(await response.arrayBuffer());
+
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      chunks.push(chunk.value);
+      progress.received += chunk.value.length;
+    }
+
+    return Bun.concatArrayBuffers(chunks, Infinity, true);
+  };
 
   const binary = () => checkout(platform) ?? (existsSync(downloaded) ? downloaded : undefined);
 
@@ -68,7 +87,7 @@ export const createCopilotServer = ({
 
     if (!integrity) return { state: 'unsupported' };
 
-    if (installing) return { state: 'downloading' };
+    if (installing) return { state: 'downloading', ...progress };
 
     return { state: 'missing', ...(failed ? { error: failed } : {}) };
   };
@@ -78,7 +97,7 @@ export const createCopilotServer = ({
 
     if (!response.ok) throw new Error('Couldn’t download the Copilot language server.');
 
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    const bytes = await readBody(response);
 
     if (integrityOf(bytes) !== expected)
       throw new Error('The Copilot language server didn’t match its published checksum.');
@@ -119,6 +138,7 @@ export const createCopilotServer = ({
       )
       .finally(() => {
         installing = undefined;
+        progress = undefined;
       });
 
     return installing;

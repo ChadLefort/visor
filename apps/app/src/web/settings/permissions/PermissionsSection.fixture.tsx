@@ -144,7 +144,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={client}>
       <span>Fixture ready</span>
       <main className="settings-page" style={{ maxWidth: 960, margin: '0 auto' }}>
-        <PermissionsSection settings={mode === 'settings'} />
+        <PermissionsSection />
       </main>
       <PreferenceObserver />
       {!mode && (

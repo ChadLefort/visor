@@ -110,6 +110,49 @@ it('downloads the pinned package once, keeps only this version, and removes it',
   }
 });
 
+it('says how far along the download is while it runs', async () => {
+  const folder = await scratch();
+  const { bytes, integrity } = await packed();
+  const half = Math.floor(bytes.length / 2);
+  const { promise: rest, resolve: sendRest } = Promise.withResolvers<void>();
+
+  COPILOT_SERVER.integrity.test = integrity;
+
+  try {
+    const body = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        controller.enqueue(bytes.slice(0, half));
+        await rest;
+        controller.enqueue(bytes.slice(half));
+        controller.close();
+      },
+    });
+
+    const copilot = createCopilotServer({
+      folder,
+      platform: 'test',
+      checkout: () => undefined,
+      download: (async () =>
+        new Response(body, {
+          headers: { 'content-length': String(bytes.length) },
+        })) as unknown as typeof fetch,
+    });
+
+    const done = copilot.install();
+
+    for (let tries = 0; tries < 200 && copilot.status().received !== half; tries += 1)
+      await Bun.sleep(5);
+
+    expect(copilot.status()).toEqual({ state: 'downloading', received: half, total: bytes.length });
+
+    sendRest();
+    await done;
+    expect(copilot.status()).toEqual({ state: 'ready', downloaded: true });
+  } finally {
+    delete COPILOT_SERVER.integrity.test;
+  }
+});
+
 it('keeps nothing that doesn’t match the lockfile, and says why', async () => {
   const folder = await scratch();
   const { bytes } = await packed();

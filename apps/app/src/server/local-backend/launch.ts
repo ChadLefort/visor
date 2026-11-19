@@ -8,7 +8,12 @@ import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
 import { privateStat } from '@/server/files/private-files';
-import { type AppBundle, appBundle, bundleEnvironment } from '@/server/runtime/app-bundle';
+import {
+  type AppBundle,
+  appBundle,
+  bundleEnvironment,
+  runningBundle,
+} from '@/server/runtime/app-bundle';
 
 import { readyFlagSpawnedAt } from '../runtime/startup-timing';
 import { installFolders } from '../setup/search-path';
@@ -120,6 +125,37 @@ export const readBackendEnvironment = async (
     ),
     resolveHome: async () => owner.home,
   });
+};
+
+// The owner's environment as a launch of this backend would read it now.
+const rereadBackendEnvironment = async () => {
+  const owner = await resolveOwnerAccount();
+
+  return loadOwnerEnvironment({
+    environment: backendEnvironment(owner, process.execPath, process.env, runningBundle()),
+    resolveHome: async () => owner.home,
+  });
+};
+
+/**
+ * Reads the login shell again and sets what changed on this process, so what it starts next sees a
+ * token or PATH the owner added since it launched, as a restart would, without one. Only the count
+ * leaves; values stay in this process. A variable the shell no longer sets stays until a restart.
+ */
+export const refreshBackendEnvironment = async (
+  read: () => Promise<NodeJS.ProcessEnv> = rereadBackendEnvironment,
+  env: NodeJS.ProcessEnv = process.env,
+) => {
+  let changed = 0;
+
+  for (const [name, value] of Object.entries(await read())) {
+    if (value === undefined || env[name] === value) continue;
+
+    env[name] = value;
+    changed += 1;
+  }
+
+  return changed;
 };
 
 // The environment the launcher read for it, or none when it couldn't: then the backend's first

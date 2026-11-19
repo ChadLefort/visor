@@ -2,6 +2,7 @@ import { IMAGE_LOGIN, type ModelLoginState, type ModelProvider } from '@visor/sh
 import { errorText } from '@visor/ui/api';
 import {
   AnthropicIcon,
+  ClaudeCodeIcon,
   GithubIcon,
   type IconComponent,
   KimiIcon,
@@ -172,12 +173,13 @@ export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
 };
 
 // Pi calls Anthropic's sign-in "Claude Pro/Max", but Anthropic bills what runs on it at API prices,
-// not against the owner's Claude plan.
-const PROVIDER_COPY: Record<string, { label: string; note: string }> = {
+// not against the owner's Claude plan, which only Claude Code runs on.
+const PROVIDER_COPY: Record<string, { name?: string; label: string; note?: string }> = {
   anthropic: {
     label: 'Your Claude account',
     note: 'Billed at API prices, not against your Claude plan.',
   },
+  'claude-code': { name: 'Claude Code', label: 'Your Claude plan' },
 };
 
 // Pi labels some sign-ins with the provider's name too, with the sign-in in parentheses.
@@ -193,6 +195,7 @@ const signInLabel = ({ id, name, signIn }: ModelProvider) => {
 
 const PROVIDER_ICONS: Record<string, IconComponent> = {
   anthropic: AnthropicIcon,
+  'claude-code': ClaudeCodeIcon,
   'github-copilot': GithubIcon,
   openai: OpenAIIcon,
   [IMAGE_LOGIN]: OpenAIIcon,
@@ -222,9 +225,9 @@ export const ProviderCard: FC<ProviderCardProps> = ({ provider, busy, onSignIn }
   <li className="setup-provider" data-signed-in={provider.configured || undefined}>
     <ProviderMark provider={provider} />
     <span className="setup-provider-text">
-      <strong>{provider.name}</strong>
+      <strong>{PROVIDER_COPY[provider.id]?.name ?? provider.name}</strong>
       <span>{signInLabel(provider)}</span>
-      {PROVIDER_COPY[provider.id] && (
+      {PROVIDER_COPY[provider.id]?.note && (
         <span className="setup-provider-note">{PROVIDER_COPY[provider.id]?.note}</span>
       )}
     </span>

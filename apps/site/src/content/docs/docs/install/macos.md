@@ -12,6 +12,14 @@ Visor's Mac app runs on Apple silicon. It carries its own Bun, its own `visor` C
 3. Open the DMG and drag Visor to Applications.
 4. Open Visor from Applications. The first time, macOS asks whether to open an app downloaded from the internet. Choose **Open**.
 
+### Install with Homebrew
+
+```sh
+brew install --cask chadlefort/visor/visor
+```
+
+Homebrew adds the `chadlefort/visor` tap, checks the DMG against the release's checksum, and puts Visor in Applications. Then open it as in step 4.
+
 ### Check the download
 
 Each release lists a `.sha256` file beside the DMG. Download both into one folder and run:
@@ -35,7 +43,7 @@ macOS ties a permission like Accessibility or Full Disk Access to the app's sign
 
 The first window plays a short intro and opens the [setup page](/docs/install/first-launch/). The Mac app signs you in with this Mac's device key, so there's no password to type. See [signing in](/docs/install/signing-in/) for how that works and when you need a password.
 
-During setup's Tools step, Visor shows a **macOS permissions** section. Each row explains what Visor needs and opens its System Settings pane. You can come back to it later in Settings, macOS permissions. See [macOS permissions](/docs/settings/desktop/#macos-permissions).
+Setup doesn't ask for macOS permissions. macOS asks the first time a feature needs one, and Settings, macOS permissions lists each with the System Settings pane where you allow it. See [macOS permissions](/docs/settings/desktop/#macos-permissions).
 
 ## Close and quit
 
@@ -45,8 +53,8 @@ Quitting the app doesn't stop the backend. Crons, Discord and your other devices
 
 ## Update
 
-Stop Visor's backend and quit Visor, then download the new DMG and drag Visor to Applications again, replacing the old copy. Visor keeps its macOS permissions.
+Stop Visor's backend and quit Visor, then download the new DMG and drag Visor to Applications again, replacing the old copy. With Homebrew, run `brew upgrade --cask visor` instead. Visor keeps its macOS permissions.
 
 ## Uninstall
 
-Stop the backend, quit Visor and delete `/Applications/Visor.app`. Your profile stays in `~/.config/visor`. Delete it too to remove your conversations, settings and saved connector secrets. See [where your data lives](/docs/install/data/). In Keychain Access, search for `dev.visor.desktop` and delete the copy of your shell environment Visor kept there.
+Stop the backend, quit Visor and delete `/Applications/Visor.app`, or run `brew uninstall --cask visor`. Your profile stays in `~/.config/visor`. Delete it too to remove your conversations, settings and saved connector secrets. With Homebrew, `brew uninstall --zap --cask visor` deletes it for you, along with the app's browser data in `~/Library/Application Support/dev.visor.desktop`. See [where your data lives](/docs/install/data/). In Keychain Access, search for `dev.visor.desktop` and delete the copy of your shell environment Visor kept there.

@@ -63,3 +63,16 @@ export const useInstallSkills = () => {
     onError: () => client.invalidateQueries({ queryKey: SKILLS_KEY }),
   });
 };
+
+/**
+ * What a restart would pick up, without one: the backend reads the login shell and Pi's models
+ * again, so a token, tool, sign-in or model extension added during setup works at once.
+ */
+export const useRefreshBackend = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => call(setup.refresh.$post()),
+    onSettled: () => client.invalidateQueries(),
+  });
+};

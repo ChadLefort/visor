@@ -1086,11 +1086,16 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     browser,
     devices: parts.devices,
     setup: {
-      ...createSetup(options.setup, readSettings, (provider) => {
-        void core.modelAvailability.clearProvider(provider).catch((error: unknown) => {
-          logger.warning("A provider's refused models couldn't be cleared: {error}", { error });
-        });
-      }),
+      ...createSetup(
+        options.setup,
+        readSettings,
+        (provider) => {
+          void core.modelAvailability.clearProvider(provider).catch((error: unknown) => {
+            logger.warning("A provider's refused models couldn't be cleared: {error}", { error });
+          });
+        },
+        () => core.modelState.reload(),
+      ),
       capabilities: createCapabilitiesReader(core),
       setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
         setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),

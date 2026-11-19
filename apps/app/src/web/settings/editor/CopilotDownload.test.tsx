@@ -65,3 +65,31 @@ test('says why a download failed and offers it again', async () => {
   expect(await screen.findByRole('button', { name: 'Remove' })).toBeTruthy();
   expect(server.downloads()).toBe(2);
 });
+
+// The download's own request answers only when it's done, so the bar reads the status meanwhile.
+const downloading = (status: CopilotServerStatus) => ({
+  handleRequest: async () => Response.json(status),
+});
+
+test('a running download shows how far along it is', async () => {
+  await renderWebComponent(
+    <CopilotDownload />,
+    downloading({ state: 'downloading', received: 42_000_000, total: 100_000_000 }),
+  );
+
+  const bar = await screen.findByRole('progressbar', { name: /Downloading Copilot/ });
+
+  expect(bar.getAttribute('aria-valuenow')).toBe('42000000');
+  expect(bar.getAttribute('aria-valuetext')).toBe('42 of 100 MB');
+});
+
+test("without GitHub's size, the bar runs without a guess", async () => {
+  await renderWebComponent(
+    <CopilotDownload />,
+    downloading({ state: 'downloading', received: 5_000_000 }),
+  );
+
+  const bar = await screen.findByRole('progressbar', { name: /Downloading Copilot/ });
+
+  expect(bar.getAttribute('aria-valuenow')).toBeNull();
+});

@@ -217,7 +217,7 @@ export const KimiIcon = brandIcon(
 );
 
 // Claude Code's mascot, drawn on the pixel grid it's known for.
-const ClaudeCodeIcon = brandIcon(
+export const ClaudeCodeIcon = brandIcon(
   'ClaudeCode',
   'M5 3h14v11H5zM1 8h4v3H1zM19 8h4v3h-4zM5 14h2v5H5zM9 14h2v5H9zM13 14h2v5h-2zM17 14h2v5h-2zM8 6v3h2V6zM14 6v3h2V6z',
   '#d97757',

@@ -3,10 +3,8 @@ import { Button } from '@visor/ui/controls';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
-import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { ownerInitials, useOwnerName, useOwnerPhoto } from '@/web/profile/api';
-import { useBackground } from '@/web/settings/background';
 import { GITHUB_CHOICES } from '@/web/settings/github-choices';
 import { useModelLogins } from '@/web/settings/model-logins/api';
 import { useAppearance } from '@/web/themes/apply';
@@ -75,10 +73,6 @@ const ProjectsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
 const count = (done: number, total: number, noun: string) => `${done} of ${total} ${noun}`;
 
 export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
-  const restart = useDesktopRestart();
-  // As in Settings, only this computer's page in the desktop app offers starting at login.
-  const thisComputer = Boolean(restart);
-  const background = useBackground().data;
   const name = useOwnerName();
   const photo = useOwnerPhoto().data;
   const logins = useModelLogins().data;
@@ -132,27 +126,16 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
             {count(skillsInstalled, skills.skills.length, 'installed')}
           </SummaryRow>
         )}
-        {thisComputer && background?.available && (
-          <SummaryRow step="work" label="At login" ready onEdit={onEdit}>
-            {`Visor starts when you ${background.enabled ? 'log in' : 'open the app'}`}
-          </SummaryRow>
-        )}
-        <SummaryRow step="work" label="Mode" ready onEdit={onEdit}>
-          {value.workflowDefaultMode === 'auto'
-            ? 'Auto, continuing until a blocker'
-            : 'Manual, pausing after each stage'}
-        </SummaryRow>
       </ul>
       <p className="setup-footnote">
         Settings has the rest when you want it: workflow stages, which models the picker offers,
         calendars, linked instances, notifications and keyboard shortcuts.
       </p>
       <p className="setup-footnote">
-        {restart
-          ? 'Visor restarts its backend when you start, to pick up your sign-ins.'
-          : "Restart Visor's backend once you start, so it picks up your sign-ins."}{' '}
-        Then start a Jira ticket or a todo, or start a chat.
+        New tasks start in Manual, pausing after each stage, and each task has its own Auto switch.
+        Settings has the default, and whether Visor starts when you log in.
       </p>
+      <p className="setup-footnote">Once you're in, start a Jira ticket, a todo or a chat.</p>
     </>
   );
 };

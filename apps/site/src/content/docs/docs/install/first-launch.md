@@ -3,7 +3,7 @@ title: First launch and setup
 description: The ten setup steps, what each one asks and saves, and how to run setup again.
 ---
 
-A new profile opens on the setup page instead of the workspace. It has ten steps, listed down the side under **Setup steps**. **Continue** saves each step before moving on, **Back** returns to the one before, and you can click any step you've already reached. Everything you choose here lives in Settings afterwards.
+A new profile opens on the setup page instead of the workspace. It has nine steps, listed down the side under **Setup steps**. **Continue** saves each step before moving on, **Back** returns to the one before, and you can click any step you've already reached. Everything you choose here lives in Settings afterwards.
 
 ![Visor's setup on step 1, Welcome to Visor, with the ten stages, Add a photo, the Name field and the optional Sign in from your phone section](../../../../assets/screenshots/setup-welcome.webp)
 
@@ -23,7 +23,7 @@ A new profile opens on the setup page instead of the workspace. It has ten steps
 
 **Connect a model.** Visor needs at least one model provider to work. Each provider has a card with **Sign in**. A signed-in card says **Signed in** and offers **Reconnect**. You don't need Pi installed, and if you already use it, the providers you signed in to there are already **Signed in** here. Once a model is available, **New tasks start on** picks the **Default model** and its **Thinking** level.
 
-If Claude Code is installed and signed in, its card already says **Signed in**, with nothing to install. Two options sit under the cards: **Use your Claude subscription**, which shows how to sign in to Claude Code when you haven't, and **Use an API key** for providers that take one. [Model providers](/docs/connect/models/) walks through each, and how Claude Code and Anthropic differ.
+If Claude Code is installed and signed in, its card already says **Signed in**, with nothing to install. Under the cards, **Use your Claude subscription** shows how to sign in to Claude Code, until you have, and **Use an API key** covers providers that take one. [Model providers](/docs/connect/models/) walks through each, and how Claude Code and Anthropic differ.
 
 **Anthropic bills at API prices, not against your Claude plan.** Claude Code runs on your plan. The Anthropic card in setup says the same.
 
@@ -46,9 +46,7 @@ Each row says **Ready**, **From the app**, **Signed out** or **Not installed**. 
 
 **Use in Terminal too**, beside `visor`, links the app's copy into `~/.local/bin` so you can run `visor` in your own terminal. It never replaces an existing `~/.local/bin/visor`. If your shell doesn't search `~/.local/bin` yet, setup shows the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
 
-In the Mac app, this step also shows **macOS permissions**: notifications, Local Network, App Management, Full Disk Access and Accessibility. Each row opens the System Settings pane where you allow it, and macOS asks for the microphone the first time you record a voice message. See [macOS permissions](/docs/settings/desktop/#macos-permissions).
-
-macOS ties these to the app's signature. Downloads keep them through updates, because every release is signed with the same Developer ID. A build from source asks for them again after each build, until you set up a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). See [how the Mac app is signed](/docs/install/macos/#how-the-mac-app-is-signed).
+Setup doesn't ask for macOS permissions, like notifications, Local Network or Full Disk Access. macOS asks the first time a feature needs one, and Settings, macOS permissions lists them all, each with the System Settings pane where you allow it. See [macOS permissions](/docs/settings/desktop/#macos-permissions).
 
 ![Setup step 4, Check your tools: Git and visor are Ready, GitHub CLI is Signed out with gh auth login --web, and Jira CLI is Not installed with its brew command](../../../../assets/screenshots/setup-tools.webp)
 
@@ -87,16 +85,9 @@ The app carries six plain, generic skills: `pr-description`, `pr-babysit`, `merg
 
 Add your own skills beside them in the same folder. To layer your team's rules on a bundled skill without editing it, write an add-on skill, like `team-pr-description` with your reviewers and ticket rules. Then name both in the stage's instructions in [Settings, Workflow stages](/docs/settings/settings/#workflow-stages): "Read the `pr-description` skill, then `team-pr-description`, and follow both." Each bundled skill tells the agent to read an add-on the workflow names and apply its rules on top.
 
-## 9. Tasks
+## 9. Ready
 
-**How tasks run.** In either mode, Visor never merges a pull request or pushes the default branch, and in Jira it only moves a ticket.
-
-- **Default mode for new tasks** is **Manual**, which pauses after each stage, or **Auto**, which keeps going until Visor needs you.
-- In the desktop app, **Start Visor when you log in** keeps the backend running for crons, Discord and your other devices before you open the app.
-
-## 10. Ready
-
-**You're all set.** A summary lists your profile, theme, model, tools, projects, Jira board, GitHub, skills, login behavior and mode, each with **Edit**. Below it, a note points to what else lives in Settings: workflow stages, which models the picker offers, calendars, linked instances, notifications and keyboard shortcuts. **Start using Visor** finishes setup. The desktop app restarts its backend once to pick up your sign-ins.
+**You're all set.** A summary lists your profile, theme, model, tools, projects, Jira board, GitHub and skills, each with **Edit**. New tasks start in **Manual**, which pauses after each stage, and each task has its own switch to **Auto**, which keeps going until Visor needs you. Settings, Workflow changes the default, and in the desktop app, Settings, Background can start Visor when you log in. Below it, a note points to what else lives in Settings: workflow stages, which models the picker offers, calendars, linked instances, notifications and keyboard shortcuts. **Start using Visor** finishes setup. Visor reads your shell and your model sign-ins again first, so a token, tool or sign-in you added during setup works straight away, without restarting anything.
 
 ## Run setup again
 

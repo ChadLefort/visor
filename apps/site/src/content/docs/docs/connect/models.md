@@ -39,9 +39,9 @@ Uses a device code.
 
 ### Claude through Claude Code
 
-If you use Claude Code with a Claude plan, Visor runs Claude through Claude Code's own sign-in, on that plan. There's nothing to set up in Visor. When Claude Code is installed and signed in, the **Claude Code Subscription** card says **Signed in**, and its `claude-code` models are in the list.
+If you use Claude Code with a Claude plan, Visor runs Claude through Claude Code's own sign-in, on that plan. There's nothing to set up in Visor. When Claude Code is installed and signed in, the **Claude Code** card says **Signed in**, and its `claude-code` models are in the list.
 
-If it isn't signed in yet, **Use your Claude subscription** shows how:
+Until it is, setup shows **Use your Claude subscription**, with how:
 
 1. Install Claude Code, if you haven't.
 2. Sign in with your plan, in a terminal:

@@ -11,6 +11,7 @@ import { WorkflowMapping } from '@/web/jira/WorkflowMapping';
 import { JiraKeyProjects } from '@/web/settings/JiraKeyProjects';
 import '@/web/settings/assets/jira-settings.css';
 
+import { useRefreshBackend } from './api';
 import { JIRA_PARTS, type JiraSetup } from './jira-setup';
 import { JiraReady } from './JiraReady';
 import type { StepProps } from './steps';
@@ -34,8 +35,10 @@ const Parts: FC<{ part: number }> = ({ part }) => (
   </ol>
 );
 
+// Check again reads the login shell first, so a JIRA_API_TOKEN added since Visor started counts.
 const Connect: FC<{ jira: JiraSetup }> = ({ jira }) => {
   const data = jira.connection.data;
+  const refresh = useRefreshBackend();
 
   if (jira.connection.isPending) return <Loading label="Checking Jira" rows={2} />;
 
@@ -59,8 +62,8 @@ const Connect: FC<{ jira: JiraSetup }> = ({ jira }) => {
         </div>
         <Button
           className="button button-quiet"
-          isDisabled={jira.connection.isFetching}
-          onPress={() => void jira.connection.refetch()}
+          isDisabled={jira.connection.isFetching || refresh.isPending}
+          onPress={() => refresh.mutate()}
         >
           <RefreshCw size={16} aria-hidden="true" />
           Check again

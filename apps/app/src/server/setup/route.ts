@@ -55,6 +55,13 @@ export const createSetupRoutes = (setup: ReturnType<typeof createSetup>) =>
 
         return { ok: true };
       }),
+    )
+    .post('/refresh', anyBody, (c) =>
+      attempt(c, async () => {
+        await setup.refresh();
+
+        return { ok: true };
+      }),
     );
 
 export type SetupApp = ReturnType<typeof createSetupRoutes>;

@@ -8,9 +8,8 @@ import { useMacPermissionChecks, useMacPermissions } from './permissions';
 
 import './assets/permissions.css';
 
-type PermissionsSectionProps = { settings?: boolean };
-
-export const PermissionsSection: FC<PermissionsSectionProps> = ({ settings = false }) => {
+/** Settings, macOS permissions. Setup leaves them out: macOS asks when a feature first needs one. */
+export const PermissionsSection: FC = () => {
   const available = useMacPermissions();
   const permissions = useMacPermissionChecks();
 
@@ -18,7 +17,7 @@ export const PermissionsSection: FC<PermissionsSectionProps> = ({ settings = fal
 
   return (
     <section
-      className={`${settings ? 'settings-section' : 'setup-section'} mac-permissions`}
+      className="settings-section mac-permissions"
       aria-labelledby="mac-permissions-title"
       data-setting-id="permissions.mac"
     >

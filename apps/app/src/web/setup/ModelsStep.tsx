@@ -162,30 +162,25 @@ const DefaultModel: FC<DefaultModelProps> = ({
 const CLAUDE_CODE = 'claude-code';
 const CLAUDE_LOGIN = 'claude auth login';
 
-const ClaudeCodeSteps: FC<{ ready: boolean }> = ({ ready }) =>
-  ready ? (
-    <p className="setup-muted">
-      You're signed in to Claude Code, so its models are in the list above.
-    </p>
-  ) : (
-    <ol className="setup-login-steps">
-      <li>
-        <span>Install Claude Code, if you haven't.</span>
-      </li>
-      <li>
-        <span>Sign in with your Claude plan.</span>
-        <span className="setup-command">
-          <code>{CLAUDE_LOGIN}</code>
-          <IconButton label="Copy command" onPress={() => copy(CLAUDE_LOGIN)}>
-            <Copy size={14} />
-          </IconButton>
-        </span>
-      </li>
-      <li>
-        <span>Come back here. Claude Code shows as signed in, with its models.</span>
-      </li>
-    </ol>
-  );
+const ClaudeCodeSteps: FC = () => (
+  <ol className="setup-login-steps">
+    <li>
+      <span>Install Claude Code, if you haven't.</span>
+    </li>
+    <li>
+      <span>Sign in with your Claude plan.</span>
+      <span className="setup-command">
+        <code>{CLAUDE_LOGIN}</code>
+        <IconButton label="Copy command" onPress={() => copy(CLAUDE_LOGIN)}>
+          <Copy size={14} />
+        </IconButton>
+      </span>
+    </li>
+    <li>
+      <span>Come back here. Claude Code shows as signed in, with its models.</span>
+    </li>
+  </ol>
+);
 
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -206,6 +201,7 @@ export const ModelsStep: FC<SettingsGroupProps> = (group) => {
   const models = logins.data?.models ?? [];
   const waiting = login?.status === 'waiting';
   const name = providers.find((provider) => provider.id === login?.provider)?.name;
+  const claudeCodeReady = providers.some(({ id, configured }) => id === CLAUDE_CODE && configured);
 
   if (logins.isPending) return <Loading label="Checking model sign-ins" rows={3} />;
 
@@ -223,17 +219,15 @@ export const ModelsStep: FC<SettingsGroupProps> = (group) => {
         />
       )}
       <div className="setup-options">
-        <SetupOption
-          icon={ClaudeIcon}
-          title="Use your Claude subscription"
-          description="Visor uses Claude Code's own sign-in, so there's nothing else to install."
-        >
-          <ClaudeCodeSteps
-            ready={providers.some(
-              ({ id, defaultModel }) => id === CLAUDE_CODE && Boolean(defaultModel),
-            )}
-          />
-        </SetupOption>
+        {!claudeCodeReady && (
+          <SetupOption
+            icon={ClaudeIcon}
+            title="Use your Claude subscription"
+            description="Visor uses Claude Code's own sign-in, so there's nothing else to install."
+          >
+            <ClaudeCodeSteps />
+          </SetupOption>
+        )}
         <SetupOption icon={KeyRound} title="Use an API key" description={keyedProviders(providers)}>
           <ApiKeyStart providers={providers} waiting={waiting} />
         </SetupOption>

@@ -35,4 +35,4 @@ export const AdvancedSettings: FC<SectionProps> = (props) => (
   </>
 );
 
-export const MacPermissions: FC = () => <PermissionsSection settings />;
+export const MacPermissions: FC = () => <PermissionsSection />;

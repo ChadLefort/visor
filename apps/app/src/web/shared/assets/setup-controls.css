@@ -109,7 +109,8 @@ p.setup-muted {
   font-weight: 700;
 }
 
-.setup-provider-mark[data-provider='anthropic'] {
+.setup-provider-mark[data-provider='anthropic'],
+.setup-provider-mark[data-provider='claude-code'] {
   background: color-mix(in srgb, var(--orange) 16%, transparent);
   color: var(--orange);
 }

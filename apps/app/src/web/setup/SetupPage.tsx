@@ -7,13 +7,12 @@ import { StartupLoading } from '@visor/ui/ui';
 import { ArrowLeft, ArrowRight, Check, Rocket } from 'lucide-react';
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { profileSaved } from '@/web/profile/api';
 import { useModelLogins } from '@/web/settings/model-logins/api';
 import { useSaveSettings, useSettings } from '@/web/settings/useSettings';
 import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
-import { chosenSkills, useInstallSkills } from './api';
+import { chosenSkills, useInstallSkills, useRefreshBackend } from './api';
 import { AppearanceStep } from './AppearanceStep';
 import { GithubStep } from './GithubStep';
 import { type JiraSetup, useJiraSetup } from './jira-setup';
@@ -25,7 +24,6 @@ import { ReadyStep } from './ReadyStep';
 import { SkillsStep } from './SkillsStep';
 import { type StepId, type StepProps } from './steps';
 import { ToolsStep } from './ToolsStep';
-import { WorkStep } from './WorkStep';
 import { YouStep } from './YouStep';
 import './assets/setup.css';
 
@@ -99,13 +97,6 @@ const STEPS: Step[] = [
     lead: "Visor's stages follow these skills. They go in your own skills folder, where you can edit them and other agents can use them too.",
   },
   {
-    id: 'work',
-    title: 'Tasks',
-    hint: 'Mode and login',
-    heading: 'How tasks run',
-    lead: 'Choose how new tasks move through their stages. In either mode, Visor never merges a pull request or pushes the default branch, and in Jira it only moves a ticket.',
-  },
-  {
     id: 'done',
     title: 'Ready',
     hint: 'Review and start',
@@ -122,7 +113,6 @@ const BODIES: Record<Exclude<StepId, 'jira'>, FC<StepProps>> = {
   projects: ProjectsStep,
   github: GithubStep,
   skills: SkillsStep,
-  work: WorkStep,
   done: ReadyStep,
 };
 
@@ -144,13 +134,13 @@ const useSetupDraft = (snapshot: SettingsSnapshot) => {
     save,
     onChange: (next: Partial<SettingsValues>) => setPatch((previous) => ({ ...previous, ...next })),
     // A failed save stays on the step, and a toast says why.
-    commit: (extra: Partial<SettingsValues>, onSaved: () => void) =>
+    commit: (extra: Partial<SettingsValues>, onSaved?: () => void) =>
       save.mutate(
         { revision: snapshot.revision, settings: { ...value, ...extra } },
         {
           onSuccess: () => {
             setPatch({});
-            onSaved();
+            onSaved?.();
           },
           onError: (error) => toast.error("Couldn't save this step", { error }),
         },
@@ -284,7 +274,7 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
   const [reached, setReached] = useState(() => (rerun ? STEPS.length - 1 : 0));
   const heading = useStepFocus(current);
   const draft = useSetupDraft(snapshot);
-  const restart = useDesktopRestart();
+  const refresh = useRefreshBackend();
   const logins = useModelLogins();
   const client = useQueryClient();
   const installSkills = useInstallSkills();
@@ -294,7 +284,7 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
     draft.onChange({ jiraBoard: board }),
   );
 
-  const busy = draft.save.isPending || installSkills.isPending || jira.busy;
+  const busy = draft.save.isPending || installSkills.isPending || jira.busy || refresh.isPending;
 
   const moveTo = (index: number) => {
     setCurrent(index);
@@ -329,13 +319,17 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
 
     if (current < STEPS.length - 1) return void go(current + 1);
 
-    // The model the Ready step shows, even when the owner left Models before a sign-in finished.
-    // The backend picks up new sign-ins and model extensions when it restarts, so finishing always
-    // restarts it. Finishing is the owner's say-so, so the restart doesn't ask again.
-    draft.commit(
-      { ...implicitModel(draft.value, logins.data), setupComplete: true, setupRerun: false },
-      () => restart?.({ confirm: false }),
-    );
+    // The backend reads the login shell and Pi's models again first, so the sign-ins, tokens and
+    // model extensions added during setup work without restarting it. Then setup saves the model
+    // the Ready step shows, even when the owner left Models before a sign-in finished.
+    refresh.mutate(undefined, {
+      onSettled: () =>
+        draft.commit({
+          ...implicitModel(draft.value, logins.data),
+          setupComplete: true,
+          setupRerun: false,
+        }),
+    });
   };
 
   return {

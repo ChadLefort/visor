@@ -2,6 +2,7 @@ import type { SettingsValues } from '@visor/shared/settings';
 import type { ModelLogin, SetupTool } from '@visor/shared/setup';
 
 import { memoPromise } from '@/server/cache/promises';
+import { refreshBackendEnvironment } from '@/server/local-backend/launch';
 import { runningBundle } from '@/server/runtime/app-bundle';
 
 import { readAppManifest } from './app-manifest';
@@ -17,12 +18,14 @@ const TOOLS_REUSE_MS = 3_000;
 export type SetupOptions = {
   modelLogin?: ModelLogin;
   toolRunner?: ToolRunner;
+  refreshEnvironment?: () => Promise<number>;
 };
 
 export const createSetup = (
   options: SetupOptions = {},
   readSettings: () => Promise<SettingsValues>,
   signedIn?: (provider: string) => void,
+  reloadModels?: () => Promise<void>,
 ) => {
   const manifest = readAppManifest();
   const bundle = runningBundle();
@@ -49,5 +52,14 @@ export const createSetup = (
     permissions: () => checkPermissions(),
     installSkills: async (names: string[]) =>
       installSkills((await readSettings()).skillsRoot, bundle.skills, names),
+    /**
+     * What a restart would pick up, without one: the login shell read again, for a token or tool
+     * the owner added during setup, then Pi's models loaded again.
+     */
+    refresh: async () => {
+      await (options.refreshEnvironment ?? refreshBackendEnvironment)();
+      tools.clear();
+      await reloadModels?.();
+    },
   };
 };
