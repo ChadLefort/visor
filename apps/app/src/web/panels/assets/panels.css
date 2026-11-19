@@ -423,8 +423,8 @@ a.page-row:hover .page-row-title {
 }
 @media (pointer: coarse) {
   .reviewer-action {
-    width: 44px;
-    height: 44px;
+    width: var(--touch-target);
+    height: var(--touch-target);
   }
 }
 .reviewer-dot {
@@ -629,7 +629,7 @@ a.page-row:hover .page-row-title {
 
 @media (hover: none) {
   .aside-heading .panel-linked-add {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 .panel-linked-list {

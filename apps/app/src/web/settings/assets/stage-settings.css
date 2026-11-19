@@ -135,7 +135,7 @@
   align-items: flex-start;
   gap: var(--space-3);
   width: 100%;
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: var(--space-2) var(--space-2) var(--space-5);
   border: 0;
   border-radius: var(--radius-md);
@@ -459,11 +459,11 @@
   .stage-form-actions .icon-button,
   .stage-form-return,
   .move-to-chip {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .stage-form-actions .icon-button {
-    min-width: 44px;
+    min-width: var(--touch-target);
   }
 
   /* In the sheet the form is the sheet's own content, with no card around it. */

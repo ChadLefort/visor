@@ -186,7 +186,7 @@
 
 @media (pointer: coarse) {
   .command-palette-filters .button {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 
@@ -237,7 +237,7 @@
   }
 
   .command-palette-list [role='option'] {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   /* Touch has no keys to show, and tapping a row already opens it. */

@@ -98,6 +98,6 @@
 @media (hover: none) {
   .button.link-picker-trigger,
   .filter-chip.link-picker-trigger {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }

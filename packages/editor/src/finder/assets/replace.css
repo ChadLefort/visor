@@ -132,7 +132,7 @@
     align-items: center;
     justify-content: flex-start;
     gap: var(--space-2);
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .finder-row:has(.finder-pick) .finder-location {

@@ -32,8 +32,8 @@
 
 @media (--phone) {
   .suggested-replies-dismiss {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 
   .suggested-replies-heading {
@@ -90,6 +90,6 @@
 
 @media (--phone) {
   .suggested-reply {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }

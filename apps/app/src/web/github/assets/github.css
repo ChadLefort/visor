@@ -19,7 +19,7 @@
 }
 @media (pointer: coarse) {
   .pull-state-button {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 .run-state-pill[data-state='neutral'],
@@ -435,7 +435,7 @@
 /* Outranks the shared menu row for room to fit the avatar. */
 .run-actions-menu.reviewer-picker .reviewer-option {
   grid-template-columns: 24px minmax(0, 1fr) 16px;
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 .reviewer-option > :is(.avatar-image, .avatar-initials) {
   grid-column: 1;
@@ -704,7 +704,7 @@
 
 @media (--phone) {
   .pull-stack-toggle {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 

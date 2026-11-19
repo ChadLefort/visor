@@ -543,7 +543,7 @@
 }
 @media (pointer: coarse) {
   .calendar-run-times > .button {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 .calendar-run-times > .button svg {
@@ -695,11 +695,11 @@
   }
   .calendar-header .button,
   .calendar-header .segment {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .calendar-header .icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
   .calendar-header .segment {
     display: inline-flex;

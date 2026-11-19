@@ -414,7 +414,7 @@
   .home-row,
   .home-start,
   .home-rows .home-row-bone {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   /* The card's links reach past their text without moving the heading. */
   .home-card-link {

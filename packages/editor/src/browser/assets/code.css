@@ -323,7 +323,7 @@
 
 @media (pointer: coarse) {
   .code-tab {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 

@@ -46,9 +46,9 @@
 }
 @media (--phone) {
   .app-shell .conversation-heading-title > .mobile-sheet-trigger {
-    width: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 }
 .conversation-panel > .panel-heading > .run-toolbar-region {

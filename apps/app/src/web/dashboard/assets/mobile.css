@@ -100,8 +100,8 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
@@ -133,7 +133,7 @@
 }
 .side-sheet-overlay .sidebar .ticket-item {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 .side-sheet-overlay .evidence-panel {
   display: block;
@@ -447,11 +447,11 @@
     font-size: 14px;
   }
   .app-shell .pending-cancel {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .app-shell .latest-button {
     bottom: 215px;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .app-shell .empty-state {
     border: 0;
@@ -460,8 +460,8 @@
     padding: 28px 18px;
   }
   .app-shell .icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 }
 

@@ -361,7 +361,7 @@
 }
 @media (--phone), (pointer: coarse) {
   .runtime-option {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 
@@ -439,6 +439,6 @@
 
 @media (pointer: coarse) {
   .runtime-control {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }

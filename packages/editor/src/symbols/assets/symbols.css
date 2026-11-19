@@ -209,7 +209,7 @@
 
 @media (pointer: coarse) {
   .breadcrumb {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 

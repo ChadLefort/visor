@@ -120,7 +120,7 @@
 }
 
 .context-disclosure > summary {
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding-inline: var(--evidence-inset);
   cursor: pointer;
   list-style: none;

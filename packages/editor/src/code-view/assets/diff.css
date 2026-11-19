@@ -81,8 +81,8 @@
 }
 
 .diff-heading .icon-button {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
 }
 
 .diff-toolbar {
@@ -331,7 +331,7 @@ diffs-container.edit-diff {
 }
 
 .diff-tree-toggle {
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 
 .diff-notice {
@@ -418,13 +418,13 @@ diffs-container.edit-diff {
   .diff-scope-option {
     flex: 1;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .diff-toolbar .diff-tree-toggle,
   .diff-refresh {
     justify-content: center;
-    min-width: 44px;
+    min-width: var(--touch-target);
     padding-inline: 0;
   }
 

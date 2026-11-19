@@ -70,7 +70,7 @@
 
 @media (--phone) {
   .sidebar .conversation-list .ticket-item.run-row {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   /* A phone's tap area reaches past the pill without moving it. */

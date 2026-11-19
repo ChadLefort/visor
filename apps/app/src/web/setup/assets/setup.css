@@ -703,8 +703,8 @@ button.setup-step[data-focus-visible] {
   .setup-summary-row > .text-button {
     grid-column: 3;
     grid-row: 1 / span 2;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
   .setup-row {
     grid-template-columns: 20px minmax(0, 1fr);

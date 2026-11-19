@@ -291,7 +291,7 @@
   }
 
   .checks-job {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .checks-job-detail {
@@ -319,8 +319,8 @@
   }
 
   .checks-mobile-heading .icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 
   .checks-log-time {

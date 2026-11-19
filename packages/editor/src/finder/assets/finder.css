@@ -383,7 +383,7 @@
 
 @media (pointer: coarse) {
   .finder-row {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 

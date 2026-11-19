@@ -264,11 +264,11 @@
   .markdown-editor-tab {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .markdown-toolbar .icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
   /* The tabs are 44px here, with the box's 6px around them. */
   .markdown-editor-controls {

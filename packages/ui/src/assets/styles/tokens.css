@@ -50,6 +50,8 @@
   --motion-slow: 260ms;
 
   --control-height: 40px;
+  /* The smallest a touch target gets: what touch screens raise buttons and rows to. */
+  --touch-target: 44px;
   /* How wide a single-line field gets on a wide screen: numbers, names, then addresses and paths. */
   --field-width-sm: 12rem;
   --field-width-md: 24rem;
@@ -117,7 +119,7 @@
 /* Touch raises targets to 44px; components.css raises the controls that have their own size. */
 @media (pointer: coarse) {
   :root {
-    --control-height: 44px;
+    --control-height: var(--touch-target);
   }
 }
 /*

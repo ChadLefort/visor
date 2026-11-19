@@ -163,7 +163,7 @@
 
 .keybind-recorder input {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--touch-target);
   border: 1px dashed var(--border);
   border-radius: var(--radius-md);
   background: var(--panel-dark);

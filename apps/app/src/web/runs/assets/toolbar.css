@@ -208,12 +208,12 @@
   .app-shell .run-toolbar .button,
   .app-shell .run-toolbar .icon-button,
   .app-shell .run-toolbar .mobile-sheet-trigger {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .app-shell .run-toolbar .icon-button,
   .app-shell .run-toolbar .mobile-sheet-trigger {
-    width: 44px;
-    min-width: 44px;
+    width: var(--touch-target);
+    min-width: var(--touch-target);
   }
 }
 

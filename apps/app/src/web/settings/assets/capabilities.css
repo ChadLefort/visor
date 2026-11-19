@@ -112,7 +112,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: var(--space-3) var(--space-4) var(--space-2);
 }
 
@@ -196,7 +196,7 @@
   grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 36px 16px;
   align-items: center;
   column-gap: var(--space-4);
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-2);
 }
 
@@ -335,7 +335,7 @@
   }
 
   .settings-panel-toolbar:has(> .capability-menu-trigger) > .settings-panel-filter {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .capability-row-line {
@@ -356,7 +356,7 @@
     justify-content: flex-end;
     align-items: center;
     min-width: 52px;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .capability-inline-detail {

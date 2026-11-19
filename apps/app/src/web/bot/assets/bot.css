@@ -70,7 +70,7 @@
 
 @media (pointer: coarse) {
   .bot-tab {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 

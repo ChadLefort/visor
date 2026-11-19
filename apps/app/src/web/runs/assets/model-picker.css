@@ -70,7 +70,7 @@
   justify-content: center;
   flex: none;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -80,7 +80,7 @@
   outline: none;
 }
 .model-filter-favorites {
-  width: 44px;
+  width: var(--touch-target);
   padding: 0;
 }
 .model-filter-favorites[data-hovered],
@@ -100,7 +100,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding-left: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -113,7 +113,7 @@
 .model-search input {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: 0;
   border: 0;
   outline: 0;
@@ -131,8 +131,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  min-height: 44px;
+  width: var(--touch-target);
+  min-height: var(--touch-target);
   border: 0;
   outline: none;
   border-radius: var(--radius-sm);
@@ -323,14 +323,14 @@
 .model-picker-count {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--touch-target);
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
 .model-picker-manage {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--touch-target);
   margin-right: auto;
   color: var(--accent);
   border-radius: var(--radius-sm);
@@ -400,17 +400,17 @@
     margin: 0 0 var(--space-3);
   }
   .bottom-sheet-content .model-picker-alert .text-button {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .bottom-sheet-content .model-row {
-    grid-template-columns: minmax(0, 1fr) 16px 5ch 16px 44px;
-    min-height: 44px;
+    grid-template-columns: minmax(0, 1fr) 16px 5ch 16px var(--touch-target);
+    min-height: var(--touch-target);
     margin-inline: 0;
     padding-inline: 0;
   }
   .bottom-sheet-content .model-favorite {
-    width: 44px;
-    min-height: 44px;
+    width: var(--touch-target);
+    min-height: var(--touch-target);
   }
   /* A pinned title stops short of the list's right edge, where a phone draws the scroll bar over
      the rows, so it can't cover the bar. */

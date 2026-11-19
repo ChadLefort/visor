@@ -33,12 +33,12 @@
 
 @media (--phone) {
   .move-run-targets .radio-row {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 
 @media (--phone) {
   .instance-options [role='option'] {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }

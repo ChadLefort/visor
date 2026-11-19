@@ -654,17 +654,17 @@ details[open] > .disclosure-summary::before {
 /* Touch raises targets to 44px, as --control-height does for buttons and fields. */
 @media (pointer: coarse) {
   .icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
   .segment {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .filter-chip {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 .filter-bar {
@@ -885,7 +885,7 @@ input[data-vim='normal'] {
 @media (pointer: coarse) {
   .unit-number-group .unit-number-step {
     align-self: stretch;
-    min-width: 44px;
+    min-width: var(--touch-target);
   }
 }
 
@@ -1173,9 +1173,9 @@ input[data-vim='normal'] {
     line-height: 22px;
   }
   .toast :is(.toast-action, .toast-close) {
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    height: var(--touch-target);
+    min-height: var(--touch-target);
   }
   .toast-action {
     padding: 0 var(--space-3);

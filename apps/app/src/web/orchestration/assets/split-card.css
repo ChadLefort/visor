@@ -158,11 +158,11 @@
 @media (--phone) {
   .split-card
     :is(.icon-button, .split-chip, .settings-model-trigger, .split-line-brief-toggle, .button) {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .split-card .icon-button {
-    min-width: 44px;
+    min-width: var(--touch-target);
   }
 }
 

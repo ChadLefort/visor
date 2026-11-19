@@ -194,7 +194,7 @@ div.progress-row:focus-visible,
 @media (max-width: 600px) {
   .progress-row,
   .progress-more {
-    min-height: 44px;
+    min-height: var(--touch-target);
     gap: 5px;
   }
   .progress-tree > li::before {

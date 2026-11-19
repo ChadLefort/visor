@@ -246,7 +246,7 @@
 @media (pointer: coarse) {
   .issue-status-button,
   .issue-assignee-button {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 .issue-assignee-button {

@@ -411,7 +411,7 @@
   .todo-chip {
     position: relative;
     isolation: isolate;
-    min-height: 44px;
+    min-height: var(--touch-target);
     border-color: transparent;
     background: transparent;
   }
@@ -599,8 +599,8 @@
   }
   .todo-row .todo-start,
   .todo-start-go .todo-start {
-    width: var(--row-line, 44px);
-    min-width: var(--row-line, 44px);
+    width: var(--row-line, var(--touch-target));
+    min-width: var(--row-line, var(--touch-target));
     padding: 0;
     border-color: transparent;
     background: transparent;
@@ -635,11 +635,11 @@
 /* Touch keeps 44px targets, so a card's first line is as tall. */
 @media (pointer: coarse) {
   .todo-row {
-    --row-line: 44px;
-    --drag-size: 44px;
+    --row-line: var(--touch-target);
+    --drag-size: var(--touch-target);
   }
   .todo-row .todo-start {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 @media (pointer: coarse) and (--phone) {
@@ -874,7 +874,7 @@
   gap: var(--space-3);
   width: 100%;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);

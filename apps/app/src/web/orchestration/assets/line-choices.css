@@ -44,6 +44,6 @@
 
 @media (--phone) {
   .model-choice-chip .settings-model-trigger {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
