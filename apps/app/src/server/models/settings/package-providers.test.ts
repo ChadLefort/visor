@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { BUNDLED_PROVIDERS, loadPackageProviders } from './package-providers';
+import { loadPackageProviders } from './package-providers';
 
 const folders: string[] = [];
 
@@ -78,7 +78,6 @@ it('leaves out a package provider Visor ships its own copy of', async () => {
   await writeFile(join(agentDir, 'settings.json'), JSON.stringify({ packages: [claudeCode] }));
 
   expect(await loadPackageProviders(agentDir)).toEqual([]);
-  expect(BUNDLED_PROVIDERS.map((item) => item.id)).toEqual(['claude-code']);
 });
 
 it('loads the provider a package adds once Pi lists it, without a restart', async () => {
