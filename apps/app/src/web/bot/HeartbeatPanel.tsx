@@ -41,6 +41,7 @@ import { browserTimeZone } from '@/web/shared/time-zone';
 
 import { EditorSkeleton } from './EditorSkeleton';
 import { useCheckHeartbeat, useHeartbeat, useSaveHeartbeat } from './heartbeat-hooks';
+import { useKeptKey } from './useKeptKey';
 import { VoiceModel } from './VoiceModel';
 
 const SOURCES: { id: HeartbeatSource; label: string }[] = [
@@ -362,22 +363,14 @@ const Status: FC<StatusProps> = ({ save, check, draft, saved, dirty }) => {
   );
 };
 
-type FooterProps = Actions & {
+type SaveOptions = Actions & {
   draft: HeartbeatSettings;
-  reset: () => void;
   dirty: boolean;
   /** After the editor's own save, which starts the draft over from what was saved. */
   onSaved: (next: HeartbeatView) => void;
 };
 
-// Save as the footer shows it, which the instructions' editor runs and shows in focus mode too.
-const heartbeatSave = ({
-  save,
-  check,
-  draft,
-  dirty,
-  onSaved,
-}: Omit<FooterProps, 'reset'>): EditorSave => ({
+const heartbeatSave = ({ save, check, draft, dirty, onSaved }: SaveOptions): EditorSave => ({
   run: () =>
     save.mutate(
       { ...draft, timeZone: browserTimeZone() },
@@ -391,24 +384,21 @@ const heartbeatSave = ({
   status: save.isSuccess && !dirty ? 'Saved' : undefined,
 });
 
-const EditorFooter: FC<FooterProps> = ({ reset, ...props }) => {
-  const busy = props.save.isPending || props.check.isPending;
-  const { run, canSave, status } = heartbeatSave(props);
+type FooterProps = { saving: EditorSave; dirty: boolean; busy: boolean; reset: () => void };
 
-  return (
-    <footer className="bot-card-footer">
-      <span className="bot-saved" role="status">
-        {status}
-      </span>
-      <Button className="button button-quiet" isDisabled={!props.dirty || busy} onPress={reset}>
-        Discard
-      </Button>
-      <Button className="button button-primary" isDisabled={!canSave} onPress={run}>
-        {props.save.isPending ? 'Saving...' : 'Save'}
-      </Button>
-    </footer>
-  );
-};
+const EditorFooter: FC<FooterProps> = ({ saving, dirty, busy, reset }) => (
+  <footer className="bot-card-footer">
+    <span className="bot-saved" role="status">
+      {saving.status}
+    </span>
+    <Button className="button button-quiet" isDisabled={!dirty || busy} onPress={reset}>
+      Discard
+    </Button>
+    <Button className="button button-primary" isDisabled={!saving.canSave} onPress={saving.run}>
+      {saving.pending ? 'Saving...' : 'Save'}
+    </Button>
+  </footer>
+);
 
 type EditorProps = Actions & {
   saved: HeartbeatView;
@@ -434,16 +424,16 @@ const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check, defaultPreview, 
   const fields = { draft, form, disabled: busy };
 
   // The editor stays as it is, focus mode included, with the saved settings as its new start.
-  const saving = {
+  const saving = heartbeatSave({
     save,
     check,
     draft,
     dirty,
-    onSaved: (next: HeartbeatView) => {
+    onSaved: (next) => {
       form.reset(next.settings);
       onSaved(next.revision);
     },
-  };
+  });
 
   return (
     <>
@@ -462,11 +452,11 @@ const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check, defaultPreview, 
               maxLength={MAX_HEARTBEAT_INSTRUCTIONS}
               placeholder="What's worth a message, and what isn't."
               defaultPreview={defaultPreview}
-              save={heartbeatSave(saving)}
+              save={saving}
             />
           </section>
         </div>
-        <EditorFooter {...saving} reset={() => form.reset()} />
+        <EditorFooter saving={saving} dirty={dirty} busy={busy} reset={() => form.reset()} />
       </div>
     </>
   );
@@ -633,14 +623,10 @@ export const HeartbeatPanel: FC = () => {
   // The instructions the page opened with show on Preview, and empty ones on Write. After a save the
   // editor starts over on Write, so it stays where the owner was typing.
   const [opened, setOpened] = useState<number>();
-  // The editor's own save keeps it as it is, focus mode included; a change from anywhere else, like
-  // the switch, starts it over.
-  const [kept, setKept] = useState<{ from: number; to: number }>();
+  // A change from anywhere but the editor's own save, like the switch, starts it over.
+  const { key, keep } = useKeptKey(heartbeat.data?.revision);
 
   if (heartbeat.data && opened === undefined) setOpened(heartbeat.data.revision);
-
-  const revision = heartbeat.data?.revision;
-  const key = kept && revision === kept.to ? kept.from : revision;
 
   return (
     <section className="bot-panel" aria-labelledby="heartbeat-title">
@@ -660,7 +646,7 @@ export const HeartbeatPanel: FC = () => {
           <HeartbeatEditor
             key={key}
             saved={heartbeat.data}
-            onSaved={(to) => setKept({ from: key ?? to, to })}
+            onSaved={keep}
             save={save}
             check={check}
             defaultPreview={

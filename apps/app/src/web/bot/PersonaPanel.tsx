@@ -6,10 +6,12 @@ import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useState } from 'react';
 
+import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import { EditorSkeleton } from './EditorSkeleton';
 import { useMemory, useSaveMemory } from './memory-hooks';
+import { useKeptKey } from './useKeptKey';
 
 type PersonaEditorProps = {
   saved: MemorySettings;
@@ -22,18 +24,20 @@ type PersonaEditorProps = {
 const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview, onSaved }) => {
   const [soul, setSoul] = useState(saved.soul);
   const dirty = soul !== saved.soul;
-  const canSave = dirty && !save.isPending;
-  const status = save.isSuccess && !dirty ? 'Saved' : undefined;
-  const saveLabel = save.isPending ? 'Saving...' : 'Save persona';
 
-  const run = () =>
-    save.mutate(
-      { soul },
-      {
-        onSuccess: () => onSaved(soul),
-        onError: (error) => toast.error("Couldn't save the persona", { error }),
-      },
-    );
+  const saving: EditorSave = {
+    run: () =>
+      save.mutate(
+        { soul },
+        {
+          onSuccess: () => onSaved(soul),
+          onError: (error) => toast.error("Couldn't save the persona", { error }),
+        },
+      ),
+    pending: save.isPending,
+    canSave: dirty && !save.isPending,
+    status: save.isSuccess && !dirty ? 'Saved' : undefined,
+  };
 
   return (
     <div className="bot-card">
@@ -45,24 +49,24 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview, on
         maxLength={saved.limits.soul}
         placeholder="How Visor talks, what it cares about, and how it treats you."
         defaultPreview={defaultPreview}
-        save={{ run, pending: save.isPending, canSave, status }}
+        save={saving}
       />
       <footer className="bot-card-footer">
         <span className="bot-count">
           {soul.length.toLocaleString()} of {saved.limits.soul.toLocaleString()} characters
         </span>
         <span className="bot-saved" role="status">
-          {status}
+          {saving.status}
         </span>
         <Button
           className="button button-quiet"
-          isDisabled={!dirty || save.isPending}
+          isDisabled={!dirty || saving.pending}
           onPress={() => setSoul(saved.soul)}
         >
           Discard
         </Button>
-        <Button className="button button-primary" isDisabled={!canSave} onPress={run}>
-          {saveLabel}
+        <Button className="button button-primary" isDisabled={!saving.canSave} onPress={saving.run}>
+          {saving.pending ? 'Saving...' : 'Save persona'}
         </Button>
       </footer>
     </div>
@@ -75,14 +79,9 @@ export const PersonaPanel: FC = () => {
   // The persona the page opened with shows on Preview, and an empty one on Write. After a save the
   // editor starts over on Write, so it stays where the owner was typing.
   const [opened, setOpened] = useState<string>();
-  // The editor's own save keeps it as it is, focus mode included; a change from anywhere else
-  // starts it over.
-  const [kept, setKept] = useState<{ from: string; to: string }>();
+  const { key, keep } = useKeptKey(memory.data?.soul);
 
   if (memory.data && opened === undefined) setOpened(memory.data.soul);
-
-  const soul = memory.data?.soul;
-  const key = kept && soul === kept.to ? kept.from : soul;
 
   return (
     <section className="bot-panel" aria-labelledby="persona-title">
@@ -120,7 +119,7 @@ export const PersonaPanel: FC = () => {
           key={key}
           saved={memory.data}
           save={save}
-          onSaved={(to) => setKept({ from: key ?? to, to })}
+          onSaved={keep}
           defaultPreview={save.isIdle && memory.data.soul === opened && Boolean(opened.trim())}
         />
       )}

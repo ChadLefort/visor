@@ -1,10 +1,11 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit, submitDraft } from '@visor/ui/form';
+import { draftForm, onDraftSubmit } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
 import type { ComponentProps, FC } from 'react';
 
+import { draftSave } from '@/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
 type DescriptionEditorProps = {
@@ -48,7 +49,7 @@ const useDescriptionForm = ({
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const canSave = useSelector(form.store, (state) => state.canSubmit);
 
-  return { form, pending, canSave };
+  return { form, saving: draftSave({ form, pending, canSave }) };
 };
 
 /** A description edited in place as Markdown, with @mentions, saved or cancelled. */
@@ -59,8 +60,8 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
   imagePolicy,
   ...props
 }) => {
-  const { form, pending, canSave } = useDescriptionForm(props);
-  const saveLabel = pending ? 'Saving…' : 'Save';
+  const { form, saving } = useDescriptionForm(props);
+  const saveLabel = saving.pending ? 'Saving…' : 'Save';
 
   return (
     <form className="feed-card-body description-editor" onSubmit={onDraftSubmit(form)}>
@@ -71,20 +72,20 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
             value={field.state.value}
             onChange={field.handleChange}
             maxLength={maxLength}
-            isDisabled={pending}
+            isDisabled={saving.pending}
             placeholder={placeholder}
             mentions={mentions}
             imagePolicy={imagePolicy}
             autoFocus
-            save={{ run: () => submitDraft(form), pending, canSave }}
+            save={saving}
           />
         )}
       </form.Field>
       <div className="feed-composer-actions">
-        <Button className="button button-quiet" isDisabled={pending} onPress={props.onDone}>
+        <Button className="button button-quiet" isDisabled={saving.pending} onPress={props.onDone}>
           Cancel
         </Button>
-        <Button className="button button-primary" type="submit" isDisabled={!canSave}>
+        <Button className="button button-primary" type="submit" isDisabled={!saving.canSave}>
           {saveLabel}
         </Button>
       </div>
