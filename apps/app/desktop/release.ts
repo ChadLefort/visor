@@ -57,34 +57,16 @@ const run = async (command: string[], cwd?: string) => {
   if ((await child.exited) !== 0) throw new Error(`${command[0]} failed.`);
 };
 
-// The DMG window's background at 1x and 2x in one TIFF, so it's sharp on any display.
+// The DMG window's background at 1x and 2x in one TIFF, so it's sharp on any display. brand:build
+// draws both PNGs in Chromium, which sets the lockup's words in JetBrains Mono.
 const dmgBackground = async (directory: string) => {
-  const svg = await Bun.file(join(project, 'desktop/dmg-background.svg')).text();
-  const retina = join(directory, 'background@2x.svg');
-
-  // The first width and height are the drawing's own; doubling them renders it at 2x.
-  await Bun.write(
-    retina,
-    svg.replace(
-      /width="(\d+)" height="(\d+)"/,
-      (_match, width: string, height: string) =>
-        `width="${Number(width) * 2}" height="${Number(height) * 2}"`,
-    ),
-  );
-
-  for (const [source, png] of [
-    [join(project, 'desktop/dmg-background.svg'), join(directory, 'background.png')],
-    [retina, join(directory, 'background@2x.png')],
-  ] as const)
-    await run(['/usr/bin/sips', '-s', 'format', 'png', source, '--out', png]);
-
   const tiff = join(directory, 'background.tiff');
 
   await run([
     '/usr/bin/tiffutil',
     '-cathidpicheck',
-    join(directory, 'background.png'),
-    join(directory, 'background@2x.png'),
+    join(project, 'desktop/dmg-background.png'),
+    join(project, 'desktop/dmg-background@2x.png'),
     '-out',
     tiff,
   ]);

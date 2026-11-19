@@ -11,8 +11,15 @@ symlinks = {"Applications": "/Applications"}
 icon = os.path.join(app, "Contents/Resources/AppIcon.icns")
 background = defines["background"]  # noqa: F821
 
-# Centered on the tiles in dmg-background.svg.
-icon_locations = {name: (170, 200), "Applications": (470, 200)}
+# Centered on the tiles in dmg-background.png. The background and volume icon dmgbuild adds go in
+# the background's far corner, out of sight when Finder shows hidden files, even in a window a
+# tiling window manager stretches.
+icon_locations = {
+    name: (170, 200),
+    "Applications": (470, 200),
+    ".background.tiff": (2240, 1480),
+    ".VolumeIcon.icns": (2400, 1480),
+}
 icon_size = 96
 text_size = 13
 window_rect = ((200, 160), (640, 400))

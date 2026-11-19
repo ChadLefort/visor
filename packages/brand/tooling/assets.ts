@@ -2,7 +2,7 @@ import { sentinelIconPng } from '../src/image.node';
 import { sentinelIconSvg, sentinelSvg } from '../src/svg';
 import { BANNER, bannerHtml, SHARE_CARD, shareCardHtml } from '../src/templates/banner';
 import { coverHtml } from '../src/templates/cover';
-import { dmgBackgroundSvg } from '../src/templates/dmg-background';
+import { DMG_BACKGROUND, dmgBackgroundHtml } from '../src/templates/dmg-background';
 import { TEMPLATE_FONTS } from '../src/templates/fonts';
 import { THUMBNAIL, THUMBNAIL_FILES, tourThumbnailHtml } from '../src/templates/tour-thumbnail';
 import type { Shot } from './rasterize';
@@ -42,8 +42,18 @@ export const ASSETS: Asset[] = [
       quality: 85,
     }),
   },
+  // The DMG window's background at 1x and 2x, which desktop/release.ts puts in one TIFF.
+  ...[1, 2].map((scale) => ({
+    path: `apps/app/desktop/dmg-background${scale === 2 ? '@2x' : ''}.png`,
+    shot: () => ({
+      html: dmgBackgroundHtml(),
+      files: TEMPLATE_FONTS,
+      ...DMG_BACKGROUND,
+      scale,
+      type: 'png' as const,
+    }),
+  })),
   { path: 'apps/site/public/favicon.svg', contents: sentinelIconSvg },
-  { path: 'apps/app/desktop/dmg-background.svg', contents: dmgBackgroundSvg },
   { path: 'packages/design-system/components/Cover/preview.html', contents: coverHtml },
   { path: 'packages/design-system/assets/Logos/sentinel-mark.svg', contents: sentinelSvg },
   { path: 'packages/design-system/assets/Logos/sentinel-icon.svg', contents: sentinelIconSvg },
