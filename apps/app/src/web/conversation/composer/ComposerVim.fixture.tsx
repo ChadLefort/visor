@@ -25,6 +25,9 @@ import { QuoteProvider } from '../QuoteContext';
 import { Composer } from './Composer';
 import { stashes, useComposerDraft } from './useComposerDraft';
 
+// Fixture pages leave out tokens.css, so the touch target their rules read is set here.
+document.documentElement.style.setProperty('--touch-target', '44px');
+
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
 client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });

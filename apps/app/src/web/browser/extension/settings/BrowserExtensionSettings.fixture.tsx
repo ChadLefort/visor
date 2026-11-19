@@ -10,6 +10,9 @@ import '@/web/settings/assets/settings.css';
 
 import { BrowserExtensionSettings } from './BrowserExtensionSettings';
 
+// Fixture pages leave out tokens.css, so the touch target their rules read is set here.
+document.documentElement.style.setProperty('--touch-target', '44px');
+
 /** The section inside the settings form, which can be closed and opened again. */
 export const BrowserExtensionSettingsFixture = () => {
   const [visible, setVisible] = useState(true);
