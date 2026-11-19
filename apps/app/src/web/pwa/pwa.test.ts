@@ -701,9 +701,14 @@ it('plays only the launch intro eye scan, with Sentinel whole from the first fra
     lit,
   ]);
 
+  const scan = Number(/launch-intro-eye (\d+)ms step-end both/.exec(launchIntroCss)?.[1]);
+  const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms forwards/.exec(launchIntroCss)?.[1]);
+
   expect(launchIntroCss).toContain('@media (prefers-reduced-motion: no-preference)');
+  // Sentinel fades once the scan has played through.
+  expect([scan, fade]).toEqual([shown, shown]);
   // The eye starts dark and lights a tenth of a second in.
   expect(stops[0]).toEqual([0, '0']);
-  expect(stops[1]?.[0]).toBeCloseTo((100 / shown) * 100, 2);
+  expect((Number(stops[1]?.[0]) / 100) * scan).toBeCloseTo(100, 0);
   expect(stops[1]?.[1]).toBe('1');
 });

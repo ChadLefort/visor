@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { expect, it } from 'bun:test';
+import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import { waitFor } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
@@ -74,6 +74,8 @@ const readCode = () =>
 
 const waitForCode = () => waitFor(() => expect(readCode()).toBe(code));
 
+afterEach(() => setSystemTime());
+
 const failure = (message: string) => Response.json({ error: message }, { status: 503 });
 
 const toasted = (detail: string) =>
@@ -135,10 +137,12 @@ test('says in a toast when a code fails, rejects a non-JSON response, and hides 
   await toasted('The server returned an unexpected response.');
   expect(readCode()).toBeNull();
 
-  // Long enough to show the code first, short enough to expire within a wait.
+  // Short enough to expire within a wait. The clock stops, so the code shows first however slow
+  // the render, and its timer still runs.
+  setSystemTime(new Date());
   fixture.respond = (request) =>
     Response.json(
-      request.method === 'GET' ? { pairings: [pairing] } : { code, expiresAt: Date.now() + 1_000 },
+      request.method === 'GET' ? { pairings: [pairing] } : { code, expiresAt: Date.now() + 300 },
     );
   await press(settings, 'Generate connection code');
   await waitForCode();
