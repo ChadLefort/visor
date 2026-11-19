@@ -45,14 +45,16 @@ const open = (
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
 
-  test('mobile instance loading uses the Visor animation and reveals recovery when the frame times out', async ({
+  test('mobile instance loading shows just the theme, no splash, and reveals recovery when the frame times out', async ({
     page,
     openFixture,
     remote,
   }) => {
     await page.clock.install();
     await open(page, openFixture, remote, '&loading=1');
-    await expect(page.locator('.startup-mark')).toBeAttached();
+    // A switch to another instance, so no Sentinel while it loads.
+    await expect(page.locator('.full-loading')).toBeAttached();
+    await expect(page.locator('.startup-mark')).toHaveCount(0);
     await expect(page.locator('.full-loading')).toHaveAttribute(
       'aria-label',
       'Connecting to Remote Mac',
