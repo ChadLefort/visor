@@ -606,8 +606,26 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
     if (resumePage(page) === '/') expect(offlinePage(page)).toBe('/');
 });
 
-const desktopHead = (window: Record<string, unknown>, framed = false) => {
-  const document = { adoptedStyleSheets: [] as { css: string }[] };
+type Head = { framed?: boolean; loadedBefore?: boolean };
+
+// The head script runs in a context of its own, on the real clock, even where a test froze this one.
+const now = () => runInNewContext('Date.now()') as number;
+
+const runHead = (
+  window: Record<string, unknown>,
+  { framed = false, loadedBefore = false }: Head,
+) => {
+  const document = {
+    adoptedStyleSheets: [] as { css: string }[],
+    documentElement: { dataset: {} as Record<string, string> },
+  };
+
+  const stored = new Map(loadedBefore ? [['visor:loaded', '1']] : []);
+
+  const sessionStorage = {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+  };
 
   window.top = framed ? {} : window;
 
@@ -618,17 +636,23 @@ const desktopHead = (window: Record<string, unknown>, framed = false) => {
     }
   }
 
-  const context = { window, document, CSSStyleSheet };
+  const context = { window, document, CSSStyleSheet, sessionStorage };
 
   // The head runs again on some navigations.
   runInNewContext(launchIntroScript, context);
   runInNewContext(launchIntroScript, context);
 
-  return document.adoptedStyleSheets.map((sheet) => sheet.css);
+  return {
+    sheets: document.adoptedStyleSheets.map((sheet) => sheet.css),
+    quiet: 'quietStart' in document.documentElement.dataset,
+  };
 };
 
+const desktopHead = (window: Record<string, unknown>, framed = false) =>
+  runHead(window, { framed }).sheets;
+
 it('shows the launch intro in the desktop window once, and not in a tab', () => {
-  const [sheet, ...more] = desktopHead({ visorDesktop: {}, __visorLaunchShown: Date.now() });
+  const [sheet, ...more] = desktopHead({ visorDesktop: {}, __visorLaunchShown: now() });
 
   expect(more).toEqual([]);
   expect(sheet).toStartWith('@media (prefers-reduced-motion: no-preference){');
@@ -640,20 +664,32 @@ it('shows the launch intro in the desktop window once, and not in a tab', () => 
 
 // The window plays the intro on its own page while the backend starts, so the app's carries on.
 it("carries on from the window's launch page, and plays none once that has played", () => {
-  const [sheet] = desktopHead({ visorDesktop: {}, __visorLaunchShown: Date.now() - 400 });
+  const [sheet] = desktopHead({ visorDesktop: {}, __visorLaunchShown: now() - 400 });
   const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms/.exec(sheet ?? '')?.[1]);
   const eye = Number(/launch-intro-eye \d+ms step-end (-\d+)ms both/.exec(sheet ?? '')?.[1]);
 
   expect(fade).toBeLessThanOrEqual(INTRO_MS - 400);
   expect(fade).toBeGreaterThan(INTRO_MS - 500);
   expect(eye).toBe(fade - INTRO_MS);
-  expect(desktopHead({ visorDesktop: {}, __visorLaunchShown: Date.now() - INTRO_MS })).toEqual([]);
+  expect(desktopHead({ visorDesktop: {}, __visorLaunchShown: now() - INTRO_MS })).toEqual([]);
 });
 
 // Only the page the window launched with is told when its intro began.
 it('plays no intro on switching to another instance, in the window or a frame', () => {
   expect(desktopHead({ visorDesktop: {} })).toEqual([]);
   expect(desktopHead({}, true)).toEqual(['.launch-intro{display:none!important}']);
+});
+
+// The loading screen keeps Sentinel only for a launch; a switch shows just the theme.
+it('loads without Sentinel on a page switched to or come back to, and with it on launch', () => {
+  const launch = { visorDesktop: {}, __visorLaunchShown: now() - 400 };
+
+  expect(runHead({ ...launch }, {}).quiet).toBe(false);
+  expect(runHead({ ...launch }, { loadedBefore: true }).quiet).toBe(true);
+  expect(runHead({ visorDesktop: {} }, {}).quiet).toBe(true);
+  expect(runHead({}, { framed: true }).quiet).toBe(true);
+  // A browser tab is neither.
+  expect(runHead({}, { loadedBefore: true }).quiet).toBe(false);
 });
 
 it('plays only the launch intro eye scan, with Sentinel whole from the first frame', () => {

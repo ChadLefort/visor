@@ -144,6 +144,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         type: 'font/woff2',
         crossOrigin: 'anonymous' as const,
       })),
+      // The session and settings the app checks before anything else, asked for while its scripts
+      // load rather than one after the other once they run.
+      ...['/api/session', '/api/settings'].map((href) => ({
+        rel: 'preload',
+        href,
+        as: 'fetch',
+        crossOrigin: 'anonymous' as const,
+      })),
       { rel: 'icon', type: 'image/svg+xml', href: '/pwa/favicon.svg' },
       { rel: 'manifest', href: '/manifest.webmanifest', crossOrigin: 'use-credentials' },
       { rel: 'apple-touch-icon', sizes: '180x180', href: TOUCH_ICON },

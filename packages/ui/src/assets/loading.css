@@ -72,6 +72,10 @@
 :root:has(.full-loading) {
   background: var(--panel);
 }
+/* A page switched to, or come back to, shows just the theme while it loads, not a splash. */
+:root[data-quiet-start] .full-loading > .startup-mark {
+  visibility: hidden;
+}
 .full-loading {
   position: fixed;
   inset: 0;
