@@ -54,7 +54,7 @@ const CUSTOM_MEDIA = new Map(
   ),
 );
 
-const expandMedia = (css: string) =>
+export const expandMedia = (css: string) =>
   css
     .replace(/@custom-media[^;]*;/g, '')
     .replace(/@media[^{]+/g, (prelude) =>

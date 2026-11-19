@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./browser-builds.fixture": "./src/browser-builds.fixture.ts",
     "./browser-touch.fixture": "./src/browser-touch.fixture.ts",
     "./browser.fixture": "./src/browser.fixture.ts",
     "./chrome": "./src/chrome.ts",

@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import type { Page } from '@playwright/test';
+import { expandMedia } from '@visor/testing/browser-builds.fixture';
 import { expect, test, typeSequence } from '@visor/testing/browser.fixture';
 
 const control = (page: Page, text: string) =>
@@ -16,10 +18,14 @@ const mode = (page: Page, value: string) =>
 
 const timeline = (page: Page) => page.locator('#timeline');
 
-// The fixture lays itself out without its stylesheets, so the dim's own is added.
-const VIM_CSS = fileURLToPath(
-  new URL('../../../../../packages/ui/src/vim/assets/vim.css', import.meta.url),
-);
+// The fixture lays itself out without its stylesheets, so the dim's own is added, with its
+// breakpoint spelled out as the build does and without the import that names it.
+const VIM_CSS = expandMedia(
+  readFileSync(
+    fileURLToPath(new URL('../../../../../packages/ui/src/vim/assets/vim.css', import.meta.url)),
+    'utf8',
+  ),
+).replace(/@import[^;]*;/g, '');
 
 const RUN_HEADER = ['header[data-vim-pane="run-header"]', 'section[data-vim-pane="run-header"]'];
 
@@ -76,7 +82,7 @@ const openDetails = async (page: Page) => {
 
 test.beforeEach(async ({ page, openFixture }) => {
   await openFixture(new URL('./Panes.fixture.tsx', import.meta.url), { styles: false });
-  await page.addStyleTag({ path: VIM_CSS });
+  await page.addStyleTag({ content: VIM_CSS });
   await mode(page, 'insert');
 });
 
