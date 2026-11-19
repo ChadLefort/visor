@@ -103,6 +103,8 @@
 
 .diff-scope-option,
 .diff-layout-buttons button {
+  position: relative;
+  isolation: isolate;
   min-height: 38px;
   padding: 7px 11px;
   border-radius: var(--radius-xs);
@@ -119,9 +121,19 @@
 }
 
 .diff-tabs [data-selected],
-.diff-layout-buttons [aria-pressed='true'] {
+.diff-layout-buttons [data-selected] {
   background: var(--panel-light);
   color: var(--text);
+}
+
+/* The highlight slides between the choices, flat like they are. */
+.diff-tabs [data-selected]:has(> .segment-indicator),
+.diff-layout-buttons [data-selected]:has(> .segment-indicator) {
+  background: transparent;
+}
+
+:is(.diff-tabs, .diff-layout-buttons) .segment-indicator {
+  box-shadow: none;
 }
 
 .diff-refresh {

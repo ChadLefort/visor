@@ -9,7 +9,7 @@ import {
   type Theme,
 } from '@visor/shared/appearance/themes';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button } from '@visor/ui/controls';
+import { Button, Segment } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useEffect, useEffectEvent, useState } from 'react';
@@ -168,12 +168,8 @@ const CardSize: FC = () => {
       >
         <Label>Sidebar</Label>
         <div className="segmented">
-          <Radio className="segment" value="comfortable">
-            Comfortable
-          </Radio>
-          <Radio className="segment" value="compact">
-            Compact
-          </Radio>
+          <Segment value="comfortable">Comfortable</Segment>
+          <Segment value="compact">Compact</Segment>
         </div>
       </RadioGroup>
     </>

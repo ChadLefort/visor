@@ -1,10 +1,10 @@
 import { type CalendarDate, isSameMonth, today } from '@internationalized/date';
 import type { CalendarInfo } from '@visor/shared/calendar-sources';
 import type { Cron } from '@visor/shared/crons';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton, Segment } from '@visor/ui/controls';
 import { ChevronLeft, ChevronRight, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import { type FC, useRef } from 'react';
-import { Radio, RadioGroup } from 'react-aria-components';
+import { RadioGroup } from 'react-aria-components';
 
 import { calendarRange, type CalendarView as View, periodLabel } from './calendar-items';
 import { CalendarDateJump } from './CalendarDateJump';
@@ -26,9 +26,9 @@ const CalendarViewSelection: FC<CalendarViewSelectionProps> = ({ view, onView, m
     <div className="segmented">
       {(mobile ? (['agenda', 'month'] as const) : (['month', 'week', 'agenda'] as const)).map(
         (option) => (
-          <Radio className="segment" value={option} key={option}>
+          <Segment value={option} key={option}>
             {VIEW_LABELS[option]}
-          </Radio>
+          </Segment>
         ),
       )}
     </div>

@@ -1,8 +1,9 @@
 import { boardStatuses, orList } from '@visor/shared/jira-panel';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
+import { Segment } from '@visor/ui/controls';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { type FC, useState } from 'react';
-import { Label, Radio, RadioGroup, Switch, Text } from 'react-aria-components';
+import { Label, RadioGroup, Switch, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { useJiraSet } from './jira-set';
@@ -219,12 +220,8 @@ export const DefaultModeField: FC<SettingsGroupProps> = ({ value, onChange, disa
   >
     <Label>Default mode for new tasks</Label>
     <div className="segmented">
-      <Radio className="segment" value="manual">
-        Manual
-      </Radio>
-      <Radio className="segment" value="auto">
-        Auto
-      </Radio>
+      <Segment value="manual">Manual</Segment>
+      <Segment value="auto">Auto</Segment>
     </div>
     <Text slot="description">
       Manual pauses after each stage. Auto keeps going until Visor needs you.

@@ -1,10 +1,11 @@
 import { modelMatches } from '@visor/shared/models/model-search';
 import { errorText } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
+import { Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, useId, useState } from 'react';
-import { Radio, RadioGroup, Switch } from 'react-aria-components';
+import { RadioGroup, Switch } from 'react-aria-components';
 
 import { useRememberHeights } from '@/web/shared/remembered-heights';
 
@@ -74,12 +75,12 @@ const ProviderModels: FC<ProviderProps> = ({ group, query, choose }) => {
             choose(group.provider, mode === 'all' ? null : group.models.map((model) => model.id))
           }
         >
-          <Radio className="segment" value="all" inputRef={markRow}>
+          <Segment value="all" inputRef={markRow}>
             All models
-          </Radio>
-          <Radio className="segment" value="chosen" inputRef={markRow}>
+          </Segment>
+          <Segment value="chosen" inputRef={markRow}>
             Only chosen
-          </Radio>
+          </Segment>
         </RadioGroup>
       </div>
       {narrowed && <ModelSwitches group={group} query={query} choose={choose} />}

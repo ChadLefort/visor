@@ -1,11 +1,11 @@
 import { now, type Time, toCalendarDateTime } from '@internationalized/date';
 import { MAX_CRON_TIMES, MIN_INTERVAL_MINUTES } from '@visor/shared/crons';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton, Segment } from '@visor/ui/controls';
 import { DatePickerField } from '@visor/ui/DatePickerField';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
-import { DateInput, DateSegment, Label, Radio, RadioGroup, TimeField } from 'react-aria-components';
+import { DateInput, DateSegment, Label, RadioGroup, TimeField } from 'react-aria-components';
 
 import { DayPicker } from '@/web/shared/DayPicker';
 
@@ -138,12 +138,8 @@ const IntervalFields: FC<DraftProps> = ({ draft, onChange, isDisabled }) => (
       isDisabled={isDisabled}
     >
       <div className="segmented">
-        <Radio className="segment" value="minutes">
-          Minutes
-        </Radio>
-        <Radio className="segment" value="hours">
-          Hours
-        </Radio>
+        <Segment value="minutes">Minutes</Segment>
+        <Segment value="hours">Hours</Segment>
       </div>
     </RadioGroup>
   </div>
@@ -190,9 +186,9 @@ export const ScheduleFields: FC<DateTimeFieldProps> = (props) => {
         <Label>Repeats</Label>
         <div className="segmented">
           {KINDS.map(({ id, label }) => (
-            <Radio className="segment" value={id} key={id}>
+            <Segment value={id} key={id}>
               {label}
-            </Radio>
+            </Segment>
           ))}
         </div>
       </RadioGroup>

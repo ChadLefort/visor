@@ -1,7 +1,8 @@
 import type { VoicePeRing } from '@visor/shared/integrations/home-assistant';
+import { Segment } from '@visor/ui/controls';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup, Switch } from 'react-aria-components';
+import { Label, RadioGroup, Switch } from 'react-aria-components';
 
 type VoicePeRingSettingsProps = {
   value: VoicePeRing;
@@ -44,12 +45,8 @@ export const VoicePeRingSettings: FC<VoicePeRingSettingsProps> = ({
     >
       <Label>While idle</Label>
       <div className="segmented">
-        <Radio className="segment" value="off">
-          Off
-        </Radio>
-        <Radio className="segment" value="glow">
-          Glow
-        </Radio>
+        <Segment value="off">Off</Segment>
+        <Segment value="glow">Glow</Segment>
       </div>
     </RadioGroup>
     <UnitNumberField

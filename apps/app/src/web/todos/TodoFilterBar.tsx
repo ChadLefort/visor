@@ -1,7 +1,8 @@
 import type { Project } from '@visor/shared/types';
+import { Segment } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { ComponentType, FC } from 'react';
-import { Radio, RadioGroup } from 'react-aria-components';
+import { RadioGroup } from 'react-aria-components';
 
 import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
 import { useDashboardPart } from '@/web/data/dashboard';
@@ -131,12 +132,8 @@ export const GroupBy: FC<{ controls: TodoFilterControls }> = ({ controls }) => (
     onChange={(value) => controls.setGroup(value === 'project' ? 'project' : 'when')}
   >
     <div className="segmented">
-      <Radio className="segment" value="when">
-        When
-      </Radio>
-      <Radio className="segment" value="project">
-        Project
-      </Radio>
+      <Segment value="when">When</Segment>
+      <Segment value="project">Project</Segment>
     </div>
   </RadioGroup>
 );

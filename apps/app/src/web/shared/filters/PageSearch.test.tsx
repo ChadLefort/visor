@@ -183,9 +183,9 @@ it('Jira search keeps the submitted query and status until Enter or clear', asyn
   await user.keyboard('{Enter}');
   await waitFor(() => expect(search().search).toBe('keyboard'));
   expect(search()).toEqual({ tab: 'search', search: 'keyboard', q: 'board' });
-  await user.click(element('.page-tabs a:first-child'));
+  await user.click(element('.page-tabs a:first-of-type'));
   await waitFor(() => expect(page.field()?.value).toBe('board'));
-  await user.click(element('.page-tabs a:last-child'));
+  await user.click(element('.page-tabs a:last-of-type'));
   await waitFor(() => expect(page.field()?.value).toBe('keyboard'));
   await page.toggleStatus('In Progress');
   await waitFor(() => expect(search().status).toBe('In Progress'));

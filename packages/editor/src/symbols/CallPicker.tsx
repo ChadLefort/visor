@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
+import { Segment } from '@visor/ui/controls';
 import { type FC, type KeyboardEvent, useState } from 'react';
-import { Radio, RadioGroup } from 'react-aria-components';
+import { RadioGroup } from 'react-aria-components';
 
 import type { PlaceRow } from '../file-editor/file-opener';
 import type { CallDirection } from '../lsp/calls';
@@ -51,12 +52,8 @@ const Directions: FC<DirectionsProps> = ({ direction, onChange }) => (
       value={direction}
       onChange={(value) => onChange(value === 'outgoing' ? 'outgoing' : 'incoming')}
     >
-      <Radio className="segment" value="incoming">
-        Incoming
-      </Radio>
-      <Radio className="segment" value="outgoing">
-        Outgoing
-      </Radio>
+      <Segment value="incoming">Incoming</Segment>
+      <Segment value="outgoing">Outgoing</Segment>
     </RadioGroup>
     <kbd className="call-picker-key">Tab</kbd>
   </div>

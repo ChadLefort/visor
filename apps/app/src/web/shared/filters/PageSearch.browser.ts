@@ -268,9 +268,9 @@ test.describe('on a phone', () => {
     });
     await page.keyboard.press('Enter');
     await untilState(page, { tab: 'search', search: 'keyboard', q: 'board' });
-    await tap(page, '.page-tabs a:first-child');
+    await tap(page, '.page-tabs a:first-of-type');
     await expect(field(page)).toHaveValue('board');
-    await tap(page, '.page-tabs a:last-child');
+    await tap(page, '.page-tabs a:last-of-type');
     await expect(field(page)).toHaveValue('keyboard');
     await chooseStatuses(page);
     await expect(field(page)).toHaveValue('keyboard');

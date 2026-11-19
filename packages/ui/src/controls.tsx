@@ -5,6 +5,9 @@ import {
   type ButtonProps,
   Input as AriaInput,
   type InputProps,
+  Radio,
+  type RadioProps,
+  SelectionIndicator,
   TextArea as AriaTextArea,
   type TextAreaProps,
   Tooltip as AriaTooltip,
@@ -139,4 +142,29 @@ export const RefreshButton: FC<RefreshButtonProps> = ({ label, fetching, onRefre
   <IconButton label={label} isDisabled={fetching} onPress={onRefresh}>
     <RefreshCw size={16} className={fetching ? 'spin' : undefined} />
   </IconButton>
+);
+
+type SegmentIndicatorProps = {
+  /** Said outright inside a radio, which doesn't tell the indicator it's picked. */
+  isSelected?: boolean;
+};
+
+/**
+ * The selected segment's raised background, which slides from the segment picked before to the
+ * one picked now, as React Aria moves it. Goes first inside a `.segment` radio, tab or toggle.
+ */
+export const SegmentIndicator: FC<SegmentIndicatorProps> = ({ isSelected }) => (
+  <SelectionIndicator className="segment-indicator" isSelected={isSelected} />
+);
+
+/** One choice in a `.segmented` group, whose highlight slides to it when picked. */
+export const Segment: FC<RadioProps> = ({ children, className, ...props }) => (
+  <Radio {...props} className={className ?? 'segment'}>
+    {(values) => (
+      <>
+        <SegmentIndicator isSelected={values.isSelected} />
+        {typeof children === 'function' ? children(values) : children}
+      </>
+    )}
+  </Radio>
 );

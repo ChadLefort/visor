@@ -1,5 +1,6 @@
+import { Segment } from '@visor/ui/controls';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
+import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { GITHUB_CHOICES, githubRepositories } from './github-choices';
@@ -29,9 +30,9 @@ const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
       <Label>Repositories</Label>
       <div className="segmented">
         {GITHUB_CHOICES.map(([id, text]) => (
-          <Radio className="segment" value={id} key={id}>
+          <Segment value={id} key={id}>
             {text}
-          </Radio>
+          </Segment>
         ))}
       </div>
       <Text slot="description">

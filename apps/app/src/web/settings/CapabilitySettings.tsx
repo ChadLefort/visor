@@ -7,9 +7,10 @@ import {
 } from '@visor/shared/settings';
 import { toolInfo } from '@visor/shared/tool-catalog';
 import { errorText } from '@visor/ui/api';
+import { Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, Fragment, type ReactNode } from 'react';
-import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
+import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import {
   type CapabilityGroup,
@@ -96,9 +97,9 @@ const ProviderChoice: FC<ChoiceProps> = ({
     <Label>{label}</Label>
     <div className="segmented">
       {choices.map(([id, text]) => (
-        <Radio className="segment" value={id} key={id}>
+        <Segment value={id} key={id}>
           {text}
-        </Radio>
+        </Segment>
       ))}
     </div>
     <Text slot="description">{description}</Text>

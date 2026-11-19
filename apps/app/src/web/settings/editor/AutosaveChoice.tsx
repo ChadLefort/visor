@@ -1,7 +1,8 @@
 import { setAutosaveMode, useAutosaveMode } from '@visor/editor/file-editor/autosave-mode';
 import { AUTOSAVE_MODES, type AutosaveMode } from '@visor/editor/settings/store';
+import { Segment } from '@visor/ui/controls';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import { Label, RadioGroup } from 'react-aria-components';
 
 const LABELS: Record<AutosaveMode, string> = {
   off: 'Off',
@@ -25,9 +26,9 @@ export const AutosaveChoice: FC = () => (
     <Label>Autosave</Label>
     <div className="segmented">
       {AUTOSAVE_MODES.map((mode) => (
-        <Radio className="segment" key={mode} value={mode}>
+        <Segment key={mode} value={mode}>
           {LABELS[mode]}
-        </Radio>
+        </Segment>
       ))}
     </div>
   </RadioGroup>

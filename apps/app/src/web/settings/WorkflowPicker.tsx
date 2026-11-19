@@ -1,7 +1,7 @@
 import { useSelector } from '@tanstack/react-form';
 import { DEFAULT_WORKFLOW_ID, DEFAULT_WORKFLOW_NAME } from '@visor/shared/workflow-config';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Input } from '@visor/ui/controls';
+import { Button, Input, SegmentIndicator } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -262,10 +262,12 @@ export const WorkflowPicker: FC<WorkflowPickerProps> = (props) => {
     <div className="stage-workflows" data-vim-pane data-vim-controls>
       <TabList className="segmented stage-workflow-tabs" aria-label="Workflows">
         <Tab id={DEFAULT_WORKFLOW_ID} className="segment">
+          <SegmentIndicator />
           {DEFAULT_WORKFLOW_NAME}
         </Tab>
         {workflows.map((workflow) => (
           <Tab key={workflow.id} id={workflow.id} className="segment">
+            <SegmentIndicator />
             {workflow.name}
           </Tab>
         ))}

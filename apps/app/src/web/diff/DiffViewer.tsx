@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import type { DiffScope } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
+import { Button, SegmentIndicator } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { toast } from '@visor/ui/toast';
 import { GitBranch, RefreshCw } from 'lucide-react';
@@ -126,8 +126,13 @@ const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query }
           value={value}
           aria-label={SCOPE_LABELS[value].full}
         >
-          <span className="diff-label">{SCOPE_LABELS[value].full}</span>
-          <span className="diff-label-short">{SCOPE_LABELS[value].short}</span>
+          {({ isSelected }) => (
+            <>
+              <SegmentIndicator isSelected={isSelected} />
+              <span className="diff-label">{SCOPE_LABELS[value].full}</span>
+              <span className="diff-label-short">{SCOPE_LABELS[value].short}</span>
+            </>
+          )}
         </Radio>
       ))}
     </RadioGroup>

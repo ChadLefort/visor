@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { useQuery } from '@tanstack/react-query';
 import { useFieldVim } from '@visor/editor/vim/useFieldVim';
 import { IMAGE_TYPES, type ImageAttachment, MAX_IMAGES } from '@visor/shared/images/attachments';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton, SegmentIndicator } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { keyLabel, matchesAction, useKeybindings } from '@visor/ui/keys/keymap';
 import { SentinelMark } from '@visor/ui/SentinelMark';
@@ -421,8 +421,12 @@ const landing = (previewing: boolean) => (previewing ? { [VIM.paneFocus]: true }
 
 const EditorTabs: FC<{ label: string; previewing: boolean }> = ({ label, previewing }) => (
   <TabList aria-label={`${label} view`} className="markdown-editor-tabs">
-    <Tab id="write">Write</Tab>
+    <Tab id="write">
+      <SegmentIndicator />
+      Write
+    </Tab>
     <Tab id="preview" {...landing(previewing)}>
+      <SegmentIndicator />
       Preview
     </Tab>
   </TabList>

@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-form';
-import { Button } from '@visor/ui/controls';
+import { Button, Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
@@ -8,7 +8,6 @@ import {
   ListBox,
   ListBoxItem,
   Popover,
-  Radio,
   RadioGroup,
   Select,
   SelectValue,
@@ -127,9 +126,9 @@ export const StageKindFields: FC<KindFieldsProps> = (props) => {
         <Label>What this stage does</Label>
         <div className="segmented">
           {KINDS.map((kind) => (
-            <Radio key={kind.id} className="segment" value={kind.id}>
+            <Segment key={kind.id} value={kind.id}>
               {kind.label}
-            </Radio>
+            </Segment>
           ))}
         </div>
       </RadioGroup>

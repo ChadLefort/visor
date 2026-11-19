@@ -1,8 +1,9 @@
 import { getDayOfWeek, parseDateTime } from '@internationalized/date';
 import { EVERY_DAY } from '@visor/shared/cron-schedule';
 import type { TodoInput } from '@visor/shared/todo-list';
+import { Segment } from '@visor/ui/controls';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
+import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import { DayPicker } from '@/web/shared/DayPicker';
 import { tryParse } from '@/web/shared/try-parse';
@@ -60,15 +61,11 @@ export const TodoRepeat: FC<TodoRepeatProps> = ({ value, due, timeZone, onChange
         <Label>Repeat</Label>
         <div className="segmented">
           {['none', 'daily', 'weekly', 'monthly'].map((id) => (
-            <Radio key={id} className="segment" value={id} isDisabled={id !== 'none' && !due}>
+            <Segment key={id} value={id} isDisabled={id !== 'none' && !due}>
               {id === 'none' ? 'Never' : id[0]?.toUpperCase() + id.slice(1)}
-            </Radio>
+            </Segment>
           ))}
-          {kind === 'custom' && (
-            <Radio className="segment" value="custom">
-              Custom
-            </Radio>
-          )}
+          {kind === 'custom' && <Segment value="custom">Custom</Segment>}
         </div>
         <Text slot="description">
           Completing an occurrence keeps it under Completed and adds the next one.

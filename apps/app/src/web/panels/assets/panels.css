@@ -66,9 +66,11 @@
   min-width: 0;
 }
 .page-tabs {
+  position: relative;
   align-self: flex-start;
 }
 .page-tabs .segment {
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -79,9 +81,26 @@
   color: var(--text);
 }
 .page-tabs .segment[aria-current='page'] {
-  background: var(--panel-light);
   color: var(--text);
+}
+/* The current tab's raised background, which slides to the next tab picked. */
+.page-tabs-highlight {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--panel-light);
   box-shadow: var(--shadow-raised);
+}
+.page-tabs-highlight[data-ready] {
+  transition:
+    left var(--motion) var(--ease-out),
+    width var(--motion) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-tabs-highlight[data-ready] {
+    transition: none;
+  }
 }
 .page-empty {
   margin: 0;

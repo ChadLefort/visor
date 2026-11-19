@@ -1,11 +1,11 @@
 import type { CodeFolder, CodeSearchMode } from '@visor/shared/code/code';
-import { IconButton, Input } from '@visor/ui/controls';
+import { IconButton, Input, Segment } from '@visor/ui/controls';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { VimMode, type VimModeName } from '@visor/ui/vim/VimMode';
 import { Search, X } from 'lucide-react';
 import type { FC, KeyboardEvent, ReactNode, Ref } from 'react';
-import { Dialog, Modal, ModalOverlay, Radio, RadioGroup, TextField } from 'react-aria-components';
+import { Dialog, Modal, ModalOverlay, RadioGroup, TextField } from 'react-aria-components';
 
 import { FolderPicker } from '../tree/FolderPicker';
 
@@ -48,12 +48,8 @@ export const FinderControls: FC<FinderControlsProps> = ({
       value={picker}
       onChange={(value) => onPicker(value === 'grep' ? 'grep' : 'files')}
     >
-      <Radio className="segment" value="files">
-        Files
-      </Radio>
-      <Radio className="segment" value="grep">
-        Grep
-      </Radio>
+      <Segment value="files">Files</Segment>
+      <Segment value="grep">Grep</Segment>
     </RadioGroup>
     {picker === 'grep' && (
       <RadioGroup
@@ -63,15 +59,11 @@ export const FinderControls: FC<FinderControlsProps> = ({
         value={grep}
         onChange={(value) => onGrep(GREP_MODES.find((item) => item === value) ?? 'plain')}
       >
-        <Radio className="segment" value="plain">
-          Plain
-        </Radio>
-        <Radio className="segment" value="regex">
-          Regex
-        </Radio>
-        <Radio className="segment" value="fuzzy" isDisabled={fuzzyOff}>
+        <Segment value="plain">Plain</Segment>
+        <Segment value="regex">Regex</Segment>
+        <Segment value="fuzzy" isDisabled={fuzzyOff}>
           Fuzzy
-        </Radio>
+        </Segment>
       </RadioGroup>
     )}
     {picker === 'grep' && children}

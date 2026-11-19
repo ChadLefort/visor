@@ -1,4 +1,5 @@
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import { Segment } from '@visor/ui/controls';
+import { Label, RadioGroup } from 'react-aria-components';
 
 type Option<T extends string> = { id: T; label: string };
 
@@ -38,9 +39,9 @@ export const Segmented = <T extends string>({
     {!inline && <Label>{label}</Label>}
     <div className="segmented">
       {options.map((option) => (
-        <Radio key={option.id} className="segment" value={option.id}>
+        <Segment key={option.id} value={option.id}>
           {option.label}
-        </Radio>
+        </Segment>
       ))}
     </div>
   </RadioGroup>

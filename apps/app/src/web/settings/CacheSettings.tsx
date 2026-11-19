@@ -1,5 +1,6 @@
+import { Segment } from '@visor/ui/controls';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
+import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { useSettingChanges } from './setting-changes';
@@ -33,12 +34,8 @@ export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> =
     >
       <Label>Keep conversations cached for</Label>
       <div className="segmented">
-        <Radio className="segment" value="5m">
-          {LABELS['5m']}
-        </Radio>
-        <Radio className="segment" value="1h">
-          {LABELS['1h']}
-        </Radio>
+        <Segment value="5m">{LABELS['5m']}</Segment>
+        <Segment value="1h">{LABELS['1h']}</Segment>
       </div>
       <Text slot="description">
         Replies within this time are faster and cheaper. The hour costs a little more to keep.

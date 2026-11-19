@@ -520,6 +520,8 @@ details[open] > .disclosure-summary::before {
 }
 
 .segment {
+  position: relative;
+  isolation: isolate;
   padding: 6px var(--space-4);
   border-radius: var(--radius-sm);
   color: var(--muted);
@@ -536,6 +538,34 @@ details[open] > .disclosure-summary::before {
   background: var(--panel-light);
   color: var(--text);
   box-shadow: var(--shadow-raised);
+}
+
+/* The raised background as its own layer, which React Aria slides from the segment picked before:
+   one that has it leaves the background to it. Sized outright, so the size moves too. */
+.segment-indicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--panel-light);
+  box-shadow: var(--shadow-raised);
+  transition:
+    translate var(--motion) var(--ease-out),
+    width var(--motion) var(--ease-out),
+    height var(--motion) var(--ease-out);
+}
+
+.segment[data-selected]:has(> .segment-indicator) {
+  background: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment-indicator {
+    transition: none;
+  }
 }
 
 /* A list of choices, one per row (React Aria RadioGroup with .radio-row radios). */

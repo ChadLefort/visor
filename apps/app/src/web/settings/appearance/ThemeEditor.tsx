@@ -6,7 +6,7 @@ import {
   SYNTAX_THEMES,
   type Theme,
 } from '@visor/shared/appearance/themes';
-import { Button, Input } from '@visor/ui/controls';
+import { Button, Input, Segment } from '@visor/ui/controls';
 import { ChevronDown } from 'lucide-react';
 import { type FC, useEffect } from 'react';
 import {
@@ -19,7 +19,6 @@ import {
   ListBox,
   ListBoxItem,
   Popover,
-  Radio,
   RadioGroup,
   Select,
   SelectValue,
@@ -81,12 +80,8 @@ const ThemeFields: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
     >
       <Label>Kind</Label>
       <div className="segmented">
-        <Radio className="segment" value="dark">
-          Dark
-        </Radio>
-        <Radio className="segment" value="light">
-          Light
-        </Radio>
+        <Segment value="dark">Dark</Segment>
+        <Segment value="light">Light</Segment>
       </div>
     </RadioGroup>
     <SyntaxChoice draft={draft} onChange={onChange} />

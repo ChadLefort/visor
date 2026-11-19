@@ -9,10 +9,10 @@ import {
   EDITORS,
 } from '@visor/shared/code/editor';
 import { errorText } from '@visor/ui/api';
-import { Input } from '@visor/ui/controls';
+import { Input, Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC } from 'react';
-import { Label, Radio, RadioGroup, Switch, TextField } from 'react-aria-components';
+import { Label, RadioGroup, Switch, TextField } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 import './assets/editor.css';
@@ -226,10 +226,10 @@ const EditorChoice: FC<EditorChoiceProps> = ({ value, installed, saving, onChang
       <Label>Preferred editor</Label>
       <div className="segmented">
         {EDITORS.filter(({ id }) => available.has(id)).map((editor) => (
-          <Radio className="segment" key={editor.id} value={editor.id}>
+          <Segment key={editor.id} value={editor.id}>
             <EditorIcon editor={editor.id} />
             {editor.name}
-          </Radio>
+          </Segment>
         ))}
       </div>
     </RadioGroup>

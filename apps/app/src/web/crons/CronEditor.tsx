@@ -11,7 +11,7 @@ import {
 } from '@visor/shared/crons';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { errorText } from '@visor/ui/api';
-import { Input } from '@visor/ui/controls';
+import { Input, Segment } from '@visor/ui/controls';
 import { draftForm, draftProblem, submitDraft } from '@visor/ui/form';
 import { FormModal } from '@visor/ui/FormModal';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
@@ -360,17 +360,9 @@ const DiscordField: FC<DiscordFieldProps> = ({ target, onChange, isDisabled }) =
     >
       <Label>Post replies to Discord</Label>
       <div className="segmented">
-        <Radio className="segment" value="off">
-          Off
-        </Radio>
-        {(discord?.home || target === 'channel') && (
-          <Radio className="segment" value="channel">
-            Home channel
-          </Radio>
-        )}
-        <Radio className="segment" value="dm">
-          DM
-        </Radio>
+        <Segment value="off">Off</Segment>
+        {(discord?.home || target === 'channel') && <Segment value="channel">Home channel</Segment>}
+        <Segment value="dm">DM</Segment>
       </div>
     </RadioGroup>
   );

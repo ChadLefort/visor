@@ -42,6 +42,17 @@
   background: var(--panel-light);
   color: var(--text);
 }
+/* The tabs' highlight slides between them, flat like they are. */
+.markdown-editor-tabs [role='tab'] {
+  position: relative;
+  isolation: isolate;
+}
+.markdown-editor-tabs [role='tab'][data-selected]:has(> .segment-indicator) {
+  background: none;
+}
+.markdown-editor-tabs .segment-indicator {
+  box-shadow: none;
+}
 .markdown-editor-tabs [role='tab'][data-focus-visible],
 .markdown-editor-tab[data-focus-visible] {
   outline: var(--focus-ring);

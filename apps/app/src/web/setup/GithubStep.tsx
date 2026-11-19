@@ -1,8 +1,8 @@
-import { Button } from '@visor/ui/controls';
+import { Button, Segment } from '@visor/ui/controls';
 import { Loading } from '@visor/ui/ui';
 import { CircleAlert, RefreshCw } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
+import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import { GITHUB_CHOICES, githubRepositories } from '@/web/settings/github-choices';
 import '@/web/settings/assets/settings.css';
@@ -52,9 +52,9 @@ export const GithubStep: FC<StepProps> = ({ value, onChange, disabled }) => {
         <Label>Whose repositories show</Label>
         <div className="segmented">
           {GITHUB_CHOICES.map(([id, text]) => (
-            <Radio className="segment" value={id} key={id}>
+            <Segment value={id} key={id}>
               {text}
-            </Radio>
+            </Segment>
           ))}
         </div>
         <Text slot="description">
