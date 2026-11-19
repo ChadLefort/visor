@@ -72,15 +72,17 @@ test("starts the account's login shell from SHELL when no shell is given", async
 });
 
 test('fails clearly without returning shell output for exit, malformed transfer, timeout and overflow', async () => {
-  for (const [body, problem] of [
+  // Only the shell that never finishes gets a short deadline: a busy machine can take longer than
+  // that just to start the others, which would then read as timed out.
+  for (const [body, problem, timeoutMs] of [
     ["console.error('private-secret'); process.exit(7);", 'failed'],
     ["fs.writeFileSync(3, 'HOME=private-secret');", 'failed'],
     ["fs.writeFileSync(3, 'HOME=x\\0PATH=relative\\0');", 'unusable'],
-    ['setInterval(() => {}, 1000);', 'timed out'],
+    ['setInterval(() => {}, 1000);', 'timed out', 200],
     ["fs.writeFileSync(3, 'private-secret'.repeat(1000));", 'too large'],
   ] as const) {
     const f = await fixture(body);
-    const read = loadOwnerEnvironment({ ...f, timeoutMs: 200, maxBytes: 1024 });
+    const read = loadOwnerEnvironment({ ...f, timeoutMs, maxBytes: 1024 });
 
     await expect(read).rejects.toThrow(
       'Owner shell environment could not be loaded. Check login shell configuration.',

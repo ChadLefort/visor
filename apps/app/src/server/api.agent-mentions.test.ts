@@ -129,6 +129,12 @@ const modelText = async (app: Application, key: string) =>
       .join('\n');
   }, BACKGROUND_CONTEXT);
 
+// Every delegate call the agent was told to make, in order.
+const delegateCalls = (text: string): unknown[] =>
+  [...text.matchAll(/Call delegate with (\{.*?\}), choosing the role/g)].map(([, call = '']) =>
+    JSON.parse(call),
+  );
+
 test('reads global and overridden project agents for chats and tickets, and applies directory saves live', async () => {
   const f = await fixture();
 
@@ -234,9 +240,7 @@ test('delivers a leading definition as a background delegate instruction with th
     model: 'fixture/fixture:high',
   };
 
-  expect(first).toContain(
-    `[delegate] The owner asks you to start a NEW subagent. Call delegate with ${JSON.stringify(instruction)}`,
-  );
+  expect(delegateCalls(first)).toEqual([instruction]);
   expect(first).not.toContain('[switch]');
 
   const snapshot = await f.app.conversations.snapshot(chat.key);
@@ -279,9 +283,9 @@ test('delivers a leading definition as a background delegate instruction with th
 
   const generalText = await modelText(f.app, general.key);
 
-  expect(generalText).toContain(
-    'Call delegate with {"assignment":"inspect the tests","background":true}',
-  );
+  expect(delegateCalls(generalText)).toEqual([
+    { assignment: 'inspect the tests', background: true },
+  ]);
 
   const reference = await f.app.chats.createChat({
     content: 'Ask @Reviewer about the plan',
@@ -292,10 +296,15 @@ test('delivers a leading definition as a background delegate instruction with th
 
   expect(referenceText).toContain('[definition] "Reviewer"');
   expect(referenceText).not.toContain('[delegate]');
-  expect(await send('@Reviewer review again')).toContain(
-    '"agent":"Reviewer","assignment":"review again","background":true,"model":"fixture/fixture:high"',
-  );
-  expect(await send('@subagent inspect the tests')).toContain(
-    '"assignment":"inspect the tests","background":true,"model":"fixture/fixture:high"',
-  );
+  expect(delegateCalls(await send('@Reviewer review again')).at(-1)).toEqual({
+    agent: 'Reviewer',
+    assignment: 'review again',
+    background: true,
+    model: 'fixture/fixture:high',
+  });
+  expect(delegateCalls(await send('@subagent inspect the tests')).at(-1)).toEqual({
+    assignment: 'inspect the tests',
+    background: true,
+    model: 'fixture/fixture:high',
+  });
 });
