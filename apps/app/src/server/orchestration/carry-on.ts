@@ -3,7 +3,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { findStage, type WorkflowConfig, workflowLookup } from '@visor/shared/workflow-config';
 
 import { requireItem } from '@/server/workflow/documents';
-import { stageInstructions, withCouncilLine } from '@/server/workflow/transitions';
+import { moveItemToStage, stageInstructions } from '@/server/workflow/transitions';
 
 import { chatRunPlan } from './chat-runs';
 import type { StoredRun } from './documents';
@@ -58,12 +58,7 @@ const resume = async (
     if (item.status !== 'completed')
       throw new WorkflowControlError('stale', 'It is working again.');
 
-    item.stagePlan = [...plan];
-    item.stageOutline = [...plan];
-    item.stage = next;
-    item.status = 'running';
-    item.updatedAt = new Date().toISOString();
-    delete item.blocker;
+    moveItemToStage(item, next, new Date().toISOString(), plan);
   }, dependencies.context);
 
   return conversation.id;
@@ -107,20 +102,15 @@ export const carryOnRun = async (
   });
 
   const resumed = await resume(dependencies, run, chatRunPlan(workflow, stage), next);
-  // The stage it carries on from puts up the council it names, as any stage that begins does.
-  const line = await dependencies.engine().stageCouncil(resumed, findStage(workflow, next));
+
+  const message = await dependencies
+    .engine()
+    .beginStage(resumed, findStage(workflow, next), carryOnMessage(workflow, stage, next));
 
   await changeRun(dependencies, conversation, run.key, (stored) => {
     stored.stopsAfter = stage;
   });
-  await sendToRun(
-    dependencies,
-    key,
-    conversation,
-    run,
-    withCouncilLine(carryOnMessage(workflow, stage, next), line),
-    `carry-on:${run.key}:${stage}`,
-  );
+  await sendToRun(dependencies, key, conversation, run, message, `carry-on:${run.key}:${stage}`);
   await changeRun(dependencies, conversation, run.key, (stored) => {
     delete stored.carrying;
   });

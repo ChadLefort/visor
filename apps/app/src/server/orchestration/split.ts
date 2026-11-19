@@ -29,7 +29,7 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { ItemDoc, requireItem, type StoredItem, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { stageInstructions, workflowContext } from '@/server/workflow/transitions';
+import { moveItemToStage, stageInstructions, workflowContext } from '@/server/workflow/transitions';
 
 import { chatRunPlan, chatStartedMessage, runPublishes, stopsAfterOf } from './chat-runs';
 import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
@@ -543,11 +543,7 @@ const leaveSplitStage = (item: StoredItem, started: number) => {
     recordedAt: now,
   });
 
-  if (next) item.stage = next;
-
-  item.status = 'running';
-  item.updatedAt = now;
-  delete item.blocker;
+  moveItemToStage(item, next ?? item.stage, now);
 
   return next !== undefined;
 };
@@ -620,7 +616,7 @@ const settleStart = async (
 
 type Settled = Awaited<ReturnType<typeof settleStart>>;
 
-const startedMessage = ({ stage, workflow, titles, failed }: Settled, councilLine?: string) =>
+const startedMessage = ({ stage, workflow, titles, failed }: Settled) =>
   [
     `The owner started the split: ${titles.map((title) => `"${title}"`).join(', ')} ${titles.length === 1 ? 'is' : 'are'} running, each in a conversation of its own.`,
     failed.length
@@ -628,7 +624,6 @@ const startedMessage = ({ stage, workflow, titles, failed }: Settled, councilLin
       : undefined,
     "Each run reports here as it goes. Pass the owner's answers and steers to a run with `message_run`, and stop one with `stop_run`; both load with tool_search.",
     stageInstructions(stage, workflow),
-    councilLine,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -643,12 +638,14 @@ const startedInput = async (
 ) => {
   if (settled.chat) return { content: chatStartedMessage(settled.titles, settled.failed) };
 
-  const line = settled.began
-    ? await dependencies.engine().stageCouncil(id, findStage(settled.workflow, settled.stage))
-    : undefined;
+  const content = startedMessage(settled);
 
   return {
-    content: startedMessage(settled, line),
+    content: settled.began
+      ? await dependencies
+          .engine()
+          .beginStage(id, findStage(settled.workflow, settled.stage), content)
+      : content,
     entry: { kind: WORKFLOW_ENTRY, data: workflowContext(settled.stage) },
   };
 };
