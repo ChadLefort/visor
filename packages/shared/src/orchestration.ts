@@ -214,7 +214,6 @@ export const defaultStopsAfter = (workflow: WorkflowConfig) => {
   return (publish === -1 ? stages.at(-1) : stages[Math.max(publish - 1, 0)])?.id;
 };
 
-// Where a stage sits among the ones a run can stop after, or -1.
 const stopIndex = (workflow: WorkflowConfig, id: string) =>
   stopStages(workflow).findIndex((stage) => stage.id === id);
 
