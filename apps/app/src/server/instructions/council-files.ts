@@ -24,7 +24,7 @@ import {
   parsePrompt,
 } from '@/server/council/catalog';
 import { requireProject } from '@/server/repositories/repositories';
-import { readFrontmatter } from '@/server/workflow/subagents/agent-catalog';
+import { readFrontmatter } from '@/server/workflow/definition-catalog';
 
 import { linkTarget } from './instructions';
 import {

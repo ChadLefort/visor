@@ -8,10 +8,12 @@ import { isMissing } from '@visor/shared/fs-errors';
 
 import {
   DEFINITION_COUNT_LIMIT,
+  type DefinitionScope,
+  loadDefinitions,
   readFrontmatter,
   readStampedFile,
   type StampCache,
-} from '@/server/workflow/subagents/agent-catalog';
+} from '@/server/workflow/definition-catalog';
 
 import { lineupOf } from './lineup';
 
@@ -213,9 +215,6 @@ const readFolder = async (folder: CouncilFolder, reviewer: string | undefined) =
 const readFolders = async (folders: readonly CouncilFolder[], reviewer: string | undefined) =>
   (await Promise.all(folders.map((folder) => readFolder(folder, reviewer)))).flat();
 
-/** Where a conversation's project councils come from: its worktree, else its source checkout. */
-export type CouncilScope = { workspace?: string; sourceProject?: string };
-
 /**
  * The councils a conversation can start: Pi's prompts with a `bestOfN` block and Visor's own, global
  * then the project's, a later folder's council replacing an earlier one's of the same name. A file
@@ -225,24 +224,16 @@ export type CouncilScope = { workspace?: string; sourceProject?: string };
  */
 export const loadCouncilCatalog = async (
   folders: CouncilFolders,
-  scope: CouncilScope,
+  scope: DefinitionScope,
   agents: readonly string[],
 ) => {
   const reviewer = agents.find((name) => name.toLowerCase() === 'reviewer');
-  const entries = await readFolders(councilFolders(folders), reviewer);
 
-  for (const project of new Set([scope.workspace, scope.sourceProject].filter(Boolean))) {
-    const local = await readFolders(councilFolders(folders, project).slice(2), reviewer);
-
-    if (!local.length) continue;
-
-    entries.push(...local);
-    break;
-  }
-
-  const councils = new Map(entries.map((entry) => [entry.name, entry]));
-
-  return [...councils.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return loadDefinitions(
+    scope,
+    (project) => councilFolders(folders, project),
+    (each) => readFolders(each, reviewer),
+  );
 };
 
 /** A council as the `@` menu and the list route give it, without its body. */

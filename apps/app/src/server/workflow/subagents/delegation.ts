@@ -20,6 +20,7 @@ import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { abortTask, startBackgroundTask } from '@/server/runtime/harness';
 import { textOutput } from '@/server/tools/text-output';
+import { definitionScope } from '@/server/workflow/definition-catalog';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 
 import { ParentDoc, readOwnedItem, type StoredItem } from '../documents';
@@ -55,13 +56,10 @@ const catalogFor = async (
   return {
     owner,
     item,
-    catalog: await loadAgentCatalog(
-      {
-        workspace: item?.sourceRepo ? (cwd ?? item.workspace ?? item.sourceRepo) : undefined,
-        sourceProject: item?.sourceRepo,
-      },
-      { agentsRoot: (await settings()).agentsRoot, profileAgents },
-    ),
+    catalog: await loadAgentCatalog(definitionScope(item, cwd), {
+      agentsRoot: (await settings()).agentsRoot,
+      profileAgents,
+    }),
   };
 };
 
