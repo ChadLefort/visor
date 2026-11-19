@@ -68,6 +68,66 @@
   }
 }
 
+/* On a phone the field docks over the keyboard, and the button shows a filter is on meanwhile. */
+.mobile-filter-bar {
+  position: fixed;
+  top: calc(var(--visual-viewport-height, 100dvh) - 60px - var(--safe-bottom, 0px));
+  right: 0;
+  left: 0;
+  z-index: 70;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  box-sizing: border-box;
+  height: 60px;
+  padding: var(--space-2) max(var(--space-3), var(--safe-right, 0px)) var(--space-2)
+    max(var(--space-3), var(--safe-left, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  animation: mobile-filter-in var(--motion) var(--ease-out);
+}
+
+.mobile-filter-bar .search-field {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+}
+
+.mobile-filter-bar input {
+  min-width: 0;
+  height: 100%;
+  font-size: 16px;
+}
+
+.mobile-filter-bar input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.mobile-filter-done {
+  flex-shrink: 0;
+  min-height: 44px;
+  color: var(--accent);
+}
+
+.sidebar-search[data-filtering] > .conversation-search-trigger {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@keyframes mobile-filter-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-filter-bar {
+    animation: none;
+  }
+}
+
 .conversation-filter-trigger {
   position: relative;
 }

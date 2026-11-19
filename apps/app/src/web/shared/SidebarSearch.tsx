@@ -1,5 +1,6 @@
 import { useCommands } from '@visor/ui/commands/registry';
 import { Button, Input } from '@visor/ui/controls';
+import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Search, X } from 'lucide-react';
 import { type FC, type FocusEvent, type Ref, use, useId, useRef, useState } from 'react';
 import { SearchField } from 'react-aria-components';
@@ -61,6 +62,7 @@ const useSearchExpansion = (query: string) => {
   };
 
   return {
+    open,
     expanded,
     trigger,
     input: focusInput,
@@ -68,6 +70,10 @@ const useSearchExpansion = (query: string) => {
     reveal,
     blur,
     keepOpen: () => setOpen(true),
+    close: () => {
+      setOpen(false);
+      trigger.current?.focus();
+    },
   };
 };
 
@@ -109,6 +115,46 @@ const SidebarSearchInput: FC<SidebarSearchInputProps> = ({
   </SearchField>
 );
 
+/**
+ * A phone's filter field, docked over the keyboard where the thumb is, so the list it narrows stays
+ * in view behind it. Done puts the keyboard away and keeps what's typed.
+ */
+const FilterBar: FC<{ onDone: () => void; children: React.ReactNode }> = ({ onDone, children }) =>
+  typeof document !== 'undefined' &&
+  createPortal(
+    <div className="mobile-filter-bar">
+      {children}
+      <Button className="button button-quiet mobile-filter-done" onPress={onDone}>
+        Done
+      </Button>
+    </div>,
+    document.body,
+  );
+
+// A phone has no room beside the button, so the field opens in a bar over the keyboard instead;
+// `shown` says whether the field shows, and `closes` whether the button closes it.
+const useSearchLayout = (value: string) => {
+  const search = useSearchExpansion(value);
+  const docked = useIsMobile();
+
+  return {
+    ...search,
+    docked,
+    shown: docked ? search.open : search.expanded,
+    closes: docked ? search.open : search.expanded && !value,
+    filtering: docked && Boolean(value),
+  };
+};
+
+type FieldPlaceProps = { search: ReturnType<typeof useSearchLayout>; children: React.ReactNode };
+
+// Beside the button, or in the bar over a phone's keyboard.
+const FieldPlace: FC<FieldPlaceProps> = ({ search, children }) => {
+  if (!search.shown) return null;
+
+  return search.docked ? <FilterBar onDone={search.close}>{children}</FilterBar> : children;
+};
+
 type SidebarSearchProps = {
   label: string;
   fieldLabel?: string;
@@ -136,9 +182,28 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
   inputId,
   children,
 }) => {
-  const { expanded, trigger, input, toggle, reveal, blur, keepOpen } = useSearchExpansion(value);
+  const search = useSearchLayout(value);
+  const { trigger, input, toggle, reveal, blur, keepOpen, docked, shown, closes } = search;
   const contentId = useId();
   const slot = use(SidebarSearchSlot);
+
+  const field = (
+    <SidebarSearchInput
+      label={fieldLabel}
+      placeholder={placeholder}
+      input={input}
+      id={inputId}
+      value={value}
+      onSubmit={onSubmit}
+      onClear={onClear}
+      // Focused, it stays open even once its text goes, as a page clearing it leaves it.
+      onFocus={keepOpen}
+      onChange={(query) => {
+        keepOpen();
+        onChange(query);
+      }}
+    />
+  );
 
   useCommands(shortcut ? [{ ...FILTER_COMMAND, label: shortcut, run: reveal }] : []);
 
@@ -146,41 +211,22 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
     <section
       className="sidebar-search"
       aria-label={label}
-      data-expanded={expanded || undefined}
-      onBlurCapture={blur}
+      data-expanded={shown || undefined}
+      data-filtering={search.filtering || undefined}
+      onBlurCapture={docked ? undefined : blur}
     >
       <div className="conversation-search-input" id={contentId}>
-        {expanded && (
-          <SidebarSearchInput
-            label={fieldLabel}
-            placeholder={placeholder}
-            input={input}
-            id={inputId}
-            value={value}
-            onSubmit={onSubmit}
-            onClear={onClear}
-            // Focused, it stays open even once its text goes, as a page clearing it leaves it.
-            onFocus={keepOpen}
-            onChange={(query) => {
-              keepOpen();
-              onChange(query);
-            }}
-          />
-        )}
+        <FieldPlace search={search}>{field}</FieldPlace>
       </div>
       <Button
         ref={trigger}
         className="icon-button conversation-search-trigger"
-        aria-label={expanded && !value ? 'Close search' : label}
-        aria-expanded={expanded}
+        aria-label={closes ? 'Close search' : label}
+        aria-expanded={shown}
         aria-controls={contentId}
         onPress={toggle}
       >
-        {expanded && !value ? (
-          <X size={18} aria-hidden="true" />
-        ) : (
-          <Search size={18} aria-hidden="true" />
-        )}
+        {closes ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
       </Button>
       {children}
     </section>
