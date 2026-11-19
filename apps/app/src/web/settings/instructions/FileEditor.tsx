@@ -8,6 +8,7 @@ import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, type ReactNode, useId, useState } from 'react';
 
+import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 import { useRememberHeights } from '@/web/shared/remembered-heights';
 
@@ -119,8 +120,11 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
     onError: (error) => toast.error(`Couldn't save ${file.name}`, { error }),
   });
 
-  const canSave = draft !== undefined && !save.isPending && !problem;
-  const saveLabel = save.isPending ? 'Saving...' : `Save ${file.name}`;
+  const saving: EditorSave = {
+    run: () => save.mutate(),
+    pending: save.isPending,
+    canSave: draft !== undefined && !save.isPending && !problem,
+  };
 
   return (
     <section className="instructions-editor" aria-labelledby={title} {...{ [VIM.pane]: true }}>
@@ -145,12 +149,12 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
         label={file.name}
         value={text}
         onChange={(next) => onDraft(next === file.text ? undefined : next)}
-        isDisabled={save.isPending || Boolean(problem)}
+        isDisabled={saving.pending || Boolean(problem)}
         maxLength={INSTRUCTIONS_LIMIT}
         placeholder={about.placeholder}
         resizeKey={EDITOR_PLACE}
         defaultPreview={preview}
-        save={{ run: () => save.mutate(), pending: save.isPending, canSave }}
+        save={saving}
       />
       <div
         className="settings-actions instructions-actions"
@@ -158,17 +162,13 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
       >
         <Button
           className="button button-quiet"
-          isDisabled={draft === undefined || save.isPending}
+          isDisabled={draft === undefined || saving.pending}
           onPress={() => onDraft(undefined)}
         >
           Discard
         </Button>
-        <Button
-          className="button button-primary"
-          isDisabled={!canSave}
-          onPress={() => save.mutate()}
-        >
-          {saveLabel}
+        <Button className="button button-primary" isDisabled={!saving.canSave} onPress={saving.run}>
+          {saving.pending ? 'Saving...' : `Save ${file.name}`}
         </Button>
       </div>
     </section>

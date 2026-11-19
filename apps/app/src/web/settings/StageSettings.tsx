@@ -9,14 +9,14 @@ import {
 import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { draftProblem, onDraftSubmit, submitDraft } from '@visor/ui/form';
+import { draftProblem, onDraftSubmit } from '@visor/ui/form';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { type ComponentProps, type FC, lazy, Suspense, useState } from 'react';
 import { FileTrigger, Form, Switch, TabPanel, Tabs } from 'react-aria-components';
 
 import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
-import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
+import { draftSave, type EditorSave } from '@/web/shared/markdown-editor/editor-save';
 
 import { MoveToStatuses } from './MoveToStatuses';
 import type { SectionProps } from './sections';
@@ -306,55 +306,57 @@ type WorkflowSaveOptions = {
   form: WorkflowForm;
   save: WorkflowFormState['save'];
   changed: boolean;
-  disabled: boolean;
+  pageDraft: boolean;
 };
 
-// The workflow's Save as its bar shows it, which a stage's instructions also save with.
-const useWorkflowSave = ({ form, save, changed, disabled }: WorkflowSaveOptions) => {
+// Changes elsewhere on the page hold the workflow until they're saved or discarded.
+const useWorkflowSave = ({ form, save, changed, pageDraft }: WorkflowSaveOptions) => {
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const problem = useSelector(form.store, (state) => draftProblem(state, state.errors[0]));
+  const disabled = pending || pageDraft;
   const shown = changed || pending || save.isSuccess;
 
   const editor: EditorSave = {
-    run: () => submitDraft(form),
-    pending,
-    canSave: canSubmit && !disabled,
+    ...draftSave({
+      form,
+      pending,
+      canSave: canSubmit && !pageDraft,
+      problem: changed ? problem : undefined,
+    }),
     status: shown ? saveStatus(pending, changed) : undefined,
-    error: changed ? problem : undefined,
   };
 
-  return { pending, shown, editor };
+  return { disabled, shown, editor };
 };
 
 type SaveBarProps = {
-  workflow: ReturnType<typeof useWorkflowSave>;
+  save: EditorSave;
+  shown: boolean;
   changed: boolean;
   onDiscard: () => void;
 };
 
 // The workflow saves on its own, so it has a bar of its own, kept in view like the page's one.
-const WorkflowSaveBar: FC<SaveBarProps> = ({ workflow, changed, onDiscard }) => {
-  const { pending, shown, editor } = workflow;
-
+const WorkflowSaveBar: FC<SaveBarProps> = ({ save, shown, changed, onDiscard }) => {
   if (!shown) return null;
 
   return (
     <div className="settings-save" role="region" aria-label="Save workflow" {...PINNED_BAR}>
       <span className="settings-save-status" role="status">
-        {editor.status}
+        {save.status}
       </span>
-      {editor.error && <ErrorNotice>{editor.error}</ErrorNotice>}
+      {save.error && <ErrorNotice>{save.error}</ErrorNotice>}
       <div className="settings-actions">
         <Button
           className="button button-quiet"
-          isDisabled={!changed || pending}
+          isDisabled={!changed || save.pending}
           onPress={onDiscard}
         >
           Discard
         </Button>
-        <Button className="button button-primary" type="submit" isDisabled={!editor.canSave}>
-          {editor.pending ? 'Saving...' : 'Save workflow'}
+        <Button className="button button-primary" type="submit" isDisabled={!save.canSave}>
+          {save.pending ? 'Saving...' : 'Save workflow'}
         </Button>
       </div>
     </div>
@@ -424,13 +426,11 @@ const Workflows: FC<WorkflowsProps> = (props) => {
 export const StageSettings: FC<SectionProps> = (props) => {
   const { save, changed, pageDraft, ...workflow } = useWorkflowForm(props);
   const { form, fill } = workflow;
-  const pending = useSelector(form.store, (state) => state.isSubmitting);
-  const disabled = pending || pageDraft;
-  const saving = useWorkflowSave({ form, save, changed, disabled });
+  const { disabled, shown, editor } = useWorkflowSave({ form, save, changed, pageDraft });
 
   return (
     <Form className="settings-form" onSubmit={onDraftSubmit(form)}>
-      <WorkflowSaveContext value={saving.editor}>
+      <WorkflowSaveContext value={editor}>
         <Workflows {...workflow} snapshot={props.snapshot} disabled={disabled} />
       </WorkflowSaveContext>
       <PullRequestsAndJira form={form} board={props.value.jiraBoard} disabled={disabled} />
@@ -439,7 +439,7 @@ export const StageSettings: FC<SectionProps> = (props) => {
           Save or discard your other changes to edit the workflow.
         </p>
       )}
-      <WorkflowSaveBar workflow={saving} changed={changed} onDiscard={() => fill()} />
+      <WorkflowSaveBar save={editor} shown={shown} changed={changed} onDiscard={() => fill()} />
     </Form>
   );
 };

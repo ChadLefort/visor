@@ -3,7 +3,7 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import type { KeyboardEvent } from 'react';
 
-import { type EditorSave, onSaveKey } from './editor-save';
+import { draftSave, type EditorSave, onSaveKey } from './editor-save';
 
 afterEach(() => setKeybindings({}));
 
@@ -83,4 +83,39 @@ test('other keys pass through untouched', () => {
   onSaveKey(react, { save, focused: true });
   expect(save.run).not.toHaveBeenCalled();
   expect(event.preventDefault).not.toHaveBeenCalled();
+});
+
+// A draft form with only what Save reads, and a spy for its submit.
+const draftForm = (canSubmit = true) => ({
+  state: { canSubmit },
+  handleSubmit: mock(() => Promise.resolve()),
+});
+
+test('a draft’s Save is off while anything it waits on is saving, not only its own submit', () => {
+  const form = draftForm();
+
+  expect(draftSave({ form, pending: false, canSave: true }).canSave).toBe(true);
+  expect(draftSave({ form, pending: true, canSave: true }).canSave).toBe(false);
+  expect(draftSave({ form, pending: false, canSave: false }).canSave).toBe(false);
+});
+
+test('a draft’s Save submits the form, unless the form can’t submit', () => {
+  const ready = draftForm();
+
+  draftSave({ form: ready, pending: false, canSave: true }).run();
+  expect(ready.handleSubmit).toHaveBeenCalledTimes(1);
+
+  const incomplete = draftForm(false);
+
+  draftSave({ form: incomplete, pending: false, canSave: false }).run();
+  expect(incomplete.handleSubmit).not.toHaveBeenCalled();
+});
+
+test('a failed save says why before what’s wrong with the draft', () => {
+  const form = draftForm();
+  const failed = { form, pending: false, canSave: true, problem: 'Add a name.' };
+
+  expect(draftSave({ ...failed, error: new Error('Taken') }).error).toBe('Taken');
+  expect(draftSave(failed).error).toBe('Add a name.');
+  expect(draftSave({ form, pending: false, canSave: true }).error).toBeUndefined();
 });
