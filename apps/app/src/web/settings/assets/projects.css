@@ -1,0 +1,129 @@
+.repository-list {
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+
+.repository-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.repository-list li > svg {
+  color: var(--dim);
+}
+
+.repository-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.repository-detail {
+  overflow: hidden;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A phone can't fit a path on one line, and cutting it would hide the folder's own name. */
+@media (max-width: 760px) {
+  .repository-detail {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The Visor CLI in use: its name and version, where it comes from, then what it offers. */
+.repository-list .cli-row {
+  align-items: start;
+}
+
+.cli-row > svg {
+  margin-top: 2px;
+}
+
+.cli-about {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cli-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.cli-name {
+  font-weight: 500;
+}
+
+.cli-version,
+.cli-source,
+.cli-offers-label {
+  color: var(--muted);
+}
+
+.cli-version {
+  font-variant-numeric: tabular-nums;
+}
+
+.cli-source {
+  display: flex;
+  gap: 0.5ch;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* The folder gives way first, so the file's name always shows. */
+.cli-path {
+  display: flex;
+  min-width: 0;
+  font-family: var(--mono);
+}
+
+.cli-path-folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cli-path-file {
+  flex-shrink: 0;
+}
+
+.cli-offers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* A phone shows the whole path, wrapping, rather than cutting the folder. */
+@media (max-width: 760px) {
+  .cli-source {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .cli-path {
+    display: inline;
+    overflow-wrap: anywhere;
+  }
+}
+
+.repository-list-empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

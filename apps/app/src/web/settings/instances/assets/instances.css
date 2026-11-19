@@ -1,0 +1,114 @@
+.settings-instance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.settings-instance-own {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.settings-instance-color {
+  min-width: 140px;
+}
+
+.settings-instance-color .select-trigger {
+  justify-content: flex-start;
+}
+
+.settings-members {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+  list-style: none;
+}
+
+.settings-member {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+}
+
+.settings-member + .settings-member {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.settings-member-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-member-name > span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.settings-member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+@media (max-width: 760px) {
+  /* The actions take the whole row under the name, their labels lined up with the badge. */
+  .settings-member-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    margin-left: calc(var(--space-4) * -1);
+  }
+}
+
+.settings-link-join {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.settings-link-join .field {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .settings-instance {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .settings-instance > .field:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (min-width: 761px) {
+  .settings-section-page .settings-instance-own {
+    grid-template-columns: minmax(0, var(--field-width-md)) auto;
+    justify-content: start;
+  }
+
+  .settings-section-page .settings-instance {
+    grid-template-columns:
+      minmax(0, var(--field-width-sm)) minmax(0, var(--field-width-lg))
+      auto auto;
+    justify-content: start;
+  }
+}
+
+/* The instances a restart reaches, each with its badge. */
+.settings-restart-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}

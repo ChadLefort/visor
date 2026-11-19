@@ -1,0 +1,381 @@
+.capability-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.capability-list > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.capability-switch {
+  padding: var(--space-2) var(--space-3);
+}
+
+.capability-switch .settings-switch-label {
+  flex: 1;
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The model's id gives way first. */
+.capability-switch .settings-switch-label strong {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.capability-switch .settings-switch-label strong + span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .capability-switch .settings-switch-label {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .capability-switch .settings-switch-label > span {
+    max-width: 100%;
+  }
+}
+
+.capability-switch[data-disabled] {
+  opacity: 0.7;
+}
+
+.capability-empty {
+  padding: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Tools, skills and MCP servers: groups that fold, a row each, and the picked one's detail beside
+   the list on a wide screen or under its row on a phone. */
+.settings-panel-toolbar:has(> .capability-menu-trigger) {
+  flex-wrap: nowrap;
+}
+
+.settings-panel-toolbar:has(> .capability-menu-trigger) > .settings-panel-filter {
+  flex-basis: auto;
+}
+
+.capability-menu-trigger {
+  flex-shrink: 0;
+}
+
+.capability-menu-trigger[data-active] {
+  color: var(--accent);
+}
+
+.capability-menu-trigger.icon-button[data-active] {
+  background: var(--accent-soft);
+}
+
+/* A sheet's title names the first group, but Applies to keeps its own heading. */
+.bottom-sheet-content .capability-filter-menu [role='group'] + [role='group'] header {
+  display: block;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+}
+
+.capability-tree {
+  padding-bottom: var(--space-2);
+  outline: none;
+}
+
+.capability-tree:has(> .capability-empty) {
+  padding-bottom: 0;
+}
+
+.capability-group {
+  outline: none;
+  cursor: pointer;
+}
+
+.capability-row + .capability-group {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.capability-group-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+
+.capability-group[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.capability-group-chevron {
+  display: flex;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.capability-group-chevron svg {
+  transition: transform 120ms;
+}
+
+.capability-group:not([data-expanded]) .capability-group-chevron svg {
+  transform: rotate(-90deg);
+}
+
+.capability-group-name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-width: 0;
+}
+
+.capability-group-title {
+  font-weight: 600;
+}
+
+.capability-group-count,
+.capability-group-tokens {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.capability-group-tokens {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.capability-group-tokens .mono {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.capability-row {
+  margin: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  outline: none;
+  cursor: pointer;
+}
+
+.capability-row[data-hovered] {
+  background: var(--surface-hover);
+}
+
+/* Picked as the design system marks a selected row: raised, inside an accent edge all round. */
+.capability-row[data-selected] {
+  background: var(--panel-light);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.capability-row[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.capability-row-line {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 36px 16px;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+}
+
+.capability-row-name {
+  font: 500 var(--text-sm) / 1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.capability-row[data-off] .capability-row-name {
+  color: var(--muted);
+}
+
+.capability-row-brief {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.capability-row-switch,
+.capability-lock {
+  display: flex;
+  justify-content: center;
+}
+
+.capability-lock,
+.capability-row-arrow {
+  color: var(--dim);
+}
+
+/* With a row picked, the list narrows to names and switches beside the detail. */
+.capability-body[data-picked] {
+  display: grid;
+  grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr);
+}
+
+.capability-body[data-picked] > .capability-tree {
+  border-right: 1px solid var(--border-subtle);
+}
+
+.capability-body[data-picked] .capability-row-line {
+  grid-template-columns: minmax(0, 1fr) 36px;
+}
+
+.capability-body[data-picked] :is(.capability-row-brief, .capability-row-arrow) {
+  display: none;
+}
+
+.capability-detail {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6) var(--space-8);
+}
+
+.capability-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.capability-detail-head h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 500 var(--text-xl) / 1.3 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.capability-detail-switch {
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.capability-detail-description {
+  max-width: 60ch;
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.capability-detail-lock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+}
+
+.capability-facts {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.capability-facts > div {
+  display: contents;
+}
+
+.capability-facts dt {
+  color: var(--muted);
+}
+
+.capability-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What a switch among the facts does, under it. */
+.capability-fact-note {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* A phone shows names and switches, each a full touch target, and opens a row's detail under it. */
+@media (max-width: 760px) {
+  .capability-group-line {
+    min-height: 60px;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .capability-group-name {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .settings-panel-toolbar:has(> .capability-menu-trigger) > .settings-panel-filter {
+    min-height: 44px;
+  }
+
+  .capability-row-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 52px;
+  }
+
+  .capability-row-name {
+    font-size: var(--text-md);
+  }
+
+  .capability-row :is(.capability-row-brief, .capability-row-arrow) {
+    display: none;
+  }
+
+  .capability-row-switch,
+  .capability-lock {
+    justify-content: flex-end;
+    align-items: center;
+    min-width: 52px;
+    min-height: 44px;
+  }
+
+  .capability-inline-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: 0 var(--space-2) var(--space-4);
+    cursor: auto;
+  }
+
+  .capability-facts {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    padding-top: var(--space-3);
+    font-size: var(--text-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capability-group-chevron svg {
+    transition: none;
+  }
+}

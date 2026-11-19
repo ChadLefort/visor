@@ -1,0 +1,74 @@
+/* Models in the picker: a provider per block, its choice in its head, and its switches under it. */
+.picker-provider + .picker-provider {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.picker-provider-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+}
+
+/* One line tall, name or bone, so its head is as tall loading as loaded. */
+.picker-provider-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-block-size: 20px;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.picker-provider-head > .settings-panel-count {
+  margin-right: auto;
+}
+
+.picker-provider-head > .segmented {
+  padding: 2px;
+}
+
+.picker-provider-head .segment {
+  padding: 2px var(--space-2);
+}
+
+.picker-provider > .capability-list {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.picker-provider-rule {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.picker-provider > .capability-list + .picker-provider-rule {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* On a phone the choice takes a row of its own, so the head is as tall however long the name. */
+@media (max-width: 600px) {
+  .picker-provider-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--space-2);
+  }
+
+  .picker-provider-head > .segmented {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* A provider's name shares a centered row with its count and choice, so nothing goes under it. */
+  .settings-section-page .settings-page-body .picker-provider-name {
+    margin: 0;
+  }
+}
