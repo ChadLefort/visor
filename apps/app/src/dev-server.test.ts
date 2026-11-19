@@ -81,9 +81,9 @@ test('development IPC drains the real Vite runtime before another process acquir
     try {
       const status = await child.exited;
 
+      expect(status, await errors).toBe(0);
       expect(await output).toContain('Local:');
       expect(await errors).not.toContain('error:');
-      expect(status).toBe(0);
       expect(existsSync(`${database}.lock`)).toBe(false);
     } finally {
       child.kill();

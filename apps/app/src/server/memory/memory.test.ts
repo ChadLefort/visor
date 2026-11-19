@@ -12,6 +12,7 @@ import {
   type ToolRegistration,
 } from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createChatSearch } from '@/server/conversations/search';
 import { MemoryDoc } from '@/server/memory/documents';
@@ -32,10 +33,6 @@ const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
-
-const waitUntil = async (done: () => Promise<boolean>) => {
-  for (let tries = 0; tries < 200 && !(await done()); tries++) await Bun.sleep(50);
-};
 
 const settle = async (app: Application, key: string) => {
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
@@ -208,7 +205,7 @@ test('a project keeps its own memory, which a switch turns off and a review flag
   await app.memory.switch({ id: root, enabled: true });
 
   expect((await app.memory.review()).review.running).toBe(true);
-  await waitUntil(async () => (await app.memory.overview()).review.runs.length > 0);
+  await eventually(async () => (await app.memory.overview()).review.runs.length > 0);
 
   const { review } = await app.memory.overview();
   const [flagged] = (await entries()) ?? [];
