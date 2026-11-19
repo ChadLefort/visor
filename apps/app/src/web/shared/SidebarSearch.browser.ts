@@ -123,7 +123,7 @@ const edges = (page: Page) =>
     };
   });
 
-test('keeps search on the right, with its field opening to the left of the button', async ({
+test('keeps search on the right, and opening its field never moves the button', async ({
   page,
   openFixture,
 }) => {

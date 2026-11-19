@@ -12,8 +12,11 @@ import { FILTER_COMMAND } from './filters/useFilterShortcut';
 import { SidebarSearchSlot } from './sidebar-search-slot';
 import './assets/sidebar-search.css';
 
-const useSearchExpansion = (query: string) => {
+const useSearchExpansion = (query: string, docked: boolean) => {
   const [open, setOpen] = useState(false);
+  // A dialog the search sits in, like a phone's sidebar sheet, which keeps focus inside it, so the
+  // bar over the keyboard goes in it too.
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const focusRequested = useRef(false);
@@ -28,12 +31,26 @@ const useSearchExpansion = (query: string) => {
     }
   };
 
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+
   const toggle = () => {
-    if (query) {
-      input.current?.focus();
+    // A phone's bar closes on the button, typed text or not, and opens again over the keyboard.
+    if (docked && open) {
+      close();
 
       return;
     }
+
+    if (query && input.current) {
+      input.current.focus();
+
+      return;
+    }
+
+    if (!open) setHost(trigger.current?.closest<HTMLElement>('[role="dialog"]') ?? null);
 
     focusRequested.current = !open;
     setOpen(!open);
@@ -50,6 +67,7 @@ const useSearchExpansion = (query: string) => {
       return;
     }
 
+    setHost(trigger.current?.closest<HTMLElement>('[role="dialog"]') ?? null);
     focusRequested.current = true;
     setOpen(true);
   };
@@ -64,16 +82,14 @@ const useSearchExpansion = (query: string) => {
   return {
     open,
     expanded,
+    host,
     trigger,
     input: focusInput,
     toggle,
     reveal,
     blur,
     keepOpen: () => setOpen(true),
-    close: () => {
-      setOpen(false);
-      trigger.current?.focus();
-    },
+    close,
   };
 };
 
@@ -119,7 +135,9 @@ const SidebarSearchInput: FC<SidebarSearchInputProps> = ({
  * A phone's filter field, docked over the keyboard where the thumb is, so the list it narrows stays
  * in view behind it. Done puts the keyboard away and keeps what's typed.
  */
-const FilterBar: FC<{ onDone: () => void; children: React.ReactNode }> = ({ onDone, children }) =>
+type FilterBarProps = { host: HTMLElement | null; onDone: () => void; children: React.ReactNode };
+
+const FilterBar: FC<FilterBarProps> = ({ host, onDone, children }) =>
   typeof document !== 'undefined' &&
   createPortal(
     <div className="mobile-filter-bar">
@@ -128,14 +146,14 @@ const FilterBar: FC<{ onDone: () => void; children: React.ReactNode }> = ({ onDo
         Done
       </Button>
     </div>,
-    document.body,
+    host ?? document.body,
   );
 
 // A phone has no room beside the button, so the field opens in a bar over the keyboard instead;
 // `shown` says whether the field shows, and `closes` whether the button closes it.
 const useSearchLayout = (value: string) => {
-  const search = useSearchExpansion(value);
   const docked = useIsMobile();
+  const search = useSearchExpansion(value, docked);
 
   return {
     ...search,
@@ -152,7 +170,13 @@ type FieldPlaceProps = { search: ReturnType<typeof useSearchLayout>; children: R
 const FieldPlace: FC<FieldPlaceProps> = ({ search, children }) => {
   if (!search.shown) return null;
 
-  return search.docked ? <FilterBar onDone={search.close}>{children}</FilterBar> : children;
+  return search.docked ? (
+    <FilterBar host={search.host} onDone={search.close}>
+      {children}
+    </FilterBar>
+  ) : (
+    children
+  );
 };
 
 type SidebarSearchProps = {
@@ -183,7 +207,7 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
   children,
 }) => {
   const search = useSearchLayout(value);
-  const { trigger, input, toggle, reveal, blur, keepOpen, docked, shown, closes } = search;
+  const { trigger, input, toggle, reveal, blur, keepOpen, shown, closes } = search;
   const contentId = useId();
   const slot = use(SidebarSearchSlot);
 
@@ -213,7 +237,8 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
       aria-label={label}
       data-expanded={shown || undefined}
       data-filtering={search.filtering || undefined}
-      onBlurCapture={docked ? undefined : blur}
+      // A phone's bar stays until Done or the button, as tapping the list it narrows leaves it.
+      onBlurCapture={search.docked ? undefined : blur}
     >
       <div className="conversation-search-input" id={contentId}>
         <FieldPlace search={search}>{field}</FieldPlace>
