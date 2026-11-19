@@ -1,6 +1,7 @@
 import {
   agentToken,
   conversationToken,
+  COUNCIL_PREFIX,
   type CouncilChoice,
   councilToken,
   definitionToken,
@@ -13,6 +14,7 @@ import {
   type MentionInstance,
   type MentionSources,
   modelToken,
+  WORKFLOW_PREFIX,
   workflowToken,
 } from '@visor/shared/mentions';
 import { modelMatches } from '@visor/shared/models/model-search';
@@ -25,25 +27,15 @@ import {
 } from '@visor/shared/types';
 import type { WorkflowChoice } from '@visor/shared/workflow-config';
 
-/** A row of the @ menu, and the text it puts in place of the query. */
+/** A row of the @ menu: what it mentions, and the text it puts in place of the query. */
 export type MentionOption =
-  | { kind: 'definition'; definition: MentionAgentDefinition; insert: string }
-  | { kind: 'new-agent'; insert: string }
-  | { kind: 'instance'; instance: MentionInstance; insert: string }
-  | { kind: 'conversation'; conversation: MentionConversation; insert: string }
-  | { kind: 'agent'; agent: StageAgentProgress; insert: string }
-  | { kind: 'workflow'; workflow: WorkflowChoice; insert: string }
-  | { kind: 'council'; council: CouncilChoice; insert: string }
-  /** Leaves the subagent before it on the model it runs on anyway, which `model` names. */
-  | { kind: 'own-model'; model: string; insert: string }
-  | {
-      kind: 'model';
-      model: ModelOption;
-      thinkingLevel?: ThinkingLevel;
+  | (Exclude<Mention, { kind: 'file' }> & {
       insert: string;
-      /** Picking it leaves the menu open on the model's thinking levels. */
+      /** Picking a model leaves the menu open on its thinking levels. */
       levelsNext?: true;
-    };
+    })
+  /** Leaves the subagent before it on the model it runs on anyway, which `model` names. */
+  | { kind: 'own-model'; model: string; insert: string };
 
 const MAX_MODELS = 8;
 
@@ -165,23 +157,19 @@ const definitionOptions = (definitions: readonly MentionAgentDefinition[], wante
       insert: `${definitionToken(definition)} `,
     }));
 
-const WORKFLOW = 'workflow';
-
 const workflowOptions = (workflows: readonly WorkflowChoice[], wanted: string) =>
   workflows
-    .filter((workflow) => searchText(workflow.name, workflow.id, WORKFLOW).includes(wanted))
+    .filter((workflow) => searchText(workflow.name, workflow.id, WORKFLOW_PREFIX).includes(wanted))
     .map((workflow) => ({
       kind: 'workflow' as const,
       workflow,
       insert: `${workflowToken(workflow)} `,
     }));
 
-const COUNCIL = 'council';
-
 const councilOptions = (councils: readonly CouncilChoice[], wanted: string) =>
   councils
     .filter((council) =>
-      searchText(council.name, council.description ?? '', COUNCIL).includes(wanted),
+      searchText(council.name, council.description ?? '', COUNCIL_PREFIX).includes(wanted),
     )
     .map((council) => ({ kind: 'council' as const, council, insert: `${councilToken(council)} ` }));
 
@@ -193,9 +181,11 @@ const prefixedOptions = (
 ) => {
   if (level === undefined) return undefined;
 
-  if (name === WORKFLOW) return workflowOptions(workflows, squash(level));
+  const prefix = `${name}:`;
 
-  if (name === COUNCIL) return councilOptions(councils, squash(level));
+  if (prefix === WORKFLOW_PREFIX) return workflowOptions(workflows, squash(level));
+
+  if (prefix === COUNCIL_PREFIX) return councilOptions(councils, squash(level));
 };
 
 type AgentMention = Extract<Mention, { kind: 'definition' | 'new-agent' }>;

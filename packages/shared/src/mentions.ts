@@ -112,9 +112,11 @@ const AGENT = 'agent:';
 
 export const agentToken = (agent: Pick<StageAgentProgress, 'id'>) => `@${AGENT}${agent.id}`;
 
-const WORKFLOW = 'workflow:';
+/** What a workflow's mention holds after its `@`, before the workflow's id. */
+export const WORKFLOW_PREFIX = 'workflow:';
 
-export const workflowToken = (workflow: Pick<WorkflowChoice, 'id'>) => `@${WORKFLOW}${workflow.id}`;
+export const workflowToken = (workflow: Pick<WorkflowChoice, 'id'>) =>
+  `@${WORKFLOW_PREFIX}${workflow.id}`;
 
 /** What a council's mention holds after its `@`, before the council's name. */
 export const COUNCIL_PREFIX = 'council:';
@@ -146,8 +148,8 @@ const resolveToken = (
   }
 
   // A workflow by its id; one that isn't a workflow stays plain text.
-  if (token.startsWith(WORKFLOW)) {
-    const workflow = workflows.find((item) => item.id === token.slice(WORKFLOW.length));
+  if (token.startsWith(WORKFLOW_PREFIX)) {
+    const workflow = workflows.find((item) => item.id === token.slice(WORKFLOW_PREFIX.length));
 
     return workflow ? ({ kind: 'workflow', workflow } as const) : undefined;
   }
