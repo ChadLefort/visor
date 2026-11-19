@@ -36,6 +36,7 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 
 import { setSidebarWidth, useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { DashboardSearchSchema } from '@/web/router/search';
+import { holdDockedSidebar } from '@/web/shell/workspace-elements';
 import '../dashboard/assets/mobile.css';
 import '../dashboard/assets/focus.css';
 
@@ -108,7 +109,7 @@ const Fixture = () => {
         style={{ '--navigation-width': `${width}px` } as CSSProperties}
         data-app-shell
       >
-        <div className="desktop-ticket-sidebar">
+        <div className="desktop-ticket-sidebar" ref={holdDockedSidebar}>
           <Sidebar dashboard={dashboard} selected="" onSelect={() => {}} />
         </div>
         <main style={{ flex: 1, minWidth: 0 }}>

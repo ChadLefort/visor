@@ -14,6 +14,7 @@ import '@/web/conversation/assets/layout.css';
 import '@/web/conversation/assets/outline.css';
 
 import { QuestionPrompt } from '@/web/conversation/QuestionPrompt';
+import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 
 import { useVisualViewport } from './useVisualViewport';
 
@@ -37,7 +38,7 @@ const Fixture = () => {
 
   return (
     <div className="app-shell" data-app-shell>
-      <div className="workspace-main">
+      <div className="workspace-main" ref={holdWorkspaceMain}>
         <header className="topbar" data-topbar>
           Conversation
         </header>

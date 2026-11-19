@@ -1,5 +1,6 @@
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import '@/web/assets/styles/styles.css';
+import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 import { useThemeSync } from '@/web/themes/apply';
 import { VimKeys } from '@/web/vim/VimKeys.fixture';
 import '@visor/ui/assets/styles/typography.css';
@@ -55,7 +56,7 @@ export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
           </nav>
         </aside>
       )}
-      <div className="workspace-main">
+      <div className="workspace-main" ref={holdWorkspaceMain}>
         {frame && (
           <header className="topbar">
             {/* A pane of its own, so the top bar is a frame and moves start from its focus. */}

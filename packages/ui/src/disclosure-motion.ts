@@ -143,7 +143,6 @@ export const shrinkBack = (find: () => Element | null, apply: () => unknown) => 
   });
 };
 
-/** Grows an element from nothing to its height, as an accordion opens. */
 const growOpen = (element: HTMLElement) => {
   if (still()) return;
 
@@ -464,7 +463,6 @@ export const heldElement = () => {
   return { hold, held: () => held };
 };
 
-/** Moves one style property from one value to another, then runs `done`. */
 const resize = (
   element: HTMLElement,
   property: 'width' | 'gridTemplateColumns',

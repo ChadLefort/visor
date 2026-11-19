@@ -1,6 +1,7 @@
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import '@/web/assets/styles/styles.css';
+import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 import { VimKeys } from '@/web/vim/VimKeys.fixture';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
@@ -36,7 +37,7 @@ export const CalendarShell = () => {
       data-app-shell
     >
       <VimKeys />
-      <div className="workspace-main" style={{ width: '100%' }}>
+      <div className="workspace-main" ref={holdWorkspaceMain} style={{ width: '100%' }}>
         <main className="main-content">
           <Outlet />
         </main>

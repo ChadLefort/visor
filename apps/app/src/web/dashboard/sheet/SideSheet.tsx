@@ -142,13 +142,7 @@ type SheetTriggerProps = Pick<SideSheetProps, 'title' | 'icon'> & {
 const useCovered = (shown: boolean) => {
   const [drawn, setDrawn] = useState(false);
 
-  const track = (overlay: HTMLDivElement | null) => {
-    if (!overlay) return;
-
-    setDrawn(true);
-
-    return () => setDrawn(false);
-  };
+  const track = (overlay: HTMLDivElement | null) => setDrawn(overlay !== null);
 
   return { covered: shown || drawn, track };
 };
