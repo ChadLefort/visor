@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import type {
-  CouncilLineup,
-  CouncilProposal,
-  CouncilSlot,
-  EditCouncil,
+import {
+  type CouncilLineup,
+  type CouncilProposal,
+  type CouncilSlot,
+  type EditCouncil,
+  memberTitle,
 } from '@visor/shared/council';
 import { Button, IconButton, TextArea } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -24,6 +25,7 @@ import { agentDefinitionsOptions } from '@/web/conversation/mentions/agent-defin
 import { ChoiceChip, ModelChoiceChips } from '@/web/orchestration/LineChoices';
 
 import { useDismissCouncil } from './council-api';
+import { MODE_LABELS, ROLE_HEADINGS } from './council-run';
 import {
   addApply,
   addSlot,
@@ -31,9 +33,10 @@ import {
   changeApply,
   changeSlot,
   copiesLimit,
+  MEMBER_ROLES,
+  type Part,
   removeApply,
   removeSlot,
-  type Role,
   type SlotChange,
   startLabel,
 } from './lineup';
@@ -45,10 +48,7 @@ import './assets/council.css';
 // A definition's name is its file's, so it can't hold a slash.
 const GENERAL = '/general';
 
-const NAMES: Record<Role, { one: string; heading: string; add: string }> = {
-  workers: { one: 'Worker', heading: 'Workers', add: 'Add a worker' },
-  reviewers: { one: 'Reviewer', heading: 'Reviewers', add: 'Add a reviewer' },
-};
+const ADD_LABELS: Record<Part, string> = { workers: 'Add a worker', reviewers: 'Add a reviewer' };
 
 type AgentChoiceProps = {
   label: string;
@@ -89,7 +89,7 @@ const AgentChoice: FC<AgentChoiceProps & { ticketKey: string }> = ({
 
 type SlotRowProps = {
   ticketKey: string;
-  part: Role;
+  part: Part;
   slot: CouncilSlot;
   number: number;
   maxCopies: number;
@@ -110,7 +110,7 @@ const SlotRow: FC<SlotRowProps> = ({
   onChange,
   onRemove,
 }) => {
-  const name = `${NAMES[part].one} ${number}`;
+  const name = memberTitle({ role: MEMBER_ROLES[part], number });
 
   return (
     <li className="split-line council-slot">
@@ -175,7 +175,7 @@ const SlotRow: FC<SlotRowProps> = ({
 
 type SlotSectionProps = {
   ticketKey: string;
-  part: Role;
+  part: Part;
   lineup: CouncilLineup;
   problems: CouncilProposal['problems'];
   onChange: (lineup: CouncilLineup) => void;
@@ -188,7 +188,7 @@ const SlotSection: FC<SlotSectionProps> = ({ ticketKey, part, lineup, problems, 
   return (
     <section className="council-role" aria-labelledby={heading}>
       <h4 id={heading} className="council-role-heading">
-        {NAMES[part].heading}
+        {ROLE_HEADINGS[MEMBER_ROLES[part]]}
       </h4>
       <ol className="split-lines">
         {slots.map((slot, index) => (
@@ -212,7 +212,7 @@ const SlotSection: FC<SlotSectionProps> = ({ ticketKey, part, lineup, problems, 
           onPress={() => onChange(addSlot(lineup, part))}
         >
           <Plus size={15} aria-hidden="true" />
-          {NAMES[part].add}
+          {ADD_LABELS[part]}
         </Button>
       )}
     </section>
@@ -284,9 +284,7 @@ const CouncilHead: FC<CouncilHeadProps> = ({ id, proposal }) => (
       <Users size={16} aria-hidden="true" />
       Council: {proposal.council}
     </h3>
-    <span className="badge">
-      {proposal.lineup.mode === 'changes' ? 'Makes changes' : 'Review only'}
-    </span>
+    <span className="badge">{MODE_LABELS[proposal.lineup.mode]}</span>
     <span className="council-card-path">{proposal.path}</span>
   </header>
 );

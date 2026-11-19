@@ -2,7 +2,7 @@
 // Apply agent, one worker's changes as they are, or nothing.
 import type { Context } from '@earendil-works/chord/context';
 import type { Task } from '@earendil-works/pi-durable';
-import type { ApplyCouncil } from '@visor/shared/council';
+import { APPLY_SLOT, type ApplyCouncil } from '@visor/shared/council';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { startBackgroundTask } from '@/server/runtime/harness';
@@ -124,7 +124,7 @@ const startApply = async (
     (run) => {
       run.phase = 'apply';
       run.members = run.members.filter((member) => member.role !== 'apply');
-      run.members.push({ role: 'apply', number: 1, slot: 'apply', state: 'waiting' });
+      run.members.push({ role: 'apply', number: 1, slot: APPLY_SLOT, state: 'waiting' });
     },
     context,
     false,

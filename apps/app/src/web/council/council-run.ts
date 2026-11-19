@@ -1,14 +1,30 @@
-import type { CouncilMember, CouncilPhase, CouncilRun } from '@visor/shared/council';
+import type { CouncilMember, CouncilMode, CouncilPhase, CouncilRun } from '@visor/shared/council';
 
 import { formatTokens } from '@/web/runs/session-usage-format';
 
 export type Role = CouncilMember['role'];
 
-const ROLE_NAMES: Record<Role, string> = { worker: 'Worker', reviewer: 'Reviewer', apply: 'Apply' };
+/** What a council's mode means for the owner, on its card and in Settings. */
+export const MODE_LABELS: Record<CouncilMode, string> = {
+  review: 'Review only',
+  changes: 'Makes changes',
+};
 
-/** "Worker 2", "Reviewer 1", or "Apply", which there's only one of. */
-export const memberTitle = ({ role, number }: Pick<CouncilMember, 'role' | 'number'>) =>
-  role === 'apply' ? ROLE_NAMES.apply : `${ROLE_NAMES[role]} ${number}`;
+/** A role's heading in the Council panel and on the lineup card. */
+export const ROLE_HEADINGS: Record<Role, string> = {
+  worker: 'Workers',
+  reviewer: 'Reviewers',
+  apply: 'Apply',
+};
+
+/** How a member stands, in words, as its icon's label and the comparison's last row say it. */
+export const STATE_WORDS: Record<CouncilMember['state'], string> = {
+  waiting: 'Waiting',
+  running: 'Working',
+  done: 'Done',
+  failed: 'Failed',
+  stopped: 'Stopped',
+};
 
 const WORKING: readonly CouncilPhase[] = ['workers', 'reviewers', 'decide', 'apply'];
 

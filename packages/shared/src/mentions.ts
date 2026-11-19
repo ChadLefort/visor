@@ -116,9 +116,11 @@ const WORKFLOW = 'workflow:';
 
 export const workflowToken = (workflow: Pick<WorkflowChoice, 'id'>) => `@${WORKFLOW}${workflow.id}`;
 
-const COUNCIL = 'council:';
+/** What a council's mention holds after its `@`, before the council's name. */
+export const COUNCIL_PREFIX = 'council:';
 
-export const councilToken = (council: Pick<CouncilChoice, 'name'>) => `@${COUNCIL}${council.name}`;
+export const councilToken = (council: Pick<CouncilChoice, 'name'>) =>
+  `@${COUNCIL_PREFIX}${council.name}`;
 
 const resolveToken = (
   token: string,
@@ -136,8 +138,8 @@ const resolveToken = (
   if (token.toLowerCase() === 'subagent') return { kind: 'new-agent' } as const;
 
   // A council by its name; one that isn't a council stays plain text.
-  if (token.startsWith(COUNCIL)) {
-    const name = token.slice(COUNCIL.length).toLowerCase();
+  if (token.startsWith(COUNCIL_PREFIX)) {
+    const name = token.slice(COUNCIL_PREFIX.length).toLowerCase();
     const council = councils.find((item) => item.name.toLowerCase() === name);
 
     return council ? ({ kind: 'council', council } as const) : undefined;

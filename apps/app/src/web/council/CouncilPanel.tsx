@@ -1,4 +1,4 @@
-import type { CouncilMember, CouncilRun } from '@visor/shared/council';
+import { type CouncilMember, type CouncilRun, memberTitle } from '@visor/shared/council';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import type { TicketStage } from '@visor/shared/types';
 import { Button, IconButton } from '@visor/ui/controls';
@@ -26,25 +26,26 @@ import { useStopCouncil } from './council-api';
 import {
   councilWorking,
   memberMeta,
-  memberTitle,
   phaseWords,
   type Role,
+  ROLE_HEADINGS,
   roleLine,
+  STATE_WORDS,
 } from './council-run';
 import { CouncilDiff } from './CouncilDiff';
 import '@/web/orchestration/assets/runs-panel.css';
 import './assets/council.css';
 
-const STATE_ICONS: Record<CouncilMember['state'], { icon: LucideIcon; label: string }> = {
-  running: { icon: LoaderCircle, label: 'Working' },
-  done: { icon: Check, label: 'Done' },
-  failed: { icon: X, label: 'Failed' },
-  waiting: { icon: CircleDashed, label: 'Waiting' },
-  stopped: { icon: Square, label: 'Stopped' },
+const STATE_ICONS: Record<CouncilMember['state'], LucideIcon> = {
+  running: LoaderCircle,
+  done: Check,
+  failed: X,
+  waiting: CircleDashed,
+  stopped: Square,
 };
 
 const MemberIcon: FC<{ state: CouncilMember['state'] }> = ({ state }) => {
-  const { icon: Icon, label } = STATE_ICONS[state];
+  const Icon = STATE_ICONS[state];
 
   return (
     <span className="council-member-icon" data-state={state}>
@@ -52,7 +53,7 @@ const MemberIcon: FC<{ state: CouncilMember['state'] }> = ({ state }) => {
         size={15}
         className={state === 'running' ? 'spin' : undefined}
         role="img"
-        aria-label={label}
+        aria-label={STATE_WORDS[state]}
       />
     </span>
   );
@@ -101,7 +102,7 @@ const MemberRow: FC<MemberRowProps> = ({ ticketKey, member, agent, onOpen }) => 
       {agent ? (
         <Button
           className="progress-row run-panel-row council-member"
-          aria-label={`Open ${title}: ${STATE_ICONS[member.state].label}`}
+          aria-label={`Open ${title}: ${STATE_WORDS[member.state]}`}
           onPress={() => onOpen(agent)}
           {...{ [VIM.item]: true }}
         >
@@ -112,7 +113,7 @@ const MemberRow: FC<MemberRowProps> = ({ ticketKey, member, agent, onOpen }) => 
         <div
           role="group"
           className="run-panel-row council-member"
-          aria-label={`${title}: ${STATE_ICONS[member.state].label}`}
+          aria-label={`${title}: ${STATE_WORDS[member.state]}`}
           tabIndex={-1}
           {...{ [VIM.item]: true }}
         >
@@ -121,12 +122,6 @@ const MemberRow: FC<MemberRowProps> = ({ ticketKey, member, agent, onOpen }) => 
       )}
     </li>
   );
-};
-
-const ROLE_HEADINGS: Record<Role, string> = {
-  worker: 'Workers',
-  reviewer: 'Reviewers',
-  apply: 'Apply',
 };
 
 type CouncilMenuProps = { ticketKey: string; run: CouncilRun };

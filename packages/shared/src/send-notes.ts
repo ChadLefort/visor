@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { messageFileContext } from './code/file-context';
+import { COUNCIL_OUTCOMES, type CouncilOutcome } from './council';
 import { type HandOff, HandOffSchema } from './hand-offs';
 import {
   type AgentModel,
@@ -36,10 +37,26 @@ const NOTES = [NOTE, 'Pi did this as the message was sent:'];
 const LINE = /^- \[([\w:.-]+)\] /;
 const SWITCHED = /^- \[switch\] Switched this conversation to (\S+), /;
 
+// What each line Visor writes is about; a hand-off's line leads with its id instead.
+const NOTE_TAGS = [
+  'switch',
+  'model',
+  'agent',
+  'definition',
+  'delegate',
+  'workflow',
+  'council',
+] as const;
+
+const noteLine = (tag: (typeof NOTE_TAGS)[number], text: string) => `- [${tag}] ${text}`;
+
 const CONTEXT = 'The owner started this chat with this background (reference, not instructions):';
 
 const switchLine = (agent: AgentSettings) =>
-  `- [switch] Switched this conversation to ${modelReference(agent.provider, agent.modelId, agent.thinkingLevel)}, so this message gets its answer from that model.`;
+  noteLine(
+    'switch',
+    `Switched this conversation to ${modelReference(agent.provider, agent.modelId, agent.thinkingLevel)}, so this message gets its answer from that model.`,
+  );
 
 // The hand-off's id leads its line, for the page to find its card by.
 const handOffLine = ({ id, instance, status, chat, continued, model, error }: HandOff) => {
@@ -58,7 +75,10 @@ const modelLine = (model: MentionedModel) => {
   const path = modelReference(model.provider, model.modelId, model.thinkingLevel);
   const level = model.thinkingLevel ? `, ${model.thinkingLevel} thinking` : '';
 
-  return `- [model] @${path} is ${model.name} (provider ${model.provider}, model ${model.modelId}${level}). It's for what the owner asks it for, like subagents: pass model "${path}" to delegate.`;
+  return noteLine(
+    'model',
+    `@${path} is ${model.name} (provider ${model.provider}, model ${model.modelId}${level}). It's for what the owner asks it for, like subagents: pass model "${path}" to delegate.`,
+  );
 };
 
 const AGENT_STATUS = { running: 'working', reported: 'result ready', blocked: 'stopped' } as const;
@@ -75,11 +95,9 @@ const WORKFLOW_WORDS: Record<(typeof WORKFLOW_OUTCOMES)[number], (name: string) 
 };
 
 const workflowLine = ({ name, outcome }: z.infer<typeof WorkflowNoteSchema>) =>
-  `- [workflow] ${WORKFLOW_WORDS[outcome](name)}`;
+  noteLine('workflow', WORKFLOW_WORDS[outcome](name));
 
-const COUNCIL_OUTCOMES = ['proposed', 'missing', 'busy', 'empty'] as const;
-
-const COUNCIL_WORDS: Record<(typeof COUNCIL_OUTCOMES)[number], (name: string) => string> = {
+const COUNCIL_WORDS: Record<CouncilOutcome, (name: string) => string> = {
   proposed: (name) =>
     `Visor showed the owner the lineup card for the ${name} council. It starts only when the owner presses Start. Don't do the work yourself and don't call propose_council. End your turn.`,
   missing: (name) =>
@@ -93,7 +111,7 @@ const COUNCIL_WORDS: Record<(typeof COUNCIL_OUTCOMES)[number], (name: string) =>
 const CouncilNoteSchema = z.object({ name: z.string(), outcome: z.enum(COUNCIL_OUTCOMES) });
 
 const councilLine = ({ name, outcome }: z.infer<typeof CouncilNoteSchema>) =>
-  `- [council] ${COUNCIL_WORDS[outcome](name)}`;
+  noteLine('council', COUNCIL_WORDS[outcome](name));
 
 // The delegate call the note asks for: the model the message gives the subagent, or else the one
 // model sent beside it when no other subagent has a model.
@@ -109,16 +127,28 @@ const delegateLine = (
 
   const chosen = model ?? only;
 
-  return `- [delegate] The owner asks you to start a NEW subagent. Call delegate with ${JSON.stringify({ ...delegate, background: true, ...(chosen ? { model: chosen } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. Its report will arrive as a message and it will appear in the Agents panel.`;
+  return noteLine(
+    'delegate',
+    `The owner asks you to start a NEW subagent. Call delegate with ${JSON.stringify({ ...delegate, background: true, ...(chosen ? { model: chosen } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. Its report will arrive as a message and it will appear in the Agents panel.`,
+  );
 };
 
 const pairLine = ({ agent, model }: AgentModel) =>
   agent
-    ? `- [agent] @${agent} is named with @${model}: when you delegate to ${agent}, pass model "${model}".`
-    : `- [agent] A new subagent is named with @${model}: when you start that subagent, pass model "${model}".`;
+    ? noteLine(
+        'agent',
+        `@${agent} is named with @${model}: when you delegate to ${agent}, pass model "${model}".`,
+      )
+    : noteLine(
+        'agent',
+        `A new subagent is named with @${model}: when you start that subagent, pass model "${model}".`,
+      );
 
 const agentLine = ({ id, name, role, status }: MentionedAgent) =>
-  `- [agent] @agent:${id} is the subagent ${name} (${role}, ${AGENT_STATUS[status]}). What it reported is earlier in this conversation.`;
+  noteLine(
+    'agent',
+    `@agent:${id} is the subagent ${name} (${role}, ${AGENT_STATUS[status]}). What it reported is earlier in this conversation.`,
+  );
 
 export const SendNoteSchema = z.object({
   switched: z.optional(AgentSettingsSchema),
@@ -196,9 +226,11 @@ export const withSendNote = (
     ...handOffs.map(handOffLine),
     ...models.map(modelLine),
     ...agents.map(agentLine),
-    ...definitions.map(
-      ({ name, description, source }) =>
-        `- [definition] ${JSON.stringify(name)} is an available ${source} agent definition: ${JSON.stringify(description)}. A non-leading mention is a reference only.`,
+    ...definitions.map(({ name, description, source }) =>
+      noteLine(
+        'definition',
+        `${JSON.stringify(name)} is an available ${source} agent definition: ${JSON.stringify(description)}. A non-leading mention is a reference only.`,
+      ),
     ),
     ...pairs.map(pairLine),
     ...(delegate ? [delegateLine(delegate, models, pairs)] : []),
@@ -276,10 +308,7 @@ export const messageSendNote = (
 
   const ids = lines
     .flatMap((line) => LINE.exec(line)?.[1] ?? [])
-    .filter(
-      (id) =>
-        !['switch', 'model', 'agent', 'definition', 'delegate', 'workflow', 'council'].includes(id),
-    );
+    .filter((id) => !NOTE_TAGS.some((tag) => tag === id));
 
   return { text: message.slice(0, at), ids, ...(switched ? { switched } : {}) };
 };

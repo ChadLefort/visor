@@ -559,6 +559,11 @@ export const SendOutcomeSchema = z.object({
 
 export type SendOutcome = z.infer<typeof SendOutcomeSchema>;
 
+/** What a council's report entry keeps: the run it closes, and the council's name. */
+export const CouncilReportSchema = z.object({ run: z.string(), name: z.string() });
+
+export type CouncilReport = z.infer<typeof CouncilReportSchema>;
+
 export const MessageSchema = z.object({
   id: z.string(),
   role: z.enum(['user', 'assistant', 'tool', 'system']),
@@ -580,7 +585,7 @@ export const MessageSchema = z.object({
   /** The run of this conversation's split a report came from, and where it stood then. */
   run: z.optional(RunRowSchema),
   /** The council run a report came from, by its id, and the council's name. */
-  council: z.optional(z.object({ run: z.string(), name: z.string() })),
+  council: z.optional(CouncilReportSchema),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
 });
