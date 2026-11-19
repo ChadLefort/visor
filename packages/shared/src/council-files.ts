@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import type { CouncilLineup } from './council';
+import { COUNCIL_SOURCES, type CouncilLineup } from './council';
 import {
   DefinitionTextSchema,
   NewDefinitionNameSchema,
@@ -23,7 +23,7 @@ const FileSchema = z
 // Visor's `councils` folders, or Pi's `prompts` folders, at the project's level or every project's.
 const place = {
   project: z.optional(ProjectPathSchema),
-  folder: z.enum(['visor', 'pi']),
+  folder: z.enum(COUNCIL_SOURCES),
   file: FileSchema,
 };
 
@@ -67,7 +67,7 @@ export type CouncilFile = Pick<
 };
 
 /** A folder with more in it than Visor reads, so councils past the limit are left out. */
-export type CouncilFolderLimit = SubagentFolder & { problem: string };
+type CouncilFolderLimit = SubagentFolder & { problem: string };
 
 export type CouncilFiles = {
   folders: SubagentFolder[];
