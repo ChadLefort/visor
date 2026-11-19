@@ -1,7 +1,12 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
-import { SPLIT_BRIEF_LIMIT, SPLIT_LINE_LIMIT, type SplitLine } from '@visor/shared/orchestration';
+import {
+  SPLIT_BRIEF_LIMIT,
+  SPLIT_LINE_LIMIT,
+  SPLIT_TITLE_LIMIT,
+  type SplitLine,
+} from '@visor/shared/orchestration';
 import type { SettingsValues } from '@visor/shared/settings';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import { isChat, parseModelReference } from '@visor/shared/types';
@@ -145,7 +150,7 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
     parameters: obj({
       lines: arr(
         obj({
-          title: str({ minLength: 1, maxLength: 120 }),
+          title: str({ minLength: 1, maxLength: SPLIT_TITLE_LIMIT }),
           brief: str({ minLength: 1, maxLength: SPLIT_BRIEF_LIMIT }),
           project: opt(str({ minLength: 1, maxLength: 4096 })),
           chat: opt(bool()),

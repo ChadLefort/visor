@@ -18,6 +18,9 @@ import {
 /** The most lines one split has, and so the most runs a conversation keeps at once. */
 export const SPLIT_LINE_LIMIT = 12;
 
+/** The most a line's title says. */
+export const SPLIT_TITLE_LIMIT = 120;
+
 /** The most a line's brief says. */
 export const SPLIT_BRIEF_LIMIT = 8000;
 
@@ -35,7 +38,7 @@ const oneLine = (max: number, empty: string) =>
 export const SplitLineSchema = z.strictObject({
   id: LineIdSchema,
   /** What the run is called everywhere it shows. */
-  title: oneLine(120, 'Name this part.'),
+  title: oneLine(SPLIT_TITLE_LIMIT, 'Name this part.'),
   /** Everything the run is told: the goal, this part and where it fits beside the others. */
   brief: z
     .string()

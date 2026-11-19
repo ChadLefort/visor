@@ -24,7 +24,6 @@ const runWorkflowsOf = (settings: WorkflowSettings, projects: readonly Project[]
 
   return {
     of,
-    name,
     /** The workflow a project's runs follow unless their line says, by id; none is the default. */
     projectWorkflow: (path: string | undefined) =>
       storedWorkflowId(settings, projects.find((project) => project.path === path)?.workflow),

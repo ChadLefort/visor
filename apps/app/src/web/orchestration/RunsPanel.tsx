@@ -155,14 +155,12 @@ type RunsPanelProps = {
   onAddRun: () => void;
 };
 
-/** An orchestrator's runs, first in its details: each one's state, where it is and its menu. */
 type PanelActionsProps = {
   combinable: readonly Run[];
   onCombine: () => void;
   onAddRun: () => void;
 };
 
-// Combine shows once two runs or more of a chat handed back branches in one project.
 const PanelActions: FC<PanelActionsProps> = ({ combinable, onCombine, onAddRun }) => (
   <>
     {combinable.length > 1 && (
@@ -178,6 +176,7 @@ const PanelActions: FC<PanelActionsProps> = ({ combinable, onCombine, onAddRun }
   </>
 );
 
+/** An orchestrator's runs, first in its details: each one's state, where it is and its menu. */
 export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) => {
   const [moving, setMoving] = useState<Run>();
   const [carrying, setCarrying] = useState<Run>();

@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 
-import { canCombine, type CombineRuns, type SplitLine } from '@visor/shared/orchestration';
+import {
+  canCombine,
+  type CombineRuns,
+  SPLIT_TITLE_LIMIT,
+  type SplitLine,
+} from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
 
@@ -25,12 +30,12 @@ const COMBINE_INSTRUCTIONS =
     (stage) => stage.lane && !stage.kind && !stage.readOnly,
   )?.instructions ?? '';
 
-const TITLE_LIMIT = 120;
-
 const titleOf = (runs: readonly StoredRun[]) => {
   const title = `Combine: ${runs.map((run) => run.title).join(', ')}`;
 
-  return title.length > TITLE_LIMIT ? `${title.slice(0, TITLE_LIMIT - 1).trimEnd()}…` : title;
+  return title.length > SPLIT_TITLE_LIMIT
+    ? `${title.slice(0, SPLIT_TITLE_LIMIT - 1).trimEnd()}…`
+    : title;
 };
 
 const briefOf = (runs: readonly StoredRun[], stem: string) =>

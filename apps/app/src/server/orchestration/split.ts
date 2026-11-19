@@ -313,7 +313,6 @@ const recordRuns = async (
   }, dependencies.context);
 };
 
-/** Refuses a chat's line that stops after a stage its workflow doesn't run. */
 export const checkStops = async (
   dependencies: SplitDependencies,
   item: StoredItem,
