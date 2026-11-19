@@ -11,7 +11,7 @@ type ChatSidebarListProps = {
   dashboard: Dashboard;
   view: 'chat' | 'projects';
   excluded: ReadonlySet<string>;
-  /** Splits from other instances, in the projects their runs here work in. */
+  /** Orchestrators from other instances, each shown in the project its runs here work in. */
   splits?: ProjectSplit<RemoteItem>[];
   selected: string;
   onSelect: (key: string) => void;

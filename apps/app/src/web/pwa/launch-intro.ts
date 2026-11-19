@@ -45,14 +45,13 @@ ${introEyeKeyframes('launch-intro-eye')}`;
  * The desktop window has no display mode of its own, but its preload has added `visorDesktop` by
  * the time the head runs, so this shows the intro there from the first paint too. The window plays
  * the intro on its own launch page while the backend starts, and its preload says when that began
- * (`__visorLaunchShown`), so the page carries on from there, or shows none once it has played. It
- * tells only the page it launched with, so another instance's, opened by switching, shows straight
- * away. So does one framed in the installed app, which is a switch there too.
+ * (`__visorLaunchShown`), so the page carries on from there, or shows none once it has played. Only
+ * the page the window launched with gets that time, so another instance's page, opened by a switch,
+ * plays no intro. Neither does a page framed in the installed app, since that's a switch too.
  *
- * A page switched to, or come back to, also loads without Sentinel on its loading screen
- * (`data-quiet-start`), so a switch shows the theme for that moment rather than a splash. The
- * window's own page counts as come back to once it has loaded in this window before. The head can
- * run again on navigation; the guard keeps it to one sheet.
+ * After a switch, the loading screen hides Sentinel (`data-quiet-start`) and shows only the theme.
+ * The window's own page counts as a switch back once it has loaded in this window before. The head
+ * can run again on navigation; the guard keeps it to one sheet.
  */
 export const launchIntroScript = `if (!window.__visorLaunchIntro) {
   window.__visorLaunchIntro = true;

@@ -78,8 +78,8 @@ const onNow = (item: Ticket) =>
 
 /**
  * What another linked instance's sidebar shows from here: what needs the owner or is working, and
- * nothing archived. A chat its wall frame may show says so. Its splits are the orchestrators that
- * aren't on now but have runs on other instances, whose runs fold under them there too.
+ * nothing archived. A chat its wall frame may show says so. Splits are idle orchestrators with runs
+ * on other instances, so those instances can fold the runs under them.
  */
 export const linkedItems = (dashboard: Dashboard, self?: Self): LinkedItems => {
   const listed = [...dashboard.tickets, ...(dashboard.chats ?? [])].filter(

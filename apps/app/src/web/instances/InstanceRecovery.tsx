@@ -21,7 +21,7 @@ export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading
       setError('That instance did not respond. Try another or retry.');
   };
 
-  // A switch, not a launch, so no splash while the other instance loads.
+  // This is a switch, not a launch, so the other instance loads without Sentinel.
   if (loading) return <StartupLoading label={`Connecting to ${name}`} quiet />;
 
   return (

@@ -72,7 +72,7 @@
 :root:has(.full-loading) {
   background: var(--panel);
 }
-/* A page switched to, or come back to, shows just the theme while it loads, not a splash. */
+/* After a switch between instances, the loading screen shows only the theme, without Sentinel. */
 :root[data-quiet-start] .full-loading > .startup-mark {
   visibility: hidden;
 }

@@ -241,7 +241,7 @@ test('an orchestrator carries its runs, each with the instance it lives on, its 
   expect(LinkedItemsSchema.parse({ items: [newer] }).items[0]?.runs).toBeUndefined();
 });
 
-test('an orchestrator with runs on other instances goes to them as a split while it isn’t on now', () => {
+test('sends an idle orchestrator with runs on other instances as a split, and a working one as an item', () => {
   const elsewhere = {
     key: 'run-1',
     title: 'Note from Cake',

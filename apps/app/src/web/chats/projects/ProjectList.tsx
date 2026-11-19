@@ -36,7 +36,7 @@ type ProjectListProps = {
   selected: string;
   activeProject?: string;
   excluded?: ReadonlySet<string>;
-  /** Splits from other instances, each shown in the project its runs here work in. */
+  /** Orchestrators from other instances, each shown in the project its runs here work in. */
   splits?: ProjectSplit<RemoteItem>[];
   onSelect: (key: string) => void;
 };
@@ -238,7 +238,7 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   const chatsId = useId();
   const shown = collapsed ? chats.filter((chat) => chat.key === selected) : chats;
 
-  // Folded, a split stays while one of its runs here is the open conversation, as a chat does.
+  // A folded project still shows a split whose run here is open, as it does for a chat.
   const shownSplits = collapsed
     ? splits.filter((row) => row.runs?.some((run) => run.instance?.key === selected))
     : splits;

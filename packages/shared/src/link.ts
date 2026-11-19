@@ -138,9 +138,9 @@ export type LinkedItem = z.infer<typeof LinkedItemSchema>;
 
 /** What another linked instance answers when asked what it has on now. */
 /**
- * What an instance has on now, and its orchestrators that aren't, whose runs on other instances
- * fold under them there as they do here. Older instances leave the splits out, and a list this one
- * can't read folds nothing rather than losing the rest.
+ * What an instance has on now, and its idle orchestrators with runs on other instances, which fold
+ * those runs under them there as they do here. Older instances leave splits out, and a list this
+ * instance can't read folds nothing rather than dropping the rest.
  */
 export const LinkedItemsSchema = z.object({
   items: z.array(LinkedItemSchema),

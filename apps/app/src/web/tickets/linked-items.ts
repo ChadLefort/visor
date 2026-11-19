@@ -25,7 +25,7 @@ export const remoteItems = (now: LinkedNow) =>
     items.map((item): RemoteItem => ({ ...item, instance, ...runsWaiting(item) })),
   );
 
-/** Each linked instance's orchestrators that aren't on now, whose runs here fold under them. */
+/** Each linked instance's idle orchestrators, whose runs here fold under them. */
 const remoteSplits = (now: LinkedNow) =>
   now.flatMap(({ instance, splits = [] }) =>
     splits.map((item): RemoteItem => ({ ...item, instance })),
@@ -33,7 +33,7 @@ const remoteSplits = (now: LinkedNow) =>
 
 /**
  * The linked instances' tickets and chats, sorted into the same lists as this one's, and their
- * splits, which show where their runs here would.
+ * splits, which show in the projects of their runs here.
  */
 export const useLinkedItems = () => {
   const query = useLinkedNow();

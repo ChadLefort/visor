@@ -179,7 +179,7 @@ test('a split from another instance goes in the project its run here works in, a
   // A run outside every project keeps its own row.
   expect(splits).toEqual([{ row: split, repository: '/work/homelab' }]);
   expect(projectSplits([split], [{ ...run, archivedAt: '2026-11-13T00:00:00.000Z' }])).toEqual([]);
-  // A split that doesn't name the run yet leaves it be.
+  // A split that doesn't list the run yet leaves the run its own row.
   expect(projectSplits([{ ...split, runs: [] }], [run])).toEqual([]);
 
   const { excluded } = sidebarItems(dashboard([run, loose]), 'projects', [split]);

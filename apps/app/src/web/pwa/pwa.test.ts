@@ -681,14 +681,14 @@ it('plays no intro on switching to another instance, in the window or a frame', 
 });
 
 // The loading screen keeps Sentinel only for a launch; a switch shows just the theme.
-it('loads without Sentinel on a page switched to or come back to, and with it on launch', () => {
+it('hides Sentinel while loading after a switch or a switch back, and shows it on launch', () => {
   const launch = { visorDesktop: {}, __visorLaunchShown: now() - 400 };
 
   expect(runHead({ ...launch }, {}).quiet).toBe(false);
   expect(runHead({ ...launch }, { loadedBefore: true }).quiet).toBe(true);
   expect(runHead({ visorDesktop: {} }, {}).quiet).toBe(true);
   expect(runHead({}, { framed: true }).quiet).toBe(true);
-  // A browser tab is neither.
+  // A browser tab never switches, so it keeps Sentinel.
   expect(runHead({}, { loadedBefore: true }).quiet).toBe(false);
 });
 

@@ -144,8 +144,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         type: 'font/woff2',
         crossOrigin: 'anonymous' as const,
       })),
-      // The session and settings the app checks before anything else, asked for while its scripts
-      // load rather than one after the other once they run.
+      // The app checks the session and then the settings before it draws anything. Asking for both
+      // while its scripts load saves waiting for one, then the other.
       ...['/api/session', '/api/settings'].map((href) => ({
         rel: 'preload',
         href,
