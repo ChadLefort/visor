@@ -540,17 +540,20 @@ export const placeAfter = (stages: readonly StageDraft[], id: string, after: str
   return moving ? keepReturns(rest.toSpliced(at + 1, 0, moving)) : [...stages];
 };
 
-/** What a split lane stage does; the work itself is none. Only one that starts runs hands back. */
+/**
+ * What a split lane stage does; the work itself is none. Only one that starts runs hands back, and
+ * only the work runs a council.
+ */
 export const setStageKind = (stages: readonly StageDraft[], id: string, kind: StageDraft['kind']) =>
   keepReturns(
     stages.map((stage) => {
       if (stage.id !== id) return stage;
 
-      const { kind: _kind, handsBackAfter, ...rest } = stage;
+      const { kind: _kind, handsBackAfter, council, ...rest } = stage;
 
       return {
         ...rest,
-        ...(kind ? { kind } : {}),
+        ...(kind ? { kind } : { ...(council ? { council } : {}) }),
         ...(kind === 'runs' && handsBackAfter ? { handsBackAfter } : {}),
       };
     }),
