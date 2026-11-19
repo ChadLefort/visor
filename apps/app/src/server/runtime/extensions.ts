@@ -95,6 +95,7 @@ import { createArtifactTool } from '@/server/workflow/artifacts';
 import { checklistTool } from '@/server/workflow/checklist';
 import { createChooseWorkflowTool } from '@/server/workflow/choose-workflow';
 import { createCommentTool } from '@/server/workflow/comment-tools';
+import { type Engine } from '@/server/workflow/engine';
 import { createGuardExtension } from '@/server/workflow/guard';
 import { repeatedBlocksHook } from '@/server/workflow/repeated-blocks';
 import { createReturnToStageTool } from '@/server/workflow/return-stage';
@@ -155,7 +156,7 @@ type ExtensionDependencies = {
   /** Splitting work into runs: its tools, and the watcher that brings each run's reports back. */
   orchestration: Pick<Orchestration, 'tools' | 'runReportTask' | 'cloneTask'>;
   /** Councils: the tool that proposes one, the tasks that run it, and a stage's own council. */
-  council: Pick<Councils, 'tools' | 'tasks' | 'stageCouncil'>;
+  council: Pick<Councils, 'tools' | 'tasks'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
@@ -167,6 +168,8 @@ type ExtensionDependencies = {
   googleConfig: GoogleConfigStore;
   gws: GwsRunner;
   workspaces: () => Workspaces;
+  /** Where every stage that begins goes, for the stage tools. */
+  engine: () => Engine;
   /** The owner's project folders, for the projects a Jira ticket may move to. */
   projectFolders: () => Promise<string[]>;
   mcp: McpServers;
@@ -188,15 +191,9 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
   defineExtension({
     name: 'durable.workflow',
     tools: [
-      createStageReportTool(
-        readWorkflows(dependencies.readSettings),
-        dependencies.council.stageCouncil,
-      ),
-      createReturnToStageTool(
-        readWorkflows(dependencies.readSettings),
-        dependencies.council.stageCouncil,
-      ),
-      createChooseWorkflowTool(dependencies.readSettings, dependencies.council.stageCouncil),
+      createStageReportTool(readWorkflows(dependencies.readSettings), dependencies.engine),
+      createReturnToStageTool(readWorkflows(dependencies.readSettings), dependencies.engine),
+      createChooseWorkflowTool(dependencies.readSettings, dependencies.engine),
       askQuestionTool,
       checklistTool,
       suggestRepliesTool,

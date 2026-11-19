@@ -2,26 +2,23 @@ import { defineTool } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import { BRANCH_NAME } from '@visor/shared/github';
 import { toolRegistration } from '@visor/shared/tool-catalog';
-import { findStage } from '@visor/shared/workflow-config';
 
-import { councilWait } from '@/server/council/documents';
 import { withSplitNote } from '@/server/orchestration/stages';
 
 import { requireItem, WorkspaceDoc } from './documents';
+import type { Engine } from './engine';
 import { itemWorkflow } from './item-workflow';
 import { refuseSubagent } from './primary-only';
 import { backgroundAgentsWorking } from './subagents/documents';
-import { stageId } from './tools';
+import { stageId, stageWait } from './tools';
 import {
   type ReadWorkflows,
   returnStageRefusal,
   returnToStage,
-  type StageCouncil,
   type StageMove,
-  withCouncilLine,
 } from './transitions';
 
-export const createReturnToStageTool = (readWorkflows: ReadWorkflows, stageCouncil: StageCouncil) =>
+export const createReturnToStageTool = (readWorkflows: ReadWorkflows, engine: () => Engine) =>
   defineTool({
     ...toolRegistration('return_to_stage'),
     description:
@@ -45,9 +42,9 @@ export const createReturnToStageTool = (readWorkflows: ReadWorkflows, stageCounc
 
         if (refused) throw new Error(refused);
 
-        const council = await councilWait(tx, api.conversationId);
+        const waits = await stageWait(tx, api.conversationId, item, workflow);
 
-        if (council) return { reply: council, ends: false };
+        if (waits) return { reply: waits, ends: false };
 
         const working = await backgroundAgentsWorking(tx, api.conversationId);
 
@@ -61,19 +58,19 @@ export const createReturnToStageTool = (readWorkflows: ReadWorkflows, stageCounc
         if (args.nextBranch)
           (await tx.doc(WorkspaceDoc, api.conversationId)).branch = args.nextBranch;
 
-        const moved = returnToStage(item, args, workflow);
-
-        return {
-          ...(await withSplitNote(tx, api.conversationId, item, workflow, moved)),
-          // In Auto the stage it went back to begins again at once.
-          began: moved.ends ? undefined : findStage(workflow, args.stage),
-        };
+        return withSplitNote(
+          tx,
+          api.conversationId,
+          item,
+          workflow,
+          returnToStage(item, args, workflow),
+        );
       }, context);
 
-      const line = began ? await stageCouncil(api.conversationId, began) : undefined;
+      const text = began ? await engine().beginStage(api.conversationId, began, reply) : reply;
 
       return {
-        output: [{ type: 'text' as const, text: withCouncilLine(reply, line) }],
+        output: [{ type: 'text' as const, text }],
         ...(ends ? { control: { terminate: true as const } } : {}),
       };
     },

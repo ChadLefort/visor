@@ -82,7 +82,6 @@ import {
   runKickoffPrompt,
   type StageCouncil,
   stageInstructions,
-  withCouncilLine,
   workflowContext,
 } from './transitions';
 
@@ -232,12 +231,16 @@ type EngineOptions = FeatureContext & {
 };
 
 // What a stage begins with: the council it names goes up first, and the line about it follows.
-const withStageCouncil = async (
+const beginStage = async (
   options: EngineOptions,
   conversation: ConversationId,
   stage: WorkflowStage | undefined,
   text: string,
-) => withCouncilLine(text, await options.stageCouncil?.(conversation, stage));
+) => {
+  const line = await options.stageCouncil?.(conversation, stage);
+
+  return line ? `${text}\n\n${line}` : text;
+};
 
 type Tickets = Readonly<Record<string, ConversationId>>;
 
@@ -510,7 +513,7 @@ const admit = async (
     await instruct(
       options,
       conversation,
-      await withStageCouncil(
+      await beginStage(
         options,
         id,
         findStage(workflow, first),
@@ -714,7 +717,7 @@ const approve = async (options: EngineOptions, key: string) => {
   await instruct(
     options,
     conversation,
-    await withStageCouncil(
+    await beginStage(
       options,
       conversation.id,
       findStage(workflow, stage),
@@ -1039,7 +1042,7 @@ const startStages = async (
   await instruct(
     options,
     conversation,
-    await withStageCouncil(
+    await beginStage(
       options,
       conversation.id,
       findStage(workflow, first),
@@ -1117,9 +1120,12 @@ export const createEngine = (options: EngineOptions) => {
   return {
     /** The owner's workflows, which name each ticket's stages. */
     workflows: options.workflows,
-    /** Puts up the card of the council a stage names as work reaches it, and gives its line. */
-    stageCouncil: (conversation: ConversationId, stage: WorkflowStage | undefined) =>
-      options.stageCouncil?.(conversation, stage),
+    /**
+     * Every stage that begins goes through here: it puts up the card of the council the stage
+     * names, and gives `text` with the line about that council after it.
+     */
+    beginStage: (conversation: ConversationId, stage: WorkflowStage | undefined, text: string) =>
+      beginStage(options, conversation, stage, text),
     admit: (
       input: Admission,
       owner: OwnerPrincipal,

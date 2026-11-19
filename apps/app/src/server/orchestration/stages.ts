@@ -113,13 +113,13 @@ export const splitStageNote = (
 };
 
 /** A move's reply with what Visor adds for split work, when the move goes straight on. */
-export const withSplitNote = async (
+export const withSplitNote = async <Move extends { reply: string; ends: boolean }>(
   tx: Tx,
   id: ConversationId,
   item: StoredItem,
   workflow: WorkflowConfig,
-  moved: { reply: string; ends: boolean },
-) => {
+  moved: Move,
+): Promise<Move> => {
   if (moved.ends || !item.lane) return moved;
 
   const split = await tx.doc(SplitDoc, id);

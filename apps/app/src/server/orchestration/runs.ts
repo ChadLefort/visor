@@ -7,7 +7,7 @@ import { findStage, workflowLookup } from '@visor/shared/workflow-config';
 
 import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { stageInstructions, withCouncilLine } from '@/server/workflow/transitions';
+import { moveItemToStage, stageInstructions } from '@/server/workflow/transitions';
 
 import { noteRuns, runCopy, SplitDoc, type StoredRun } from './documents';
 import { askRemote, isRemote } from './remote-runs';
@@ -101,10 +101,7 @@ export const reopen = async (
       recordedAt: now,
       returnedTo: target,
     });
-    item.stage = target;
-    item.status = 'running';
-    item.updatedAt = now;
-    delete item.blocker;
+    moveItemToStage(item, target, now);
 
     return {
       instructions: stageInstructions(target, workflow),
@@ -112,13 +109,7 @@ export const reopen = async (
     };
   }, dependencies.context);
 
-  return (
-    reopened &&
-    withCouncilLine(
-      reopened.instructions,
-      await engine.stageCouncil(conversation.id, reopened.stage),
-    )
-  );
+  return reopened && engine.beginStage(conversation.id, reopened.stage, reopened.instructions);
 };
 
 // Its watcher may be resting until its next look; a new one watches from the message on.

@@ -51,10 +51,6 @@ export type StageCouncil = (
 /** What a stage tool tells the agent, whether its turn ends, and the stage that began if one did. */
 export type StageMove = { reply: string; ends: boolean; began?: WorkflowStage };
 
-/** What a stage begins with, and after it what its council adds. */
-export const withCouncilLine = (text: string, line: string | undefined) =>
-  line ? `${text}\n\n${line}` : text;
-
 const COMMANDS = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const EITHER = new Intl.ListFormat('en', { type: 'disjunction' });
@@ -406,7 +402,7 @@ const advanceStage = (
   report: StageReport,
   now: string,
   workflow: WorkflowConfig,
-) => {
+): StageMove => {
   delete item.blocker;
 
   if (plansNow(item)) planStages(item, report, workflow);
@@ -436,9 +432,11 @@ const advanceStage = (
 
   item.status = 'running';
 
+  // In Auto the next stage begins at once.
   return {
     reply: `Recorded. Continue straight into the next stage.\n\n${stageInstructions(next, workflow, pullRequestsOf(item))}`,
     ends: false,
+    began: findStage(workflow, next),
   };
 };
 
@@ -485,6 +483,27 @@ export const recordStageReport = (
   }
 
   return advanceStage(item, args, now, workflow);
+};
+
+/**
+ * Sets the work running again at `stage`, as a split or a run moves it on outside the stage tools.
+ * With `plan`, it goes on under that plan, which is its outline from then on too.
+ */
+export const moveItemToStage = (
+  item: StoredItem,
+  stage: Stage,
+  now: string,
+  plan?: readonly Stage[],
+) => {
+  if (plan) {
+    item.stagePlan = [...plan];
+    item.stageOutline = [...plan];
+  }
+
+  item.stage = stage;
+  item.status = 'running';
+  item.updatedAt = now;
+  delete item.blocker;
 };
 
 type ReturnArgs = { stage: Stage; reason: string; nextBranch?: string };
@@ -569,7 +588,11 @@ export const returnStageRefusal = (
 // Records why the work went back, moves the item there, and says what comes next. A next part
 // takes over the item's branch, and its pull request replaces the finished part's once published;
 // the finished part stays in the results, where the heartbeat still watches it.
-export const returnToStage = (item: StoredItem, args: ReturnArgs, workflow: WorkflowConfig) => {
+export const returnToStage = (
+  item: StoredItem,
+  args: ReturnArgs,
+  workflow: WorkflowConfig,
+): StageMove => {
   const now = new Date().toISOString();
   const plan = args.nextBranch ? nextPartPlan(item, args.nextBranch, workflow) : '';
 
@@ -609,8 +632,10 @@ export const returnToStage = (item: StoredItem, args: ReturnArgs, workflow: Work
 
   item.status = 'running';
 
+  // In Auto the stage it went back to begins again at once.
   return {
     reply: `Recorded. Back to ${args.stage}.${plan ? ` ${plan}` : ''}\n\n${stageInstructions(args.stage, workflow)}`,
     ends: false,
+    began: findStage(workflow, args.stage),
   };
 };
