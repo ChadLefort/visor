@@ -22,7 +22,7 @@ const chat: Ticket = {
 };
 
 test('a chat asking the owner goes to linked instances with its question', () => {
-  const items = linkedItems({
+  const { items } = linkedItems({
     tickets: [],
     chats: [chat, { ...chat, key: 'chat-2', question: 'Force push now?' }],
     jira: { enabled: false, baseline: false },
@@ -45,7 +45,7 @@ test('a chat asking the owner goes to linked instances with its question', () =>
 });
 
 test("only a chat outside every project and sandbox says another instance's frame may show it", () => {
-  const items = linkedItems({
+  const { items } = linkedItems({
     tickets: [{ ...chat, key: 'TEST-2', kind: 'coding', status: 'running' }],
     chats: [
       { ...chat, key: 'chat-general', status: 'running' },
@@ -72,7 +72,7 @@ test('a chat another instance asked for shows there only while it works, never a
     chat: { key: 'chat-origin', summary: 'Fix the login bug', path: '/chat/chat-origin' },
   };
 
-  const items = linkedItems({
+  const { items } = linkedItems({
     tickets: [],
     chats: [
       { ...chat, key: 'chat-asked', question: 'Force push now?', linkedFrom },
@@ -95,7 +95,7 @@ test("a chat whose chat on another instance waits on the owner goes out saying w
     kind: 'question' as const,
   };
 
-  const items = linkedItems({
+  const { items } = linkedItems({
     tickets: [],
     chats: [{ ...chat, remoteWaiting }],
     jira: { enabled: false, baseline: false },
@@ -120,7 +120,7 @@ test("a chat whose chat on another instance waits on the owner goes out saying w
 test('a reply that reached the owner where they asked goes to linked instances only while it works', () => {
   const there = { origin: 'voice', repliedThere: true } as const;
 
-  const items = linkedItems({
+  const { items } = linkedItems({
     tickets: [],
     chats: [
       { ...chat, ...there, key: 'chat-finished', unseenCompletion: true },
@@ -219,7 +219,7 @@ test('an orchestrator carries its runs, each with the instance it lives on, its 
   };
 
   const self = { url: 'https://mac.example.test', name: 'Mac' };
-  const sent = LinkedItemsSchema.parse({ items: linkedItems(dashboard, self) }).items;
+  const sent = LinkedItemsSchema.parse(linkedItems(dashboard, self)).items;
 
   expect(sent.find((item) => item.key === 'chat-split')?.runs).toEqual([
     {
@@ -239,4 +239,31 @@ test('an orchestrator carries its runs, each with the instance it lives on, its 
 
   expect(LinkedItemsSchema.parse({ items: [newer] }).items[0]).toMatchObject({ key: newer.key });
   expect(LinkedItemsSchema.parse({ items: [newer] }).items[0]?.runs).toBeUndefined();
+});
+
+test('an orchestrator with runs on other instances goes to them as a split while it isn’t on now', () => {
+  const elsewhere = {
+    key: 'run-1',
+    title: 'Note from Cake',
+    state: 'handed-back' as const,
+    instance: { url: 'https://cake.example.test', name: 'Cake', key: 'chat-cake' },
+  };
+
+  const idle = { ...chat, key: 'chat-idle', runs: [elsewhere] };
+  const working = { ...chat, key: 'chat-working', status: 'running' as const, runs: [elsewhere] };
+  const archived = { ...idle, key: 'chat-archived', archivedAt: '2026-01-02T00:00:00.000Z' };
+  const alone = { ...chat, key: 'chat-alone' };
+
+  const { items, splits } = linkedItems({
+    tickets: [],
+    chats: [idle, working, archived, alone],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    doneTodos: 0,
+    capabilities: { chrome: false },
+  });
+
+  expect(items.map((item) => item.key)).toEqual(['chat-working']);
+  expect(splits?.map((item) => item.key)).toEqual(['chat-idle']);
+  expect(splits?.[0]?.runs).toEqual([elsewhere]);
 });

@@ -8,7 +8,7 @@ import {
   LINK_INSTANCE_HEADER,
   LINK_SYNC_PATH,
   LINK_VERSION,
-  type LinkedItem,
+  type LinkedItems,
   type LinkMember,
 } from '@visor/shared/link';
 import { ErrorSchema, RequestError, WorkflowControlError } from '@visor/shared/responses';
@@ -49,7 +49,7 @@ export type LinkOptions = {
   /** A one-time sign-in for another linked instance to open this one with. */
   issueClaim?: () => string;
   /** What this instance has on now, for the others' sidebars. */
-  nowItems?: () => Promise<LinkedItem[]>;
+  nowItems?: () => Promise<LinkedItems>;
   /** A chat as this instance's wall frame would show it, for another's; none it wouldn't show. */
   frameChat?: (key: string) => Promise<FrameChat | undefined>;
   /** Where the todos and events the group can sync live here. */

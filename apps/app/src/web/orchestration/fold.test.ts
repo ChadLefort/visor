@@ -6,7 +6,7 @@ import type { Ticket } from '@visor/shared/types';
 import { visibleConversations } from '@/web/chats/search/global-chat-search';
 import { sidebarItems } from '@/web/tickets/filters';
 
-import { linkedRows, runsUnfolded, withOrchestrators } from './fold';
+import { linkedRows, projectSplits, runsUnfolded, withOrchestrators } from './fold';
 
 const chat = (key: string, change: Partial<Ticket> = {}): Ticket => ({
   key,
@@ -158,4 +158,32 @@ test('runs show while one waits or is open, until the owner says otherwise', () 
   expect(runsUnfolded({ waiting: false, runs, open: 'fixtures' })).toBe(true);
   expect(runsUnfolded({ chosen: false, waiting: true, runs, open: 'tests' })).toBe(false);
   expect(runsUnfolded({ chosen: true, waiting: false, runs, open: '' })).toBe(true);
+});
+
+// On the run's own instance, a split from another instance shows in the project the run works in.
+test('a split from another instance goes in the project its run here works in, and folds the run', () => {
+  const mac = { url: 'https://mac.example.test' };
+  const runOf = { key: 'chat-split', summary: 'Split it', instance: { ...mac, name: 'Mac' } };
+  const run = chat('chat-run', { repository: '/work/homelab', runOf });
+  const loose = chat('chat-loose', { runOf: { ...runOf, key: 'chat-other' } });
+
+  const split = {
+    key: 'chat-split',
+    instance: mac,
+    runs: [{ instance: { key: 'chat-run' } }, { instance: { key: 'chat-elsewhere' } }],
+  };
+
+  const other = { key: 'chat-other', instance: mac, runs: [{ instance: { key: 'chat-loose' } }] };
+  const splits = projectSplits([split, other], [run, loose]);
+
+  // A run outside every project keeps its own row.
+  expect(splits).toEqual([{ row: split, repository: '/work/homelab' }]);
+  expect(projectSplits([split], [{ ...run, archivedAt: '2026-11-13T00:00:00.000Z' }])).toEqual([]);
+  // A split that doesn't name the run yet leaves it be.
+  expect(projectSplits([{ ...split, runs: [] }], [run])).toEqual([]);
+
+  const { excluded } = sidebarItems(dashboard([run, loose]), 'projects', [split]);
+
+  expect(excluded.has('chat-run')).toBe(true);
+  expect(excluded.has('chat-loose')).toBe(false);
 });

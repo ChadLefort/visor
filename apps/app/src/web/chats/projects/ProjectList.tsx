@@ -12,11 +12,15 @@ import { useStore } from 'zustand';
 
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { useDashboardPart } from '@/web/data/dashboard';
+import type { ProjectSplit } from '@/web/orchestration/fold';
 import { isPinned, pinMenuItem, pinnedKeys, useSetPin } from '@/web/pins/hooks';
 import { layout, setProjectFolded } from '@/web/preferences/layout';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
 import { SectionToggle } from '@/web/shared/SectionToggle';
+import { linkedRowKey } from '@/web/tickets/attention';
+import type { RemoteItem } from '@/web/tickets/linked-items';
+import { LinkedRow } from '@/web/tickets/LinkedRow';
 
 import { ChatItem } from '../ChatItem';
 import { useEditProject, useStartNewChat } from '../hooks';
@@ -32,6 +36,8 @@ type ProjectListProps = {
   selected: string;
   activeProject?: string;
   excluded?: ReadonlySet<string>;
+  /** Splits from other instances, each shown in the project its runs here work in. */
+  splits?: ProjectSplit<RemoteItem>[];
   onSelect: (key: string) => void;
 };
 
@@ -208,6 +214,8 @@ export const ProjectRow: FC<ProjectRowProps> = ({
 
 type ProjectGroupProps = Omit<ProjectRowProps, 'fold'> & {
   chats: Ticket[];
+  /** Orchestrators on other instances with runs here in this project, each with its runs under it. */
+  splits: RemoteItem[];
   selected: string;
   active: boolean;
   onSelect: (key: string) => void;
@@ -216,6 +224,7 @@ type ProjectGroupProps = Omit<ProjectRowProps, 'fold'> & {
 const ProjectGroup: FC<ProjectGroupProps> = ({
   project,
   chats,
+  splits,
   selected,
   active,
   onSelect,
@@ -228,6 +237,11 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   const collapsed = useStore(layout, (state) => state.foldedProjects[project.path] === true);
   const chatsId = useId();
   const shown = collapsed ? chats.filter((chat) => chat.key === selected) : chats;
+
+  // Folded, a split stays while one of its runs here is the open conversation, as a chat does.
+  const shownSplits = collapsed
+    ? splits.filter((row) => row.runs?.some((run) => run.instance?.key === selected))
+    : splits;
 
   return (
     <section
@@ -256,7 +270,11 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
         className="project-chats"
         aria-label={`${project.name} chats`}
         selected={selected}
+        unselectable={shownSplits.map(linkedRowKey)}
       >
+        {shownSplits.map((row) => (
+          <LinkedRow key={linkedRowKey(row)} item={row} onSelect={onSelect} />
+        ))}
         {shown.map((chat) => (
           <ChatItem
             key={chat.key}
@@ -292,7 +310,12 @@ const ProjectsHeading: FC<ProjectsHeadingProps> = ({ projects, collapsed, listId
   </div>
 );
 
-const useProjectGroups = (projects: Project[], chats: Ticket[], excluded?: ReadonlySet<string>) => {
+const useProjectGroups = (
+  projects: Project[],
+  chats: Ticket[],
+  excluded?: ReadonlySet<string>,
+  splits: ProjectSplit<RemoteItem>[] = [],
+) => {
   // Pinned projects come first, in the order they were pinned; the rest keep theirs.
   const pins = useDashboardPart((dashboard) => dashboard.pins).data ?? [];
 
@@ -314,7 +337,12 @@ const useProjectGroups = (projects: Project[], chats: Ticket[], excluded?: Reado
   // A Jira ticket continued as a chat, or a chat a ticket's agent started, works in a repository
   // that may not be a project. It shows under its folder's name rather than nowhere.
   const folders = [
-    ...new Set(listed.flatMap((chat) => chat.repository ?? []).filter((path) => !known.has(path))),
+    ...new Set(
+      [
+        ...listed.flatMap((chat) => chat.repository ?? []),
+        ...splits.map((split) => split.repository),
+      ].filter((path) => !known.has(path)),
+    ),
   ].map((path) => ({ path, name: repositoryName(path) }));
 
   const ordered = [...projects.toSorted((a, b) => pinnedOrder(a) - pinnedOrder(b)), ...folders];
@@ -328,13 +356,14 @@ export const ProjectList: FC<ProjectListProps> = ({
   selected,
   activeProject,
   excluded,
+  splits = [],
   onSelect,
 }) => {
   const startNew = useStartNewChat();
   const [removing, setRemoving] = useState<Project>();
   const { collapsed, listId, onToggle } = useSectionFold('projectsCollapsed');
 
-  const { listed, ordered, known } = useProjectGroups(projects, chats, excluded);
+  const { listed, ordered, known } = useProjectGroups(projects, chats, excluded, splits);
 
   return (
     <>
@@ -351,6 +380,9 @@ export const ProjectList: FC<ProjectListProps> = ({
               key={project.path}
               project={project}
               chats={listed.filter((chat) => chat.repository === project.path)}
+              splits={splits.flatMap(({ row, repository }) =>
+                repository === project.path ? [row] : [],
+              )}
               // Counted from every chat, since Working and Pinned list theirs apart.
               working={chats.filter(
                 (chat) => chat.status === 'running' && chat.repository === project.path,

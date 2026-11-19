@@ -80,6 +80,33 @@ export const runsUnderLinked = (
     ),
   );
 
+/** An orchestrator from another instance, in the project its runs here work in. */
+export type ProjectSplit<T extends LinkedOrchestratorRow = LinkedOrchestratorRow> = {
+  row: T;
+  repository: string;
+};
+
+/**
+ * The orchestrators from other instances whose runs here work in a project, each with that project,
+ * so its row shows there with the runs under it, as it does on its own instance.
+ */
+export const projectSplits = <T extends LinkedOrchestratorRow>(
+  splits: readonly T[],
+  chats: readonly Ticket[],
+): ProjectSplit<T>[] =>
+  splits.flatMap((row) => {
+    const run = chats.find(
+      (chat) =>
+        chat.repository &&
+        !isArchived(chat) &&
+        chat.runOf?.key === row.key &&
+        chat.runOf.instance?.url === row.instance.url &&
+        row.runs?.some((item) => item.instance?.key === chat.key),
+    );
+
+    return run?.repository ? [{ row, repository: run.repository }] : [];
+  });
+
 /** The dashboard's chats that show rows of their own, for a page that lists them all. */
 export const chatsWithoutRuns = (dashboard: Dashboard | undefined) => {
   const chats = dashboard?.chats ?? [];

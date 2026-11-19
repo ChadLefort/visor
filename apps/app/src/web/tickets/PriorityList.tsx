@@ -30,7 +30,7 @@ import { TicketItem } from './TicketItem';
 
 type PriorityListProps = {
   items: Pick<ReturnType<typeof priorityItems<Ticket>>, 'waiting' | 'working'>;
-  remote: ReturnType<typeof useLinkedItems>;
+  remote: Omit<ReturnType<typeof useLinkedItems>, 'splits'>;
   /** Events starting soon and due todos before the agents' rows, then Jira handoffs and reviews. */
   handoffs?: NeedsYouItem[];
   /** What the owner put aside, for Show dismissed. */

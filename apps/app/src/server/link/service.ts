@@ -331,7 +331,7 @@ const askNow = async (state: LinkState, instance: Instance) => {
   );
 
   return now.success
-    ? { instance, items: now.data.items }
+    ? { instance, items: now.data.items, ...(now.data.splits ? { splits: now.data.splits } : {}) }
     : { instance, items: [], error: `${instance.name} sent an answer this instance can't read.` };
 };
 
@@ -506,9 +506,7 @@ export const createLinkService = (options: LinkOptions) => {
     signIn: ({ url, next }: { url?: string; next?: string }) => signIn(state, url, next),
     /** This instance's items on now, for a linked instance asking. */
     nowFor: async (headers: Headers) =>
-      options.nowItems && callerOf(state, headers)
-        ? { items: await options.nowItems() }
-        : undefined,
+      options.nowItems && callerOf(state, headers) ? await options.nowItems() : undefined,
     ...createLinkedFrameChats(state),
     /** The other linked instances' items on now, asked again every few seconds at most. */
     linkedNow: onNow.read,

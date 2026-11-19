@@ -15,7 +15,7 @@ import { CronSidebarList } from '@/web/crons/CronSidebarList';
 import { GithubSidebarList } from '@/web/github/GithubSidebarList';
 import { InstanceSwitcher } from '@/web/instances/InstanceSwitcher';
 import { JiraSidebarList } from '@/web/jira/JiraSidebarList';
-import { linkedRows } from '@/web/orchestration/fold';
+import { linkedRows, projectSplits } from '@/web/orchestration/fold';
 import { PinnedList } from '@/web/pins/PinnedList';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { SidebarSearchSlot } from '@/web/shared/sidebar-search-slot';
@@ -192,7 +192,13 @@ const SidebarLists = ({
 
   if (!dashboard) return <ListsSkeleton view={view} />;
 
-  const { priority, pins, excluded } = sidebarItems(dashboard, view, linkedRows(remote));
+  // A split from another instance shows in the project its runs here work in, with them under it.
+  const splits = projectSplits(remote.splits, dashboard.chats ?? []);
+
+  const { priority, pins, excluded } = sidebarItems(dashboard, view, [
+    ...linkedRows(remote),
+    ...splits.map(({ row }) => row),
+  ]);
 
   return (
     <>
@@ -209,6 +215,7 @@ const SidebarLists = ({
           view={view}
           dashboard={dashboard}
           excluded={excluded}
+          splits={splits}
           selected={selected}
           onSelect={onSelect}
         />

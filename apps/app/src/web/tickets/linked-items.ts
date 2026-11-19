@@ -25,9 +25,19 @@ export const remoteItems = (now: LinkedNow) =>
     items.map((item): RemoteItem => ({ ...item, instance, ...runsWaiting(item) })),
   );
 
-/** The linked instances' tickets and chats, sorted into the same lists as this one's. */
+/** Each linked instance's orchestrators that aren't on now, whose runs here fold under them. */
+const remoteSplits = (now: LinkedNow) =>
+  now.flatMap(({ instance, splits = [] }) =>
+    splits.map((item): RemoteItem => ({ ...item, instance })),
+  );
+
+/**
+ * The linked instances' tickets and chats, sorted into the same lists as this one's, and their
+ * splits, which show where their runs here would.
+ */
 export const useLinkedItems = () => {
   const query = useLinkedNow();
+  const now = query.isError ? [] : (query.data ?? []);
 
-  return priorityItems({ tickets: remoteItems(query.isError ? [] : (query.data ?? [])) });
+  return { ...priorityItems({ tickets: remoteItems(now) }), splits: remoteSplits(now) };
 };

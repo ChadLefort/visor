@@ -155,7 +155,7 @@ const network = () => {
         nowItems: async () => {
           node.reads += 1;
 
-          return node.items;
+          return { items: node.items };
         },
         frameChat: async (key) => node.chats[key],
         fetch: fetcher,

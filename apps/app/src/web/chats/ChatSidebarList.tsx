@@ -1,5 +1,8 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 
+import type { ProjectSplit } from '@/web/orchestration/fold';
+import type { RemoteItem } from '@/web/tickets/linked-items';
+
 import { ChatList } from './ChatList';
 import { useChatProject } from './hooks';
 import { ProjectList } from './projects/ProjectList';
@@ -8,6 +11,8 @@ type ChatSidebarListProps = {
   dashboard: Dashboard;
   view: 'chat' | 'projects';
   excluded: ReadonlySet<string>;
+  /** Splits from other instances, in the projects their runs here work in. */
+  splits?: ProjectSplit<RemoteItem>[];
   selected: string;
   onSelect: (key: string) => void;
 };
@@ -16,6 +21,7 @@ export const ChatSidebarList = ({
   dashboard,
   view,
   excluded,
+  splits,
   selected,
   onSelect,
 }: ChatSidebarListProps) => {
@@ -43,6 +49,7 @@ export const ChatSidebarList = ({
       selected={selected}
       activeProject={activeProject}
       excluded={excluded}
+      splits={splits}
       onSelect={onSelect}
     />
   );
