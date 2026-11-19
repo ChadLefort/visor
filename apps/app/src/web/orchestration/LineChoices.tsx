@@ -1,5 +1,10 @@
 import type { SplitLine } from '@visor/shared/orchestration';
-import type { ModelChoice, ThinkingLevel, Ticket } from '@visor/shared/types';
+import {
+  type ModelChoice,
+  modelReference,
+  type ThinkingLevel,
+  type Ticket,
+} from '@visor/shared/types';
 import { workflowChoices } from '@visor/shared/workflow-config';
 import { Button } from '@visor/ui/controls';
 import { ResponsiveSelectPopover } from '@visor/ui/ResponsivePopover';
@@ -165,7 +170,9 @@ export const ModelChoiceChips: FC<ModelChoiceProps> = ({
         hidden={catalog?.hidden}
         selected={model}
         // A model this instance can't use still shows by name, beside the problem that says so.
-        placeholder={chosen && !model ? `${chosen.provider}/${chosen.modelId}` : placeholder}
+        placeholder={
+          chosen && !model ? modelReference(chosen.provider, chosen.modelId) : placeholder
+        }
         preferences={catalog?.preferences}
         isDisabled={!catalog}
         onClear={() => onChange({ model: undefined })}

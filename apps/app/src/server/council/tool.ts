@@ -1,14 +1,14 @@
 import { defineTool } from '@earendil-works/pi-durable';
 import { obj, str } from '@earendil-works/pi-schema';
-import { COUNCIL_TEXT_LIMIT } from '@visor/shared/council';
+import { COUNCIL_TEXT_LIMIT, type CouncilOutcome } from '@visor/shared/council';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
 import { refuseSubagent } from '@/server/workflow/primary-only';
 
-import { proposeCouncil, type ProposeOutcome } from './proposal';
+import { proposeCouncil } from './proposal';
 import { conversationSources, type CouncilDependencies } from './sources';
 
-const REFUSALS: Record<Exclude<ProposeOutcome, 'proposed'>, (name: string) => string> = {
+const REFUSALS: Record<Exclude<CouncilOutcome, 'proposed'>, (name: string) => string> = {
   missing: (name) => `${name} isn't one of the owner's councils that can run.`,
   busy: () =>
     'Another council of this conversation is still working. End your turn and wait for its report.',

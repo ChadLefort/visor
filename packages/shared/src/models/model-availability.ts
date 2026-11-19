@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import type { NeedsYouItem } from '../needs-you';
-import { AgentSettingsSchema } from '../types';
+import { AgentSettingsSchema, modelReference } from '../types';
 
 const PROVIDER_LABELS = new Map([
   ['openai', 'OpenAI'],
@@ -75,9 +75,6 @@ export const missingReason = (provider: string) =>
 export const refusedReason = (provider: string, why: string) =>
   `${providerLabel(provider)} refused it (${why})`;
 
-export const modelReference = (model: { provider: string; modelId: string }) =>
-  `${model.provider}/${model.modelId}`;
-
 /** The mark on a model, if it has one. */
 export const markFor = (
   marks: readonly ModelMark[] | undefined,
@@ -104,7 +101,7 @@ export const fallbackPath = ({ view, label }: Pick<ModelFallback, 'view' | 'labe
 
 // The reason is part of the id, so a new reason is news again and the same one isn't.
 const fallbackId = (fallback: ModelFallback) =>
-  `model:${fallback.source}:${modelReference(fallback.model)}:${fallback.ranOn ? 'ran' : 'stopped'}:${fallback.reason}`;
+  `model:${fallback.source}:${modelReference(fallback.model.provider, fallback.model.modelId)}:${fallback.ranOn ? 'ran' : 'stopped'}:${fallback.reason}`;
 
 /** A fallback as a notification: what ran on what, or what stopped, and why. */
 export const fallbackNotice = (fallback: ModelFallback) => ({

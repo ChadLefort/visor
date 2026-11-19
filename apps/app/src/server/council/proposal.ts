@@ -4,13 +4,15 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { Conversation, ConversationId, Task, TaskId } from '@earendil-works/pi-durable';
 import {
+  COUNCIL_STALE,
   type CouncilLineup,
   CouncilLineupSchema,
+  type CouncilOutcome,
   type CouncilSlot,
   type EditCouncil,
 } from '@visor/shared/council';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { hasStages } from '@visor/shared/types';
+import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
@@ -42,9 +44,6 @@ import {
 } from './sources';
 import { removeRunWorktrees } from './worktrees';
 
-/** What a named council came to: proposed, or why not. */
-export type ProposeOutcome = 'proposed' | 'missing' | 'busy' | 'empty';
-
 /** A card a stage puts up as it begins: its id, the same each time that stage begins, and the stage. */
 export type StageProposal = { id: string; stage: string };
 
@@ -54,11 +53,7 @@ export type StageProposal = { id: string; stage: string };
  */
 export type CoordinatorInput = { run: string; decide?: boolean };
 
-const stale = () =>
-  new WorkflowControlError(
-    'stale',
-    'The council changed since you last looked at it. Look again, then press Start.',
-  );
+const stale = () => new WorkflowControlError('stale', COUNCIL_STALE);
 
 // A plain copy of a lineup, also of one read in a commit, whose document objects can't be cloned.
 const lineupCopy = (lineup: CouncilLineup) => CouncilLineupSchema.parse(lineup);
@@ -134,7 +129,7 @@ export const proposeCouncil = async (
   request: string,
   read?: ConversationSources,
   stage?: StageProposal,
-): Promise<ProposeOutcome> => {
+): Promise<CouncilOutcome> => {
   const sources = read ?? (await conversationSources(dependencies, id));
 
   const entry = sources.councils.find(
@@ -257,7 +252,7 @@ const membersOf = (slots: readonly CouncilSlot[], role: StoredMember['role']): S
       slot: slot.id,
       state: 'waiting',
       ...(slot.agent ? { agentName: slot.agent } : {}),
-      ...(slot.model ? { model: `${slot.model.provider}/${slot.model.modelId}` } : {}),
+      ...(slot.model ? { model: modelReference(slot.model.provider, slot.model.modelId) } : {}),
       ...(slot.model?.thinkingLevel ? { thinking: slot.model.thinkingLevel } : {}),
     }));
 

@@ -9,10 +9,9 @@ import {
   type MentionSources,
   messageIntent,
   modelToken,
-  parseModelToken,
   workflowToken,
 } from './mentions';
-import type { ModelOption } from './types';
+import { type ModelOption, parseModelReference } from './types';
 
 const opus: ModelOption = {
   provider: 'anthropic',
@@ -58,18 +57,18 @@ const named = (text: string) =>
 test('instances go by their name as a handle, and models by provider, id and level', () => {
   expect(instanceHandle(' iMac ')).toBe('imac');
   expect(modelToken(opus, 'high')).toBe('@anthropic/claude-opus-5-5:high');
-  expect(parseModelToken('@anthropic/claude-opus-5-5:high')).toEqual({
+  expect(parseModelReference('@anthropic/claude-opus-5-5:high')).toEqual({
     provider: 'anthropic',
     modelId: 'claude-opus-5-5',
     thinkingLevel: 'high',
   });
   // A colon that isn't a thinking level belongs to the id, as in Bedrock's.
-  expect(parseModelToken('bedrock/claude-v1:0')).toEqual({
+  expect(parseModelReference('bedrock/claude-v1:0')).toEqual({
     provider: 'bedrock',
     modelId: 'claude-v1:0',
   });
-  expect(parseModelToken('tower')).toBeUndefined();
-  expect(parseModelToken('anthropic/')).toBeUndefined();
+  expect(parseModelReference('tower')).toBeUndefined();
+  expect(parseModelReference('anthropic/')).toBeUndefined();
 });
 
 test('finds mentions in prose, leaving out punctuation, code, emails and unknown names', () => {

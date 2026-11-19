@@ -3,6 +3,7 @@ import { ImageAttachmentSchema } from '@visor/shared/images/attachments';
 import { readSendMessage } from '@visor/shared/send-notes';
 import type { ShellCommand } from '@visor/shared/shell-command';
 import {
+  CouncilReportSchema,
   LinkedWaitingSchema,
   type Message,
   RUN_STATES,
@@ -91,9 +92,6 @@ const toolEdit = (message: Extract<ModelMessage, { role: 'toolResult' }>) => {
 
 type Origin = Pick<Message, 'source' | 'agent' | 'workflow' | 'instance' | 'run' | 'council'>;
 
-// What a council's report entry keeps: its run and the council's name.
-const CouncilReportDataSchema = z.object({ run: z.string(), name: z.string() });
-
 // What a run's report entry keeps about the run, as the watcher writes it.
 const RunReportDataSchema = z.object({
   run: z.string(),
@@ -136,7 +134,7 @@ const originOf = (entry: EntryRecord): Origin | undefined => {
 
   // A council's report shows under the council's name, and says which run it closes.
   if (entry.kind === COUNCIL_REPORT_ENTRY) {
-    const data = CouncilReportDataSchema.safeParse(entry.data);
+    const data = CouncilReportSchema.safeParse(entry.data);
 
     return data.success
       ? { source: 'agent', agent: `Council: ${data.data.name}`, council: data.data }

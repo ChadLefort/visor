@@ -5,7 +5,7 @@ import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import { getAgentDir, ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { isRecord } from '@visor/shared/json-shape';
 import { isIdentifier } from '@visor/shared/models/model-preferences';
-import { type ModelOption, THINKING_LEVELS } from '@visor/shared/types';
+import { type ModelOption, modelReference, THINKING_LEVELS } from '@visor/shared/types';
 
 import { listedProvider, modelOption } from '../agent';
 import { readPiJson } from './global-settings-file';
@@ -46,7 +46,8 @@ const providerEntries = (
   for (const [id, override] of Object.entries(overrides)) {
     if (!isIdentifier(id, 200) || !isRecord(override)) throw unavailable();
 
-    if (known.has(`${provider}/${id}`) || definedIds.has(id)) entries.push({ ...override, id });
+    if (known.has(modelReference(provider, id)) || definedIds.has(id))
+      entries.push({ ...override, id });
   }
 
   return entries;
@@ -83,7 +84,7 @@ const addConfiguredModel = (
   knownByReference: Map<string, Model<Api>>,
   result: Map<string, ModelOption>,
 ) => {
-  const reference = `${provider}/${id}`;
+  const reference = modelReference(provider, id);
   const base = knownByReference.get(reference);
   const thinkingLevelMap = parseThinkingLevelMap(model.thinkingLevelMap, base?.thinkingLevelMap);
 
@@ -119,7 +120,10 @@ export const configuredModelMetadata = (
   if (!isRecord(input) || !isRecord(input.providers) || Object.keys(input.providers).length > 256)
     throw unavailable();
 
-  const knownByReference = new Map(known.map((model) => [`${model.provider}/${model.id}`, model]));
+  const knownByReference = new Map(
+    known.map((model) => [modelReference(model.provider, model.id), model]),
+  );
+
   const result = new Map<string, ModelOption>();
   let count = 0;
 
@@ -168,11 +172,11 @@ export const readSettingsModelCatalog = async (
   const known = catalog.getModels();
 
   const models = new Map(
-    known.map((model) => [`${model.provider}/${model.id}`, modelOption(model)]),
+    known.map((model) => [modelReference(model.provider, model.id), modelOption(model)]),
   );
 
   for (const model of configuredModelMetadata(readPiJson(join(agentDir, 'models.json')), known))
-    models.set(`${model.provider}/${model.id}`, model);
+    models.set(modelReference(model.provider, model.id), model);
 
   return { models: [...models.values()].filter(listedProvider) };
 };

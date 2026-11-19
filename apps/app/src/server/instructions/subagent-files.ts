@@ -27,6 +27,7 @@ import {
   SubagentRenameSchema,
   SubagentSaveSchema,
 } from '@visor/shared/subagent-files';
+import { modelReference } from '@visor/shared/types';
 
 import { requireProject } from '@/server/repositories/repositories';
 import { agentFolders, parseAgentDefinition } from '@/server/workflow/subagents/agent-catalog';
@@ -64,7 +65,7 @@ export const checkSubagent = (name: string, text: string): SubagentCheck => {
         enabled,
         ...(color ? { color } : {}),
         ...(icon ? { icon } : {}),
-        ...(model ? { model: `${model.provider}/${model.modelId}` } : {}),
+        ...(model ? { model: modelReference(model.provider, model.modelId) } : {}),
         ...(thinking ? { thinking } : {}),
       },
     };

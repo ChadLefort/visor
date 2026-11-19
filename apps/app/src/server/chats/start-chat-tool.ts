@@ -4,13 +4,13 @@ import { defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import { startedChatText } from '@visor/shared/chats';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link';
-import { parseModelToken } from '@visor/shared/mentions';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import {
   hasStages,
   isChat,
   type ModelChoice,
+  parseModelReference,
   supportsRepository,
   type Ticket,
   TICKET_KINDS,
@@ -187,7 +187,7 @@ const execute =
 
     if (refused) throw new Error(refused);
 
-    const model = args.model === undefined ? undefined : parseModelToken(args.model);
+    const model = args.model === undefined ? undefined : parseModelReference(args.model);
 
     if (args.model !== undefined && !model) throw new Error(MODEL_FORMAT);
 

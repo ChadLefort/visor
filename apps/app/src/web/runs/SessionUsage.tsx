@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { CacheMisses, SessionUsage as Usage } from '@visor/shared/types';
+import { type CacheMisses, modelReference, type SessionUsage as Usage } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import {
@@ -123,7 +123,7 @@ const SessionModels: FC<{ models: Usage['models'] }> = ({ models }) =>
   models.length > 1 && (
     <ul className="session-models" aria-label="Usage by model">
       {models.map((model) => (
-        <li key={`${model.provider}/${model.modelId}`}>
+        <li key={modelReference(model.provider, model.modelId)}>
           <ProviderIcon provider={model.provider} size={15} />
           <span title={model.modelId}>{model.modelId}</span>
           <strong className="mono">

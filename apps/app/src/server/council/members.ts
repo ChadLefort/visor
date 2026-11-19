@@ -12,7 +12,12 @@ import {
   type Tx,
   UsageDoc,
 } from '@earendil-works/pi-durable';
-import type { CouncilMember, CouncilPhase, CouncilSlot } from '@visor/shared/council';
+import {
+  APPLY_SLOT,
+  type CouncilMember,
+  type CouncilPhase,
+  type CouncilSlot,
+} from '@visor/shared/council';
 
 import { abortTask } from '@/server/runtime/harness';
 import { readTranscript } from '@/server/runtime/snapshot/snapshot';
@@ -150,7 +155,7 @@ type PlanInput = {
 // Apply runs as a general helper when the lineup names no agent for it.
 const slotOf = ({ lineup }: StoredCouncilRun, member: StoredMember): CouncilSlot | undefined =>
   member.role === 'apply'
-    ? (lineup.apply ?? { id: 'apply', count: 1 })
+    ? (lineup.apply ?? { id: APPLY_SLOT, count: 1 })
     : [...lineup.workers, ...lineup.reviewers].find((each) => each.id === member.slot);
 
 const assignmentOf = (

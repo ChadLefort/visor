@@ -16,7 +16,7 @@ import { getLogger } from '@logtape/logtape';
 import { isRecord } from '@visor/shared/json-shape';
 import { isIdentifier } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { THINKING_LEVELS } from '@visor/shared/types';
+import { modelReference, THINKING_LEVELS } from '@visor/shared/types';
 
 import type { Config } from '@/server/runtime/config';
 
@@ -209,7 +209,7 @@ const selectModel = async (
 
   const preferred =
     config.thinkingLevel ??
-    defaults.modelThinkingLevels?.[`${provider}/${modelId}`] ??
+    defaults.modelThinkingLevels?.[modelReference(provider, modelId)] ??
     defaults.defaultThinkingLevel;
 
   const initialThinkingLevel = chooseThinkingLevel(levels, preferred);

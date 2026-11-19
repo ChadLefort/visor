@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
-import { hasStages } from '@visor/shared/types';
+import { memberTitle } from '@visor/shared/council';
+import { type CouncilReport, hasStages } from '@visor/shared/types';
 
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
 
@@ -53,10 +54,7 @@ const reportLead = (run: StoredCouncilRun, item: StoredItem | undefined, error?:
 const failures = (run: StoredCouncilRun) =>
   run.members
     .filter((member) => member.state === 'failed')
-    .map(
-      (member) =>
-        `- ${member.role === 'worker' ? 'Worker' : 'Reviewer'} ${member.number}: ${member.error ?? 'It failed.'}`,
-    )
+    .map((member) => `- ${memberTitle(member)}: ${member.error ?? 'It failed.'}`)
     .join('\n');
 
 const reportBody = (
@@ -67,7 +65,12 @@ const reportBody = (
 
   return reviews.length === 1
     ? reviews[0]!.text
-    : reviews.map((review) => `## Reviewer ${review.number}\n\n${review.text}`).join('\n\n');
+    : reviews
+        .map(
+          (review) =>
+            `## ${memberTitle({ role: 'reviewer', number: review.number })}\n\n${review.text}`,
+        )
+        .join('\n\n');
 };
 
 type Outcome = { reviews: { number: number; text: string }[]; error?: string; auto: boolean };
@@ -123,7 +126,10 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
       content: `${reportLead(run, item, error)}\n\n${reportBody(reviews, run)}`,
       whenBusy: 'followUp',
       requestId: `council-report:${run.id}`,
-      entry: { kind: COUNCIL_REPORT_ENTRY, data: { run: run.id, name: run.council } },
+      entry: {
+        kind: COUNCIL_REPORT_ENTRY,
+        data: { run: run.id, name: run.council } satisfies CouncilReport,
+      },
     },
     context,
   );

@@ -3,7 +3,7 @@ import { getLogger } from '@logtape/logtape';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
-import type { AgentSettings } from '@visor/shared/types';
+import { type AgentSettings, modelReference } from '@visor/shared/types';
 
 import { gateImageTool } from '@/server/images/availability';
 import { listedProvider, modelOption } from '@/server/models/agent';
@@ -88,7 +88,7 @@ const resolveInitialAgentSettings = async (
 
   const preferred =
     saved.thinkingLevel ??
-    globalDefaults?.modelThinkingLevels?.[`${provider}/${modelId}`] ??
+    globalDefaults?.modelThinkingLevels?.[modelReference(provider, modelId)] ??
     globalDefaults?.defaultThinkingLevel;
 
   const thinkingLevel = chooseThinkingLevel(levels, preferred);

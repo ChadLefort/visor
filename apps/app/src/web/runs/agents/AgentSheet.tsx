@@ -1,5 +1,5 @@
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
-import { stageNameOf, type TicketStage } from '@visor/shared/types';
+import { modelReference, stageNameOf, type TicketStage } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
@@ -30,7 +30,7 @@ export const AgentRuntime: FC<{
   const catalog = useModelCatalog(ticketKey);
 
   const model = catalog.data?.models.find(
-    (model) => `${model.provider}/${model.id}` === agent.model,
+    (model) => modelReference(model.provider, model.id) === agent.model,
   );
 
   const name = model?.name ?? agent.model?.replace(/^[^/]+\//, '');

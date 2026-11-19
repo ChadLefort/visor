@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import { type CouncilChoice, messageIntent } from '@visor/shared/mentions';
+import { COUNCIL_PREFIX, type CouncilChoice, messageIntent } from '@visor/shared/mentions';
 import type { SendNote } from '@visor/shared/send-notes';
 
 import type { CouncilEntry, CouncilScope } from './catalog';
@@ -10,7 +10,7 @@ const logger = getLogger(['visor', 'council']);
 
 type CouncilNote = Pick<SendNote, 'council'>;
 
-const MENTION = '@council:';
+const MENTION = `@${COUNCIL_PREFIX}`;
 
 const choiceOf = ({ name, description, problem }: CouncilEntry): CouncilChoice => ({
   name,

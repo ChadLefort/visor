@@ -13,12 +13,16 @@ import {
   type MentionInstance,
   type MentionSources,
   modelToken,
-  parseModelToken,
   workflowToken,
 } from '@visor/shared/mentions';
 import { modelMatches } from '@visor/shared/models/model-search';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
-import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
+import {
+  type ModelOption,
+  modelReference,
+  parseModelReference,
+  type ThinkingLevel,
+} from '@visor/shared/types';
 import type { WorkflowChoice } from '@visor/shared/workflow-config';
 
 /** A row of the @ menu, and the text it puts in place of the query. */
@@ -46,7 +50,7 @@ const MAX_MODELS = 8;
 // Letters and digits only, so `opus-5.5` finds Claude Opus 5.5 by its name or its id.
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
-const pathOf = (model: ModelOption) => `${model.provider}/${model.id}`;
+const pathOf = (model: ModelOption) => modelReference(model.provider, model.id);
 
 const modelRow = (model: ModelOption, thinkingLevel?: ThinkingLevel): MentionOption => ({
   kind: 'model',
@@ -207,7 +211,7 @@ export const agentBefore = (text: string, at: number, sources: MentionSources) =
 // What a subagent runs on without a model beside it: its frontmatter's, or the conversation's.
 const ownModel = (agent: AgentMention, { models, hidden = [] }: MentionSources) => {
   const path = agent.kind === 'definition' ? agent.definition.model : undefined;
-  const parsed = path && parseModelToken(path);
+  const parsed = path && parseModelReference(path);
 
   if (!path || !parsed) return "This conversation's model";
 

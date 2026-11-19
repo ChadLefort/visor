@@ -1,11 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
-import { parseModelToken } from '@visor/shared/mentions';
 import { SPLIT_BRIEF_LIMIT, SPLIT_LINE_LIMIT, type SplitLine } from '@visor/shared/orchestration';
 import type { SettingsValues } from '@visor/shared/settings';
 import { toolRegistration } from '@visor/shared/tool-catalog';
-import { isChat } from '@visor/shared/types';
+import { isChat, parseModelReference } from '@visor/shared/types';
 import { findStage, type WorkflowConfig, workflowLookup } from '@visor/shared/workflow-config';
 
 import { textOutput } from '@/server/tools/text-output';
@@ -70,7 +69,7 @@ type LineArgs = {
 const modelOf = (token: string | undefined) => {
   if (token === undefined) return undefined;
 
-  const model = parseModelToken(token);
+  const model = parseModelReference(token);
 
   if (!model) throw new Error(MODEL_FORMAT);
 

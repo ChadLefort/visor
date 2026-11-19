@@ -11,9 +11,7 @@ import {
   ProviderModelsChoiceSchema,
 } from '@visor/shared/models/model-preferences';
 import { parseRequest } from '@visor/shared/responses';
-import type { ModelOption } from '@visor/shared/types';
-
-export const modelReference = (provider: string, modelId: string) => `${provider}/${modelId}`;
+import { type ModelOption, modelReference } from '@visor/shared/types';
 
 export const parseFavoriteInput = (input: unknown) =>
   parseRequest(
