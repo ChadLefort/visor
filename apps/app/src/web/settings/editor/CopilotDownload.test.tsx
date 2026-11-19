@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, test } from 'bun:test';
 
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { CopilotServerStatus } from '@visor/shared/code/copilot';
 
 import { renderWebComponent } from '@/web/testing/render.fixture';
@@ -47,9 +47,16 @@ test('downloads Copilot’s server when asked, and removes it again', async () =
 });
 
 test('offers no download while suggestions are off', async () => {
-  await renderWebComponent(<CopilotDownload offerDownload={false} />, backend());
+  // One that offers it shows its button once the status loads, which both read at once.
+  await renderWebComponent(
+    <>
+      <CopilotDownload offerDownload={false} />
+      <CopilotDownload />
+    </>,
+    backend(),
+  );
 
-  await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
+  expect(await screen.findAllByRole('button')).toHaveLength(1);
 });
 
 test('says why a download failed and offers it again', async () => {
