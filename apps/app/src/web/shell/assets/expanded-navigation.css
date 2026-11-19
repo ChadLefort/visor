@@ -45,7 +45,7 @@
     padding-left: var(--frame-buttons);
   }
   :root[data-desktop-frame][data-frame-buttons='rail'] .diff-overlay-expanded .diff-heading {
-    min-height: 52px;
+    min-height: var(--bar-height);
     padding-block: 0;
   }
   .artifact-modal:has(.expanded-rail-slot) {
