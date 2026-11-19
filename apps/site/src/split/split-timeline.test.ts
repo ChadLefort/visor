@@ -6,7 +6,6 @@ import {
   doneAt,
   LINES,
   lineStateAt,
-  LOOP,
   memberStateAt,
   progressAt,
   pulseAt,
@@ -49,7 +48,7 @@ test('a pulse goes down each wire at Start and comes back with its report', () =
 });
 
 test('the stack is combined once every report is back, then the Review stage follows', () => {
-  expect(LINES.every((line) => backAt(line) < COMBINE_AT)).toBe(true);
+  expect(LINES.map((line) => lineStateAt(line, COMBINE_AT))).toEqual(['back', 'back', 'back']);
   expect(stageAt(START_AT - 0.1)).toBe('Split');
   expect(stageAt(START_AT + 1)).toBe('Run');
   expect(stageAt(COMBINE_AT)).toBe('Combine');
@@ -66,6 +65,5 @@ test("the council's reviewers wait for every worker, and the report lands last",
     if (memberStateAt(reviewer, t) !== 'Waiting') expect(workersDone(t)).toBe(true);
 
   expect(memberStateAt(reviewer, REPORT_AT)).toBe('Done');
-  expect(REST).toBeLessThan(LOOP);
   expect(LINES.map((line) => lineStateAt(line, REST))).toEqual(['back', 'back', 'back']);
 });

@@ -325,9 +325,11 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     return change(found, path, body);
   };
 
-  /** Changes a todo behind the page's back, as an agent, sync or another tab would. */
+  /** Changes or adds a todo behind the page's back, as an agent, sync or another tab would. */
   const changeBehind = (next: Todo) => {
-    todos = todos.map((item) => (item.id === next.id ? next : item));
+    todos = todos.some((item) => item.id === next.id)
+      ? todos.map((item) => (item.id === next.id ? next : item))
+      : [...todos, next];
   };
 
   return { handleRequest, requests, state, current, changeBehind };
