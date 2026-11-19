@@ -32,6 +32,7 @@ import {
 import { AgentsDoc } from '@/server/workflow/subagents/documents';
 import { answerText } from '@/server/workflow/subagents/ending';
 
+import { memberRule, ownWorktree, withheldTools } from './access';
 import {
   CouncilDoc,
   findRun,
@@ -58,15 +59,6 @@ import {
 } from './sources';
 
 export type Role = CouncilMember['role'];
-
-/** Reviewers, and every member of a review council, only read, whatever the stage allows. */
-const WRITING_TOOLS = ['edit', 'write'];
-
-/**
- * No member starts agents or chats: one it started wouldn't be a member, so it would escape what
- * its council lets it change.
- */
-const STARTING_TOOLS = ['delegate', 'start_chat', 'cron_save', 'cron_run'];
 
 type MemberInput = { owner: ConversationId; run: string; member: number; assignment: string };
 
@@ -181,24 +173,18 @@ const CHILD_ROLES: Record<Role, ChildSpec['args']['role']> = {
   apply: 'implementer',
 };
 
-// Where a member works and what it may change: a worker of a council that makes changes its own
-// worktree, Apply the primary's, and the rest nothing.
+// Where a member works: a worker its own worktree, Apply the primary's, and the rest, which only
+// read, the conversation's.
 const accessOf = (member: StoredMember, { run, sources }: PlanInput) => {
-  if (member.worktree)
-    return {
-      cwd: member.worktree,
-      readOnly: false,
-      place: workerPlace(member.worktree),
-      withheld: STARTING_TOOLS,
-    };
+  const rule = memberRule(run.mode, member);
+  const withheld = withheldTools(rule);
+  const worktree = ownWorktree(rule);
 
-  return member.role === 'apply'
-    ? { cwd: run.primary ?? sources.agent?.cwd, readOnly: false, withheld: STARTING_TOOLS }
-    : {
-        cwd: sources.agent?.cwd,
-        readOnly: true,
-        withheld: [...WRITING_TOOLS, ...STARTING_TOOLS],
-      };
+  if (worktree) return { cwd: worktree, place: workerPlace(worktree), withheld };
+
+  return rule
+    ? { cwd: sources.agent?.cwd, readOnly: true, withheld }
+    : { cwd: run.primary ?? sources.agent?.cwd, readOnly: false, withheld };
 };
 
 // What a member starts with: its definition, model, tools and assignment, or why it can't start.
