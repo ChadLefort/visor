@@ -186,9 +186,15 @@ export const desktopInstanceUrl = (
 
 /**
  * Moves the window to another instance, at `next` there, or says false when it doesn't answer. A
- * linked instance's `name` lets the desktop app recognize itself.
+ * linked instance's `name` lets the desktop app recognize itself. Back to this instance from a
+ * frame, `openHere` opens `next`, which loads the app again unless the caller can route in place.
  */
-export const switchInstance = async (address: string, next = '/', name?: string) => {
+export const switchInstance = async (
+  address: string,
+  next = '/',
+  name?: string,
+  openHere = (page: string) => window.location.assign(page),
+) => {
   if (!isSafeNext(next)) next = '/';
 
   const listed = desktopBridge()?.instances;
@@ -219,7 +225,7 @@ export const switchInstance = async (address: string, next = '/', name?: string)
     if (url === window.location.origin) {
       showInstance(null);
 
-      if (page !== '/') window.location.assign(page);
+      if (page !== '/') openHere(page);
     } else resumeInstance(url, page);
   } else window.location.assign(`${url}${page}`);
 
