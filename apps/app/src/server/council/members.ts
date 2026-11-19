@@ -7,7 +7,6 @@ import {
   type Cursor,
   defineTask,
   type TaskId,
-  type TaskRuntime,
   ToolResultEntry,
   type Tx,
   UsageDoc,
@@ -34,9 +33,15 @@ import { answerText } from '@/server/workflow/subagents/ending';
 
 import { memberRule, ownWorktree, withheldTools } from './access';
 import {
+  type CoordinatorInput,
+  type CoordinatorState,
+  isWorking,
+  type Runtime,
+  TERMINAL,
+} from './coordinator';
+import {
   CouncilDoc,
   findRun,
-  isWorking,
   readRun,
   type StoredCouncilRun,
   type StoredMember,
@@ -50,7 +55,6 @@ import {
   type WorkerOutput,
   workerPlace,
 } from './prompts';
-import type { CoordinatorInput } from './proposal';
 import {
   type ConversationSources,
   conversationSources,
@@ -116,21 +120,12 @@ export const MemberTask = defineTask<MemberInput, { phase: 'work' }, null>({
             ...(answered ? { output: text } : { error: text.slice(0, 2000) }),
           });
 
-        return { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
+        return TERMINAL;
       }, context);
     },
   },
   abort: abortTask,
 });
-
-export type CoordinatorState =
-  | { phase: 'workers' }
-  | { phase: 'reviewers' }
-  | { phase: 'report' }
-  | { phase: 'land' }
-  | { phase: 'finish' };
-
-export type Runtime = TaskRuntime<CoordinatorInput, CoordinatorState, null, object>;
 
 type Planned =
   { index: number; error: string } | { index: number; spec: ChildSpec; assignment: string };
@@ -320,8 +315,7 @@ export const startRole = async (
   await runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, owner)).runs, run.id);
 
-    if (!stored || !isWorking(stored))
-      return { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
+    if (!stored || !isWorking(stored)) return TERMINAL;
 
     stored.phase = PHASES[role];
 

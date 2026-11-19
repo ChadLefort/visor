@@ -6,25 +6,24 @@ import { type CouncilReport, hasStages } from '@visor/shared/types';
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
 
 import { measureWorkers, prepareWorktrees } from './changes';
+import {
+  type CoordinatorInput,
+  type CoordinatorState,
+  isUnfinished,
+  isWorking,
+  markStopped,
+  type Runtime,
+  TERMINAL,
+} from './coordinator';
 import { finish, land } from './decide';
 import {
   COUNCIL_REPORT_ENTRY,
   CouncilDoc,
   findRun,
-  isWorking,
-  markStopped,
   readRun,
   type StoredCouncilRun,
 } from './documents';
-import {
-  answeredBy,
-  type CoordinatorState,
-  MemberTask,
-  type Runtime,
-  settleRole,
-  startRole,
-} from './members';
-import type { CoordinatorInput } from './proposal';
+import { answeredBy, MemberTask, settleRole, startRole } from './members';
 import type { CouncilDependencies } from './sources';
 import { removeRunWorktrees } from './worktrees';
 
@@ -74,8 +73,6 @@ const reportBody = (
 };
 
 type Outcome = { reviews: { number: number; text: string }[]; error?: string; auto: boolean };
-
-const TERMINAL = { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
 
 // Closes the reviewers' part of a run: done or failed, or for one that makes changes, waiting on
 // the owner's pick, or in Auto going on with the reviewers' plan.
@@ -159,8 +156,7 @@ const stopRun = async (
   return runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, task.input.run);
 
-    if (stored && (isWorking(stored) || stored.phase === 'decide'))
-      markStopped(stored, runtime.now());
+    if (stored && isUnfinished(stored)) markStopped(stored, runtime.now());
 
     return { status: 'terminal', outcome: { status: 'aborted' } } as const;
   }, context);

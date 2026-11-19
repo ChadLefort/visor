@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { readPublicCouncil, type StoredCouncilRun } from './documents';
+import type { StoredCouncilRun } from './documents';
+import { readCouncilView } from './view';
 import { createWorkerWorktree, workerPath } from './worktrees';
 
 const cleanup: string[] = [];
@@ -38,7 +39,7 @@ const run = (change: Partial<StoredCouncilRun>): StoredCouncilRun => ({
 
 // Every task it asks about is gone, as a faulted one is.
 const read = (stored: StoredCouncilRun) =>
-  readPublicCouncil(
+  readCouncilView(
     { doc: async () => ({ runs: [stored] }), task: async () => undefined } as unknown as Tx,
     1 as ConversationId,
   );

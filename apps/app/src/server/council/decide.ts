@@ -9,19 +9,17 @@ import { startBackgroundTask } from '@/server/runtime/harness';
 import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
 
 import {
-  CouncilDoc,
-  findRun,
-  readPublicCouncil,
-  readRun,
-  type StoredCouncilRun,
-  taskAlive,
-} from './documents';
-import { type Runtime, settleRole, startRole } from './members';
-import type { CoordinatorInput } from './proposal';
+  coordinatorAlive,
+  type CoordinatorInput,
+  coordinatorRef,
+  type Runtime,
+  TERMINAL,
+} from './coordinator';
+import { CouncilDoc, findRun, readRun, type StoredCouncilRun } from './documents';
+import { settleRole, startRole } from './members';
 import type { CouncilDependencies } from './sources';
+import { readCouncil } from './view';
 import { applyPatch, removeRunWorktrees } from './worktrees';
-
-const TERMINAL = { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
 
 const FINISHING = { status: 'running', checkpoint: { phase: 'finish' } } as const;
 
@@ -200,19 +198,17 @@ export const applyCouncil = async <S extends { phase: string }, R, H extends obj
   await conversation.commit(async (tx) => {
     const run = findRun((await tx.doc(CouncilDoc, conversation.id)).runs, runId);
 
-    if (run?.decision?.state === 'running' && (await taskAlive(tx, run.coordinator))) return;
+    if (run?.decision?.state === 'running' && (await coordinatorAlive(tx, run))) return;
 
     const refusal = refusePick(run, pick);
 
     if (refusal || !run) throw refusal;
 
     run.decision = { ...pick, state: 'running' };
-    run.coordinator = String(
+    run.coordinator = coordinatorRef(
       await startBackgroundTask(tx, coordinator, { run: run.id, decide: true }),
     );
   }, dependencies.context);
 
-  return dependencies
-    .harness()
-    .commit((tx) => readPublicCouncil(tx, conversation.id), dependencies.context);
+  return readCouncil(dependencies, conversation.id);
 };

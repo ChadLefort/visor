@@ -25,7 +25,8 @@ import { AgentsDoc } from '@/server/workflow/subagents/documents';
 
 import { councilMemberRule } from './access';
 import { CO_REVIEW } from './co-review.fixture';
-import { COUNCIL_REPORT_ENTRY, councilWait } from './documents';
+import { councilWait } from './coordinator';
+import { COUNCIL_REPORT_ENTRY } from './documents';
 import { createCouncilListRoutes, createCouncilRoutes } from './route';
 
 const context = BACKGROUND_CONTEXT;

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import type { Conversation, ConversationId, Task, TaskId } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Task } from '@earendil-works/pi-durable';
 import {
   COUNCIL_STALE,
   type CouncilLineup,
@@ -25,14 +25,18 @@ import { workflowContext } from '@/server/workflow/transitions';
 
 import { publicDefinition } from './catalog';
 import {
-  CouncilDoc,
-  isWorking,
+  type CoordinatorInput,
+  coordinatorRef,
+  coordinatorTask,
+  isUnfinished,
   markStopped,
-  readPublicCouncil,
+  workingCouncil,
+} from './coordinator';
+import {
+  CouncilDoc,
   type StoredCouncilRun,
   type StoredMember,
   type StoredProposal,
-  workingCouncil,
 } from './documents';
 import {
   type ConversationSources,
@@ -42,16 +46,11 @@ import {
   projectSources,
   type SlotProblem,
 } from './sources';
+import { readCouncil } from './view';
 import { removeRunWorktrees } from './worktrees';
 
 /** A card a stage puts up as it begins: its id, the same each time that stage begins, and the stage. */
 export type StageProposal = { id: string; stage: string };
-
-/**
- * What a coordinator task starts with: the run it carries out, and with `decide`, only landing
- * the pick recorded on it.
- */
-export type CoordinatorInput = { run: string; decide?: boolean };
 
 const stale = () => new WorkflowControlError('stale', COUNCIL_STALE);
 
@@ -60,10 +59,6 @@ const lineupCopy = (lineup: CouncilLineup) => CouncilLineupSchema.parse(lineup);
 
 const conversationOf = (dependencies: CouncilDependencies, key: string) =>
   dependencies.engine().conversationFor(key);
-
-/** The conversation's councils as the owner sees them. */
-const readCouncil = (dependencies: CouncilDependencies, id: ConversationId) =>
-  dependencies.harness().commit((tx) => readPublicCouncil(tx, id), dependencies.context);
 
 /**
  * The councils a new chat can start, before it exists: the owner's global ones, and the project's
@@ -355,7 +350,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
       ...changesOf(dependencies, doc.proposal, sources.item?.workspace),
     };
 
-    run.coordinator = String(await startBackgroundTask(tx, coordinator, { run: run.id }));
+    run.coordinator = coordinatorRef(await startBackgroundTask(tx, coordinator, { run: run.id }));
     doc.runs.push(run);
     delete doc.proposal;
   }, dependencies.context);
@@ -380,15 +375,16 @@ export const stopCouncil = async (
       'That council run is not part of this conversation.',
     );
 
-  if (run.coordinator && (isWorking(run) || run.phase === 'decide'))
-    await harness.abortTask(Number(run.coordinator) as TaskId, dependencies.context);
+  const task = coordinatorTask(run);
+
+  if (task !== undefined && isUnfinished(run)) await harness.abortTask(task, dependencies.context);
 
   await conversation.commit(async (tx) => {
     const stored = (await tx.doc(CouncilDoc, conversation.id)).runs.find(
       (each) => each.id === runId,
     );
 
-    if (stored && (isWorking(stored) || stored.phase === 'decide')) markStopped(stored, Date.now());
+    if (stored && isUnfinished(stored)) markStopped(stored, Date.now());
   }, dependencies.context);
 
   // A run waiting on the owner's pick has no task left to clean up after it.
