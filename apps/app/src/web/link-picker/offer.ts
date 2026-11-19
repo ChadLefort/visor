@@ -1,6 +1,6 @@
 import type { Ticket } from '@visor/shared/types';
 
-import type { LinkKind } from './useLinkSearch';
+import type { LinkChoice, LinkKind } from './useLinkSearch';
 
 /** An open todo the picker can offer. */
 export type TodoResult = { id: string; title: string; dueAt?: string };
@@ -46,6 +46,26 @@ const OFFERS = {
   project: (offer: LinkOffer) => offer.projects,
   url: (offer: LinkOffer) => offer.web,
 } satisfies Record<LinkKind, (offer: LinkOffer) => boolean | undefined>;
+
+/** What `Linked` lists a choice by: a ticket's key, a pull request's URL, an item's id and so on. */
+export const linkedValue = (choice: LinkChoice) => {
+  switch (choice.kind) {
+    case 'ticket':
+    case 'chat':
+      return choice.key;
+    case 'pull':
+    case 'url':
+      return choice.url;
+    case 'todo':
+    case 'event':
+      return choice.item.id;
+    case 'project':
+      return choice.path;
+  }
+};
+
+/** A choice as `kind:value`, the way a place's chips name what they link. */
+export const linkedId = (choice: LinkChoice) => `${choice.kind}:${linkedValue(choice)}`;
 
 export const offered = (offer: LinkOffer) => KINDS.filter(({ kind }) => OFFERS[kind](offer));
 

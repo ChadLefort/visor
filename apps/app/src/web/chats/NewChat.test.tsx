@@ -395,9 +395,10 @@ it('links a ticket picked from + Link, from the board before any search', async 
 
   await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
   await page.user.click(add);
-  await page.user.click(await screen.findByRole('menuitem', { name: /PROJ-5340/ }));
+  await page.user.click(await screen.findByRole('menuitemcheckbox', { name: /PROJ-5340/ }));
 
   expect(screen.getByRole('button', { name: 'Remove link to Jira ticket PROJ-5340' })).toBeTruthy();
+  await page.user.keyboard('{Escape}');
 
   await page.send();
   expect(page.bodies).toEqual([
@@ -432,7 +433,8 @@ const openPicker = async (page: Awaited<ReturnType<typeof open>>) => {
   await page.user.click(add);
 };
 
-const todoItem = (title: string) => screen.findByRole('menuitem', { name: new RegExp(title) });
+// A new chat starts from one todo or event, so todos pick as radios.
+const todoItem = (title: string) => screen.findByRole('menuitemradio', { name: new RegExp(title) });
 
 it('shows a todo the chat was started from as a chip in the Link row, marked in + Link', async () => {
   const page = await openWithTodos(plan.id);
@@ -447,8 +449,8 @@ it('shows a todo the chat was started from as a chip in the Link row, marked in 
   const linked = await todoItem('Plan the release');
 
   expect(linked.textContent).toContain('Linked');
-  expect(linked.getAttribute('aria-disabled')).toBe('true');
-  expect((await todoItem('Write the notes')).getAttribute('aria-disabled')).toBeNull();
+  expect(linked.getAttribute('aria-checked')).toBe('true');
+  expect((await todoItem('Write the notes')).getAttribute('aria-checked')).toBe('false');
   await page.user.keyboard('{Escape}');
 
   await page.send();
@@ -469,7 +471,7 @@ it('removing a linked todo takes it out of the row, + Link and the chat it start
   const item = await todoItem('Plan the release');
 
   expect(item.textContent).not.toContain('Linked');
-  expect(item.getAttribute('aria-disabled')).toBeNull();
+  expect(item.getAttribute('aria-checked')).toBe('false');
   await page.user.keyboard('{Escape}');
 
   await page.send();
@@ -483,9 +485,10 @@ it('links a todo picked from + Link as the same chip, beside a ticket, and a sec
   await page.user.click(await todoItem('Plan the release'));
   expect(screen.getByRole('button', { name: 'Remove link to Plan the release' })).toBeTruthy();
 
-  await openPicker(page);
+  // The picker stays open, and the second todo takes the first one's place.
   await page.user.click(await todoItem('Write the notes'));
   expect(screen.queryByRole('button', { name: 'Remove link to Plan the release' })).toBeNull();
+  await page.user.keyboard('{Escape}');
   expect(
     within(linkRow())
       .getAllByRole('button', { name: /^Remove link to / })
@@ -529,10 +532,11 @@ it('links an event picked from + Link in place of a todo, and starts the chat fr
 
   await openPicker(page);
 
-  const item = await screen.findByRole('menuitem', { name: /Release review/ });
+  const item = await screen.findByRole('menuitemradio', { name: /Release review/ });
 
   expect(item.closest('[role="group"]')?.firstChild?.textContent).toBe('Events');
   await page.user.click(item);
+  await page.user.keyboard('{Escape}');
   expect(screen.queryByRole('button', { name: 'Remove link to Plan the release' })).toBeNull();
   expect(
     await within(linkRow()).findByRole('button', { name: 'Remove link to Release review' }),

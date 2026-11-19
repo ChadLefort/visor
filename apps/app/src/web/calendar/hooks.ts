@@ -29,7 +29,7 @@ export const calendarEventsOptions = (range: CalendarRange) =>
 
 export const useCalendarEvents = (range: CalendarRange) => useQuery(calendarEventsOptions(range));
 
-const calendarEventOptions = (id: string) =>
+export const calendarEventOptions = (id: string) =>
   queryOptions({
     queryKey: [...CALENDAR_KEY, 'event', id],
     meta: CALENDAR_SETTINGS,

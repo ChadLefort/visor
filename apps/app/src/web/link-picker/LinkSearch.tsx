@@ -21,6 +21,7 @@ import {
   MenuItem,
   MenuSection,
   SearchField,
+  type Selection,
   Text,
   useFilter,
 } from 'react-aria-components';
@@ -32,6 +33,7 @@ import { JiraStatus } from '@/web/jira/JiraStatus';
 import { type Linked, type LinkOffer, listed, offered, type TodoResult } from './offer';
 import {
   type LinkChoice,
+  type LinkKind,
   type PullResult,
   type TicketResult,
   useLinkSearch,
@@ -53,7 +55,7 @@ type Row = {
   aside?: ReactNode;
 };
 
-type Group = { name: string; rows: Row[] };
+type Group = { name: string; kind: LinkKind; rows: Row[] };
 
 const ICON = { size: 16, 'aria-hidden': true } as const;
 
@@ -155,6 +157,7 @@ const useGroups = (offer: LinkOffer, query: string) => {
   const groups: Group[] = [
     {
       name: 'Todos',
+      kind: 'todo',
       rows: (offer.todos ?? [])
         .filter((todo) => matching(todo.title))
         .slice(0, SUGGESTED)
@@ -162,6 +165,7 @@ const useGroups = (offer: LinkOffer, query: string) => {
     },
     {
       name: 'Events',
+      kind: 'event',
       rows: search.events
         .filter((event) => matching(event.title))
         .slice(0, SUGGESTED)
@@ -169,15 +173,17 @@ const useGroups = (offer: LinkOffer, query: string) => {
     },
     {
       name: 'Chats',
+      kind: 'chat',
       rows: (offer.chats ?? [])
         .filter((chat) => matching(`${chat.summary} ${chat.key} ${chat.repository ?? ''}`))
         .map(chatRow),
     },
-    { name: 'Tickets', rows: search.tickets.map(ticketRow) },
-    { name: 'Pull requests', rows: search.pulls.map(pullRow) },
-    { name: 'Web link', rows: search.urls.map(urlRow) },
+    { name: 'Tickets', kind: 'ticket', rows: search.tickets.map(ticketRow) },
+    { name: 'Pull requests', kind: 'pull', rows: search.pulls.map(pullRow) },
+    { name: 'Web link', kind: 'url', rows: search.urls.map(urlRow) },
     {
       name: 'Projects',
+      kind: 'project',
       rows: search.projects
         .filter((project) => matching(`${project.name} ${project.path}`))
         .slice(0, SUGGESTED)
@@ -188,8 +194,7 @@ const useGroups = (offer: LinkOffer, query: string) => {
   return { groups: leading(groups, search.pulls, term), searching: search.searching };
 };
 
-const linkedIds = (linked: Linked) =>
-  Object.entries(linked).flatMap(([kind, ids]) => (ids ?? []).map((id) => `${kind}:${id}`));
+const ids = (kind: LinkKind, linked: Linked) => (linked[kind] ?? []).map((id) => `${kind}:${id}`);
 
 const LinkRow: FC<{ row: Row; linked: boolean }> = ({ row, linked }) => (
   <>
@@ -209,18 +214,59 @@ const LinkRow: FC<{ row: Row; linked: boolean }> = ({ row, linked }) => (
   </>
 );
 
-type LinkSearchProps = {
+export type LinkSearchProps = {
   offer: LinkOffer;
   linked: Linked;
   onLink: (choice: LinkChoice) => void;
+  onUnlink: (choice: LinkChoice) => void;
+  /** Kinds the place holds one of, so picking another replaces it, as a radio would. */
+  single?: readonly LinkKind[];
+  /** What's linked in a way this place can't take off, like a todo linked through its event. */
+  locked?: Linked;
+  /** Kinds that can take no more links, so only their linked rows can be picked. */
+  full?: readonly LinkKind[];
 };
 
-// One search over everything a place can link, grouped, with what's linked already marked and not
-// offered again.
-export const LinkSearch: FC<LinkSearchProps> = ({ offer, linked, onLink }) => {
+// Rows that can't be picked: what's locked, and anything not linked yet of a kind that's full.
+const disabledKeys = (groups: Group[], { linked, locked = {}, full = [] }: LinkSearchProps) => {
+  const fullRows = groups
+    .filter(({ kind }) => full.includes(kind))
+    .flatMap(({ kind, rows }) => {
+      const chosen = ids(kind, linked);
+
+      return rows.map(({ id }) => id).filter((id) => !chosen.includes(id));
+    });
+
+  const lockedRows = Object.entries(locked).flatMap(([kind, values]) =>
+    (values ?? []).map((id) => `${kind}:${id}`),
+  );
+
+  return [...lockedRows, ...fullRows];
+};
+
+// A section's selection changed by one row: the one now picked, or the one taken off.
+const toggle = (
+  { kind, rows }: Group,
+  keys: Selection,
+  { linked, onLink, onUnlink }: LinkSearchProps,
+) => {
+  if (keys === 'all') return;
+
+  const chosen = ids(kind, linked);
+  const added = rows.find(({ id }) => keys.has(id) && !chosen.includes(id));
+  const removed = rows.find(({ id }) => chosen.includes(id) && !keys.has(id));
+
+  if (added) onLink(added.choice);
+  else if (removed) onUnlink(removed.choice);
+};
+
+// One search over everything a place can link, grouped, where each row links or unlinks in place
+// and the picker stays open, so a ticket's pull requests can all be ticked at once.
+export const LinkSearch: FC<LinkSearchProps> = (props) => {
+  const { offer, linked, single = [] } = props;
   const [query, setQuery] = useState('');
   const { groups, searching } = useGroups(offer, query);
-  const disabled = linkedIds(linked);
+  const disabled = disabledKeys(groups, props);
 
   const noun = listed(
     offered(offer).map(({ many }) => many),
@@ -239,23 +285,27 @@ export const LinkSearch: FC<LinkSearchProps> = ({ offer, linked, onLink }) => {
         className="run-actions-menu link-picker-menu"
         aria-label={noun.charAt(0).toUpperCase() + noun.slice(1)}
         aria-busy={searching || undefined}
-        disabledKeys={disabled}
-        onAction={(id) => {
-          const row = groups.flatMap((group) => group.rows).find((item) => item.id === id);
-
-          if (row) onLink(row.choice);
-        }}
+        shouldCloseOnSelect={false}
         renderEmptyState={() => (
           <p className="picker-note">{searching ? 'Searching…' : 'Nothing matches.'}</p>
         )}
       >
         {groups.map((group) => (
-          <MenuSection key={group.name}>
+          <MenuSection
+            key={group.name}
+            selectionMode={single.includes(group.kind) ? 'single' : 'multiple'}
+            selectedKeys={ids(group.kind, linked)}
+            onSelectionChange={(keys) => toggle(group, keys, props)}
+          >
             <Header>{group.name}</Header>
             <Collection items={group.rows} dependencies={[linked]}>
               {(row) => (
-                <MenuItem id={row.id} textValue={`${row.code ?? ''} ${row.title}`.trim()}>
-                  <LinkRow row={row} linked={disabled.includes(row.id)} />
+                <MenuItem
+                  id={row.id}
+                  textValue={`${row.code ?? ''} ${row.title}`.trim()}
+                  isDisabled={disabled.includes(row.id)}
+                >
+                  {({ isSelected }) => <LinkRow row={row} linked={isSelected} />}
                 </MenuItem>
               )}
             </Collection>

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AUTO_ARCHIVE_MAX, isArchived } from '@visor/shared/archive';
+import { chatTickets } from '@visor/shared/chats';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { type GithubPulls, PULL_REQUEST_URL, pullId } from '@visor/shared/github';
 import {
@@ -31,12 +32,15 @@ const SHIPPED = new Set<JiraStage | undefined>(['merged', 'done', 'stopped']);
 const shipped = (board: JiraBoard, issue: JiraIssue) =>
   SHIPPED.has(boardStage(board, issue)) || issue.statusCategory === 'done';
 
-const jiraKey = (item: Ticket) =>
-  item.linkedTicket?.key ?? (item.source === 'jira' ? item.key : undefined);
+// Every Jira ticket a conversation is about: a chat's linked ones, its primary first, or a Jira run's own.
+const jiraKeys = (item: Ticket) =>
+  item.source === 'jira' && !item.linkedTicket
+    ? [item.key]
+    : chatTickets(item).map(({ key }) => key);
 
 /** A chat with no ticket and the pull request it's on now, as `pullId` names it. */
 const chatPull = (item: Ticket) => {
-  if (!isChat(item) || jiraKey(item) || !item.pullRequest) return undefined;
+  if (!isChat(item) || jiraKeys(item).length || !item.pullRequest) return undefined;
 
   const [, owner, name, number] = PULL_REQUEST_URL.exec(item.pullRequest.url) ?? [];
 
@@ -88,12 +92,15 @@ export const autoArchiveReasons = (
   const landed = pullIds(merged);
 
   return candidates(items).flatMap((item): Reason[] => {
-    const key = jiraKey(item);
+    const [key, ...others] = jiraKeys(item);
     const issue = key ? keyed.get(key) : undefined;
 
+    // A chat about several tickets waits until each one has shipped.
+    const done = (ticket: JiraIssue | undefined) => ticket !== undefined && shipped(board, ticket);
+
     if (key)
-      return issue && shipped(board, issue)
-        ? [{ key: item.key, reason: `jira:${key}:${issue.status}` }]
+      return done(issue) && others.every((other) => done(keyed.get(other)))
+        ? [{ key: item.key, reason: `jira:${key}:${issue?.status}` }]
         : [];
 
     const pull = chatPull(item);

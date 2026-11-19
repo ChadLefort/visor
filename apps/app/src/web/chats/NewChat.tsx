@@ -245,7 +245,10 @@ export const NewChat: FC<NewChatProps> = (props) => {
           placeholder={placeholder}
           label="First message"
           keepOpen={Boolean(
-            chat.links.ticket || chat.links.pull || chat.links.source || chat.links.finding,
+            chat.links.tickets.length > 0 ||
+            chat.links.pulls.length > 0 ||
+            Boolean(chat.links.source) ||
+            chat.links.finding,
           )}
           chips={
             <NewChatLinks

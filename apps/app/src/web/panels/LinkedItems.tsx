@@ -1,4 +1,5 @@
 /* oxlint-disable react-doctor/only-export-components -- The link resolver sits beside the panel. */
+import { chatTickets } from '@visor/shared/chats';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { Project, Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
@@ -39,7 +40,7 @@ const linkedThrough = (item: Ticket, target: LinkTarget) => {
 
   if (item.source === 'jira' && item.key === target.key) return 'source';
 
-  return item.linkedTicket?.key === target.key ? 'link' : undefined;
+  return chatTickets(item).some(({ key }) => key === target.key) ? 'link' : undefined;
 };
 
 const linkedItems = (dashboard: Dashboard | undefined, target: LinkTarget) =>
@@ -64,7 +65,7 @@ export const linkedTicketKeys = (dashboard: Dashboard) => [
   ...new Set(
     conversationsOf(dashboard).flatMap((item) => [
       ...(item.source === 'jira' ? [item.key] : []),
-      ...(item.linkedTicket ? [item.linkedTicket.key] : []),
+      ...chatTickets(item).map(({ key }) => key),
     ]),
   ),
 ];
@@ -241,14 +242,8 @@ const useLinkedWork = (target: LinkTarget) => {
   const { dashboard, link } = useLinkChanges(target, reported.data);
   const linked = useLinkedConversations(dashboard, target);
 
-  // A chat holds one issue, so one linked to another isn't offered: linking it here would quietly
-  // replace that link. It can hold several pull requests, so any chat is offered.
-  const chats = (dashboard?.chats ?? [])
-    .filter(
-      (chat) =>
-        target.kind === 'pull' || !chat.linkedTicket || chat.linkedTicket.key === target.key,
-    )
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  // A chat holds several tickets and pull requests, so any chat is offered.
+  const chats = (dashboard?.chats ?? []).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   const projects = chatProjects(dashboard, target);
 
@@ -273,8 +268,16 @@ export const LinkedItems: FC<{ target: LinkTarget }> = ({ target }) => {
           placement="bottom end"
           offer={{ chats }}
           linked={{ chat: linked.map((item) => item.key) }}
+          locked={{
+            chat: linked
+              .filter((item) => linkedThrough(item, target) !== 'link')
+              .map((item) => item.key),
+          }}
           onLink={(choice) => {
             if (choice.kind === 'chat') link(choice, true);
+          }}
+          onUnlink={(choice) => {
+            if (choice.kind === 'chat') link(choice, false);
           }}
         />
       </div>

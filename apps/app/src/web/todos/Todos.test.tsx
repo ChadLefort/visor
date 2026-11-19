@@ -67,9 +67,12 @@ const open = async (search = '', seed: TodosSeed = {}, shown = SHOWN) => {
   const click = (target: string | Element) =>
     view.user.click(typeof target === 'string' ? control(target) : target);
 
+  // A plain menu's item, or a link picker's row, which checks what it links.
   const menuItem = (text: string) =>
-    screen.findAllByRole('menuitem').then((items) => {
-      const found = items.find((item) => item.textContent?.includes(text));
+    waitFor(() => {
+      const found = [...document.querySelectorAll('[role^="menuitem"]')].find((item) =>
+        item.textContent?.includes(text),
+      );
 
       if (!found) throw new Error(`No menu item reads ${text}.`);
 
@@ -167,6 +170,11 @@ it('the row opens the editor, and repeat and link edits save without starting wo
   // Picking it adds it, without saving the todo.
   await page.click(await page.menuItem('Link https://github.com/example/repo/pull/42'));
   await screen.findByRole('button', { name: 'Remove link to github.com' });
+  // Esc closes the picker, which stays open while it links, once its search is empty.
+  fireEvent.input(screen.getByRole('searchbox', { name: /^Search events/ }), {
+    target: { value: '' },
+  });
+  await page.user.keyboard('{Escape}');
   expect(page.requests).toEqual([]);
   await page.click('Save');
   await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
@@ -203,8 +211,9 @@ it('the editor links a chat from the shared + Link, removes it from its ×, and 
   const linked = await page.menuItem('Drafting notes');
 
   expect(linked.textContent).toContain('Linked');
-  expect(linked.getAttribute('aria-disabled')).toBe('true');
+  expect(linked.getAttribute('aria-checked')).toBe('true');
   await page.click(await page.menuItem('Release plan'));
+  await page.user.keyboard('{Escape}');
   await page.click(screen.getByRole('button', { name: 'Remove link to Drafting notes' }));
   expect(screen.queryByRole('button', { name: 'Remove link to Drafting notes' })).toBeNull();
   expect(page.requests).toEqual([]);

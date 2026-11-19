@@ -9,7 +9,7 @@ import * as z from 'zod/mini';
 
 import { calendarEventsOptions } from '@/web/calendar/hooks';
 import { useDashboardPart } from '@/web/data/dashboard';
-import { pullsOptions, searchPullsOptions } from '@/web/github/queries';
+import { pullsOptions, searchPullsOptions, ticketPullsOptions } from '@/web/github/queries';
 import { searchOptions } from '@/web/jira/queries';
 import { useBoardIssuesOptions } from '@/web/jira/useBoardIssues';
 
@@ -90,6 +90,33 @@ const useEvents = (enabled: boolean) => {
   return { events: enabled ? nearestEvents(listed) : [], searching: enabled && events.isPending };
 };
 
+// A Jira key typed in any case, as Jira writes it.
+const typedKey = (term: string) => {
+  const key = term.toUpperCase();
+
+  return JIRA_KEY.test(key) ? key : '';
+};
+
+/**
+ * Pull requests for what's typed: every one whose title or branch names a typed Jira key, so a
+ * ticket's PRs can all be linked at once, or else a search's first few.
+ */
+const usePullSearch = (searched: string, withPulls: boolean) => {
+  const key = withPulls ? typedKey(searched) : '';
+
+  const named = useQuery({
+    ...ticketPullsOptions(key),
+    enabled: Boolean(key),
+    refetchInterval: false,
+  });
+
+  const found = useQuery(searchPullsOptions(withPulls && !key ? searched : ''));
+
+  return key
+    ? { pulls: named.data, fetching: named.isFetching }
+    : { pulls: found.data?.slice(0, SUGGESTED), fetching: found.isFetching };
+};
+
 /**
  * Tickets and pull requests, when the picker offers them: the board and your PRs, or a search's.
  * Without `pulls` it asks GitHub nothing.
@@ -100,16 +127,16 @@ const useWorkSearch = (query: string, enabled: boolean, withPulls: boolean) => {
   const board = useQuery({ ...useBoardIssuesOptions(), enabled: enabled && !searched });
   const mine = useQuery({ ...pullsOptions, enabled: enabled && withPulls && !searched });
   const issues = useQuery({ ...searchOptions(searched), placeholderData: keepPreviousData });
-  const found = useQuery(searchPullsOptions(withPulls ? searched : ''));
+  const found = usePullSearch(searched, withPulls);
   const tickets: TicketResult[] = (searched ? issues.data : board.data)?.slice(0, SUGGESTED) ?? [];
 
   const pulls: PullResult[] =
-    (searched ? found.data : mine.data?.authored)?.slice(0, SUGGESTED) ?? [];
+    (searched ? found.pulls : mine.data?.authored.slice(0, SUGGESTED)) ?? [];
 
   const typed = query.trim();
 
   const working =
-    term !== typed || (searched ? issues.isFetching || found.isFetching : board.isPending);
+    term !== typed || (searched ? issues.isFetching || found.fetching : board.isPending);
 
   return {
     tickets: [...typedTicket(typed, tickets), ...tickets],

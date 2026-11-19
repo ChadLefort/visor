@@ -82,11 +82,17 @@ const openCalendar = async ({ date, view, ...options }: CalendarOptions = {}) =>
     await user.type(input, value);
   };
 
+  // A plain menu's item, or a link picker's row, which stays open once picked.
   const choose = async (text: string) => {
-    const items = await screen.findAllByRole('menuitem');
-    const item = items.find((element) => element.textContent?.includes(text));
+    const item = await waitFor(() => {
+      const found = [...document.querySelectorAll('[role^="menuitem"]')].find((element) =>
+        element.textContent?.includes(text),
+      );
 
-    if (!item) throw new Error(`No menu item reads ${text}.`);
+      if (!found) throw new Error(`No menu item reads ${text}.`);
+
+      return found;
+    });
 
     await user.click(item);
   };
@@ -259,12 +265,16 @@ it('new event groups its fields, reuses searchable chat linking, and closes once
   await waitFor(() => one('input[placeholder="Search todos and chats"]'));
   await page.fill('input[placeholder="Search todos and chats"]', 'Project notes');
   await page.choose('Project notes');
+  // Esc clears the search first, then closes the picker, which stays open while it links.
+  await page.user.clear(screen.getByRole('searchbox'));
+  await page.press('Escape');
   await page.user.click(
     await screen.findByRole('button', { name: 'Remove link to Project notes' }),
   );
   expect(document.querySelectorAll('.item-links .link-chip')).toHaveLength(0);
   await page.link();
   await page.choose('Project notes');
+  await page.press('Escape');
   await page.clickText('Add event');
   await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
   expect(page.saved).toHaveLength(1);
@@ -301,6 +311,7 @@ it('the event dialog links and removes chats in its draft and saves them togethe
   await page.link();
   await page.choose('Project notes');
   await screen.findByRole('button', { name: 'Remove link to Project notes' });
+  await page.press('Escape');
   expect(page.saved).toEqual([]);
   await page.clickText('Save');
   await waitFor(() => expect(page.saved).toHaveLength(1));
@@ -329,7 +340,7 @@ it('the link picker offers a repeating todo once, as its open occurrence, marked
   );
 
   const offered = async () =>
-    (await screen.findAllByRole('menuitem'))
+    (await screen.findAllByRole('menuitemcheckbox'))
       .map((item) => item.textContent ?? '')
       .filter((text) => text.includes('Take the vitamins') || text.includes('Water the plants'));
 
@@ -338,8 +349,6 @@ it('the link picker offers a repeating todo once, as its open occurrence, marked
   expect(await offered()).toHaveLength(1);
   await page.choose('Take the vitamins');
   await screen.findByRole('button', { name: 'Remove link to Take the vitamins' });
-
-  await page.link();
   expect(await offered()).toEqual([expect.stringContaining('Linked')]);
 });
 

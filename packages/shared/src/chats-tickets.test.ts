@@ -9,23 +9,23 @@ import {
   withTicket,
 } from './chats';
 
-const ONE = { key: 'AP-1' };
-const TWO = { key: 'AP-2', summary: 'Sub task' };
-const THREE = { key: 'AP-3' };
+const ONE = { key: 'PROJ-1' };
+const TWO = { key: 'PROJ-2', summary: 'Sub task' };
+const THREE = { key: 'PROJ-3' };
 
 it('makes the first ticket linked the primary and adds the rest beside it, each once', () => {
   const linked = [ONE, TWO, ONE, THREE].reduce(withTicket, {});
 
   expect(linked).toEqual({ linkedTicket: ONE, linkedTickets: [TWO, THREE] });
-  expect(chatTickets(linked).map(({ key }) => key)).toEqual(['AP-1', 'AP-2', 'AP-3']);
+  expect(chatTickets(linked).map(({ key }) => key)).toEqual(['PROJ-1', 'PROJ-2', 'PROJ-3']);
 });
 
 it('promotes the next ticket when the primary comes off, and drops the list once empty', () => {
   const linked = { linkedTicket: ONE, linkedTickets: [TWO, THREE] };
 
-  expect(withoutTicket(linked, 'AP-1')).toEqual({ linkedTicket: TWO, linkedTickets: [THREE] });
-  expect(withoutTicket(linked, 'AP-2')).toEqual({ linkedTicket: ONE, linkedTickets: [THREE] });
-  expect(withoutTicket({ linkedTicket: ONE }, 'AP-1')).toEqual({});
+  expect(withoutTicket(linked, 'PROJ-1')).toEqual({ linkedTicket: TWO, linkedTickets: [THREE] });
+  expect(withoutTicket(linked, 'PROJ-2')).toEqual({ linkedTicket: ONE, linkedTickets: [THREE] });
+  expect(withoutTicket({ linkedTicket: ONE }, 'PROJ-1')).toEqual({});
 });
 
 it("reads an older instance's ticket change as one to the primary alone", () => {
@@ -47,14 +47,14 @@ it('adds, takes off and renames tickets in one change, keeping where each stands
 
   expect(
     relinkedTickets(linked, {
-      linkedTickets: [TWO, { key: 'AP-1', summary: 'Parent' }],
-      unlinkTicket: 'AP-2',
+      linkedTickets: [TWO, { key: 'PROJ-1', summary: 'Parent' }],
+      unlinkTicket: 'PROJ-2',
     }),
-  ).toEqual({ linkedTicket: { key: 'AP-1', summary: 'Parent' } });
+  ).toEqual({ linkedTicket: { key: 'PROJ-1', summary: 'Parent' } });
 });
 
 it('stops adding tickets at the most a chat holds', () => {
-  const many = Array.from({ length: MAX_CHAT_LINKS + 2 }, (_, index) => ({ key: `AP-${index}` }));
+  const many = Array.from({ length: MAX_CHAT_LINKS + 2 }, (_, index) => ({ key: `PROJ-${index}` }));
 
   expect(chatTickets(many.reduce(withTicket, {}))).toHaveLength(MAX_CHAT_LINKS);
 });
@@ -66,14 +66,14 @@ it('accepts the old single links beside the new lists', () => {
     ItemLinksSchema.parse({
       linkedTicket: ONE,
       linkedTickets: [TWO],
-      unlinkTicket: 'AP-3',
+      unlinkTicket: 'PROJ-3',
       pullRequest: url,
       pullRequests: [url],
     }),
   ).toEqual({
     linkedTicket: ONE,
     linkedTickets: [TWO],
-    unlinkTicket: 'AP-3',
+    unlinkTicket: 'PROJ-3',
     pullRequest: { number: 7, url },
     pullRequests: [{ number: 7, url }],
   });
