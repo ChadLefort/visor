@@ -3,6 +3,7 @@ import { Spinner } from '@visor/cli-shared/components/Spinner';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { usageWindowKind } from '@visor/shared/models/provider-usage';
 
 import { ProgressBar } from './ProgressBar';
 import { providerStyles } from './provider-style';
@@ -43,14 +44,15 @@ export const usageColumns = (results: ProviderResult[], paneWidth: number, showM
 
 export type UsageColumns = ReturnType<typeof usageColumns>;
 
-// Hours, days and weeks, or paid credits, as the app's Usage page marks them.
-const windowIcon = (label: string) => {
-  if (/hour|minute/i.test(label)) return icons.clock;
-
-  if (/week|day|month/i.test(label)) return icons.calendar;
-
-  return /extra|credit|usage/i.test(label) ? icons.coins : icons.gauge;
+// As the app's Usage page marks them.
+const WINDOW_ICONS = {
+  clock: icons.clock,
+  calendar: icons.calendar,
+  credits: icons.coins,
+  gauge: icons.gauge,
 };
+
+const windowIcon = (label: string) => WINDOW_ICONS[usageWindowKind(label)];
 
 type LimitRowProps = {
   limit: UsageLimit;
