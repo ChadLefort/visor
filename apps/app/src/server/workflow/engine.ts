@@ -187,11 +187,11 @@ const generalInstructions = (splits: boolean) =>
     .filter(Boolean)
     .join('\n');
 
-// Staged items get theirs from their stage; chats know where they work from the start.
 // A general chat's scope; the day's voice chat starts with its tools loaded.
 const generalScope = (scopes: ChatScopes, origin: Admission['origin']) =>
   origin === 'voice' ? scopes.voice : scopes.general;
 
+// Staged items get theirs from their stage; chats know where they work from the start.
 const admissionInstructions = (input: Admission, splits: boolean) => {
   if (isGeneralChat(input)) return { instructions: generalInstructions(splits) };
 
@@ -216,7 +216,6 @@ type EngineOptions = FeatureContext & {
   defaultMode: () => Promise<WorkflowMode>;
   /** The owner's workflows: what each stage tells the agent and which stages run. */
   workflows: ReadWorkflows;
-  /** Tells other instances a split's runs there have nobody to hand back to. */
   /** Releases, or with `remove` removes, runs on other instances; says which stay where. */
   releaseRemote?: (
     origin: string,
@@ -226,7 +225,6 @@ type EngineOptions = FeatureContext & {
   /** General chats' own folder, outside every project, where tasks without one research too. */
   chatWorkspace: () => Promise<string>;
   scopes: ChatScopes;
-  /** Puts up the card of the council a stage names as work reaches it. */
   stageCouncil?: StageCouncil;
 };
 

@@ -70,7 +70,6 @@ export const createWorkflow = ({
   managedCli?: (sourceRepo: string) => ManagedCli;
   sendNow: Pick<SendNow, 'send'>;
   scopes: ChatScopes;
-  /** Puts up the card of the council a stage names as work reaches it. */
   stageCouncil: StageCouncil;
 }) => {
   // General chats live beside the database, away from every repository. Local tasks without a
