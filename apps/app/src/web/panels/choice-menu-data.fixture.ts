@@ -168,7 +168,7 @@ const changeIssue = async (path: string, body: { id?: string; accountId?: string
 // The backend's side of linking a chat, or unlinking it, as the dashboard reads it after.
 const changeLinks = async (path: string, body: Record<string, unknown>) => {
   const chat = data.chats.find(({ key }) => path.endsWith(`/${key}/links`));
-  const linking = 'pullRequest' in body || Boolean(body.linkedTicket);
+  const linking = 'pullRequest' in body || 'linkedTickets' in body || Boolean(body.linkedTicket);
 
   if ((await held('link', `${linking ? 'link' : 'unlink'} ${chat?.summary}`)) === 'fail')
     return 'The backend could not save that link.';
@@ -183,9 +183,11 @@ const changeLinks = async (path: string, body: Record<string, unknown>) => {
   if (typeof body.unlinkPullRequest === 'string')
     chat.pullRequests = pulls.filter(({ url }) => url !== body.unlinkPullRequest);
 
-  if (body.linkedTicket) chat.linkedTicket = { key: 'DEMO-1', summary: 'Issue' };
+  // A ticket joins the chat's, or comes off by its key, as Visor keeps several.
+  if (body.linkedTicket || Array.isArray(body.linkedTickets))
+    chat.linkedTicket = { key: 'DEMO-1', summary: 'Issue' };
 
-  if (body.linkedTicket === null) delete chat.linkedTicket;
+  if (body.linkedTicket === null || body.unlinkTicket === 'DEMO-1') delete chat.linkedTicket;
 
   return undefined;
 };

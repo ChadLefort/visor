@@ -270,11 +270,15 @@ test('a conversation rests as one row and opens on a tap', async ({ page, openFi
   await expect(page.locator('.composer-wrap .composer-attach')).toBeVisible();
   expect((await composer(page).boundingBox())?.height).toBeGreaterThan(60);
 
-  // A chat's "+ Link" sits with the other controls once it's open, at a finger's size.
-  const link = page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' });
+  // A chat's "+ Link" sits with the other controls once it's open, at their compact phone size.
+  const link = page
+    .locator('.composer-wrap')
+    .getByRole('button', { name: 'Link a todo, event, ticket or pull request' });
 
   await expect(link).toBeVisible();
-  expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect((await link.boundingBox())?.height).toBe(
+    (await page.locator('.composer-wrap .composer-attach').boundingBox())?.height,
+  );
   await screenshot(page, 'conversation-open');
 
   // Its model menu works once the editor blurs as iOS does, and a tap on the page folds it away.

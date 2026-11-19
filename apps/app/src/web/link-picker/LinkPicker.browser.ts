@@ -43,6 +43,9 @@ const fakeLinks = async (page: Page, more = 0) => {
     if (path === '/api/github/tickets/PROJ-5011/pulls')
       return Response.json([ticketPull(1335, 'PROJ-5011-api'), ticketPull(1336, 'PROJ-5011-web')]);
 
+    if (path === '/api/github/pulls')
+      return Response.json({ login: 'owner', authored: [], reviewing: [] });
+
     if (path.startsWith('/api/github')) return Response.json([]);
 
     return Response.json({ error: 'Not in this fixture.' }, { status: 404 });

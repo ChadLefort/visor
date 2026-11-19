@@ -82,7 +82,10 @@ const withWorktreeTicket = (tickets: DraftTicket[], key: string | undefined): Dr
 
 /** Each ticket with what Jira says of it, and each pull request with what GitHub says. */
 const useLinkDetails = (tickets: DraftTicket[], urls: string[]) => {
-  const issues = useQueries({ queries: tickets.map(({ key }) => issueOptions(key)) });
+  // Each is asked for once it's linked, as the page's other reads wait to be.
+  const issues = useQueries({
+    queries: tickets.map(({ key }) => ({ ...issueOptions(key), enabled: true })),
+  });
 
   const targets = urls.flatMap((url) => {
     const target = pullTarget(url);
@@ -91,7 +94,10 @@ const useLinkDetails = (tickets: DraftTicket[], urls: string[]) => {
   });
 
   const details = useQueries({
-    queries: targets.map(({ repository, number }) => pullOptions(repository, number)),
+    queries: targets.map(({ repository, number }) => ({
+      ...pullOptions(repository, number),
+      enabled: true,
+    })),
   });
 
   return {

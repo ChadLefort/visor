@@ -66,8 +66,16 @@ const openDetails = async (page: Page) => {
   await expect(titleField(page)).toHaveValue('Design review');
 };
 
+// A plain menu's item, or a link picker's row, which stays open once picked.
 const choose = (page: Page, text: string) =>
-  page.getByRole('menuitem').filter({ hasText: text }).click();
+  page.locator('[role^="menuitem"]').filter({ hasText: text }).click();
+
+// Closes the link picker, which stays open to link more: Esc clears its search, then closes it.
+const closePicker = async (page: Page) => {
+  await page.locator('.picker-search input').fill('');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.link-picker-popover')).toHaveCount(0);
+};
 
 const linkButton = (page: Page) =>
   page.locator('.item-links button').filter({ hasText: /^\s*Link\s*$/ });
@@ -880,6 +888,7 @@ test('the event dialog links a todo by searching for it', async ({ page, openCal
   await page.keyboard.insertText('supplied');
   await choose(page, 'Summarize supplied notes');
   await expect(linkChips(page).filter({ hasText: 'Summarize supplied notes' })).toHaveCount(1);
+  await closePicker(page);
   await saveButton(page).click();
   await expect.poll(() => backend.saved.length).toBe(1);
   expect(backend.saved[0]).toMatchObject({
@@ -908,11 +917,14 @@ test('on a phone, new event links, removes and relinks a chat from its sheet, an
   await page.locator('input[placeholder="Search todos and chats"]').fill('Project notes');
   await choose(page, 'Project notes');
   await expect(remove).toBeAttached();
+  // The sheet stays up to link more, until its close button.
+  await button(page, 'Close link a todo or chat').click();
   await remove.click();
   await expect(linkChips(page)).toHaveCount(0);
   await linkButton(page).click();
   await sheetSettled(page);
   await choose(page, 'Project notes');
+  await button(page, 'Close link a todo or chat').click();
   await button(page, 'Add event').click();
   await expect(page.locator('.form-modal')).toHaveCount(0);
   expect(backend.saved).toHaveLength(1);

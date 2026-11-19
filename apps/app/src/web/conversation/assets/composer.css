@@ -281,12 +281,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-@media (hover: none) {
-  .composer-link {
-    min-height: 44px;
-  }
-}
-
 .vim-toggle {
   display: inline-flex;
   flex-shrink: 0;

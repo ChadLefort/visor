@@ -170,11 +170,8 @@ test('searches tickets and pull requests from + Link, grouped, with what is link
   await expect
     .poll(() => posted)
     .toEqual([{ linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] }]);
-  await expect(dialog.getByRole('menuitemcheckbox', { name: /PROJ-5340/ })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await expect(header(page).getByRole('link', { name: /PROJ-5340/ })).toBeVisible();
+  // This header shows a fixed chat, so what's linked shows from the dashboard elsewhere, as
+  // ChatLinks.test.tsx checks; here the picker just stays open for the next pick.
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
