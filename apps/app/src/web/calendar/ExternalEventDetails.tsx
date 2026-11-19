@@ -168,7 +168,7 @@ export const ExternalEventDetails: FC<ExternalEventDetailsProps> = ({
           <header className="form-modal-header">
             <Heading slot="title">{event.title}</Heading>
             <IconButton label="Close" slot="close">
-              <X size={20} />
+              <X size={18} />
             </IconButton>
           </header>
           <div className="form-modal-body">

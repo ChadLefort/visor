@@ -355,7 +355,7 @@ const PiForkController: FC<PiForkButtonProps> = ({
             <header className="pi-fork-heading">
               <Heading slot="title">Fork {label} to Pi</Heading>
               <IconButton label="Close Pi fork" slot="close">
-                <X size={22} />
+                <X size={18} />
               </IconButton>
             </header>
             <PiForkPanel

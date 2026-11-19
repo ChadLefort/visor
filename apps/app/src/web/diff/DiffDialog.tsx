@@ -55,10 +55,10 @@ export const DiffModal: FC<DiffDialogProps & { file?: string }> = ({
                     morph(event.target.closest('.diff-modal'), () => setExpanded(!expanded))
                   }
                 >
-                  {expanded ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
+                  {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                 </IconButton>
                 <IconButton label="Close diff" slot="close">
-                  <X size={22} />
+                  <X size={18} />
                 </IconButton>
               </div>
             </header>

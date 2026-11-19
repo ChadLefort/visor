@@ -172,7 +172,7 @@ const AgentSheetHeader = ({ ticketKey, stages, agent }: AgentSheetHeaderProps) =
     </div>
     <TooltipTrigger>
       <Button className="icon-button" slot="close" aria-label="Close subagent">
-        <X size={20} />
+        <X size={18} />
       </Button>
       <Tooltip>Close subagent</Tooltip>
     </TooltipTrigger>

@@ -59,7 +59,7 @@ const FilePreview: FC<{ file: FileChip & { id: string } }> = ({ file }) => (
                 <ExternalLink size={18} />
               </a>
               <Button className="icon-button" slot="close" aria-label="Close preview">
-                <X size={20} />
+                <X size={18} />
               </Button>
             </span>
           </header>

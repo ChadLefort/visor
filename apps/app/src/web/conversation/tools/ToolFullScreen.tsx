@@ -45,7 +45,7 @@ export const ToolFullScreen: FC<ToolFullScreenProps> = ({ label, subject, childr
                 </div>
                 <div className="diff-window-actions">
                   <IconButton label="Close" slot="close">
-                    <X size={22} />
+                    <X size={18} />
                   </IconButton>
                 </div>
               </header>

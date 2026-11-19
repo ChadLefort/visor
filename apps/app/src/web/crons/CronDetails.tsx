@@ -30,7 +30,7 @@ export const CronDetails: FC<CronDetailsProps> = ({ cron, onClose }) => {
           <header>
             <Heading slot="title">Agent schedule</Heading>
             <IconButton label="Close schedule" slot="close">
-              <X size={20} />
+              <X size={18} />
             </IconButton>
           </header>
           <p>

@@ -249,7 +249,7 @@ const ArtifactToolbar: React.FC<ArtifactToolbarProps> = ({
       Delete
     </Button>
     <IconButton label="Close artifact" slot="close">
-      <X size={20} />
+      <X size={18} />
     </IconButton>
   </header>
 );

@@ -85,7 +85,7 @@ export const ImagePreview: FC<ImagePreviewProps> = ({
             <span className="image-preview-actions">
               <CopyImageButton image={image} />
               <Button className="icon-button" slot="close" aria-label="Close preview">
-                <X size={20} />
+                <X size={18} />
               </Button>
             </span>
           </header>

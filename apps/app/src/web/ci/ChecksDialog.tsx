@@ -157,10 +157,10 @@ const ChecksContent: React.FC<ChecksContentProps> = ({
       <div className="checks-heading-actions">
         {view.data && <OpenLink link={view.data.pullRequestLink} label="Pull request" />}
         <IconButton label="Refresh checks" isDisabled={view.isFetching} onPress={onRefresh}>
-          <RefreshCw size={17} className={view.isFetching ? 'spin' : undefined} />
+          <RefreshCw size={18} className={view.isFetching ? 'spin' : undefined} />
         </IconButton>
         <IconButton label="Close checks" slot="close">
-          <X size={20} />
+          <X size={18} />
         </IconButton>
       </div>
     </header>

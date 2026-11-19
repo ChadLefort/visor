@@ -32,7 +32,7 @@ const SideChatControls: FC<{ chatKey: string }> = ({ chatKey }) => {
           openConversation(navigate, client, chatKey);
         }}
       >
-        <Maximize2 size={16} />
+        <Maximize2 size={18} />
       </IconButton>
       <IconButton label="Close side chat" slot="close">
         <X size={18} />

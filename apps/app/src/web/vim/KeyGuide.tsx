@@ -111,7 +111,7 @@ export const KeyGuide: FC<KeyGuideProps> = ({ isOpen, onOpenChange }) => {
               Change them in Settings
             </Link>
             <IconButton label="Close" slot="close">
-              <X size={20} />
+              <X size={18} />
             </IconButton>
           </header>
           <div className="key-guide-groups">
