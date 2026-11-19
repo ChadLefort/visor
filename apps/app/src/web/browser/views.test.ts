@@ -524,6 +524,29 @@ it('swaps a view that never gets a browser for a new one in its place', () => {
   expect(made()).toBe(before + 2);
 });
 
+it('hides a loaded view while it goes to another page, until that page loads or a moment passes', () => {
+  jest.useFakeTimers();
+  restoreAfterTest(() => jest.useRealTimers());
+
+  const { key } = open();
+  const view = viewOf(key, 'tab');
+  const shown: boolean[] = [];
+
+  view.toggleTransparent = (value?: boolean) => {
+    shown.push(!value);
+  };
+
+  view.listeners.get('will-navigate')?.(new CustomEvent('will-navigate'));
+  view.listeners.get('dom-ready')?.(
+    new CustomEvent('dom-ready', { detail: 'https://example.test/' }),
+  );
+  expect(shown).toEqual([false, true]);
+
+  view.listeners.get('will-navigate')?.(new CustomEvent('will-navigate'));
+  jest.advanceTimersByTime(800);
+  expect(shown).toEqual([false, true, false, true]);
+});
+
 it("lets Firebase's retry through when an answer is late, counting from the preload's acknowledgement", async () => {
   jest.useFakeTimers();
   restoreAfterTest(() => jest.useRealTimers());

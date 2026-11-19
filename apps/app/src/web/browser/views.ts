@@ -40,7 +40,7 @@ type WebviewElement = HTMLElement & {
   syncDimensions: (force?: boolean) => void;
   executeJavascript: (js: string) => void;
   on: (
-    event: 'new-window-open' | 'host-message' | 'dom-ready',
+    event: 'new-window-open' | 'host-message' | 'dom-ready' | 'will-navigate',
     listener: (event: CustomEvent) => void,
   ) => void;
 };
@@ -155,11 +155,38 @@ const isWebview = (element: HTMLElement): element is WebviewElement => 'loadURL'
 const LOAD_CHECK_MS = 1000;
 const LOAD_TRIES = 5;
 
-// A view whose page loaded reports it: anything but the blank page it starts on.
-const onLoaded = (element: WebviewElement, loaded: () => void) =>
+// Views whose page has loaded once, which a view Chrome never gave a browser never joins.
+const loadedViews = new WeakSet<WebviewElement>();
+const veils = new WeakMap<WebviewElement, ReturnType<typeof setTimeout>>();
+
+const VEIL_MS = 800;
+
+const unveil = (element: WebviewElement) => {
+  clearTimeout(veils.get(element));
+  element.toggleTransparent(false);
+};
+
+// Chrome paints white between pages, so a view goes unseen while it navigates and the pane's own
+// background, in the theme, shows instead: until the page loads, or a moment at most.
+const watchLoads = (element: WebviewElement) => {
   element.on('dom-ready', ({ detail }) => {
-    if (typeof detail === 'string' && !detail.startsWith('about:')) loaded();
+    if (typeof detail !== 'string' || detail.startsWith('about:')) return;
+
+    loadedViews.add(element);
+    unveil(element);
   });
+
+  element.on('will-navigate', () => {
+    if (!loadedViews.has(element)) return;
+
+    clearTimeout(veils.get(element));
+    element.toggleTransparent(true);
+    veils.set(
+      element,
+      setTimeout(() => unveil(element), VEIL_MS),
+    );
+  });
+};
 
 // Only the Electrobun desktop window defines the tag; a normal browser has no inline pane.
 export const desktopBrowserSupport = () =>
@@ -432,6 +459,7 @@ const create = (
   element.setAttribute('preload', preload);
   Object.assign(element.style, { position: 'fixed', ...PARKED });
   document.body.append(element);
+  watchLoads(element);
   keepBrowserProfile(key, profile);
   element.on('new-window-open', (event) => {
     const url = newWindowUrl(event);
@@ -458,18 +486,10 @@ const theme = () => startTheme(getComputedStyle(document.documentElement));
  * gets a new view, over the same place. The dead one is parked, as views are never removed.
  */
 const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
-  let loaded = false;
   let tries = 0;
 
-  const done = () => {
-    loaded = true;
-    slot.element.toggleTransparent(false);
-  };
-
-  onLoaded(slot.element, done);
-
   const check = () => {
-    if (loaded || slot.tab === undefined || tries++ >= LOAD_TRIES) return;
+    if (loadedViews.has(slot.element) || slot.tab === undefined || tries++ >= LOAD_TRIES) return;
 
     const dead = slot.element;
     const html = startPage(slot.tab, latestServers, theme());
@@ -483,7 +503,6 @@ const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
     park(dead);
     dead.loadURL('about:blank');
     slot.element = fresh;
-    onLoaded(fresh, done);
     setTimeout(check, LOAD_CHECK_MS);
   };
 
