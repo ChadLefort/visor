@@ -138,7 +138,7 @@ test('says in a toast when a code fails, rejects a non-JSON response, and hides 
   // Long enough to show the code first, short enough to expire within a wait.
   fixture.respond = (request) =>
     Response.json(
-      request.method === 'GET' ? { pairings: [pairing] } : { code, expiresAt: Date.now() + 300 },
+      request.method === 'GET' ? { pairings: [pairing] } : { code, expiresAt: Date.now() + 1_000 },
     );
   await press(settings, 'Generate connection code');
   await waitForCode();
