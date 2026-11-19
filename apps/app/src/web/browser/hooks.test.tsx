@@ -102,9 +102,21 @@ it('clears the sign-ins of a chat the board no longer has', async () => {
 
 it('clears nothing while the board has not answered, or when asking fails', async () => {
   for (const answer of ['never', 'fails'] as const) {
-    const { cleared, asked } = await renderSync(answer);
+    const { cleared, asked, queryClient } = await renderSync(answer);
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+
+    // The failure has landed, so the sync has had its chance to act on it.
+    if (answer === 'fails')
+      await waitFor(() =>
+        expect(
+          queryClient
+            .getQueryCache()
+            .findAll({ queryKey: ['conversations', 'exist'] })
+            .some((query) => query.state.status === 'error'),
+        ).toBe(true),
+      );
+
     await act(async () => {});
     expect(cleared).not.toContain(PROFILE);
   }

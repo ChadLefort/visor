@@ -6,20 +6,12 @@ import {
   type PiForkPreparation,
 } from '@visor/shared/pi-handoff';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, TextArea } from '@visor/ui/controls';
+import { Button, IconButton, Modal, TextArea } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { copyText } from '@visor/ui/useCopy';
 import { Copy, GitFork, X } from 'lucide-react';
 import { type FC, useRef, useState } from 'react';
-import {
-  Dialog,
-  Heading,
-  Label,
-  Link,
-  Modal,
-  ModalOverlay,
-  TextField,
-} from 'react-aria-components';
+import { Dialog, Heading, Label, Link, ModalOverlay, TextField } from 'react-aria-components';
 
 import { createPiFork, piForkDownloadPath, readPiForkCommand, readPiForkPreparation } from './api';
 import {
@@ -345,12 +337,12 @@ const PiForkController: FC<PiForkButtonProps> = ({
         </IconButton>
       )}
       <ModalOverlay
-        className="pi-fork-overlay"
+        className="pi-fork-overlay dialog-overlay"
         isDismissable
         isOpen={isOpen}
         onOpenChange={setIsOpen}
       >
-        <Modal className="pi-fork-modal">
+        <Modal className="pi-fork-modal dialog-modal">
           <Dialog ref={dialog} className="pi-fork-dialog">
             <header className="pi-fork-heading">
               <Heading slot="title">Fork {label} to Pi</Heading>

@@ -22,6 +22,7 @@ import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
+import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 import { VimKeys } from '@/web/vim/VimKeys.fixture';
 
 import { HomeOverview } from './HomeOverview';
@@ -33,7 +34,7 @@ export const HomeShell = () => {
   return (
     <div className="app-shell" data-location={`${location.pathname}${location.searchStr}`}>
       <VimKeys />
-      <div className="workspace-main">
+      <div className="workspace-main" ref={holdWorkspaceMain}>
         <main className="main-content">
           <Outlet />
         </main>

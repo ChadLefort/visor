@@ -8,6 +8,7 @@ import { getLogger } from '@logtape/logtape';
 import { worktreeFolderOf } from '@/server/chats/projects';
 import { ItemDoc } from '@/server/workflow/documents';
 
+import type { Runtime } from './coordinator';
 import {
   CouncilDoc,
   findRun,
@@ -15,7 +16,6 @@ import {
   type StoredCouncilRun,
   type StoredMember,
 } from './documents';
-import type { Runtime } from './members';
 import type { CouncilDependencies } from './sources';
 import { createWorkerWorktree, installDependencies, measureWorker, workerPath } from './worktrees';
 

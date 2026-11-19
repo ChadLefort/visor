@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .planning-links {
   display: grid;
   gap: var(--space-3);
@@ -190,7 +191,7 @@ a.link-chip-open:focus-visible {
   color: var(--danger);
   font-size: var(--text-sm);
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .item-modal .form-modal-header {
     padding-top: max(var(--space-4), var(--safe-top));
   }
@@ -198,8 +199,8 @@ a.link-chip-open:focus-visible {
     padding-inline: var(--space-4);
   }
   .link-chip .link-chip-remove {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 }
 /* The web link's form lays its field and button out as the editor around it does. */

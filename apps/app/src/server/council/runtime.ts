@@ -9,9 +9,9 @@ import { profilePaths } from '@/server/database/profile-paths';
 import type { ApplicationModelState } from '@/server/models/application-models';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import type { ReadSettings } from '@/server/settings/repository';
+import type { DefinitionScope } from '@/server/workflow/definition-catalog';
 import type { Engine } from '@/server/workflow/engine';
 
-import type { CouncilScope } from './catalog';
 import { applyCouncil } from './decide';
 import { applyCouncilMention, newChatCouncil } from './mention';
 import {
@@ -86,7 +86,7 @@ export const createCouncils = ({ late, readSettings, modelState, database }: Cou
       /** Acts on a council the owner's message names, and gives what its note says about it. */
       mention: (key: string, text: string) => applyCouncilMention(dependencies, key, text),
       /** The council a new chat's first message names, before the chat exists. */
-      newChat: (text: string, scope: CouncilScope) => newChatCouncil(dependencies, text, scope),
+      newChat: (text: string, scope: DefinitionScope) => newChatCouncil(dependencies, text, scope),
     },
   };
 };

@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { type Conversation, defineTask, type Tx } from '@earendil-works/pi-durable';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
-import { runWaitingWords } from '@visor/shared/orchestration';
+import { canCarryOn, runWaitingWords } from '@visor/shared/orchestration';
 import { RequestError } from '@visor/shared/responses';
 import {
   hasStages,
@@ -235,10 +235,8 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   if (look.landed) run.landed = look.landed;
 
-  // A chat's run here stops where its line says, until it carries on; one on another instance
-  // follows that instance's plan.
-  if (look.state === 'handed-back' && run.stopsAfter && !run.instance)
-    run.stoppedAt = run.stopsAfter;
+  // A chat's run here stops where its line says, until it carries on.
+  if (canCarryOn(run)) run.stoppedAt = run.stopsAfter;
   else delete run.stoppedAt;
 
   noteRuns(item, split.runs);
@@ -366,12 +364,6 @@ const settled = async ({ dependencies, input, orchestrator, look, context }: Wat
   return look.state !== 'handed-back' && look.mark !== GONE.mark;
 };
 
-/**
- * Watches one run of a split, and reports to the conversation that started it each time the run's
- * turn settles or it starts waiting on the owner. Only a report that needs the owner, or the one
- * that leaves no run working, starts a turn; the rest join its context quietly. It ends once the
- * run hands back or stops, or its orchestrator leaves the split lane, and commits only on news.
- */
 // A run asked to wrap up for a move goes on elsewhere once it settled after handling that message;
 // a settle from a turn that began before it doesn't count. Kept where it is, it reports once as it
 // stands, with why it didn't move.
@@ -401,6 +393,12 @@ const moveStep = async (
   return { ...landed, note: moved.kept, ...(moved.stopped ? { state: 'stopped' as const } : {}) };
 };
 
+/**
+ * Watches one run of a split, and reports to the conversation that started it each time the run's
+ * turn settles or it starts waiting on the owner. Only a report that needs the owner, or the one
+ * that leaves no run working, starts a turn; the rest join its context quietly. It ends once the
+ * run hands back or stops, or its orchestrator leaves the split lane, and commits only on news.
+ */
 export const createRunReportTask = (dependencies: RunReportDependencies) => {
   const poll = dependencies.pollMs ?? 3000;
   const idlePoll = dependencies.idlePollMs ?? 30_000;

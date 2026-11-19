@@ -4,13 +4,13 @@ import { Button } from '@visor/ui/controls';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
 import type { FC, ReactNode } from 'react';
 
-import { FORMATS } from '@/web/shared/markdown-editor/formats';
+import { EditorBarBones, ToolbarBones } from '@/web/shared/markdown-editor/EditorBones';
 import '@/web/shared/markdown-editor/assets/markdown-editor.css';
 
 import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
 
 import { aboutInstructions } from './instructions/about';
-import { locationHeights } from './instructions/data';
+import { LIST_COUNTS, locationHeights } from './instructions/data';
 import { useRememberedCount } from './remembered-counts';
 import './assets/instructions.css';
 
@@ -18,31 +18,14 @@ import './assets/instructions.css';
 // Preview for a saved file, as it opens, and on Write for one not made yet.
 const EditorBones: FC<{ name: string; previewed: boolean }> = ({ name, previewed }) => (
   <div className="markdown-editor" inert>
-    <div className="markdown-editor-bar">
-      <span className="markdown-editor-label">{name}</span>
-      <div className="markdown-editor-controls">
-        <div className="markdown-editor-tabs">
-          <span className="markdown-editor-tab" data-selected={!previewed || undefined}>
-            Write
-          </span>
-          <span className="markdown-editor-tab" data-selected={previewed || undefined}>
-            Preview
-          </span>
-        </div>
-        <span className="icon-button markdown-editor-focus" />
-      </div>
-    </div>
+    <EditorBarBones label={name} previewing={previewed} />
     {previewed ? (
       <div className="markdown-editor-panel markdown-editor-preview">
         <Lines count={4} />
       </div>
     ) : (
       <div className="markdown-editor-panel">
-        <div className="markdown-toolbar">
-          {range(FORMATS.length).map((index) => (
-            <span key={index} className="icon-button" />
-          ))}
-        </div>
+        <ToolbarBones />
         <div className="markdown-editor-field">
           <div className="cm-editor">
             <div className="cm-scroller">
@@ -100,9 +83,9 @@ const GroupBones: FC<{ title: string; count: number; first: number; folder?: Rea
 
 // The list as it was last time: as many instructions files and definitions, or none yet.
 const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, folder }) => {
-  const files = useRememberedCount('instructions:files', inProject ? 1 : INSTRUCTIONS_NAMES.length);
-  const subagents = useRememberedCount('instructions:subagents', 0);
-  const councils = useRememberedCount('instructions:councils', 0);
+  const files = useRememberedCount(LIST_COUNTS.files, inProject ? 1 : INSTRUCTIONS_NAMES.length);
+  const subagents = useRememberedCount(LIST_COUNTS.subagents, 0);
+  const councils = useRememberedCount(LIST_COUNTS.councils, 0);
 
   return (
     <div className="instructions-list">

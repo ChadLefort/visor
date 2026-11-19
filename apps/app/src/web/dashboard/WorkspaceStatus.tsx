@@ -172,9 +172,7 @@ export const DevelopmentOverview = ({ dashboard }: { dashboard?: Dashboard }) =>
         </div>
       )}
       {jira?.enabled && jira.lastPoll && (
-        <time className="text-one-muted text-sm" dateTime={jira.lastPoll}>
-          Last poll {displayTime(jira.lastPoll)}
-        </time>
+        <time dateTime={jira.lastPoll}>Last poll {displayTime(jira.lastPoll)}</time>
       )}
     </section>
   );

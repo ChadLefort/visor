@@ -1,4 +1,5 @@
 /* A pull request in its stage's color, the same as its ticket's lane (shared/assets/stage.css). */
+@import '@visor/ui/assets/styles/media.css';
 .pull-state-icon {
   display: inline-flex;
   flex-shrink: 0;
@@ -18,7 +19,7 @@
 }
 @media (pointer: coarse) {
   .pull-state-button {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 .run-state-pill[data-state='neutral'],
@@ -117,7 +118,7 @@
   display: none;
 }
 /* On a phone the checks, the job and its log follow each other down the page, which scrolls. */
-@media (max-width: 760px) {
+@media (--phone) {
   .pull-checks-frame:not([data-expanded]) {
     height: auto;
   }
@@ -129,7 +130,7 @@
 /* Phones hide page titles, as the top bar already names the page, which would leave search and
    refresh alone on their row. Keep the mark and the account the list reads as beside them, as
    Jira keeps its board chip; only the heading hides. The id outweighs the phone rule's. */
-@media (max-width: 760px) {
+@media (--phone) {
   .app-shell .page-header .page-title:has(#github-title) {
     position: static;
     width: auto;
@@ -153,7 +154,7 @@
   }
 }
 /* One row on a phone: Files, a short hint and full screen. */
-@media (max-width: 760px) {
+@media (--phone) {
   .pull-files .diff-toolbar {
     flex-wrap: nowrap;
   }
@@ -434,7 +435,7 @@
 /* Outranks the shared menu row for room to fit the avatar. */
 .run-actions-menu.reviewer-picker .reviewer-option {
   grid-template-columns: 24px minmax(0, 1fr) 16px;
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 .reviewer-option > :is(.avatar-image, .avatar-initials) {
   grid-column: 1;
@@ -506,7 +507,7 @@
 .pull-tabs-title {
   display: none;
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   /* The pinned tabs' height (one row of underline tabs), so the side column stops under them too. */
   .pull-page {
     --pull-tabs-height: 48px;
@@ -701,9 +702,9 @@
   border-radius: var(--radius-md) 0 0 var(--radius-md);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .pull-stack-toggle {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 

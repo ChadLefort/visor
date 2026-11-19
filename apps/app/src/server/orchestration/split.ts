@@ -29,7 +29,7 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { ItemDoc, requireItem, type StoredItem, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { stageInstructions, workflowContext } from '@/server/workflow/transitions';
+import { moveItemToStage, stageInstructions, workflowContext } from '@/server/workflow/transitions';
 
 import { chatRunPlan, chatStartedMessage, runPublishes, stopsAfterOf } from './chat-runs';
 import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
@@ -49,14 +49,12 @@ export type RunWatchInput = {
 };
 
 export type SplitDependencies = FeatureContext & {
-  /** The other linked instances, which runs may work on. */
   peers: Peers;
   engine: () => Engine;
   readSettings: () => Promise<SettingsValues>;
   projectFolders: () => Promise<string[]>;
   /** Refuses, in plain words, a model this instance can't run. */
   checkModel: (model: ModelChoice) => Promise<unknown>;
-  /** A chosen model's settings here. */
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
   /** Drops what's kept of the instances' answers about a repository, once Start asked afresh. */
@@ -313,7 +311,6 @@ const recordRuns = async (
   }, dependencies.context);
 };
 
-/** Refuses a chat's line that stops after a stage its workflow doesn't run. */
 export const checkStops = async (
   dependencies: SplitDependencies,
   item: StoredItem,
@@ -520,7 +517,6 @@ const admitRuns = async (
   return admitted;
 };
 
-/** The input a run's watcher starts with. */
 export const watchInput = (item: StoredItem, run: StoredRun): RunWatchInput => ({
   orchestrator: item.key,
   run: run.key,
@@ -543,11 +539,7 @@ const leaveSplitStage = (item: StoredItem, started: number) => {
     recordedAt: now,
   });
 
-  if (next) item.stage = next;
-
-  item.status = 'running';
-  item.updatedAt = now;
-  delete item.blocker;
+  moveItemToStage(item, next ?? item.stage, now);
 
   return next !== undefined;
 };
@@ -620,7 +612,7 @@ const settleStart = async (
 
 type Settled = Awaited<ReturnType<typeof settleStart>>;
 
-const startedMessage = ({ stage, workflow, titles, failed }: Settled, councilLine?: string) =>
+const startedMessage = ({ stage, workflow, titles, failed }: Settled) =>
   [
     `The owner started the split: ${titles.map((title) => `"${title}"`).join(', ')} ${titles.length === 1 ? 'is' : 'are'} running, each in a conversation of its own.`,
     failed.length
@@ -628,7 +620,6 @@ const startedMessage = ({ stage, workflow, titles, failed }: Settled, councilLin
       : undefined,
     "Each run reports here as it goes. Pass the owner's answers and steers to a run with `message_run`, and stop one with `stop_run`; both load with tool_search.",
     stageInstructions(stage, workflow),
-    councilLine,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -643,12 +634,14 @@ const startedInput = async (
 ) => {
   if (settled.chat) return { content: chatStartedMessage(settled.titles, settled.failed) };
 
-  const line = settled.began
-    ? await dependencies.engine().stageCouncil(id, findStage(settled.workflow, settled.stage))
-    : undefined;
+  const content = startedMessage(settled);
 
   return {
-    content: startedMessage(settled, line),
+    content: settled.began
+      ? await dependencies
+          .engine()
+          .beginStage(id, findStage(settled.workflow, settled.stage), content)
+      : content,
     entry: { kind: WORKFLOW_ENTRY, data: workflowContext(settled.stage) },
   };
 };

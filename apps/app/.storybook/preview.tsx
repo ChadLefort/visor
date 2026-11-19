@@ -5,7 +5,7 @@ import { themeCss } from '@visor/ui/themes/css';
 import { setSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useLayoutEffect } from 'react';
 
-import '../src/web/assets/styles/tailwind.css';
+import '../src/web/assets/styles/react-aria.css';
 import '@visor/ui/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';

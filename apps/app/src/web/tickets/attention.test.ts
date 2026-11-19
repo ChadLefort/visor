@@ -1,7 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/types';
-import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
 import { attentionDetail, attentionPlace, openRemote } from './attention';
 import { priorityItems } from './filters';
@@ -107,5 +106,5 @@ test('an item names its place by a ticket key only, never a local task or chat i
   expect(attentionPlace(jira)).toBe('TEST-428');
   expect(attentionPlace(staged)).toBeUndefined();
   expect(attentionPlace(task)).toBeUndefined();
-  expect(attentionDetail({ ...task, status: 'approval' })).toBe(TICKET_STATUS.approval.label);
+  expect(attentionDetail({ ...task, status: 'approval' })).toBe('Needs approval');
 });

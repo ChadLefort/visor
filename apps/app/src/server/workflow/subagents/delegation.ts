@@ -14,12 +14,13 @@ import {
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import type { SettingsValues } from '@visor/shared/settings';
 import { toolRegistration } from '@visor/shared/tool-catalog';
-import { hasStages, type ThinkingLevel } from '@visor/shared/types';
+import { hasStages, modelReference, type ThinkingLevel } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { abortTask, startBackgroundTask } from '@/server/runtime/harness';
 import { textOutput } from '@/server/tools/text-output';
+import { definitionScope } from '@/server/workflow/definition-catalog';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 
 import { ParentDoc, readOwnedItem, type StoredItem } from '../documents';
@@ -55,13 +56,10 @@ const catalogFor = async (
   return {
     owner,
     item,
-    catalog: await loadAgentCatalog(
-      {
-        workspace: item?.sourceRepo ? (cwd ?? item.workspace ?? item.sourceRepo) : undefined,
-        sourceProject: item?.sourceRepo,
-      },
-      { agentsRoot: (await settings()).agentsRoot, profileAgents },
-    ),
+    catalog: await loadAgentCatalog(definitionScope(item, cwd), {
+      agentsRoot: (await settings()).agentsRoot,
+      profileAgents,
+    }),
   };
 };
 
@@ -100,10 +98,11 @@ export type ChildSpec = {
   resolved?: Awaited<ReturnType<typeof resolveAgentModel>>;
   cwd?: string;
   tools?: AgentChange['tools'];
-  readOnly: boolean;
+} & (
+  | { readOnly: boolean }
   /** Where it works and what it may change there, in place of the primary's shared workspace. */
-  place?: string;
-};
+  | { place: string }
+);
 
 const SUBAGENT =
   'You are a subagent: the conversation that delegated to you reads your final answer. Only the primary conversation reports or changes the stage, prepares the workspace and its services, asks the owner and starts chats, so put anything for those in your answer.';
@@ -137,7 +136,7 @@ export const createChild = async (tx: Tx, spec: ChildSpec, ownership: Conversati
     instructions: [
       definition?.prompt,
       SUBAGENT,
-      ...(spec.place ? [spec.place] : [workplace(spec.item), permission(spec.readOnly)]),
+      ...('place' in spec ? [spec.place] : [workplace(spec.item), permission(spec.readOnly)]),
     ]
       .filter(Boolean)
       .join('\n\n'),
@@ -164,7 +163,7 @@ export const agentRecord = (
     ...(definition?.icon ? { icon: definition.icon } : {}),
     ...(resolved
       ? {
-          model: `${resolved.model.provider}/${resolved.model.modelId}`,
+          model: modelReference(resolved.model.provider, resolved.model.modelId),
           thinking: resolved.thinkingLevel,
         }
       : {}),
@@ -357,7 +356,7 @@ export const createListAgentsTool = (sources: AgentSources) =>
           name,
           description,
           source,
-          ...(model ? { model: `${model.provider}/${model.modelId}` } : {}),
+          ...(model ? { model: modelReference(model.provider, model.modelId) } : {}),
         }));
 
       return textOutput(JSON.stringify({ agents }, null, 2));

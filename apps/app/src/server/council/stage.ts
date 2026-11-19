@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { Council, EditCouncil } from '@visor/shared/council';
+import type { Council, CouncilOutcome, EditCouncil } from '@visor/shared/council';
 import type { WorkflowStage } from '@visor/shared/workflow-config';
 
 import type { StoredItem } from '@/server/workflow/documents';
 
 import { CouncilDoc } from './documents';
-import { proposeCouncil, type ProposeOutcome } from './proposal';
+import { proposeCouncil } from './proposal';
 import { type ConversationSources, conversationSources, type CouncilDependencies } from './sources';
 
 const logger = getLogger(['visor', 'council']);
@@ -16,7 +16,7 @@ const logger = getLogger(['visor', 'council']);
 /** Starts a card as the owner's Start does. */
 type StartCouncil = (key: string, sent: EditCouncil) => Promise<Council>;
 
-const OUTCOMES: Record<Exclude<ProposeOutcome, 'proposed'>, string> = {
+const OUTCOMES: Record<Exclude<CouncilOutcome, 'proposed'>, string> = {
   missing: 'it isn’t one of the owner’s councils',
   busy: 'another council of this conversation is still working',
   empty: 'there is nothing for it to work on',

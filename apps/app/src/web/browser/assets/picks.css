@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .pick-chip-open img {
   object-fit: cover;
   object-position: center;
@@ -162,7 +163,7 @@
 .pick-card-details {
   margin-top: var(--space-1);
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .pick-card-shot {
     width: 84px;
     height: 52px;

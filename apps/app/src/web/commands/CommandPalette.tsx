@@ -1,9 +1,10 @@
 import { SHELL_COMMANDS } from '@visor/shared/web-shell';
 import { runShortcut, useCommands } from '@visor/ui/commands/registry';
+import { Modal } from '@visor/ui/controls';
 /* oxlint-disable react-doctor/only-export-components -- The open helper sits beside the palette. */
 import { Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, ModalOverlay } from 'react-aria-components';
 import './assets/command-palette.css';
 
 const TOUCH_OPEN = 'visor:palette-touch';

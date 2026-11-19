@@ -498,6 +498,7 @@ const prepareServices = async (
         sendNow,
         fast,
         workspaces: late.workspaces,
+        engine: late.engine,
         projectFolders: readProjectFolders(late),
         connectedTabs: late.connectedTabs,
         deviceScreens: late.deviceScreens,

@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .home-weather,
 .home-summary {
   /* A fixed width rather than the words', so a line's box is the same loading or loaded. */
@@ -398,7 +399,7 @@
 }
 /* On a phone a row with an action of its own puts its detail under the title, so the title keeps
    the room the action takes. */
-@media (max-width: 760px) {
+@media (--phone) {
   .home-rows li:has(> .home-start) .home-row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -413,7 +414,7 @@
   .home-row,
   .home-start,
   .home-rows .home-row-bone {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   /* The card's links reach past their text without moving the heading. */
   .home-card-link {

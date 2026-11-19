@@ -15,7 +15,6 @@ printWidth = 100
 singleQuote = true
 semi = true
 sortImports = true
-sortTailwindcss = true
 sortPackageJson = true
 ignorePatterns = [
   # Other agents' checkouts of this repository, as for tests.

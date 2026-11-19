@@ -12,17 +12,16 @@ import { expect, test } from './sidebar-routes-page.fixture';
 // In Chrome: an outline follows its element's corners, so this reads the corners and outline each
 // keyboard-focused thing actually draws, links and the rail's logo among them.
 
-// Fixture pages leave out the app's Tailwind sheet, which draws React Aria's ring, so take it from there.
+// Fixture pages leave out the app's React Aria sheet, which draws the ring, so take it from there.
 const addAppRing = async (page: Page) => {
-  const sheet = await Bun.file(new URL('../assets/styles/tailwind.css', import.meta.url)).text();
+  const sheet = await Bun.file(new URL('../assets/styles/react-aria.css', import.meta.url)).text();
   const ring = /\[data-focus-visible\] \{[^}]+\}/.exec(sheet)?.[0];
 
-  if (!ring) throw new Error('tailwind.css has no [data-focus-visible] ring.');
+  if (!ring) throw new Error('react-aria.css has no [data-focus-visible] ring.');
 
   await page.addStyleTag({ content: ring });
 };
 
-/** The corners and outline `ringed` draws. */
 const ringOf = (ringed: Locator) =>
   ringed.evaluate((element) => {
     const style = getComputedStyle(element);

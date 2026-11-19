@@ -36,6 +36,15 @@ export const providerUsageFamily = (provider: string): ProviderUsageFamily | nul
   }
 };
 
+/** A limit window's kind, by its label: hours, days and weeks, paid credits, or anything else. */
+export const usageWindowKind = (label: string) => {
+  if (/hour|minute/i.test(label)) return 'clock';
+
+  if (/week|day|month/i.test(label)) return 'calendar';
+
+  return /extra|credit|usage/i.test(label) ? 'credits' : 'gauge';
+};
+
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 /** When a limit resets, as visor prints it, such as `03-14 9:30 PM`. */

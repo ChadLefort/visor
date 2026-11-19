@@ -1,11 +1,11 @@
 import type { CodeFolder, CodeSearchMode } from '@visor/shared/code/code';
-import { IconButton, Input, Segment } from '@visor/ui/controls';
+import { IconButton, Input, Modal, Segment } from '@visor/ui/controls';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { VimMode, type VimModeName } from '@visor/ui/vim/VimMode';
 import { Search, X } from 'lucide-react';
 import type { FC, KeyboardEvent, ReactNode, Ref } from 'react';
-import { Dialog, Modal, ModalOverlay, RadioGroup, TextField } from 'react-aria-components';
+import { Dialog, ModalOverlay, RadioGroup, TextField } from 'react-aria-components';
 
 import { FolderPicker } from '../tree/FolderPicker';
 
@@ -162,14 +162,14 @@ export const FinderOverlay: FC<FinderOverlayProps> = ({
   children,
 }) => (
   <ModalOverlay
-    className="finder-overlay"
+    className="finder-overlay dialog-overlay"
     isOpen={isOpen}
     isDismissable
     onOpenChange={(open) => {
       if (!open) onClose();
     }}
   >
-    <Modal className={className}>
+    <Modal className={`${className} dialog-modal`}>
       <Dialog className="finder-dialog" aria-label={label}>
         {children}
       </Dialog>

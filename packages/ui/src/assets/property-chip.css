@@ -1,3 +1,4 @@
+@import './styles/media.css';
 .property-chip svg {
   flex-shrink: 0;
 }
@@ -27,8 +28,8 @@
   padding: var(--space-3);
   outline: none;
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .property-chip {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }

@@ -1,3 +1,4 @@
+import { blockImage, type JiraImages } from './jira-attachments';
 import { isRecord, MAX_PARSE_LENGTH } from './json-shape';
 
 type AdfNode = {
@@ -59,7 +60,7 @@ const adfDocument = (value: unknown): value is AdfNode => {
  */
 export type AdfMarkdownOptions = {
   mentions?: boolean;
-  media?: (attrs: Record<string, unknown>) => string | undefined;
+  media?: JiraImages;
 };
 
 // Only what Markdown would read as formatting anywhere in a line, so the text reads as written.
@@ -175,13 +176,12 @@ const renderCard = (node: AdfNode) => {
 
 // An image on its own line, as Jira lays one out.
 const renderImage = (node: AdfNode, options: AdfMarkdownOptions) => {
-  const media = node.content?.find((child) => child.type === 'media');
-  const src = media && options.media?.(media.attrs ?? {});
-  const alt = media?.attrs?.alt;
+  const image = blockImage(node, options.media);
+  const alt = image?.attrs.alt;
 
-  if (!src) return renderChildren(node, options);
+  if (!image) return renderChildren(node, options);
 
-  return `![${escape(typeof alt === 'string' ? alt : '')}](${destination(src)})\n\n`;
+  return `![${escape(typeof alt === 'string' ? alt : '')}](${destination(image.src)})\n\n`;
 };
 
 const renderCode = (node: AdfNode) => {

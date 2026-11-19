@@ -40,7 +40,7 @@ import { useToastInset } from '@/web/shared/layout/useToastInset';
 import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
 import { AppKeys } from '@/web/vim/LeaderKeys';
 import { useWindowLookSync } from '@/web/window-look/useWindowLook';
-import '@/web/assets/styles/tailwind.css';
+import '@/web/assets/styles/react-aria.css';
 import '@/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';

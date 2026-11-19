@@ -192,12 +192,12 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
   const { setup } = launch;
   const origin = ownedOrigin(`${setup.origin}/`);
   const lifecycle = bindDesktopLifetime(followApplication(launch.application), host);
-  const launchColors = launchColorsOf(setup);
+  const colors = launchColorsOf(setup);
 
   const window = host.createWindow({
     origin,
-    launchPage: launchPage(launchColors.launchColors),
-    ...launchColors,
+    launchPage: launchPage(colors.launchColors),
+    ...colors,
     launchShown: Date.now(),
     opened: launch.application,
     claimSession: createTrustedClaim(

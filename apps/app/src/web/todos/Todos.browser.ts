@@ -608,9 +608,8 @@ test("a refused Start is reached by the row's arrow keys, read with its reason, 
 
   await expect(start).toBeFocused();
   await expect(start).toHaveAttribute('aria-disabled', 'true');
-  // From the shared Start rules, whose spelling the repository-wide rename brings.
   await expect(start).toHaveAccessibleDescription(
-    /^This (todo|to-do)'s project isn't a project here\. Choose another project\.$/,
+    /^This todo's project isn't a project here\. Choose another project\.$/,
   );
   await page.keyboard.press('Enter');
   await expect(start).toBeFocused();

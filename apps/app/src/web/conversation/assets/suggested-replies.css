@@ -1,4 +1,5 @@
 /* A slim version of the question card: the question, then its replies in one wrapping row. */
+@import '@visor/ui/assets/styles/media.css';
 .suggested-replies-frame {
   position: relative;
 }
@@ -29,10 +30,10 @@
   right: 4px;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .suggested-replies-dismiss {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 
   .suggested-replies-heading {
@@ -87,8 +88,8 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .suggested-reply {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }

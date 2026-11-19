@@ -45,6 +45,7 @@ import { boardIssuesOptions } from '@/web/jira/queries';
 import { useDashboardView, useSelectedTicket } from '@/web/router/workspace-state';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { deliverySettingsFixture } from '@/web/settings/fixtures.test-utils';
+import { holdDockedSidebar, holdWorkspaceMain } from '@/web/shell/workspace-elements';
 import { useVimNavigation } from '@/web/vim/useVimNavigation';
 
 import { Sidebar } from './Sidebar';
@@ -125,14 +126,14 @@ const Workspace = ({ focus }: { focus: boolean }) => {
           style={{ '--navigation-width': '360px' } as CSSProperties}
           data-app-shell
         >
-          <div className="desktop-ticket-sidebar">
+          <div className="desktop-ticket-sidebar" ref={holdDockedSidebar}>
             <Sidebar
               dashboard={dashboard.data}
               selected={selected ?? dashboard.data?.tickets[0]?.key ?? ''}
               onSelect={select}
             />
           </div>
-          <div className="workspace-main">
+          <div className="workspace-main" ref={holdWorkspaceMain}>
             <header className="topbar" data-topbar>
               <TicketsSheet />
             </header>

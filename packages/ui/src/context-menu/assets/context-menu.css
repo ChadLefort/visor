@@ -75,7 +75,7 @@
 
 @media (pointer: coarse) {
   .popover.context-menu [role='menuitem'] {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 

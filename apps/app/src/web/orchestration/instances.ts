@@ -70,15 +70,6 @@ export const useInstanceChoices = (project: string | undefined) => {
   return { self: link?.linked ? link.self : undefined, choices };
 };
 
-const membersOf = (view: LinkView) => (view.linked ? view.members : []);
-
-/** A linked instance as Settings shows it, this one included, for its badge, by its address. */
-export const useLinkMember = (url: string) =>
-  useQuery({ ...linkOptions, staleTime: 60_000, select: membersOf }).data?.find(
-    (member) => member.url === url,
-  );
-
-// This instance as its link lists it, while it's linked to at least one other.
 const linkedSelf = (view: LinkView) =>
   view.linked && mentionInstances(view).length > 0
     ? view.members.find((member) => member.url === view.self)

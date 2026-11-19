@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .timeline-region {
   position: relative;
   display: flex;
@@ -10,13 +11,13 @@
   height: auto;
   min-height: 0;
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .conversation-panel .timeline-region .timeline {
     padding-right: 32px;
   }
 }
 /* Phones scroll by touch, and the rail's small ticks would only crowd the messages. */
-@media (max-width: 760px) {
+@media (--phone) {
   .conversation-outline {
     display: none;
   }

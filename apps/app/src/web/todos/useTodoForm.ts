@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { useConversationsWith } from '@/web/archive/archive';
 import { useDashboard } from '@/web/data/dashboard';
+import { draftSave } from '@/web/shared/markdown-editor/editor-save';
 
 import { useTodoActions } from './hooks';
 import { todoDateTime } from './todo-dates';
@@ -67,6 +68,7 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
   };
 
   const changed = useSelector(form.store, (state) => state.isDirty);
+  const error = actions.error;
 
   return {
     form,
@@ -74,11 +76,12 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
     revision,
     save,
     changed,
-    error: actions.error,
+    error,
     pending,
     disabled: pending,
     canSave,
     problem,
+    saving: draftSave({ form, pending, canSave, error, problem }),
     conversations: useConversationChoices(todo),
     follow,
   };

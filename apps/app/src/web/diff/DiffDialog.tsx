@@ -1,9 +1,9 @@
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, Modal } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
 import { FileDiff, Maximize2, Minimize2, X } from 'lucide-react';
 import { type FC, lazy, Suspense, useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
 import '@visor/editor/code-view/assets/diff.css';
@@ -35,10 +35,10 @@ export const DiffModal: FC<DiffDialogProps & { file?: string }> = ({
     <ModalOverlay
       isOpen={isOpen}
       onOpenChange={setOpen}
-      className={`diff-overlay${expanded ? ' diff-overlay-expanded' : ''}`}
+      className={`diff-overlay dialog-overlay${expanded ? ' diff-overlay-expanded' : ''}`}
       isDismissable
     >
-      <Modal className="diff-modal">
+      <Modal className="diff-modal dialog-modal">
         <Dialog className="diff-dialog diff-window" data-diff-window>
           <ExpandedRail active={expanded} onNavigate={() => setOpen(false)} />
           <div className="expanded-view-content">

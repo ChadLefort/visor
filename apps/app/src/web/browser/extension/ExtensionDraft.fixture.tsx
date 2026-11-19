@@ -29,6 +29,9 @@ import { extensionPick, extensionTicket as ticket } from './extension-draft.fixt
 import { ExtensionReceiver } from './ExtensionReceiver';
 import { BrowserExtensionSettings } from './settings/BrowserExtensionSettings';
 
+// Fixture pages leave out tokens.css, so the touch target their rules read is set here.
+document.documentElement.style.setProperty('--touch-target', '44px');
+
 /** The desktop window's bridge, naming this instance as the extension's popup lists it. */
 export const extensionDraftDesktop = () =>
   fakeDesktopBridge({

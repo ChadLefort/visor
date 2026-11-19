@@ -17,30 +17,22 @@ import { createInterface } from 'node:readline/promises';
 import { passwordPrompt } from '../apps/app/src/server/auth/passwords/password-prompt';
 import { GITHUB } from '../apps/site/src/links';
 
-/** Every secret the Release workflow reads, by what it signs. */
-export const RELEASE_SECRETS = {
-  developerId: [
-    'MACOS_CERTIFICATE',
-    'MACOS_CERTIFICATE_PASSWORD',
-    'MACOS_SIGN_IDENTITY',
-    'APPLE_ID',
-    'APPLE_APP_PASSWORD',
-    'APPLE_TEAM_ID',
-  ],
-  frame: [
-    'VISOR_FRAME_KEYSTORE_BASE64',
-    'VISOR_FRAME_KEYSTORE_PASS',
-    'VISOR_FRAME_KEY_ALIAS',
-    'VISOR_FRAME_KEY_PASS',
-  ],
-} as const;
-
-// Without these the workflow stops before building anything.
-const REQUIRED = [
-  ...RELEASE_SECRETS.developerId,
+/** The secrets without which the Release workflow stops before building anything. */
+export const REQUIRED_SECRETS = [
+  'MACOS_CERTIFICATE',
+  'MACOS_CERTIFICATE_PASSWORD',
+  'MACOS_SIGN_IDENTITY',
+  'APPLE_ID',
+  'APPLE_APP_PASSWORD',
+  'APPLE_TEAM_ID',
   'VISOR_FRAME_KEYSTORE_BASE64',
   'VISOR_FRAME_KEYSTORE_PASS',
-];
+] as const;
+
+/** The frame key's alias and password, which default to frame and the keystore's. */
+export const OPTIONAL_SECRETS = ['VISOR_FRAME_KEY_ALIAS', 'VISOR_FRAME_KEY_PASS'] as const;
+
+type ReleaseSecret = (typeof REQUIRED_SECRETS)[number] | (typeof OPTIONAL_SECRETS)[number];
 
 const REPOSITORY = new URL(GITHUB).pathname.slice(1);
 const NOTARY_PROFILE = 'visor-notary';
@@ -99,12 +91,11 @@ const askFile = async (label: string) => {
 const base64 = async (file: string) =>
   Buffer.from(await Bun.file(file).arrayBuffer()).toString('base64');
 
-const setSecret = (name: string, value: string) => {
+const setSecret = (name: ReleaseSecret, value: string) => {
   run(['gh', 'secret', 'set', name, '--repo', REPOSITORY], value);
   console.log(`Set ${name}.`);
 };
 
-// The .p12's identity, from a keychain that exists only while this looks.
 const p12Identity = async (p12: string, password: string) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-p12-'));
   const keychain = join(folder, 'check.keychain-db');
@@ -200,7 +191,7 @@ if (import.meta.main) {
       .map((line) => line.split('\t')[0]),
   );
 
-  const missing = REQUIRED.filter((name) => !set.has(name));
+  const missing = REQUIRED_SECRETS.filter((name) => !set.has(name));
 
   console.log(
     missing.length === 0

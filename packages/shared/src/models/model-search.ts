@@ -1,4 +1,4 @@
-import type { ModelOption } from '../types';
+import { type ModelOption, modelReference } from '../types';
 
 type SearchModel = Pick<ModelOption, 'id' | 'name' | 'provider'>;
 
@@ -11,7 +11,7 @@ export const modelMatches = (model: SearchModel, query: string, mode: MatchMode)
   const fields = [model.name, model.id];
 
   if (mode !== 'literal')
-    fields.push(mode === 'handle' ? `${model.provider}/${model.id}` : model.provider);
+    fields.push(mode === 'handle' ? modelReference(model.provider, model.id) : model.provider);
 
   const normalize = mode === 'handle' ? handle : (text: string) => text.toLowerCase();
   const normalized = fields.map(normalize);

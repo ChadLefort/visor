@@ -1,5 +1,5 @@
 // Whether an issue's description can be edited as Markdown and saved back without losing anything.
-import { jiraAttachmentId, type JiraImages } from '@visor/shared/jira-attachments';
+import { blockImage, jiraAttachmentId, type JiraImages } from '@visor/shared/jira-attachments';
 import { isRecord, type Raw, record } from '@visor/shared/json-shape';
 import { adfMarkdown } from '@visor/shared/ticket-description';
 
@@ -57,10 +57,10 @@ const children = (node: Raw) => (Array.isArray(node.content) ? node.content.filt
 
 const marksOf = (node: Raw) => (Array.isArray(node.marks) ? node.marks.filter(isRecord) : []);
 
-// The attachment an image block shows, which saving puts back as Jira had it.
+// The attachment an image block shows, which saving puts back as Jira had it. Markdown has no form
+// for a caption, so a block holding anything beside its image isn't one the editor can keep.
 const imageId = (node: Raw, images: JiraImages | undefined) => {
-  const [media, ...rest] = children(node);
-  const src = media?.type === 'media' && !rest.length ? images?.(record(media.attrs)) : undefined;
+  const src = children(node).length === 1 ? blockImage(node, images)?.src : undefined;
 
   return src && jiraAttachmentId(src);
 };

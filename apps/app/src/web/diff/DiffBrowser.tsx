@@ -21,7 +21,7 @@ import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button, SegmentIndicator } from '@visor/ui/controls';
+import { Button, SegmentToggle } from '@visor/ui/controls';
 import { slideStartColumn } from '@visor/ui/disclosure-motion';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useIsMobile } from '@visor/ui/useIsMobile';
@@ -47,7 +47,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Checkbox, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
+import { Checkbox, ToggleButtonGroup } from 'react-aria-components';
 
 import { createScrollKeys, isJump } from '@/web/conversation/scroll-keys';
 import {
@@ -220,6 +220,7 @@ const useFileJump = (
 
 const useDiffTree = () => {
   const [visible, setVisible] = useState(true);
+  const grid = useRef<HTMLDivElement>(null);
   // A phone has no room for the tree beside the diff, so Files opens it in a drawer.
   const [drawerOpen, setDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
@@ -227,6 +228,7 @@ const useDiffTree = () => {
   const setWidth = (next: number) => setSidebarWidth('navigation', next + 60, false);
 
   return {
+    grid,
     visible,
     desktopVisible: visible && !isMobile,
     drawerOpen,
@@ -236,7 +238,7 @@ const useDiffTree = () => {
     toggle: () =>
       isMobile
         ? setDrawerOpen(true)
-        : slideStartColumn('.diff-content', visible, () => setVisible(!visible)),
+        : slideStartColumn(grid.current, visible, () => setVisible(!visible)),
   };
 };
 
@@ -305,6 +307,7 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
           threads={threads}
           sendNow={sendNow}
           selected={selected}
+          grid={tree.grid}
           fileTreeVisible={tree.visible}
           treeDrawerOpen={tree.drawerOpen}
           onTreeDrawer={tree.setDrawerOpen}
@@ -366,14 +369,8 @@ const DiffToolbar: FC<DiffToolbarProps> = ({
         if (next === 'unified' || next === 'split') onLayout(next);
       }}
     >
-      <ToggleButton id="unified">
-        <SegmentIndicator />
-        Unified
-      </ToggleButton>
-      <ToggleButton id="split">
-        <SegmentIndicator />
-        Side by side
-      </ToggleButton>
+      <SegmentToggle id="unified">Unified</SegmentToggle>
+      <SegmentToggle id="split">Side by side</SegmentToggle>
     </ToggleButtonGroup>
     {trailing}
   </div>
@@ -384,6 +381,7 @@ type DiffContentProps = Pick<
   'view' | 'files' | 'layout' | 'scope' | 'review' | 'threads' | 'sendNow'
 > & {
   selected: FileDiffMetadata;
+  grid: RefObject<HTMLDivElement | null>;
   fileTreeVisible: boolean;
   treeDrawerOpen: boolean;
   onTreeDrawer: (open: boolean) => void;
@@ -395,6 +393,7 @@ type DiffContentProps = Pick<
 
 const DiffContent: FC<DiffContentProps> = ({
   selected,
+  grid,
   fileTreeVisible,
   treeDrawerOpen,
   onTreeDrawer,
@@ -408,6 +407,7 @@ const DiffContent: FC<DiffContentProps> = ({
 
   return (
     <div
+      ref={grid}
       className={`diff-content${fileTreeVisible ? '' : ' diff-tree-hidden'}`}
       style={{ '--diff-tree-width': `${treeWidth}px` } as CSSProperties}
     >

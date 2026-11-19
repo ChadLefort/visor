@@ -22,6 +22,7 @@ import {
   sidebarRouteDashboard,
   staleDismissal,
 } from '@/web/shell/sidebar-routes-data.fixture';
+import { holdDockedSidebar } from '@/web/shell/workspace-elements';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 import { todo } from '@/web/todos/todo.fixture';
 
@@ -84,7 +85,7 @@ const Workspace = () => {
     <ExpandedNavigationProvider enabled rail>
       <BulkActions>
         <div className="app-shell" data-app-shell>
-          <div className="desktop-ticket-sidebar">
+          <div className="desktop-ticket-sidebar" ref={holdDockedSidebar}>
             <Sidebar
               dashboard={dashboard.data}
               selected={selected ?? dashboard.data?.tickets[0]?.key ?? ''}

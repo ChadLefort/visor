@@ -1,4 +1,4 @@
-import type { Run } from '@visor/shared/orchestration';
+import { canCarryOn, type Run } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
 import { type ContextMenuSections, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button, IconButton } from '@visor/ui/controls';
@@ -21,14 +21,14 @@ import { Link, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { useProjectOf } from '@/web/chats/projects/useProjectOf';
 import { ProgressSection } from '@/web/conversation/ProgressSection';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
+import { LinkedInstanceBadge } from '@/web/instances/LinkedInstanceMark';
 
 import { CarryOnDialog } from './CarryOnDialog';
 import { CombineDialog } from './CombineDialog';
 import { useRunPlace } from './instances';
 import { MoveRunDialog } from './MoveRunDialog';
 import { type RunWorkflows, useRunWorkflows } from './run-workflows';
-import { RunInstanceBadge } from './RunInstanceBadge';
-import { canCarryOn, canStopRun, combinableRuns, runDetail, runStatus } from './runs';
+import { canStopRun, combinableRuns, runDetail, runStatus } from './runs';
 import { useStopRun } from './split-api';
 import { useOpenRun } from './useOpenRun';
 import './assets/runs-panel.css';
@@ -113,7 +113,7 @@ const RunItem: FC<RunItemProps> = ({ run, home, actions, workflows }) => {
         onContextMenu={(event) => openMenu?.(event, sections)}
       >
         <StatusIcon status={status} label={label} />
-        {place && <RunInstanceBadge url={place.url} name={place.name} />}
+        {place && <LinkedInstanceBadge url={place.url} name={place.name} />}
         <span className="run-panel-text">
           <Link
             className="run-panel-title"
@@ -155,14 +155,12 @@ type RunsPanelProps = {
   onAddRun: () => void;
 };
 
-/** An orchestrator's runs, first in its details: each one's state, where it is and its menu. */
 type PanelActionsProps = {
   combinable: readonly Run[];
   onCombine: () => void;
   onAddRun: () => void;
 };
 
-// Combine shows once two runs or more of a chat handed back branches in one project.
 const PanelActions: FC<PanelActionsProps> = ({ combinable, onCombine, onAddRun }) => (
   <>
     {combinable.length > 1 && (
@@ -178,6 +176,7 @@ const PanelActions: FC<PanelActionsProps> = ({ combinable, onCombine, onAddRun }
   </>
 );
 
+/** An orchestrator's runs, first in its details: each one's state, where it is and its menu. */
 export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) => {
   const [moving, setMoving] = useState<Run>();
   const [carrying, setCarrying] = useState<Run>();

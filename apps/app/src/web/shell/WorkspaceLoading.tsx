@@ -3,10 +3,11 @@ import { StartupLoading } from '@visor/ui/ui';
 import { type FC, useSyncExternalStore } from 'react';
 
 import { NavigationSidebar } from '@/web/dashboard/resize/NavigationSidebar';
-import { switchedHere } from '@/web/pwa/launch-intro';
+import { switchedHere } from '@/web/pwa/launch-protocol';
 import { useDashboardView } from '@/web/router/workspace-state';
 
 import { ListsSkeleton } from './SidebarLists';
+import { holdDockedSidebar, holdWorkspaceMain } from './workspace-elements';
 
 const unchanging = () => () => {};
 
@@ -30,7 +31,7 @@ export const WorkspaceLoading: FC<{ label: string }> = ({ label }) => {
       <span className="sr-only" role="status">
         {label}
       </span>
-      <NavigationSidebar className="desktop-ticket-sidebar">
+      <NavigationSidebar className="desktop-ticket-sidebar" ref={holdDockedSidebar}>
         <aside className="sidebar">
           <div className="sidebar-rail">
             <div className="sidebar-heading">
@@ -49,7 +50,7 @@ export const WorkspaceLoading: FC<{ label: string }> = ({ label }) => {
           </div>
         </aside>
       </NavigationSidebar>
-      <div className="workspace-main">
+      <div className="workspace-main" ref={holdWorkspaceMain}>
         <header className="topbar" />
         <main id="main-content" className="main-content" />
       </div>

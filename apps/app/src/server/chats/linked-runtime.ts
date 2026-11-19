@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LINK_REPORT_PATH } from '@visor/shared/link';
+import { modelReference } from '@visor/shared/types';
 
 import { setArchived } from '@/server/archive/archive';
 import { createHandOffs } from '@/server/chats/hand-offs';
@@ -138,7 +139,7 @@ const createTargets = (
     return {
       instances: instances.map(({ name, url }) => ({ name, online: online[url] === true })),
       models: models.map((model) => ({
-        model: `${model.provider}/${model.id}`,
+        model: modelReference(model.provider, model.id),
         name: model.name,
         thinkingLevels: modelOption(model).thinkingLevels,
       })),

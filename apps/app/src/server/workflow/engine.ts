@@ -75,6 +75,7 @@ import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
 import { addPull, pullRequestsOf, removePull } from './pulls';
 import { type SendNow } from './send-now';
+import { createServiceStarts, type ServiceStarts } from './service-starts';
 import {
   ARTIFACT_GUIDANCE,
   kickoffPrompt,
@@ -82,7 +83,6 @@ import {
   runKickoffPrompt,
   type StageCouncil,
   stageInstructions,
-  withCouncilLine,
   workflowContext,
 } from './transitions';
 
@@ -191,11 +191,11 @@ const generalInstructions = (splits: boolean) =>
     .filter(Boolean)
     .join('\n');
 
-// Staged items get theirs from their stage; chats know where they work from the start.
 // A general chat's scope; the day's voice chat starts with its tools loaded.
 const generalScope = (scopes: ChatScopes, origin: Admission['origin']) =>
   origin === 'voice' ? scopes.voice : scopes.general;
 
+// Staged items get theirs from their stage; chats know where they work from the start.
 const admissionInstructions = (input: Admission, splits: boolean) => {
   if (isGeneralChat(input)) return { instructions: generalInstructions(splits) };
 
@@ -220,7 +220,6 @@ type EngineOptions = FeatureContext & {
   defaultMode: () => Promise<WorkflowMode>;
   /** The owner's workflows: what each stage tells the agent and which stages run. */
   workflows: ReadWorkflows;
-  /** Tells other instances a split's runs there have nobody to hand back to. */
   /** Releases, or with `remove` removes, runs on other instances; says which stay where. */
   releaseRemote?: (
     origin: string,
@@ -230,17 +229,20 @@ type EngineOptions = FeatureContext & {
   /** General chats' own folder, outside every project, where tasks without one research too. */
   chatWorkspace: () => Promise<string>;
   scopes: ChatScopes;
-  /** Puts up the card of the council a stage names as work reaches it. */
   stageCouncil?: StageCouncil;
 };
 
 // What a stage begins with: the council it names goes up first, and the line about it follows.
-const withStageCouncil = async (
+const beginStage = async (
   options: EngineOptions,
   conversation: ConversationId,
   stage: WorkflowStage | undefined,
   text: string,
-) => withCouncilLine(text, await options.stageCouncil?.(conversation, stage));
+) => {
+  const line = await options.stageCouncil?.(conversation, stage);
+
+  return line ? `${text}\n\n${line}` : text;
+};
 
 type Tickets = Readonly<Record<string, ConversationId>>;
 
@@ -513,7 +515,7 @@ const admit = async (
     await instruct(
       options,
       conversation,
-      await withStageCouncil(
+      await beginStage(
         options,
         id,
         findStage(workflow, first),
@@ -544,14 +546,19 @@ const admit = async (
 const withEngineAsides = (
   note: SendNote | undefined,
   ticket: Pick<Ticket, 'status' | 'stage'>,
-  servicesRestarting: boolean,
+  services: { restarting: boolean; failed?: string },
 ): SendNote | undefined => {
   const asides = [
     ...(note?.asides ?? []),
     ...(ticket.status === 'approval'
       ? [`(The ${ticket.stage} stage is not approved yet. Answer without starting it.)`]
       : []),
-    ...(servicesRestarting
+    ...(services.failed
+      ? [
+          `(The worktree's dev services didn't start again: ${services.failed} Don't rely on them; tell the owner if the work needs them.)`,
+        ]
+      : []),
+    ...(services.restarting
       ? [
           "(The worktree's dev services are starting again and can take a minute. Check they're up before relying on them, and tell the owner if they don't come up.)",
         ]
@@ -559,24 +566,6 @@ const withEngineAsides = (
   ];
 
   return asides.length ? { ...note, asides } : note;
-};
-
-// One start of a conversation's worktree services at a time, from its page opening or a message.
-const restarting = new Map<ConversationId, Promise<void>>();
-
-const restartServices = (options: EngineOptions, id: ConversationId) => {
-  if (restarting.has(id)) return;
-
-  const start = options
-    .workspaces()
-    .startServices(id, BACKGROUND_CONTEXT)
-    .then(
-      () => undefined,
-      () => logger.warning('Workspace services could not resume.'),
-    )
-    .finally(() => restarting.delete(id));
-
-  restarting.set(id, start);
 };
 
 /**
@@ -600,7 +589,7 @@ const servicesDown = async (
  * Visor started again without them, so they're up by the time the owner writes. Only the
  * conversations the owner opens start theirs, never every one at once, and never an archived one.
  */
-const warmServices = async (options: EngineOptions, key: string) => {
+const warmServices = async (options: EngineOptions, starts: ServiceStarts, key: string) => {
   const conversation = await conversationFor(options, key);
   const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
 
@@ -610,11 +599,12 @@ const warmServices = async (options: EngineOptions, key: string) => {
 
   if (await isArchived(options.harness(), options.root().id, key, options.context)) return;
 
-  restartServices(options, conversation.id);
+  starts.start(conversation.id);
 };
 
 const message = async (
   options: EngineOptions,
+  starts: ServiceStarts,
   key: string,
   content: string,
   whenBusy: 'steer' | 'followUp',
@@ -643,9 +633,10 @@ const message = async (
 
   // The owner's message goes in at once rather than after the worktree's dev services, which can
   // take half a minute: they start again beside it, and the agent hears they may not be up yet.
-  const servicesRestarting = running && (await servicesDown(options, conversation.id, ticket));
+  const failed = starts.takeFailure(conversation.id);
+  const restarting = running && (await servicesDown(options, conversation.id, ticket));
 
-  if (servicesRestarting) restartServices(options, conversation.id);
+  if (restarting) starts.start(conversation.id);
 
   await send(
     options,
@@ -654,7 +645,7 @@ const message = async (
     requestId,
     whenBusy,
     images,
-    withEngineAsides(note, ticket, servicesRestarting),
+    withEngineAsides(note, ticket, { restarting, ...(failed ? { failed } : {}) }),
   );
 
   return ticket;
@@ -665,6 +656,7 @@ const message = async (
 // left alone, so the feedback doesn't undo their blocker or approval; it comes once it runs again.
 const handOff = async (
   options: EngineOptions,
+  starts: ServiceStarts,
   key: string,
   content: string,
   pull: string,
@@ -686,7 +678,7 @@ const handOff = async (
     return 'held';
   }, options.context);
 
-  if (held === 'held') await message(options, key, content, 'followUp', requestId);
+  if (held === 'held') await message(options, starts, key, content, 'followUp', requestId);
 
   return held !== 'refused';
 };
@@ -727,7 +719,7 @@ const approve = async (options: EngineOptions, key: string) => {
   await instruct(
     options,
     conversation,
-    await withStageCouncil(
+    await beginStage(
       options,
       conversation.id,
       findStage(workflow, stage),
@@ -875,7 +867,7 @@ const removeCouncilWorktrees = async (options: EngineOptions, conversation: Conv
  * councils' worker worktrees go. With `runs`, its runs on other instances go too, and it says
  * which stay where.
  */
-const remove = async (options: EngineOptions, key: string, runs = false) => {
+const remove = async (options: EngineOptions, starts: ServiceStarts, key: string, runs = false) => {
   const { context } = options;
   const conversation = await conversationFor(options, key);
   const stayed = await releaseRuns(options, key, conversation, runs);
@@ -883,7 +875,7 @@ const remove = async (options: EngineOptions, key: string, runs = false) => {
   await conversation.abort(context, { background: true });
   await removeCouncilWorktrees(options, conversation);
   // A start from its page opening holds the worktree's lock, so Remove waits for it to finish.
-  await restarting.get(conversation.id);
+  await starts.underway(conversation.id);
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
   await options.root().commit(async (tx) => {
@@ -1052,7 +1044,7 @@ const startStages = async (
   await instruct(
     options,
     conversation,
-    await withStageCouncil(
+    await beginStage(
       options,
       conversation.id,
       findStage(workflow, first),
@@ -1124,12 +1116,19 @@ const addTodo = async (options: EngineOptions, key: string, subject: string) => 
 export const createEngine = (options: EngineOptions) => {
   const { send } = options.sendNow;
 
+  const starts = createServiceStarts((id) =>
+    options.workspaces().startServices(id, BACKGROUND_CONTEXT),
+  );
+
   return {
     /** The owner's workflows, which name each ticket's stages. */
     workflows: options.workflows,
-    /** Puts up the card of the council a stage names as work reaches it, and gives its line. */
-    stageCouncil: (conversation: ConversationId, stage: WorkflowStage | undefined) =>
-      options.stageCouncil?.(conversation, stage),
+    /**
+     * Every stage that begins goes through here: it puts up the card of the council the stage
+     * names, and gives `text` with the line about that council after it.
+     */
+    beginStage: (conversation: ConversationId, stage: WorkflowStage | undefined, text: string) =>
+      beginStage(options, conversation, stage, text),
     admit: (
       input: Admission,
       owner: OwnerPrincipal,
@@ -1143,7 +1142,7 @@ export const createEngine = (options: EngineOptions) => {
       requestId: string,
       images?: ImageAttachment[],
       note?: SendNote,
-    ) => message(options, key, content, whenBusy, requestId, images, note),
+    ) => message(options, starts, key, content, whenBusy, requestId, images, note),
     /** The owner's own message, which also ends a push hold once it's in. */
     reply: async (
       key: string,
@@ -1153,16 +1152,26 @@ export const createEngine = (options: EngineOptions) => {
       images?: ImageAttachment[],
       note?: SendNote,
     ) => {
-      const ticket = await message(options, key, content, whenBusy, requestId, images, note, true);
+      const ticket = await message(
+        options,
+        starts,
+        key,
+        content,
+        whenBusy,
+        requestId,
+        images,
+        note,
+        true,
+      );
 
       await releasePushes(options, await conversationFor(options, key), requestId);
 
       return ticket;
     },
     handOff: (key: string, content: string, pull: string, requestId: string) =>
-      handOff(options, key, content, pull, requestId),
+      handOff(options, starts, key, content, pull, requestId),
     addTodo: (key: string, subject: string) => addTodo(options, key, subject),
-    warmServices: (key: string) => warmServices(options, key),
+    warmServices: (key: string) => warmServices(options, starts, key),
     approve: (key: string) => approve(options, key),
     stop: (key: string) => stop(options, key),
     compact: (key: string, instructions?: string) => compact(options, key, instructions),
@@ -1172,7 +1181,7 @@ export const createEngine = (options: EngineOptions) => {
     sendAllNow: async (key: string, ids: string[]) =>
       send(await conversationFor(options, key), ids, options.context),
     setMode: (key: string, mode: WorkflowMode) => setMode(options, key, mode),
-    remove: (key: string, runs?: boolean) => remove(options, key, runs),
+    remove: (key: string, runs?: boolean) => remove(options, starts, key, runs),
     moveToProject: (key: string, folder: string) => moveToProject(options, key, folder),
     continueAsChat: (key: string, leave: (tx: Tx) => Promise<void>) =>
       continueAsChat(options, key, leave),

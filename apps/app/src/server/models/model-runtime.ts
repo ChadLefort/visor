@@ -16,13 +16,13 @@ import { getLogger } from '@logtape/logtape';
 import { isRecord } from '@visor/shared/json-shape';
 import { isIdentifier } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { THINKING_LEVELS } from '@visor/shared/types';
+import { modelReference, THINKING_LEVELS } from '@visor/shared/types';
 
 import type { Config } from '@/server/runtime/config';
 
 import { createDiscoveryRuntime } from './discovery-runtime';
 import { readSettingsJson } from './settings/global-settings-file';
-import { BUNDLED_PROVIDERS, loadPackageProviders } from './settings/package-providers';
+import { loadProviders } from './settings/package-providers';
 import type { SettingsModelCatalog } from './settings/settings-catalog';
 import type { ProviderUsageOptions } from './usage/provider-usage';
 
@@ -119,10 +119,7 @@ const loadRuntime = async (options: ApplicationModelsOptions, time: TimePhase) =
 
     // Before the catalog loads, so a package's provider can be Pi's default model too.
     if (!options.createRuntime)
-      for (const provider of [
-        ...BUNDLED_PROVIDERS,
-        ...(await time('Pi packages', () => loadPackageProviders())),
-      ])
+      for (const provider of await time('Pi packages', () => loadProviders()))
         models.registerNativeProvider(provider);
 
     // Restore cached dynamic catalogs without refreshing OAuth or contacting providers.
@@ -209,7 +206,7 @@ const selectModel = async (
 
   const preferred =
     config.thinkingLevel ??
-    defaults.modelThinkingLevels?.[`${provider}/${modelId}`] ??
+    defaults.modelThinkingLevels?.[modelReference(provider, modelId)] ??
     defaults.defaultThinkingLevel;
 
   const initialThinkingLevel = chooseThinkingLevel(levels, preferred);

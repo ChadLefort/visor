@@ -9,6 +9,7 @@ import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { useRunSpace } from '@/web/runs/side-panes/layout';
 import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
+import { holdDockedSidebar } from '@/web/shell/workspace-elements';
 
 import { SideSheet } from '../sheet/SideSheet';
 import { NavigationSidebar } from './NavigationSidebar';
@@ -68,7 +69,7 @@ const FixtureNavigation: FC = () => {
   const { collapsed, toggle } = useSidebarLayout();
 
   return (
-    <NavigationSidebar className="desktop-ticket-sidebar">
+    <NavigationSidebar className="desktop-ticket-sidebar" ref={holdDockedSidebar}>
       <div className="sidebar" data-collapsed={collapsed}>
         <button type="button" id="collapse" onClick={toggle}>
           Collapse

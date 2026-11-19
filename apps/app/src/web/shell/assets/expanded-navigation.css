@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .expanded-view-content {
   display: flex;
   flex-direction: column;
@@ -24,7 +25,7 @@
 .expanded-rail-slot .sidebar-toggle {
   visibility: hidden;
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   :is(.diff-window, .pull-panel-frame[data-expanded], .terminal-panel[data-full]):has(
     > .expanded-rail-slot
   ) {
@@ -45,7 +46,7 @@
     padding-left: var(--frame-buttons);
   }
   :root[data-desktop-frame][data-frame-buttons='rail'] .diff-overlay-expanded .diff-heading {
-    min-height: 52px;
+    min-height: var(--bar-height);
     padding-block: 0;
   }
   .artifact-modal:has(.expanded-rail-slot) {

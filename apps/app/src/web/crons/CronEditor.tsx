@@ -10,9 +10,8 @@ import {
   SCRIPT_TIMEOUT_MINUTES,
 } from '@visor/shared/crons';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
-import { errorText } from '@visor/ui/api';
 import { Input, Segment } from '@visor/ui/controls';
-import { draftForm, draftProblem, submitDraft } from '@visor/ui/form';
+import { draftForm, draftProblem } from '@visor/ui/form';
 import { FormModal } from '@visor/ui/FormModal';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { type FC, useState } from 'react';
@@ -30,7 +29,7 @@ import { VoiceModel } from '@/web/bot/VoiceModel';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { useInstalledTools } from '@/web/data/installed-tools';
 import { RepositoryPicker } from '@/web/repositories/RepositoryPicker';
-import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
+import { draftSave } from '@/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 import { browserTimeZone } from '@/web/shared/time-zone';
 
@@ -186,19 +185,12 @@ const useCronForm = (
   const canSave = useSelector(form.store, (state) => state.canSubmit);
   // What keeps the draft from saving, for the prompt's focus mode, where the other fields are hidden.
   const problem = useSelector(form.store, (state) => draftProblem(state, state.errors[0]));
+  const saving = draftSave({ form, pending, canSave, error: actions.error, problem });
 
-  return { form, timeZone, error: actions.error, pending, canSave, problem };
+  return { form, timeZone, error: actions.error, pending, saving };
 };
 
 type CronForm = ReturnType<typeof useCronForm>;
-
-// The dialog's Save, which the prompt's save key runs, from focus mode too.
-const cronSave = (draft: CronForm): EditorSave => ({
-  run: () => submitDraft(draft.form),
-  pending: draft.pending,
-  canSave: draft.canSave,
-  error: draft.error ? errorText(draft.error) : draft.problem,
-});
 
 type CronDraftProps = { draft: CronForm };
 
@@ -233,7 +225,7 @@ const CronFields: FC<CronDraftProps> = ({ draft }) => {
             isDisabled={pending}
             maxLength={MAX_MESSAGE_LENGTH}
             placeholder="What should Visor do each time this runs?"
-            save={cronSave(draft)}
+            save={draft.saving}
           />
         )}
       </form.Field>
@@ -507,7 +499,7 @@ export const CronEditor: FC<CronEditorProps> = ({ cron, template, onClose }) => 
       className="cron-editor"
       form={draft.form}
       pending={draft.pending}
-      canSave={draft.canSave}
+      canSave={draft.saving.canSave}
       saveLabel={context ? 'Save schedule' : 'Save cron'}
       error={draft.error}
       footer={cron && <DeleteCron cron={cron} isDisabled={draft.pending} onDeleted={onClose} />}

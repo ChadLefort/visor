@@ -1,6 +1,6 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SUBAGENT_FILE_LIMIT } from '@visor/shared/subagent-files';
+import { DEFINITION_FILE_LIMIT } from '@visor/shared/definition-files';
 import type { Project } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -9,6 +9,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 
+import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import { EDITOR_PLACE } from './data';
@@ -99,10 +100,7 @@ type ActionsProps<F extends Looked<L>, L> = {
   file: F;
   project?: string;
   dirty: boolean;
-  saving: boolean;
-  /** Off while the text has a mistake, is being checked, or can't be written. */
-  canSave: boolean;
-  onSave: () => void;
+  save: EditorSave;
   onDiscard: () => void;
   onMoved: (file?: F) => void;
 };
@@ -113,9 +111,7 @@ const Actions = <F extends Looked<L>, L>({
   file,
   project,
   dirty,
-  saving,
-  canSave,
-  onSave,
+  save,
   onDiscard,
   onMoved,
 }: ActionsProps<F, L>) => {
@@ -128,28 +124,28 @@ const Actions = <F extends Looked<L>, L>({
     >
       <Button
         className="button button-quiet instructions-delete"
-        isDisabled={saving}
+        isDisabled={save.pending}
         onPress={() => setDialog('delete')}
       >
         Delete
       </Button>
       <Button
         className="button button-quiet"
-        isDisabled={dirty || saving}
+        isDisabled={dirty || save.pending}
         onPress={() => setDialog('rename')}
       >
         Rename
       </Button>
       <span className="instructions-actions-gap" />
-      <Button className="button button-quiet" isDisabled={!dirty || saving} onPress={onDiscard}>
+      <Button
+        className="button button-quiet"
+        isDisabled={!dirty || save.pending}
+        onPress={onDiscard}
+      >
         Discard
       </Button>
-      <Button
-        className="button button-primary"
-        isDisabled={!dirty || saving || !canSave}
-        onPress={onSave}
-      >
-        {saving ? 'Saving...' : `Save ${file.name}.md`}
+      <Button className="button button-primary" isDisabled={!save.canSave} onPress={save.run}>
+        {save.pending ? 'Saving...' : `Save ${file.name}.md`}
       </Button>
       {dialog === 'rename' && (
         <RenameDefinition
@@ -239,7 +235,13 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
   // A saved definition opens on Preview; a new one, or unsaved text, on Write.
   const [preview] = useState(() => !isNew && draft === undefined && Boolean(file.text.trim()));
   const { glyph, color, summary } = heading(look, file);
-  const canSave = file.writable && !checking && !error;
+
+  const saving: EditorSave = {
+    run: () => save.mutate(text),
+    pending: save.isPending,
+    canSave: draft !== undefined && !save.isPending && file.writable && !checking && !error,
+    error: draft === undefined ? undefined : error,
+  };
 
   return (
     <section className="instructions-editor" aria-labelledby={title} {...{ [VIM.pane]: true }}>
@@ -261,17 +263,12 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
         label={`${file.name}.md`}
         value={text}
         onChange={(next) => onDraft(next === file.text ? undefined : next)}
-        isDisabled={save.isPending || !file.writable}
-        maxLength={SUBAGENT_FILE_LIMIT}
+        isDisabled={saving.pending || !file.writable}
+        maxLength={DEFINITION_FILE_LIMIT}
         resizeKey={EDITOR_PLACE}
         placeholder={kind.placeholder}
         defaultPreview={preview}
-        save={{
-          run: () => save.mutate(text),
-          pending: save.isPending,
-          canSave: draft !== undefined && !save.isPending && canSave,
-          error: draft === undefined ? undefined : error,
-        }}
+        save={saving}
       />
       <CheckNote error={error} checking={checking} broken={kind.broken} readable={kind.readable} />
       <Actions
@@ -279,9 +276,7 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
         file={file}
         project={project?.path}
         dirty={draft !== undefined}
-        saving={save.isPending}
-        canSave={canSave}
-        onSave={() => save.mutate(text)}
+        save={saving}
         onDiscard={() => onDraft(undefined)}
         onMoved={onMoved}
       />

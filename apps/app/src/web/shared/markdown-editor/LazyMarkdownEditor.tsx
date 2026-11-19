@@ -4,7 +4,7 @@ import { type ComponentProps, Suspense } from 'react';
 import { ImageAttachments } from '@/web/shared/attachments/ImageAttachments';
 
 import { editorHeightProps, useEditorHeight } from './editor-height';
-import { FORMATS } from './formats';
+import { EditorBarBones, ToolbarBones } from './EditorBones';
 import type { MarkdownEditor } from './MarkdownEditor';
 import './assets/markdown-editor.css';
 
@@ -30,12 +30,7 @@ const StandInPanel = ({ value, placeholder, canAttach, previewing }: StandInPane
     </div>
   ) : (
     <div className="markdown-editor-panel" data-markdown-editor-panel>
-      <div className="markdown-toolbar">
-        {/* A blank square the size of each formatting button, and one for attaching images. */}
-        {Array.from({ length: FORMATS.length + (canAttach ? 1 : 0) }, (_, index) => (
-          <span key={index} className="icon-button" />
-        ))}
-      </div>
+      <ToolbarBones canAttach={canAttach} />
       {/* CodeMirror's own shape, so the editor's styles size it the same. */}
       <div className="markdown-editor-field">
         <div className="cm-editor">
@@ -59,29 +54,14 @@ const EditorStandIn = ({
   isDisabled,
   resizeKey,
   defaultPreview,
-  focusMode = true,
+  focusMode,
 }: MarkdownEditorProps) => {
   // As tall as the owner dragged the editor here, so it doesn't jump when the editor loads.
   const [height] = useEditorHeight(resizeKey ?? label);
 
   return (
     <div className="markdown-editor" inert data-markdown-editor {...editorHeightProps(height)}>
-      <div className="markdown-editor-bar">
-        <span className="markdown-editor-label" data-setting-label>
-          {label}
-        </span>
-        <div className="markdown-editor-controls">
-          <div className="markdown-editor-tabs">
-            <span className="markdown-editor-tab" data-selected={!defaultPreview || undefined}>
-              Write
-            </span>
-            <span className="markdown-editor-tab" data-selected={defaultPreview || undefined}>
-              Preview
-            </span>
-          </div>
-          {focusMode && <span className="icon-button markdown-editor-focus" />}
-        </div>
-      </div>
+      <EditorBarBones label={label} previewing={Boolean(defaultPreview)} focusMode={focusMode} />
       <StandInPanel
         value={value}
         placeholder={placeholder}

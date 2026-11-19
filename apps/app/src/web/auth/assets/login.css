@@ -66,7 +66,7 @@ main.login-page {
 
 .login-page .login-card > .button {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--touch-target);
   margin: 4px 0 0;
 }
 

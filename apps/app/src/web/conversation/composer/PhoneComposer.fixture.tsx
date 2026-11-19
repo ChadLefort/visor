@@ -17,6 +17,7 @@ import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { useToastInset } from '@/web/shared/layout/useToastInset';
 import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
+import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 
 import '@/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
@@ -67,7 +68,7 @@ const Fixture = () => {
 
   return (
     <div className="app-shell" data-app-shell>
-      <div className="workspace-main">
+      <div className="workspace-main" ref={holdWorkspaceMain}>
         <header className="topbar" data-topbar>
           Plan the release
         </header>

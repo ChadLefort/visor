@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .jira-board-chip {
   display: inline-flex;
   align-items: center;
@@ -115,7 +116,7 @@
   margin: var(--space-2);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   /* Phones hide page titles, as the top bar already names the page, but the board chip lives in
      Jira's. Keep the title's row for the chip and hide only the mark and heading. The id outweighs
      the phone rule's. */
@@ -141,7 +142,7 @@
     margin-left: auto;
   }
   .jira-board-chip {
-    min-height: 44px;
+    min-height: var(--touch-target);
     font-size: var(--text-md);
   }
   .jira-board-row {

@@ -1,0 +1,6 @@
+/*
+ * The phone breakpoint, by name. A stylesheet imports this file to use them, and the build swaps
+ * each name for its query. Scripts read the same breakpoint from breakpoints.ts.
+ */
+@custom-media --phone (max-width: 760px);
+@custom-media --wider-than-phone (min-width: 761px);

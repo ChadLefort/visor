@@ -532,6 +532,34 @@ test("a reply goes in at once while the worktree's services start again, and tel
   });
 });
 
+test("a reply after the worktree's services failed to start tells the agent why", async () => {
+  const f = await fixture({
+    startServices: async () => {
+      throw new Error('Docker is not running.');
+    },
+  });
+
+  const { key, requests } = await settledChat(
+    f,
+    (item) => {
+      item.workspace = f.folder;
+      item.status = 'blocked';
+    },
+    ['web'],
+  );
+
+  // Its page opened first, which started them, and the start failed.
+  await f.engine.warmServices(key);
+  await Bun.sleep(0);
+  await f.engine.message(key, 'Carry on.', 'followUp', 'reply-1');
+
+  const { model } = await lastExchange(f, key, requests);
+
+  expect(model).toContain(
+    "(The worktree's dev services didn't start again: Docker is not running. Don't rely on them; tell the owner if the work needs them.)",
+  );
+});
+
 test('a reply in a worktree with no dev services says nothing about them', async () => {
   const f = await fixture({ startServices: () => new Promise(() => {}) });
 

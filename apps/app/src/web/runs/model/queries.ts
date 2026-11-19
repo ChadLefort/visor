@@ -10,6 +10,7 @@ import type { ModelPickerPreferences } from '@visor/shared/models/model-preferen
 import {
   type ModelOption,
   ModelOptionSchema,
+  modelReference,
   type ThinkingLevel,
   ThinkingLevelSchema,
 } from '@visor/shared/types';
@@ -157,7 +158,7 @@ const FAVORITE_CHANGES = ['model-favorites'] as const;
 const applyFavorites = (favorites: readonly string[], changes: readonly FavoriteChange[]) =>
   changes.reduce<string[]>(
     (list, { provider, modelId, favorite }) => {
-      const reference = `${provider}/${modelId}`;
+      const reference = modelReference(provider, modelId);
       const rest = list.filter((each) => each !== reference);
 
       return favorite ? [...rest, reference] : rest;
@@ -198,7 +199,7 @@ const writeFavorites = async (client: QueryClient, favorites: readonly string[])
         favorites: [
           ...new Set(
             [...catalog.models, ...(catalog.hidden ?? [])]
-              .map((model) => `${model.provider}/${model.id}`)
+              .map((model) => modelReference(model.provider, model.id))
               .filter((reference) => starred.has(reference)),
           ),
         ],

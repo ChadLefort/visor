@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 
-import type { CombineRuns, SplitLine } from '@visor/shared/orchestration';
+import {
+  canCombine,
+  type CombineRuns,
+  SPLIT_TITLE_LIMIT,
+  type SplitLine,
+} from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
 
@@ -25,12 +30,12 @@ const COMBINE_INSTRUCTIONS =
     (stage) => stage.lane && !stage.kind && !stage.readOnly,
   )?.instructions ?? '';
 
-const TITLE_LIMIT = 120;
-
 const titleOf = (runs: readonly StoredRun[]) => {
   const title = `Combine: ${runs.map((run) => run.title).join(', ')}`;
 
-  return title.length > TITLE_LIMIT ? `${title.slice(0, TITLE_LIMIT - 1).trimEnd()}…` : title;
+  return title.length > SPLIT_TITLE_LIMIT
+    ? `${title.slice(0, SPLIT_TITLE_LIMIT - 1).trimEnd()}…`
+    : title;
 };
 
 const briefOf = (runs: readonly StoredRun[], stem: string) =>
@@ -44,15 +49,15 @@ const briefOf = (runs: readonly StoredRun[], stem: string) =>
     'Then go on through your workflow to the stage your part stops after.',
   ].join('\n\n');
 
-// The runs the owner picked, in their order: each handed back a branch, all in one project.
+// The runs the owner picked, in their order: each handed back a branch here, all in one project.
 const pickedRuns = (runs: readonly StoredRun[], names: readonly string[]) => {
   const picked = [...new Set(names)].map((name) => {
     const run = findRun(runs, name);
 
     if (!run) throw invalid(`This chat has no run called ${name}.`);
 
-    if (run.state !== 'handed-back' || !run.branch)
-      throw invalid(`"${run.title}" hasn't handed back a branch to combine.`);
+    if (!canCombine(run))
+      throw invalid(`"${run.title}" hasn't handed back a branch here to combine.`);
 
     return run;
   });

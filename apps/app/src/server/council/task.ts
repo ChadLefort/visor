@@ -1,29 +1,29 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
-import { hasStages } from '@visor/shared/types';
+import { memberTitle } from '@visor/shared/council';
+import { type CouncilReport, hasStages } from '@visor/shared/types';
 
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
 
 import { measureWorkers, prepareWorktrees } from './changes';
+import {
+  type CoordinatorInput,
+  type CoordinatorState,
+  isUnfinished,
+  isWorking,
+  markStopped,
+  type Runtime,
+  TERMINAL,
+} from './coordinator';
 import { finish, land } from './decide';
 import {
   COUNCIL_REPORT_ENTRY,
   CouncilDoc,
   findRun,
-  isWorking,
-  markStopped,
   readRun,
   type StoredCouncilRun,
 } from './documents';
-import {
-  answeredBy,
-  type CoordinatorState,
-  MemberTask,
-  type Runtime,
-  settleRole,
-  startRole,
-} from './members';
-import type { CoordinatorInput } from './proposal';
+import { answeredBy, MemberTask, settleRole, startRole } from './members';
 import type { CouncilDependencies } from './sources';
 import { removeRunWorktrees } from './worktrees';
 
@@ -53,10 +53,7 @@ const reportLead = (run: StoredCouncilRun, item: StoredItem | undefined, error?:
 const failures = (run: StoredCouncilRun) =>
   run.members
     .filter((member) => member.state === 'failed')
-    .map(
-      (member) =>
-        `- ${member.role === 'worker' ? 'Worker' : 'Reviewer'} ${member.number}: ${member.error ?? 'It failed.'}`,
-    )
+    .map((member) => `- ${memberTitle(member)}: ${member.error ?? 'It failed.'}`)
     .join('\n');
 
 const reportBody = (
@@ -67,12 +64,15 @@ const reportBody = (
 
   return reviews.length === 1
     ? reviews[0]!.text
-    : reviews.map((review) => `## Reviewer ${review.number}\n\n${review.text}`).join('\n\n');
+    : reviews
+        .map(
+          (review) =>
+            `## ${memberTitle({ role: 'reviewer', number: review.number })}\n\n${review.text}`,
+        )
+        .join('\n\n');
 };
 
 type Outcome = { reviews: { number: number; text: string }[]; error?: string; auto: boolean };
-
-const TERMINAL = { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
 
 // Closes the reviewers' part of a run: done or failed, or for one that makes changes, waiting on
 // the owner's pick, or in Auto going on with the reviewers' plan.
@@ -123,7 +123,10 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
       content: `${reportLead(run, item, error)}\n\n${reportBody(reviews, run)}`,
       whenBusy: 'followUp',
       requestId: `council-report:${run.id}`,
-      entry: { kind: COUNCIL_REPORT_ENTRY, data: { run: run.id, name: run.council } },
+      entry: {
+        kind: COUNCIL_REPORT_ENTRY,
+        data: { run: run.id, name: run.council } satisfies CouncilReport,
+      },
     },
     context,
   );
@@ -153,8 +156,7 @@ const stopRun = async (
   return runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, task.input.run);
 
-    if (stored && (isWorking(stored) || stored.phase === 'decide'))
-      markStopped(stored, runtime.now());
+    if (stored && isUnfinished(stored)) markStopped(stored, runtime.now());
 
     return { status: 'terminal', outcome: { status: 'aborted' } } as const;
   }, context);

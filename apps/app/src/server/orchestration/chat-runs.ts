@@ -39,7 +39,6 @@ export const chatRunPlan = (workflow: WorkflowConfig, stopsAfter: string) => {
   return ids.slice(0, ids.indexOf(stopsAfter) + 1);
 };
 
-/** Whether a chat's run goes on to open its own pull request. */
 export const runPublishes = (workflow: WorkflowConfig, run: Pick<StoredRun, 'stopsAfter'>) =>
   Boolean(run.stopsAfter && opensPullRequest(workflow, run.stopsAfter));
 

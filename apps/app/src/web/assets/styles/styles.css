@@ -1,44 +1,20 @@
 @import '@visor/ui/assets/styles/styles.css';
+@import '@visor/ui/assets/styles/media.css';
 
-:root[data-window-translucent]
-  :is(
-    [data-placement],
-    .finder,
-    .command-palette,
-    .key-guide-modal,
-    .which-key,
-    .confirm-modal,
-    .editor-modal,
-    .bottom-sheet,
-    .settings-leave-modal,
-    .form-modal,
-    .pi-fork-modal,
-    .checks-modal,
-    .diff-modal,
-    .artifact-modal,
-    .agent-sheet,
-    .image-preview,
-    .pick-markup,
-    .side-sheet,
-    .sheet-pull-panel,
-    .pull-panel-frame[data-expanded],
-    .slash-menu,
-    .toast,
-    .mention-list,
-    .markdown-focus,
-    [data-vim-prompt]
-  ) {
+/* Floating layers keep solid surfaces in the see-through window: React Aria's popovers and tooltips
+   by their placement, and every other layer by the `data-popup` it carries. */
+:root[data-window-translucent] :is([data-placement], [data-popup]) {
   --bg: var(--bg-solid);
   --sidebar: var(--sidebar-solid);
   --panel: var(--panel-solid);
   --panel-dark: var(--panel-dark-solid);
 }
 
-/* Toasts sit under the pinned top bar (52px, in conversation/assets/layout.css), or the row that
-   takes its place, and clear of it. Phones show them at the foot instead. */
-@media (min-width: 761px) {
+/* Toasts sit under the pinned top bar, or the row that takes its place, and clear of it. Phones show
+   them at the foot instead. */
+@media (--wider-than-phone) {
   :root {
-    --toast-inset-top: calc(52px + var(--space-4));
+    --toast-inset-top: calc(var(--bar-height) + var(--space-4));
   }
 }
 
@@ -67,7 +43,7 @@
 }
 
 /* Phones in portrait make room for the home indicator where it matters; sideways, all of it does. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .app-shell {
     padding-bottom: var(--safe-bottom);
   }
@@ -361,6 +337,8 @@ button.summary-badge[data-pressed] {
 .workspace-summary time {
   color: var(--dim);
   font-size: var(--text-xs);
+  /* A 20px line on 14px text as a ratio, so the smaller text keeps the same proportions. */
+  line-height: calc(1.25 / 0.875);
   white-space: nowrap;
 }
 
@@ -487,6 +465,15 @@ button.summary-badge[data-pressed] {
   border: 1px solid var(--border);
 }
 
+.user-photo {
+  overflow: hidden;
+}
+.user-photo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* Until the owner adds a photo, their initials fill the tile. */
 .user-initials {
   display: grid;
@@ -567,6 +554,11 @@ button.summary-badge[data-pressed] {
 .pending-message .pending-cancel {
   flex-shrink: 0;
   padding: 4px 10px;
+}
+
+/* Points the send arrow up. */
+.send-now-icon {
+  rotate: -90deg;
 }
 
 .latest-button {
@@ -652,7 +644,7 @@ button.summary-badge[data-pressed] {
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .app-shell {
     display: block;
   }
@@ -937,7 +929,7 @@ button.summary-badge[data-pressed] {
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .sidebar {
     width: 100%;
     height: auto;

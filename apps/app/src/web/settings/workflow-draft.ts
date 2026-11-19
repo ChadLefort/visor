@@ -52,7 +52,6 @@ const stageDraft = ({ commands, returnsTo, position, ...stage }: WorkflowStage):
   ...(position ? { position: { ...position } } : {}),
 });
 
-/** Stages as the form edits them. */
 export const stagesDraft = (stages: readonly WorkflowStage[]) => stages.map(stageDraft);
 
 /**
@@ -79,7 +78,6 @@ export type StagesBase = 'stages' | `workflows[${number}].stages`;
 export const stagesBase = (at: WorkflowSlot): StagesBase =>
   at === undefined ? 'stages' : `workflows[${at}].stages`;
 
-/** The stages of the workflow at `at`. */
 export const stagesOf = (draft: WorkflowDraft, at: WorkflowSlot) =>
   at === undefined ? draft.stages : (draft.workflows[at]?.stages ?? []);
 
@@ -413,7 +411,7 @@ const blankStage = (id: string, name: string): StageDraft => ({
   returnsTo: [],
 });
 
-/** Adds a stage at the end, with a free name and an id made from it. */
+/** Adds a stage at the end, with a free name and an id of its own. */
 export const addStage = (stages: readonly StageDraft[]) => {
   const name = freeName('New stage', stageNames(stages));
 
@@ -540,17 +538,20 @@ export const placeAfter = (stages: readonly StageDraft[], id: string, after: str
   return moving ? keepReturns(rest.toSpliced(at + 1, 0, moving)) : [...stages];
 };
 
-/** What a split lane stage does; the work itself is none. Only one that starts runs hands back. */
+/**
+ * What a split lane stage does; the work itself is none. Only one that starts runs hands back, and
+ * only the work runs a council.
+ */
 export const setStageKind = (stages: readonly StageDraft[], id: string, kind: StageDraft['kind']) =>
   keepReturns(
     stages.map((stage) => {
       if (stage.id !== id) return stage;
 
-      const { kind: _kind, handsBackAfter, ...rest } = stage;
+      const { kind: _kind, handsBackAfter, council, ...rest } = stage;
 
       return {
         ...rest,
-        ...(kind ? { kind } : {}),
+        ...(kind ? { kind } : { ...(council ? { council } : {}) }),
         ...(kind === 'runs' && handsBackAfter ? { handsBackAfter } : {}),
       };
     }),

@@ -1,19 +1,17 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
-import type { CouncilProposal, EditCouncil } from '@visor/shared/council';
+import { COUNCIL_STALE, type CouncilProposal, type EditCouncil } from '@visor/shared/council';
 import { errorText } from '@visor/ui/api';
 import { useState } from 'react';
 
 import { isStale, useSaveCouncil, useStartCouncil } from './council-api';
 import { editProblem } from './lineup';
 
-const STALE = 'The council changed since you last looked at it. Look again, then press Start.';
-
 // The proposal a draft was made from, so one the agent or another tab replaces leaves it behind.
 const signature = ({ id, request, lineup }: EditCouncil) => JSON.stringify({ id, request, lineup });
 
 type Draft = { edit: EditCouncil; basis: string };
 
-const failureText = (failure: unknown) => (isStale(failure) ? STALE : errorText(failure));
+const failureText = (failure: unknown) => (isStale(failure) ? COUNCIL_STALE : errorText(failure));
 
 /**
  * The request and lineup the owner is changing, saved a moment after they stop and before Start.

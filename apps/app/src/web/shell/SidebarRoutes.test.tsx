@@ -4,7 +4,6 @@ import { expect, it } from 'bun:test';
 import { Outlet } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 
-import { calendarLook } from '@/web/calendar/calendar-style';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import { sidebarRoutesBackend } from './sidebar-routes-backend.fixture';
@@ -306,10 +305,7 @@ it('gives a calendar row’s title the room, with its time, calendar and reminde
       ?.split(' ')
       .find((name) => name.startsWith('lucide-')),
     mark.style.color,
-  ]).toEqual([
-    'lucide-users',
-    calendarLook({ key: 'home-assistant:calendar.family', name: 'Family' }, (color) => color).color,
-  ]);
+  ]).toEqual(['lucide-users', 'var(--cyan)']);
 
   await sidebar.user.hover(meeting);
   await waitFor(() =>

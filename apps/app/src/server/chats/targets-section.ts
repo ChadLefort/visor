@@ -1,5 +1,5 @@
 import { section } from '@earendil-works/pi-durable';
-import type { ThinkingLevel } from '@visor/shared/types';
+import { modelReference, type ThinkingLevel } from '@visor/shared/types';
 
 /** The linked instances work can go to, and the models it can run on. */
 export type Targets = () => Promise<{
@@ -31,7 +31,7 @@ const capped = (items: string[]) => {
 export const targetsSection = (targets: Targets) =>
   section('targets', async ({ agent }) => {
     const { instances, models } = await targets();
-    const own = agent.model && `${agent.model.provider}/${agent.model.modelId}`;
+    const own = agent.model && modelReference(agent.model.provider, agent.model.modelId);
 
     // The conversation's own model first, so the cap never hides it.
     const listed = [...models].sort(

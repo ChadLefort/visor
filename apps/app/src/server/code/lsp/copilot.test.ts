@@ -4,6 +4,8 @@ import { mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { eventually } from '@visor/testing/eventually.fixture';
+
 import { COPILOT_SERVER, createCopilotServer } from './copilot';
 
 const folders: string[] = [];
@@ -140,9 +142,7 @@ it('says how far along the download is while it runs', async () => {
 
     const done = copilot.install();
 
-    for (let tries = 0; tries < 200 && copilot.status().received !== half; tries += 1)
-      await Bun.sleep(5);
-
+    await eventually(() => copilot.status().received === half);
     expect(copilot.status()).toEqual({ state: 'downloading', received: half, total: bytes.length });
 
     sendRest();

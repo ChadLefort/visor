@@ -54,7 +54,6 @@ const startGesture = (event: TouchEvent): Gesture | undefined => {
   };
 };
 
-// Once the element's running transitions and animations, its children's included, end or stop.
 const settled = (element: Element) =>
   Promise.allSettled(element.getAnimations({ subtree: true }).map(({ finished }) => finished));
 
@@ -348,7 +347,7 @@ export const SheetSwipe = () => {
   return (
     <>
       <div ref={preview} className="sheet-pull" hidden aria-hidden="true">
-        <div className="sheet-pull-panel" />
+        <div className="sheet-pull-panel" data-popup />
       </div>
       <div
         ref={paletteBar}
@@ -357,7 +356,7 @@ export const SheetSwipe = () => {
         aria-hidden="true"
         data-command-palette-overlay
       >
-        <div className="command-palette palette-pull-bar">
+        <div className="command-palette palette-pull-bar" data-popup>
           <div className="command-palette-search">
             <Search size={18} />
             <span>Search Visor…</span>

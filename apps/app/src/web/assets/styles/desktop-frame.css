@@ -2,6 +2,7 @@
  * The Mac app's window has no title bar (see desktop/electrobun-host.ts). Its buttons sit over
  * the top left, so the row there leaves them room, and the top rows drag the window.
  */
+@import '@visor/ui/assets/styles/media.css';
 :root[data-desktop-frame] {
   /* The buttons and their 20px inset, as FRAME_BUTTONS in src/desktop/interactions.ts puts them. */
   --frame-buttons: 94px;
@@ -15,7 +16,7 @@
 }
 
 /* Full-window rows clear the rail, 61px with its border, and the native buttons beside it. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   :root[data-desktop-frame]:has(.app-shell:not(.zen-mode, [data-terminal='full']) .sidebar) {
     --frame-left: calc(var(--frame-buttons) + 61px);
   }
@@ -70,7 +71,7 @@
   --electrobun-app-region: no-drag;
 }
 
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   :root[data-desktop-frame] .desktop-ticket-sidebar .sidebar-work-list {
     padding-top: 48px;
     --electrobun-app-region: drag;
@@ -111,7 +112,7 @@
 }
 
 /* A todo in Focus covers the window: its header's column starts after the buttons when it's near. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   :root[data-desktop-frame] .item-modal.todo-modal-focus .form-modal-header {
     align-items: center;
     min-height: 68px;
@@ -122,7 +123,7 @@
   :root[data-desktop-frame][data-frame-buttons='rail']
     .item-modal.todo-modal-focus
     .form-modal-header {
-    min-height: 52px;
+    min-height: var(--bar-height);
     padding-left: calc(var(--frame-buttons) + 61px);
   }
 }
@@ -134,7 +135,7 @@
 }
 
 :root[data-desktop-frame][data-frame-buttons='rail'] .se-bar {
-  min-height: 52px;
+  min-height: var(--bar-height);
   padding-left: calc(var(--frame-buttons) + 61px + var(--space-2));
 }
 
@@ -145,7 +146,7 @@
   min-height: var(--frame-row);
 }
 
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   :root[data-desktop-frame] .markdown-focus .markdown-editor-bar {
     padding-block: 0;
   }
@@ -156,9 +157,9 @@
 }
 
 /* With the buttons in the top bar's spot, match its height and show the mark in the rail column. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   :root[data-desktop-frame][data-frame-buttons='rail'] .markdown-focus .markdown-editor-bar {
-    min-height: 52px;
+    min-height: var(--bar-height);
   }
 
   :root[data-desktop-frame][data-frame-buttons='rail'] .markdown-focus-mark {
@@ -180,7 +181,7 @@
   padding-left: var(--frame-buttons);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   :root[data-desktop-frame] .artifact-toolbar {
     padding-left: var(--frame-buttons);
   }
@@ -188,7 +189,7 @@
 
 /* Focus mode keeps the buttons beside where the rail was, so the conversation's heading starts after
    them and its navigation button takes the Sentinel's corner. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   :root[data-desktop-frame][data-frame-buttons='rail']
     .zen-mode
     .conversation-panel
@@ -217,7 +218,7 @@
 
 /* The navigation sheet that focus mode's button opens closes from the same corner: its X takes that
    button's place, holding still there while the sheet slides, as the button's lines fold into it. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   :root[data-desktop-frame][data-frame-buttons='rail'] .side-sheet-left {
     container-type: inline-size;
   }
@@ -275,8 +276,8 @@
 }
 
 /* Every view that covers the window, with the buttons beside where the rail was, has a top row as
-   tall as the top bar, 52px, so the buttons, the row and its controls line up the same way in each. */
-@media (min-width: 761px) {
+   tall as the top bar, so the buttons, the row and its controls line up the same way in each. */
+@media (--wider-than-phone) {
   :root[data-desktop-frame][data-frame-buttons='rail']
     :is(
       .zen-mode .conversation-panel > .panel-heading,
@@ -286,7 +287,7 @@
       .side-sheet-left .side-sheet-heading
     ) {
     align-items: center;
-    min-height: 52px;
+    min-height: var(--bar-height);
     padding-block: 0;
   }
 }
@@ -296,7 +297,7 @@
   min-height: 70px;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   :root[data-desktop-frame] .app-shell .topbar {
     padding-left: var(--frame-buttons);
   }
@@ -315,13 +316,13 @@
 
 /* Settings keeps the buttons in its nav's heading, so its collapsed rail stays as wide as they are,
    where the workspace's rail moves them beside it instead. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   :root[data-desktop-frame] .settings-sidebar:has(.settings-nav[data-collapsed]) {
     width: var(--frame-buttons);
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   :root[data-desktop-frame] .settings-page-header {
     padding-left: calc(var(--frame-buttons) + var(--space-2));
   }

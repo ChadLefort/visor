@@ -23,8 +23,10 @@ import { loadConfig } from '@/server/runtime/config.fixture';
 import { ItemDoc } from '@/server/workflow/documents';
 import { AgentsDoc } from '@/server/workflow/subagents/documents';
 
+import { councilMemberRule } from './access';
 import { CO_REVIEW } from './co-review.fixture';
-import { COUNCIL_REPORT_ENTRY, councilMemberRule, councilWait } from './documents';
+import { councilWait } from './coordinator';
+import { COUNCIL_REPORT_ENTRY } from './documents';
 import { createCouncilListRoutes, createCouncilRoutes } from './route';
 
 const context = BACKGROUND_CONTEXT;

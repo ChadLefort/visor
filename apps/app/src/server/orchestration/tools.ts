@@ -1,11 +1,15 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
-import { parseModelToken } from '@visor/shared/mentions';
-import { SPLIT_BRIEF_LIMIT, SPLIT_LINE_LIMIT, type SplitLine } from '@visor/shared/orchestration';
+import {
+  SPLIT_BRIEF_LIMIT,
+  SPLIT_LINE_LIMIT,
+  SPLIT_TITLE_LIMIT,
+  type SplitLine,
+} from '@visor/shared/orchestration';
 import type { SettingsValues } from '@visor/shared/settings';
 import { toolRegistration } from '@visor/shared/tool-catalog';
-import { isChat } from '@visor/shared/types';
+import { isChat, parseModelReference } from '@visor/shared/types';
 import { findStage, type WorkflowConfig, workflowLookup } from '@visor/shared/workflow-config';
 
 import { textOutput } from '@/server/tools/text-output';
@@ -70,7 +74,7 @@ type LineArgs = {
 const modelOf = (token: string | undefined) => {
   if (token === undefined) return undefined;
 
-  const model = parseModelToken(token);
+  const model = parseModelReference(token);
 
   if (!model) throw new Error(MODEL_FORMAT);
 
@@ -146,7 +150,7 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
     parameters: obj({
       lines: arr(
         obj({
-          title: str({ minLength: 1, maxLength: 120 }),
+          title: str({ minLength: 1, maxLength: SPLIT_TITLE_LIMIT }),
           brief: str({ minLength: 1, maxLength: SPLIT_BRIEF_LIMIT }),
           project: opt(str({ minLength: 1, maxLength: 4096 })),
           chat: opt(bool()),
@@ -206,7 +210,6 @@ const callerKey = async (api: ToolExecutionApi, context: Context) => {
 
 const run = str({ minLength: 1, maxLength: 200, description: "The run's key or title." });
 
-/** Passes the owner's answer or a steer to one of this conversation's runs. */
 const createMessageRunTool = (dependencies: OrchestrationToolDependencies) =>
   defineTool({
     ...toolRegistration('message_run'),
@@ -236,7 +239,6 @@ const createMessageRunTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
-/** Stops one of this conversation's runs. */
 const createStopRunTool = (dependencies: OrchestrationToolDependencies) =>
   defineTool({
     ...toolRegistration('stop_run'),
@@ -256,7 +258,6 @@ const createStopRunTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
-/** Takes one of a chat's runs that handed back further, on the owner's word. */
 const createCarryOnRunTool = (dependencies: OrchestrationToolDependencies) =>
   defineTool({
     ...toolRegistration('carry_on_run'),

@@ -1,5 +1,4 @@
 import { useRouter } from '@tanstack/react-router';
-import { isSafeNext } from '@visor/shared/link';
 import { type FC, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { closeOpenSheets } from '@/web/dashboard/sheet/sheet-registry';
@@ -14,7 +13,6 @@ import {
   installedApp,
   measureInsets,
   resumeInstance,
-  showInstance,
   switchPage,
   switchRequest,
   useFramedInstance,
@@ -63,19 +61,12 @@ const useFrameMessages = (url: string | undefined, instances: Instances) => {
 
     if (target && instances.some((instance) => instance.url === target)) {
       const page = switchPage(event.data);
-
-      // This instance is still loaded behind the frame, so it shows again at once and opens the
-      // page in place, rather than loading the whole app again.
-      if (target === window.location.origin) {
-        showInstance(null);
-
-        if (page !== '/' && isSafeNext(page)) void router.navigate({ href: page });
-
-        return;
-      }
+      // This instance is still loaded behind the frame, so it opens the page in place rather than
+      // loading the whole app again.
+      const openHere = (here: string) => void router.navigate({ href: here });
 
       // The framed page already said yes, so one that doesn't answer gets the recovery screen.
-      void switchInstance(target, page).then((answered) => {
+      void switchInstance(target, page, undefined, openHere).then((answered) => {
         if (!answered) resumeInstance(target, page);
       });
     }

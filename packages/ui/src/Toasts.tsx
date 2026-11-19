@@ -37,6 +37,7 @@ const ToastItem: FC<{ toast: QueuedToast<ToastView> }> = ({ toast }) => {
     <Toast
       toast={toast}
       className="toast"
+      data-popup
       data-kind={view.kind}
       data-detail={view.detail ? '' : undefined}
       data-toast-key={toast.key}

@@ -18,6 +18,9 @@ import {
 /** The most lines one split has, and so the most runs a conversation keeps at once. */
 export const SPLIT_LINE_LIMIT = 12;
 
+/** The most a line's title says. */
+export const SPLIT_TITLE_LIMIT = 120;
+
 /** The most a line's brief says. */
 export const SPLIT_BRIEF_LIMIT = 8000;
 
@@ -35,7 +38,7 @@ const oneLine = (max: number, empty: string) =>
 export const SplitLineSchema = z.strictObject({
   id: LineIdSchema,
   /** What the run is called everywhere it shows. */
-  title: oneLine(120, 'Name this part.'),
+  title: oneLine(SPLIT_TITLE_LIMIT, 'Name this part.'),
   /** Everything the run is told: the goal, this part and where it fits beside the others. */
   brief: z
     .string()
@@ -175,6 +178,23 @@ export type CombineRuns = z.infer<typeof CombineRunsSchema>;
 export const chatRunWorkflows = (settings: WorkflowSettings) =>
   workflowLookup({ ...settings, orchestrator: true });
 
+type RunStop = { state: Run['state']; stopsAfter?: string; instance?: unknown };
+
+/**
+ * Whether a chat's run handed back on this instance, so it can carry on further. One on another
+ * instance follows that instance's plan.
+ */
+export const canCarryOn = (run: RunStop) =>
+  run.state === 'handed-back' && Boolean(run.stopsAfter) && !run.instance;
+
+/** Whether a run's branch can stack with others' in Combine. */
+export const canCombine = (run: RunStop & { branch?: string }) =>
+  canCarryOn(run) && Boolean(run.branch);
+
+/** The stage a chat's run stopped after, or stops after while it hasn't yet. */
+export const stoppedAfter = (run: { stopsAfter?: string; stoppedAt?: string }) =>
+  run.stoppedAt ?? run.stopsAfter;
+
 /** The stages a chat's run can stop after: its workflow's own, without the split lane. */
 export const stopStages = (workflow: WorkflowConfig) => enabledStages(workflow);
 
@@ -194,7 +214,6 @@ export const defaultStopsAfter = (workflow: WorkflowConfig) => {
   return (publish === -1 ? stages.at(-1) : stages[Math.max(publish - 1, 0)])?.id;
 };
 
-// Where a stage sits among the ones a run can stop after, or -1.
 const stopIndex = (workflow: WorkflowConfig, id: string) =>
   stopStages(workflow).findIndex((stage) => stage.id === id);
 

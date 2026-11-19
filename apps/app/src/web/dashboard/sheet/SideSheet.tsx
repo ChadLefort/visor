@@ -1,9 +1,9 @@
 import { useRouter } from '@tanstack/react-router';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Button, Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { X } from 'lucide-react';
 import { type CSSProperties, type FC, type ReactNode, useEffect, useMemo, useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 
@@ -69,7 +69,6 @@ type SheetOpenOptions = Pick<SideSheetProps, 'side' | 'title' | 'isOpen' | 'onOp
   isMobile: boolean;
 };
 
-// Sets the sheet's own state and tells a parent that controls it.
 const openSetter =
   (setLocalOpen: (open: boolean) => void, report?: (open: boolean) => void) => (open: boolean) => {
     setLocalOpen(open);
@@ -137,28 +136,14 @@ type SheetTriggerProps = Pick<SideSheetProps, 'title' | 'icon'> & {
   onOpen: () => void;
 };
 
-// As long as a sheet takes to slide away; motion.css's --motion, and a little.
-const LEAVE_MS = 200;
-
-// Whether the sheet is open or still sliding away after it closed.
+// Whether the sheet is open or still sliding away after it closed: React Aria draws its overlay
+// until the exit animation ends, so `track` follows the overlay rather than timing it.
 const useCovered = (shown: boolean) => {
-  const [was, setWas] = useState(shown);
-  const [leaving, setLeaving] = useState(false);
+  const [drawn, setDrawn] = useState(false);
 
-  if (was !== shown) {
-    setWas(shown);
-    setLeaving(!shown);
-  }
+  const track = (overlay: HTMLDivElement | null) => setDrawn(overlay !== null);
 
-  useEffect(() => {
-    if (!leaving) return;
-
-    const timer = setTimeout(() => setLeaving(false), LEAVE_MS);
-
-    return () => clearTimeout(timer);
-  }, [leaving]);
-
-  return shown || leaving;
+  return { covered: shown || drawn, track };
 };
 
 const SheetTrigger: FC<SheetTriggerProps> = ({ title, icon, covered, onOpen }) => (
@@ -189,7 +174,7 @@ export const SideSheet: FC<SideSheetProps> = ({
   const sidebarSide = side === 'left' ? 'navigation' : 'details';
   const width = useSidebarWidth(sidebarSide);
   const sheet = useSheetOpen({ side, title, isOpen, onOpenChange, isMobile });
-  const covered = useCovered(sheet.shown);
+  const { covered, track } = useCovered(sheet.shown);
 
   if (!isMobile && !availableOnDesktop) return null;
 
@@ -205,6 +190,7 @@ export const SideSheet: FC<SideSheetProps> = ({
         }}
       />
       <ModalOverlay
+        ref={track}
         className={`side-sheet-overlay side-sheet-overlay-${side}`}
         isDismissable
         isOpen={sheet.shown}

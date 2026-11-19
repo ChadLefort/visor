@@ -1,4 +1,4 @@
-import { ApplyCouncilSchema, EditCouncilSchema, StartCouncilSchema } from '@visor/shared/council';
+import { ApplyCouncilSchema, EditCouncilSchema } from '@visor/shared/council';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -49,7 +49,7 @@ export const createCouncilRoutes = (app: Pick<Application, 'council'>) =>
     // Start names what the owner saw, so a proposal changed since then isn't started unseen.
     .post(
       `${TICKET}/council/start`,
-      jsonBody(StartCouncilSchema, { message: 'Send the council you are starting.' }),
+      jsonBody(EditCouncilSchema, { message: 'Send the council you are starting.' }),
       async (c) => c.json(await app.council.start(c.req.param('key'), c.req.valid('json'))),
     )
     .post(
@@ -62,7 +62,6 @@ export const createCouncilRoutes = (app: Pick<Application, 'council'>) =>
 
       return c.json(await app.council.stop(key, id));
     })
-    // The owner's pick of what lands from a council that made changes.
     .post(
       `${RUN}/apply`,
       run,

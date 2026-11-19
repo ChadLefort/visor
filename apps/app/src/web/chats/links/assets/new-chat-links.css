@@ -1,4 +1,5 @@
 /* The chips ride at the top of the composer, above the text, like attachments. */
+@import '@visor/ui/assets/styles/media.css';
 .new-chat-links {
   padding: var(--space-3) var(--space-3) 0;
 }
@@ -67,7 +68,6 @@
   grid-template-columns: 16px minmax(0, 1fr) auto;
 }
 
-/* A long path ends in an ellipsis on its one line. */
 .where-menu .where-path {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -115,14 +115,14 @@
   gap: 2px var(--space-4);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .new-chat-links {
     padding: var(--space-2) var(--space-2) 0;
   }
 
   .new-chat-links .filter-chip,
   .new-chat-links .link-chip-open {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .where-menu [role='menuitemradio'] {

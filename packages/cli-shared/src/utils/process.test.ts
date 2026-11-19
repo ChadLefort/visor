@@ -157,7 +157,6 @@ describe('getRunningProcesses', () => {
     const { runCapture } = await import('@visor/cli-shared/utils/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
-    // lsof returns two processes
     mockRunCapture.mockResolvedValueOnce({
       exitCode: 0,
       stdout: `node      1001 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)
@@ -209,7 +208,6 @@ bun       1003 user   24u  IPv4 0x1236  0t0  TCP 127.0.0.1:3142 (LISTEN)`,
     const { runCapture } = await import('@visor/cli-shared/utils/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
-    // lsof call
     mockRunCapture.mockResolvedValueOnce({
       exitCode: 0,
       stdout: `ruby      2001 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)`,

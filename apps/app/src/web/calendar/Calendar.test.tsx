@@ -7,12 +7,7 @@ import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 import { todo } from '@/web/todos/todo.fixture';
 
-import {
-  calendarBackend,
-  type CalendarBackendOptions,
-  HOME_CALENDAR,
-} from './calendar-backend.fixture';
-import { calendarLook } from './calendar-style';
+import { calendarBackend, type CalendarBackendOptions } from './calendar-backend.fixture';
 import { calendarClient, calendarRoutes, CalendarShell } from './Calendar.fixture';
 import { fixtureDashboard, fixtureEvent, fixtureProjectConversation } from './event.fixture';
 import { CALENDAR_KEY } from './hooks';
@@ -389,7 +384,7 @@ it('Home Assistant events show in the month with their own kind and open read-on
   }).toEqual({
     days: ['16 Dentist', '17 Lake trip', '18 Lake trip'],
     legend: ['Event', 'Due todo', 'Wakes', 'Agent run'],
-    kind: calendarLook(HOME_CALENDAR, (color) => color).color,
+    kind: 'var(--cyan)',
     tip: '2:00 PM · Dentist · Family',
     notice: true,
     agenda: 'Dentist2:00 PM · Family · Main Street',

@@ -1,5 +1,8 @@
 import type { CouncilSlot } from '@visor/shared/council';
 import type { CouncilFile, CouncilLook } from '@visor/shared/council-files';
+import { modelReference } from '@visor/shared/types';
+
+import { MODE_LABELS } from '@/web/council/council-run';
 
 const count = (slots: readonly CouncilSlot[], noun: string) => {
   const total = slots.reduce((sum, slot) => sum + slot.count, 0);
@@ -11,7 +14,7 @@ const count = (slots: readonly CouncilSlot[], noun: string) => {
 const models = ({ lineup }: CouncilLook) => [
   ...new Set(
     [...lineup.workers, ...lineup.reviewers, ...(lineup.apply ? [lineup.apply] : [])].flatMap(
-      ({ model }) => (model ? [`${model.provider}/${model.modelId}`] : []),
+      ({ model }) => (model ? [modelReference(model.provider, model.modelId)] : []),
     ),
   ),
 ];
@@ -27,7 +30,7 @@ export const councilSummary = (scope: CouncilFile['scope'], look: CouncilLook | 
       ? [
           count(look.lineup.workers, 'worker'),
           count(look.lineup.reviewers, 'reviewer'),
-          look.lineup.mode === 'changes' ? 'Makes changes' : 'Review only',
+          MODE_LABELS[look.lineup.mode],
           ...models(look),
         ]
       : []),

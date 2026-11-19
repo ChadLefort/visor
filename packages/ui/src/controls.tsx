@@ -5,11 +5,17 @@ import {
   type ButtonProps,
   Input as AriaInput,
   type InputProps,
+  Modal as AriaModal,
+  type ModalOverlayProps,
   Radio,
   type RadioProps,
   SelectionIndicator,
+  Tab,
+  type TabProps,
   TextArea as AriaTextArea,
   type TextAreaProps,
+  ToggleButton,
+  type ToggleButtonProps,
   Tooltip as AriaTooltip,
   type TooltipProps,
   TooltipTrigger as AriaTooltipTrigger,
@@ -89,6 +95,14 @@ export const Tooltip: FC<TooltipProps> = (props) => (
   <AriaTooltip className="button-tooltip" containerPadding={use(TooltipInset)} {...props} />
 );
 
+/**
+ * React Aria's modal, marked `data-popup` like every floating layer, which keeps its surfaces solid
+ * in the Mac app's see-through window.
+ */
+export const Modal: FC<ModalOverlayProps & { ref?: Ref<HTMLDivElement> }> = (props) => (
+  <AriaModal data-popup {...props} />
+);
+
 type IconButtonProps = Omit<ButtonProps, 'aria-label' | 'children' | 'className'> & {
   label: string;
   children: ReactNode;
@@ -151,9 +165,9 @@ type SegmentIndicatorProps = {
 
 /**
  * The selected segment's raised background, which slides from the segment picked before to the
- * one picked now, as React Aria moves it. Goes first inside a `.segment` radio, tab or toggle.
+ * one picked now, as React Aria moves it. It goes first, where the CSS's `:has(> …)` looks for it.
  */
-export const SegmentIndicator: FC<SegmentIndicatorProps> = ({ isSelected }) => (
+const SegmentIndicator: FC<SegmentIndicatorProps> = ({ isSelected }) => (
   <SelectionIndicator className="segment-indicator" isSelected={isSelected} />
 );
 
@@ -167,4 +181,28 @@ export const Segment: FC<RadioProps> = ({ children, className, ...props }) => (
       </>
     )}
   </Radio>
+);
+
+/** A tab whose highlight slides to it when picked. */
+export const SegmentTab: FC<TabProps> = ({ children, ...props }) => (
+  <Tab {...props}>
+    {(values) => (
+      <>
+        <SegmentIndicator />
+        {typeof children === 'function' ? children(values) : children}
+      </>
+    )}
+  </Tab>
+);
+
+/** A toggle in a single-choice group, whose highlight slides to it when picked. */
+export const SegmentToggle: FC<ToggleButtonProps> = ({ children, ...props }) => (
+  <ToggleButton {...props}>
+    {(values) => (
+      <>
+        <SegmentIndicator />
+        {typeof children === 'function' ? children(values) : children}
+      </>
+    )}
+  </ToggleButton>
 );

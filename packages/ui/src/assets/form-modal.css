@@ -1,3 +1,4 @@
+@import './styles/media.css';
 .form-modal-overlay {
   position: fixed;
   inset: 0;
@@ -101,7 +102,7 @@
   opacity: 0.55;
   cursor: default;
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .form-modal-overlay {
     padding: 0;
   }

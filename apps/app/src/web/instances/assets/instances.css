@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .instance-switcher {
   display: flex;
   flex-shrink: 0;
@@ -71,7 +72,7 @@
 }
 
 /* iOS colors the status bar from what's at the top of this page, not from inside the frame. */
-@media (max-width: 760px) {
+@media (--phone) {
   .instance-frame {
     background: var(--sidebar);
   }

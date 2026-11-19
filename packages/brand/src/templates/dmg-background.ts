@@ -9,6 +9,15 @@ import { FONT_FACE } from './fonts';
  */
 export const DMG_BACKGROUND = { width: 2560, height: 1600 };
 
+/**
+ * Finder's window at the background's top left, and the centres dmg-settings.py gives Visor.app and
+ * Applications in it, which the tiles sit under.
+ */
+export const DMG_WINDOW = { width: 640, height: 400, icons: [170, 470], iconY: 200 };
+
+const TILE = 164;
+const LABEL = 132;
+
 // The arrow from Visor.app to Applications, in square blocks like the mark's own pixels.
 const ARROW = [
   [272, 195],
@@ -46,9 +55,9 @@ body::before {
 }
 .tile {
   position: absolute;
-  top: 118px;
-  width: 164px;
-  height: 164px;
+  top: ${DMG_WINDOW.iconY - TILE / 2}px;
+  width: ${TILE}px;
+  height: ${TILE}px;
   box-sizing: border-box;
   border: 1px solid ${ONE_DARK.border};
   border-radius: 16px;
@@ -57,7 +66,7 @@ body::before {
 .label {
   position: absolute;
   top: 256px;
-  width: 132px;
+  width: ${LABEL}px;
   height: 22px;
   border-radius: 11px;
   background: ${ONE_DARK.dim};
@@ -67,7 +76,7 @@ body::before {
   position: absolute;
   top: 42px;
   left: 0;
-  width: 640px;
+  width: ${DMG_WINDOW.width}px;
   margin: 0;
   font-size: 34px;
   line-height: 1;
@@ -78,8 +87,7 @@ body::before {
   color: ${ONE_DARK.text};
 }`;
 
-// Two panel tiles that Visor.app and Applications sit on (dmg-settings.py places them at 170,200
-// and 470,200), a dim strip under each label that Finder's black (light mode) and white (dark mode)
+// Two panel tiles that Visor.app and Applications sit on, a dim strip under each label that Finder's black (light mode) and white (dark mode)
 // label text both read on, and the teal arrow, with the wordmark above them all.
 export const dmgBackgroundHtml = () => `<!doctype html>
 <html lang="en">
@@ -90,10 +98,8 @@ ${STYLE}
 </style>
 </head>
 <body>
-<div class="tile" style="left: 88px"></div>
-<div class="tile" style="left: 388px"></div>
-<div class="label" style="left: 104px"></div>
-<div class="label" style="left: 404px"></div>
+${DMG_WINDOW.icons.map((x) => `<div class="tile" style="left: ${x - TILE / 2}px"></div>`).join('\n')}
+${DMG_WINDOW.icons.map((x) => `<div class="label" style="left: ${x - LABEL / 2}px"></div>`).join('\n')}
 ${ARROW.map(([x, y]) => `<div class="arrow" style="left: ${x}px; top: ${y}px"></div>`).join('\n')}
 <h1 class="name">${WORDMARK.text}</h1>
 </body>

@@ -1,6 +1,11 @@
-import { type Member, memberStateAt, REPORT_AT, REVIEWERS, WORKERS } from './split-timeline';
-
-const MEMBERS = [...WORKERS, ...REVIEWERS];
+import {
+  COUNCIL,
+  type Member,
+  memberStateAt,
+  REPORT_AT,
+  REVIEWERS,
+  WORKERS,
+} from './split-timeline';
 
 const done = (members: readonly Member[], t: number) =>
   `${members.filter((member) => memberStateAt(member, t) === 'Done').length} of ${members.length} done`;
@@ -26,7 +31,7 @@ export const CouncilCard = ({ t, shown }: { t: number; shown: boolean }) => {
         <span className="council-tag">Review only</span>
       </h3>
       <ul className="council-lineup">
-        {MEMBERS.map((member) => {
+        {COUNCIL.map((member) => {
           const state = memberStateAt(member, t);
 
           return (

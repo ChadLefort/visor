@@ -10,12 +10,13 @@ import {
   type LinkMember,
 } from '@visor/shared/link';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import type {
-  AgentSettings,
-  LinkedFrom,
-  ModelChoice,
-  Ticket,
-  TicketState,
+import {
+  type AgentSettings,
+  type LinkedFrom,
+  type ModelChoice,
+  modelReference,
+  type Ticket,
+  type TicketState,
 } from '@visor/shared/types';
 
 import { requireItem } from '@/server/workflow/documents';
@@ -35,7 +36,6 @@ type LinkedFromOptions = {
   tickets: (keys: string[]) => Promise<TicketState[]>;
   /** A model another instance names, as this one runs it, or why it can't. */
   settingsFor: (model: ModelChoice) => Promise<AgentSettings>;
-  /** Brings an archived chat back. */
   unarchive: (key: string) => Promise<unknown>;
   context: Context;
 };
@@ -134,7 +134,7 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
           const model = await chat.commit(async (tx) => {
             const agent = (await tx.doc(AgentDoc, chat.id)).model;
 
-            return agent && `${agent.provider}/${agent.modelId}`;
+            return agent && modelReference(agent.provider, agent.modelId);
           }, context);
 
           return {

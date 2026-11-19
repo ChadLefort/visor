@@ -4,7 +4,7 @@ import type { FC } from 'react';
 import { AgentGlyph } from '@/web/runs/agents/agent-identity';
 
 import { DefinitionEditor, type DefinitionEditorProps } from './DefinitionEditor';
-import { SUBAGENT_KIND } from './kinds';
+import { SUBAGENT_KIND, subagentOff } from './kinds';
 
 const summary = (file: SubagentFile, look: SubagentLook | undefined) =>
   [
@@ -21,8 +21,6 @@ const heading = (look: SubagentLook | undefined, file: SubagentFile) => ({
   summary: summary(file, look),
 });
 
-const off = (look: SubagentLook | undefined) => Boolean(look && !look.enabled);
-
 type SubagentEditorProps = Pick<
   DefinitionEditorProps<SubagentFile, SubagentLook>,
   'file' | 'project' | 'draft' | 'onDraft' | 'onMoved' | 'isNew' | 'onSaved'
@@ -30,5 +28,5 @@ type SubagentEditorProps = Pick<
 
 /** One subagent definition, with its model and thinking above. */
 export const SubagentEditor: FC<SubagentEditorProps> = (props) => (
-  <DefinitionEditor {...props} kind={SUBAGENT_KIND} heading={heading} off={off} />
+  <DefinitionEditor {...props} kind={SUBAGENT_KIND} heading={heading} off={subagentOff} />
 );

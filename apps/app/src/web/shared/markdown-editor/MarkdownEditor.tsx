@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { useQuery } from '@tanstack/react-query';
 import { useFieldVim } from '@visor/editor/vim/useFieldVim';
 import { IMAGE_TYPES, type ImageAttachment, MAX_IMAGES } from '@visor/shared/images/attachments';
-import { Button, IconButton, SegmentIndicator } from '@visor/ui/controls';
+import { Button, IconButton, SegmentTab } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { keyLabel, matchesAction, useKeybindings } from '@visor/ui/keys/keymap';
 import { SentinelMark } from '@visor/ui/SentinelMark';
@@ -21,7 +21,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { FileTrigger, Label, Tab, TabList, TabPanel, Tabs, Toolbar } from 'react-aria-components';
+import { FileTrigger, Label, TabList, TabPanel, Tabs, Toolbar } from 'react-aria-components';
 
 import { ImageAttachments } from '@/web/shared/attachments/ImageAttachments';
 import { imageFiles, readImage } from '@/web/shared/attachments/images';
@@ -421,14 +421,10 @@ const landing = (previewing: boolean) => (previewing ? { [VIM.paneFocus]: true }
 
 const EditorTabs: FC<{ label: string; previewing: boolean }> = ({ label, previewing }) => (
   <TabList aria-label={`${label} view`} className="markdown-editor-tabs">
-    <Tab id="write">
-      <SegmentIndicator />
-      Write
-    </Tab>
-    <Tab id="preview" {...landing(previewing)}>
-      <SegmentIndicator />
+    <SegmentTab id="write">Write</SegmentTab>
+    <SegmentTab id="preview" {...landing(previewing)}>
       Preview
-    </Tab>
+    </SegmentTab>
   </TabList>
 );
 
@@ -497,6 +493,7 @@ type MentionListProps = {
 const MentionList: FC<MentionListProps> = ({ list }) => (
   <ul
     className="mention-list"
+    data-popup
     id={list.listId}
     role="listbox"
     aria-label={list.label}

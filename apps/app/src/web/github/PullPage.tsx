@@ -636,7 +636,11 @@ const PullTabPanel: FC<PullTabPanelProps> = ({
         />
       )}
       {tab === 'checks' && (
-        <div className="pull-panel-frame pull-checks-frame" data-expanded={expanded || undefined}>
+        <div
+          className="pull-panel-frame pull-checks-frame"
+          data-expanded={expanded || undefined}
+          data-popup={expanded || undefined}
+        >
           <ExpandedRail active={expanded} onNavigate={() => onExpand(false)} />
           <div className="expanded-view-content">
             <PullChecks

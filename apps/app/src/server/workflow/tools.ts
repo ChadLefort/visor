@@ -1,22 +1,28 @@
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
-import { configure, defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import {
+  configure,
+  type ConversationId,
+  defineTool,
+  type ToolExecutionApi,
+  type Tx,
+} from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
 import { BRANCH_NAME, PULL_REQUEST_IN_TEXT } from '@visor/shared/github';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import { hasStages, isChat, type WorkspaceRuntime } from '@visor/shared/types';
 import {
-  findStage,
   MANAGED_RESTART_GUIDANCE,
   STAGE_ID,
   STAGE_ID_LIMIT,
   STAGE_LIMIT,
+  type WorkflowConfig,
 } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { cliExecutable } from '@/server/cli/executable';
-import { councilWait } from '@/server/council/documents';
+import { councilWait } from '@/server/council/coordinator';
 import { ticketProjects } from '@/server/jira/ticket-projects';
 import { splitWait, withSplitNote } from '@/server/orchestration/stages';
 import type { ReadSettings } from '@/server/settings/repository';
@@ -33,25 +39,35 @@ import {
   TodosDoc,
   WorkspaceDoc,
 } from './documents';
+import type { Engine } from './engine';
 import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
 import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
-import {
-  type ReadWorkflows,
-  recordStageReport,
-  type StageCouncil,
-  type StageMove,
-  withCouncilLine,
-} from './transitions';
+import { type ReadWorkflows, recordStageReport, type StageMove } from './transitions';
 
 const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
 /** A stage by its id, as long as the workflow lets one be. */
 export const stageId = str({ minLength: 1, maxLength: STAGE_ID_LIMIT, pattern: STAGE_ID.source });
 
-export const createStageReportTool = (readWorkflows: ReadWorkflows, stageCouncil: StageCouncil) =>
+/**
+ * Why the work can't leave its stage yet: a council of it still works or waits, or, for a report,
+ * the split the stage waits on. Going back doesn't wait for the split, as Settings lets a split
+ * stage go back.
+ */
+export const stageWait = async (
+  tx: Tx,
+  id: ConversationId,
+  item: StoredItem,
+  workflow: WorkflowConfig,
+  leaving: 'report' | 'back',
+) =>
+  (leaving === 'report' ? await splitWait(tx, id, item, workflow) : undefined) ??
+  (await councilWait(tx, id));
+
+export const createStageReportTool = (readWorkflows: ReadWorkflows, engine: () => Engine) =>
   defineTool({
     ...toolRegistration('stage_report'),
     description:
@@ -75,9 +91,7 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows, stageCouncil
         const item = await requireItem(tx, api.conversationId);
         const workflow = itemWorkflow(workflowOf, item);
 
-        const waits =
-          (await splitWait(tx, api.conversationId, item, workflow)) ??
-          (await councilWait(tx, api.conversationId));
+        const waits = await stageWait(tx, api.conversationId, item, workflow, 'report');
 
         if (waits) return { reply: waits, ends: false };
 
@@ -96,19 +110,19 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows, stageCouncil
 
         if (reminder) return { reply: reminder, ends: false };
 
-        const moved = recordStageReport(item, args, workflow);
-
-        return {
-          ...(await withSplitNote(tx, api.conversationId, item, workflow, moved)),
-          // In Auto the next stage begins at once.
-          began: moved.ends ? undefined : findStage(workflow, item.stage),
-        };
+        return withSplitNote(
+          tx,
+          api.conversationId,
+          item,
+          workflow,
+          recordStageReport(item, args, workflow),
+        );
       }, context);
 
-      const line = began ? await stageCouncil(api.conversationId, began) : undefined;
+      const text = began ? await engine().beginStage(api.conversationId, began, reply) : reply;
 
       return {
-        output: [{ type: 'text' as const, text: withCouncilLine(reply, line) }],
+        output: [{ type: 'text' as const, text }],
         ...(ends ? { control: { terminate: true as const } } : {}),
       };
     },

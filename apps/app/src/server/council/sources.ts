@@ -3,14 +3,16 @@ import { AgentDoc, type AgentState, type ConversationId } from '@earendil-works/
 import { getLogger } from '@logtape/logtape';
 import type { CouncilLineup, CouncilSlot } from '@visor/shared/council';
 import type { SettingsValues } from '@visor/shared/settings';
+import { modelReference } from '@visor/shared/types';
 
 import type { FeatureContext } from '@/server/runtime/feature-context';
-import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
+import { type DefinitionScope, definitionScope } from '@/server/workflow/definition-catalog';
+import { ItemDoc } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 import { type AgentDefinition, loadAgentCatalog } from '@/server/workflow/subagents/agent-catalog';
 import { childModel } from '@/server/workflow/subagents/delegation';
 
-import { type CouncilFolders, type CouncilScope, loadCouncilCatalog } from './catalog';
+import { type CouncilFolders, loadCouncilCatalog } from './catalog';
 
 const logger = getLogger(['visor', 'council']);
 
@@ -28,17 +30,10 @@ export type CouncilDependencies = FeatureContext & {
   models: () => Promise<Models>;
 };
 
-// A conversation in a project reads that project's definitions from its worktree once it has one,
-// else from its source checkout, as subagents do.
-const scopeOf = (item: StoredItem | undefined, cwd: string | undefined): CouncilScope =>
-  item?.sourceRepo
-    ? { workspace: cwd ?? item.workspace ?? item.sourceRepo, sourceProject: item.sourceRepo }
-    : {};
-
 // A subagent folder with a mistake leaves councils with no subagents to name, not with no list.
 const agentsOf = async (
   dependencies: CouncilDependencies,
-  scope: CouncilScope,
+  scope: DefinitionScope,
 ): Promise<AgentDefinition[]> => {
   try {
     const catalog = await loadAgentCatalog(scope, {
@@ -55,7 +50,7 @@ const agentsOf = async (
 };
 
 /** The subagents and councils of a project, or the owner's global ones without one. */
-export const projectSources = async (dependencies: CouncilDependencies, scope: CouncilScope) => {
+export const projectSources = async (dependencies: CouncilDependencies, scope: DefinitionScope) => {
   const agents = await agentsOf(dependencies, scope);
 
   const councils = await loadCouncilCatalog(
@@ -79,16 +74,11 @@ export const conversationSources = async (
   return {
     item,
     agent,
-    ...(await projectSources(dependencies, scopeOf(item, agent?.cwd))),
+    ...(await projectSources(dependencies, definitionScope(item, agent?.cwd))),
   };
 };
 
 export type ConversationSources = Awaited<ReturnType<typeof conversationSources>>;
-
-type ModelName = { provider: string; modelId: string; thinkingLevel?: string };
-
-const modelPath = ({ provider, modelId, thinkingLevel }: ModelName) =>
-  `${provider}/${modelId}${thinkingLevel ? `:${thinkingLevel}` : ''}`;
 
 /**
  * The definition a slot names and the model it runs on, or what keeps it from running, in words
@@ -109,7 +99,9 @@ export const resolveSlot = async (
       { models },
       definition,
       inherited,
-      slot.model ? modelPath(slot.model) : undefined,
+      slot.model
+        ? modelReference(slot.model.provider, slot.model.modelId, slot.model.thinkingLevel)
+        : undefined,
     );
 
     return { definition, resolved };
@@ -117,7 +109,9 @@ export const resolveSlot = async (
     const model = slot.model ?? definition?.model;
 
     throw new Error(
-      model ? `This instance can't use ${modelPath(model)}.` : (error as Error).message,
+      model
+        ? `This instance can't use ${modelReference(model.provider, model.modelId, slot.model?.thinkingLevel)}.`
+        : (error as Error).message,
       { cause: error },
     );
   }

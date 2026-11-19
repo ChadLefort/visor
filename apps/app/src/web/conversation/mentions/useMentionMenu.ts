@@ -2,7 +2,7 @@ import { useDebouncedState } from '@tanstack/react-pacer/debouncer';
 import { useQuery } from '@tanstack/react-query';
 import { codeSearchOptions } from '@visor/editor/queries';
 import { type FileMention, MAX_FILE_MENTIONS } from '@visor/shared/code/file-mentions';
-import { findMentions, type MentionSources } from '@visor/shared/mentions';
+import { findMentions, type Mention, type MentionSources } from '@visor/shared/mentions';
 import { matchesAction } from '@visor/ui/keys/keymap';
 import {
   type Dispatch,
@@ -26,7 +26,12 @@ export type ComposerMentions = {
 };
 
 /** A row of the @ menu: an instance, a model or one of the project's files. */
-export type MentionItem = MentionOption | { kind: 'file'; path: string };
+export type MentionItem = MentionOption | Extract<Mention, { kind: 'file' }>;
+
+/** A file past the limit, or a council whose file has a mistake, shows but can't be picked. */
+export const unavailable = (item: MentionItem, limitReached: boolean) =>
+  (item.kind === 'file' && limitReached) ||
+  (item.kind === 'council' && Boolean(item.council.problem));
 
 const NO_SOURCES: MentionSources = { instances: [], models: [] };
 
@@ -251,10 +256,7 @@ export const useMentionMenu = ({
   const choose = (index: number) => {
     const item = items[index];
 
-    if (!item) return;
-
-    // A council with a mistake in its file can't start, so the menu only says what's wrong.
-    if (item.kind === 'council' && item.council.problem) return;
+    if (!item || unavailable(item, limitReached)) return;
 
     modelStep.close();
 
@@ -267,7 +269,7 @@ export const useMentionMenu = ({
       return;
     }
 
-    if (limitReached || !folder) return;
+    if (!folder) return;
 
     // Files whose chips were deleted go, so they don't count against the limit.
     attachments?.onChange((current) => [
@@ -277,10 +279,11 @@ export const useMentionMenu = ({
     insert(`@${item.path} `);
   };
 
-  // Esc on a subagent's models keeps its own, as the first choice does, without a bare `@` left
-  // over; on the start of a token already there it only closes.
+  // Esc on a subagent's models keeps its own, as choosing it does, without a bare `@` left over;
+  // on the start of a token already there it only closes.
   const keepsOwn = !trigger.mention || bareMention(content, trigger.mention);
-  const escape = () => (offered.modelsFor && keepsOwn ? choose(0) : dismiss());
+  const own = items.findIndex((item) => item.kind === 'own-model');
+  const escape = () => (offered.modelsFor && keepsOwn && own >= 0 ? choose(own) : dismiss());
   const navigation = useMentionNavigation(open, items.length, choose, escape);
 
   const onSelectionChange = (start: number, end: number) => {

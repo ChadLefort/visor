@@ -497,6 +497,12 @@ it('changes what a lane stage does, and only one that starts runs hands back', (
     'The split lane needs a stage that waits for Start and one that starts runs.',
   );
 
+  // Only the work runs a council, so waiting for Start or starting runs drops one.
+  const reviewed = setStageCouncil(stages, 'run', 'co-review');
+
+  expect(named(setStageKind(reviewed, 'run', undefined), 'run')?.council).toBe('co-review');
+  expect(named(setStageKind(reviewed, 'run', 'split'), 'run')).not.toHaveProperty('council');
+
   const twice = { ...forked(), stages: setStageKind(stages, 'combine', 'split') };
 
   expect(workflowFieldError(twice, 'stages[6].kind')).toBe('Another stage already does this.');

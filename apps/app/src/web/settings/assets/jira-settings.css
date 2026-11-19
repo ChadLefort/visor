@@ -136,7 +136,7 @@
   }
 
   .jira-key-workflow .select-trigger {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 .jira-refresh {

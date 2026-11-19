@@ -1,8 +1,8 @@
 import { modelMatches } from '@visor/shared/models/model-search';
-import type { ModelOption } from '@visor/shared/types';
+import { type ModelOption, modelReference } from '@visor/shared/types';
 
 export const favoriteKey = (model: Pick<ModelOption, 'provider' | 'id'>) =>
-  `${model.provider}/${model.id}`;
+  modelReference(model.provider, model.id);
 
 export const filterModels = (
   models: ModelOption[],

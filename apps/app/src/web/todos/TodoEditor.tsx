@@ -42,7 +42,7 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
       className={focus ? 'item-modal todo-modal todo-modal-focus' : 'item-modal todo-modal'}
       form={draft.form}
       pending={draft.pending}
-      canSave={draft.canSave}
+      canSave={draft.saving.canSave}
       saveLabel={saveLabel}
       error={draft.error}
       problem={draft.problem}

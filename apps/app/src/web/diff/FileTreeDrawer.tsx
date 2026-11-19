@@ -1,6 +1,7 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
+import { Modal } from '@visor/ui/controls';
 import { type FC, useMemo } from 'react';
-import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, ModalOverlay } from 'react-aria-components';
 
 import { swipeToClose } from '@/web/dashboard/sheet/sheet-close';
 import '@/web/dashboard/assets/mobile.css';

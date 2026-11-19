@@ -20,6 +20,7 @@ import {
   LiveToolSchema,
   MessageSchema,
   ModelOptionSchema,
+  modelReference,
   PendingMessageSchema,
   SessionUsageSchema,
   ThinkingLevelSchema,
@@ -85,7 +86,9 @@ export const ModelCatalogSchema = z
   .check(
     z.refine(({ models, hidden = [], preferences }) =>
       (preferences?.favorites ?? []).every((reference) =>
-        [...models, ...hidden].some((model) => reference === `${model.provider}/${model.id}`),
+        [...models, ...hidden].some(
+          (model) => reference === modelReference(model.provider, model.id),
+        ),
       ),
     ),
   );

@@ -5,7 +5,8 @@
  * `:read-write` is a field that takes typing: text inputs, text areas and editors, not checkboxes or
  * read-only fields. A field in a dialog moves only the bars in that dialog, not the page's.
  */
-@media (max-width: 760px) and (pointer: coarse) {
+@import '@visor/ui/assets/styles/media.css';
+@media (--phone) and (pointer: coarse) {
   :root[data-keyboard]:has(
       :read-write:focus:not([role='dialog'] *, [role='alertdialog'] *, [data-pinned-bar] *)
     )

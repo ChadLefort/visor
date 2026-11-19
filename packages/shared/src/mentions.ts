@@ -8,7 +8,8 @@ import {
   type AgentSettings,
   ModelChoiceSchema,
   type ModelOption,
-  THINKING_LEVELS,
+  modelReference,
+  parseModelReference,
   type ThinkingLevel,
 } from './types';
 import type { WorkflowChoice } from './workflow-config';
@@ -95,28 +96,8 @@ export const instanceHandle = (name: string) =>
 export const mentionInstances = (view: LinkView): readonly MentionInstance[] =>
   view.linked ? view.members.filter((member) => member.url !== view.self) : [];
 
-const isLevel = (value: string): value is ThinkingLevel =>
-  THINKING_LEVELS.some((level) => level === value);
-
-/** `provider/model` or `provider/model:level`, with or without its `@`. */
-export const parseModelToken = (token: string) => {
-  const text = token.replace(/^@/, '');
-  const slash = text.indexOf('/');
-
-  if (slash <= 0 || slash === text.length - 1) return undefined;
-
-  const provider = text.slice(0, slash);
-  const rest = text.slice(slash + 1);
-  const colon = rest.lastIndexOf(':');
-  const level = colon > 0 ? rest.slice(colon + 1) : '';
-
-  return isLevel(level)
-    ? { provider, modelId: rest.slice(0, colon), thinkingLevel: level }
-    : { provider, modelId: rest };
-};
-
 export const modelToken = (model: Pick<ModelOption, 'provider' | 'id'>, level?: ThinkingLevel) =>
-  `@${model.provider}/${model.id}${level ? `:${level}` : ''}`;
+  `@${modelReference(model.provider, model.id, level)}`;
 
 export const instanceToken = (instance: Pick<MentionInstance, 'name'>) =>
   `@${instanceHandle(instance.name)}`;
@@ -131,13 +112,17 @@ const AGENT = 'agent:';
 
 export const agentToken = (agent: Pick<StageAgentProgress, 'id'>) => `@${AGENT}${agent.id}`;
 
-const WORKFLOW = 'workflow:';
+/** What a workflow's mention holds after its `@`, before the workflow's id. */
+export const WORKFLOW_PREFIX = 'workflow:';
 
-export const workflowToken = (workflow: Pick<WorkflowChoice, 'id'>) => `@${WORKFLOW}${workflow.id}`;
+export const workflowToken = (workflow: Pick<WorkflowChoice, 'id'>) =>
+  `@${WORKFLOW_PREFIX}${workflow.id}`;
 
-const COUNCIL = 'council:';
+/** What a council's mention holds after its `@`, before the council's name. */
+export const COUNCIL_PREFIX = 'council:';
 
-export const councilToken = (council: Pick<CouncilChoice, 'name'>) => `@${COUNCIL}${council.name}`;
+export const councilToken = (council: Pick<CouncilChoice, 'name'>) =>
+  `@${COUNCIL_PREFIX}${council.name}`;
 
 const resolveToken = (
   token: string,
@@ -155,16 +140,16 @@ const resolveToken = (
   if (token.toLowerCase() === 'subagent') return { kind: 'new-agent' } as const;
 
   // A council by its name; one that isn't a council stays plain text.
-  if (token.startsWith(COUNCIL)) {
-    const name = token.slice(COUNCIL.length).toLowerCase();
+  if (token.startsWith(COUNCIL_PREFIX)) {
+    const name = token.slice(COUNCIL_PREFIX.length).toLowerCase();
     const council = councils.find((item) => item.name.toLowerCase() === name);
 
     return council ? ({ kind: 'council', council } as const) : undefined;
   }
 
   // A workflow by its id; one that isn't a workflow stays plain text.
-  if (token.startsWith(WORKFLOW)) {
-    const workflow = workflows.find((item) => item.id === token.slice(WORKFLOW.length));
+  if (token.startsWith(WORKFLOW_PREFIX)) {
+    const workflow = workflows.find((item) => item.id === token.slice(WORKFLOW_PREFIX.length));
 
     return workflow ? ({ kind: 'workflow', workflow } as const) : undefined;
   }
@@ -196,7 +181,7 @@ const resolveToken = (
     return definition ? ({ kind: 'definition', definition } as const) : undefined;
   }
 
-  const parsed = parseModelToken(token);
+  const parsed = parseModelReference(token);
 
   const model =
     parsed &&
@@ -314,7 +299,16 @@ export type MentionedModel = z.infer<typeof MentionedModelSchema>;
 export type MentionedAgent = z.infer<typeof MentionedAgentSchema>;
 
 /** A subagent named right beside a model, by its definition's name, or a new one without. */
-export type AgentModel = { agent?: string; model: string };
+export const AgentModelSchema = z.object({ agent: z.optional(z.string()), model: z.string() });
+
+export type AgentModel = z.infer<typeof AgentModelSchema>;
+
+/** A new subagent a message leads with, what it's asked, and the model it runs on. */
+export const DelegationSchema = z.object({
+  agent: z.optional(z.string()),
+  assignment: z.string(),
+  model: z.optional(z.string()),
+});
 
 /** What a message's mentions ask for as it's sent. */
 export type MessageIntent = {
@@ -322,7 +316,7 @@ export type MessageIntent = {
   switchTo?: AgentSettings;
   definitions?: MentionAgentDefinition[];
   /** A new subagent it leads with, on the model it names just before that, if it does. */
-  delegate?: { agent?: string; assignment: string; model?: string };
+  delegate?: z.infer<typeof DelegationSchema>;
   /** The subagents it names beside a model elsewhere, which run on that model if delegated to. */
   pairs?: AgentModel[];
   /** The instances it mentions take it, on the model it mentions, or each one's own default. */
@@ -444,7 +438,7 @@ const besides = (text: string, first: FoundMention, second: FoundMention) =>
 const isModel = (found?: FoundMention): found is FoundModel => found?.mention.kind === 'model';
 
 const pathOf = ({ mention }: FoundModel) =>
-  modelToken(mention.model, mention.thinkingLevel).slice(1);
+  modelReference(mention.model.provider, mention.model.id, mention.thinkingLevel);
 
 /**
  * Each new subagent mentioned right beside a model, with only spaces between, and the model that

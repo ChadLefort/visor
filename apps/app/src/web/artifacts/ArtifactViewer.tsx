@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ArtifactKind, artifactPath, type ArtifactSummary } from '@visor/shared/artifacts';
 import { ApiError, call, errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { preloadable } from '@visor/ui/preloadable';
@@ -30,7 +30,6 @@ import {
   Menu,
   MenuItem,
   MenuTrigger,
-  Modal,
   ModalOverlay,
   Text,
 } from 'react-aria-components';
@@ -370,14 +369,14 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
 
   return (
     <ModalOverlay
-      className="artifact-overlay"
+      className="artifact-overlay dialog-overlay"
       isOpen={Boolean(artifact)}
       isDismissable
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <Modal className="artifact-modal">
+      <Modal className="artifact-modal dialog-modal">
         <Dialog
           className={listed ? 'artifact-dialog' : 'artifact-dialog artifact-dialog-full'}
           aria-label={artifact?.title ?? 'Artifact'}

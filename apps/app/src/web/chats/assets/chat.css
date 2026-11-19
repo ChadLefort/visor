@@ -2,6 +2,7 @@
  * A new chat fills the page like a conversation: a greeting in the middle, the composer below. It
  * fits what the iPhone keyboard leaves, or iOS pans the whole page up, header and all.
  */
+@import '@visor/ui/assets/styles/media.css';
 :root[data-layout='new-chat'] .app-shell {
   height: var(--visual-viewport-height, 100dvh);
   min-height: 0;
@@ -166,7 +167,7 @@
 @media (pointer: coarse) {
   .project-card-toggle,
   .project-card-row > div > span {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .project-card-row > div > span {
     display: inline-flex;
@@ -182,7 +183,7 @@
 }
 .project-card-chats .ticket-item {
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--touch-target);
   margin: 0;
 }
 .project-card-chats .ticket-summary {
@@ -226,7 +227,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-1) 0 var(--space-3);
   color: var(--muted);
 }
@@ -302,10 +303,10 @@
     padding-right: 0;
   }
   .project-row .project-new {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    height: var(--touch-target);
+    min-height: var(--touch-target);
   }
   .project-row .project-new + .project-new {
     margin-left: calc(-1 * var(--space-2));
@@ -351,7 +352,7 @@
     white-space: nowrap;
   }
 }
-@media (max-width: 760px) {
+@media (--phone) {
   /* With the keyboard up there's only room for the greeting. */
   :root[data-keyboard] .new-chat-mark {
     display: none;

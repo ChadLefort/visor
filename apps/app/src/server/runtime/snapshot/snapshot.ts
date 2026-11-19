@@ -17,7 +17,7 @@ import type { WorkflowOf } from '@visor/shared/workflow-config';
 import { HandOffsDoc, visibleHandOffs } from '@/server/chats/hand-offs';
 import { SHELL_ENTRY, ShellCommandDoc } from '@/server/conversation-shell/documents';
 import { readTicket } from '@/server/conversations/tickets';
-import { readPublicCouncil } from '@/server/council/documents';
+import { readCouncilView } from '@/server/council/view';
 import { readAgentStatus } from '@/server/models/agent';
 import type { ProviderUsageSelection } from '@/server/models/usage/provider-usage';
 import { publicSplit, SplitDoc } from '@/server/orchestration/documents';
@@ -157,7 +157,7 @@ export const readSnapshot = async (
   const inbox = await tx.doc(InboxDoc, id);
   const agents = Object.values((await tx.doc(AgentsDoc, id)).agents);
   const split = publicSplit(await tx.doc(SplitDoc, id));
-  const council = await readPublicCouncil(tx, id);
+  const council = await readCouncilView(tx, id);
 
   return {
     ...(live.run ? { responseActivity: await responseActivity(tx, live) } : {}),

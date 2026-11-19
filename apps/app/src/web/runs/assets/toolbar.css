@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .panel-heading > .run-toolbar-region {
   display: contents;
 }
@@ -195,7 +196,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-@media (max-width: 760px) {
+@media (--phone) {
   /* Everything but the details and the menu goes into the menu, leaving the title room. */
   .run-toolbar .run-toolbar-desktop,
   .run-toolbar-tools {
@@ -207,12 +208,12 @@
   .app-shell .run-toolbar .button,
   .app-shell .run-toolbar .icon-button,
   .app-shell .run-toolbar .mobile-sheet-trigger {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .app-shell .run-toolbar .icon-button,
   .app-shell .run-toolbar .mobile-sheet-trigger {
-    width: 44px;
-    min-width: 44px;
+    width: var(--touch-target);
+    min-width: var(--touch-target);
   }
 }
 

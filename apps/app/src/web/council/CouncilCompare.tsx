@@ -3,6 +3,8 @@ import {
   COUNCIL_CHOICES,
   type CouncilMember,
   type CouncilRun,
+  memberLabel,
+  memberTitle,
 } from '@visor/shared/council';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -15,22 +17,10 @@ import { ChoiceChip } from '@/web/orchestration/LineChoices';
 import { Markdown } from '@/web/shared/markdown/Markdown';
 
 import { useApplyCouncil } from './council-api';
-import { changedWorkers, landedWords, memberTitle } from './council-run';
+import { changedWorkers, landedWords, STATE_WORDS } from './council-run';
 import { CouncilDiff } from './CouncilDiff';
 import { ReviewTabs } from './ReviewTabs';
 import './assets/council.css';
-
-const STATE_WORDS: Record<CouncilMember['state'], string> = {
-  waiting: 'Waiting',
-  running: 'Working',
-  done: 'Done',
-  failed: 'Failed',
-  stopped: 'Stopped',
-};
-
-// The model's own id, as Pi labels a worker; the Council panel shows its full name.
-const modelName = ({ model, agentName }: CouncilMember) =>
-  model?.split('/').pop() ?? agentName ?? 'General helper';
 
 type WorkersTableProps = { workers: readonly CouncilMember[] };
 
@@ -53,7 +43,7 @@ const WorkersTable: FC<WorkersTableProps> = ({ workers }) => (
           <th scope="row">Model</th>
           {workers.map((worker) => (
             <td key={worker.number}>
-              <span className="agent-model">{modelName(worker)}</span>
+              <span className="agent-model">{memberLabel(worker)}</span>
             </td>
           ))}
         </tr>

@@ -1,8 +1,6 @@
+import { PHONE_QUERY } from '@visor/ui/breakpoints';
 import { toastQueue } from '@visor/ui/toast';
 import { useEffect } from 'react';
-
-/** The phone layout, where toasts run along the foot of the screen. */
-const PHONE = '(max-width: 760px)';
 
 /** How near the foot a bar's bottom has to be to count, past a sticky bar's own gap. */
 const NEAR_FOOT = 48;
@@ -90,7 +88,7 @@ const followBars = (root: HTMLElement) => {
  */
 export const useToastInset = () => {
   useEffect(() => {
-    const phone = matchMedia(PHONE);
+    const phone = matchMedia(PHONE_QUERY);
     let stop: (() => void) | undefined;
 
     const toggle = () => {

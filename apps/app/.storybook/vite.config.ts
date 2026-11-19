@@ -1,11 +1,13 @@
-import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+import { cssOptions } from '../src/build/css.ts';
+
 export default defineConfig({
   envDir: false,
-  plugins: [react({ compiler: { target: '19', reportDiagnostics: true } }), tailwindcss()],
+  plugins: [react({ compiler: { target: '19', reportDiagnostics: true } })],
   resolve: { tsconfigPaths: true },
+  css: cssOptions,
   build: {
     rolldownOptions: {
       onLog(level, log, handler) {

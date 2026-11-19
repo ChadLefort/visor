@@ -158,7 +158,7 @@ const useRunCommands = ({
 };
 
 // Focus mode always opens on the conversation alone; the details icon docks them beside it.
-const useRunDetails = (zen: boolean) => {
+const useRunDetails = (zen: boolean, workspace: HTMLElement | null) => {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsHidden, toggleDetails] = useDetailsHidden();
   const [enteredZen, setEnteredZen] = useState(zen);
@@ -168,13 +168,14 @@ const useRunDetails = (zen: boolean) => {
     setDetailsOpen(false);
   }
 
+  const hidden = zen ? !detailsOpen : detailsHidden;
+
   return {
     detailsOpen,
     setDetailsOpen,
-    detailsHidden: zen ? !detailsOpen : detailsHidden,
-    toggleDetails: zen
-      ? () => slideSideColumn('.run-workspace', detailsOpen, () => setDetailsOpen(!detailsOpen))
-      : toggleDetails,
+    detailsHidden: hidden,
+    toggleDetails: () =>
+      slideSideColumn(workspace, !hidden, zen ? () => setDetailsOpen(!detailsOpen) : toggleDetails),
   };
 };
 
@@ -189,7 +190,7 @@ const useActiveRun = ({
   narrow,
 }: ActiveRunProps & { workspace: HTMLElement | null; width: number; narrow: boolean }) => {
   const snapshot = useLiveSnapshot(ticketKey, paused);
-  const details = useRunDetails(zen);
+  const details = useRunDetails(zen, workspace);
   const isMobile = useIsMobile();
   const listed = conversationsOf(dashboard).find((item) => item.key === ticketKey);
   const panes = useSidePanes({ ticketKey, browser: listed?.browser, isMobile, workspace, width });

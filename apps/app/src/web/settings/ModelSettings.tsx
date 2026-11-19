@@ -1,5 +1,5 @@
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
+import { type ModelOption, modelReference, type ThinkingLevel } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
@@ -71,9 +71,7 @@ const DefaultModel: FC<DefaultModelProps> = ({ value, onChange, disabled, catalo
         }
       />
       {selected && (
-        <p className="settings-model-id">
-          {selected.provider}/{selected.id}
-        </p>
+        <p className="settings-model-id">{modelReference(selected.provider, selected.id)}</p>
       )}
       {chosen && selected && unavailable && (
         <ModelUnavailable

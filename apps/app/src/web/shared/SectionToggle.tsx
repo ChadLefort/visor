@@ -1,5 +1,5 @@
 import { Button } from '@visor/ui/controls';
-import { showGrowing, shrinkClosed } from '@visor/ui/disclosure-motion';
+import { toggleSection } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
@@ -24,19 +24,7 @@ export const SectionToggle: FC<SectionToggleProps> = ({
     className="nav-heading ticket-heading-toggle"
     aria-expanded={!collapsed}
     aria-controls={controls}
-    onPress={() => {
-      const list = document.getElementById(controls);
-
-      if (!list) {
-        onToggle();
-
-        return;
-      }
-
-      // Closing, the list shrinks away before it hides; opening, it grows once it shows.
-      if (collapsed) showGrowing(list, onToggle);
-      else shrinkClosed(list, onToggle);
-    }}
+    onPress={() => toggleSection(() => document.getElementById(controls), !collapsed, onToggle)}
     {...{ [VIM.section]: true }}
   >
     <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />

@@ -660,7 +660,6 @@ it('opens a todo done long ago by its address, and reopening it brings it back t
   ).toBe(true);
 });
 
-// The editor's title field, by what it holds.
 const titleField = (page: Awaited<ReturnType<typeof open>>, title: string) => {
   const field = [
     ...page.query('.form-modal').querySelectorAll<HTMLInputElement>('input, textarea'),
@@ -763,9 +762,7 @@ it('opens a todo done long ago by its address again after editing it, at its new
   ).toEqual([0, 1]);
 });
 
-// The refusal comes from the shared Start rules, whose spelling the repository-wide rename brings.
-const GONE_PROJECT =
-  /^This (todo|to-do)'s project isn't a project here\. Choose another project\.$/;
+const GONE_PROJECT = /^This todo's project isn't a project here\. Choose another project\.$/;
 
 const ticketTodo = item('t', { title: 'Fix the login loop', ticket: 'TEST-5394' });
 const projectTodo = item('p', { title: 'Split the bundle', project: '/repos/visor' });
@@ -1568,6 +1565,9 @@ it('a ticket chip taken off in capture leaves the new todo unlinked, and nothing
   });
 });
 
+// Stops the clock, so a hold lasts however slow the run is, until the test moves it on.
+const freeze = () => setSystemTime(new Date());
+
 // Moves the clock on past every hold, as waiting that long would.
 const later = (ms: number) => setSystemTime(new Date(Date.now() + ms));
 
@@ -1582,6 +1582,7 @@ it('a refused Start holds the other Starts for a second, then one press sends on
   // The other Start waits while the press goes, and is drawn again once it's let go.
   const other = () => screen.getAllByRole('button', { name: 'Start chat' })[1] ?? second;
 
+  freeze();
   await page.click(first);
   await waitFor(() => expect(startPaths(page)).toEqual(['/start']));
   await waitFor(() => expect(startHolder()).toBeUndefined());
@@ -1601,6 +1602,7 @@ it('a row joining above holds every Start for a moment, whatever brought it', as
   const list = [item('c'), item('a')];
 
   // A todo synced in from elsewhere lands above the row under the pointer.
+  freeze();
   act(() => page.queryClient.setQueryData(DASHBOARD_KEY, { ...page.current(), todos: list }));
   await waitFor(() => expect(titles()).toEqual(['Todo c', 'Todo a']));
   await waitFor(() => expect(isHeld()).toBe(true));
@@ -1612,13 +1614,12 @@ it('a row joining above holds every Start for a moment, whatever brought it', as
 });
 
 it('under a state filter, a todo captured or synced in joins once its state is known', async () => {
-  const list = [...backlog.todos];
-  const page = await open('?state=not-started', { ...backlog, todos: list });
+  const page = await open('?state=not-started', backlog);
 
   await waitFor(() => expect(titles()).toEqual(['Write the launch post', 'Water the plants']));
 
   // One synced in from another device, whose state the next answer brings.
-  list.push(item('f', { title: 'Renew the domain' }));
+  page.changeBehind(item('f', { title: 'Renew the domain' }));
   await act(() => page.queryClient.refetchQueries({ queryKey: DASHBOARD_KEY }));
   await act(() => page.queryClient.refetchQueries({ queryKey: PROGRESS_KEY }));
   await waitFor(() =>

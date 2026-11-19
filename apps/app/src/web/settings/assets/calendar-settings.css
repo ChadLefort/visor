@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .calendar-settings-group {
   display: flex;
   flex-direction: column;
@@ -85,16 +86,16 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .calendar-style-picker .icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
   .calendar-style-option {
-    width: 44px;
-    height: 44px;
+    width: var(--touch-target);
+    height: var(--touch-target);
   }
   .calendar-style-options {
-    grid-template-columns: repeat(5, 44px);
+    grid-template-columns: repeat(5, var(--touch-target));
   }
 }

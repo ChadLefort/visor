@@ -1,8 +1,8 @@
 import type { Cron } from '@visor/shared/crons';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, Modal } from '@visor/ui/controls';
 import { X } from 'lucide-react';
 import { type FC, useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { CronCard } from './CronCard';
 import { CronEditor } from './CronEditor';
@@ -18,7 +18,7 @@ export const CronDetails: FC<CronDetailsProps> = ({ cron, onClose }) => {
 
   return (
     <ModalOverlay
-      className="form-modal-overlay"
+      className="form-modal-overlay dialog-overlay"
       isOpen
       isDismissable
       onOpenChange={(open) => {

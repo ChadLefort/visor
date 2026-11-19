@@ -57,8 +57,7 @@ export const StageCouncil: FC<StageCouncilProps> = ({ form, setStages, at, index
   // Unset until the list loads, so a council isn't called missing before it could be found.
   const councils = useQuery(allCouncilsOptions()).data;
 
-  // A split lane stage shows it only to clear one it can't have.
-  if (!stage || (stage.kind && !stage.council)) return null;
+  if (!stage || stage.kind) return null;
 
   return (
     <div className="stage-form-council">

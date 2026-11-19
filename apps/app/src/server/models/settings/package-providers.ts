@@ -25,6 +25,8 @@ export const BUNDLED_PROVIDERS: readonly Provider[] = [createClaudeCodeProvider(
 
 const bundled = new Set(BUNDLED_PROVIDERS.map((provider) => provider.id));
 
+export const isBundledProvider = (id: string) => bundled.has(id);
+
 // A provider that hangs while loading shouldn't hold the backend's start.
 const LOAD_TIMEOUT_MS = 5000;
 
@@ -77,7 +79,7 @@ const load = async (agentDir: string) => {
 
     return runtime.pendingNativeProviderRegistrations
       .map(({ provider }) => provider)
-      .filter((provider) => !bundled.has(provider.id));
+      .filter((provider) => !isBundledProvider(provider.id));
   } finally {
     await rm(empty, { recursive: true, force: true });
   }
@@ -130,7 +132,7 @@ const loadInTime = async (agentDir: string) => {
 };
 
 /**
- * Providers that the owner's Pi packages add, like the Claude Code subscription. Only extensions
+ * Providers that the owner's Pi packages add, other than the ones Visor ships. Only extensions
  * whose source registers a provider are loaded. None at all when Pi's packages can't be read.
  */
 export const loadPackageProviders = (agentDir = getAgentDir()) => {
@@ -145,3 +147,9 @@ export const loadPackageProviders = (agentDir = getAgentDir()) => {
 
   return providers;
 };
+
+/** Every provider Visor offers: the ones it ships, then the ones the owner's Pi packages add. */
+export const loadProviders = async (agentDir = getAgentDir()) => [
+  ...BUNDLED_PROVIDERS,
+  ...(await loadPackageProviders(agentDir)),
+];

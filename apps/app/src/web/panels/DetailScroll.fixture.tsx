@@ -23,6 +23,7 @@ import { IssuePage } from '@/web/jira/IssuePage';
 import { setVimMode } from '@/web/keys/vim-preference';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { sidebarRouteDashboard } from '@/web/shell/sidebar-routes-data.fixture';
+import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 
 const viewport = document.createElement('meta');
 
@@ -42,7 +43,7 @@ client.setQueryData(DASHBOARD_KEY, sidebarRouteDashboard);
 
 const Workspace = () => (
   <div className="app-shell" data-app-shell>
-    <div className="workspace-main">
+    <div className="workspace-main" ref={holdWorkspaceMain}>
       <header className="topbar" data-topbar>
         <Link to="/jira">Jira</Link>
         <Link to="/github">GitHub</Link>

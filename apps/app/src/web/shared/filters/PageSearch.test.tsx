@@ -53,7 +53,6 @@ const openSearch = async (route: string, stack?: string) => {
   const focused = () => waitFor(() => expect(document.activeElement).toBe(input()));
   const text = () => document.body.textContent ?? '';
 
-  // Selects what the field holds and types over it, or deletes it for an empty value.
   const replaceQuery = async (value: string) => {
     const current = input();
 

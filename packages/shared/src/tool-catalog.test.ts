@@ -50,6 +50,9 @@ it('leaves unknown and inherited names out of the display aliases', () => {
 it.each(['propose_split', 'message_run', 'carry_on_run', 'move_run', 'stop_run'])(
   'keeps %s in every chat, one with no project too',
   (name) => {
-    expect(toolInfo(name)?.scope).toBeUndefined();
+    const info = toolInfo(name);
+
+    expect(info).toBeDefined();
+    expect(info?.scope).toBeUndefined();
   },
 );

@@ -77,8 +77,8 @@ a.header-link:hover {
 @media (hover: none) {
   .header-link-group > .header-link-remove {
     display: inline-grid;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 
   .header-link-group > .header-link {

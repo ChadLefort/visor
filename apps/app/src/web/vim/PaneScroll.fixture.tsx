@@ -24,6 +24,7 @@ import { setVimMode } from '@/web/keys/vim-preference';
 import { dashboard } from '@/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { EvidencePanel } from '@/web/runs/RunDetails';
+import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 import '@/web/dashboard/assets/mobile.css';
 
 import { useVimNavigation } from './useVimNavigation';
@@ -80,7 +81,7 @@ const Fixture = () => {
           <Button {...{ [VIM.item]: true }}>Chat two</Button>
         </nav>
       </aside>
-      <div className="workspace-main">
+      <div className="workspace-main" ref={holdWorkspaceMain}>
         <header className="topbar" {...{ [VIM.pane]: true, [VIM.controls]: true }} data-topbar>
           <Button id="details-toggle" onPress={() => setDetails(!details)}>
             Toggle details

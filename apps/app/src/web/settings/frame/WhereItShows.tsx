@@ -9,7 +9,7 @@ import {
 } from '@visor/shared/frame';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Input } from '@visor/ui/controls';
+import { Button, Input, Modal } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useCopy } from '@visor/ui/useCopy';
@@ -21,7 +21,6 @@ import {
   Menu,
   MenuItem,
   MenuTrigger,
-  Modal,
   ModalOverlay,
   Popover,
   TextField,
@@ -272,8 +271,13 @@ export const PairFrame: FC<{ lan: boolean }> = ({ lan }) => {
       >
         Pair a frame
       </Button>
-      <ModalOverlay className="confirm-overlay" isOpen={open} onOpenChange={setOpen} isDismissable>
-        <Modal className="confirm-modal frame-pair-modal">
+      <ModalOverlay
+        className="confirm-overlay dialog-overlay"
+        isOpen={open}
+        onOpenChange={setOpen}
+        isDismissable
+      >
+        <Modal className="confirm-modal dialog-modal frame-pair-modal">
           <Dialog>
             <Heading slot="title">Pair a frame</Heading>
             {!lan && (

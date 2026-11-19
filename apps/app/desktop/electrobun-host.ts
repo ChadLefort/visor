@@ -193,7 +193,7 @@ const openVisorWindow = ({ origin, instances }: WindowOptions, preload: string) 
     sandbox: false,
     frame: { width: 1440, height: 960 },
     allowedProtocols: { views: false, appData: false },
-    // The launch page's own until the app's page loads, when `showApp` narrows them.
+    // The launch page's own until the backend answers, when the window narrows them to the app's.
     navigationRules: launchNavigationRules(
       origin,
       instances.map((instance) => instance.url),

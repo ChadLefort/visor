@@ -1,6 +1,11 @@
-import { type CouncilLineup, CouncilLineupSchema, type CouncilSlot } from '@visor/shared/council';
-import { parseModelToken } from '@visor/shared/mentions';
-import { THINKING_LEVELS, type ThinkingLevel } from '@visor/shared/types';
+import {
+  APPLY_SLOT,
+  type CouncilLineup,
+  CouncilLineupSchema,
+  type CouncilSlot,
+  slotId,
+} from '@visor/shared/council';
+import { parseModelReference, THINKING_LEVELS, type ThinkingLevel } from '@visor/shared/types';
 import * as z from 'zod';
 
 // One row of Pi's `bestOfN` lineup, as its prompt files write it. `cwd` is Pi's own and ignored.
@@ -40,7 +45,7 @@ const levelOf = (value: string | undefined, field: string) => {
 const modelOf = (slot: PiSlot, field: string) => {
   if (!slot.model) return undefined;
 
-  const parsed = parseModelToken(slot.model);
+  const parsed = parseModelReference(slot.model);
 
   if (!parsed) throw new Error(`Name the model as provider/model, in ${field}.`);
 
@@ -90,12 +95,12 @@ export const lineupOf = (bestOfN: unknown, reviewer: string | undefined): Counci
   const lineup = CouncilLineupSchema.safeParse({
     mode,
     workers: (workers.length ? workers : [{}]).map((slot, index) =>
-      slotOf(slot, `w${index + 1}`, `worker ${index + 1}`),
+      slotOf(slot, slotId('workers', index + 1), `worker ${index + 1}`),
     ),
     reviewers: (reviewers.length ? reviewers : [{}]).map((slot, index) =>
-      slotOf(slot, `r${index + 1}`, `reviewer ${index + 1}`, reviewer),
+      slotOf(slot, slotId('reviewers', index + 1), `reviewer ${index + 1}`, reviewer),
     ),
-    ...(finalApplier ? { apply: slotOf(finalApplier, 'apply', 'finalApplier') } : {}),
+    ...(finalApplier ? { apply: slotOf(finalApplier, APPLY_SLOT, 'finalApplier') } : {}),
     digest: parsed.data.reviewerContext === 'compact',
   });
 

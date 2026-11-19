@@ -1,10 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  markFor,
-  missingReason,
-  type ModelMark,
-  modelReference,
-} from '@visor/shared/models/model-availability';
+import { markFor, missingReason, type ModelMark } from '@visor/shared/models/model-availability';
+import { modelReference } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -39,7 +35,7 @@ export const unavailableModel = (
 
   if (mark?.kind === 'refused') return { kind: mark.kind, reason: mark.reason };
 
-  return runnable && !runnable.includes(modelReference(model))
+  return runnable && !runnable.includes(modelReference(model.provider, model.modelId))
     ? { kind: 'missing', reason: missingReason(model.provider) }
     : undefined;
 };

@@ -1,20 +1,12 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { CouncilFile } from '@visor/shared/council-files';
-import {
-  SUBAGENT_NAME,
-  SUBAGENT_NAME_ERROR,
-  type SubagentFile,
-} from '@visor/shared/subagent-files';
-import { call } from '@visor/ui/api';
+import { DEFINITION_NAME, DEFINITION_NAME_ERROR } from '@visor/shared/definition-name';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Input } from '@visor/ui/controls';
 import { draftForm, draftProblem } from '@visor/ui/form';
 import { FormModal } from '@visor/ui/FormModal';
-import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 
-import { councilFilesApi, refreshCouncils, refreshSubagents, subagentFilesApi } from './data';
 import type { DefinitionFile, DefinitionKind } from './kinds';
 
 const nameProblem = (value: { name: string }, saved: { name: string }) => {
@@ -22,7 +14,7 @@ const nameProblem = (value: { name: string }, saved: { name: string }) => {
 
   if (!name || name === saved.name) return 'Enter a name.';
 
-  return SUBAGENT_NAME.test(name) ? undefined : SUBAGENT_NAME_ERROR;
+  return DEFINITION_NAME.test(name) ? undefined : DEFINITION_NAME_ERROR;
 };
 
 type NameModalProps<F> = {
@@ -101,64 +93,37 @@ const NameModal = <F,>({
   );
 };
 
-const template = (name: string) =>
-  `---\ndescription: What ${name} is for, so agents know when to start it.\n---\n\nHow ${name} should work.\n`;
+type Looked<L> = DefinitionFile & { look?: L };
 
-type NewDefinitionProps<F> = {
+type NewDefinitionProps<F extends Looked<L>, L> = {
+  kind: DefinitionKind<F, L>;
   project?: string;
   /** Visor's folder for this scope, where a new file goes. */
   folder: string;
   onClose: () => void;
-  onCreated: (file: F) => void;
+  /** With its `file` search param. */
+  onCreated: (id: string) => void;
 };
 
-/** Names a new definition, which starts from a short template in Visor's folder. */
-export const NewSubagent: FC<NewDefinitionProps<SubagentFile>> = ({
+/** Names a new definition, which starts from its kind's template in Visor's folder. */
+export const NewDefinition = <F extends Looked<L>, L>({
+  kind,
   project,
   folder,
   onClose,
   onCreated,
-}) => (
-  <NameModal
-    title="New subagent"
-    saveLabel="Add subagent"
+}: NewDefinitionProps<F, L>) => (
+  <NameModal<F>
+    title={`New ${kind.noun}`}
+    saveLabel={`Add ${kind.noun}`}
     initial=""
     note={`Its file goes in ${folder}.`}
-    refresh={refreshSubagents}
+    refresh={kind.refresh}
     onClose={onClose}
-    onSaved={onCreated}
-    save={(name) =>
-      call(
-        subagentFilesApi['subagent-files'].create.$post({
-          json: { project, folder: 'visor', name, text: template(name) },
-        }),
-      )
-    }
+    onSaved={(file) => onCreated(kind.fileId(file))}
+    save={(name) => kind.create(project, name)}
   />
 );
-
-/** Names a new council, which starts from a template that runs as it is, in Visor's folder. */
-export const NewCouncil: FC<NewDefinitionProps<CouncilFile>> = ({
-  project,
-  folder,
-  onClose,
-  onCreated,
-}) => (
-  <NameModal
-    title="New council"
-    saveLabel="Add council"
-    initial=""
-    note={`Its file goes in ${folder}.`}
-    refresh={refreshCouncils}
-    onClose={onClose}
-    onSaved={onCreated}
-    save={(name) =>
-      call(councilFilesApi['council-files'].create.$post({ json: { project, name } }))
-    }
-  />
-);
-
-type Looked<L> = DefinitionFile & { look?: L };
 
 type RenameDefinitionProps<F extends Looked<L>, L> = {
   kind: DefinitionKind<F, L>;

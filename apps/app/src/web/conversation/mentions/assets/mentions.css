@@ -81,7 +81,7 @@
 /* A finger needs a whole row to aim at. */
 @media (pointer: coarse) {
   .mention-menu .slash-option {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 

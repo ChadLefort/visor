@@ -1,10 +1,10 @@
 import { useBlocker } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth';
 import type { SettingId, SettingsSnapshot } from '@visor/shared/settings';
-import { Button } from '@visor/ui/controls';
+import { Button, Modal } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, type ReactNode, useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
@@ -269,14 +269,14 @@ const LeaveDialog: FC<LeaveDialogProps> = ({ navigation, saving, dirty, onLeave 
 
   return (
     <ModalOverlay
-      className="settings-leave-overlay"
+      className="settings-leave-overlay dialog-overlay"
       isOpen={navigation.status === 'blocked'}
       isDismissable
       onOpenChange={(open) => {
         if (!open && navigation.status === 'blocked') navigation.reset();
       }}
     >
-      <Modal className="settings-leave-modal">
+      <Modal className="settings-leave-modal dialog-modal">
         <Dialog>
           <Heading slot="title">{leaving ? 'Leave Settings?' : 'Leave this page?'}</Heading>
           <p>{LEAVE_TEXT[state]}</p>

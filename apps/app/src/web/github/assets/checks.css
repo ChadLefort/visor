@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .ci-status {
   display: inline-flex;
   flex-shrink: 0;
@@ -226,7 +227,7 @@
   text-align: center;
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .checks-overlay {
     padding: 0;
   }
@@ -290,7 +291,7 @@
   }
 
   .checks-job {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .checks-job-detail {
@@ -318,8 +319,8 @@
   }
 
   .checks-mobile-heading .icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 
   .checks-log-time {

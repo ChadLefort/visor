@@ -72,6 +72,6 @@
 }
 @container (max-width: 580px) {
   .runtime-retry {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }

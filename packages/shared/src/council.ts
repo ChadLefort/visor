@@ -21,7 +21,20 @@ export const COUNCIL_MODES = ['review', 'changes'] as const;
 
 export type CouncilMode = (typeof COUNCIL_MODES)[number];
 
+/** What naming a council came to: its card went up, or why not. */
+export const COUNCIL_OUTCOMES = ['proposed', 'missing', 'busy', 'empty'] as const;
+
+export type CouncilOutcome = (typeof COUNCIL_OUTCOMES)[number];
+
 const SlotIdSchema = z.string().check(z.regex(/^[a-z0-9-]{1,40}$/));
+
+/** The Apply slot's id. Worker and reviewer slots count up from `w1` and `r1`. */
+export const APPLY_SLOT = 'apply';
+
+const SLOT_PREFIXES = { workers: 'w', reviewers: 'r' } as const;
+
+export const slotId = (role: keyof typeof SLOT_PREFIXES, number: number) =>
+  `${SLOT_PREFIXES[role]}${number}`;
 
 const text = (max: number) => z.string().check(z.trim(), z.maxLength(max));
 
@@ -100,7 +113,7 @@ export const CouncilDefinitionSchema = z.object({
 export type CouncilDefinition = z.infer<typeof CouncilDefinitionSchema>;
 
 /** Why a slot can't run as it stands, like an agent or model this instance doesn't have. */
-export const SlotProblemSchema = z.object({ slot: SlotIdSchema, problem: z.string() });
+const SlotProblemSchema = z.object({ slot: SlotIdSchema, problem: z.string() });
 
 /** A council the owner hasn't started yet: the card above the composer. */
 export const CouncilProposalSchema = z.object({
@@ -125,17 +138,18 @@ export const EditCouncilSchema = z.strictObject({
 
 export type EditCouncil = z.infer<typeof EditCouncilSchema>;
 
-/** Start sends what the owner saw, and refuses when the proposal changed since. */
-export const StartCouncilSchema = EditCouncilSchema;
+/** Why Start refused: the proposal changed since the owner saw it. */
+export const COUNCIL_STALE =
+  'The council changed since you last looked at it. Look again, then press Start.';
 
-export const COUNCIL_ROLES = ['worker', 'reviewer', 'apply'] as const;
+const COUNCIL_ROLES = ['worker', 'reviewer', 'apply'] as const;
 
-export const MEMBER_STATES = ['waiting', 'running', 'done', 'failed', 'stopped'] as const;
+const MEMBER_STATES = ['waiting', 'running', 'done', 'failed', 'stopped'] as const;
 
 export type MemberState = (typeof MEMBER_STATES)[number];
 
 /** Lines added and removed, and files touched, in a `changes` worker's worktree. */
-export const DiffStatSchema = z.object({ added: z.int(), removed: z.int(), files: z.int() });
+const DiffStatSchema = z.object({ added: z.int(), removed: z.int(), files: z.int() });
 
 /** One worker, reviewer or Apply, as the Council panel shows it. */
 export const CouncilMemberSchema = z.object({
@@ -161,6 +175,20 @@ export const CouncilMemberSchema = z.object({
 
 export type CouncilMember = z.infer<typeof CouncilMemberSchema>;
 
+const ROLE_NAMES: Record<CouncilMember['role'], string> = {
+  worker: 'Worker',
+  reviewer: 'Reviewer',
+  apply: 'Apply',
+};
+
+/** "Worker 2", "Reviewer 1", or "Apply", which there's only one of. */
+export const memberTitle = ({ role, number }: Pick<CouncilMember, 'role' | 'number'>) =>
+  role === 'apply' ? ROLE_NAMES.apply : `${ROLE_NAMES[role]} ${number}`;
+
+/** Pi's label for a member: its model's own id, else its agent. */
+export const memberLabel = ({ model, agentName }: Pick<CouncilMember, 'model' | 'agentName'>) =>
+  model?.split('/').pop() ?? agentName ?? 'General helper';
+
 export const COUNCIL_PHASES = [
   'workers',
   'reviewers',
@@ -177,7 +205,7 @@ export type CouncilPhase = (typeof COUNCIL_PHASES)[number];
 /** What lands on the conversation's branch: the reviewers' plan, one worker's changes, or nothing. */
 export const COUNCIL_CHOICES = ['plan', 'worker', 'none'] as const;
 
-export const DECISION_STATES = ['running', 'done', 'failed'] as const;
+const DECISION_STATES = ['running', 'done', 'failed'] as const;
 
 /** The owner's pick, or Auto's, and how carrying it out went. */
 export const CouncilDecisionSchema = z.object({
@@ -207,7 +235,7 @@ export const ApplyCouncilSchema = z
 export type ApplyCouncil = z.infer<typeof ApplyCouncilSchema>;
 
 /** What one reviewer returned, as written. */
-export const CouncilReviewSchema = z.object({ number: z.int(), text: z.string() });
+const CouncilReviewSchema = z.object({ number: z.int(), text: z.string() });
 
 export const CouncilRunSchema = z.object({
   id: z.string(),

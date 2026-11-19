@@ -156,8 +156,6 @@ a.button-quiet:hover {
   stroke-dashoffset: 0;
 }
 
-/* Navigation */
-
 .nav {
   position: sticky;
   top: 0;
@@ -1438,8 +1436,6 @@ a.button-quiet:hover {
   font: 400 var(--text-md) / 1.6 var(--mono);
   color: var(--text);
 }
-
-/* Footer */
 
 .footer {
   display: flex;

@@ -14,6 +14,9 @@ import { snapshotKey } from '@/web/data/query-keys';
 
 const CouncilsSchema = z.object({ councils: z.array(CouncilDefinitionSchema) });
 
+/** Every list of councils, which changes once a council file does. */
+export const COUNCILS_KEY = ['councils'] as const;
+
 // A conversation's own list, or before a chat starts, the global councils and its project's.
 const councilsPath = (key?: string, project?: string) =>
   key
@@ -23,7 +26,7 @@ const councilsPath = (key?: string, project?: string) =>
 /** The councils a conversation's project can run, Visor's and Pi's, for the `@` menu. */
 export const councilsOptions = (key?: string, project?: string) =>
   queryOptions({
-    queryKey: ['councils', key ?? null, project ?? null],
+    queryKey: [...COUNCILS_KEY, key ?? null, project ?? null],
     queryFn: async ({ signal }) =>
       (await request(councilsPath(key, project), CouncilsSchema, { signal })).councils,
     staleTime: 60_000,
@@ -32,7 +35,7 @@ export const councilsOptions = (key?: string, project?: string) =>
 /** Every project's councils, which a workflow stage names one of. */
 export const allCouncilsOptions = () =>
   queryOptions({
-    queryKey: ['councils', 'all'],
+    queryKey: [...COUNCILS_KEY, 'all'],
     queryFn: async ({ signal }) =>
       (await request('/api/councils?all=true', CouncilsSchema, { signal })).councils,
     staleTime: 60_000,

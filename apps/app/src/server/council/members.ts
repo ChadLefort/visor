@@ -7,12 +7,16 @@ import {
   type Cursor,
   defineTask,
   type TaskId,
-  type TaskRuntime,
   ToolResultEntry,
   type Tx,
   UsageDoc,
 } from '@earendil-works/pi-durable';
-import type { CouncilMember, CouncilPhase, CouncilSlot } from '@visor/shared/council';
+import {
+  APPLY_SLOT,
+  type CouncilMember,
+  type CouncilPhase,
+  type CouncilSlot,
+} from '@visor/shared/council';
 
 import { abortTask } from '@/server/runtime/harness';
 import { readTranscript } from '@/server/runtime/snapshot/snapshot';
@@ -27,10 +31,17 @@ import {
 import { AgentsDoc } from '@/server/workflow/subagents/documents';
 import { answerText } from '@/server/workflow/subagents/ending';
 
+import { memberRule, ownWorktree, withheldTools } from './access';
+import {
+  type CoordinatorInput,
+  type CoordinatorState,
+  isWorking,
+  type Runtime,
+  TERMINAL,
+} from './coordinator';
 import {
   CouncilDoc,
   findRun,
-  isWorking,
   readRun,
   type StoredCouncilRun,
   type StoredMember,
@@ -44,7 +55,6 @@ import {
   type WorkerOutput,
   workerPlace,
 } from './prompts';
-import type { CoordinatorInput } from './proposal';
 import {
   type ConversationSources,
   conversationSources,
@@ -53,15 +63,6 @@ import {
 } from './sources';
 
 export type Role = CouncilMember['role'];
-
-/** Reviewers, and every member of a review council, only read, whatever the stage allows. */
-const WRITING_TOOLS = ['edit', 'write'];
-
-/**
- * No member starts agents or chats: one it started wouldn't be a member, so it would escape what
- * its council lets it change.
- */
-const STARTING_TOOLS = ['delegate', 'start_chat', 'cron_save', 'cron_run'];
 
 type MemberInput = { owner: ConversationId; run: string; member: number; assignment: string };
 
@@ -119,21 +120,12 @@ export const MemberTask = defineTask<MemberInput, { phase: 'work' }, null>({
             ...(answered ? { output: text } : { error: text.slice(0, 2000) }),
           });
 
-        return { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
+        return TERMINAL;
       }, context);
     },
   },
   abort: abortTask,
 });
-
-export type CoordinatorState =
-  | { phase: 'workers' }
-  | { phase: 'reviewers' }
-  | { phase: 'report' }
-  | { phase: 'land' }
-  | { phase: 'finish' };
-
-export type Runtime = TaskRuntime<CoordinatorInput, CoordinatorState, null, object>;
 
 type Planned =
   { index: number; error: string } | { index: number; spec: ChildSpec; assignment: string };
@@ -150,7 +142,7 @@ type PlanInput = {
 // Apply runs as a general helper when the lineup names no agent for it.
 const slotOf = ({ lineup }: StoredCouncilRun, member: StoredMember): CouncilSlot | undefined =>
   member.role === 'apply'
-    ? (lineup.apply ?? { id: 'apply', count: 1 })
+    ? (lineup.apply ?? { id: APPLY_SLOT, count: 1 })
     : [...lineup.workers, ...lineup.reviewers].find((each) => each.id === member.slot);
 
 const assignmentOf = (
@@ -165,7 +157,7 @@ const assignmentOf = (
 
   return reviewerAssignment(
     { task, request: run.request, ...(run.lineup.digest ? { digest } : {}) },
-    members.filter((each) => each.role === 'worker'),
+    members,
     slot,
   );
 };
@@ -176,24 +168,18 @@ const CHILD_ROLES: Record<Role, ChildSpec['args']['role']> = {
   apply: 'implementer',
 };
 
-// Where a member works and what it may change: a worker of a council that makes changes its own
-// worktree, Apply the primary's, and the rest nothing.
+// Where a member works: a worker its own worktree, Apply the primary's, and the rest, which only
+// read, the conversation's.
 const accessOf = (member: StoredMember, { run, sources }: PlanInput) => {
-  if (member.worktree)
-    return {
-      cwd: member.worktree,
-      readOnly: false,
-      place: workerPlace(member.worktree),
-      withheld: STARTING_TOOLS,
-    };
+  const rule = memberRule(run.mode, member);
+  const withheld = withheldTools(rule);
+  const worktree = ownWorktree(rule);
 
-  return member.role === 'apply'
-    ? { cwd: run.primary ?? sources.agent?.cwd, readOnly: false, withheld: STARTING_TOOLS }
-    : {
-        cwd: sources.agent?.cwd,
-        readOnly: true,
-        withheld: [...WRITING_TOOLS, ...STARTING_TOOLS],
-      };
+  if (worktree) return { cwd: worktree, place: workerPlace(worktree), withheld };
+
+  return rule
+    ? { cwd: sources.agent?.cwd, readOnly: true, withheld }
+    : { cwd: run.primary ?? sources.agent?.cwd, readOnly: false, withheld };
 };
 
 // What a member starts with: its definition, model, tools and assignment, or why it can't start.
@@ -270,7 +256,6 @@ const startMember = async (
   return id;
 };
 
-/** The run's members, each worker with its saved changes to read. */
 const withPatches = (members: readonly StoredMember[]): Promise<WorkerOutput[]> =>
   Promise.all(
     members.map(async (member) =>
@@ -329,8 +314,7 @@ export const startRole = async (
   await runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, owner)).runs, run.id);
 
-    if (!stored || !isWorking(stored))
-      return { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
+    if (!stored || !isWorking(stored)) return TERMINAL;
 
     stored.phase = PHASES[role];
 

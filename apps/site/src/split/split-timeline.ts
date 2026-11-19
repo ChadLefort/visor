@@ -42,25 +42,29 @@ export const REVIEW_AT = VALIDATE_AT + 0.8;
 export interface Member {
   name: string;
   model: string;
+  /** Workers start together, reviewers once every worker is done. */
+  role: 'worker' | 'reviewer';
   work: number;
 }
 
-export const WORKERS: readonly Member[] = [
-  { name: 'Worker 1', model: 'GPT-6.0 Astra', work: 1.8 },
-  { name: 'Worker 2', model: 'Claude Fable 5.2', work: 2.3 },
+/** The council's lineup, workers first, as its panel lists it. */
+export const COUNCIL: readonly Member[] = [
+  { name: 'Worker 1', model: 'GPT-6.0 Astra', role: 'worker', work: 1.8 },
+  { name: 'Worker 2', model: 'Claude Fable 5.2', role: 'worker', work: 2.3 },
+  { name: 'Reviewer 1', model: 'Claude Opus 5.5', role: 'reviewer', work: 1.6 },
 ];
 
-export const REVIEWERS: readonly Member[] = [
-  { name: 'Reviewer 1', model: 'Claude Opus 5.5', work: 1.6 },
-];
+export const WORKERS = COUNCIL.filter((member) => member.role === 'worker');
+export const REVIEWERS = COUNCIL.filter((member) => member.role === 'reviewer');
 
 const WORKERS_AT = REVIEW_AT + 0.5;
 const REVIEWERS_AT = WORKERS_AT + Math.max(...WORKERS.map((member) => member.work)) + 0.2;
 
 export const REPORT_AT = REVIEWERS_AT + Math.max(...REVIEWERS.map((member) => member.work)) + 0.3;
-export const LOOP = 21;
 /** The finished moment, held with reduced motion. */
 export const REST = REPORT_AT + 1;
+/** Held at least two seconds before the loop starts again, on a whole second. */
+export const LOOP = Math.ceil(REST + 2);
 
 /** How much of a line's work is done at second `t`, from 0 to 1. */
 export const progressAt = (line: Line, t: number) =>
@@ -106,9 +110,8 @@ export const stageAt = (t: number): Stage => {
 
 export type MemberState = 'Waiting' | 'Working' | 'Done';
 
-/** A council member's state: workers start together, reviewers once every worker is done. */
 export const memberStateAt = (member: Member, t: number): MemberState => {
-  const start = WORKERS.includes(member) ? WORKERS_AT : REVIEWERS_AT;
+  const start = member.role === 'worker' ? WORKERS_AT : REVIEWERS_AT;
 
   if (t < start) return 'Waiting';
 

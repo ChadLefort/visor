@@ -1,6 +1,6 @@
 // The words a council's members get, ported from Pi's `bestOfN` compare prompts
 // (prompt-template-model), with its compact review context for the digest.
-import type { CouncilSlot } from '@visor/shared/council';
+import { type CouncilSlot, memberLabel, memberTitle } from '@visor/shared/council';
 import type { Message } from '@visor/shared/types';
 
 import type { StoredMember } from './documents';
@@ -116,10 +116,6 @@ export const workerAssignment = (
     .filter(Boolean)
     .join('\n\n');
 
-/** Pi's label for a member: its model's id, else its agent. */
-const memberLabel = (member: Pick<StoredMember, 'model' | 'agentName'>) =>
-  member.model?.split('/').pop() || member.agentName || 'General helper';
-
 /** A worker's place in a council that makes changes, in place of the shared workspace's. */
 export const workerPlace = (worktree: string) =>
   `You work alone in your own worktree, ${worktree}: a copy of the primary's work with its uncommitted changes. Make the change there and leave it uncommitted. Other workers have their own copies; you never see them. Run the checks that cover your change.`;
@@ -159,7 +155,7 @@ const workerOutputs = (workers: readonly WorkerOutput[]) =>
     .filter(answered)
     .map(
       (worker) =>
-        `=== Worker ${worker.number} (${memberLabel(worker)}) ===\n${worker.output}${worktreeChanges(worker)}`,
+        `=== ${memberTitle(worker)} (${memberLabel(worker)}) ===\n${worker.output}${worktreeChanges(worker)}`,
     )
     .join('\n\n');
 
@@ -171,7 +167,7 @@ const failureSummary = (members: readonly StoredMember[], heading = '[Worker fai
         heading,
         ...failed.map(
           (member) =>
-            `- ${member.role === 'worker' ? 'Worker' : 'Reviewer'} ${member.number} (${memberLabel(member)}): ${member.error ?? 'unknown delegated error'}`,
+            `- ${memberTitle(member)} (${memberLabel(member)}): ${member.error ?? 'unknown delegated error'}`,
         ),
       ].join('\n')
     : undefined;
@@ -206,10 +202,14 @@ const reviewerPreamble = (task: string, workers: readonly WorkerOutput[], digest
 /** A reviewer reads every worker's answer, then Pi's reviewer task and its slot's focus. */
 export const reviewerAssignment = (
   input: { task: string; request: string; digest?: string },
-  workers: readonly WorkerOutput[],
+  members: readonly WorkerOutput[],
   slot: CouncilSlot,
 ) =>
-  `${reviewerPreamble(input.task, workers, input.digest)}\n\n${slotTask(DEFAULT_COMPARE_REVIEWER_TASK, slot, input.request)}`;
+  `${reviewerPreamble(
+    input.task,
+    members.filter((member) => member.role === 'worker'),
+    input.digest,
+  )}\n\n${slotTask(DEFAULT_COMPARE_REVIEWER_TASK, slot, input.request)}`;
 
 const reviewerFindings = (reviewers: readonly StoredMember[]) =>
   reviewers

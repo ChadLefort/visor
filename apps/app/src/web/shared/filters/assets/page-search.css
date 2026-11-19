@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .page-search {
   width: 360px;
   max-width: 100%;
@@ -7,7 +8,7 @@
   flex: 1;
   width: 100%;
 }
-@media (max-width: 760px) {
+@media (--phone) {
   .page-search {
     flex: 1;
     width: 0;

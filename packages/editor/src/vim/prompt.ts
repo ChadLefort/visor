@@ -96,6 +96,7 @@ export const decoratePrompt = (
   line.prepend(icons);
   line.append(askTargetLabel(input, askTarget), close);
   dialog.setAttribute(VIM_ATTRIBUTE.prompt, prompt.kind);
+  dialog.setAttribute('data-popup', '');
 
   if (prompt.kind === 'command') completeOnTab(input, listedFiles);
 

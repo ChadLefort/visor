@@ -1,11 +1,11 @@
 import { parseAbsolute, parseDate, toCalendarDateTime } from '@internationalized/date';
 import type { Reminder } from '@visor/shared/calendar';
 import type { GoogleCalendarEvent, HomeCalendarEvent } from '@visor/shared/calendar-sources';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, Modal } from '@visor/ui/controls';
 import { PropertyChips } from '@visor/ui/PropertyChip';
 import { CalendarDays, ExternalLink, MapPin, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Dialog, Heading, Link, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, Link, ModalOverlay } from 'react-aria-components';
 
 import { useStartNewChat } from '@/web/chats/hooks';
 import { useDashboardPart } from '@/web/data/dashboard';
@@ -156,14 +156,14 @@ export const ExternalEventDetails: FC<ExternalEventDetailsProps> = ({
 
   return (
     <ModalOverlay
-      className="form-modal-overlay"
+      className="form-modal-overlay dialog-overlay"
       isOpen
       isDismissable
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <Modal className="form-modal item-modal home-event-modal">
+      <Modal className="form-modal dialog-modal item-modal home-event-modal">
         <Dialog className="form-modal-dialog">
           <header className="form-modal-header">
             <Heading slot="title">{event.title}</Heading>

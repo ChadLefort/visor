@@ -38,7 +38,6 @@ type PeerAnswer =
 
 type RemoteRun = StoredRun & { instance: NonNullable<StoredRun['instance']> };
 
-/** Whether a run works on another instance. */
 export const isRemote = (run: StoredRun): run is RemoteRun => Boolean(run.instance);
 
 const asked = async (

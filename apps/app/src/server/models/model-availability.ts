@@ -5,9 +5,9 @@ import {
   type ModelAvailability,
   type ModelFallback,
   type ModelMark,
-  modelReference,
   refusedReason,
 } from '@visor/shared/models/model-availability';
+import { modelReference } from '@visor/shared/types';
 
 import { ownerDoc } from '@/server/database/owner-doc';
 import type { FeatureContext } from '@/server/runtime/feature-context';
@@ -101,12 +101,12 @@ export const createModelAvailability = (store: FeatureContext) => ({
     change(
       store,
       ({ marks }) => {
-        const found = marks[modelReference(mark)];
+        const found = marks[modelReference(mark.provider, mark.modelId)];
 
         return !found || found.kind !== mark.kind || found.reason !== mark.reason;
       },
       ({ marks }) => {
-        marks[modelReference(mark)] = { ...mark };
+        marks[modelReference(mark.provider, mark.modelId)] = { ...mark };
       },
     ),
   /** The model works again: its mark goes, and so does every fallback from it. */
@@ -114,10 +114,10 @@ export const createModelAvailability = (store: FeatureContext) => ({
     change(
       store,
       ({ marks, fallbacks }) =>
-        modelReference(model) in marks ||
+        modelReference(model.provider, model.modelId) in marks ||
         Object.values(fallbacks).some((fallback) => sameModel(fallback.model, model)),
       (state) => {
-        delete state.marks[modelReference(model)];
+        delete state.marks[modelReference(model.provider, model.modelId)];
         dropFallbacks(state, (fallback) => sameModel(fallback.model, model));
       },
     ),

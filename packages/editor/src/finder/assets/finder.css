@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .finder-overlay {
   position: fixed;
   inset: 0;
@@ -273,7 +274,7 @@
   font-family: var(--mono);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   /* At the top, so sized to what the keyboard leaves, it ends where the keyboard starts. */
   .finder-overlay {
     align-items: flex-start;
@@ -382,7 +383,7 @@
 
 @media (pointer: coarse) {
   .finder-row {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 

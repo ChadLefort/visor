@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .authentication-group > p {
   margin-bottom: 0;
 }
@@ -24,7 +25,7 @@
   border-color: var(--danger-border);
 }
 /* The details sit in columns as wide as a field, not at the card's far edges. */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .authentication-metadata {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), var(--field-width-md)));
   }

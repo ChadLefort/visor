@@ -1,8 +1,8 @@
 import type { EditorSelection } from '@visor/shared/code/editor';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { X } from 'lucide-react';
 import type { FC } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { type OpenInPiProps, useEditorHost } from '../host';
@@ -28,14 +28,14 @@ export const EditorLaunchError: FC<EditorErrorProps> = ({ selection, launch }) =
 
   return (
     <ModalOverlay
-      className="editor-overlay"
+      className="editor-overlay dialog-overlay"
       isOpen={Boolean(error)}
       onOpenChange={(value) => {
         if (!value) dismiss();
       }}
       isDismissable
     >
-      <Modal className="editor-modal">
+      <Modal className="editor-modal dialog-modal">
         <Dialog className="editor-dialog">
           <div className="editor-dialog-heading">
             <Heading slot="title">{launch.label}</Heading>

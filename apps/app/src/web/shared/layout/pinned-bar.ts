@@ -1,3 +1,5 @@
+import { PHONE_QUERY } from '@visor/ui/breakpoints';
+
 import './assets/pinned-bars.css';
 
 /**
@@ -7,7 +9,7 @@ import './assets/pinned-bars.css';
 export const PINNED_BAR = { 'data-pinned-bar': true } as const;
 
 /** Phone layouts with a touch screen, where the keyboard is on screen. */
-const TOUCH_PHONE = '(max-width: 760px) and (pointer: coarse)';
+const TOUCH_PHONE = `${PHONE_QUERY} and (pointer: coarse)`;
 
 /**
  * Brings back a pinned bar that stepped aside before something in it takes focus, like a reply
