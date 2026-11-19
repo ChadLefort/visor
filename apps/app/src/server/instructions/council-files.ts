@@ -1,5 +1,5 @@
-import { mkdir, rename, unlink, writeFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { unlink, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 
 import {
   type CouncilCheck,
@@ -12,7 +12,7 @@ import {
   CouncilSaveSchema,
 } from '@visor/shared/council-files';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import { SUBAGENT_FILE_LIMIT, type SubagentFolder } from '@visor/shared/subagent-files';
+import type { SubagentFolder } from '@visor/shared/subagent-files';
 
 import {
   type CouncilFolder,
@@ -26,15 +26,17 @@ import {
 import { requireProject } from '@/server/repositories/repositories';
 import { readFrontmatter } from '@/server/workflow/definition-catalog';
 
-import { linkTarget } from './instructions';
 import {
+  checkSize,
+  createFile,
   distinctFolders,
   readContent,
+  renameFile,
   requireFile,
-  taken,
-  TOO_LARGE,
+  requireReadable,
   withPrecedence,
-} from './subagent-files';
+} from './definition-files';
+import { linkTarget } from './instructions';
 
 const REQUEST_ERROR = 'Name a council, its folder and its text, up to 64 KB.';
 
@@ -70,25 +72,24 @@ Review the changes for this request: $@
 `;
 
 /** What Visor reads from a council's text, the way the catalog reads the file. */
-export const checkCouncil = (name: string, text: string): CouncilCheck => {
-  if (Buffer.byteLength(text) > SUBAGENT_FILE_LIMIT) return { error: TOO_LARGE };
+export const checkCouncil = (name: string, text: string): CouncilCheck =>
+  checkSize(text, () => {
+    const parsed = parsePrompt(text);
 
-  const parsed = parsePrompt(text);
+    if (parsed.kind === 'other')
+      return {
+        error:
+          readFrontmatter(text).kind === 'malformed'
+            ? "Its front matter isn't valid YAML."
+            : KEEP_BEST_OF_N,
+      };
 
-  if (parsed.kind === 'other')
-    return {
-      error:
-        readFrontmatter(text).kind === 'malformed'
-          ? "Its front matter isn't valid YAML."
-          : KEEP_BEST_OF_N,
-    };
+    const { description, lineup, problem } = councilOf(name, parsed, undefined);
 
-  const { description, lineup, problem } = councilOf(name, parsed, undefined);
+    if (!lineup) return { error: problem ?? 'Visor could not read it.' };
 
-  if (!lineup) return { error: problem ?? 'Visor could not read it.' };
-
-  return { look: { ...(description ? { description } : {}), lineup } };
-};
+    return { look: { ...(description ? { description } : {}), lineup } };
+  });
 
 const placeOf = ({ source, scope, path }: CouncilFolder): SubagentFolder => ({
   scope,
@@ -187,10 +188,8 @@ export const createCouncilFiles = ({ folders, projects }: CouncilFileSources) =>
     },
     save: async (input: Place & { text: string }) => {
       const { folder, found, path } = await locate(input);
-      const checked = checkCouncil(basename(found.file), input.text);
 
-      if ('error' in checked) throw new RequestError('invalid-request', checked.error);
-
+      requireReadable(checkCouncil(basename(found.file), input.text));
       await writeFile(path, input.text);
 
       return rowOf(folder, found);
@@ -198,23 +197,14 @@ export const createCouncilFiles = ({ folders, projects }: CouncilFileSources) =>
     create: async ({ project, name }: { project?: string; name: string }) => {
       const folder = await folderOf(project, 'visor');
 
-      await mkdir(folder.path, { recursive: true });
-
-      if (await taken(folder.path, name))
-        throw new RequestError('invalid-request', `${name} is already in that folder.`);
-
-      await writeFile(join(folder.path, `${name}.md`), COUNCIL_TEMPLATE, { flag: 'wx' });
+      await createFile(folder.path, name, COUNCIL_TEMPLATE);
 
       return rowOf(folder, (await locate({ project, folder: 'visor', file: name })).found);
     },
     rename: async (input: Place & { to: string }) => {
       const { folder, path } = await locate(input);
-      const directory = dirname(path);
 
-      if (await taken(directory, input.to, basename(path, '.md')))
-        throw new RequestError('invalid-request', `${input.to} is already in that folder.`);
-
-      await rename(path, join(directory, `${input.to}.md`));
+      await renameFile(path, input.to);
 
       const file = `${input.file.slice(0, input.file.lastIndexOf('/') + 1)}${input.to}`;
 

@@ -19,6 +19,7 @@ import { modelOption } from '@/server/models/agent';
 import {
   DEFINITION_COUNT_LIMIT,
   type DefinitionScope,
+  latestByName,
   loadDefinitions,
   readFrontmatter,
   readStampedFile,
@@ -177,15 +178,13 @@ export const agentFolders = (global: GlobalAgentFolders, project?: string): Suba
     : []),
 ];
 
-// Later folders replace an earlier folder's definitions of the same name.
 const readDirectories = async (directories: string[]) => {
-  const definitions = new Map<string, AgentDefinition>();
+  const definitions: AgentDefinition[] = [];
 
   for (const directory of directories)
-    for (const definition of (await readDirectory(directory)) ?? [])
-      definitions.set(definition.name, definition);
+    definitions.push(...((await readDirectory(directory)) ?? []));
 
-  return [...definitions.values()];
+  return [...latestByName(definitions).values()];
 };
 
 export const loadAgentCatalog = async (scope: DefinitionScope, global: GlobalAgentFolders) => ({

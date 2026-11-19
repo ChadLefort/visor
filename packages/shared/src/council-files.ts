@@ -1,15 +1,12 @@
 import * as z from 'zod/mini';
 
 import type { CouncilLineup } from './council';
-import { DEFINITION_NAME } from './definition-name';
 import {
-  SUBAGENT_FILE_LIMIT,
-  SUBAGENT_NAME_ERROR,
-  type SubagentFile,
-  type SubagentFolder,
-} from './subagent-files';
-
-const PathSchema = z.string().check(z.minLength(1), z.maxLength(4096));
+  DefinitionTextSchema,
+  NewDefinitionNameSchema,
+  ProjectPathSchema,
+} from './definition-files';
+import type { SubagentFile, SubagentFolder } from './subagent-files';
 
 /**
  * A council file by where it is in its folder, without `.md`: `co/co-review` for one Pi keeps in a
@@ -23,32 +20,28 @@ const FileSchema = z
     z.regex(/^(?:[^./\\\0][^/\\\0]*\/)*[^./\\\0][^/\\\0]*$/u),
   );
 
-const NewNameSchema = z.string().check(z.regex(DEFINITION_NAME, SUBAGENT_NAME_ERROR));
-
-const TextSchema = z.string().check(z.maxLength(SUBAGENT_FILE_LIMIT));
-
 // Visor's `councils` folders, or Pi's `prompts` folders, at the project's level or every project's.
 const place = {
-  project: z.optional(PathSchema),
+  project: z.optional(ProjectPathSchema),
   folder: z.enum(['visor', 'pi']),
   file: FileSchema,
 };
 
-export const CouncilSaveSchema = z.strictObject({ ...place, text: TextSchema });
+export const CouncilSaveSchema = z.strictObject({ ...place, text: DefinitionTextSchema });
 
 /** A new council always goes in Visor's folder, from a template that runs as it is. */
 export const CouncilCreateSchema = z.strictObject({
-  project: z.optional(PathSchema),
-  name: NewNameSchema,
+  project: z.optional(ProjectPathSchema),
+  name: NewDefinitionNameSchema,
 });
 
-export const CouncilRenameSchema = z.strictObject({ ...place, to: NewNameSchema });
+export const CouncilRenameSchema = z.strictObject({ ...place, to: NewDefinitionNameSchema });
 
 export const CouncilRemoveSchema = z.strictObject(place);
 
 export const CouncilCheckSchema = z.strictObject({
   name: z.string().check(z.minLength(1), z.maxLength(200)),
-  text: TextSchema,
+  text: DefinitionTextSchema,
 });
 
 /** What a council file's front matter gives: what it's for and who runs it. */

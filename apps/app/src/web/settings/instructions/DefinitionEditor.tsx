@@ -1,6 +1,6 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SUBAGENT_FILE_LIMIT } from '@visor/shared/subagent-files';
+import { DEFINITION_FILE_LIMIT } from '@visor/shared/definition-files';
 import type { Project } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -265,7 +265,7 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
         value={text}
         onChange={(next) => onDraft(next === file.text ? undefined : next)}
         isDisabled={saving.pending || !file.writable}
-        maxLength={SUBAGENT_FILE_LIMIT}
+        maxLength={DEFINITION_FILE_LIMIT}
         resizeKey={EDITOR_PLACE}
         placeholder={kind.placeholder}
         defaultPreview={preview}
