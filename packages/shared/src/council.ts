@@ -138,9 +138,6 @@ export const EditCouncilSchema = z.strictObject({
 
 export type EditCouncil = z.infer<typeof EditCouncilSchema>;
 
-/** Start sends what the owner saw, and refuses when the proposal changed since. */
-export const StartCouncilSchema = EditCouncilSchema;
-
 /** Why Start refused: the proposal changed since the owner saw it. */
 export const COUNCIL_STALE =
   'The council changed since you last looked at it. Look again, then press Start.';
