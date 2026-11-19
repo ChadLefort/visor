@@ -61,3 +61,26 @@ it('offers nothing when Pi has no packages', async () => {
 
   expect(await loadPackageProviders(agentDir)).toEqual([]);
 });
+
+it('loads the provider a package adds once Pi lists it, without a restart', async () => {
+  const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
+
+  folders.push(agentDir);
+
+  expect(await loadPackageProviders(agentDir)).toEqual([]);
+
+  // `pi install` installs the package, then lists it in Pi's settings.
+  const provider = await piPackage(
+    agentDir,
+    'subscription',
+    `export default (pi) => {
+      pi.registerProvider({ id: 'subscription', name: 'Subscription', models: [] });
+    };`,
+  );
+
+  await writeFile(join(agentDir, 'settings.json'), JSON.stringify({ packages: [provider] }));
+
+  const providers = await loadPackageProviders(agentDir);
+
+  expect(providers.map((item) => item.id)).toEqual(['subscription']);
+});

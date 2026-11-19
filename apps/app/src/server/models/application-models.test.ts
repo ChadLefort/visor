@@ -109,3 +109,53 @@ it("loads Pi's models behind ready, and readers wait for them", async () => {
   expect((await available).map((model) => model.id)).toContain('fixture');
   expect(state.initialized).toBe(true);
 });
+
+it('starts on the first model with a working login when neither Settings nor Pi has a default', async () => {
+  const fixture = createFixtureModels();
+  const config = loadConfig();
+
+  const state = createApplicationModelState(
+    config,
+    { ...fixture.options, readGlobalSettings: () => ({}) },
+    async () => config,
+  );
+
+  expect(await state.initialAgentSettings()).toMatchObject({
+    provider: 'fixture',
+    modelId: 'fixture',
+  });
+  expect(await state.defaultModel()).toEqual({ provider: 'fixture', modelId: 'fixture' });
+});
+
+it("loads Pi's models again once pi install changes Pi's packages, and only then", async () => {
+  const fixture = createFixtureModels();
+  const config = loadConfig();
+  let packages = '[]';
+  let loads = 0;
+
+  const state = createApplicationModelState(
+    config,
+    {
+      ...fixture.options,
+      readPiPackages: () => packages,
+      createRuntime: async (options) => {
+        loads += 1;
+
+        if (!fixture.options.createRuntime) throw new Error('Missing fixture runtime');
+
+        return fixture.options.createRuntime(options);
+      },
+    },
+    async () => config,
+  );
+
+  await state.whenLoaded();
+  await state.whenLoaded();
+  expect(loads).toBe(1);
+
+  packages = '["git:github.com/earendil-works/pi-claude-code"]';
+  await state.whenLoaded();
+  await state.whenLoaded();
+  expect(loads).toBe(2);
+  expect(state.initialized).toBe(true);
+});

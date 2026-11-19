@@ -72,9 +72,22 @@ const load = async (agentDir: string) => {
   }
 };
 
-// The model runtime and the settings catalog both ask, so each Pi setup loads once. A load that
-// failed or ran out of time isn't kept, so the next ask tries again.
-const loaded = new Map<string, Promise<Provider[]>>();
+/**
+ * Pi's packages as its settings list them, to tell when `pi install` has changed them, or undefined
+ * while the settings can't be read. Pi installs a package before it lists it, so a listed one loads.
+ */
+export const piPackages = (agentDir = getAgentDir()) => {
+  try {
+    return JSON.stringify(configuredPackages(agentDir));
+  } catch {
+    // Pi may be partway through writing them; the next look reads them whole.
+    return undefined;
+  }
+};
+
+// The model runtime and the settings catalog both ask, so each Pi setup loads once until its
+// packages change. A load that failed or ran out of time isn't kept, so the next ask tries again.
+const loaded = new Map<string, { packages?: string; providers: Promise<Provider[]> }>();
 
 const loadInTime = async (agentDir: string) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -110,9 +123,14 @@ const loadInTime = async (agentDir: string) => {
  * whose source registers a provider are loaded. None at all when Pi's packages can't be read.
  */
 export const loadPackageProviders = (agentDir = getAgentDir()) => {
-  const providers = loaded.get(agentDir) ?? loadInTime(agentDir);
+  const packages = piPackages(agentDir);
+  const kept = loaded.get(agentDir);
 
-  loaded.set(agentDir, providers);
+  if (kept && kept.packages === packages) return kept.providers;
+
+  const providers = loadInTime(agentDir);
+
+  loaded.set(agentDir, { packages, providers });
 
   return providers;
 };

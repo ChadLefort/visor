@@ -41,13 +41,15 @@ export const useNewChatAgent = (value?: AgentSettings) => {
 // Without a working default it still offers the other models, and says why there's no default.
 export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange }) => {
   const { catalog, defaults, settings, models, model } = useNewChatAgent(value);
-  const noDefault = !settings && Boolean(defaults.error);
+  // A query with no answer goes back to pending on each retry, so once one has failed, it keeps
+  // saying so rather than flicking to its bones and back every refetch.
+  const noDefault = !settings && defaults.isFetched && !defaults.isSuccess;
   const marks = useModelMarks();
   const unavailable = unavailableModel(settings, marks, catalog.data?.runnable);
   const usage = defaults.data?.usage;
 
   // Its bones hold the toolbar's middle, so the buttons beside it don't jump across as it lands.
-  if (catalog.isPending || (!settings && defaults.isPending)) return <StatuslineSkeleton />;
+  if (catalog.isPending || (!settings && !defaults.isFetched)) return <StatuslineSkeleton />;
 
   if (!models.length) return null;
 

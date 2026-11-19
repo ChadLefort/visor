@@ -45,6 +45,8 @@ export type ApplicationModelsOptions = {
   readSettingsCatalog?: () => Promise<SettingsModelCatalog>;
   createRuntime?: (options: CreateModelRuntimeOptions) => Promise<ApplicationModelRuntime>;
   readGlobalSettings?: () => GlobalModelSettings;
+  /** Pi's packages as its settings list them; a change loads the models again. */
+  readPiPackages?: () => string | undefined;
   providerUsage?: Omit<ProviderUsageOptions, 'enabled' | 'executable'>;
 };
 

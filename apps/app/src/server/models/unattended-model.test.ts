@@ -191,19 +191,18 @@ test('a model missing from the catalog falls back without a mark, since the cata
   expect(Object.keys((await createModelAvailability(storeOf(app)).read()).fallbacks)).toEqual([]);
 });
 
-test("with no default model set, a model that can't run still stops with its name and a Needs you row", async () => {
+test("with no default model set, a model that can't run falls back to the one a new chat starts on", async () => {
   const { app } = await openApp({});
   const cron = await createCron(app, { ...luna, modelId: 'retired' });
   const run = await runNow(app, cron.id);
-  const { fallbacks } = availabilityOf(await app.dashboard());
+  const dashboard = await app.dashboard();
+  const { fallbacks } = availabilityOf(dashboard);
 
-  expect(run.status).toBe('failed');
-  expect(run.error).toBe(
-    `Didn't run: retired is unavailable (${missingReason('fixture')}), and no default model is set. Pick another model, or a default in Settings, Models.`,
-  );
-  expect(fallbacks).toMatchObject([{ source: `cron:${cron.id}`, model: { modelId: 'retired' } }]);
-  expect(fallbacks[0]?.ranOn).toBeUndefined();
-  expect(modelNeeds(fallbacks)).toMatchObject([{ state: 'failing', label: 'Morning brief' }]);
+  expect(run.status).toBe('started');
+  expect(fallbacks).toMatchObject([
+    { source: `cron:${cron.id}`, model: { modelId: 'retired' }, ranOn: { modelId: 'fixture' } },
+  ]);
+  expect(chatOf(dashboard, run.chat)?.description).toStartWith('Ran on Fixture because retired');
 });
 
 test('with the default unavailable too, the run stops and says why', async () => {

@@ -6,7 +6,7 @@ import type { SettingsValues } from '@visor/shared/settings';
 import type { AgentSettings } from '@visor/shared/types';
 
 import { gateImageTool } from '@/server/images/availability';
-import { modelOption } from '@/server/models/agent';
+import { listedProvider, modelOption } from '@/server/models/agent';
 import { type FastMode } from '@/server/models/fast-mode';
 import {
   type ApplicationModels,
@@ -15,6 +15,7 @@ import {
   type ModelLoadPhase,
 } from '@/server/models/model-runtime';
 import { logResponsePhases } from '@/server/models/response-phases';
+import { piPackages } from '@/server/models/settings/package-providers';
 import { guardStalls } from '@/server/models/stall-guard';
 import type { Config } from '@/server/runtime/config';
 
@@ -33,13 +34,38 @@ const defaultModel = ({ globalDefaults }: ApplicationModels, saved: SettingsValu
   return { provider, modelId };
 };
 
+type AvailableModels = (
+  provider?: string,
+) => ReturnType<ApplicationModels['models']['getAvailable']>;
+
+// The default model, or with none in Settings or Pi, the first one a picker offers that has a
+// working login, as Pi itself starts without a default. Claude Code's extension lists its
+// recommended model first, so a subscription set up without a default starts on that.
+const startingModel = async (
+  loaded: ApplicationModels,
+  saved: SettingsValues,
+  availableModels: AvailableModels,
+) => {
+  const chosen = defaultModel(loaded, saved);
+
+  if (chosen.provider && chosen.modelId) return chosen;
+
+  const available = await availableModels(chosen.provider).catch(
+    () => /* Logins that can't be checked offer no model, so the caller asks for one. */ [],
+  );
+
+  const [first] = available.filter(listedProvider);
+
+  return first ? { provider: first.provider, modelId: first.id } : chosen;
+};
+
 const resolveInitialAgentSettings = async (
   loaded: ApplicationModels,
   saved: SettingsValues,
-  availableModels: (provider?: string) => ReturnType<ApplicationModels['models']['getAvailable']>,
+  availableModels: AvailableModels,
 ): Promise<AgentSettings> => {
   const { models, globalDefaults } = loaded;
-  const { provider, modelId } = defaultModel(loaded, saved);
+  const { provider, modelId } = await startingModel(loaded, saved, availableModels);
 
   if (!provider || !modelId)
     throw new WorkflowControlError(
@@ -160,6 +186,60 @@ const loadModels = async (
   }
 };
 
+type Current = { loaded: LoadedModels; initialized: boolean };
+
+/**
+ * Loads Pi's models into `current` once `after` settles or a reader asks, and again whenever a
+ * reader asks after `pi install` has changed Pi's packages.
+ */
+const modelLoading = (
+  config: Config,
+  modelOptions: ApplicationModelsOptions | undefined,
+  current: Current,
+  after: Promise<unknown>,
+) => {
+  const { promise: asked, resolve: ask } = Promise.withResolvers<void>();
+
+  // A runtime brought in whole loads no Pi packages, so there are none to follow.
+  const readPackages =
+    modelOptions?.readPiPackages ?? (modelOptions?.createRuntime ? () => undefined : piPackages);
+
+  // Pi's packages when the models last loaded.
+  let packages: string | undefined;
+
+  const load = async () => {
+    const listed = readPackages();
+    const loaded = await loadModels(config, modelOptions);
+
+    current.loaded = loaded;
+    current.initialized = runtimeLoaded(loaded);
+    packages = listed;
+  };
+
+  const ready = Promise.race([after.catch(() => {}), asked]).then(load);
+  let latest = ready;
+
+  // Asks for them now, for a reader that can't wait for the window. Once `pi install` has changed
+  // Pi's packages, as setup's Claude Code subscription step has the owner do, they load again the
+  // way a restart would load them, so the package's provider and models show without one.
+  const whenLoaded = () => {
+    ask();
+    latest = latest.then(() => {
+      const listed = readPackages();
+
+      if (listed === undefined || listed === packages) return;
+
+      logger.info("Pi's packages changed, so Visor loads Pi's models again.");
+
+      return load();
+    });
+
+    return latest;
+  };
+
+  return { ready, whenLoaded };
+};
+
 /**
  * Pi's models, which can take a second or more to load where Pi's packages add providers. They load
  * once `after` settles, the backend's control socket answering, so they never hold up the window,
@@ -173,22 +253,8 @@ export const createApplicationModelState = (
   after: Promise<unknown> = Promise.resolve(),
 ) => {
   // Replaced whole as Pi's models reload, so nothing from the last load lingers.
-  const current = { loaded: unloaded(), initialized: false };
-  const { promise: asked, resolve: ask } = Promise.withResolvers<void>();
-
-  const ready = Promise.race([after.catch(() => {}), asked])
-    .then(() => loadModels(config, modelOptions))
-    .then((loaded) => {
-      current.loaded = loaded;
-      current.initialized = runtimeLoaded(loaded);
-    });
-
-  // Asks for them now, for a reader that can't wait for the window.
-  const whenLoaded = () => {
-    ask();
-
-    return ready;
-  };
+  const current: Current = { loaded: unloaded(), initialized: false };
+  const { ready, whenLoaded } = modelLoading(config, modelOptions, current, after);
 
   const runtimeModels = new Proxy(current.loaded.models, {
     get: (_target, property) => {
@@ -222,11 +288,18 @@ export const createApplicationModelState = (
     runtimeModels,
     initialize,
     availableModels,
-    /** The default model's provider and id, whether or not it can run. */
+    /**
+     * The default model's provider and id, whether or not it can run, or without a default, the
+     * model a new chat starts on.
+     */
     defaultModel: async () => {
       await whenLoaded();
 
-      const { provider, modelId } = defaultModel(current.loaded, await readSettings());
+      const { provider, modelId } = await startingModel(
+        current.loaded,
+        await readSettings(),
+        availableModels,
+      );
 
       return provider && modelId ? { provider, modelId } : undefined;
     },
