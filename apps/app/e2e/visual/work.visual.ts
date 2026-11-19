@@ -70,7 +70,7 @@ test('Projects', async ({ page }) => {
 
   await expect(
     page.getByRole('grid', { name: 'test-chambers chats' }).getByRole('row'),
-  ).toHaveCount(3);
+  ).toHaveCount(6);
   await capture(page, 'one-dark-projects.png');
 });
 
