@@ -246,8 +246,15 @@ export const TicketSchema = z.object({
   pullRequests: z.optional(z.array(PullRequestSchema)),
   /** Set while a fix the heartbeat handed over waits for the owner: pushes stay blocked until they reply. */
   pushHold: z.optional(z.object({ pull: z.string(), since: z.string() })),
-  /** The Jira ticket a chat's agent linked to the conversation. */
+  /**
+   * A chat's primary Jira ticket: the one it started from or was first linked to, which its branch,
+   * worktree and checks follow.
+   */
   linkedTicket: z.optional(z.object({ key: z.string(), summary: z.optional(z.string()) })),
+  /** The chat's other Jira tickets, like a ticket's sub tasks. Older instances see only the primary. */
+  linkedTickets: z.optional(
+    z.array(z.object({ key: z.string(), summary: z.optional(z.string()) })),
+  ),
   /** Where a chat edits: the folder it started in, or its own worktree. */
   workspaceMode: z.optional(z.enum(['folder', 'worktree'])),
   /** A chat working in a folder the owner chose that isn't a git repository, so it has no worktrees. */

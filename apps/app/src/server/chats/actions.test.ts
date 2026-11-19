@@ -390,6 +390,94 @@ it('tells the agent when the owner links or unlinks, without showing it in the t
   }
 });
 
+it('starts a chat linked to several tickets and pull requests, and tells the agent of each', async () => {
+  const { app, requests, chat } = await openWithPull();
+  const other = 'https://github.com/acme/bookshop/pull/1400';
+
+  try {
+    const started = await app.chats.createChat(
+      NewChatSchema.parse({
+        content: 'Look at both',
+        mode: 'folder',
+        links: {
+          linkedTicket: { key: 'PROJ-1' },
+          linkedTickets: [{ key: 'PROJ-2', summary: 'Sub task' }, { key: 'PROJ-1' }],
+          pullRequest: PULL_URL,
+          pullRequests: [PULL_URL, other],
+        },
+      }),
+      FIXTURE_OWNER,
+    );
+
+    await settleChat(app, started.key);
+    expect(await chat(started.key)).toMatchObject({
+      linkedTicket: { key: 'PROJ-1' },
+      linkedTickets: [{ key: 'PROJ-2', summary: 'Sub task' }],
+      pullRequest: { number: 1329, url: PULL_URL },
+      pullRequests: [
+        { number: 1400, url: other },
+        { number: 1329, url: PULL_URL },
+      ],
+    });
+
+    const heard = JSON.stringify(requests[0]);
+
+    expect(heard).toContain('This chat is about Jira PROJ-1.');
+    expect(heard).toContain('This chat is about Jira PROJ-2 (Sub task).');
+    expect(heard).toContain(`This chat is about pull request ${PULL_URL}.`);
+    expect(heard).toContain(`This chat is about pull request ${other}.`);
+  } finally {
+    await app.close();
+  }
+});
+
+it("links more tickets to a running chat, and the next one takes the primary's place", async () => {
+  const { app, requests, chat } = await openWithPull();
+
+  try {
+    const started = await app.chats.createChat(
+      NewChatSchema.parse({
+        content: 'Hello',
+        mode: 'folder',
+        links: { linkedTicket: { key: 'PROJ-1' } },
+      }),
+      FIXTURE_OWNER,
+    );
+
+    await settleChat(app, started.key);
+    await app.conversations.link(
+      started.key,
+      ItemLinksSchema.parse({ linkedTickets: [{ key: 'PROJ-2' }] }),
+    );
+    await app.conversations.link(
+      started.key,
+      ItemLinksSchema.parse({ linkedTickets: [{ key: 'PROJ-3' }] }),
+    );
+    expect(await chat(started.key)).toMatchObject({
+      linkedTicket: { key: 'PROJ-1' },
+      linkedTickets: [{ key: 'PROJ-2' }, { key: 'PROJ-3' }],
+    });
+
+    await app.conversations.link(started.key, ItemLinksSchema.parse({ unlinkTicket: 'PROJ-1' }));
+
+    const after = await chat(started.key);
+
+    expect(after?.linkedTicket).toEqual({ key: 'PROJ-2' });
+    expect(after?.linkedTickets).toEqual([{ key: 'PROJ-3' }]);
+
+    await app.conversations.message(started.key, 'Go on', 'followUp', 'go-on');
+    await settleChat(app, started.key);
+
+    const heard = JSON.stringify(requests.at(-1)?.messages);
+
+    expect(heard).toContain('This chat is about Jira PROJ-2.');
+    expect(heard).toContain('This chat is about Jira PROJ-3.');
+    expect(heard).toContain('The owner unlinked Jira PROJ-1 from this chat.');
+  } finally {
+    await app.close();
+  }
+});
+
 const gitIn = (cwd: string, ...args: string[]) => {
   const run = Bun.spawnSync(
     ['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', ...args],

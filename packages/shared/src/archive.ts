@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { chatTickets } from './chats';
 import { TicketSchema } from './types';
 
 const KeySchema = z.string().check(z.minLength(1), z.maxLength(300));
@@ -88,10 +89,11 @@ type Searchable = {
   repository?: string;
   branch?: string;
   linkedTicket?: { key: string; summary?: string };
+  linkedTickets?: { key: string; summary?: string }[];
 };
 
 /**
- * Whether a conversation has the text in its summary, key, linked ticket, repository, project or
+ * Whether a conversation has the text in its summary, key, linked tickets, repository, project or
  * branch. The sidebar's search and the archived list's `q` both find conversations with it.
  */
 export const matchesConversation = (
@@ -104,8 +106,7 @@ export const matchesConversation = (
   return [
     item.summary,
     item.key,
-    item.linkedTicket?.key,
-    item.linkedTicket?.summary,
+    ...chatTickets(item).flatMap(({ key, summary }) => [key, summary]),
     item.repository,
     item.repository ? projectName(item.repository) : undefined,
     item.branch,

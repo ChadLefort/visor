@@ -34,6 +34,7 @@ import {
   WorkspaceDoc,
 } from './documents';
 import { itemWorkflow } from './item-workflow';
+import { relinkTickets } from './linked-tickets';
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
 import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
@@ -150,7 +151,7 @@ const updateLink = (item: StoredItem, args: LinkInput) => {
   if (kind === 'ticket') {
     if (!JIRA_KEY.test(target) || target.length > 40) throw new Error('Give a Jira ticket key.');
 
-    item.linkedTicket = { key: target, ...(title ? { summary: title } : {}) };
+    relinkTickets(item, { linkedTickets: [{ key: target, ...(title ? { summary: title } : {}) }] });
 
     return `Linked ${target}.`;
   }
@@ -171,7 +172,7 @@ const updateLink = (item: StoredItem, args: LinkInput) => {
 export const linkTool = defineTool({
   ...toolRegistration('link'),
   description:
-    'Link a Jira ticket, GitHub pull request, http(s) URL or Docker container/Compose project to this item. Ticket replaces the linked ticket; pull_request selects the current PR and keeps earlier PRs. Optional title labels a link or supplies the ticket summary. URL and container links keep the newest 12; linking again updates the title. Use remove only for URL or container links. Managed services and containers appear automatically.',
+    'Link a Jira ticket, GitHub pull request, http(s) URL or Docker container/Compose project to this item. Ticket adds to the linked tickets, and the first one linked stays the primary; pull_request selects the current PR and keeps earlier PRs. Optional title labels a link or supplies the ticket summary. URL and container links keep the newest 12; linking again updates the title. Use remove only for URL or container links. Managed services and containers appear automatically.',
   parameters: obj({
     kind: StringEnum(['ticket', 'pull_request', 'url', 'container'] as const),
     target: text(2048),

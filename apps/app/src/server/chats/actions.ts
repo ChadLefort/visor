@@ -1,5 +1,11 @@
 import { getLogger } from '@logtape/logtape';
-import { type ItemLinks, type NewChatInput, NewChatSchema } from '@visor/shared/chats';
+import {
+  chatTickets,
+  type ItemLinks,
+  MAX_CHAT_LINKS,
+  type NewChatInput,
+  NewChatSchema,
+} from '@visor/shared/chats';
 import type { HandOff } from '@visor/shared/hand-offs';
 import type { MentionInstance } from '@visor/shared/mentions';
 import { PlanningSourceSchema } from '@visor/shared/planning';
@@ -11,7 +17,7 @@ import type { ChatOrigin } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { HandOffs } from '@/server/chats/hand-offs';
-import { normalizedLinks, pullContext, ticketContext } from '@/server/chats/links';
+import { linkedContext, normalizedLinks } from '@/server/chats/links';
 import { type ContextFileReader, withFolderFileContext } from '@/server/code/message-context';
 import type { PlanningActions } from '@/server/planning/actions';
 import { isRepository, PROJECT_ERROR } from '@/server/repositories/repositories';
@@ -145,12 +151,6 @@ const placeOf = async (
 /** A chat to start, with what Visor tells the model after its first message and the page hides. */
 type StartingChat = NewChatInput & { asides?: string[] };
 
-// The agent reads these links after the first message; the item shows them from the start.
-const linkedContext = ({ linkedTicket, pullRequest }: ItemLinks) => [
-  ...(linkedTicket ? [ticketContext(linkedTicket)] : []),
-  ...(pullRequest ? [pullContext(pullRequest.url)] : []),
-];
-
 // The note takes the hand-offs, which start once the chat exists.
 const firstMessage = async (
   options: ChatActionOptions,
@@ -228,6 +228,28 @@ const namedWorkflow = async (
   return named && { ...named, settings };
 };
 
+// What a new chat starts linked to, each once, as the item keeps it: the single fields first, as
+// they name the primary ticket and the pull request the work is on, then the lists.
+const startingLinks = (links: ItemLinks) => {
+  const pulls = [...(links.pullRequest ? [links.pullRequest] : []), ...(links.pullRequests ?? [])];
+
+  const [linkedTicket, ...linkedTickets] = chatTickets({
+    ...(links.linkedTicket ? { linkedTicket: links.linkedTicket } : {}),
+    ...(links.linkedTickets ? { linkedTickets: links.linkedTickets } : {}),
+  }).slice(0, MAX_CHAT_LINKS);
+
+  const [pullRequest, ...linkedPulls] = pulls.filter(
+    (pull, index) => pulls.findIndex(({ url }) => url === pull.url) === index,
+  );
+
+  return {
+    ...(linkedTicket ? { linkedTicket } : {}),
+    ...(linkedTickets.length ? { linkedTickets } : {}),
+    ...(pullRequest ? { pullRequest } : {}),
+    ...(linkedPulls.length ? { linkedPulls } : {}),
+  };
+};
+
 /** Starts a chat for the owner, an agent, Discord or a cron. */
 export const createChatStarter =
   (options: ChatActionOptions) =>
@@ -243,7 +265,7 @@ export const createChatStarter =
     const planning = planningLink(options, planningSource, owner, limits);
     const content = raw.trim();
     const summary = chatTitle(content);
-    const { linkedTicket, pullRequest } = normalizedLinks(input.links ?? {});
+    const linked = startingLinks(normalizedLinks(input.links ?? {}));
 
     const place = await placeOf(options, input);
 
@@ -287,8 +309,7 @@ export const createChatStarter =
         images: input.images ?? [],
         workspaceMode: input.mode,
         agent: input.agent,
-        ...(linkedTicket ? { linkedTicket } : {}),
-        ...(pullRequest ? { pullRequest } : {}),
+        ...linked,
         ...(origin ? { origin } : {}),
         ...(options.literal ? { literal: options.literal } : {}),
         ...limits,
@@ -315,8 +336,8 @@ export const createChatStarter =
 
     // A chat from a pull request links its ticket too, as the agent would, without waiting on
     // GitHub; one it can't read just stays without.
-    if (pullRequest && !linkedTicket)
-      void options.linkPullTicket?.(key, pullRequest.url).catch((error: unknown) => {
+    if (linked.pullRequest && !linked.linkedTicket)
+      void options.linkPullTicket?.(key, linked.pullRequest.url).catch((error: unknown) => {
         logger.debug("A chat's pull request ticket wasn't linked: {error}", { error });
       });
 

@@ -11,31 +11,103 @@ import { type PlanningSource, PlanningSourceSchema } from './planning';
 import { AgentSettingsSchema } from './types';
 import { withError } from './wire';
 
+/** The most tickets or pull requests one request links, and the most tickets a chat holds. */
+export const MAX_CHAT_LINKS = 20;
+
+const TicketLinkSchema = z.object({
+  key: z.string().check(z.regex(JIRA_KEY)),
+  summary: z.optional(z.string().check(z.maxLength(300))),
+});
+
+const PullLinkSchema = z.pipe(
+  z.string().check(z.regex(PULL_REQUEST_URL)),
+  z.transform((url) => ({ number: Number(PULL_REQUEST_URL.exec(url)?.[3]), url })),
+);
+
 /**
- * A link to set, or null to clear it; a missing field leaves that link alone. A pull request adds to
- * the ones already linked, and `unlinkPullRequest` takes one off.
+ * Links to change; a missing field leaves that link alone. `linkedTicket` sets the chat's primary
+ * ticket, the one its branch and checks follow, or with null takes it off and the next one linked
+ * takes its place. `linkedTickets` adds tickets beside it and `unlinkTicket` takes one off. A pull
+ * request, alone or in `pullRequests`, adds to the ones already linked, and `unlinkPullRequest`
+ * takes one off. Older instances read only the single fields.
  */
 export const ItemLinksSchema = z.object({
-  linkedTicket: z.optional(
-    z.nullable(
-      z.object({
-        key: z.string().check(z.regex(JIRA_KEY)),
-        summary: z.optional(z.string().check(z.maxLength(300))),
-      }),
-    ),
-  ),
-  pullRequest: z.optional(
-    z.nullable(
-      z.pipe(
-        z.string().check(z.regex(PULL_REQUEST_URL)),
-        z.transform((url) => ({ number: Number(PULL_REQUEST_URL.exec(url)?.[3]), url })),
-      ),
-    ),
-  ),
+  linkedTicket: z.optional(z.nullable(TicketLinkSchema)),
+  linkedTickets: z.optional(z.array(TicketLinkSchema).check(z.maxLength(MAX_CHAT_LINKS))),
+  unlinkTicket: z.optional(z.string().check(z.regex(JIRA_KEY))),
+  pullRequest: z.optional(z.nullable(PullLinkSchema)),
+  pullRequests: z.optional(z.array(PullLinkSchema).check(z.maxLength(MAX_CHAT_LINKS))),
   unlinkPullRequest: z.optional(z.string().check(z.regex(PULL_REQUEST_URL))),
 });
 
 export type ItemLinks = z.infer<typeof ItemLinksSchema>;
+
+type LinkedTicket = { key: string; summary?: string };
+
+type TicketLinks = { linkedTicket?: LinkedTicket; linkedTickets?: LinkedTicket[] };
+
+/** Every Jira ticket a chat links, its primary first and each once. */
+export const chatTickets = ({ linkedTicket, linkedTickets }: TicketLinks): LinkedTicket[] => {
+  const all = [...(linkedTicket ? [linkedTicket] : []), ...(linkedTickets ?? [])];
+
+  return all.filter((ticket, index) => all.findIndex(({ key }) => key === ticket.key) === index);
+};
+
+// The tickets as fields again: the first is the primary, and the rest are left out when empty.
+const ticketFields = ([primary, ...others]: LinkedTicket[]): TicketLinks => ({
+  ...(primary ? { linkedTicket: primary } : {}),
+  ...(others.length ? { linkedTickets: others } : {}),
+});
+
+/**
+ * Links a ticket beside the ones linked already. The first becomes the primary; one linked again
+ * keeps its place and takes a new summary. Past the most a chat holds, it's left out.
+ */
+export const withTicket = (item: TicketLinks, ticket: LinkedTicket): TicketLinks => {
+  const tickets = chatTickets(item);
+  const known = tickets.some(({ key }) => key === ticket.key);
+
+  if (!known && tickets.length >= MAX_CHAT_LINKS) return ticketFields(tickets);
+
+  return ticketFields(
+    known
+      ? tickets.map((linked) =>
+          linked.key === ticket.key && ticket.summary ? { ...linked, ...ticket } : linked,
+        )
+      : [...tickets, ticket],
+  );
+};
+
+/** Takes a ticket off; taking off the primary makes the next one linked the primary. */
+export const withoutTicket = (item: TicketLinks, key: string): TicketLinks =>
+  ticketFields(chatTickets(item).filter((ticket) => ticket.key !== key));
+
+/**
+ * A primary ticket set the way older instances set their only one: it replaces the primary, and
+ * null takes the primary off.
+ */
+export const withPrimaryTicket = (item: TicketLinks, ticket: LinkedTicket | null): TicketLinks => {
+  const [, ...others] = chatTickets(item);
+
+  return ticketFields(
+    ticket ? [ticket, ...others.filter(({ key }) => key !== ticket.key)] : others,
+  );
+};
+
+/** A chat's tickets after a links change, with its fields applied in order. */
+export const relinkedTickets = (
+  item: TicketLinks,
+  {
+    linkedTicket,
+    linkedTickets,
+    unlinkTicket,
+  }: Pick<ItemLinks, 'linkedTicket' | 'linkedTickets' | 'unlinkTicket'>,
+): TicketLinks => {
+  const primary = linkedTicket === undefined ? item : withPrimaryTicket(item, linkedTicket);
+  const added = (linkedTickets ?? []).reduce(withTicket, ticketFields(chatTickets(primary)));
+
+  return unlinkTicket ? withoutTicket(added, unlinkTicket) : added;
+};
 
 export const ITEM_LINKS_ERROR =
   'Link a Jira key with an optional summary of up to 300 characters, or a github.com pull request URL.';
