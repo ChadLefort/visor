@@ -9,7 +9,7 @@ import type {
 import { call } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, TriangleAlert } from 'lucide-react';
 import { type FC, useState } from 'react';
 import {
   CheckboxButton,
@@ -228,14 +228,17 @@ const MergeConfirmation: FC<MergeConfirmationProps> = ({
         ))}
       </ol>
     )}
-    <p>
-      {merge.head === chosen.head
-        ? parts.length > 1
-          ? 'GitHub merges them from the bottom up, for everyone. Any failing rule stops it.'
-          : 'This merges it on GitHub for everyone.'
-        : 'A new commit came in while this was open. Close this and look at it first.'}
-      {merge.status === 'unstable' ? ' Some checks are failing, though none are required.' : ''}
-    </p>
+    <div className="notice notice-warning" role="note">
+      <TriangleAlert size={17} aria-hidden="true" />
+      <div>
+        {merge.head === chosen.head
+          ? parts.length > 1
+            ? 'GitHub merges them from the bottom up, for everyone. Any failing rule stops it.'
+            : 'This merges it on GitHub for everyone.'
+          : 'A new commit came in while this was open. Close this and look at it first.'}
+        {merge.status === 'unstable' ? ' Some checks are failing, though none are required.' : ''}
+      </div>
+    </div>
   </ConfirmDialog>
 );
 
