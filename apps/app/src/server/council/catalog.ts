@@ -3,7 +3,7 @@ import { basename, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import type { CouncilDefinition } from '@visor/shared/council';
-import { COUNCIL_NAME } from '@visor/shared/council-name';
+import { DEFINITION_NAME } from '@visor/shared/definition-name';
 import { isMissing } from '@visor/shared/fs-errors';
 
 import {
@@ -132,7 +132,7 @@ export const councilOf = (
   const { description } = parsed.fields;
   const described = typeof description === 'string' && description.trim() ? { description } : {};
 
-  if (!COUNCIL_NAME.test(name))
+  if (!DEFINITION_NAME.test(name))
     return {
       ...described,
       problem: 'Name its file with letters, digits, dots, dashes or underscores.',

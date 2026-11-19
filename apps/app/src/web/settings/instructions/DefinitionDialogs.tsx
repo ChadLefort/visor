@@ -1,7 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CouncilFile } from '@visor/shared/council-files';
-import { COUNCIL_NAME } from '@visor/shared/council-name';
+import { DEFINITION_NAME } from '@visor/shared/definition-name';
 import { SUBAGENT_NAME_ERROR, type SubagentFile } from '@visor/shared/subagent-files';
 import { call } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
@@ -19,7 +19,7 @@ const nameProblem = (value: { name: string }, saved: { name: string }) => {
 
   if (!name || name === saved.name) return 'Enter a name.';
 
-  return COUNCIL_NAME.test(name) ? undefined : SUBAGENT_NAME_ERROR;
+  return DEFINITION_NAME.test(name) ? undefined : SUBAGENT_NAME_ERROR;
 };
 
 type NameModalProps<F> = {

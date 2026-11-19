@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import type { CouncilLineup } from './council';
-import { COUNCIL_NAME } from './council-name';
+import { DEFINITION_NAME } from './definition-name';
 import {
   SUBAGENT_FILE_LIMIT,
   SUBAGENT_NAME_ERROR,
@@ -23,7 +23,7 @@ const FileSchema = z
     z.regex(/^(?:[^./\\\0][^/\\\0]*\/)*[^./\\\0][^/\\\0]*$/u),
   );
 
-const NewNameSchema = z.string().check(z.regex(COUNCIL_NAME, SUBAGENT_NAME_ERROR));
+const NewNameSchema = z.string().check(z.regex(DEFINITION_NAME, SUBAGENT_NAME_ERROR));
 
 const TextSchema = z.string().check(z.maxLength(SUBAGENT_FILE_LIMIT));
 

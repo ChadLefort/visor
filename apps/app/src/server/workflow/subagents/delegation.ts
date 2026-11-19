@@ -14,7 +14,7 @@ import {
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import type { SettingsValues } from '@visor/shared/settings';
 import { toolRegistration } from '@visor/shared/tool-catalog';
-import { hasStages, type ThinkingLevel } from '@visor/shared/types';
+import { hasStages, modelReference, type ThinkingLevel } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
@@ -165,7 +165,7 @@ export const agentRecord = (
     ...(definition?.icon ? { icon: definition.icon } : {}),
     ...(resolved
       ? {
-          model: `${resolved.model.provider}/${resolved.model.modelId}`,
+          model: modelReference(resolved.model.provider, resolved.model.modelId),
           thinking: resolved.thinkingLevel,
         }
       : {}),
@@ -358,7 +358,7 @@ export const createListAgentsTool = (sources: AgentSources) =>
           name,
           description,
           source,
-          ...(model ? { model: `${model.provider}/${model.modelId}` } : {}),
+          ...(model ? { model: modelReference(model.provider, model.modelId) } : {}),
         }));
 
       return textOutput(JSON.stringify({ agents }, null, 2));

@@ -3,7 +3,7 @@
 // in Settings; Visor's own safety rules stay in workflow-policy.ts and the guard.
 import * as z from 'zod/mini';
 
-import { COUNCIL_NAME } from './council-name';
+import { DEFINITION_NAME } from './definition-name';
 import { JiraStatusNameSchema } from './jira-panel';
 
 /** Shown with the validate stage and with each prepared workspace's managed commands. */
@@ -100,7 +100,9 @@ export const WorkflowStageSchema = z.strictObject({
    * The council Visor proposes when work reaches the stage, by name. Councils are files that can
    * change, so a name with no council is found out when the stage begins.
    */
-  council: z.optional(z.string().check(z.regex(COUNCIL_NAME, 'Name a council by its file name.'))),
+  council: z.optional(
+    z.string().check(z.regex(DEFINITION_NAME, 'Name a council by its file name.')),
+  ),
 });
 
 export type WorkflowStage = z.infer<typeof WorkflowStageSchema>;
