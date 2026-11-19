@@ -36,7 +36,6 @@ type LinkedFromOptions = {
   tickets: (keys: string[]) => Promise<TicketState[]>;
   /** A model another instance names, as this one runs it, or why it can't. */
   settingsFor: (model: ModelChoice) => Promise<AgentSettings>;
-  /** Brings an archived chat back. */
   unarchive: (key: string) => Promise<unknown>;
   context: Context;
 };
