@@ -231,8 +231,13 @@ export const ChecksButton: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
         />
         Checks
       </Button>
-      <ModalOverlay className="checks-overlay" isOpen={open} onOpenChange={setOpen} isDismissable>
-        <Modal className="checks-modal">
+      <ModalOverlay
+        className="checks-overlay dialog-overlay"
+        isOpen={open}
+        onOpenChange={setOpen}
+        isDismissable
+      >
+        <Modal className="checks-modal dialog-modal">
           <ChecksContent
             ticket={ticket}
             pulls={pulls}

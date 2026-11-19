@@ -138,7 +138,7 @@ export const FormModal: FC<FormModalProps> = ({
   return (
     <ModalOverlay
       ref={overlay}
-      className="form-modal-overlay"
+      className="form-modal-overlay dialog-overlay"
       isOpen={!closing}
       isDismissable={!pending}
       onOpenChange={(open) => {
@@ -146,7 +146,7 @@ export const FormModal: FC<FormModalProps> = ({
       }}
     >
       <Modal
-        className={className ? `form-modal ${className}` : 'form-modal'}
+        className={className ? `form-modal dialog-modal ${className}` : 'form-modal dialog-modal'}
         isKeyboardDismissDisabled={pending}
       >
         <Dialog className="form-modal-dialog" aria-label={heading ? title : undefined}>

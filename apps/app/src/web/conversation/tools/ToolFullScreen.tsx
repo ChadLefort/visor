@@ -29,12 +29,12 @@ export const ToolFullScreen: FC<ToolFullScreenProps> = ({ label, subject, childr
         <Maximize2 size={15} />
       </IconButton>
       <ModalOverlay
-        className="diff-overlay diff-overlay-expanded"
+        className="diff-overlay diff-overlay-expanded dialog-overlay"
         isOpen={isOpen}
         onOpenChange={setOpen}
         isDismissable
       >
-        <Modal className="diff-modal">
+        <Modal className="diff-modal dialog-modal">
           <Dialog className="diff-dialog diff-window" aria-label={`${label} ${subject}`.trim()}>
             <ExpandedRail onNavigate={() => setOpen(false)} />
             <div className="expanded-view-content">

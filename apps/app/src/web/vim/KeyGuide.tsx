@@ -94,12 +94,12 @@ export const KeyGuide: FC<KeyGuideProps> = ({ isOpen, onOpenChange }) => {
 
   return (
     <ModalOverlay
-      className="key-guide-overlay"
+      className="key-guide-overlay dialog-overlay"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       isDismissable
     >
-      <Modal className="key-guide-modal">
+      <Modal className="key-guide-modal dialog-modal">
         <Dialog className="key-guide">
           <header className="key-guide-heading">
             <Heading slot="title">Keys</Heading>

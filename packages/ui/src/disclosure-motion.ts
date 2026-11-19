@@ -1,3 +1,4 @@
+import type { RefCallback } from 'react';
 import { flushSync } from 'react-dom';
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -142,29 +143,13 @@ export const shrinkBack = (find: () => Element | null, apply: () => unknown) => 
   });
 };
 
-/** Grows an element from nothing to its height, as an accordion opens. */
-export const growOpen = (element: HTMLElement) => {
+const growOpen = (element: HTMLElement) => {
   if (still()) return;
 
   run(element, [
     { height: '0px', opacity: 0 },
     { height: `${element.scrollHeight}px`, opacity: 1 },
   ]);
-};
-
-/** Shows an element with `apply` and grows it open before the browser paints it full height. */
-export const showGrowing = (element: HTMLElement, apply: () => void) => {
-  flushSync(apply);
-  growOpen(element);
-};
-
-/** Shows something that isn't drawn until `apply` runs, found by `find`, and grows it open. */
-export const growIn = (find: () => Element | null, apply: () => void) => {
-  flushSync(apply);
-
-  const element = find();
-
-  if (element instanceof HTMLElement) growOpen(element);
 };
 
 /**
@@ -188,7 +173,7 @@ export const reflow = (element: Element | null, change: () => void) => {
 };
 
 /** Shrinks an element to nothing, then runs `done`, which hides it. */
-export const shrinkClosed = (element: HTMLElement, done: () => void) => {
+const shrinkClosed = (element: HTMLElement, done: () => void) => {
   if (still()) {
     done();
 
@@ -203,6 +188,31 @@ export const shrinkClosed = (element: HTMLElement, done: () => void) => {
     ],
     done,
   );
+};
+
+/**
+ * Opens or closes a section with `set`, its contents found by `find`: closing, they shrink away
+ * before they hide; opening, they grow in once they're drawn, before the browser paints them.
+ */
+export const toggleSection = (
+  find: () => Element | null,
+  open: boolean,
+  set: (open: boolean) => void,
+) => {
+  if (!open) {
+    flushSync(() => set(true));
+
+    const element = find();
+
+    if (element instanceof HTMLElement) growOpen(element);
+
+    return;
+  }
+
+  const element = find();
+
+  if (element instanceof HTMLElement) shrinkClosed(element, () => set(false));
+  else set(false);
 };
 
 /**
@@ -264,15 +274,18 @@ const holdWidth = (side: Element | null, width: number) => {
 
 /**
  * Shows or hides a grid's side column with `apply`, sliding it in or out beside the main one, which
- * gives it room. A grid with other columns too, or none on the page, just changes.
+ * gives it room. A grid with other columns too, or none, just changes.
  */
-export const slideSideColumn = (selector: string, hide: boolean, apply: () => void) => {
-  const grid =
-    typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(selector);
+export const slideSideColumn = (grid: Element | null, hide: boolean, apply: () => void) => {
+  if (!(grid instanceof HTMLElement)) {
+    apply();
 
-  const [main = 0, side = 0, ...more] = grid ? columns(grid) : [];
+    return;
+  }
 
-  if (!grid || more.length || (hide && !side)) {
+  const [main = 0, side = 0, ...more] = columns(grid);
+
+  if (more.length || (hide && !side)) {
     apply();
 
     return;
@@ -306,13 +319,16 @@ export const slideSideColumn = (selector: string, hide: boolean, apply: () => vo
  * the left edge while the rest gives it room. The column's contents keep their width meanwhile,
  * clipped by the column, so they slide rather than wrap.
  */
-export const slideStartColumn = (selector: string, hide: boolean, apply: () => void) => {
-  const grid =
-    typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(selector);
+export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () => void) => {
+  if (!(grid instanceof HTMLElement) || still()) {
+    apply();
 
-  const open = grid ? columns(grid) : [];
+    return;
+  }
 
-  if (!grid || still() || (hide && open.length < 2)) {
+  const open = columns(grid);
+
+  if (hide && open.length < 2) {
     apply();
 
     return;
@@ -370,10 +386,7 @@ export const slideStartColumn = (selector: string, hide: boolean, apply: () => v
  * Shows or hides a panel beside others in a flex row, like the symbol map, with `apply`, growing its
  * width from nothing or shrinking it away. Its contents keep their width meanwhile, clipped.
  */
-export const slidePanel = (selector: string, hide: boolean, apply: () => void) => {
-  const find = () =>
-    typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(selector);
-
+export const slidePanel = (find: () => Element | null, hide: boolean, apply: () => void) => {
   if (still()) {
     apply();
 
@@ -389,7 +402,7 @@ export const slidePanel = (selector: string, hide: boolean, apply: () => void) =
   if (hide) {
     const panel = find();
 
-    if (!panel) {
+    if (!(panel instanceof HTMLElement)) {
       apply();
 
       return;
@@ -417,7 +430,7 @@ export const slidePanel = (selector: string, hide: boolean, apply: () => void) =
 
   const panel = find();
 
-  if (!panel) return;
+  if (!(panel instanceof HTMLElement)) return;
 
   const width = panel.getBoundingClientRect().width;
   const release = hold(panel, width);
@@ -432,8 +445,25 @@ export const slidePanel = (selector: string, hide: boolean, apply: () => void) =
   );
 };
 
-/** Moves one style property from one value to another, then runs `done`. */
-export const resize = (
+/**
+ * Holds an element that motion started outside its owner needs, like a command folding a column:
+ * the owner hands it over as its `ref` through `hold` while it's drawn, and `held` reads it.
+ */
+export const heldElement = () => {
+  let held: HTMLElement | null = null;
+
+  const hold: RefCallback<HTMLElement> = (element) => {
+    held = element;
+
+    return () => {
+      if (held === element) held = null;
+    };
+  };
+
+  return { hold, held: () => held };
+};
+
+const resize = (
   element: HTMLElement,
   property: 'width' | 'gridTemplateColumns',
   from: string,

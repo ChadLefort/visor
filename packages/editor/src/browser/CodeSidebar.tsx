@@ -1,7 +1,7 @@
 import { useNavigationSheet } from '@visor/ui/navigation-sheet';
 import type { FC, RefObject } from 'react';
 
-import { FILE_TREE_ID } from './file-tree';
+import { codeGrid, FILE_TREE_ID } from './file-tree';
 
 type CodeSidebarProps = {
   children?: React.ReactNode;
@@ -21,7 +21,7 @@ export const CodeNavigationToolbar: FC = () => (
 type CodeNavigationStateProps = { children: React.ReactNode };
 
 export const CodeNavigationState: FC<CodeNavigationStateProps> = ({ children }) => (
-  <div className="diff-content code-content code-navigation-state">
+  <div ref={codeGrid} className="diff-content code-content code-navigation-state">
     <CodeSidebar />
     <span />
     <div className="code-file-pane" data-code-file-pane>

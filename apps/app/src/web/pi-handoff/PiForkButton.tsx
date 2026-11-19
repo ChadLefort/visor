@@ -345,12 +345,12 @@ const PiForkController: FC<PiForkButtonProps> = ({
         </IconButton>
       )}
       <ModalOverlay
-        className="pi-fork-overlay"
+        className="pi-fork-overlay dialog-overlay"
         isDismissable
         isOpen={isOpen}
         onOpenChange={setIsOpen}
       >
-        <Modal className="pi-fork-modal">
+        <Modal className="pi-fork-modal dialog-modal">
           <Dialog ref={dialog} className="pi-fork-dialog">
             <header className="pi-fork-heading">
               <Heading slot="title">Fork {label} to Pi</Heading>

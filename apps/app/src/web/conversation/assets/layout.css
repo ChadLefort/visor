@@ -78,7 +78,7 @@
   .app-shell:not(.zen-mode) .main-content:has(> .active-run) {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 52px);
+    height: calc(100dvh - var(--bar-height));
     min-height: 0;
   }
   .app-shell:not(.zen-mode) .desktop-development-overview,

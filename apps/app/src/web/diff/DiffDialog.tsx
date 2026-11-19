@@ -35,10 +35,10 @@ export const DiffModal: FC<DiffDialogProps & { file?: string }> = ({
     <ModalOverlay
       isOpen={isOpen}
       onOpenChange={setOpen}
-      className={`diff-overlay${expanded ? ' diff-overlay-expanded' : ''}`}
+      className={`diff-overlay dialog-overlay${expanded ? ' diff-overlay-expanded' : ''}`}
       isDismissable
     >
-      <Modal className="diff-modal">
+      <Modal className="diff-modal dialog-modal">
         <Dialog className="diff-dialog diff-window" data-diff-window>
           <ExpandedRail active={expanded} onNavigate={() => setOpen(false)} />
           <div className="expanded-view-content">

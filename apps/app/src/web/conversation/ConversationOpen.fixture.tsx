@@ -21,6 +21,7 @@ import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '@/web/data/query-keys';
 import { dashboard } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '@/web/router/search';
+import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 import { openSideChat } from '@/web/side-chats/side-chat';
 import { SideChat } from '@/web/side-chats/SideChat';
 
@@ -249,7 +250,7 @@ const Fixture = () => {
           {status} {search}
         </output>
       </aside>
-      <div className="workspace-main">
+      <div className="workspace-main" ref={holdWorkspaceMain}>
         <main id="main-content" className="main-content">
           <Outlet />
         </main>

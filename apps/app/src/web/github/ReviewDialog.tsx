@@ -123,12 +123,12 @@ export const ReviewDialog: FC<ReviewDialogProps> = ({
 
   return (
     <ModalOverlay
-      className="confirm-overlay"
+      className="confirm-overlay dialog-overlay"
       isOpen={isOpen}
       isDismissable={!pending}
       onOpenChange={onOpenChange}
     >
-      <Modal className="confirm-modal review-modal">
+      <Modal className="confirm-modal dialog-modal review-modal">
         <Dialog className="review-dialog">
           <Heading slot="title">Finish your review</Heading>
           {comments.length > 0 && <PendingComments count={comments.length} />}

@@ -445,6 +445,7 @@ export const CalendarView: FC<CalendarViewProps> = ({
 }) => {
   const mobile = useIsMobile();
   const hidden = useStore(layout, (state) => state.calendarDayHidden);
+  const content = useRef<HTMLDivElement>(null);
   const { date, view } = props;
   const range = calendarRange(date, view);
 
@@ -472,10 +473,15 @@ export const CalendarView: FC<CalendarViewProps> = ({
         onCreate={onCreate}
         dayHidden={mobile ? undefined : hidden}
         onDayHidden={(next) =>
-          slideSideColumn('.calendar-content', next, () => setFold('calendarDayHidden', next))
+          slideSideColumn(content.current, next, () => setFold('calendarDayHidden', next))
         }
       />
-      <div className="calendar-content" data-view={view} data-day-hidden={dayHidden || undefined}>
+      <div
+        ref={content}
+        className="calendar-content"
+        data-view={view}
+        data-day-hidden={dayHidden || undefined}
+      >
         {view === 'week' && <CalendarWeek {...props} onOpen={onOpen} loading={loading} />}
         {view === 'month' && <CalendarDayGrid {...props} />}
         {!dayHidden && (

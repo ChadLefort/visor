@@ -45,9 +45,10 @@
   --ease-settle: cubic-bezier(0.32, 1.25, 0.6, 1);
   --motion-fast: 120ms;
   --motion: 180ms;
+  --motion-slow: 260ms;
+
   /* The top bar's height, which every panel's and dialog's top row shares. */
   --bar-height: 52px;
-  --motion-slow: 260ms;
 
   --control-height: 40px;
   /* How wide a single-line field gets on a wide screen: numbers, names, then addresses and paths. */

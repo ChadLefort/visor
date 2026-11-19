@@ -220,7 +220,9 @@ const PanelNote: FC<PanelNoteProps> = ({ outline: { file, status }, note }) => (
   </p>
 );
 
-const SymbolPanel: FC<{ style: CSSProperties }> = ({ style }) => {
+type SymbolPanelProps = { style: CSSProperties; ref?: RefObject<HTMLElement | null> };
+
+const SymbolPanel: FC<SymbolPanelProps> = ({ style, ref }) => {
   const outline = useOutline();
   const { file, symbols, trail } = outline;
   const note = noteFor(outline);
@@ -233,7 +235,7 @@ const SymbolPanel: FC<{ style: CSSProperties }> = ({ style }) => {
   }, [file]);
 
   return (
-    <aside className="symbol-panel" aria-label="Symbols" style={style} data-symbol-panel>
+    <aside ref={ref} className="symbol-panel" aria-label="Symbols" style={style} data-symbol-panel>
       {note && <PanelNote outline={outline} note={note} />}
       {file && symbols.length > 0 && (
         <SymbolRows key={file.path} file={file} symbols={symbols} trail={trail} />
@@ -242,8 +244,13 @@ const SymbolPanel: FC<{ style: CSSProperties }> = ({ style }) => {
   );
 };
 
+type SymbolMapProps = {
+  /** The panel, which slides as the view shows or hides it. */
+  panel?: RefObject<HTMLElement | null>;
+};
+
 /** The file's symbols beside the code, with its own handle. It's only here while it's showing. */
-export const SymbolMap: FC = () => {
+export const SymbolMap: FC<SymbolMapProps> = ({ panel }) => {
   // Saved when a drag ends, and followed from other windows the rest of the time.
   const { symbolMapWidth: saved, saveSymbolMapWidth } = useEditorLayout();
   const [dragged, setDragged] = useState<number>();
@@ -260,7 +267,7 @@ export const SymbolMap: FC = () => {
         }}
         divider={WIDTH}
       />
-      <SymbolPanel style={{ '--symbol-map-width': `${width}px` } as CSSProperties} />
+      <SymbolPanel ref={panel} style={{ '--symbol-map-width': `${width}px` } as CSSProperties} />
     </>
   );
 };

@@ -35,14 +35,14 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   onConfirm,
 }) => (
   <ModalOverlay
-    className="confirm-overlay"
+    className="confirm-overlay dialog-overlay"
     isOpen={isOpen}
     isDismissable={!pending}
     onOpenChange={(next) => {
       if (!pending) onOpenChange(next);
     }}
   >
-    <Modal className="confirm-modal" isKeyboardDismissDisabled={pending}>
+    <Modal className="confirm-modal dialog-modal" isKeyboardDismissDisabled={pending}>
       <Dialog role="alertdialog">
         <Heading slot="title">{title}</Heading>
         {children}

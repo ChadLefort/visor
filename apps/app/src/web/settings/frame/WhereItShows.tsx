@@ -272,8 +272,13 @@ export const PairFrame: FC<{ lan: boolean }> = ({ lan }) => {
       >
         Pair a frame
       </Button>
-      <ModalOverlay className="confirm-overlay" isOpen={open} onOpenChange={setOpen} isDismissable>
-        <Modal className="confirm-modal frame-pair-modal">
+      <ModalOverlay
+        className="confirm-overlay dialog-overlay"
+        isOpen={open}
+        onOpenChange={setOpen}
+        isDismissable
+      >
+        <Modal className="confirm-modal dialog-modal frame-pair-modal">
           <Dialog>
             <Heading slot="title">Pair a frame</Heading>
             {!lan && (

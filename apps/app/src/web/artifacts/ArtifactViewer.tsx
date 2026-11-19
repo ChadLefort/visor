@@ -370,14 +370,14 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
 
   return (
     <ModalOverlay
-      className="artifact-overlay"
+      className="artifact-overlay dialog-overlay"
       isOpen={Boolean(artifact)}
       isDismissable
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <Modal className="artifact-modal">
+      <Modal className="artifact-modal dialog-modal">
         <Dialog
           className={listed ? 'artifact-dialog' : 'artifact-dialog artifact-dialog-full'}
           aria-label={artifact?.title ?? 'Artifact'}

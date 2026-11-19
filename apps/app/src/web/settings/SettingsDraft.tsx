@@ -269,14 +269,14 @@ const LeaveDialog: FC<LeaveDialogProps> = ({ navigation, saving, dirty, onLeave 
 
   return (
     <ModalOverlay
-      className="settings-leave-overlay"
+      className="settings-leave-overlay dialog-overlay"
       isOpen={navigation.status === 'blocked'}
       isDismissable
       onOpenChange={(open) => {
         if (!open && navigation.status === 'blocked') navigation.reset();
       }}
     >
-      <Modal className="settings-leave-modal">
+      <Modal className="settings-leave-modal dialog-modal">
         <Dialog>
           <Heading slot="title">{leaving ? 'Leave Settings?' : 'Leave this page?'}</Heading>
           <p>{LEAVE_TEXT[state]}</p>

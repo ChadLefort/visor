@@ -4,7 +4,7 @@ import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
-import { type FC, useId, useState } from 'react';
+import { type FC, useId, useRef, useState } from 'react';
 import { Focusable, SearchField } from 'react-aria-components';
 
 import { SidebarToggle } from '@/web/shell/SidebarToggle';
@@ -167,11 +167,12 @@ export const SettingsNav: FC<SettingsNavProps> = ({
 }) => {
   // Settings opens with its sections showing and leaves the workspace's collapse preference alone.
   const [collapsed, setCollapsed] = useState(false);
+  const nav = useRef<HTMLElement>(null);
 
+  // The sidebar it sits in is what folds.
   const layout = {
     collapsed,
-    toggle: () =>
-      morph(document.querySelector('.settings-sidebar'), () => setCollapsed(!collapsed)),
+    toggle: () => morph(nav.current?.parentElement ?? null, () => setCollapsed(!collapsed)),
   };
 
   useSidebarCommand(layout);
@@ -182,9 +183,10 @@ export const SettingsNav: FC<SettingsNavProps> = ({
 
   return (
     <nav
+      ref={nav}
       className="settings-nav"
       aria-label="Settings sections"
-      data-collapsed={!results && layout.collapsed ? true : undefined}
+      data-collapsed={!results && collapsed ? true : undefined}
     >
       <header className="settings-heading">
         <TooltipTrigger>

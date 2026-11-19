@@ -17,6 +17,7 @@ import { useEffect } from 'react';
 
 import { cachedConversation } from '@/web/archive/archive';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { dockedSidebar, workspaceMain } from '@/web/shell/workspace-elements';
 
 import { type DashboardSearch, DashboardSearchSchema, viewFromPath, viewPath } from './search';
 
@@ -155,8 +156,6 @@ export const useZenMode = () => {
   const isMobile = useIsMobile();
 
   const setZen = (enabled: boolean) => {
-    const main = () => document.querySelector('.workspace-main');
-
     const go = () =>
       navigate({
         to: '.',
@@ -168,9 +167,8 @@ export const useZenMode = () => {
 
     // The conversation grows over the page to fill the window, or shrinks back onto its place, as
     // Markdown's focus mode does.
-    if (enabled)
-      growOver(main(), go, document.querySelector('.app-shell > .desktop-ticket-sidebar'));
-    else shrinkBack(main, go);
+    if (enabled) growOver(workspaceMain(), go, dockedSidebar());
+    else shrinkBack(workspaceMain, go);
   };
 
   return [zen ?? isMobile, setZen] as const;

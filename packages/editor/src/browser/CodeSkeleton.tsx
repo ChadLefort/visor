@@ -6,6 +6,7 @@ import { useStore } from 'zustand';
 import { CodeLinesSkeleton, TreeSkeleton } from '../code-view/DiffSkeleton';
 import { workspace } from '../workspace/store';
 import { CodeSidebar } from './CodeSidebar';
+import { codeGrid } from './file-tree';
 
 import './assets/code.css';
 import '../tree/assets/folder-picker.css';
@@ -44,6 +45,7 @@ type CodeContentSkeletonProps = {
 /** A folder on its way: the tree beside the open file, as the code browser lays them out. */
 export const CodeContentSkeleton: FC<CodeContentSkeletonProps> = ({ label, tree }) => (
   <div
+    ref={codeGrid}
     className={`diff-content code-content${tree ? '' : ' diff-tree-hidden'}`}
     data-tree={tree ? 'open' : 'closed'}
     {...skeleton(label)}

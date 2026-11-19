@@ -34,11 +34,11 @@
   --panel-dark: var(--panel-dark-solid);
 }
 
-/* Toasts sit under the pinned top bar (52px, in conversation/assets/layout.css), or the row that
-   takes its place, and clear of it. Phones show them at the foot instead. */
+/* Toasts sit under the pinned top bar, or the row that takes its place, and clear of it. Phones show
+   them at the foot instead. */
 @media (min-width: 761px) {
   :root {
-    --toast-inset-top: calc(52px + var(--space-4));
+    --toast-inset-top: calc(var(--bar-height) + var(--space-4));
   }
 }
 
