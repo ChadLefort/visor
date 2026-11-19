@@ -457,7 +457,14 @@ const SlashMenu = ({ menu }: SlashMenuProps) => {
   if (!matches.length) return null;
 
   return (
-    <ul ref={ref} id={menuId} className="slash-menu" role="listbox" aria-label="Commands">
+    <ul
+      ref={ref}
+      id={menuId}
+      className="slash-menu"
+      role="listbox"
+      aria-label="Commands"
+      data-popup
+    >
       {/* A press, not a pointerdown, so a finger scrolling the menu doesn't pick a command. */}
       {matches.map((command) => (
         <Pressable key={command.name} preventFocusOnPress onPress={() => menu.choose(command)}>

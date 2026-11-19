@@ -1,0 +1,115 @@
+.settings-color-value {
+  flex: 1;
+  font-size: var(--text-sm);
+}
+
+.settings-color-swatch {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #0004;
+}
+
+.settings-color-popover {
+  min-width: 0;
+}
+
+.settings-color-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 224px;
+  padding: var(--space-2);
+  outline: none;
+}
+
+.settings-icon-options {
+  display: grid;
+  grid-template-columns: repeat(7, 24px);
+  justify-content: space-between;
+  row-gap: var(--space-2);
+}
+
+.settings-icon-option {
+  border-radius: var(--radius-sm);
+  outline: none;
+  cursor: pointer;
+}
+
+.settings-icon-option .instance-badge {
+  width: 24px;
+  height: 24px;
+}
+
+.settings-icon-option[data-selected] .instance-badge {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--text);
+}
+
+.settings-icon-option[data-focus-visible] .instance-badge {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.settings-color-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.settings-color-preset {
+  border-radius: 50%;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Menu options in popovers are padded rows; swatches are bare circles. */
+.popover .settings-color-preset[role='option'] {
+  min-height: 0;
+  padding: 0;
+}
+
+.settings-color-preset .settings-color-swatch {
+  width: 24px;
+  height: 24px;
+}
+
+.settings-color-preset[data-selected] .settings-color-swatch {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--text);
+}
+
+.settings-color-preset[data-focus-visible] .settings-color-swatch {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.settings-color-area {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+}
+
+.settings-color-track {
+  height: 20px;
+  border-radius: var(--radius-sm);
+}
+
+.settings-color-thumb {
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #000a,
+    inset 0 0 0 1px #000a;
+}
+
+.settings-color-thumb[data-focus-visible] {
+  width: 24px;
+  height: 24px;
+}

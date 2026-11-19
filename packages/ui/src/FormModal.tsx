@@ -1,9 +1,9 @@
 import { X } from 'lucide-react';
 import { type FC, type ReactNode, useRef, useState } from 'react';
-import { Dialog, Form, FormContext, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Form, FormContext, Heading, ModalOverlay } from 'react-aria-components';
 
 import { errorText } from './api';
-import { Button, IconButton } from './controls';
+import { Button, IconButton, Modal } from './controls';
 import { ErrorNotice } from './ErrorNotice';
 import { type DraftForm, onDraftSubmit, submitDraft } from './form';
 import { matchesAction } from './keys/keymap';

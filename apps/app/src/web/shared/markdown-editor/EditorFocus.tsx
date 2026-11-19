@@ -1,4 +1,4 @@
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, Modal } from '@visor/ui/controls';
 import { glide } from '@visor/ui/disclosure-motion';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import {
@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 import { useIsSSR } from 'react-aria';
-import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, ModalOverlay } from 'react-aria-components';
 import { createPortal } from 'react-dom';
 
 import { type EditorSave, onSaveKey } from './editor-save';

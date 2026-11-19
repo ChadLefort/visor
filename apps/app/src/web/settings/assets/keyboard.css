@@ -1,0 +1,255 @@
+@import '@visor/ui/assets/styles/media.css';
+.keybind-group {
+  font-family: var(--mono);
+}
+
+/*
+ * On a phone, where the page scrolls, Keys pins its filter bar under the page's title and each
+ * group's heading flush under the bar, from heights usePinnedKeys measures, so no row shows between
+ * them. Past a phone the bar sits still above the rows' own scrolling view, and the headings pin
+ * at its top. Rows scroll under both, so they stay solid in the Mac app's see-through window, and
+ * a row moved to with the keyboard stops clear of them.
+ */
+.settings-keyboard .settings-panel-toolbar {
+  position: sticky;
+  top: var(--pinned-above, 0px);
+  z-index: 2;
+  background: var(--panel-dark-solid);
+}
+
+.keybind-row {
+  scroll-margin-top: calc(
+    var(--pinned-above, 0px) + var(--pinned-bar, 0px) + var(--pinned-heading, 0px)
+  );
+}
+
+.keybind-group h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  position: sticky;
+  /*
+   * A pixel into the bar above, or past the top of the rows' own view, so rounding in any engine
+   * can't open a strip between them.
+   */
+  top: calc(var(--pinned-above, 0px) + var(--pinned-bar, 0px) - 1px);
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--panel-dark-solid);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/*
+ * The card's color over the space just above a heading, which the bar covers or the rows' view
+ * clips while it's pinned, so one a few pixels low, as WebKit can place it, still shows no rows
+ * above it. Unpinned, it falls on the bottom padding of the row above.
+ */
+.keybind-group h3::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: var(--space-1);
+  background: var(--panel-dark-solid);
+}
+
+.keybind-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keybind-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.keybind-row:first-child {
+  border-top: 0;
+}
+
+.keybind-label {
+  font-size: var(--text-sm);
+}
+
+.keybind-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.keybind-key {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-light);
+}
+
+.keybind-change {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.keybind-change[data-hovered],
+.keybind-change[data-pressed] {
+  background: var(--surface-hover);
+}
+
+.keybind-change kbd {
+  font: var(--text-sm) / 1.6 var(--mono);
+}
+
+.keybind-key .keybind-remove {
+  width: 28px;
+  height: 28px;
+}
+
+.keybind-none {
+  color: var(--dim);
+  font-size: var(--text-sm);
+}
+
+.keybind-clash {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--warning);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+/* Raycast's recorder: a small popover above the key that takes the next one pressed. */
+.keybind-popover {
+  width: 260px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+
+.keybind-dialog {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  outline: none;
+  text-align: center;
+}
+
+.keybind-recorder-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.keybind-recorder input {
+  width: 100%;
+  min-height: var(--touch-target);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+  color: var(--text);
+  font: var(--text-lg) var(--mono);
+  text-align: center;
+  caret-color: transparent;
+}
+
+.keybind-recorder input[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.keybind-recorder-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+@media (--phone) {
+  .keybind-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .keybind-keys {
+    justify-content: flex-start;
+  }
+
+  .keybind-clash {
+    text-align: left;
+  }
+}
+
+@media (--wider-than-phone) {
+  .settings-main:has([data-section='keyboard']):not(:has(.settings-outlet[hidden])) {
+    padding-bottom: var(--space-4);
+    overflow: hidden;
+  }
+
+  .settings-main:has([data-section='keyboard']) > .settings-outlet:not([hidden]),
+  [data-section='keyboard'],
+  [data-section='keyboard']
+    :is(.settings-page-body, .settings-form, .settings-keyboard, .settings-panel) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  [data-section='keyboard'] .settings-page-header {
+    flex-shrink: 0;
+  }
+
+  [data-section='keyboard'] .settings-page-header h1 {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .settings-keyboard {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .settings-keyboard > legend {
+    display: none;
+  }
+
+  .settings-keyboard > .settings-panel {
+    margin: 0;
+    padding: 0;
+  }
+
+  /* The bar stays put above the rows, which scroll in a view of their own. */
+  .settings-keyboard .settings-panel-toolbar {
+    position: static;
+  }
+
+  .keybind-groups {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

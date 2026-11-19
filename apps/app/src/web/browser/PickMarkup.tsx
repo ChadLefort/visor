@@ -1,10 +1,9 @@
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { MoveUpRight, PenLine, Square, Undo2, X } from 'lucide-react';
 import { type FC, type PointerEvent, useEffect, useRef, useState } from 'react';
 import {
   Dialog,
   Heading,
-  Modal,
   ModalOverlay,
   ToggleButton,
   ToggleButtonGroup,

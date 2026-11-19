@@ -6,7 +6,7 @@ import type { CiIdentity, CiJob, CiRun, CiView } from '@visor/shared/ci/view';
 import type { Ticket } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { GithubIcon } from '@visor/ui/BrandIcons';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { ExternalLink as ExternalLinkIcon, RefreshCw, X } from 'lucide-react';
@@ -15,7 +15,6 @@ import { type KeyboardEvent, useRef, useState } from 'react';
 import {
   Dialog,
   Heading,
-  Modal,
   ModalOverlay,
   ToggleButton,
   ToggleButtonGroup,

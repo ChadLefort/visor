@@ -34,6 +34,9 @@ import { MarkdownEditor } from '@/web/shared/markdown-editor/MarkdownEditor';
 import { useLeaderKeys } from './useLeaderKeys';
 import { useVimNavigation } from './useVimNavigation';
 
+// Fixture pages leave out tokens.css, so the touch target their rules read is set here.
+document.documentElement.style.setProperty('--touch-target', '44px');
+
 setVimMode(true);
 Object.assign(window, {
   setVimMode,

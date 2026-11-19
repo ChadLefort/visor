@@ -1,8 +1,8 @@
 import type { FC, ReactNode } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { errorText } from './api';
-import { Button } from './controls';
+import { Button, Modal } from './controls';
 import { ErrorNotice } from './ErrorNotice';
 import './assets/confirm-dialog.css';
 

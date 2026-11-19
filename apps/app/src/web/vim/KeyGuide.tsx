@@ -12,11 +12,11 @@ import {
   type KeyGroup,
   keyLabelOf,
 } from '@visor/shared/keybindings';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, Modal } from '@visor/ui/controls';
 import { isMac, keysFor, useKeybindings } from '@visor/ui/keys/keymap';
 import { CodeXml, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import '@visor/ui/vim/assets/vim.css';
 import { KeyGroupIcon } from '@visor/ui/vim/KeyGroupIcon';

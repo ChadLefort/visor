@@ -1,3 +1,4 @@
+@import '../../assets/styles/media.css';
 .vim-mode {
   display: inline-flex;
   flex-shrink: 0;
@@ -31,7 +32,7 @@
  * until you act. Only beside the panes holding it, never above them, so nothing in it dims twice,
  * and never what's opened beside the page, like a menu or which-key. Not on a phone's layout.
  */
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   html[data-vim-dimmed]
     body
     :has([data-vim-landed])
@@ -47,7 +48,7 @@
   }
 }
 
-@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+@media (--wider-than-phone) and (prefers-reduced-motion: no-preference) {
   html[data-vim-dimmed]
     body
     :has([data-vim-landed])

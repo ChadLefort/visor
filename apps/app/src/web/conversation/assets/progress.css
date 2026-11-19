@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .conversation-progress {
   min-width: 0;
   max-height: min(34dvh, 340px);
@@ -10,7 +11,7 @@
   line-height: 1.4;
 }
 .progress-group {
-  border-top: 1px solid var(--color-one-border);
+  border-top: 1px solid var(--border-strong);
   padding-block: 6px;
 }
 .progress-heading {
@@ -18,7 +19,7 @@
   align-items: center;
   gap: var(--space-1);
   margin: 0 0 2px;
-  color: var(--color-one-blue);
+  color: var(--blue);
   font-size: 1rem;
   font-weight: 500;
 }
@@ -34,7 +35,7 @@
   display: none;
 }
 .progress-heading span {
-  color: var(--color-one-muted);
+  color: var(--muted);
 }
 .progress-toggle {
   display: inline-flex;
@@ -67,7 +68,7 @@
 }
 .progress-tree > li {
   position: relative;
-  border-left: 1px solid var(--color-one-border);
+  border-left: 1px solid var(--border-strong);
   padding-left: 12px;
 }
 .progress-tree > li::before {
@@ -76,7 +77,7 @@
   width: 10px;
   left: 0;
   top: 17px;
-  border-top: 1px solid var(--color-one-border);
+  border-top: 1px solid var(--border-strong);
 }
 .progress-tree > li:last-child {
   border-left-color: transparent;
@@ -87,7 +88,7 @@
   left: -1px;
   top: 0;
   height: 17px;
-  border-left: 1px solid var(--color-one-border);
+  border-left: 1px solid var(--border-strong);
 }
 .progress-disclosure {
   min-width: 0;
@@ -102,7 +103,7 @@
 .progress-more {
   border: 0;
   background: transparent;
-  color: var(--color-one-text);
+  color: var(--text);
   font: inherit;
   display: flex;
   align-items: center;
@@ -116,7 +117,7 @@
 }
 .progress-row svg {
   flex-shrink: 0;
-  color: var(--color-one-muted);
+  color: var(--muted);
 }
 .progress-row[data-focus-visible],
 div.progress-row:focus-visible,
@@ -125,24 +126,24 @@ div.progress-row:focus-visible,
   outline-offset: var(--focus-ring-offset);
 }
 .progress-active .progress-row {
-  color: var(--color-one-blue);
+  color: var(--blue);
 }
 .progress-active .progress-row > svg:first-child {
-  color: var(--color-one-yellow);
+  color: var(--yellow);
 }
 .progress-owner {
   flex-shrink: 0;
   padding: 0 6px;
   border-radius: var(--radius-pill);
   background: var(--panel-light);
-  color: var(--color-one-muted);
+  color: var(--muted);
   font-size: var(--text-xs);
 }
 .progress-todo[data-status='completed'] .progress-status {
-  color: var(--color-one-teal);
+  color: var(--teal);
 }
 .progress-todo[data-status='completed'] .progress-truncate {
-  color: var(--color-one-muted);
+  color: var(--muted);
 }
 .progress-truncate {
   min-width: 0;
@@ -152,7 +153,7 @@ div.progress-row:focus-visible,
   flex: 1;
 }
 .progress-agent-name {
-  color: var(--color-one-teal);
+  color: var(--teal);
   font-weight: 500;
   max-width: 16ch;
   overflow: hidden;
@@ -169,7 +170,7 @@ div.progress-row:focus-visible,
 }
 .progress-activity-inline {
   flex-shrink: 0;
-  color: var(--color-one-muted);
+  color: var(--muted);
   font-size: var(--text-sm);
 }
 .progress-row[data-hovered] .progress-truncate {
@@ -180,20 +181,20 @@ div.progress-row:focus-visible,
 }
 .progress-detail {
   margin-left: 21px;
-  color: var(--color-one-muted);
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 .progress-detail p {
   margin: 4px 0 8px;
 }
 .progress-more {
-  color: var(--color-one-muted);
+  color: var(--muted);
   padding-left: 20px;
 }
 @media (max-width: 600px) {
   .progress-row,
   .progress-more {
-    min-height: 44px;
+    min-height: var(--touch-target);
     gap: 5px;
   }
   .progress-tree > li::before {
@@ -215,13 +216,13 @@ div.progress-row:focus-visible,
 }
 /* Phones fit the folded headings on one line, with just their counts, packed together with a short
    divider between each; an open one takes the full width. */
-@media (max-width: 760px) {
+@media (--phone) {
   .conversation-progress {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     column-gap: var(--space-3);
-    border-top: 1px solid var(--color-one-border);
+    border-top: 1px solid var(--border-strong);
   }
   .progress-wordy {
     display: none;
@@ -239,7 +240,7 @@ div.progress-row:focus-visible,
     flex-basis: 100%;
   }
   .progress-group[data-expanded]:not(:first-child) {
-    border-top: 1px solid var(--color-one-border);
+    border-top: 1px solid var(--border-strong);
   }
   .progress-group:not([data-expanded]) + .progress-group:not([data-expanded])::before {
     content: '';
@@ -247,7 +248,7 @@ div.progress-row:focus-visible,
     top: 50%;
     left: calc(var(--space-3) / -2);
     height: 16px;
-    border-left: 1px solid var(--color-one-border);
+    border-left: 1px solid var(--border-strong);
     transform: translateY(-50%);
   }
 }

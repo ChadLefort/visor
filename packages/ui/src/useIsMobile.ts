@@ -1,16 +1,16 @@
 import { useSyncExternalStore } from 'react';
 
-const MOBILE_QUERY = '(max-width: 760px)';
+import { PHONE_QUERY } from './breakpoints';
 
 const subscribe = (listener: () => void) => {
-  const query = window.matchMedia(MOBILE_QUERY);
+  const query = window.matchMedia(PHONE_QUERY);
 
   query.addEventListener('change', listener);
 
   return () => query.removeEventListener('change', listener);
 };
 
-const getMobileSnapshot = () => window.matchMedia(MOBILE_QUERY).matches;
+const getMobileSnapshot = () => window.matchMedia(PHONE_QUERY).matches;
 const getServerSnapshot = () => false;
 
 export const useIsMobile = () =>

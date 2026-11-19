@@ -1,3 +1,5 @@
+import { Modal } from '@visor/ui/controls';
+
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import '@/web/assets/styles/styles.css';
 import '@/web/assets/styles/desktop-frame.css';
@@ -7,7 +9,7 @@ import '@visor/ui/assets/form-modal.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, ModalOverlay } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { setVimMode } from '@/web/keys/vim-preference';

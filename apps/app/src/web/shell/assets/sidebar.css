@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .sidebar {
   display: flex;
   flex-direction: row;
@@ -54,7 +55,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 44px;
+  width: var(--touch-target);
   height: 40px;
   min-height: 40px;
   padding: 0;
@@ -108,8 +109,8 @@
 .sidebar-settings {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--touch-target);
+  height: var(--touch-target);
   border-radius: var(--radius-md);
   color: var(--muted);
 }
@@ -214,16 +215,16 @@
 }
 @media (pointer: coarse) {
   .sidebar .workspace-nav {
-    height: 44px;
-    min-height: 44px;
+    height: var(--touch-target);
+    min-height: var(--touch-target);
   }
   .sidebar .ticket-heading-toggle {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .ticket-refresh {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    height: var(--touch-target);
   }
 }
 .sidebar .ticket-item,
@@ -456,7 +457,7 @@
   padding: var(--space-1);
 }
 /* A phone's tap area reaches past the button without moving it. */
-@media (max-width: 760px) {
+@media (--phone) {
   .sidebar .row-trailing > .icon-button::after {
     content: '';
     position: absolute;
@@ -483,7 +484,7 @@
 .sidebar-priority .priority-list:has(~ .needs-pending) {
   margin-bottom: 0;
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .app-shell:not(.zen-mode) > .desktop-ticket-sidebar {
     display: block;
     flex-shrink: 0;

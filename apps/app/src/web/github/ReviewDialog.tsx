@@ -3,20 +3,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { GithubReviewInput } from '@visor/shared/github';
 import { call, errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
+import { Button, Modal } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { submitDraft } from '@visor/ui/form';
 import { MessageSquareText } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Dialog,
-  Heading,
-  Modal,
-  ModalOverlay,
-  Radio,
-  RadioGroup,
-  Text,
-} from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay, Radio, RadioGroup, Text } from 'react-aria-components';
 
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 import type { ReviewDraftState } from '@/web/shared/review/draft';

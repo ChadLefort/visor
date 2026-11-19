@@ -1,4 +1,5 @@
 @import './base.css';
+@import './media.css';
 
 /* Agent icons are Nerd Font glyphs; this subset only downloads when one is on screen. */
 @font-face {
@@ -56,7 +57,7 @@
   padding: 0 var(--space-3);
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   .search-field.search-field-inline {
     flex-basis: 100%;
   }

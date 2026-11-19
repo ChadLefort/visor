@@ -126,7 +126,11 @@ export const PullFiles: FC<PullFilesProps> = ({
   const sending = usePullSendNow(pull);
 
   return (
-    <div className="pull-panel-frame pull-files diff-dialog" data-expanded={expanded || undefined}>
+    <div
+      className="pull-panel-frame pull-files diff-dialog"
+      data-expanded={expanded || undefined}
+      data-popup={expanded || undefined}
+    >
       <ExpandedRail active={expanded} onNavigate={onNavigate} />
       <div className="expanded-view-content">
         <DiffBrowser

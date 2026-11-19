@@ -58,18 +58,9 @@ const rulesFor = ({ capabilities, frameworks, presets, skip }: Target) => {
 
 const REACT: Capability[] = ['react', 'react:19', 'react:19.2', 'typescript', 'react-compiler'];
 
-/** The app's Doctor rules: React on TanStack Start with Vite, Tailwind and SSR. */
+/** The app's Doctor rules: React on TanStack Start with Vite and SSR. */
 export const doctorRules = rulesFor({
-  capabilities: [
-    ...REACT,
-    'tanstack-start',
-    'tanstack-query',
-    'vite',
-    'tailwind',
-    'tailwind:4',
-    'ssr',
-    'server-actions',
-  ],
+  capabilities: [...REACT, 'tanstack-start', 'tanstack-query', 'vite', 'ssr', 'server-actions'],
   frameworks: ['global', 'tanstack-start', 'tanstack-query'],
   presets: { ...RECOMMENDED_RULES, ...TANSTACK_START_RULES, ...TANSTACK_QUERY_RULES },
 });

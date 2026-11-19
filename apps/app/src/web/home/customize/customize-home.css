@@ -237,8 +237,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--touch-target);
+  height: var(--touch-target);
   color: var(--dim);
   touch-action: none;
 }

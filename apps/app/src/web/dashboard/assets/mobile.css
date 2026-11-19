@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 .topbar {
   container: workspace-header / inline-size;
 }
@@ -61,7 +62,7 @@
   --sheet-shift: 100%;
   border-right: 0;
 }
-@media (min-width: 761px) {
+@media (--wider-than-phone) {
   .side-sheet-overlay .side-sheet-left {
     width: clamp(220px, var(--sheet-width, 320px), min(480px, calc(100vw - 480px)));
   }
@@ -99,8 +100,8 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
@@ -132,7 +133,7 @@
 }
 .side-sheet-overlay .sidebar .ticket-item {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 .side-sheet-overlay .evidence-panel {
   display: block;
@@ -238,7 +239,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (--phone) {
   /* The strip above the header matches the status bar, so the iOS blur over it doesn't show. */
   .app-shell {
     height: var(--visual-viewport-height, 100dvh);
@@ -446,11 +447,11 @@
     font-size: 14px;
   }
   .app-shell .pending-cancel {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .app-shell .latest-button {
     bottom: 215px;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .app-shell .empty-state {
     border: 0;
@@ -459,8 +460,8 @@
     padding: 28px 18px;
   }
   .app-shell .icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 }
 
@@ -488,7 +489,7 @@
  * paints the status bar with the page background. Tapping beside it or a swipe closes it. The title
  * stays for screen readers.
  */
-@media (max-width: 760px) {
+@media (--phone) {
   /* As specific as the focused conversation's colour above, and later, so it wins while open. */
   :root:has(.side-sheet-overlay[data-rac]) {
     background: var(--sidebar);

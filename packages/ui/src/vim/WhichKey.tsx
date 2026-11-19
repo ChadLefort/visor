@@ -23,7 +23,7 @@ type WhichKeyProps = { entries: readonly WhichKeyEntry[] };
 export const WhichKey: FC<WhichKeyProps> = ({ entries }) => (
   <div role="status">
     {entries.length > 0 && (
-      <div className="which-key">
+      <div className="which-key" data-popup>
         <ul aria-label="Next keys">
           {entries.map(({ id, key, label, look, leads }) => (
             <li key={id}>

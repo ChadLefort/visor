@@ -1,4 +1,5 @@
 /* Visor's stages as lanes, each status a card in its stage's color. */
+@import '@visor/ui/assets/styles/media.css';
 .jira-mapping {
   display: grid;
   gap: var(--space-3);
@@ -330,7 +331,7 @@
 }
 
 /* A phone stacks the lanes, each a line of chips; tapping one opens the sheet to move it. */
-@media (max-width: 760px) {
+@media (--phone) {
   .jira-map-lanes,
   .jira-map-lanes-work,
   .jira-map-lanes-ends {

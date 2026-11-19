@@ -1,11 +1,11 @@
 import { errorText } from '@visor/ui/api';
 import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
-import { Button } from '@visor/ui/controls';
+import { Button, Modal } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { preloadable } from '@visor/ui/preloadable';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { type FC, Suspense, useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import '@visor/ui/assets/confirm-dialog.css';
 
 import { useSnoozeConversations } from './snooze';

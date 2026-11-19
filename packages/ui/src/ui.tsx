@@ -53,7 +53,7 @@ export const Loading = ({ label, rows = 4 }: { label: string; rows?: number }) =
         <Bone width={20} height={20} className="bone-round" />
         <div className="skeleton-stack">
           <Bone width={lineWidth(index)} />
-          <Bone width={lineWidth(index + 4)} className="text-sm" />
+          <Bone width={lineWidth(index + 4)} className="bone-text-sm" />
         </div>
       </div>
     ))}

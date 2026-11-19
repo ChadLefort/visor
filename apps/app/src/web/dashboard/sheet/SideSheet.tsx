@@ -1,9 +1,9 @@
 import { useRouter } from '@tanstack/react-router';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Button, Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { X } from 'lucide-react';
 import { type CSSProperties, type FC, type ReactNode, useEffect, useMemo, useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 

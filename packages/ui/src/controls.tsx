@@ -5,6 +5,8 @@ import {
   type ButtonProps,
   Input as AriaInput,
   type InputProps,
+  Modal as AriaModal,
+  type ModalOverlayProps,
   Radio,
   type RadioProps,
   SelectionIndicator,
@@ -87,6 +89,14 @@ export const TooltipTrigger: FC<TooltipTriggerComponentProps> = (props) => (
 
 export const Tooltip: FC<TooltipProps> = (props) => (
   <AriaTooltip className="button-tooltip" containerPadding={use(TooltipInset)} {...props} />
+);
+
+/**
+ * React Aria's modal, marked `data-popup` like every floating layer, which keeps its surfaces solid
+ * in the Mac app's see-through window.
+ */
+export const Modal: FC<ModalOverlayProps & { ref?: Ref<HTMLDivElement> }> = (props) => (
+  <AriaModal data-popup {...props} />
 );
 
 type IconButtonProps = Omit<ButtonProps, 'aria-label' | 'children' | 'className'> & {

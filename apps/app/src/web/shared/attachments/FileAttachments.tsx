@@ -1,7 +1,7 @@
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { ExternalLink, File, LoaderCircle, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-components';
 
 import { uploadPath } from './uploads';
 import './assets/image-attachments.css';

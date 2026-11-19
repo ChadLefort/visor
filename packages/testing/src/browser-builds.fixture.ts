@@ -43,6 +43,34 @@ export const findFixturePages = async () => {
   return [...pages].toSorted();
 };
 
+// Vite expands the breakpoint names in @visor/ui's media.css and Bun's bundler keeps them, which no
+// browser reads yet, so stylesheets get the same queries here.
+const CUSTOM_MEDIA = new Map(
+  Array.from(
+    readFileSync(join(ROOT, 'packages/ui/src/assets/styles/media.css'), 'utf8').matchAll(
+      /@custom-media\s+(--[\w-]+)\s+([^;]+);/g,
+    ),
+    ([, name = '', query = '']) => [name, query.trim()],
+  ),
+);
+
+const expandMedia = (css: string) =>
+  css
+    .replace(/@custom-media[^;]*;/g, '')
+    .replace(/@media[^{]+/g, (prelude) =>
+      prelude.replace(/\((--[\w-]+)\)/g, (name, bare: string) => CUSTOM_MEDIA.get(bare) ?? name),
+    );
+
+const MEDIA_NAMES: BunPlugin = {
+  name: 'media-names',
+  setup: (build) => {
+    build.onLoad({ filter: /\.css$/, namespace: 'file' }, async ({ path }) => ({
+      contents: expandMedia(await Bun.file(path).text()),
+      loader: 'css',
+    }));
+  },
+};
+
 // Only Vite knows these. The diff assets come ahead of this, and the rest only reach them through
 // views a fixture never shows.
 const VITE_IMPORTS: BunPlugin = {
@@ -83,7 +111,7 @@ const diffAssets = (worker: string): BunPlugin => ({
       namespace: 'inline-css',
     }));
     build.onLoad({ filter: /\.css$/, namespace: 'inline-css' }, async ({ path }) => ({
-      contents: await Bun.file(path).text(),
+      contents: expandMedia(await Bun.file(path).text()),
       loader: 'text',
     }));
     build.onResolve({ filter: /\?worker$/ }, ({ path }) => ({
@@ -148,7 +176,7 @@ const buildPages = async (pages: string[], plugins: BunPlugin[], folder: string)
  */
 export const buildFixturePages = async (folder: string, pages?: string[]) => {
   const all = pages ?? (await findFixturePages());
-  const shared = [diffAssets(await buildDiffWorker()), VITE_IMPORTS];
+  const shared = [diffAssets(await buildDiffWorker()), VITE_IMPORTS, MEDIA_NAMES];
   const own = all.filter((page) => existsSync(join(ROOT, pluginsBeside(page))));
 
   const built = await buildPages(
