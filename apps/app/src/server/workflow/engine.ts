@@ -42,6 +42,7 @@ import {
 } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
+import { isArchived } from '@/server/archive/archive';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
 import { readTicket } from '@/server/conversations/tickets';
@@ -575,16 +576,37 @@ const restartServices = (options: EngineOptions, id: ConversationId) => {
 };
 
 /**
- * Brings a working conversation's worktree services back once its page opens, after Visor started
- * again without them, so they're up by the time the owner writes. Only the conversations the owner
- * opens start theirs, never every one at once.
+ * Whether the worktree has dev services to bring back that aren't up: some it runs, or a container
+ * not yet started. One with none never has `services`, so that alone doesn't say they're down.
+ */
+const servicesDown = async (
+  options: EngineOptions,
+  id: ConversationId,
+  item: Pick<Ticket, 'services' | 'workspace' | 'container'>,
+) => {
+  if (item.services !== undefined || !item.workspace) return false;
+
+  const doc = await options.harness().snapshot(WorkspaceDoc, id, options.context);
+
+  return Boolean(doc?.services?.length) || (doc?.mode === 'container' && !item.container);
+};
+
+/**
+ * Brings a working or blocked conversation's worktree services back once its page opens, after
+ * Visor started again without them, so they're up by the time the owner writes. Only the
+ * conversations the owner opens start theirs, never every one at once, and never an archived one.
  */
 const warmServices = async (options: EngineOptions, key: string) => {
   const conversation = await conversationFor(options, key);
   const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
 
-  if (item?.status === 'running' && item.services === undefined && item.workspace)
-    restartServices(options, conversation.id);
+  if (!item || !['running', 'blocked'].includes(item.status)) return;
+
+  if (!(await servicesDown(options, conversation.id, item))) return;
+
+  if (await isArchived(options.harness(), options.root().id, key, options.context)) return;
+
+  restartServices(options, conversation.id);
 };
 
 const message = async (
@@ -617,7 +639,7 @@ const message = async (
 
   // The owner's message goes in at once rather than after the worktree's dev services, which can
   // take half a minute: they start again beside it, and the agent hears they may not be up yet.
-  const servicesRestarting = Boolean(running && ticket.services === undefined && ticket.workspace);
+  const servicesRestarting = running && (await servicesDown(options, conversation.id, ticket));
 
   if (servicesRestarting) restartServices(options, conversation.id);
 
@@ -856,6 +878,8 @@ const remove = async (options: EngineOptions, key: string, runs = false) => {
 
   await conversation.abort(context, { background: true });
   await removeCouncilWorktrees(options, conversation);
+  // A start from its page opening holds the worktree's lock, so Remove waits for it to finish.
+  await restarting.get(conversation.id);
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
   await options.root().commit(async (tx) => {

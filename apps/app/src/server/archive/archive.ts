@@ -1,4 +1,4 @@
-import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
+import { type ConversationId, defineDoc, type Harness, type Tx } from '@earendil-works/pi-durable';
 import {
   type ArchiveRequest,
   ArchiveRequestSchema,
@@ -136,6 +136,14 @@ export const readArchivedTickets = async <Item extends TicketState>(
     return { ...ticket, archivedAt: archived.at };
   });
 };
+
+/** Whether the owner archived the conversation, from its mark alone. */
+export const isArchived = (
+  harness: Harness,
+  root: ConversationId,
+  key: string,
+  context: Parameters<Harness['commit']>[1],
+) => harness.commit(async (tx) => Boolean((await readArchiveMarks(tx, root))[key]), context);
 
 /** When each archived conversation was archived, by key, from the marks alone. */
 export const readArchiveMarks = async (tx: Tx, root: ConversationId) =>

@@ -21,7 +21,14 @@ import { PlanningSourcesSchema } from '@/server/planning/sources';
 import { readTranscript } from '@/server/runtime/snapshot/snapshot';
 import type { Workspaces } from '@/server/workspaces/managed';
 
-import { BoardDoc, ItemDoc, requireItem, type StoredItem, userText } from './documents';
+import {
+  BoardDoc,
+  ItemDoc,
+  requireItem,
+  type StoredItem,
+  userText,
+  WorkspaceDoc,
+} from './documents';
 import { createEngine } from './engine';
 import { createSendNow } from './send-now';
 
@@ -425,6 +432,7 @@ const lastExchange = async (
 const settledChat = async (
   f: Awaited<ReturnType<typeof fixture>>,
   change: (item: StoredItem) => void,
+  services?: string[],
 ) => {
   const key = `chat-${randomUUID()}`;
   const requests: TranscriptContext[] = [];
@@ -445,7 +453,12 @@ const settledChat = async (
   const conversation = await f.engine.conversationFor(key);
 
   await conversation.waitForIdle(context);
-  await conversation.commit(async (tx) => change(await requireItem(tx, conversation.id)), context);
+  await conversation.commit(async (tx) => {
+    change(await requireItem(tx, conversation.id));
+
+    // The worktree's dev services, as preparing it records them.
+    if (services) (await tx.doc(WorkspaceDoc, conversation.id)).services = services;
+  }, context);
 
   return { key, requests };
 };
@@ -464,21 +477,36 @@ test("opening a working conversation brings its worktree's services back, once, 
     },
   });
 
-  const { key } = await settledChat(f, (item) => {
-    item.workspace = f.folder;
-    item.status = 'running';
-  });
+  const { key } = await settledChat(
+    f,
+    (item) => {
+      item.workspace = f.folder;
+      item.status = 'running';
+    },
+    ['web'],
+  );
 
   await Promise.all([f.engine.warmServices(key), f.engine.warmServices(key)]);
   expect(starts).toBe(1);
   finish();
 
-  const stopped = await settledChat(f, (item) => {
+  // A stopped conversation, and a worktree with no dev services, start nothing.
+  const stopped = await settledChat(
+    f,
+    (item) => {
+      item.workspace = f.folder;
+      item.status = 'stopped';
+    },
+    ['web'],
+  );
+
+  const bare = await settledChat(f, (item) => {
     item.workspace = f.folder;
-    item.status = 'stopped';
+    item.status = 'running';
   });
 
   await f.engine.warmServices(stopped.key);
+  await f.engine.warmServices(bare.key);
   expect(starts).toBe(1);
 });
 
@@ -486,10 +514,14 @@ test("a reply goes in at once while the worktree's services start again, and tel
   // Services that never finish starting don't hold the reply back.
   const f = await fixture({ startServices: () => new Promise(() => {}) });
 
-  const { key, requests } = await settledChat(f, (item) => {
-    item.workspace = f.folder;
-    item.status = 'stopped';
-  });
+  const { key, requests } = await settledChat(
+    f,
+    (item) => {
+      item.workspace = f.folder;
+      item.status = 'stopped';
+    },
+    ['web'],
+  );
 
   await f.engine.message(key, 'Carry on (when you can).', 'followUp', 'reply-1');
 
@@ -498,6 +530,19 @@ test("a reply goes in at once while the worktree's services start again, and tel
       "Carry on (when you can).\n\n(The worktree's dev services are starting again and can take a minute. Check they're up before relying on them, and tell the owner if they don't come up.)",
     shown: 'Carry on (when you can).',
   });
+});
+
+test('a reply in a worktree with no dev services says nothing about them', async () => {
+  const f = await fixture({ startServices: () => new Promise(() => {}) });
+
+  const { key, requests } = await settledChat(f, (item) => {
+    item.workspace = f.folder;
+    item.status = 'stopped';
+  });
+
+  await f.engine.message(key, 'Carry on.', 'followUp', 'reply-1');
+
+  expect(await lastExchange(f, key, requests)).toEqual({ model: 'Carry on.', shown: 'Carry on.' });
 });
 
 test('a reply while a stage waits for approval tells the agent not to start it, and shows as typed', async () => {
