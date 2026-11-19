@@ -1,4 +1,4 @@
-import { JIRA_ATTACHMENT_ID } from '@visor/shared/jira-attachments';
+import { JIRA_ATTACHMENT_ID, JIRA_ATTACHMENT_ROUTE } from '@visor/shared/jira-attachments';
 import {
   JiraAssigneeInputSchema,
   JiraCommentInputSchema,
@@ -55,7 +55,7 @@ export const createJiraImageRoutes = ({ jira }: Panels) =>
     .get('/jira/avatar', (c) =>
       image(() => jira().avatar(c.req.query('u') ?? '', c.req.raw.signal)),
     )
-    .get('/jira/attachments/:id', attachmentParam, (c) =>
+    .get(JIRA_ATTACHMENT_ROUTE, attachmentParam, (c) =>
       image(() => jira().attachment(c.req.valid('param').id, c.req.raw.signal)),
     );
 

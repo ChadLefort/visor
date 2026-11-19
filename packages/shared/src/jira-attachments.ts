@@ -2,14 +2,21 @@
 // attachment, and carries the file's name as `attrs.alt`. The issue's `attachment` field lists
 // each file's numeric id, name and type, so an image is the one attachment its name matches.
 import { RASTER_IMAGE_TYPES } from './images/local-images';
-import { list, type Raw, text } from './json-shape';
+import { isRecord, list, type Raw, record, text } from './json-shape';
 
-export const JIRA_ATTACHMENT_ID = /^\d{1,20}$/;
+const ID = String.raw`\d{1,20}`;
 
-const PATH = /^\/api\/jira\/attachments\/(\d{1,20})$/;
+export const JIRA_ATTACHMENT_ID = new RegExp(`^${ID}$`);
+
+const ATTACHMENTS = '/jira/attachments';
+
+/** The backend's route for an attachment's image, under its `/api` base. */
+export const JIRA_ATTACHMENT_ROUTE = `${ATTACHMENTS}/:id` as const;
 
 /** Where the backend serves an attachment's image. */
-export const jiraAttachmentPath = (id: string) => `/api/jira/attachments/${id}`;
+export const jiraAttachmentPath = (id: string) => `/api${ATTACHMENTS}/${id}`;
+
+const PATH = new RegExp(`^${jiraAttachmentPath(`(${ID})`)}$`);
 
 /** The attachment an image address names, when it's the backend's own. */
 export const jiraAttachmentId = (src: string) => PATH.exec(src)?.[1];
@@ -36,4 +43,16 @@ export const jiraImages = (attachments: unknown): JiraImages => {
 
     return id && jiraAttachmentPath(id);
   };
+};
+
+/** The image an ADF image block (`mediaSingle`) shows: its media node's attributes and address. */
+export const blockImage = (node: Raw, images: JiraImages | undefined) => {
+  const media = Array.isArray(node.content)
+    ? node.content.filter(isRecord).find((child) => child.type === 'media')
+    : undefined;
+
+  const attrs = record(media?.attrs);
+  const src = media && images?.(attrs);
+
+  return src ? { src, attrs } : undefined;
 };

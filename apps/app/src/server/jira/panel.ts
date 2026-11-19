@@ -244,14 +244,16 @@ const FIELDS = [
   'subtasks',
 ];
 
-const DETAIL_FIELDS = [
-  ...FIELDS,
-  'reporter',
-  'labels',
-  'description',
-  'attachment',
-  'comment',
-].join(',');
+// The description and the attachments its images name, which reading and saving it both need.
+const DESCRIPTION_FIELDS = ['description', 'attachment'];
+
+const DETAIL_FIELDS = [...FIELDS, 'reporter', 'labels', ...DESCRIPTION_FIELDS, 'comment'].join(',');
+
+const issueDescription = (issue: unknown) => {
+  const fields = record(record(issue).fields);
+
+  return { description: fields.description, images: jiraImages(fields.attachment) };
+};
 
 /** The board with Jira's id `id`, from settings, or the default board. */
 export type ReadJiraBoard = (id?: number) => Promise<JiraBoard>;
@@ -395,8 +397,8 @@ const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
 
     if (!detail || detail.key !== key) throw new JiraError(JIRA_READ_FAILED);
 
-    const fields = record(record(value).fields);
-    const edit = descriptionEdit(fields.description, jiraImages(fields.attachment));
+    const { description, images } = issueDescription(value);
+    const edit = descriptionEdit(description, images);
 
     return {
       ...detail,
@@ -436,15 +438,14 @@ const comment = async (rest: JiraRest, key: string, markdown: string) => {
 // overwritten. Its images go back as Jira has them now, never as the client describes them.
 const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescriptionInput) => {
   const current = await read(() =>
-    rest.request(`/issue/${key}?fields=description,attachment&expand=editmeta`),
+    rest.request(`/issue/${key}?fields=${DESCRIPTION_FIELDS.join(',')}&expand=editmeta`),
   );
 
   if (!descriptionEditable(current))
     throw new WorkflowControlError('stale', "Jira doesn't let you edit this description.");
 
-  const fields = record(record(current).fields);
-  const images = jiraImages(fields.attachment);
-  const edit = descriptionEdit(fields.description, images);
+  const { description, images } = issueDescription(current);
+  const edit = descriptionEdit(description, images);
 
   if ('locked' in edit) throw new WorkflowControlError('stale', edit.locked);
 
@@ -459,9 +460,7 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
       method: 'PUT',
       body: {
         fields: {
-          description: body
-            ? markdownToAdf(body, descriptionMedia(fields.description, images))
-            : null,
+          description: body ? markdownToAdf(body, descriptionMedia(description, images)) : null,
         },
       },
     });
