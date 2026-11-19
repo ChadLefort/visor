@@ -2,8 +2,7 @@
 @import '@visor/ui/assets/styles/media.css';
 
 /* Floating layers keep solid surfaces in the see-through window: React Aria's popovers and tooltips
-   by their placement, and every other layer by `data-popup`, which the shared Modal in controls.tsx
-   sets. */
+   by their placement, and every other layer by the `data-popup` it carries. */
 :root[data-window-translucent] :is([data-placement], [data-popup]) {
   --bg: var(--bg-solid);
   --sidebar: var(--sidebar-solid);
@@ -338,7 +337,7 @@ button.summary-badge[data-pressed] {
 .workspace-summary time {
   color: var(--dim);
   font-size: var(--text-xs);
-  /* text-sm's 20px line as a ratio, so the smaller text keeps the same proportions. */
+  /* A 20px line on 14px text as a ratio, so the smaller text keeps the same proportions. */
   line-height: calc(1.25 / 0.875);
   white-space: nowrap;
 }

@@ -651,7 +651,6 @@ it('opens a todo done long ago by its address, and reopening it brings it back t
   ).toBe(true);
 });
 
-// The editor's title field, by what it holds.
 const titleField = (page: Awaited<ReturnType<typeof open>>, title: string) => {
   const field = [
     ...page.query('.form-modal').querySelectorAll<HTMLInputElement>('input, textarea'),
@@ -754,7 +753,6 @@ it('opens a todo done long ago by its address again after editing it, at its new
   ).toEqual([0, 1]);
 });
 
-// The refusal comes from the shared Start rules, whose spelling the repository-wide rename brings.
 const GONE_PROJECT =
   /^This (todo|to-do)'s project isn't a project here\. Choose another project\.$/;
 

@@ -18,8 +18,6 @@ const KINDS: { id: ScheduleKind; label: string }[] = [
   { id: 'interval', label: 'Interval' },
 ];
 
-// Monday first, the way a work week reads.
-
 type DraftProps = {
   draft: ScheduleDraft;
   onChange: (draft: ScheduleDraft) => void;

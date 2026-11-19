@@ -25,9 +25,6 @@ import { LinkedRow } from './LinkedRow';
 import { NeedsYouRow } from './NeedsYouRow';
 import { TicketItem } from './TicketItem';
 
-// Needs you shows about this many rows, what's starting or due first, then the agents', and Show
-// more has the rest.
-
 type PriorityListProps = {
   items: Pick<ReturnType<typeof priorityItems<Ticket>>, 'waiting' | 'working'>;
   remote: ReturnType<typeof useLinkedItems>;

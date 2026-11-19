@@ -22,7 +22,6 @@ const addAppRing = async (page: Page) => {
   await page.addStyleTag({ content: ring });
 };
 
-/** The corners and outline `ringed` draws. */
 const ringOf = (ringed: Locator) =>
   ringed.evaluate((element) => {
     const style = getComputedStyle(element);

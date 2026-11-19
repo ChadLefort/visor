@@ -69,7 +69,6 @@ type SheetOpenOptions = Pick<SideSheetProps, 'side' | 'title' | 'isOpen' | 'onOp
   isMobile: boolean;
 };
 
-// Sets the sheet's own state and tells a parent that controls it.
 const openSetter =
   (setLocalOpen: (open: boolean) => void, report?: (open: boolean) => void) => (open: boolean) => {
     setLocalOpen(open);
