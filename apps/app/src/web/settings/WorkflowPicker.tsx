@@ -1,12 +1,12 @@
 import { useSelector } from '@tanstack/react-form';
 import { DEFAULT_WORKFLOW_ID, DEFAULT_WORKFLOW_NAME } from '@visor/shared/workflow-config';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Input, SegmentIndicator } from '@visor/ui/controls';
+import { Button, Input, SegmentTab } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FC, useState } from 'react';
-import { DialogTrigger, FieldError, Label, Tab, TabList, TextField } from 'react-aria-components';
+import { DialogTrigger, FieldError, Label, TabList, TextField } from 'react-aria-components';
 
 import {
   addWorkflow,
@@ -261,15 +261,13 @@ export const WorkflowPicker: FC<WorkflowPickerProps> = (props) => {
     // pick a workflow; on the buttons beside them, h and l step from one to the next.
     <div className="stage-workflows" data-vim-pane data-vim-controls>
       <TabList className="segmented stage-workflow-tabs" aria-label="Workflows">
-        <Tab id={DEFAULT_WORKFLOW_ID} className="segment">
-          <SegmentIndicator />
+        <SegmentTab id={DEFAULT_WORKFLOW_ID} className="segment">
           {DEFAULT_WORKFLOW_NAME}
-        </Tab>
+        </SegmentTab>
         {workflows.map((workflow) => (
-          <Tab key={workflow.id} id={workflow.id} className="segment">
-            <SegmentIndicator />
+          <SegmentTab key={workflow.id} id={workflow.id} className="segment">
             {workflow.name}
-          </Tab>
+          </SegmentTab>
         ))}
       </TabList>
       <WorkflowActions {...props} />
