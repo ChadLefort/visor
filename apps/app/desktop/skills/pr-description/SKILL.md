@@ -1,77 +1,120 @@
 ---
 name: pr-description
-description: Write concise pull request descriptions, and request reviewers and hand off the ticket only as asked. Use when creating a PR, marking a draft ready for review, or drafting, rewriting, reviewing, or summarizing a PR description.
+description: Write a short pull request description that says what changed and why, and request reviewers or move the ticket only when asked. Use it whenever you open a PR, mark a draft ready, or write, rewrite or review a PR description.
 ---
 
 # Write a pull request description
 
-Write a clear, concise description that helps busy reviewers understand what the pull request accomplishes without overwhelming them.
+A good description tells a busy reviewer what the PR does and why it matters, in a few bullets. People skim descriptions and skip long ones, so keep it short.
 
 A project or team may keep an add-on skill with its own rules for this one. When the workflow or the owner names one, read it too and follow its rules on top of these.
 
-## Workflow
+## Steps
 
-1. Identify the problem or feature, its user-facing or system-level impact, and the context reviewers need.
-2. Identify breaking changes, dependencies, related issues, and areas that need careful review.
-3. Draft an outcome-focused description. Do not summarize commits or narrate the diff.
-4. Remove details reviewers can learn by reading the code unless those details need extra scrutiny.
+1. Read the commits, the diff, and the linked ticket or issue if the task has one.
+2. Work out the problem the PR solves, who notices the change and what a reviewer must know before approving.
+3. Write the title and the bullets by the rules below.
+4. Cut anything a reviewer would learn from the code, unless it needs extra scrutiny.
+5. Open or update the PR. Request reviewers only as the "Reviewers" section says.
+6. If you were asked to move the ticket, do it once the PR is up, as "The ticket" section says.
+7. Confirm the PR with `gh pr view` and report what you did.
 
-Do not invent impact, issue references, risks, or review callouts. Ask for essential missing context.
+Change GitHub only when the task is to open or update the PR. A request to draft or review a description gets a reply in the conversation. Reply with the description alone unless the user asks for commentary, alternatives or screenshot steps. Never merge or close the PR.
 
-State facts about the code. A PR description is not a place for open questions, product or design decisions awaiting input, or requests for direction. Raise those with the user, in Jira, or in a PR comment instead.
+## What goes in
 
-## Core principles
+Include:
 
-- Explain each meaningful change and why it matters to users, the system, or reviewers.
-- Describe what the PR delivers rather than narrating commits or repeating the diff.
-- Give enough context for each point to make sense without requiring the reviewer to infer its purpose from the code.
-- Keep explanations direct and specific. Include implementation details only when they clarify behavior, tradeoffs, edge cases, security concerns, or architectural decisions.
-- Respect the reviewer's time by grouping related changes and removing details that do not help with review.
-- Keep it short. People skim PR descriptions and skip long ones.
+- The problem the PR solves or the feature it adds.
+- The effect on users or the system.
+- Context the reviewer needs, such as related issues, dependencies or breaking changes.
+- Code that deserves a careful look, stated as a fact about the code.
 
-## Include
+Leave out:
 
-- The problem being solved or feature being added
-- The user-facing or system-level impact
-- Key context, such as related issues, dependencies, or breaking changes
-- Areas that need careful review, stated as facts about the code, when applicable
+- Commit summaries, diff narration and line-by-line changes.
+- The implementation approach, design patterns and obvious refactoring. Mention an implementation detail only when it explains behavior, a tradeoff, an edge case, a security concern or an architectural decision.
+- Function names and file paths, unless there's a reason to point a reviewer at them.
+- Testing or validation sections, commands and pass counts, unless the user asks for them.
+- Open questions, pending product or design decisions, requests for direction and anything phrased as a question to the reader. Raise those with the user instead.
 
-## Skip
+State facts. Don't invent impact, issue references, risks or review callouts. If you're missing context you need, ask the user.
 
-- Line-by-line changes
-- Implementation approaches or design patterns
-- Obvious refactoring details
-- Generic function names or file paths without a reason to highlight them
-- Validation or testing sections, commands, and pass counts unless the user explicitly asks for them
-- Open questions, product or design questions, and pending decisions
-- Anything phrased as a question to the reader
+## Format
+
+- Write the title as one plain line that says what the PR does. Follow the repository's or the add-on skill's title convention when there is one.
+- Write the body as a flat list of 3 to 6 bullets. Go past 6 only for a large PR, and merge or cut bullets before adding more.
+- Give each distinct change, outcome, dependency, breaking change or review callout its own bullet, with its purpose or impact in the same bullet.
+- Make each bullet clear on its own, so the reviewer doesn't have to read the code to see why it's there.
+- Keep each bullet to one sentence, two at most. A bullet that needs more is carrying detail the code already shows.
+- Fold closely related details into one bullet. Nest bullets only when that makes a complex point easier to read.
+- Add no headings, `## Summary` included, unless the user asks for them.
+
+A good body:
+
+```markdown
+- Saved filters now survive a page reload, so people stop rebuilding the same view every morning.
+- Filters live in the URL instead of component state, which also makes a filtered view shareable as a link.
+- Bookmarks saved before this change still open the default view.
+- The one-time rewrite of stored filters in `settings/store.ts` runs on first load and deserves a careful look.
+```
+
+A weak one narrates the diff:
+
+```markdown
+- Updated `FilterBar.tsx` and `useFilters.ts` and refactored the filter hooks.
+- Added tests, 42 passing.
+```
+
+## Write plainly
+
+These rules apply to the title and every bullet.
+
+- Write short sentences in the active voice, one idea per sentence.
+- Use plain words. Skip inflated ones such as "Additionally", "crucial", "delve", "leverage", "robust" and "seamless".
+- Say the point directly instead of writing "not just X but Y".
+- List as many items as the facts call for. Don't pad a list to three.
+- Use a colon only before a list or an example, never to join two clauses.
+- Use straight quotes and no em or en dashes. A comma or a period works in place of a dash.
+- Don't open a bullet with a bold label and a colon that only restate the bullet.
+- Use sentence case in any heading the user asks for.
 
 ## Reviewers
 
-Request reviewers only as the user, an add-on skill or the repository asks, such as through its `CODEOWNERS` file. Don't guess reviewers or add assignees in their place.
+Request reviewers only when the user, an add-on skill or the repository asks for them, for example through a `CODEOWNERS` file. Never guess a reviewer, and don't add assignees in their place.
 
-- **Draft PR:** create it with `--draft` and request no reviewers.
-- **Editing an existing description:** leave reviewer requests alone.
-- After creating a PR or marking a draft ready, check the draft status and reviewer requests with `gh pr view --json isDraft,reviewRequests`, and report any request that failed.
+- When the PR should be a draft, open it with `gh pr create --draft` and request no reviewers.
+- When you only edit a description, leave reviewer requests alone.
+- Request reviewers with `--reviewer <handle>` on `gh pr create`, or with `gh pr edit <pr> --add-reviewer <login>` on an open PR.
+- Mark a draft ready with `gh pr ready <pr>` only when asked.
+- After you open a PR or mark a draft ready, run `gh pr view <pr> --json isDraft,reviewRequests`. Report any reviewer request that failed.
 
 ## The ticket
 
-Leave the linked ticket alone unless the user, the workflow or an add-on skill says to move it. When you do move it, first check every acceptance criterion against the change and its validation evidence; green CI or an open PR alone doesn't prove them. Never comment on the ticket, and don't change it when only editing a description.
+Not every task has a ticket. In Visor, the task's first message says whether it's a Jira ticket ("You are working on Jira ticket KEY"). A local task or a chat has none to move, even when its key looks like one, so skip this section for those. When a ticket is linked, leave it alone unless the user, the workflow or an add-on skill says to move it. Never comment on it. Don't change it at all when you only edit a description.
+
+To hand it off:
+
+1. Open the PR first. The ticket moves only once the PR is up.
+2. Check every acceptance criterion against the change and its validation evidence. Green CI or an open PR alone doesn't prove them. If a criterion isn't met, leave the ticket where it is and tell the user.
+3. Move the ticket to the status you were given, the way its tracker does. For a Jira ticket, run `jira issue move KEY "Status"` with no other flags. Its `--comment` flag posts a comment, and `--assignee` and `--resolution` change other fields.
 
 ## Screenshots
 
-When the user asks for a screenshot, attach the image with GitHub CLI's native `--attach` flag and put its local Markdown reference at the very top of the PR description. GitHub CLI rewrites that reference to the uploaded URL. Follow it with a blank line and the description. Do not add a screenshot heading or section unless the user asks for one.
+When the user asks for a screenshot, attach it with GitHub CLI's `--attach` flag. GitHub CLI uploads each attached file and rewrites its local Markdown reference in the body to the uploaded URL. Attaching needs push access to the repository.
 
-Resolve every image to an absolute path and quote it. Resolve the target repository explicitly instead of relying on the current directory. The authenticated user needs push access to attach files.
+- Put the image references, with useful alt text, at the very top of the body. Follow them with a blank line, then the description. Add no screenshot heading or section unless the user asks for one.
+- Use absolute image paths, and quote them.
+- Name the repository with `--repo owner/repo` instead of relying on the current directory.
+- Pass the body with `--body-file`, never inline `--body`, so multiline text and special characters survive.
+- For several images, put all the references together at the top and repeat `--attach` once per file.
 
-### Add an image when creating a PR
-
-Put the local image reference at the top of the body file with useful alt text, then attach the same file:
+For a new PR, write the body file with the reference first:
 
 ```markdown
-![Useful description of the screenshot](/absolute/path/to/screenshot.png)
+![The filter bar after a reload, still showing saved filters](/absolute/path/to/screenshot.png)
 
-- PR description starts here.
+- The description starts here.
 ```
 
 ```bash
@@ -82,9 +125,7 @@ gh pr create \
   --attach "/absolute/path/to/screenshot.png"
 ```
 
-### Add an image to an existing PR
-
-Keep the existing PR body and put a local image reference first. Pass the updated body through standard input so multiline content and special characters stay intact:
+For an open PR, keep its body and put the reference first. Pipe the new body through standard input:
 
 ```bash
 IMAGE="/absolute/path/to/screenshot.png"
@@ -93,25 +134,9 @@ printf '![Useful description of the screenshot](%s)\n\n%s\n' "$IMAGE" "$BODY" \
   | gh pr edit <pr> --repo owner/repo --body-file - --attach "$IMAGE"
 ```
 
-For multiple images, add each local Markdown reference together at the top and repeat `--attach` once per file. Do not add a heading. Always use `--body-file`, not inline `--body`, when preserving or composing a multiline description.
+Then check the result:
 
-GitHub CLI replaces each referenced local path with its uploaded URL. If an attached image is not referenced in the body, it is appended to the end instead. Never leave a local file path in the final PR body.
-
-Verify that the local paths were replaced and the uploaded URLs are present:
-
-```bash
-gh pr view <pr> --repo owner/repo --json body -q .body
-```
-
-Attachments in private repositories render only for authorized viewers. An anonymous `404` or `403` is expected.
-
-## Format
-
-- Organize the description as a short, easy-to-scan list of bullet points.
-- Use one bullet for each distinct change, outcome, dependency, breaking change, or review callout.
-- Explain the purpose or impact in the same bullet instead of listing a change without context.
-- Group closely related details into one bullet. Avoid nested bullets unless they make a complex point easier to read.
-- Aim for 3 to 6 bullets. Go beyond that only for a genuinely large PR, and merge or cut bullets before adding more.
-- Keep each bullet to one sentence, two at most. If a bullet needs more, it is carrying detail reviewers can get from the code.
-- Do not add headings, including `## Summary`, unless the user explicitly requests them.
-- Return only the PR description unless the user asks for commentary, alternatives, or screenshot instructions.
+- Run `gh pr view <pr> --repo owner/repo --json body -q .body`. Every local path should now be an uploaded URL. Never leave a local path in the final body.
+- GitHub CLI appends any attached image the body doesn't reference to the end of the body.
+- If an upload fails, GitHub CLI still creates or updates the PR with the files that worked and exits non-zero. Look for the PR before you retry, so you don't open a second one.
+- In a private repository, attachments render only for viewers with access. An anonymous 404 or 403 is expected.

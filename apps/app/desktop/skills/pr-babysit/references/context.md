@@ -1,12 +1,18 @@
-# PR identity and task context
+# Identify the PR and its context
 
-Use only the context needed for the request. The branch mutation gates below are required before edits; an inspect-only request can report remote status without changing the checkout.
+Gather only what the request needs. Pass the checks under "Before the first edit" before you change anything. A read-only request can report the PR's remote status without them, and without touching the checkout.
 
-## Establish identity and safety
+## Find the PR
 
-Resolve the PR number or URL from the user. If the user did not provide one, use the PR for the current branch only when it is unambiguous.
+Use the PR number or URL the user gave. Otherwise use the PR for the current branch, but only when that is unambiguous.
 
-Before changing anything, run:
+```bash
+gh pr view <pr> --json number,title,url,state,isDraft,author,baseRefName,headRefName,headRefOid,isCrossRepository,headRepository,headRepositoryOwner
+```
+
+## Before the first edit
+
+Run:
 
 ```bash
 pwd
@@ -15,42 +21,51 @@ git status --short --branch
 git branch --show-current
 git rev-parse HEAD
 git worktree list
+git remote -v
 gh repo view --json nameWithOwner -q .nameWithOwner
-gh pr view <pr> --json number,title,url,state,isDraft,author,baseRefName,headRefName,headRefOid,isCrossRepository,headRepository,headRepositoryOwner
+git fetch <head-remote> refs/heads/<head-branch>
+git rev-parse FETCH_HEAD
 ```
 
-Confirm all of the following:
+Confirm each of these:
 
 - The repository and PR match the request.
 - The PR is open.
-- The current worktree is intended for the PR, and the checked-out branch is the PR head branch.
-- Existing uncommitted changes are known work from the current babysitting loop or there are none.
-- `headRepository.nameWithOwner` exactly matches the normalized owner/repository identity of a writable Git remote. Owner alone is not enough.
-- Local `HEAD`, that remote's PR branch, and `headRefOid` match before the first edit.
+- This worktree is the one meant for the PR, and it has the PR's head branch checked out.
+- Any uncommitted changes are your own work from this babysitting loop, or there are none.
+- A writable Git remote points at exactly `headRepository.nameWithOwner` once you normalize its URL. A matching owner alone isn't enough. That remote is `<head-remote>`.
+- Local `HEAD`, the fetched remote branch and `headRefOid` are the same SHA.
 
-Fetching is safe. If the clean local branch is strictly behind its mapped remote, fast-forward it only after proving local `HEAD` is an ancestor. If it has diverged before this babysitting loop, is checked out in another worktree, contains unknown changes, or the writable remote is ambiguous, stop and ask. Do not switch or reset. Rebase and `--force-with-lease` are allowed only after the initial identities match and only for target-branch synchronization under the authorized repair workflow.
+Fetching is always safe. If the clean local branch is strictly behind the remote branch, check that `git merge-base --is-ancestor HEAD FETCH_HEAD` succeeds, then fast-forward with `git merge --ff-only FETCH_HEAD`.
 
-Never enter or modify a sibling worktree just because it has a related branch.
+Stop and ask when the branch diverged before this loop started, is checked out in another worktree, holds changes you don't recognize, or the writable remote is ambiguous. Don't switch branches or reset.
 
-## Build the ticket and review context
+Rebase and `--force-with-lease` come later, only once these identities match, and only for the target-branch rebase in [fixes.md](fixes.md).
 
-Find the issue key in this order:
+Never enter or change a sibling worktree just because it has a related branch.
 
-1. An issue explicitly named by the user
-2. The PR branch, title, or body
-3. Linked PR metadata
+## Learn what the PR should do
 
-If a tracker CLI is available, read the issue, acceptance criteria, and recent relevant comments without modifying the issue. Also inspect:
+A task may have a Jira ticket, a GitHub issue or no ticket at all. Work out which before you read one:
+
+- Inside Visor, the task's first message starts with either "You are working on Jira ticket KEY" or "You are working on the local task KEY". Only the first kind has a Jira ticket. Local tasks and chats have keys too, so never infer a Jira key from a branch name, a PR title or any key-shaped string.
+- Outside Visor, use a Jira key only when the user gives one.
+- A GitHub issue counts when the user names it or the PR links it. `gh pr view <pr> --json closingIssuesReferences` lists the issues the PR links.
+
+When there is a ticket or issue, read its description, acceptance criteria and recent comments without changing it. For example, run `jira issue view KEY --comments 5` for a Jira ticket, or `gh issue view <number> --comments` for a GitHub issue. For a local task or a chat, skip every Jira step. Never require a ticket or a tracker CLI.
+
+Then read the PR itself:
 
 ```bash
 gh pr view <pr> --json title,body,baseRefName,headRefName,headRefOid,reviews,comments
-
 gh pr diff <pr> --name-only
 git log --oneline <base>..HEAD
 ```
 
-Use the ticket, PR description, affected diff, and relevant feedback to determine intended behavior, regression risks, and scope. Do not require a separate planning artifact.
+Here `<base>` is the fetched target branch, such as `origin/main`.
 
-If there is no ticket, continue from the PR context when intent is clear. Ask only when missing or conflicting intent prevents a safe fix.
+Work out the intended behavior, the regression risks and the scope from the ticket, the PR description, its commits, the diff, the feedback and the task's own description. You don't need a separate plan.
 
-Load repository-specific implementation, testing, and CLI skills when they match the failure. Follow the repository's commands and conventions over generic advice.
+Without a ticket, carry on from the PR and the task when their intent is clear. Ask only when missing or conflicting intent blocks a safe fix.
+
+Load the repository's own implementation, testing and CLI skills when they match a failure. Follow the repository's commands and conventions over the generic advice here.

@@ -514,7 +514,7 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
     ),
     stage(
       'babysit',
-      'Read the `pr-babysit` skill and follow it to drive the PR to green: watch `gh pr checks` and `gh pr view`, fix CI failures and actionable review feedback, and push again until checks pass. Use the `merge-conflict` skill if the branch needs a rebase. Never merge the PR. If feedback or a re-read of the ticket shows a missed acceptance criterion, go back with `return_to_stage` rather than patching it here. When the ticket ships as stacked parts and this part is green, start the next one with `return_to_stage` to implement and `nextBranch`.',
+      'Read the `pr-babysit` skill and follow it to drive the PR to green: watch `gh pr checks` and `gh pr view`, fix CI failures and actionable review feedback, and push again until checks pass. If the branch needs a rebase, do it with the `merge-conflict` skill, which also resolves its conflicts. Never merge the PR. If feedback or a re-read of the ticket shows a missed acceptance criterion, go back with `return_to_stage` rather than patching it here. When the ticket ships as stacked parts and this part is green, start the next one with `return_to_stage` to implement and `nextBranch`.',
       { movesJira: true, returnsTo: ['implement', 'validate', 'review', 'publish'] },
     ),
   ],

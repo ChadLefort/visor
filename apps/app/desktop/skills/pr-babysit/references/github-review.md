@@ -1,56 +1,28 @@
-# Query GitHub reviews and checks
+# Read and address review feedback
 
-Load this reference when PR comments, unresolved review threads, or ambiguous check state are part of the babysitting work.
+`gh pr view` shows conversation comments and review summaries, but not inline threads or whether they're resolved. The GraphQL query below covers those.
 
-## Resolve repository coordinates
+## Read comments and reviews
 
 ```bash
-REPO_WITH_OWNER="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
-OWNER="${REPO_WITH_OWNER%%/*}"
-REPO="${REPO_WITH_OWNER#*/}"
-PR=<number>
+gh pr view <pr> --json comments,reviews,latestReviews,reviewDecision
 ```
 
-Keep the PR number separate from the repository coordinates. Always pass the requested repository explicitly when the current directory could be ambiguous.
+`reviews` and `latestReviews` carry each review's state, such as `APPROVED` or `CHANGES_REQUESTED`.
 
-## Read conversation comments, inline comments, and reviews
+## Find unresolved threads
 
-PR conversation comments use the Issues API:
-
-```bash
-gh api --paginate "repos/$OWNER/$REPO/issues/$PR/comments" \
-  --jq '.[] | {id,author:.user.login,created_at,updated_at,body,html_url}'
-```
-
-Inline review comments use the Pulls API:
+Replace OWNER, REPO and PR with literal values. The PR's URL holds the base repository's owner and name.
 
 ```bash
-gh api --paginate "repos/$OWNER/$REPO/pulls/$PR/comments" \
-  --jq '.[] | {id,in_reply_to_id,author:.user.login,path,line,original_line,commit_id,created_at,updated_at,body,html_url}'
-```
-
-Review submissions expose approval or change-request state:
-
-```bash
-gh api --paginate "repos/$OWNER/$REPO/pulls/$PR/reviews" \
-  --jq '.[] | {id,author:.user.login,state,submitted_at,commit_id,body,html_url}'
-```
-
-Do not infer unresolved-thread state from REST comments alone. Use GraphQL review threads.
-
-## Find unresolved review threads
-
-```bash
-gh api graphql --paginate --slurp \
-  -F owner="$OWNER" \
-  -F repo="$REPO" \
-  -F number="$PR" \
+gh api graphql --paginate \
+  -F owner=OWNER \
+  -F repo=REPO \
+  -F number=PR \
   -f query='
 query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
   repository(owner: $owner, name: $repo) {
     pullRequest(number: $number) {
-      headRefOid
-      reviewDecision
       reviewThreads(first: 100, after: $endCursor) {
         pageInfo { hasNextPage endCursor }
         nodes {
@@ -74,71 +46,35 @@ query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
       }
     }
   }
-}'
+}' \
+  --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)'
 ```
 
-`--paginate` supplies `$endCursor` until `hasNextPage` is false, and `--slurp` wraps the page responses in an outer array. Inspect every page instead of assuming the first 100 threads are complete.
+`--paginate` fills in `$endCursor` until `hasNextPage` is false, and `--jq` runs on every page. Don't judge resolution from REST comments.
 
-Prioritize threads that are:
+## Triage each thread
 
-- `isResolved == false`
-- `isOutdated == false`
-- Actionable and technically valid
-- Relevant to the ticket or to a regression introduced by the PR
+Work on threads that are:
 
-An unresolved thread may not require code. It may be a question, reviewer note, or decision that needs human input.
+- Unresolved, with `isResolved` false.
+- Current, with `isOutdated` false.
+- Actionable and technically sound.
+- About the task, or about a regression the PR introduced.
 
-## Leave review communication to the user
+Focus on existing human feedback. Questions, nits and outdated threads aren't mandatory fixes, so check each suggestion's merit and its relevance to the task. Some threads need no code, such as a question, a note or a decision that needs a person.
 
-Use these queries to read existing human feedback. Do not post replies, resolve threads, or dismiss reviews. Summarize addressed concerns and remaining human decisions for the user.
+## Address a thread
 
-## Summarize the latest-head checks
+Only when fixes are allowed:
 
-```bash
-gh pr checks "$PR" \
-  --json name,state,bucket,workflow,link \
-  --jq '{
-    total: length,
-    pending: [.[] | select(.bucket == "pending") | .name],
-    failed: [.[] | select(.bucket == "fail") | .name],
-    cancelled: [.[] | select(.bucket == "cancel") | .name],
-    skipped: [.[] | select(.bucket == "skipping") | .name],
-    passed: [.[] | select(.bucket == "pass") | .name]
-  }'
-```
+1. Understand the reviewer's concern in the context of the task and the diff.
+2. Verify the suggestion instead of applying it mechanically.
+3. Make the change when it improves correctness, maintainability, security, accessibility, tests or the intended behavior and stays in scope.
+4. If it conflicts with the acceptance criteria or needs a product or architecture decision, explain the conflict and ask. Don't guess.
+5. Validate, commit, push and recheck the latest head as you would for a CI fix, following [fixes.md](fixes.md).
 
-Also inspect the raw rollup because GitHub check runs and legacy status contexts use different fields:
+## Leave the conversation to the user
 
-```bash
-gh pr view "$PR" --json headRefOid,statusCheckRollup \
-  --jq '{
-    headRefOid,
-    checks: [.statusCheckRollup[] | {
-      type: .__typename,
-      name: (.name // .context),
-      status,
-      result: (.conclusion // .state),
-      detailsUrl: (.detailsUrl // .targetUrl)
-    }]
-  }'
-```
+Never post replies, resolve threads, dismiss reviews or manufacture an approval. Report which concerns you addressed, citing the fix commit when it helps, and which decisions remain for a person.
 
-For the final latest head:
-
-- Accept `SUCCESS`.
-- Accept `NEUTRAL` or `SKIPPED` only after confirming that the workflow condition makes it expected.
-- Treat `QUEUED`, `IN_PROGRESS`, `PENDING`, and `EXPECTED` as unfinished.
-- Treat `FAILURE`, `ERROR`, `TIMED_OUT`, `ACTION_REQUIRED`, and `STARTUP_FAILURE` as failures.
-- Treat `CANCELLED` or `STALE` as unacceptable for the current head unless repository behavior proves the context is expected. A cancellation from an older superseded SHA is not part of the current-head result, and neither is a superseded duplicate on the current head: a cancelled run with a newer run of the same workflow (same `workflowDatabaseId`) for the same SHA, as described in [checks.md](checks.md). Leave those duplicates out of the `cancelled` count above; their job links name the cancelled run's id.
-
-List workflow runs and filter them to the exact current SHA:
-
-```bash
-HEAD_SHA="$(gh pr view "$PR" --json headRefOid -q .headRefOid)"
-HEAD_BRANCH="$(gh pr view "$PR" --json headRefName -q .headRefName)"
-
-gh run list --branch "$HEAD_BRANCH" --commit "$HEAD_SHA" --limit 100 \
-  --json databaseId,headSha,status,conclusion,event,name,url,workflowDatabaseId
-```
-
-Never combine results from multiple head SHAs into one green or failing summary.
+A `CHANGES_REQUESTED` review can still need its reviewer to look again after every thread is addressed. Report that as a human approval gate, not a failed check.

@@ -1,58 +1,71 @@
 ---
 name: pr-babysit
-description: "Inspect or drive an open GitHub PR toward green checks, resolving conflicts and actionable feedback when authorized. Never merge the PR."
-compatibility: Requires Git and an authenticated GitHub CLI. Ticket access and repository-specific validation tools may also be required.
+description: Check on an open GitHub pull request, or drive it to green by fixing CI failures, merge conflicts and actionable review feedback until its latest commit passes. Use it when asked to watch, babysit or fix a PR, not to write its description, review its code or merge it.
+compatibility: Requires Git and an authenticated GitHub CLI. Reading a linked ticket needs its tracker's CLI, and the repository may need its own validation tools.
 ---
 
 # Babysit a pull request
 
-Get the PR ready to merge: no conflicts with the target branch and green CI checks on the latest head. Report any remaining human approval gates separately.
+Get the PR ready to merge. Its latest commit has no conflicts with the target branch, and its CI checks pass. Human approvals are separate gates, so report any that remain. Never merge the PR.
 
-Use the PR specified by the user, or the open PR for the current branch when none is specified.
+Work on the PR the user names. If they name none, use the open PR for the current branch when that is unambiguous.
 
 A project or team may keep an add-on skill with its own rules for this one. When the workflow or the owner names one, read it too and follow its rules on top of these.
 
-Existing human feedback is context for focused fixes.
+## Steps
 
-For authorized fixes, continue through diagnosis, focused validation, and the commit/push loop until the latest head meets the completion criteria or a concrete blocker remains. Read-only requests stop at the requested observation or summary.
+1. Decide how far the request lets you go. See [what the request allows](#what-the-request-allows).
+2. Identify the PR, the repository and any linked ticket or issue with [context.md](references/context.md). Its branch and remote checks must pass before your first edit. A read-only request doesn't need them.
+3. Snapshot the latest head's mergeability, checks and workflow runs with [checks.md](references/checks.md).
+4. Read the review feedback with [github-review.md](references/github-review.md).
+5. Build one worklist from the snapshot and the feedback, as checks.md describes.
+6. For a read-only request, watch or report as asked, then stop. Don't load fixes.md.
+7. With fixes allowed, work the list with [fixes.md](references/fixes.md). If its rebase stops on conflicts, finish the rebase with the [merge-conflict skill](../merge-conflict/SKILL.md), then come back here.
+8. After each push, go back to step 3 for the new head. Results from an older head no longer count.
+9. When nothing on the list is left to fix, watch the checks to the end and confirm green with two matching snapshots, as checks.md describes.
+10. Report as checks.md describes.
 
-## Authorization boundary
+Keep looping without asking between iterations. Stop when the PR is green or a concrete blocker remains.
 
-A request to **babysit**, **drive green**, or **fix the checks/comments** authorizes editing, focused validation, ordinary commits, pushes to that PR's branch, and rebasing the PR branch onto the latest target branch when needed. A rebased published branch may be pushed only with an explicit `--force-with-lease` tied to the previously observed remote SHA. Continue without asking after every iteration.
+If feedback or a fresh read of the ticket or task shows the PR misses an acceptance criterion or needs real rework, and the workflow that started you can send work back to an earlier stage, do that instead of patching it here.
 
-A request only to **inspect**, **watch**, **summarize**, or **look at comments** is read-only. Do not edit, commit, push, rerun workflows, reply, or resolve threads unless the user also asks for fixes.
+## What the request allows
 
-This skill never authorizes any of the following:
+A request to babysit the PR, drive it to green, or fix its checks or comments lets you:
 
-- Merging or closing the PR
-- Approving or dismissing reviews
-- Changing labels or milestones
-- Editing the PR title or body
-- Rewriting published history except the authorized target-branch rebase described above
-- Modifying the ticket
-- Deploying, approving deployment gates, or mutating shared data
+- Edit files and run focused validation.
+- Make ordinary commits and push them to the PR's branch.
+- Rebase the PR branch onto the latest target branch when it needs it. Push the rebase only with `--force-with-lease` set to the remote SHA you recorded before rebasing.
+- Rerun a flaky run's failed jobs once, as fixes.md describes.
 
-## Non-negotiable rules
+A request only to inspect, watch, summarize or read comments is read-only. Don't edit, commit, push, rerun workflows, reply or resolve threads unless the user also asks for fixes.
 
-- Work only in the intended repository, PR branch, and worktree.
-- Preserve pre-existing or unrelated work. Never clean, stash, restore, or discard it.
-- Never use `git reset --hard`, amend, plain `--force`, `git commit --no-verify`, or destructive cleanup. Rebase and `--force-with-lease` are allowed only for the authorized target-branch synchronization described above.
-- Never weaken tests, lint, typechecking, security checks, coverage thresholds, assertions, or workflow gates merely to obtain green status.
-- Do not make broad upgrades or unrelated refactors for a focused failure.
-- Do not fix failures from superseded heads unless the latest head still has the problem.
-- Do not blindly rerun failures. Read the failed logs and classify the cause first.
-- Do not expose tokens, credentials, environment values, or raw logs. Quote only the diagnostic lines needed to explain the cause.
-- Treat Jira or another linked ticket system as read-only.
+No request to this skill allows:
 
-## Choose the workflow
+- Merging or closing the PR.
+- Approving or dismissing reviews.
+- Changing labels or milestones.
+- Editing the PR title or body.
+- Rewriting published history, apart from the rebase above.
+- Changing the ticket, beyond a move the user or the workflow asks for.
+- Deploying, approving a deployment gate or changing shared data.
 
-- Establish the repository, PR, head, and relevant ticket context with [context.md](references/context.md). Apply its clean-branch and remote-identity gates before edits, not as a prerequisite to read-only reporting.
-- For **inspect/watch**, use [checks.md](references/checks.md) for latest-head identity, blocking watches, and a bounded final snapshot. Do not load the repair commands unless fixes are authorized.
-- For **fix/drive green**, use [fixes.md](references/fixes.md) to rebase onto the target branch, diagnose failures, validate, and push deliberately. If the rebase pauses for conflicts, use the focused [merge-conflict workflow](../merge-conflict/SKILL.md) to finish it, then return to the repair and current-head checks. Stricter repository authorization rules still apply.
-- For **review feedback**, read [github-review.md](references/github-review.md) only when the PR summary lacks the needed comments or thread state. Leave GitHub communication and thread resolution to the user.
+Where the repository's own rules are stricter, follow them.
 
-## Completion
+## Rules
 
-A green claim requires the same latest SHA to be conflict-free, synchronized locally and remotely, and terminal with all expected checks acceptable, as defined in [checks.md](references/checks.md). Report remaining human approval gates separately. No checks or unknown mergeability is not proof of readiness.
+- Work only in the intended repository, PR branch and worktree.
+- Keep pre-existing and unrelated work. Never clean, stash, restore or discard it.
+- Never run `git reset --hard`, `git commit --amend`, `git commit --no-verify`, a plain `--force` push or destructive cleanup. Rebase and `--force-with-lease` are only for the target-branch rebase.
+- Never weaken tests, lint, type checks, security checks, coverage thresholds, assertions or workflow gates to turn a check green.
+- Keep fixes focused. No broad upgrades or unrelated refactors.
+- Leave failures from older heads alone unless the latest head still has them.
+- Don't rerun a failure blindly. Read its logs and classify it first.
+- Don't print tokens, credentials, environment values or raw logs. Quote only the lines that explain a failure.
+- Treat the linked ticket or issue as read-only, whatever tracker holds it. Move it only when the user or the workflow says to, and never comment on it.
 
-For read-only work, report the observed SHA and status without claiming local fixes or synchronization. For authorized repairs, report fixes and pushes, relevant validation, current-head check totals, worktree state, and any precise blocker. Never merge the PR.
+## When it's done
+
+Call the PR green only when one final snapshot meets every condition in [checks.md](references/checks.md#confirm-green). In short, that is no conflicts, one SHA locally, on the remote and as the PR head, a clean worktree, and every expected check finished with an acceptable result. A PR with no checks, or with unknown mergeability, isn't green.
+
+Report human approval gates separately from the checks. For read-only work, report the SHA and status you saw, without claiming fixes or a synced branch. Never merge the PR.

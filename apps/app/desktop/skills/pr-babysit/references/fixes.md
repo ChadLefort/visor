@@ -1,73 +1,84 @@
-# Repair an authorized PR
+# Fix the PR
 
-Apply the [authorization boundary](../SKILL.md) and [identity gates](context.md) before changes. Continue through focused local fixes without asking at each iteration; commits and pushes remain subject to those permissions.
+Use this only when the request allows fixes, as [SKILL.md](../SKILL.md#what-the-request-allows) says, and only after the checks in [context.md](context.md#before-the-first-edit) pass. Work through local fixes without asking at each step. Commits and pushes stay within those permissions.
 
-## Resolve merge conflicts
+## Rebase onto the target branch
 
-When conflicts exist or the PR branch needs the latest target branch and fixes are authorized, rebase the PR branch onto the fetched target branch. Before rebasing, fetch the writable remote's PR branch, record its exact SHA, and confirm it still equals the PR's `headRefOid`. Fetch the target branch from the PR's base repository, then rebase onto that fetched commit.
+Rebase when the PR has conflicts (`mergeable` is `CONFLICTING`) or needs the latest target branch.
 
-```bash
-git fetch <head-remote> refs/heads/<head-branch>
-EXPECTED_REMOTE_SHA="$(git rev-parse FETCH_HEAD)"
-test "$EXPECTED_REMOTE_SHA" = "$(gh pr view <pr> --repo owner/repo --json headRefOid -q .headRefOid)"
-git fetch <base-remote> refs/heads/<base-branch>
-git rebase FETCH_HEAD
-```
+1. Fetch the PR branch from its writable remote, and confirm its SHA still equals `headRefOid`:
 
-If the rebase pauses for conflicts, follow the [merge-conflict workflow](../../merge-conflict/SKILL.md) until the rebase finishes. Use the PR and ticket context already collected by this workflow. If a safe resolution needs a human decision, stop and ask without aborting or discarding the in-progress rebase.
+   ```bash
+   git fetch <head-remote> refs/heads/<head-branch>
+   git rev-parse FETCH_HEAD
+   gh pr view <pr> --repo OWNER/REPO --json headRefOid -q .headRefOid
+   ```
 
-Validate the rebased result before pushing. Never rebase merges or use options that discard commits unless repository-specific instructions explicitly require them.
+   Write that SHA down. The push after the rebase needs it as a literal value, and a shell variable may not last that long.
+
+2. Fetch the target branch from the PR's base repository, and rebase onto it:
+
+   ```bash
+   git fetch <base-remote> refs/heads/<base-branch>
+   git rebase FETCH_HEAD
+   ```
+
+3. If the rebase stops on conflicts, finish it with the [merge-conflict skill](../../merge-conflict/SKILL.md), using the PR and task context you already have. If a safe resolution needs a human decision, stop and ask. Leave the rebase in progress, and don't abort or discard it.
+4. Validate the rebased result before you push it.
+
+Don't pass `--rebase-merges` or any option that drops commits, unless the repository's instructions require it.
 
 ## Diagnose each failure
 
-Inspect the failed job before editing:
+Read the failed logs before you edit:
 
 ```bash
 gh run view <run-id> --log-failed
+gh run view <run-id> --json jobs --jq '.jobs[] | {name, databaseId, conclusion}'
 gh run view <run-id> --job <job-id> --log-failed
 ```
 
-Then inspect the relevant workflow definition, changed code, tests, and repository history. Classify the failure as one of the following.
+Then read the workflow definition, the changed code, the tests and the history. Put the failure in one of these classes.
 
-### Current-head code or configuration defect
+### A defect on the current head
 
-The failure reproduces on the current head and traces to the PR's code, configuration, generated output, lockfile, or intended behavior. Implement a focused fix.
+It reproduces on the current head and traces to the PR's code, configuration, generated output, lockfile or intended behavior. Fix it as the next section says.
 
-### Flaky or transient infrastructure failure
+### Flaky or transient infrastructure
 
-The evidence points to a runner, service, network, quota, or nondeterministic failure rather than the change. Immediately before rerunning, fetch both identities and require them to match:
+The evidence points at a runner, a service, the network, a quota or nondeterminism rather than the change. Right before you rerun, check that the run belongs to the current head:
 
 ```bash
 gh pr view <pr> --json headRefOid -q .headRefOid
 gh run view <run-id> --json headSha -q .headSha
 ```
 
-If they differ, the run is superseded and must not be rerun. If they still match, rerun only the failed jobs once:
+If they differ, the run is superseded. Don't rerun it. If they match, rerun only its failed jobs, once:
 
 ```bash
 gh run rerun <run-id> --failed
 gh run watch <run-id> --exit-status
 ```
 
-A second occurrence is no longer presumed flaky. Diagnose it again as a defect or report an external blocker. Never create an empty commit just to retrigger CI.
+A second failure means it's no longer presumed flaky. Diagnose it again as a defect, or report an external blocker. Never push an empty commit to retrigger CI.
 
-### Superseded failure
+### Superseded
 
-The run SHA is no longer the PR head. Ignore it unless the current head reproduces the failure. Mark it historical in the final report if it explains an earlier fix.
+The run's SHA is no longer the PR head. Ignore it unless the current head reproduces the failure. If it explains an earlier fix, call it history in the report.
 
-### External or unrelated blocker
+### External or unrelated
 
-Examples include missing repository secrets, permission failures, an unavailable third-party service, a failing base branch, or an unrelated defect the ticket cannot safely repair.
+Examples are missing repository secrets, permission failures, an unavailable third-party service, a failing base branch, or an unrelated defect outside the PR's scope. Verify the evidence first. Avoid workarounds that widen the scope. When no fix fits the task, stop and report the exact blocker.
 
-Verify the evidence first. Avoid workarounds that expand scope. When no ticket-aligned fix exists, stop and give a precise blocker report.
+## Make the smallest correct fix
 
-## Implement the smallest correct fix
+- Trace the defect to its cause, and fix that in line with the task.
+- Add a regression test when the behavior had none. Regenerate generated files with their generator.
+- Keep meaningful checks and production behavior intact.
+- First run the narrowest local command that reproduces the CI job. Then run the repository's required checks for the area you touched, including formatting and generated-file checks when they apply.
+- Don't replace focused diagnosis with a full-repository suite. Don't skip required hooks or checks to save time.
 
-Trace the current-head defect to its cause and make a ticket-aligned fix. Add regression coverage when behavior is missing, and regenerate owned artifacts with their generator. Preserve meaningful checks and production behavior.
-
-Run the narrowest local validation that reproduces the CI job first. Then run the repository-required affected checks for the touched area. Include formatting or generated-artifact verification when relevant.
-
-Always inspect the result:
+Inspect the result:
 
 ```bash
 git diff --check
@@ -75,55 +86,36 @@ git status --short
 git diff -- <touched-paths>
 ```
 
-Do not substitute a broad full-repository suite for focused diagnosis. Do not skip repository-required hooks or checks to save time.
+## Commit and push
 
-## Commit and push deliberately
-
-Before committing, confirm that the PR head has not moved remotely. Stage only intended files:
+Before you commit, check that `headRefOid` still equals the remote SHA you last saw. Then stage only the files you meant to change:
 
 ```bash
 git add -- <specific-paths>
 git diff --cached --check
 git diff --cached --stat
-git commit -m "<direct repository-style message>"
+git commit -m "<short message in the repository's style>"
 ```
 
-Use a concise message that describes the fix. Include a ticket key only when repository history or hooks expect it. Do not amend earlier commits.
+Write a short message that says what the fix does. Add a ticket key only when the repository's history or hooks expect one. Never amend an earlier commit.
 
-Resolve the correct writable remote for the PR head repository, then push explicitly. Use a normal push when history was not rebased:
+Push to the writable remote for the PR's head repository, and name the branch. Without a rebase, push normally:
 
 ```bash
-git push <remote> HEAD:refs/heads/<head-branch>
+git push <head-remote> HEAD:refs/heads/<head-branch>
 ```
 
-After a rebase, use only an explicit lease tied to `EXPECTED_REMOTE_SHA`, which was recorded and verified immediately before the rebase:
+After a rebase, push only with an explicit lease on the SHA you recorded right before the rebase:
 
 ```bash
-git push \
-  --force-with-lease=refs/heads/<head-branch>:"$EXPECTED_REMOTE_SHA" \
-  <remote> HEAD:refs/heads/<head-branch>
+git push --force-with-lease=refs/heads/<head-branch>:<recorded-sha> \
+  <head-remote> HEAD:refs/heads/<head-branch>
 ```
 
-Never use plain `--force` or an implicit lease. If either push is rejected because the remote moved, fetch and reassess both histories. Do not overwrite the new remote head. Fast-forward only when safe; otherwise stop and ask.
+Never use a plain `--force` or a lease without an expected SHA. If the remote rejects either push because it moved, fetch and compare both histories. Don't overwrite the new remote head. Fast-forward when that's safe, and otherwise stop and ask.
 
 After a successful push:
 
-1. Record the local commit SHA.
-2. Confirm that `gh pr view <pr> --json headRefOid` reaches that SHA.
-3. Refresh [current-head checks](checks.md) for the new head.
-
-Every push invalidates all green conclusions from the previous head.
-
-## Address review feedback
-
-For each unresolved, non-outdated thread:
-
-1. Understand the reviewer's concern in the ticket and diff context.
-2. Verify the suggestion instead of applying it mechanically.
-3. Implement it when it improves correctness, maintainability, security, accessibility, tests, or ticket behavior without violating scope.
-4. If it conflicts with acceptance criteria or needs a product or architecture decision, explain the conflict and ask instead of guessing.
-5. Validate, commit, push, and rerun all latest-head checks exactly as for a CI fix.
-
-Leave review communication to the user. Do not post replies, resolve threads, dismiss reviews, or manufacture approval. Report which concerns were addressed and cite the fix commit when useful.
-
-A remaining `CHANGES_REQUESTED` review may require the reviewer to review again even after every thread is addressed. Report that as a human approval gate, not a failed CI check.
+1. Record the new local commit SHA.
+2. Check that `gh pr view <pr> --json headRefOid` shows that SHA.
+3. Take a new snapshot with [checks.md](checks.md). A push voids every green result from the old head.

@@ -1,110 +1,158 @@
-# Watch and verify the latest PR head
+# Watch and verify the latest head
 
-Follow the [authorization boundary](../SKILL.md). Watching does not authorize reruns, repairs, or deployment actions.
+Watching never allows reruns, repairs or deploy actions. See [what the request allows](../SKILL.md#what-the-request-allows).
 
-## Check mergeability and capture the latest head
+The PR's head SHA, `headRefOid`, names one iteration. Every conclusion belongs to one SHA. Never combine results from different head SHAs into one summary.
+
+## Take a snapshot
+
+Read the PR's state and mergeability:
 
 ```bash
-gh pr view <pr> --json headRefOid,baseRefName,mergeable,mergeStateStatus
+gh pr view <pr> --json state,headRefOid,headRefName,baseRefName,mergeable,mergeStateStatus
 ```
 
-If mergeability is unknown, allow GitHub to calculate it and check again. Unknown is not proof that the PR has no conflicts.
-
-When conflicts exist, report them for read-only requests. For authorized repairs, use [conflict resolution](fixes.md#resolve-merge-conflicts).
-
-Recheck mergeability whenever the target branch moves and before declaring completion.
-
-Treat the PR head SHA as the identity of one monitoring iteration:
+List the checks. `bucket` sorts each `state` into `pass`, `fail`, `pending`, `skipping` or `cancel`:
 
 ```bash
-gh pr view <pr> --json headRefOid,statusCheckRollup
-
 gh pr checks <pr> --json name,state,bucket,workflow,link
+```
 
+Read the rollup too, because check runs and legacy status contexts use different fields:
+
+```bash
+gh pr view <pr> --json headRefOid,statusCheckRollup --jq '{
+  headRefOid,
+  checks: [.statusCheckRollup[] | {
+    type: .__typename,
+    name: (.name // .context),
+    workflow: .workflowName,
+    status,
+    result: (.conclusion // .state),
+    link: (.detailsUrl // .targetUrl)
+  }]
+}'
+```
+
+List the workflow runs for the head SHA:
+
+```bash
 gh run list --branch <head-branch> --commit <head-sha> --limit 100 \
   --json databaseId,headSha,status,conclusion,event,name,url,workflowDatabaseId
 ```
 
-Filter workflow runs to the exact `headRefOid`, but do not limit discovery to the `pull_request` event. `push`, `workflow_run`, and repository-specific follow-on workflows can contribute checks. A similarly named check from an older SHA is historical evidence, not a current failure.
+Without `--json`, `gh pr checks` exits 1 when a check failed and 8 while checks are pending. Neither code means the command broke.
 
-Review feedback is another input to the same iteration. Read PR conversation, reviews, inline comments, and unresolved review threads. Use [github-review.md](github-review.md) for API queries when `gh pr view` does not expose enough detail.
+### Mergeability
 
-Create one worklist containing:
+- `mergeable` is `MERGEABLE`, `CONFLICTING` or `UNKNOWN`.
+- `UNKNOWN` means GitHub is still working it out. Give it time and check again. It never proves the PR has no conflicts.
+- On `CONFLICTING`, a read-only request reports the conflict. With fixes allowed, rebase as [fixes.md](fixes.md#rebase-onto-the-target-branch) says.
+- Check again whenever the target branch moves, and before you call the PR done.
 
-- Failed or cancelled checks on the current head, except superseded duplicates (below)
-- Pending current-head checks and workflows
-- Unresolved, non-outdated, actionable review feedback
-- Any external blocker already visible
+### Current and superseded runs
 
-Focus on existing human feedback. Questions, nits, and outdated threads are not mandatory fixes; verify their technical merit and relevance to the ticket.
+- Keep only runs whose `headSha` equals `headRefOid`. Don't filter by event. Runs from `push`, `workflow_run` and repository follow-on workflows add checks too.
+- A check with the same name from an older SHA is history, not a current failure.
+- When a newer push cancels runs on the old head, those runs are superseded. They aren't failures of the new head.
+- One push can start the same workflow twice on the same head, and a `cancel-in-progress` concurrency group then cancels the older copy. That cancelled run is a superseded duplicate when a newer run of the same workflow file exists for the same `headSha`. Compare `workflowDatabaseId`, since two workflows can share a name, and treat the higher `databaseId` as newer.
+- `gh pr checks` still lists a duplicate's jobs as cancelled, and their links name the cancelled run's ID. Judge the workflow by its newest run, call the duplicate superseded in the report, and never rerun it. A rerun only repeats work that already passed.
+- A cancelled run with no newer copy on the head is a real cancellation. It stays on the worklist.
 
-## Watch current-head checks
+### Acceptable results
 
-Use GitHub's blocking watch commands instead of a manual sleep-and-poll loop:
+On the latest head:
+
+- `SUCCESS` passes.
+- `NEUTRAL` or `SKIPPED` passes only when the workflow's conditions make it expected. Otherwise the check needs `SUCCESS`.
+- A check run whose `status` isn't `COMPLETED` is unfinished, and so is a status context in `PENDING` or `EXPECTED`.
+- `FAILURE`, `ERROR`, `TIMED_OUT`, `ACTION_REQUIRED` and `STARTUP_FAILURE` are failures.
+- `CANCELLED` and `STALE` fail, except for a superseded duplicate as described above.
+
+## Build the worklist
+
+Put these on one list:
+
+- Failed or cancelled checks on the current head, leaving out superseded duplicates.
+- Pending checks and workflow runs on the current head.
+- Unresolved, current, actionable review feedback, as [github-review.md](github-review.md) describes.
+- Any external blocker you can already see.
+
+## Watch the current head
+
+Wait with GitHub CLI's blocking watch commands:
 
 ```bash
 gh pr checks <pr> --watch --interval 15
-
-gh run watch <current-head-run-id> --exit-status
+gh run watch <run-id> --exit-status
 ```
 
-Watch independent current-head workflow runs in parallel when practical. `gh pr checks --watch` helps with external status contexts; exact `gh run watch` commands make workflow completion explicit.
+- `gh pr checks --watch` also follows external status contexts. `gh run watch` on each current-head run makes workflow completion explicit. Watch independent runs in parallel when you can.
+- Never write `sleep` or `seq` polling loops around `gh pr checks`. GitHub CLI may suggest `gh event listen` instead. It's a preview that misses events from before it starts, so stay with the watch commands.
+- If a watch exits early or with an unexpected status, treat the result as unknown and take a fresh snapshot. Don't explain it away as a network error and call the PR green.
+- After each watch, read the PR again. If `headRefOid` changed, drop every conclusion about the old head and take a new snapshot.
+- Don't call the PR green because the first jobs passed. Wait for downstream jobs, matrix shards, report-merging jobs, deployments and external status contexts on the latest head.
+- When the repository has delayed or `workflow_run` checks, expect those workflows and allow their documented trigger delay.
 
-After each watch completes or fails, fetch the PR metadata again. If `headRefOid` changed, discard conclusions about the old head and refresh [current-head checks](checks.md). Cancelled old-head workflows caused by a newer push are superseded, not failures of the new head.
+## Confirm green
 
-One push can also start the same workflow twice on the **same** head, and a `cancel-in-progress` concurrency group then cancels the older copy. A cancelled run is a superseded duplicate when a newer run (higher `databaseId`) of the same workflow file (same `workflowDatabaseId`, since two workflows can share a name) exists for the same `headSha`; `gh pr checks` still lists its jobs as cancelled. Judge that workflow by the newest run only, label the duplicate as superseded in the report, and do not rerun it: a rerun only restarts work that already passed. A cancelled run with no newer copy on the head is a real cancellation and stays on the worklist.
+With fixes allowed, keep going through diagnose, fix, validate, commit, push and watch until one final snapshot shows all of these for the same SHA. A read-only request stops at the observation or watch result and reports failures instead of fixing them.
 
-Never hand-roll `sleep` or `seq` polling loops around `gh pr checks`. When a blocking watch exits early or with an unexpected status, treat its result as unknown and take a fresh snapshot; do not explain it away as a network error and call the PR green.
+- The PR is still open, and `headRefOid` didn't change during the final check.
+- `mergeable` is `MERGEABLE` against the current target branch.
+- Local `HEAD`, the remote PR branch and `headRefOid` are the same SHA.
+- The worktree is clean, and the local branch has no unpushed commits.
+- Every check and workflow run on the latest head has finished with an acceptable result.
+- At least one expected check exists. A PR with no checks isn't green.
+- Allowed, actionable review feedback is addressed, or the report names the human decision it still needs.
 
-Do not declare success merely because the first jobs are green. Wait for downstream jobs, matrix shards, report-merging jobs, deployments, and external status contexts that belong to the latest head.
+Prove it with two matching snapshots:
 
-## Converge and finish
+1. After every known watch ends, list the runs for the head SHA again, with no event filter. Watch any new current-head run.
+2. Record a snapshot of the head SHA, the sorted check names and states, the current-head workflow runs, and the IDs and update times of unresolved review threads.
+3. Wait one bounded interval, at least as long as the watch interval. A single `sleep` is fine. A loop isn't.
+4. Record a second snapshot. The two must match, and every check must have finished.
 
-For authorized repairs, continue the diagnose, fix, validate, commit, push, and watch loop until one final snapshot proves all of the following for the same SHA. For read-only requests, stop at the requested observation or watch result and report failures instead of entering the repair loop:
-
-- The PR is still open and `headRefOid` did not change during final verification.
-- GitHub reports no merge conflicts with the current target branch; unknown mergeability is not acceptable.
-- Local `HEAD`, the mapped remote branch, and PR `headRefOid` are identical.
-- The worktree is clean and the local branch has no unpushed commit.
-- Every latest-head check and workflow is terminal.
-- Every latest-head check has an acceptable terminal conclusion.
-- `NEUTRAL` or `SKIPPED` is acceptable only when the workflow condition makes it expected; otherwise success is required.
-- No latest-head check is pending, failed, timed out, action-required, startup-failed, cancelled without a newer copy on the same head, or stale.
-- At least one expected check exists; no checks do not prove green status.
-- Authorized, actionable review feedback is addressed, or any remaining human decision is reported clearly.
-
-Confirm green status with two matching snapshots:
-
-1. After all known watches finish, discover runs again without an event filter. Watch any newly registered current-head run.
-2. Build a snapshot from the head SHA, the sorted check contexts and states, the current-head workflow runs, and the unresolved review-thread IDs and update times.
-3. Wait one bounded quiescence interval, at least as long as the check watch interval.
-4. Build a second snapshot. Both must be identical and terminal.
-
-When the repository defines delayed or `workflow_run` checks, include the expected workflows and their documented trigger latency. If the SHA, the check or run set, a state, or the feedback changes, restart the loop. Never use an unbounded polling loop.
+If the SHA, the set of checks or runs, any state or the feedback changed, go back into the loop. Never poll without a bound.
 
 Stop short of green only for a concrete safety or external blocker:
 
-- Lost authorization
-- Ambiguous or diverged branch state
-- Missing credentials or permissions
-- Persistent infrastructure failure
-- An unrelated base branch failure
-- A ticket or review conflict that needs a human decision
+- You lost authorization.
+- The branch state is ambiguous or diverged.
+- Credentials or permissions are missing.
+- Infrastructure keeps failing.
+- The base branch fails for reasons unrelated to the PR.
+- The ticket, the task or a review needs a human decision.
 
-Do not spin through retries or speculative commits.
+Don't spin through retries or speculative commits.
 
-## Report the result
+## Report
 
-Report concisely:
+Count the checks by result:
 
-- What the PR actually does, based on the final diff
-- PR number or URL and final head SHA
-- Final merge-conflict status against the target branch
-- Each failure found and its classification or root cause
-- Fix commits and pushes made
-- Focused and repository-required validation run
-- Final check totals by passed, skipped or neutral, failed, cancelled, and pending
-- Review comments addressed and any unresolved human gate
-- Worktree and remote synchronization state
+```bash
+gh pr checks <pr> --json name,bucket --jq '{
+  total: length,
+  passed: [.[] | select(.bucket == "pass") | .name],
+  skipped: [.[] | select(.bucket == "skipping") | .name],
+  failed: [.[] | select(.bucket == "fail") | .name],
+  cancelled: [.[] | select(.bucket == "cancel") | .name],
+  pending: [.[] | select(.bucket == "pending") | .name]
+}'
+```
 
-Clearly label failures from superseded heads as historical. Never claim the PR is green unless the final latest-head snapshot meets every completion criterion above. Do not merge the PR.
+Leave superseded duplicates out of `cancelled`.
+
+Keep the report short and cover:
+
+- What the PR does, based on the final diff.
+- The PR number or URL and the final head SHA.
+- The final merge-conflict status against the target branch.
+- Each failure you found and its cause or class.
+- The fix commits and pushes you made.
+- The focused and repository-required validation you ran.
+- Final check totals for passed, skipped or neutral, failed, cancelled and pending.
+- Review feedback you addressed, and any human gate left.
+- Whether the worktree is clean and in sync with the remote.
+
+Label failures from superseded heads as history. Never call the PR green unless the final snapshot meets every condition under "Confirm green". Never merge the PR.

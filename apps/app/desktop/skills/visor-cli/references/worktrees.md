@@ -1,32 +1,30 @@
-> **For humans only.** Agents may read this for context but must not create, remove or manage worktrees. In Visor, `prepare_workspace` sets up an agent's worktree.
+# Worktrees from visor wt
 
-# Worktree lifecycle
+Agents never run `visor wt create` or `visor wt remove`. In Visor, `prepare_workspace` makes your worktree. Read this when you work in a worktree the owner made with `visor wt create`, or when the owner asks how these commands work.
 
-## Create a worktree
-
-```bash
-visor wt create                             # interactive
-visor wt create PROJ-123                    # local ref; the name defaults to the ref
-visor wt create PROJ-123 PROJ-123-fix       # local ref, then worktree name
-visor wt create origin PROJ-123             # from origin
-visor wt create origin PROJ-123 PROJ-123-fix
-```
-
-The arguments are `[local|origin] <ref> [name]`. The worktree goes in `<worktree.root>/<name>` from the visor config, or in a `<repo>.worktrees` folder beside the repository when the config sets no root.
-
-Creation:
-
-1. Creates the worktree from the base ref, creating the branch or reusing a local branch with the same name.
-2. Symlinks every `AGENTS.md` and, when present, `.claude/`, `.codex/`, `.pi/`, `.tasks/`, `.vscode/` and `react-doctor.config.json` to the source checkout. Edits through these links change the source checkout and every worktree.
-3. Copies `.env`, `.env.test` and `.env*.local` files, then every other untracked, non-ignored file from the source checkout. Don't leave secrets or scratch data in untracked paths.
-4. Installs dependencies with the repository's package manager and rebuilds any native packages the repository needs.
-5. Opens a Herdr workspace or tmux session with tabs for `nvim`, a shell and the `pi` coding agent. Outside a multiplexer, the shell wrapper changes into the new worktree.
-
-## Remove a worktree
+## Create
 
 ```bash
-visor wt remove                 # interactive picker, can also delete the local branch
-visor wt remove PROJ-123-fix    # by name; removes the worktree, keeps the branch
+visor wt create                          # opens the terminal UI
+visor wt create fix-login                # an existing local branch; the worktree takes its name
+visor wt create main fix-login           # a new branch fix-login from main
+visor wt create origin fix-login         # from origin/fix-login
+visor wt create origin main fix-login    # a new branch fix-login from origin/main
 ```
 
-Agents in a Visor-prepared worktree use `managed restart` to recover services; see [commands.md](commands.md#manage-prepared-workspace-services).
+The arguments are `[local|origin] <ref> [name]`. The worktree goes in `<worktree.root>/<name>` when the config sets a root, and otherwise in a `<repo>.worktrees` folder beside the repository.
+
+Creation runs these steps:
+
+1. It checks out a branch named after the worktree. It reuses that local branch when one exists, or creates it from the ref.
+2. It links every `AGENTS.md`, `.claude/`, `.codex/`, `.pi/`, `.tasks/`, `.vscode/` and `react-doctor.config.json` to the source checkout, unless the new checkout already has it. An edit through one of these links changes the source checkout and every other worktree.
+3. It copies `.env`, `.env.test` and `.env*.local` files, then every other untracked file that Git doesn't ignore. It never overwrites a file the branch has. Don't leave secrets or scratch data in untracked paths of the source checkout.
+4. It installs dependencies with the repository's package manager and rebuilds any native packages the repository needs.
+5. It opens a Herdr workspace or tmux session with tabs for `nvim`, a shell and the `pi` coding agent. Outside both, the shell wrapper moves the shell into the new worktree.
+
+## Remove
+
+```bash
+visor wt remove                 # opens a picker that can also delete the local branch
+visor wt remove fix-login       # removes that worktree and keeps its branch
+```

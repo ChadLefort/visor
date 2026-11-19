@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  Visor is a local development dashboard that walks Jira tickets and Kanban tasks through
+  Visor is your local development agent. It walks tasks from research to green pull requests, through
   <strong>Research → Branch → Reproduce → Implement → Validate → Review → Publish → Babysit</strong>,
-  with one <a href="https://pi.dev">Pi</a> agent per item.
+  with one <a href="https://pi.dev">Pi</a> agent conversation per task.
 </p>
 
 <p align="center">
@@ -16,9 +16,9 @@
   <a href="https://www.youtube.com/watch?v=DRUyw0sQ750">Watch the tour on YouTube</a> · <a href="https://www.youtube.com/watch?v=UkMTBYWaXek">Why I built it</a> · <a href="https://visor.chadlefort.com">visor.chadlefort.com</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a>
 </p>
 
-Each item stays in one conversation. Manual mode pauses after each stage for your approval; Auto continues until blocked. Workflow agents never merge a pull request or push the default branch. You can merge from the app yourself.
+Manual mode pauses after each stage for your approval, and Auto continues until blocked. Workflow agents never merge a pull request or push the default branch. You can merge from the app yourself.
 
-Visor also has plain chats, projects, todos, crons, a code editor, and GitHub and Jira pages.
+Visor also has plain chats, projects, todos, crons, a code editor and GitHub pages.
 
 Read [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-visor-works/) for the workflow and its limits.
 
@@ -26,7 +26,7 @@ Read [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-vis
 
 Download the app from the [latest release](../../releases/latest): a DMG for macOS on Apple silicon, and `.deb`, `.rpm` and Arch packages for Linux on x86-64. Each download has a `.sha256` beside it to check with `sha256sum -c`.
 
-- [macOS](https://visor.chadlefort.com/docs/install/macos/): open the DMG and drag Visor to Applications. The app is signed with an Apple Developer ID and notarized, and keeps its macOS permissions through updates. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
+- [macOS](https://visor.chadlefort.com/docs/install/macos/): open the DMG and drag Visor to Applications, or run `brew install --cask chadlefort/visor/visor`. The app is signed with an Apple Developer ID and notarized, and keeps its macOS permissions through updates. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
 - [Linux](https://visor.chadlefort.com/docs/install/linux/): install the package with your distro's package manager, then open Visor from your app menu.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): each release also has `Visor-Frame-<version>.apk`, the Android app for a wall photo frame. Install it with `adb install -r`, then pair it from Settings, Frame.
 

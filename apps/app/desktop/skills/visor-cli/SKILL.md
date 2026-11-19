@@ -1,33 +1,69 @@
 ---
 name: visor-cli
-description: 'Run commands with the `visor` CLI that ships with Visor: managed workspace services, dev server status and ports, and the worktree and safety guards. Not for implementation patterns or test design.'
+description: "Use the `visor` CLI that ships with Visor to check, start, restart or stop a prepared workspace's dev servers, find their ports and URLs, and see which `visor` commands agents must not run or Visor refuses. Not for implementation patterns or test design."
 ---
 
 # The visor CLI
 
-`visor` is Visor's command-line tool. Visor uses it to prepare worktrees and run dev servers for each task, and people use it in their own terminal for worktrees, pull requests, AI usage and dev servers. `visor --help` lists the commands of the build you have.
+`visor` is Visor's command-line tool. Visor runs it to prepare each task's worktree and dev servers. `visor --help` lists the commands in your build, and `visor <command> --help` explains one.
 
-A project or team may keep an add-on skill with its own rules for this one, for example for a `visor` build with its own commands. When the workflow or the owner names one, read it too and follow its rules on top of these.
+If the workflow or the owner names an add-on skill for this one, read it too and follow its rules on top of these.
 
-This skill is the source of truth for command syntax. Other skills link here instead of copying commands. Details are in [commands.md](references/commands.md) and [worktrees.md](references/worktrees.md) (humans only).
+## Manage this workspace's dev servers
 
-## Follow these guards
+After `prepare_workspace`, you may check, start, stop and restart this workspace's managed services without asking. Call `prepare_workspace` only once. A second call can stop services and change their ports.
 
-- **No interactive views.** These open a terminal UI or an editor and hang an agent's shell: bare `visor`, `visor menu`, `visor config`, `visor usage`, `visor upgrade`, `visor gh` (with or without a PR number), `visor kill` without a port, and `visor wt create` or `visor wt remove` without arguments.
-- **No worktree lifecycle.** Never run `visor wt create` or `visor wt remove` in any form. In Visor, `prepare_workspace` sets up the worktree; otherwise ask the owner. [worktrees.md](references/worktrees.md) covers the human workflow.
-- **No stray kills.** Don't run `visor kill all` or kill a port you didn't start. Report port conflicts instead.
-- **No resets.** Run `visor fresh` only when the owner asks; it deletes `node_modules` and build output, resets Nx in an Nx repository, and reinstalls.
+In a prepared workspace, run the CLI path from the `prepare_workspace` report wherever this skill says `visor`. Quote it for the shell, and don't use a `visor` found on PATH. Each `managed` command reads one JSON object on stdin and prints one JSON line, `{"ok":true,"result":...}` or `{"ok":false,"error":"..."}`.
 
-## Manage a prepared workspace's services
+```bash
+# Services, ports and URLs
+printf '%s\n' '{"workspace":"/absolute/worktree"}' | visor managed status
 
-Call `prepare_workspace` once for setup, not to restart. Afterwards you may inspect, start, stop or restart that workspace's managed services without asking again. Use the CLI path from its report, which is checkout-built or bundled, never a `visor` found on PATH. Service IDs come from `list_services`.
+# Restart one service and keep its port and URLs. Omit "services" to restart them all.
+printf '%s\n' '{"workspace":"/absolute/worktree","services":["astro-site"]}' | visor managed restart
 
-- **Host workspace:** prefer `managed restart`, which keeps the recorded ports and URLs. After changing API source, migrations or env files, restart that service.
-- **Dev container workspace:** `managed restart` isn't supported. Run `managed stop`, then `managed start`, each in a bash call of its own so Visor runs it on the host.
-- Never kill arbitrary ports, restart the shared `managed-proxy`, rewrite managed env files or touch another workspace's services.
+# Stop every service, then start the set you need. Start may assign new ports.
+printf '%s\n' '{"workspace":"/absolute/worktree"}' | visor managed stop
+printf '%s\n' '{"workspace":"/absolute/worktree","services":["astro-site"]}' | visor managed start
+```
 
-The JSON for each command is in [commands.md](references/commands.md#manage-prepared-workspace-services).
+- Use the full service IDs that `list_services` returns.
+- Restart a service after you change its API source, migrations or env files. Dev servers may not reload them.
+- Prefer restart. Stop drops the recorded ports, so start can change the URLs.
+- A failing service logs to `managed-<service>.log` in the folder that `git rev-parse --absolute-git-dir` prints.
+- Touch only this workspace's services. Leave other workspaces, the shared `visor-managed-proxy` and the managed env files alone.
 
-## Ask before anything shared
+In a dev container workspace, `managed restart` fails. Run `managed stop`, then `managed start`. Give each its own bash call, with only `printf`, `echo` or `cd` beside it. Visor runs that call on the host.
 
-A command in this skill is not permission to deploy, change shared data, stop unrelated services or reset an environment. Confirm those and their target with the owner first. Routine checks, and managing this task's own managed services within the limits above, need no extra approval.
+[commands.md](references/commands.md) has every managed command's fields and limits, and the other non-interactive commands.
+
+## Find dev servers and ports
+
+Use the URLs from `managed status`, not a framework's default port. To see every dev server on the machine:
+
+```bash
+visor ports              # dev servers and their ports
+visor ports 3000-3999    # only ports in that range
+visor status             # dev servers, setup files, env files and tool checks
+```
+
+A range is always `MIN-MAX`, so `visor ports 3000` is an error. In a dev container workspace these commands run inside the container, so rely on `managed status` there.
+
+## Commands agents must not run
+
+- Interactive views open a terminal UI or an editor and hang your shell. Never run bare `visor`, `visor menu`, `visor config`, `visor usage`, `visor upgrade`, `visor gh` with or without a number, or `visor kill` without a port. Use the `gh` CLI for GitHub.
+- Never run `visor wt create` or `visor wt remove`. In Visor, `prepare_workspace` sets up your worktree. Elsewhere, ask the owner. [worktrees.md](references/worktrees.md) explains what they do.
+- Don't run `visor kill all`, or `visor kill` on a port you didn't start. Report a port conflict instead.
+- Run `visor fresh` only when the owner asks. It deletes `node_modules` and build output, resets Nx in an Nx repository and reinstalls.
+- Leave `visor durable` alone. It controls Visor's own backend, which runs Visor's agents.
+- Leave `managed prepare`, `remove`, `exec` and `phone` to Visor.
+
+A command in this skill is not permission to change shared data, stop unrelated services or reset an environment. Confirm those and their target with the owner first.
+
+## When Visor refuses a command
+
+Visor checks a task's commands and tools before they run. You may see these refusals:
+
+- "Agents never deploy. The owner deploys from the Deploy tab." Visor refuses `deploy` and `deploy-json` through any `visor`, even one run from source. Don't retry it another way. Tell the owner the change needs a deploy.
+- In a dev container workspace, Visor refuses a bash call that mixes a managed command with commands for the container. Split the call so the managed command runs alone.
+- "A sandboxed chat can't prepare a workspace or its services." A sandboxed chat gets no worktree or managed services. Ask the owner.
