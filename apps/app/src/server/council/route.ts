@@ -62,7 +62,6 @@ export const createCouncilRoutes = (app: Pick<Application, 'council'>) =>
 
       return c.json(await app.council.stop(key, id));
     })
-    // The owner's pick of what lands from a council that made changes.
     .post(
       `${RUN}/apply`,
       run,
