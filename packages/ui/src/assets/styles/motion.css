@@ -236,7 +236,7 @@
 }
 
 ::view-transition-new(page) {
-  animation: page-in 180ms var(--ease-out) both;
+  animation: page-in var(--motion) var(--ease-out) both;
 }
 
 @keyframes page-out {
