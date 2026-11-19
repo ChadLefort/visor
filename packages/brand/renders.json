@@ -1,11 +1,11 @@
 {
   "apps/app/desktop/dmg-background.png": {
-    "source": "70c68942dd5b292d7fab631d6cb3ffa075edb37f7c6bb797ce1cdc7b2953ad81",
-    "output": "90d0a38238e5784d83980705a9a5442dacd1496f9d2258925b29f169e8428d6a"
+    "source": "0c539d8960a72ed9e05c891c819b4d5ca178130c4a797c43840860b7c812bc82",
+    "output": "f79fd9bf88926fe915283e029164bc5d2d6ee6882d126e04e45aab103745533f"
   },
   "apps/app/desktop/dmg-background@2x.png": {
-    "source": "cbaaa62b3f2193c7b7f2a2b29f538009bb6a25a04f5697767bc1593ab169d421",
-    "output": "f6d97e9a0b21cf316508a3c6782f9e916313b1b1d426101706be2f168bbded22"
+    "source": "8eb372abd113a2f4eadf3445422e85ca9e5bf52057ba050a2c9ffb0012a08d5a",
+    "output": "7d16ebfe59bc1f1480820273ce8ac0393e3833e915a081c97020bea68e5fe7a2"
   },
   "apps/site/public/share-card.png": {
     "source": "ccdaa02a4190a36b329d2dba47615f34199fa6ed52dadcfa9e51e0d25094c4df",

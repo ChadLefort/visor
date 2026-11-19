@@ -1,8 +1,5 @@
 import { ONE_DARK } from '@visor/shared/appearance/themes';
 
-import { BRAND_COLORS } from '../palette';
-import { SENTINEL_VIEW_BOX } from '../sentinel';
-import { sentinelPaths } from '../svg';
 import { WORDMARK } from '../wordmark';
 import { FONT_FACE } from './fonts';
 
@@ -66,21 +63,13 @@ body::before {
   background: ${ONE_DARK.dim};
 }
 .arrow { position: absolute; width: 10px; height: 10px; background: ${ONE_DARK.accent}; }
-.sentinel {
-  position: absolute;
-  top: 28px;
-  left: 288px;
-  width: 64px;
-  height: 64px;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, ${BRAND_COLORS.accent} 18%, transparent));
-}
 .name {
   position: absolute;
-  top: 136px;
+  top: 42px;
   left: 0;
   width: 640px;
   margin: 0;
-  font-size: 22px;
+  font-size: 34px;
   line-height: 1;
   font-weight: ${WORDMARK.weight};
   letter-spacing: ${WORDMARK.tracking};
@@ -91,7 +80,7 @@ body::before {
 
 // Two panel tiles that Visor.app and Applications sit on (dmg-settings.py places them at 170,200
 // and 470,200), a dim strip under each label that Finder's black (light mode) and white (dark mode)
-// label text both read on, and the teal arrow with the wordmark over it. Sentinel sits above.
+// label text both read on, and the teal arrow, with the wordmark above them all.
 export const dmgBackgroundHtml = () => `<!doctype html>
 <html lang="en">
 <head>
@@ -106,7 +95,6 @@ ${STYLE}
 <div class="label" style="left: 104px"></div>
 <div class="label" style="left: 404px"></div>
 ${ARROW.map(([x, y]) => `<div class="arrow" style="left: ${x}px; top: ${y}px"></div>`).join('\n')}
-<svg class="sentinel" viewBox="${SENTINEL_VIEW_BOX}" shape-rendering="crispEdges">${sentinelPaths()}</svg>
 <h1 class="name">${WORDMARK.text}</h1>
 </body>
 </html>
