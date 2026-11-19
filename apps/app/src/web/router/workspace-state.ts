@@ -49,8 +49,9 @@ export const chatView = (
 };
 
 /**
- * Where a listed conversation lives now when the view it's open in no longer holds its kind, like a
- * chat that took on its split stages or staged work continued as a chat; nothing while it fits.
+ * Where a listed conversation lives now when the view it's open in doesn't hold it, like a chat that
+ * took on its split stages, staged work continued as a chat, or a project's chat opened under Chat
+ * by a link from another instance; nothing while it fits.
  */
 export const movedItemView = (
   dashboard: Dashboard | undefined,
@@ -61,9 +62,11 @@ export const movedItemView = (
     ? conversationsOf(dashboard).find((candidate) => candidate.key === key)
     : undefined;
 
-  if (!item || !carriesItem(view) || isChat(item) === (view !== 'conversation')) return undefined;
+  if (!item || !carriesItem(view)) return undefined;
 
-  return chatView(dashboard, item.key, view, item);
+  const home = chatView(dashboard, item.key, view, item);
+
+  return home === view ? undefined : home;
 };
 
 // Moving to another view or item keeps only the layout; one view's filters mean nothing, or

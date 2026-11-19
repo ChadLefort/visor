@@ -21,7 +21,8 @@ export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading
       setError('That instance did not respond. Try another or retry.');
   };
 
-  if (loading) return <StartupLoading label={`Connecting to ${name}`} />;
+  // A switch, not a launch, so no splash while the other instance loads.
+  if (loading) return <StartupLoading label={`Connecting to ${name}`} quiet />;
 
   return (
     <section className="instance-recovery" aria-label="Instance connection">

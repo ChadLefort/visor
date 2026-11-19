@@ -7,6 +7,16 @@ export const ITEM_PATHS = {
 
 export type ItemView = keyof typeof ITEM_PATHS;
 
+/**
+ * A conversation's own page: a ticket's under Development, and a chat's under Projects when it works
+ * in a repository and under Chat when it doesn't, as the app opens them.
+ */
+export const itemPage = (item: { key: string; kind: string; repository?: string }) =>
+  ITEM_PATHS[item.kind !== 'chat' ? 'conversation' : item.repository ? 'projects' : 'chat'].replace(
+    '$key',
+    item.key,
+  );
+
 /** Whether a view's path names a chat or ticket. */
 export const carriesItem = (view: string): view is ItemView => Object.hasOwn(ITEM_PATHS, view);
 

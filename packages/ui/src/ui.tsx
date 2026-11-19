@@ -75,11 +75,12 @@ const keepTime = (screen: HTMLDivElement | null) => {
 
 /**
  * The first load, before there's a workspace to shape anything after. Sentinel sits where the
- * iPhone's launch image leaves it, at the same size, then its eye scans left and right.
+ * iPhone's launch image leaves it, at the same size, then its eye scans left and right. A `quiet`
+ * one, for a switch to another instance, shows just the theme.
  */
-export const StartupLoading = ({ label }: { label: string }) => (
+export const StartupLoading = ({ label, quiet }: { label: string; quiet?: boolean }) => (
   <div ref={keepTime} className="full-loading" role="status" aria-label={label}>
-    <SentinelMark className="startup-mark scanning" size={STARTUP_MARK_SIZE} />
+    {!quiet && <SentinelMark className="startup-mark scanning" size={STARTUP_MARK_SIZE} />}
   </div>
 );
 

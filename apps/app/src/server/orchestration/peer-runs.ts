@@ -12,12 +12,8 @@ import {
 } from '@visor/shared/linked-runs';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
-import {
-  type AgentSettings,
-  type ModelChoice,
-  type RunState,
-  TICKET_KINDS,
-} from '@visor/shared/types';
+import type { AgentSettings, ModelChoice, RunState } from '@visor/shared/types';
+import { itemPage } from '@visor/shared/web-shell';
 import {
   runStages,
   startingWorkflow,
@@ -452,7 +448,11 @@ const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunRe
   'key' in reply
     ? {
         ...reply,
-        path: TICKET_KINDS[request.chat ? 'chat' : 'coding'].route.replace('$key', reply.key),
+        path: itemPage({
+          key: reply.key,
+          kind: request.chat ? 'chat' : 'coding',
+          repository: 'repository' in request ? request.repository : undefined,
+        }),
       }
     : reply;
 

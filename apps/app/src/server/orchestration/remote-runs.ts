@@ -4,7 +4,8 @@ import {
   type LinkedRunRequest,
 } from '@visor/shared/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type ModelChoice, TICKET_KINDS } from '@visor/shared/types';
+import type { ModelChoice } from '@visor/shared/types';
+import { itemPage } from '@visor/shared/web-shell';
 
 import { repositoryIdentity } from '@/server/chats/repository-identity';
 import { inheritedBy } from '@/server/chats/start-chat-tool';
@@ -106,7 +107,7 @@ export const startRemote = async (
     action: 'start',
     ...reference(item.key, run),
     summary: item.summary.slice(0, 300),
-    path: TICKET_KINDS[item.kind].route.replace('$key', item.key),
+    path: itemPage(item),
     title: run.title,
     brief: run.brief ?? run.title,
     ...(model ? { model } : {}),
