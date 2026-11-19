@@ -29,7 +29,7 @@ export const SplitCard = ({ t, shown }: { t: number; shown: boolean }) => {
     <div className={`split-card${shown ? ' shown' : ''}`}>
       <h3>
         <GitFork size={14} aria-hidden="true" />
-        {started ? 'Runs · 3' : 'Split into separate conversations'}
+        {started ? `Runs · ${LINES.length}` : 'Split into separate conversations'}
       </h3>
       <ol className="split-lines">
         {LINES.map((line) => {
@@ -53,9 +53,13 @@ export const SplitCard = ({ t, shown }: { t: number; shown: boolean }) => {
         })}
       </ol>
       <div className="split-card-foot">
-        <span className={`split-start${started ? '' : ' shown'}`}>Start 3 conversations</span>
+        <span className={`split-start${started ? '' : ' shown'}`}>
+          {`Start ${LINES.length} conversations`}
+        </span>
         <span className={`split-combined${t >= COMBINE_AT ? ' shown' : ''}`}>
-          {t >= COMBINED_AT ? 'Combined: 3 branches in one stack' : 'Combine: stacking 3 branches'}
+          {t >= COMBINED_AT
+            ? `Combined: ${LINES.length} branches in one stack`
+            : `Combine: stacking ${LINES.length} branches`}
         </span>
       </div>
     </div>

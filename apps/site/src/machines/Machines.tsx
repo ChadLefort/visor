@@ -1,6 +1,6 @@
-import { SentinelMark } from '@visor/ui/SentinelMark';
-import { type CSSProperties, type ReactNode, useRef } from 'react';
+import { type CSSProperties, useRef } from 'react';
 
+import { Machine } from '../motion/Machine';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
@@ -14,34 +14,6 @@ import {
   TYPE_AT,
   WORK,
 } from './machines-timeline';
-
-type State = 'idle' | 'working' | 'done' | 'here';
-
-export const Machine = ({
-  name,
-  state,
-  at,
-  children,
-}: {
-  name: string;
-  state: State;
-  at: string;
-  children?: ReactNode;
-}) => (
-  <div className={`machine machine-${state} ${at}`}>
-    <div className="machine-head">
-      <b>{name}</b>
-      <SentinelMark
-        className="sentinel"
-        size={64}
-        look={
-          state === 'working' ? { x: 0, y: 2 } : state === 'here' ? { x: 3, y: 0 } : { x: 0, y: 0 }
-        }
-      />
-    </div>
-    {children}
-  </div>
-);
 
 /** Many machines as a network: the mention travels down the wire, the mac-mini works, the report comes back. */
 export const Machines = () => {
