@@ -168,18 +168,19 @@ export const land = async (
 const refused = (message: string) => new WorkflowControlError('invalid-request', message);
 
 // A pick lands only on a run that waits for one, and only a worker that changed something.
-const refusePick = (run: StoredCouncilRun | undefined, pick: ApplyCouncil) => {
-  if (!run) return refused('That council run is not part of this conversation.');
+const pickedRun = (run: StoredCouncilRun | undefined, pick: ApplyCouncil) => {
+  if (!run) throw refused('That council run is not part of this conversation.');
 
-  if (run.phase !== 'decide') return refused("That council isn't waiting for a pick.");
+  if (run.phase !== 'decide') throw refused("That council isn't waiting for a pick.");
 
   const worker = run.members.find(
     (member) => member.role === 'worker' && member.number === pick.worker,
   );
 
-  return pick.choice === 'worker' && !worker?.diff?.files
-    ? refused(`Worker ${pick.worker} has no changes to apply.`)
-    : undefined;
+  if (pick.choice === 'worker' && !worker?.diff?.files)
+    throw refused(`Worker ${pick.worker} has no changes to apply.`);
+
+  return run;
 };
 
 /**
@@ -200,13 +201,11 @@ export const applyCouncil = async <S extends { phase: string }, R, H extends obj
 
     if (run?.decision?.state === 'running' && (await coordinatorAlive(tx, run))) return;
 
-    const refusal = refusePick(run, pick);
+    const picked = pickedRun(run, pick);
 
-    if (refusal || !run) throw refusal;
-
-    run.decision = { ...pick, state: 'running' };
-    run.coordinator = coordinatorRef(
-      await startBackgroundTask(tx, coordinator, { run: run.id, decide: true }),
+    picked.decision = { ...pick, state: 'running' };
+    picked.coordinator = coordinatorRef(
+      await startBackgroundTask(tx, coordinator, { run: picked.id, decide: true }),
     );
   }, dependencies.context);
 

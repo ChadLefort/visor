@@ -157,7 +157,7 @@ const assignmentOf = (
 
   return reviewerAssignment(
     { task, request: run.request, ...(run.lineup.digest ? { digest } : {}) },
-    members.filter((each) => each.role === 'worker'),
+    members,
     slot,
   );
 };

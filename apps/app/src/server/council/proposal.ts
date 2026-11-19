@@ -34,6 +34,7 @@ import {
 } from './coordinator';
 import {
   CouncilDoc,
+  findRun,
   type StoredCouncilRun,
   type StoredMember,
   type StoredProposal,
@@ -367,7 +368,7 @@ export const stopCouncil = async (
   const conversation = await conversationOf(dependencies, key);
   const harness = dependencies.harness();
   const doc = await harness.snapshot(CouncilDoc, conversation.id, dependencies.context);
-  const run = doc?.runs.find((each) => each.id === runId);
+  const run = doc && findRun(doc.runs, runId);
 
   if (!run)
     throw new WorkflowControlError(
@@ -380,9 +381,7 @@ export const stopCouncil = async (
   if (task !== undefined && isUnfinished(run)) await harness.abortTask(task, dependencies.context);
 
   await conversation.commit(async (tx) => {
-    const stored = (await tx.doc(CouncilDoc, conversation.id)).runs.find(
-      (each) => each.id === runId,
-    );
+    const stored = findRun((await tx.doc(CouncilDoc, conversation.id)).runs, runId);
 
     if (stored && isUnfinished(stored)) markStopped(stored, Date.now());
   }, dependencies.context);
