@@ -23,7 +23,11 @@ import {
   type FolderRules,
   realFolder,
 } from '@/server/folders/owner-folders';
-import { folderRepositories, isRepository } from '@/server/repositories/repositories';
+import {
+  folderRepositories,
+  isRepository,
+  ownsRepository,
+} from '@/server/repositories/repositories';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 
 import { checkoutOf } from './repository-identity';
@@ -153,11 +157,15 @@ const allowedPaths = async (paths: readonly string[], rules: FolderRules) => {
 };
 
 // A folder may be scanned wherever it is, but only what could be added is offered.
+// A folder that is a repository itself comes first, so picking the repository there still offers it.
 const offeredRepositories = async (folder: string, rules: FolderRules) => {
   const real = await realFolder(folder, rules.home);
   const refusal = await folderRefusals(rules);
+  const itself = (await ownsRepository(real)) ? [{ path: real, name: basename(real) }] : [];
 
-  return (await folderRepositories(real)).filter(({ path }) => refusal(path) === undefined);
+  return [...itself, ...(await folderRepositories(real))].filter(
+    ({ path }) => refusal(path) === undefined,
+  );
 };
 
 const projectOf = (path: string, entry: ProjectEntry): Project => ({

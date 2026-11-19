@@ -35,6 +35,7 @@ type WebviewElement = HTMLElement & {
   goForward: () => void;
   reload: () => void;
   togglePassthrough: (value?: boolean) => void;
+  toggleTransparent: (value?: boolean) => void;
   toggleDevTools: () => void;
   syncDimensions: (force?: boolean) => void;
   executeJavascript: (js: string) => void;
@@ -422,6 +423,8 @@ const create = (
   if (!isWebview(element)) return undefined;
 
   element.setAttribute('renderer', 'cef');
+  // Unseen until its first page loads, so a view Chrome never gave a browser never shows blank.
+  element.setAttribute('transparent', '');
   element.setAttribute('sandbox', '');
   element.setAttribute('partition', profile);
   element.setAttribute('masks', MASKS);
@@ -460,6 +463,7 @@ const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
 
   const done = () => {
     loaded = true;
+    slot.element.toggleTransparent(false);
   };
 
   onLoaded(slot.element, done);

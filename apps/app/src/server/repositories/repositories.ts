@@ -14,7 +14,7 @@ export const isRepository = (path: string) =>
   );
 
 // A worktree's `.git` is a file pointing at its repository, so only a folder makes a repository.
-const ownsRepository = (path: string) =>
+export const ownsRepository = (path: string) =>
   stat(join(path, '.git')).then(
     (git) => git.isDirectory(),
     () => false,

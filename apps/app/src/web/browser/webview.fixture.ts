@@ -38,6 +38,7 @@ export const defineFakeWebview = (host?: FakeHost) => {
     goForward() {}
     reload() {}
     togglePassthrough() {}
+    toggleTransparent() {}
     toggleDevTools() {}
     on(event: string, listener: (event: CustomEvent) => void) {
       this.listeners.set(event, listener);

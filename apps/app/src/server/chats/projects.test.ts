@@ -125,6 +125,11 @@ it('adds any repository folder, typed or picked, and every repository a folder o
       { path: join(folder, 'site'), name: 'site' },
     ]);
 
+    // A repository picked as the folder to look in is offered itself.
+    expect(await app.projects.findRepositories({ folder: join(folder, 'site') })).toEqual([
+      { path: join(folder, 'site'), name: 'site' },
+    ]);
+
     // None is added unless all of them can be.
     await expect(
       app.projects.addProjects({ paths: [join(folder, 'docs'), join(folder, 'notes')] }),
