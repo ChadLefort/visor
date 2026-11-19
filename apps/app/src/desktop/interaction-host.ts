@@ -112,7 +112,6 @@ const applyLook = (
   deliverLook(look);
 };
 
-// Asks to show notifications, shows one or takes one back, remembering what each one opens.
 const handleNotification = (
   { adapter, tickets, deliver }: Pick<InteractionContext, 'adapter' | 'tickets' | 'deliver'>,
   kind: 'permission' | 'permission-status' | 'notify' | 'dismiss',
