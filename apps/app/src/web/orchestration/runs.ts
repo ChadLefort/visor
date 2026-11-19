@@ -1,4 +1,4 @@
-import { type Run, runWaitingWords } from '@visor/shared/orchestration';
+import { canCombine, type Run, runWaitingWords } from '@visor/shared/orchestration';
 import { isChat, type Ticket, type TicketStatus } from '@visor/shared/types';
 
 type RunState = Run['state'];
@@ -70,13 +70,9 @@ export const runDetail = (run: Run, { project, place }: RunWhere, stops?: RunSto
     .join(' · ');
 };
 
-/** Whether a chat's run handed back here, so it can carry on further. */
-export const canCarryOn = (run: Pick<Run, 'state' | 'stopsAfter' | 'instance'>) =>
-  run.state === 'handed-back' && Boolean(run.stopsAfter) && !run.instance;
-
 /** A chat's runs that handed back branches, in the first project with two or more of them. */
 export const combinableRuns = (runs: readonly Run[]) => {
-  const ready = runs.filter((run) => canCarryOn(run) && run.branch);
+  const ready = runs.filter(canCombine);
 
   const first = ready.find(
     (run) => ready.filter((other) => other.project === run.project).length > 1,

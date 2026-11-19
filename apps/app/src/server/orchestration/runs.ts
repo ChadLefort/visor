@@ -42,7 +42,6 @@ const orchestrator = async (dependencies: SplitDependencies, key: string) => {
   return { conversation, runs: split?.runs ?? [] };
 };
 
-/** One of the conversation's runs by its key or title, and the conversation that keeps it. */
 export const requireRun = async (dependencies: SplitDependencies, key: string, name: string) => {
   const { conversation, runs } = await orchestrator(dependencies, key);
   const run = findRun(runs, name);
@@ -52,7 +51,6 @@ export const requireRun = async (dependencies: SplitDependencies, key: string, n
   return { conversation, run };
 };
 
-/** Changes one run's record, and the runs the conversation notes, in one commit. */
 export const changeRun = (
   dependencies: SplitDependencies,
   conversation: Conversation,

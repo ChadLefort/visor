@@ -33,6 +33,14 @@ export const useIsLinked = () => {
     Boolean(view?.linked && view.members.some((member) => member.url === url));
 };
 
+const membersOf = (view: LinkView) => (view.linked ? view.members : []);
+
+/** A linked instance as Settings shows it, this one included, for its badge, by its address. */
+export const useLinkMember = (url: string) =>
+  useQuery({ ...linkOptions, staleTime: 60_000, select: membersOf }).data?.find(
+    (member) => member.url === url,
+  );
+
 export const useLink = () => useQuery({ ...linkOptions, refetchInterval: 30_000 });
 
 const BACKENDS_KEY = ['link', 'backends'] as const;

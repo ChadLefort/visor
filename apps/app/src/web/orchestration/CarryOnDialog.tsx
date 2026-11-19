@@ -1,4 +1,4 @@
-import { laterStages, type Run } from '@visor/shared/orchestration';
+import { laterStages, type Run, stoppedAfter } from '@visor/shared/orchestration';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { FastForward } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -19,7 +19,7 @@ export const CarryOnDialog: FC<CarryOnDialogProps> = ({ orchestrator, run, onClo
   const workflows = useRunWorkflows();
   const carry = useCarryOnRun(orchestrator);
   const [chosen, setChosen] = useState<string>();
-  const stopped = run?.stoppedAt ?? run?.stopsAfter;
+  const stopped = run && stoppedAfter(run);
 
   const later = workflows && stopped ? laterStages(workflows.of(run?.workflow), stopped) : [];
 

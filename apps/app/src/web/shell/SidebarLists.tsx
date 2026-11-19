@@ -15,12 +15,12 @@ import { CronSidebarList } from '@/web/crons/CronSidebarList';
 import { GithubSidebarList } from '@/web/github/GithubSidebarList';
 import { InstanceSwitcher } from '@/web/instances/InstanceSwitcher';
 import { JiraSidebarList } from '@/web/jira/JiraSidebarList';
-import { linkedRows, projectSplits } from '@/web/orchestration/fold';
+import { linkedRows } from '@/web/orchestration/fold';
 import { PinnedList } from '@/web/pins/PinnedList';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { SidebarSearchSlot } from '@/web/shared/sidebar-search-slot';
 import { sidebarItems } from '@/web/tickets/filters';
-import { useLinkedItems } from '@/web/tickets/linked-items';
+import { useLinkedItems, useLinkedSplits } from '@/web/tickets/linked-items';
 import { usePruneDismissals } from '@/web/tickets/need-dismissals';
 import { useNeeds } from '@/web/tickets/needs-you';
 import { PriorityList } from '@/web/tickets/PriorityList';
@@ -189,11 +189,9 @@ const SidebarLists = ({
   remote,
 }: SidebarListsProps) => {
   const archivedFold = useSectionFold('archivedCollapsed');
+  const splits = useLinkedSplits(dashboard?.chats ?? []);
 
   if (!dashboard) return <ListsSkeleton view={view} />;
-
-  // A split from another instance shows in the project its runs here work in, with them under it.
-  const splits = projectSplits(remote.splits, dashboard.chats ?? []);
 
   const { priority, pins, excluded } = sidebarItems(dashboard, view, [
     ...linkedRows(remote),

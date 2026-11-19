@@ -1,10 +1,13 @@
 import { expect, test } from 'bun:test';
 
 import {
+  canCarryOn,
+  canCombine,
   chatRunWorkflows,
   defaultStopsAfter,
   laterStages,
   opensPullRequest,
+  stoppedAfter,
   stopStages,
 } from './orchestration';
 import { DEFAULT_WORKFLOW, type NamedWorkflow, RESEARCH_ONLY_WORKFLOW } from './workflow-config';
@@ -73,4 +76,20 @@ test('a run opens a pull request once it stops at or past the first stage that n
   expect(opensPullRequest(workflow, 'publish')).toBe(true);
   expect(opensPullRequest(workflow, 'babysit')).toBe(true);
   expect(opensPullRequest(workflowOf(false)('quiet'), 'tidy')).toBe(false);
+});
+
+test("only a chat's run that handed back here carries on, and combines once it has a branch", () => {
+  const run = { state: 'handed-back' as const, stopsAfter: 'validate', branch: 'api' };
+
+  expect(canCarryOn(run)).toBe(true);
+  expect(canCombine(run)).toBe(true);
+  expect(canCombine({ ...run, branch: undefined })).toBe(false);
+  expect(canCarryOn({ ...run, state: 'working' })).toBe(false);
+  expect(canCarryOn({ ...run, stopsAfter: undefined })).toBe(false);
+  expect(canCombine({ ...run, instance: { url: 'https://studio.example.com' } })).toBe(false);
+});
+
+test('a run stopped where it handed back, and before that where its line says it stops', () => {
+  expect(stoppedAfter({ stopsAfter: 'babysit', stoppedAt: 'validate' })).toBe('validate');
+  expect(stoppedAfter({ stopsAfter: 'babysit' })).toBe('babysit');
 });

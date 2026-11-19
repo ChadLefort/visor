@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { type Conversation, defineTask, type Tx } from '@earendil-works/pi-durable';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
-import { runWaitingWords } from '@visor/shared/orchestration';
+import { canCarryOn, runWaitingWords } from '@visor/shared/orchestration';
 import { RequestError } from '@visor/shared/responses';
 import {
   hasStages,
@@ -235,10 +235,8 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   if (look.landed) run.landed = look.landed;
 
-  // A chat's run here stops where its line says, until it carries on; one on another instance
-  // follows that instance's plan.
-  if (look.state === 'handed-back' && run.stopsAfter && !run.instance)
-    run.stoppedAt = run.stopsAfter;
+  // A chat's run here stops where its line says, until it carries on.
+  if (canCarryOn(run)) run.stoppedAt = run.stopsAfter;
   else delete run.stoppedAt;
 
   noteRuns(item, split.runs);

@@ -9,9 +9,9 @@ import { type FC, useState } from 'react';
 import { Button as AriaButton, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { InstanceSelect } from '@/web/orchestration/InstancePicker';
-import { useInstanceChoices, useLinkMember } from '@/web/orchestration/instances';
+import { useInstanceChoices } from '@/web/orchestration/instances';
 import { ModelChoiceChips, WorkflowChoice } from '@/web/orchestration/LineChoices';
-import { linkOptions } from '@/web/settings/instances/link-hooks';
+import { linkOptions, useLinkMember } from '@/web/settings/instances/link-hooks';
 
 import { useInstanceName, useStartPlan, useStartPress } from './start-hooks';
 import { todoInstanceChoices } from './todo-start';
