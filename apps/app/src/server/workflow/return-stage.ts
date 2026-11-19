@@ -42,7 +42,7 @@ export const createReturnToStageTool = (readWorkflows: ReadWorkflows, engine: ()
 
         if (refused) throw new Error(refused);
 
-        const waits = await stageWait(tx, api.conversationId, item, workflow);
+        const waits = await stageWait(tx, api.conversationId, item, workflow, 'back');
 
         if (waits) return { reply: waits, ends: false };
 

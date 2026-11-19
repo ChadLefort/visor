@@ -52,15 +52,19 @@ const text = (maxLength: number) => str({ minLength: 1, maxLength });
 export const stageId = str({ minLength: 1, maxLength: STAGE_ID_LIMIT, pattern: STAGE_ID.source });
 
 /**
- * Why the work can't leave its stage yet, by report or by going back: the split it waits on, or a
- * council of it that still works or waits.
+ * Why the work can't leave its stage yet: a council of it still works or waits, or, for a report,
+ * the split the stage waits on. Going back doesn't wait for the split, as Settings lets a split
+ * stage go back.
  */
 export const stageWait = async (
   tx: Tx,
   id: ConversationId,
   item: StoredItem,
   workflow: WorkflowConfig,
-) => (await splitWait(tx, id, item, workflow)) ?? (await councilWait(tx, id));
+  leaving: 'report' | 'back',
+) =>
+  (leaving === 'report' ? await splitWait(tx, id, item, workflow) : undefined) ??
+  (await councilWait(tx, id));
 
 export const createStageReportTool = (readWorkflows: ReadWorkflows, engine: () => Engine) =>
   defineTool({
@@ -86,7 +90,7 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows, engine: () =
         const item = await requireItem(tx, api.conversationId);
         const workflow = itemWorkflow(workflowOf, item);
 
-        const waits = await stageWait(tx, api.conversationId, item, workflow);
+        const waits = await stageWait(tx, api.conversationId, item, workflow, 'report');
 
         if (waits) return { reply: waits, ends: false };
 

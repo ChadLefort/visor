@@ -155,7 +155,7 @@ type ExtensionDependencies = {
   linkedReportTask: LinkedReportTask;
   /** Splitting work into runs: its tools, and the watcher that brings each run's reports back. */
   orchestration: Pick<Orchestration, 'tools' | 'runReportTask' | 'cloneTask'>;
-  /** Councils: the tool that proposes one, the tasks that run it, and a stage's own council. */
+  /** Councils: the tool that proposes one, and the tasks that run it. */
   council: Pick<Councils, 'tools' | 'tasks'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
