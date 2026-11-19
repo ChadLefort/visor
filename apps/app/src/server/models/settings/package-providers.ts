@@ -132,7 +132,7 @@ const loadInTime = async (agentDir: string) => {
 };
 
 /**
- * Providers that the owner's Pi packages add, like the Claude Code subscription. Only extensions
+ * Providers that the owner's Pi packages add, other than the ones Visor ships. Only extensions
  * whose source registers a provider are loaded. None at all when Pi's packages can't be read.
  */
 export const loadPackageProviders = (agentDir = getAgentDir()) => {

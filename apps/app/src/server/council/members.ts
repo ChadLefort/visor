@@ -256,7 +256,6 @@ const startMember = async (
   return id;
 };
 
-/** The run's members, each worker with its saved changes to read. */
 const withPatches = (members: readonly StoredMember[]): Promise<WorkerOutput[]> =>
   Promise.all(
     members.map(async (member) =>

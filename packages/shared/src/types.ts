@@ -536,7 +536,6 @@ export const parseModelReference = (token: string) => {
     : { provider, modelId: rest };
 };
 
-/** What the page shows from the outcomes recorded as a message was sent. */
 /**
  * What a workflow the message names did: `switched` moved staged work to it from its first stage,
  * `started` gave a chat its stages, `kept` found the work past its first stage, and `needs-project`
@@ -550,6 +549,7 @@ export const WorkflowNoteSchema = z.object({
   outcome: z.enum(WORKFLOW_OUTCOMES),
 });
 
+/** What the page shows from the outcomes recorded as a message was sent. */
 export const SendOutcomeSchema = z.object({
   ids: z.array(z.string()),
   switched: z.optional(ModelChoiceSchema),

@@ -16,7 +16,6 @@ import { ROOT } from './repo';
 // The DMG the Release workflow publishes for `version`.
 const dmg = (version: string) => `${APP_NAME}-${version}.dmg`;
 
-/** The cask for one release. */
 export const visorCask = ({ version, sha256 }: { version: string; sha256: string }) => {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Not a release version: ${version}`);
 

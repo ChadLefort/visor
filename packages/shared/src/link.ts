@@ -136,7 +136,6 @@ export const LinkedItemSchema = z.object({
 
 export type LinkedItem = z.infer<typeof LinkedItemSchema>;
 
-/** What another linked instance answers when asked what it has on now. */
 /**
  * What an instance has on now, and its idle orchestrators with runs on other instances, which fold
  * those runs under them there as they do here. Older instances leave splits out, and a list this

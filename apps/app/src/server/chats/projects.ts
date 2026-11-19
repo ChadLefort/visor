@@ -186,7 +186,6 @@ const usableProjects = (projects: Record<string, ProjectEntry>) =>
     .flatMap(([path, entry]) => (entry.refused ? [] : [projectOf(path, entry)]))
     .sort((a, b) => a.name.localeCompare(b.name));
 
-/** Reads the owner's usable projects, by name. */
 export const readNamedProjects = (feature: FeatureContext) => async () =>
   usableProjects(await storedProjects(feature.harness(), feature.root(), feature.context));
 

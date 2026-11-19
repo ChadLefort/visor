@@ -17,7 +17,6 @@ export const readCouncilView = async (tx: Tx, id: ConversationId) => {
   return readPublicCouncil(doc, orphaned, Date.now());
 };
 
-/** The conversation's councils as the owner sees them. */
 export const readCouncil = (
   dependencies: Pick<CouncilDependencies, 'harness' | 'context'>,
   id: ConversationId,

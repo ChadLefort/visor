@@ -210,7 +210,6 @@ const callerKey = async (api: ToolExecutionApi, context: Context) => {
 
 const run = str({ minLength: 1, maxLength: 200, description: "The run's key or title." });
 
-/** Passes the owner's answer or a steer to one of this conversation's runs. */
 const createMessageRunTool = (dependencies: OrchestrationToolDependencies) =>
   defineTool({
     ...toolRegistration('message_run'),
@@ -240,7 +239,6 @@ const createMessageRunTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
-/** Stops one of this conversation's runs. */
 const createStopRunTool = (dependencies: OrchestrationToolDependencies) =>
   defineTool({
     ...toolRegistration('stop_run'),
@@ -260,7 +258,6 @@ const createStopRunTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
-/** Takes one of a chat's runs that handed back further, on the owner's word. */
 const createCarryOnRunTool = (dependencies: OrchestrationToolDependencies) =>
   defineTool({
     ...toolRegistration('carry_on_run'),
