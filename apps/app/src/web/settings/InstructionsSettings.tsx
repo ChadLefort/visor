@@ -21,6 +21,7 @@ import {
   draftKey,
   draftProject,
   instructionsOptions,
+  LIST_COUNTS,
   subagentFileId,
   subagentFilesOptions,
 } from './instructions/data';
@@ -164,7 +165,6 @@ type NewFileProps = Pick<FilesProps, 'project' | 'subagents' | 'councils'> & {
   onCreated: (id: string) => void;
 };
 
-// The dialog that names a new subagent or council, in Visor's folder for this scope.
 const NewFile: FC<NewFileProps> = ({ kind, project, subagents, councils, onClose, onCreated }) =>
   kind === 'subagent' ? (
     <NewDefinition
@@ -283,9 +283,9 @@ export const InstructionsSettings: FC<SectionProps> = ({
     instructions.data &&
       subagents.data &&
       councils.data && {
-        'instructions:files': instructions.data.length,
-        'instructions:subagents': subagents.data.files.length,
-        'instructions:councils': councils.data.files.length,
+        [LIST_COUNTS.files]: instructions.data.length,
+        [LIST_COUNTS.subagents]: subagents.data.files.length,
+        [LIST_COUNTS.councils]: councils.data.files.length,
         // Whether each file is there, and has text, which opens it on Preview.
         ...Object.fromEntries(
           instructions.data.flatMap((file) => [

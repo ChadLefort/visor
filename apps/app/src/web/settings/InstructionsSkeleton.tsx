@@ -10,7 +10,7 @@ import '@/web/shared/markdown-editor/assets/markdown-editor.css';
 import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
 
 import { aboutInstructions } from './instructions/about';
-import { locationHeights } from './instructions/data';
+import { LIST_COUNTS, locationHeights } from './instructions/data';
 import { useRememberedCount } from './remembered-counts';
 import './assets/instructions.css';
 
@@ -100,9 +100,9 @@ const GroupBones: FC<{ title: string; count: number; first: number; folder?: Rea
 
 // The list as it was last time: as many instructions files and definitions, or none yet.
 const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, folder }) => {
-  const files = useRememberedCount('instructions:files', inProject ? 1 : INSTRUCTIONS_NAMES.length);
-  const subagents = useRememberedCount('instructions:subagents', 0);
-  const councils = useRememberedCount('instructions:councils', 0);
+  const files = useRememberedCount(LIST_COUNTS.files, inProject ? 1 : INSTRUCTIONS_NAMES.length);
+  const subagents = useRememberedCount(LIST_COUNTS.subagents, 0);
+  const councils = useRememberedCount(LIST_COUNTS.councils, 0);
 
   return (
     <div className="instructions-list">
