@@ -4,7 +4,7 @@ import type { CodeFolder, CodeTree } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 import { runCommand, useCommands } from '@visor/ui/commands/registry';
 import { Button } from '@visor/ui/controls';
-import { slidePanel, slideStartColumn } from '@visor/ui/disclosure-motion';
+import { slidePanel } from '@visor/ui/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 import { matchesAction } from '@visor/ui/keys/keymap';
@@ -58,7 +58,7 @@ import { focusCodePane, useCodeSplit } from './code-split';
 import { CodePanes } from './CodePanes';
 import { CodeNavigationState, CodeNavigationToolbar, CodeSidebar } from './CodeSidebar';
 import { CodeContentSkeleton, FolderPickerBone } from './CodeSkeleton';
-import { setFileTreeOpen, useFileTreeOpen } from './file-tree';
+import { codeGrid, setFileTreeOpen, toggleFileTree, useFileTreeOpen } from './file-tree';
 import type { CodeViewSearch } from './search';
 import { type CodePanesState, useCodePanes } from './useCodePanes';
 import { paneKeysAvailable, useSplitKeys } from './useSplitKeys';
@@ -132,7 +132,7 @@ const useTreeToggle = (isMobile: boolean, linkedFile?: string) => {
       icon: PanelLeft,
       keys: 'app.sidebar',
       replaces: 'sidebar',
-      run: () => slideStartColumn('.code-content', showTree, () => toggleTree(!showTree)),
+      run: () => toggleFileTree(showTree),
     },
   ]);
 
@@ -280,6 +280,7 @@ const useRevealInTree = (toggleTree: (open: boolean) => void) => {
 // Phones leave it out: they show the tree or the code, and it would take the code's width.
 const useSymbolMapToggle = (isMobile: boolean) => {
   const open = useViewPreference('symbolMap');
+  const symbolPanel = useRef<HTMLElement>(null);
 
   useCommands(
     isMobile
@@ -291,12 +292,16 @@ const useSymbolMapToggle = (isMobile: boolean) => {
             label: open ? 'Hide symbols' : 'Show symbols',
             icon: ListTree,
             run: () =>
-              slidePanel('.symbol-panel', open, () => setViewPreference('symbolMap', !open)),
+              slidePanel(
+                () => symbolPanel.current,
+                open,
+                () => setViewPreference('symbolMap', !open),
+              ),
           },
         ],
   );
 
-  return { symbolsOpen: open && !isMobile };
+  return { symbolsOpen: open && !isMobile, symbolPanel };
 };
 
 type CodeBrowserProps = {
@@ -317,7 +322,7 @@ const useCodeFiles = ({ folder, search, navigate }: CodeBrowserProps) => {
   const isMobile = useIsMobile();
   const { showTree, toggleTree } = useTreeToggle(isMobile, search.file);
   const reveals = useRevealInTree(toggleTree);
-  const { symbolsOpen } = useSymbolMapToggle(isMobile);
+  const { symbolsOpen, symbolPanel } = useSymbolMapToggle(isMobile);
 
   const { navigationWidth, resizeNavigation } = useEditorLayout();
   const treeWidth = navigationWidth - 60;
@@ -337,6 +342,7 @@ const useCodeFiles = ({ folder, search, navigate }: CodeBrowserProps) => {
     toggleTree,
     ...reveals,
     symbolsOpen,
+    symbolPanel,
     treeWidth,
     setTreeWidth,
     inApp,
@@ -428,18 +434,13 @@ type CodeBrowserBodyProps = {
 };
 
 const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
-  const { folder, folders, showTree, toggleTree, show } = code;
+  const { folder, folders, showTree, show } = code;
 
   // The toolbar is all there but the folder's name, and the tree or the file is where it will be.
   if (folders.isPending)
     return (
       <>
-        <CodeToolbar
-          showTree={showTree}
-          onToggleTree={() =>
-            slideStartColumn('.code-content', showTree, () => toggleTree(!showTree))
-          }
-        >
+        <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
           <FolderPickerBone />
         </CodeToolbar>
         <CodeContentSkeleton label="Finding your folders" tree={showTree} />
@@ -470,12 +471,7 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
 
   return (
     <>
-      <CodeToolbar
-        showTree={showTree}
-        onToggleTree={() =>
-          slideStartColumn('.code-content', showTree, () => toggleTree(!showTree))
-        }
-      >
+      <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
         <FolderControls
           folders={folders.data ?? []}
           folder={folder}
@@ -592,6 +588,7 @@ const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane,
 
   return (
     <div
+      ref={codeGrid}
       // With the tree hidden the file takes the whole width, as the diff's does.
       className={`diff-content code-content${showTree ? '' : ' diff-tree-hidden'}`}
       data-tree={showTree ? 'open' : 'closed'}
@@ -622,7 +619,7 @@ const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane,
       )}
       <div className="code-main">
         <CodeFilePane code={code} folder={folder} data={data} pane={pane} codePane={codePane} />
-        {code.symbolsOpen && <SymbolMap />}
+        {code.symbolsOpen && <SymbolMap panel={code.symbolPanel} />}
       </div>
     </div>
   );

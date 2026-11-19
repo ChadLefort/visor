@@ -12,6 +12,7 @@ import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { RoutePending } from '@/web/router/RouteStates';
 import { ExpandedNavigationProvider } from '@/web/shell/ExpandedNavigation';
 import { Sidebar } from '@/web/shell/Sidebar';
+import { holdDockedSidebar, holdWorkspaceMain } from '@/web/shell/workspace-elements';
 import { SideChat } from '@/web/side-chats/SideChat';
 import { TerminalPanel } from '@/web/terminal/TerminalPanel';
 import { preloadViews } from '@/web/views/preload';
@@ -125,10 +126,10 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <NavigationSidebar className="desktop-ticket-sidebar">
+        <NavigationSidebar className="desktop-ticket-sidebar" ref={holdDockedSidebar}>
           <Sidebar dashboard={dashboard.data} selected={selected} onSelect={select} />
         </NavigationSidebar>
-        <div className="workspace-main">
+        <div className="workspace-main" ref={holdWorkspaceMain}>
           <WorkspaceHeader workspace={workspace} canLogout={canLogout} />
           {/* Beside the top bar, which a phone's conversation trades for its own header. */}
           <ConnectionPill />
