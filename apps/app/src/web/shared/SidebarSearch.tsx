@@ -166,7 +166,6 @@ const useSearchLayout = (value: string) => {
 
 type FieldPlaceProps = { search: ReturnType<typeof useSearchLayout>; children: React.ReactNode };
 
-// Beside the button, or in the bar over a phone's keyboard.
 const FieldPlace: FC<FieldPlaceProps> = ({ search, children }) => {
   if (!search.shown) return null;
 

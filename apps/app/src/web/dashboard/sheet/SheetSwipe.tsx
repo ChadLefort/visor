@@ -54,7 +54,6 @@ const startGesture = (event: TouchEvent): Gesture | undefined => {
   };
 };
 
-// Once the element's running transitions and animations, its children's included, end or stop.
 const settled = (element: Element) =>
   Promise.allSettled(element.getAnimations({ subtree: true }).map(({ finished }) => finished));
 

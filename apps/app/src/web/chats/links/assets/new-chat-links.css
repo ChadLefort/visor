@@ -68,7 +68,6 @@
   grid-template-columns: 16px minmax(0, 1fr) auto;
 }
 
-/* A long path ends in an ellipsis on its one line. */
 .where-menu .where-path {
   overflow: hidden;
   text-overflow: ellipsis;

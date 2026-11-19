@@ -334,7 +334,6 @@ export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () 
     return;
   }
 
-  // Every column but the last folds to nothing, and the last takes the whole width.
   const folded = (widths: number[]) =>
     [
       ...widths.slice(0, -1).map(() => '0px'),
@@ -505,7 +504,6 @@ export const animateDetails = () => {
 
     pressed.add(details);
 
-    // Closing shrinks the contents away first, then shuts it.
     if (!details.open || still()) return;
 
     const parts = contents(details);

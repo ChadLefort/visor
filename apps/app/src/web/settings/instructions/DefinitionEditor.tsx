@@ -239,7 +239,6 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
   const saving: EditorSave = {
     run: () => save.mutate(text),
     pending: save.isPending,
-    // Off while the text has a mistake, is being checked, or can't be written.
     canSave: draft !== undefined && !save.isPending && file.writable && !checking && !error,
     error: draft === undefined ? undefined : error,
   };

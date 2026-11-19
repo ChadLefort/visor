@@ -52,7 +52,6 @@ const stageDraft = ({ commands, returnsTo, position, ...stage }: WorkflowStage):
   ...(position ? { position: { ...position } } : {}),
 });
 
-/** Stages as the form edits them. */
 export const stagesDraft = (stages: readonly WorkflowStage[]) => stages.map(stageDraft);
 
 /**
@@ -79,7 +78,6 @@ export type StagesBase = 'stages' | `workflows[${number}].stages`;
 export const stagesBase = (at: WorkflowSlot): StagesBase =>
   at === undefined ? 'stages' : `workflows[${at}].stages`;
 
-/** The stages of the workflow at `at`. */
 export const stagesOf = (draft: WorkflowDraft, at: WorkflowSlot) =>
   at === undefined ? draft.stages : (draft.workflows[at]?.stages ?? []);
 
@@ -413,7 +411,7 @@ const blankStage = (id: string, name: string): StageDraft => ({
   returnsTo: [],
 });
 
-/** Adds a stage at the end, with a free name and an id made from it. */
+/** Adds a stage at the end, with a free name and an id of its own. */
 export const addStage = (stages: readonly StageDraft[]) => {
   const name = freeName('New stage', stageNames(stages));
 
