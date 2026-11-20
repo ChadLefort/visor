@@ -498,7 +498,7 @@ test.describe('the Link row', () => {
       // One thin row, which scrolls rather than wraps.
       expect(
         (await page.locator('.composer-wrap .composer-chips').boundingBox())?.height,
-      ).toBeLessThanOrEqual(46);
+      ).toBeLessThanOrEqual(48);
       expect(await chipsFit(page)).not.toContain(false);
       await screenshot(page, 'link-row-todo-and-ticket-390');
 

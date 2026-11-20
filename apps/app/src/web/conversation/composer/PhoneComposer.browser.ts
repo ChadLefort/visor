@@ -85,7 +85,7 @@ const expectChips = async (page: Page) => {
 
   const [row, box] = await Promise.all([chips(page).boundingBox(), pill(page).boundingBox()]);
 
-  expect(row?.height).toBeLessThanOrEqual(46);
+  expect(row?.height).toBeLessThanOrEqual(48);
   expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual((box?.y ?? 0) + 1);
 };
 

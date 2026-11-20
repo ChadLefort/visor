@@ -593,6 +593,11 @@
     display: inline-flex;
   }
 
+  .composer-chips .runtime-segment {
+    min-height: 0;
+    padding: 0;
+  }
+
   .composer-chips .runtime-control {
     position: relative;
     isolation: isolate;
@@ -630,6 +635,31 @@
     flex-wrap: nowrap;
   }
 
+  .composer-chips .filter-chip {
+    flex-shrink: 0;
+    min-height: 30px;
+    font-size: 12px;
+  }
+
+  /* The folder is a chip like the model's, in a 44px target. */
+  .composer-chips .where-chip {
+    position: relative;
+    isolation: isolate;
+    min-height: var(--touch-target);
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .composer-chips .where-chip::before {
+    position: absolute;
+    inset: 7px 0;
+    z-index: -1;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--panel);
+    content: '';
+  }
+
   /* + opens the link picker. */
   .composer-chips .link-picker-trigger {
     display: none;
@@ -641,6 +671,11 @@
   .composer-wrap[data-compact] .composer-chips {
     animation: fade-in var(--motion-fast) var(--ease-out);
   }
+}
+
+.composer-more-menu [role='menuitem'] {
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  min-height: var(--touch-target);
 }
 
 .composer-more-value {

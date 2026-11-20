@@ -47,10 +47,15 @@ test('a slim bar names the chat, with what else has news, and opens the navigati
   await expect(title(page)).toHaveAttribute('aria-haspopup', 'dialog');
   await expect(heading(page).locator('.run-title-meta')).toContainText('2 unseen');
 
-  for (const button of [title(page), page.getByRole('button', { name: 'Open navigation' })])
-    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  // The whole title takes the tap, its second line too.
+  const block = heading(page).locator('.run-title[data-switch]');
 
-  await title(page).tap();
+  for (const target of [block, page.getByRole('button', { name: 'Open navigation' })])
+    expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+  const box = await block.boundingBox();
+
+  await block.tap({ position: { x: 40, y: (box?.height ?? 0) - 6 } });
 
   const sheet = page.getByRole('dialog', { name: 'Navigation' });
 

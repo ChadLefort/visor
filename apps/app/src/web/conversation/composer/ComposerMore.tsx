@@ -44,7 +44,11 @@ export const ComposerMore: FC<ComposerMoreProps> = (props) => {
         >
           <MoreItems {...props} onAttach={() => input.current?.click()} />
           {usage && (
-            <div className="composer-more-usage" role="group" aria-label="Account usage">
+            <div
+              className="limits-dialog composer-more-usage"
+              role="group"
+              aria-label="Account usage"
+            >
               <AccountLimitsContent {...usage} />
             </div>
           )}
@@ -57,7 +61,7 @@ export const ComposerMore: FC<ComposerMoreProps> = (props) => {
 type MoreItemsProps = ComposerMoreProps & { onAttach: () => void };
 
 const MoreItems: FC<MoreItemsProps> = ({ attach, onAttach, onLink, shell, model }) => (
-  <Menu className="run-actions-menu" aria-label="Message options">
+  <Menu className="run-actions-menu composer-more-menu" aria-label="Message options">
     {attach && <AttachItem files={attach.files} onAction={onAttach} />}
     {onLink && (
       <MenuItem id="link" textValue="Link a todo, event, ticket or pull request" onAction={onLink}>
@@ -112,7 +116,12 @@ const AttachInput: FC<AttachInputProps> = ({ input, files, onAttach }) => (
 );
 
 const ModelItem: FC<NonNullable<ComposerMoreProps['model']>> = ({ name, detail, onOpen }) => (
-  <MenuItem id="model" textValue={`Model: ${name}`} onAction={onOpen}>
+  <MenuItem
+    id="model"
+    textValue={`Model: ${name}`}
+    aria-label={`Model: ${name}${detail ? `, ${detail}` : ''}`}
+    onAction={onOpen}
+  >
     <Bot size={16} aria-hidden="true" />
     <Text slot="label" className="composer-more-model">
       {name}
