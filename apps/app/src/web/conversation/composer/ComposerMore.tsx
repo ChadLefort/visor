@@ -116,14 +116,10 @@ const AttachInput: FC<AttachInputProps> = ({ input, files, onAttach }) => (
 );
 
 const ModelItem: FC<NonNullable<ComposerMoreProps['model']>> = ({ name, detail, onOpen }) => (
-  <MenuItem
-    id="model"
-    textValue={`Model: ${name}`}
-    aria-label={`Model: ${name}${detail ? `, ${detail}` : ''}`}
-    onAction={onOpen}
-  >
+  <MenuItem id="model" textValue={`Model: ${name}`} onAction={onOpen}>
     <Bot size={16} aria-hidden="true" />
     <Text slot="label" className="composer-more-model">
+      <span className="sr-only">Model: </span>
       {name}
     </Text>
     {detail && (

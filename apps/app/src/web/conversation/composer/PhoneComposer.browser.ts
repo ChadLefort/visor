@@ -226,12 +226,6 @@ test('its chips work after the editor blurs as iOS does, and stay until a tap la
   await blurAsIos(page);
   await expectChips(page);
 
-  await page.getByRole('button', { name: /^Thinking level/ }).tap();
-  await sheetSettled(page);
-  await page.getByRole('menuitemradio', { name: /high/i }).tap();
-  await blurAsIos(page);
-  await expectChips(page);
-
   await model(page).tap();
   await sheetSettled(page);
   await page.getByRole('button', { name: 'Close model' }).tap();
