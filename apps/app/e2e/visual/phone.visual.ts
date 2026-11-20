@@ -1,6 +1,17 @@
 import { readDashboard, visit } from '../demo.fixture';
 import { OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
-import { capture, captureDialog, expect, homeSettled, test } from './screen.fixture';
+import {
+  capture,
+  captureDialog,
+  capturePart,
+  chatPath,
+  expect,
+  homeSettled,
+  linkPicker,
+  LOGIN_CHAT,
+  openLinkPicker,
+  test,
+} from './screen.fixture';
 
 test.skip(!VISUAL, OUTSIDE_CONTAINER);
 
@@ -55,6 +66,14 @@ test.describe('on a phone', () => {
       page.getByRole('region', { name: 'Conversation messages' }).getByText('Saved carts'),
     ).toBeVisible();
     await capture(page, 'phone-chat.png');
+  });
+
+  // The header's "+ Link" picks in a sheet, its rows at a finger's size.
+  test("a chat's link picker", async ({ page }) => {
+    await visit(page, await chatPath(page.request, LOGIN_CHAT));
+    await page.getByRole('button', { name: 'Open run details' }).tap();
+    await openLinkPicker(page);
+    await capturePart(linkPicker(page), 'phone-chat-link-picker.png');
   });
 
   test('a ticket in Development', async ({ page }) => {

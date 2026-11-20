@@ -102,6 +102,26 @@ export const chatPath = async (request: APIRequestContext, summary: string) => {
   return `/chat/${chat.key}`;
 };
 
+// The chat about TEST-428: it reads the code, edits it, links the ticket and a pull request, draws a
+// diagram and answers with a code block and a table.
+export const LOGIN_CHAT =
+  'People land back on /login after signing in. Can you fix it? It is TEST-428.';
+
+const LINK = 'Link a todo, event, ticket or pull request';
+
+/** The chat's link picker, a popover on a laptop and a sheet on a phone. */
+export const linkPicker = (page: Page) => page.getByRole('dialog', { name: LINK });
+
+/**
+ * Opens a chat's "+ Link" from its header, or its run details on a phone, which the composer doesn't
+ * repeat, once its pull requests show.
+ */
+export const openLinkPicker = async (page: Page) => {
+  await expect(page.locator('.composer-wrap').getByRole('button', { name: LINK })).toHaveCount(0);
+  await page.getByRole('button', { name: LINK }).click();
+  await expect(linkPicker(page).getByRole('group', { name: 'Pull requests' })).toBeVisible();
+};
+
 /** The default, One Dark, and the light theme the stories are also captured in. */
 const THEMES = ['one-dark', 'github-light'] as const;
 
