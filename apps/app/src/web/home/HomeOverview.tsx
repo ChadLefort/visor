@@ -13,7 +13,7 @@ import {
 import { useHomeSources } from './home-sources';
 import { HomeCardView } from './HomeCardView';
 import { HomeGrid } from './HomeGrid';
-import { HomeSkeleton, WeatherBone } from './HomeSkeleton';
+import { HomeSkeleton, SummaryBones, WeatherBone } from './HomeSkeleton';
 import { useHomeWeather, weatherCondition } from './weather';
 import './assets/home.css';
 
@@ -40,15 +40,23 @@ const Weather: FC<{ connected: boolean }> = ({ connected }) => {
   );
 };
 
-type SummaryProps = { needs: number; next?: string };
+type SummaryProps = {
+  needs: number;
+  next?: string;
+  /** What needs the owner or their calendars are still coming, so it can't say yet. */
+  loading: boolean;
+};
 
-const Summary: FC<SummaryProps> = ({ needs, next }) => {
+const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
   const parts = [
     needs > 0 && `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you.`,
     next && `Your next meeting is at ${next}.`,
   ].filter(Boolean);
 
-  useRememberNoSummary(!parts.length);
+  useRememberNoSummary(!loading && !parts.length);
+
+  // It holds the lines it last took until it has everything to sum up.
+  if (loading) return <SummaryBones />;
 
   // With nothing to say, it takes no room.
   if (!parts.length) return null;
@@ -81,7 +89,11 @@ export const HomeOverview: FC = () => {
   return (
     <>
       <Weather connected={data.homeAssistant?.connected === true} />
-      <Summary needs={needs.all.length} next={today.next?.label} />
+      <Summary
+        needs={needs.all.length}
+        next={today.next?.label}
+        loading={needs.loading || today.loading}
+      />
       <HomeGrid cards={shown} hiddenCards={hidden} remember>
         {(card, size) => (
           <HomeCardView key={card.id} card={card} size={size} dashboard={data} sources={sources} />

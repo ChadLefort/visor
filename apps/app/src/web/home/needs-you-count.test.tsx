@@ -46,6 +46,8 @@ const render = async (dashboard = data) => {
   client.setQueryData(boardIssuesOptions().queryKey, issues);
   client.setQueryData(pullsOptions.queryKey, pulls);
   client.setQueryData(SETTINGS_KEY, deliverySettingsFixture);
+  // No linked instances, so Home's summary isn't waiting on them.
+  client.setQueryData(['instances', 'now'], []);
 
   const root = createRootRoute({ component: Outlet });
 

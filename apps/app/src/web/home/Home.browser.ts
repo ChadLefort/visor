@@ -561,6 +561,44 @@ for (const width of [1280, 390])
     }
   });
 
+test('on a phone, a return visit holds each card and the summary where they last stood while a linked instance answers', async ({
+  page,
+  openFixture,
+}) => {
+  // Nothing of this instance's own needs the owner, so Needs you and the summary wait on GLaDOS.
+  await open(page, openFixture, { width: 390, quiet: true, linked: true });
+  await expect(page.getByText('TEST-412', { exact: true })).toBeVisible();
+  await settle(page);
+
+  const settled = await boxes(page);
+  const linked = Promise.withResolvers<void>();
+
+  await page.route('**/api/link/now', async (route) => {
+    await linked.promise;
+    await route.fallback();
+  });
+
+  const release = await reloadHeld(page);
+
+  try {
+    expectNoShift(await boxes(page), settled);
+    release();
+    await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Needs you' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    expectNoShift(await boxes(page), settled);
+    linked.resolve();
+    await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+    await settle(page);
+    expectNoShift(await boxes(page), settled);
+  } finally {
+    release();
+    linked.resolve();
+  }
+});
+
 test('with Vim on, the cards are panes that Ctrl+H and Ctrl+L cross and j and k step through', async ({
   page,
   openFixture,
@@ -897,6 +935,31 @@ for (const [name, sized] of SIZES)
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await overflowing(page)).toEqual([]);
   });
+
+test('stacked on a phone, an empty card of every kind still shows what it says', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, {
+    cards: stacked((card) => homeCardPresets(card).medium),
+    shown: KINDS.length,
+    quiet: true,
+    width: 390,
+  });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+  const empty = await page
+    .locator('.home-empty-state')
+    .evaluateAll((states) =>
+      states.map((state) => Math.round(state.getBoundingClientRect().height)),
+    );
+
+  // Needs you, Today, Todos, the weather three ways, the server and the containers.
+  expect(empty.length).toBeGreaterThanOrEqual(8);
+  // Tall enough for its mark and words, as its container queries count them.
+  expect(empty.every((height) => height >= 136)).toBe(true);
+  expect(await overflowing(page)).toEqual([]);
+});
 
 // A touch phone, whose rows are at least 44px tall.
 test.describe('on a touch phone', () => {

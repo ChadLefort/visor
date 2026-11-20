@@ -81,20 +81,20 @@ const BONES: Record<Exclude<HomeCardKind, 'clock'>, FC> = {
   containers: ServerBones,
 };
 
-type SkeletonCardProps = { card: Card; height?: number };
+type SkeletonCardProps = { card: Card };
 
 /**
- * A card's header with bones where what it lists goes, as tall as `height` when that's known. The
- * clock needs nothing, so it shows.
+ * A card's header with bones where what it lists goes, as tall as it last was where the cards stack.
+ * The clock needs nothing, so it shows.
  */
-export const SkeletonCard: FC<SkeletonCardProps> = ({ card, height }) => {
+export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
   if (card.kind === 'clock') return <ClockCard />;
 
   const { title, icon } = HOME_CARD_INFO[card.kind];
   const Bones = BONES[card.kind];
 
   return (
-    <HomeCard title={title} icon={icon} reading={card.kind === 'weather'} height={height}>
+    <HomeCard title={title} icon={icon} reading={card.kind === 'weather'} busy>
       <Bones />
     </HomeCard>
   );
@@ -105,27 +105,36 @@ type HomeSkeletonProps = { cards: readonly Card[]; hidden: readonly Card[] };
 // A summary line's bones, each shorter than the one before, as balanced words wrap.
 const SUMMARY_BONES = ['15em', '11em', '9em'];
 
+/** The day's summary before what it sums up has come in, on as many lines as it last took. */
+export const SummaryBones: FC = () => {
+  const { summary } = useHomeShape();
+
+  if (!summary) return null;
+
+  return (
+    <p className="home-summary" aria-hidden="true" data-skeleton="">
+      {SUMMARY_BONES.slice(0, summary).map((width) => (
+        <Bone key={width} width={width} />
+      ))}
+    </p>
+  );
+};
+
 /**
  * Home before the dashboard lands: the weather and summary lines as they last showed, and the owner's
  * cards in their places, with bones where their text goes, so the real ones take the same places.
  */
 export const HomeSkeleton: FC<HomeSkeletonProps> = ({ cards, hidden }) => {
-  const { weather, summary, cards: heights } = useHomeShape();
+  const { weather } = useHomeShape();
 
   return (
     <>
       {weather && <WeatherBone />}
-      {summary > 0 && (
-        <p className="home-summary" aria-hidden="true" data-skeleton="">
-          {SUMMARY_BONES.slice(0, summary).map((width) => (
-            <Bone key={width} width={width} />
-          ))}
-        </p>
-      )}
+      <SummaryBones />
       <HomeGrid cards={cards} hiddenCards={hidden} {...skeleton('Loading Home')}>
-        {(card, size, index) => (
+        {(card, size) => (
           <HomeCardSizeContext key={card.id} value={size}>
-            <SkeletonCard card={card} height={size.stacked ? heights[index] : undefined} />
+            <SkeletonCard card={card} />
           </HomeCardSizeContext>
         )}
       </HomeGrid>

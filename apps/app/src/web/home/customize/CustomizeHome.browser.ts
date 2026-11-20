@@ -351,6 +351,29 @@ test.describe('at 1280', () => {
 test.describe('at 390', () => {
   const rows = (page: Page) => page.getByRole('grid', { name: 'Cards on Home' }).getByRole('row');
 
+  test('the bar keeps Home, Reset and Done on one line, its title there for screen readers only', async ({
+    page,
+    openFixture,
+  }) => {
+    await openCustomize(page, openFixture, { width: 390 });
+
+    const bar = page.locator('.se-bar');
+    const heading = bar.getByRole('heading', { name: 'Customize Home', level: 1 });
+
+    await expect(heading).toBeAttached();
+    expect(await heading.evaluate((element) => element.getBoundingClientRect().width)).toBe(1);
+
+    const tops = await Promise.all(
+      [
+        bar.getByRole('link', { name: 'Home' }),
+        bar.getByRole('button', { name: 'Reset' }),
+        bar.getByRole('link', { name: 'Done' }),
+      ].map(async (control) => (await control.boundingBox())?.y),
+    );
+
+    expect(new Set(tops).size).toBe(1);
+  });
+
   test('lists the cards in reading order, and a drag reorders them with the grid following', async ({
     page,
     openFixture,

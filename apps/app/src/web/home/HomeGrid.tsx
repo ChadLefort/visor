@@ -10,7 +10,7 @@ import {
 import { type ComponentProps, type FC, type ReactNode, useState } from 'react';
 
 import { HOME_GAP, HOME_ROW, HOME_WIDE, type HomeCardSize } from './home-card-size';
-import { useRememberCardHeights } from './home-shape';
+import { useHomeShape, useRememberCardHeights } from './home-shape';
 
 // Before the grid is measured, as in a test without layout: Home's widest.
 const UNMEASURED = 1200;
@@ -41,7 +41,12 @@ const closeUp = (shown: readonly HomeBox[], hidden: readonly HomeCard[]) => {
  * Each card in reading order with its size. Wide, a card takes its box on 12 columns; narrower, it
  * takes the whole width at its phone height, so the cards stack as they read.
  */
-const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], measured: number) => {
+const homeLayout = (
+  cards: readonly HomeCard[],
+  hidden: readonly HomeCard[],
+  measured: number,
+  remembered: readonly number[],
+) => {
   const width = measured || UNMEASURED;
   const wide = width >= HOME_WIDE;
   const column = wide ? (width - 11 * HOME_GAP) / 12 : (width + HOME_GAP) / 12 - HOME_GAP;
@@ -52,7 +57,7 @@ const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], mea
 
   return {
     wide,
-    cards: inReadingOrder(placed).map((card) => ({
+    cards: inReadingOrder(placed).map((card, index) => ({
       card: { ...card, y: card.y - lift(card.y) },
       size: (wide
         ? {
@@ -61,7 +66,13 @@ const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], mea
             cell,
             area: `${card.y - lift(card.y) + 1} / ${card.x + 1} / span ${card.h} / span ${card.w}`,
           }
-        : { w: 12, h: phoneHeight(card), cell, stacked: true }) satisfies HomeCardSize,
+        : {
+            w: 12,
+            h: phoneHeight(card),
+            cell,
+            stacked: true,
+            remembered: remembered[index],
+          }) satisfies HomeCardSize,
     })),
   };
 };
@@ -72,7 +83,7 @@ type HomeGridProps = Omit<ComponentProps<'div'>, 'children'> & {
   hiddenCards?: readonly HomeCard[];
   /** Its cards are the real ones, so how tall each stacked card is gets kept. */
   remember?: boolean;
-  children: (card: HomeCard, size: HomeCardSize, index: number) => ReactNode;
+  children: (card: HomeCard, size: HomeCardSize) => ReactNode;
 };
 
 /** Home's cards on its grid, in reading order, so Tab, Vim's panes and screen readers follow it. */
@@ -85,7 +96,7 @@ export const HomeGrid: FC<HomeGridProps> = ({
 }) => {
   const [width, setWidth] = useState(0);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const layout = homeLayout(cards, hiddenCards, width);
+  const layout = homeLayout(cards, hiddenCards, width, useHomeShape().cards);
 
   useRememberCardHeights(remember && width && !layout.wide ? element : null);
 
@@ -112,7 +123,7 @@ export const HomeGrid: FC<HomeGridProps> = ({
       data-layout={layout.wide ? 'grid' : 'stack'}
       {...props}
     >
-      {layout.cards.map(({ card, size }, index) => children(card, size, index))}
+      {layout.cards.map(({ card, size }) => children(card, size))}
     </div>
   );
 };
