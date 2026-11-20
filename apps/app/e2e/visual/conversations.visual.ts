@@ -2,13 +2,20 @@ import type { Page } from '@playwright/test';
 
 import { visit } from '../demo.fixture';
 import { OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
-import { capture, capturePart, chatPath, expect, inEachTheme, test, WIDE } from './screen.fixture';
+import {
+  capture,
+  capturePart,
+  chatPath,
+  expect,
+  inEachTheme,
+  linkPicker,
+  LOGIN_CHAT,
+  openLinkPicker,
+  test,
+  WIDE,
+} from './screen.fixture';
 
 test.skip(!VISUAL, OUTSIDE_CONTAINER);
-
-// The chat about TEST-428: it reads the code, edits it, links the ticket and a pull request, draws a
-// diagram and answers with a code block and a table.
-const LOGIN_CHAT = 'People land back on /login after signing in. Can you fix it? It is TEST-428.';
 
 const openLoginChat = async (page: Page) => {
   await visit(page, await chatPath(page.request, LOGIN_CHAT));
@@ -35,6 +42,28 @@ inEachTheme((shot) => {
   test('a chat with tool calls, code and a table', async ({ page }) => {
     await openLoginChat(page);
     await capture(page, shot('chat.png'));
+  });
+
+  // The header's "+ Link", the chat's only one, open on the open todos, events, the board's tickets
+  // and open pull requests.
+  test("a chat's link picker", async ({ page }) => {
+    await openLoginChat(page);
+    await openLinkPicker(page);
+    await capturePart(linkPicker(page), shot('chat-link-picker.png'));
+
+    // Scrolled to its end, the tickets and pull requests.
+    await linkPicker(page)
+      .getByRole('menu')
+      .evaluate((menu) => menu.scrollTo({ top: menu.scrollHeight }));
+    await expect(linkPicker(page).getByRole('menuitemcheckbox').last()).toBeInViewport();
+    await capturePart(linkPicker(page), shot('chat-link-picker-end.png'));
+
+    // Its ticket's key finds that ticket, checked as linked already.
+    await page.keyboard.type('TEST-428');
+    await expect(
+      linkPicker(page).getByRole('menuitemcheckbox', { name: /^TEST-428/ }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await capturePart(linkPicker(page), shot('chat-link-picker-linked.png'));
   });
 
   // Mid-workflow with its stage banner, checklist and the run details beside it.

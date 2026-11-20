@@ -87,10 +87,22 @@ const base = params.has('usage')
     }
   : idle;
 
-const catalog = { models: [base.agent.model], workspace: { path: null, branch: null } };
+// `?unavailable` has no model with a working login here, so the chat's model can't run.
+const catalog = {
+  models: [base.agent.model],
+  ...(params.has('unavailable') ? { runnable: [] } : {}),
+  workspace: { path: null, branch: null },
+};
 
 client.setQueryData(modelCatalogKey('available'), catalog);
 client.setQueryData(modelCatalogKey('phone-chat'), catalog);
+
+// `?catalog-error` has the model list's last refresh fail, which the status line shows as an error.
+if (params.has('catalog-error'))
+  client
+    .getQueryCache()
+    .find({ queryKey: modelCatalogKey('phone-chat') })
+    ?.setState({ status: 'error', error: new Error('The fixture refused it.'), errorUpdatedAt: 1 });
 
 const snapshot = {
   ...base,

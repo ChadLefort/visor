@@ -90,7 +90,7 @@
 }
 
 @media (--phone) {
-  .link-picker-menu [role='menuitem'] {
+  .link-picker-menu :is([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']) {
     min-height: 48px;
   }
 }

@@ -50,20 +50,10 @@ const expectSameBoxes = (loading: Boxes, loaded: Boxes, parts = PARTS) => {
   }
 };
 
-type OpenOptions = { search?: string; near?: boolean };
+type OpenOptions = { search?: string };
 
-// Opens the item with its reads held; `near` is what this device remembers of the account's limits.
-const open = async (page: Page, openFixture: OpenFixture, { search = '', near }: OpenOptions) => {
-  if (near !== undefined)
-    await page.addInitScript(
-      (value) =>
-        localStorage.setItem(
-          'visor:statusline:usage-warning',
-          JSON.stringify({ state: { near: value }, version: 1 }),
-        ),
-      near,
-    );
-
+// Opens the item with its reads held.
+const open = async (page: Page, openFixture: OpenFixture, { search = '' }: OpenOptions) => {
   // The conversation's own read never answers; the fixture's `release` hands the page its data.
   await fakeBackend(page, (request) =>
     new URL(request.url).pathname.startsWith('/api/tickets/')
@@ -197,17 +187,17 @@ test.describe('on a phone', () => {
 
   for (const item of ['ticket', 'chat'] as const)
     for (const near of [true, false])
-      test(`a ${item} lands where its skeleton stood, with the composer ${near ? 'open for the limit warning it showed last time' : 'resting'}`, async ({
+      test(`a ${item} lands where its skeleton stood, with the composer resting${near ? ' while the account is near its limits' : ''}`, async ({
         page,
         openFixture,
       }) => {
         const loading = await open(page, openFixture, {
           search: `?item=${item}${near ? '&near' : ''}`,
-          near,
         });
 
-        // Open, the composer's status line shows under its buttons; resting, the composer is one row.
-        expect(loading['.composer-wrap']?.[0]?.[3] ?? 0).toBeGreaterThan(near ? 150 : 40);
+        // Resting, the composer is one row, even with a usage warning to show once it opens.
+        expect(loading['.composer-wrap']?.[0]?.[3] ?? 0).toBeGreaterThan(40);
+        expect(loading['.composer-wrap']?.[0]?.[3] ?? 0).toBeLessThan(60);
 
         const loaded = await release(page);
 

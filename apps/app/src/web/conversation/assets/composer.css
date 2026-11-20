@@ -256,32 +256,6 @@
   color: var(--muted);
 }
 
-/* "+ Link" sits with the Vim toggle at its size, dashed like every link picker's button. */
-.composer-link {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 26px;
-  padding: 0 var(--space-2);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--dim);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.composer-link[data-hovered],
-.composer-link[aria-expanded='true'] {
-  color: var(--text);
-}
-
-.composer-link[data-focus-visible] {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
 .vim-toggle {
   display: inline-flex;
   flex-shrink: 0;
@@ -502,105 +476,49 @@
  * On a phone an empty, idle composer rests as one row: the field and Send, with the microphone
  * when there is one. A press or focus in it opens it to the whole composer (`data-open`, from
  * ComposerForm), and it stays open through its own menus and sheets until a press or focus lands
- * outside. It also opens while it shows an unavailable model, a usage warning or a model error, and
- * while its status line's skeleton expects the warning the account showed last time.
- * Resting only hides rows, so the folder, model and effort stay as they were.
+ * outside. It also opens while it shows an unavailable model or a model error, which stop a send or
+ * need a look. A usage warning doesn't open it, so an account near its limits for days still rests;
+ * opened, the status line shows the usage. Resting only hides rows, so the folder, model and effort stay as they were.
  */
 @media (--phone) and (pointer: coarse) {
-  .composer-wrap[data-resting]:not(
-      [data-open],
-      :has(
-        [data-unavailable],
-        :is(.runtime-quota, .composer-skeleton-status)[data-warning],
-        .runtime-error
-      )
-    )
+  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
     .composer {
     display: flex;
     align-items: center;
     border-radius: var(--radius-pill);
   }
-  .composer-wrap[data-resting]:not(
-      [data-open],
-      :has(
-        [data-unavailable],
-        :is(.runtime-quota, .composer-skeleton-status)[data-warning],
-        .runtime-error
-      )
-    )
+  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
     .composer
     > :not(.composer-editor, .composer-toolbar),
-  .composer-wrap[data-resting]:not(
-      [data-open],
-      :has(
-        [data-unavailable],
-        :is(.runtime-quota, .composer-skeleton-status)[data-warning],
-        .runtime-error
-      )
-    )
+  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
     .composer-toolbar
     > :not(.send-button, .composer-record) {
     display: none;
   }
-  .composer-wrap[data-resting]:not(
-      [data-open],
-      :has(
-        [data-unavailable],
-        :is(.runtime-quota, .composer-skeleton-status)[data-warning],
-        .runtime-error
-      )
-    )
+  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
     .composer-editor {
     flex: 1;
     min-width: 0;
   }
-  .composer-wrap[data-resting]:not(
-      [data-open],
-      :has(
-        [data-unavailable],
-        :is(.runtime-quota, .composer-skeleton-status)[data-warning],
-        .runtime-error
-      )
-    )
+  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
     .composer-editor
     .cm-editor {
     min-height: var(--touch-target);
   }
-  .composer-wrap[data-resting]:not(
-      [data-open],
-      :has(
-        [data-unavailable],
-        :is(.runtime-quota, .composer-skeleton-status)[data-warning],
-        .runtime-error
-      )
-    )
+  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
     .composer-editor
     .cm-content {
     min-height: 0;
     /* Clear of the pill's round end. */
     padding: 9px var(--space-3) 9px var(--space-5);
   }
-  .composer-wrap[data-resting]:not(
-      [data-open],
-      :has(
-        [data-unavailable],
-        :is(.runtime-quota, .composer-skeleton-status)[data-warning],
-        .runtime-error
-      )
-    )
+  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
     .composer-toolbar {
     flex-wrap: nowrap;
     gap: 0;
     padding: 0;
   }
-  .composer-wrap[data-resting]:not(
-      [data-open],
-      :has(
-        [data-unavailable],
-        :is(.runtime-quota, .composer-skeleton-status)[data-warning],
-        .runtime-error
-      )
-    )
+  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
     .composer-toolbar
     :is(.send-button, .composer-record) {
     /*

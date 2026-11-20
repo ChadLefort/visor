@@ -24,7 +24,6 @@ import {
   useRunShape,
 } from '@/web/runs/run-shape';
 import { StatuslineSkeleton } from '@/web/runs/statusline/StatuslineSkeleton';
-import { useRememberedUsageWarning } from '@/web/runs/statusline/usage-warning';
 
 import './assets/composer.css';
 import './assets/messages.css';
@@ -95,32 +94,21 @@ export const MessagesSkeleton = ({ label }: { label?: string }) => {
   );
 };
 
-/**
- * A phone rests an empty composer as one row, and opens it for a limit warning. The skeleton does
- * the same with the warning the account showed last time, so it's the size the composer lands at.
- */
-const ComposerSkeleton = () => {
-  const warning = useRememberedUsageWarning();
-
-  return (
-    <div
-      className="composer-wrap"
-      style={wave(MESSAGES.length)}
-      data-skeleton-resting={warning ? undefined : ''}
-    >
-      <div className="composer" data-composer>
-        <div className="composer-skeleton-field">
-          <Bone width="34%" />
-        </div>
-        <div className="composer-toolbar">
-          <Bone className="bone-box composer-skeleton-button" />
-          <StatuslineSkeleton />
-          <Bone className="bone-box composer-skeleton-button" />
-        </div>
+// A phone rests an empty composer as one row, so its skeleton does too.
+const ComposerSkeleton = () => (
+  <div className="composer-wrap" style={wave(MESSAGES.length)} data-skeleton-resting="">
+    <div className="composer" data-composer>
+      <div className="composer-skeleton-field">
+        <Bone width="34%" />
+      </div>
+      <div className="composer-toolbar">
+        <Bone className="bone-box composer-skeleton-button" />
+        <StatuslineSkeleton />
+        <Bone className="bone-box composer-skeleton-button" />
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 const ActionBone = ({ className = 'icon-button' }: { className?: string }) => (
   <span className={className}>

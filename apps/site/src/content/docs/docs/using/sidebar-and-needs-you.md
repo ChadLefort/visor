@@ -33,7 +33,7 @@ The pencil at the top right of Home opens **Customize Home**. There you pick whi
 
 On a phone, Customize Home lists the cards in the order a phone shows them; reordering there rearranges the wide layout to match.
 
-On a phone the cards stack and scroll above the composer. An empty composer sits as one row with Send. Tap it to open its folder, links and model. It stays open while you use them and goes back to one row when you tap elsewhere on the page. While you type in a card's field, like a new todo, the composer steps aside so the field shows above the keyboard.
+On a phone the cards stack and scroll above the composer. An empty composer sits as one row with Send. Tap it to open its folder, links and model. It stays open while you use them and goes back to one row when you tap elsewhere on the page. It opens by itself when its model can't run or the model list fails to load. Usage limits show in its status line once it's open, even near a limit. While you type in a card's field, like a new todo, the composer steps aside so the field shows above the keyboard.
 
 ## Organize the sidebar
 

@@ -138,6 +138,7 @@
   outline: none;
 }
 .run-actions-menu [role='menuitem'],
+.run-actions-menu [role='menuitemcheckbox'],
 .run-actions-menu [role='menuitemradio'],
 .run-actions-menu [role='option'] {
   display: grid;
@@ -189,6 +190,7 @@
   background: var(--border-subtle);
 }
 .bottom-sheet-content .run-actions-menu [role='menuitem'],
+.bottom-sheet-content .run-actions-menu [role='menuitemcheckbox'],
 .bottom-sheet-content .run-actions-menu [role='menuitemradio'] {
   display: grid;
 }

@@ -5,7 +5,7 @@ import type { AgentStatus } from '@visor/shared/conversation';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { agentToken, type MessageIntent, messageIntent } from '@visor/shared/mentions';
 import type { ShellCommand } from '@visor/shared/shell-command';
-import { isChat, type Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { useVimToggle } from '@visor/ui/vim/preference';
@@ -35,7 +35,6 @@ import { useStopShell } from '../shell-commands';
 import { useCommandTargets } from './command-targets';
 import { composerCommands } from './commands';
 import { ComposerForm } from './ComposerForm';
-import { ComposerLink } from './ComposerLink';
 import { useReplyPlaceholder } from './placeholders';
 import type { Message, useComposerDraft } from './useComposerDraft';
 
@@ -361,7 +360,6 @@ export const Composer = (props: ComposerProps) => {
         onStash={draft.stash}
         onStopShell={runningShell ? () => stopShell.mutate(runningShell.requestId) : undefined}
       >
-        {isChat(ticket) && !draft.shellMode && <ComposerLink ticket={ticket} />}
         {children}
       </ComposerForm>
     </ModelPickerOpener>
