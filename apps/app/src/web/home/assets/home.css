@@ -10,11 +10,6 @@
   line-height: round(up, 1.6em, 1px);
   text-wrap: balance;
 }
-/* A line with nothing to say keeps its room; the splash's column would shrink a plain height. */
-.home-weather:empty,
-.home-summary:empty {
-  min-height: round(up, 1.6em, 1px);
-}
 .home-weather {
   display: flex;
   align-items: center;
@@ -34,19 +29,6 @@
   display: flex;
   flex-direction: column;
 }
-/* Its usual words fit one line wherever the screen is wider than a phone's. On a phone they wrap to
-   two, so the line holds two, loading or loaded, and the cards under it never move. */
-@media (min-width: 480px) {
-  .home-summary > .bone + .bone {
-    display: none;
-  }
-}
-@media (max-width: 479px) {
-  .home-summary,
-  .home-summary:empty {
-    min-height: calc(2 * round(up, 1.6em, 1px));
-  }
-}
 /* Inline rather than flex, so on a phone the icon leads the first line when the line wraps. */
 .home-summary > svg {
   margin-inline-end: var(--space-2);
@@ -56,7 +38,8 @@
 /*
  * Home's grid: 12 columns, rows 46px tall and 16px apart, as home-card-size.ts counts them, each
  * card in its box (its grid-area and height are set on it). With less than 752px of room for them
- * (HomeGrid), the cards stack in reading order instead, each as tall as its rows on a phone.
+ * (HomeGrid), the cards stack in reading order instead, each as tall as what it shows, up to its
+ * rows (HomeCard).
  */
 .home-cards {
   display: grid;
@@ -79,6 +62,15 @@
   padding: var(--space-5);
   overflow: hidden;
   font-size: var(--text-sm);
+}
+/* Stacked, what fills a card on the grid takes its own height instead, so the card fits it. */
+.home-cards[data-layout='stack'] .home-card > * {
+  flex-basis: auto;
+}
+/* An empty card's line has no height of its own, so it takes enough for its mark and words, or
+   less where its card's rows are fewer. */
+.home-cards[data-layout='stack'] .home-card > .home-empty-state {
+  flex: 0 1 136px;
 }
 /* One row tall: a list keeps its header and link; a reading takes the header's line, its name read
    only by screen readers. */

@@ -329,72 +329,120 @@ const boxes = (page: Page): Promise<Boxes> =>
 // The lines are centred text as wide as their words, so only their height and place down the page count.
 const vertical = (box?: number[]) => box?.slice(1).filter((_, index) => index !== 1);
 
-const first = (list: number[][]) => list[0] ?? [];
+const expectNoShift = (loading: Boxes, loaded: Boxes) => {
+  expect(loaded['.home-weather'].map(vertical)).toEqual(loading['.home-weather'].map(vertical));
+  expect(loaded['.home-summary'].map(vertical)).toEqual(loading['.home-summary'].map(vertical));
+  // Stacked, each card is as tall as what it shows, which its bones took from the last visit.
+  expect(loaded['.home-card']).toEqual(loading['.home-card']);
+};
 
-const expectNoShift = (loading: Boxes, loaded: Boxes, phone: boolean) => {
-  expect(loaded['.home-card'].length).toBe(loading['.home-card'].length);
-  expect(vertical(loaded['.home-weather'][0])).toEqual(vertical(loading['.home-weather'][0]));
-  // On a phone the summary holds two lines, which its words wrap to, so it never grows either.
-  expect(vertical(loaded['.home-summary'][0])).toEqual(vertical(loading['.home-summary'][0]));
+// Once the fonts are in and what Home showed is kept, as a visit that settles keeps it.
+const settle = (page: Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
 
-  if (!phone) {
-    expect(loaded['.home-card']).toEqual(loading['.home-card']);
+/** Opens Home again, holding the dashboard until the returned release, as a slow server would. */
+const reloadHeld = async (page: Page) => {
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
 
-    return;
-  }
+  await page.route('**/api/dashboard', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.reload();
+  await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
 
-  // Stacked, each card is as tall as its rows, so the first card starts where it stood, and only
-  // the cards under it follow its rows.
-  expect(first(loaded['.home-card']).slice(0, 3)).toEqual(first(loading['.home-card']).slice(0, 3));
+  return release;
 };
 
 for (const width of [1440, 390])
-  test(`holds the cards in place with a skeleton while the dashboard loads, then swaps without a shift at ${width}px`, async ({
+  test(`holds the lines and cards Home last showed with a skeleton while the dashboard loads, then swaps without a shift at ${width}px`, async ({
     page,
     openFixture,
   }) => {
-    const { promise: held, resolve: release } = Promise.withResolvers<void>();
     const name = width === 1440 ? 'desktop' : 'phone';
 
+    await open(page, openFixture, { homeAssistant: true, width });
+    await expect(page.locator('.home-weather:not([data-skeleton])')).toBeAttached();
+    await settle(page);
+
+    const release = await reloadHeld(page);
+
     try {
-      await open(page, openFixture, { homeAssistant: true, width, held });
-      await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
+      await settle(page);
       await screenshot(page, `home-loading-${name}`);
 
       const loading = await boxes(page);
 
+      expect(loading['.home-weather']).toHaveLength(1);
       release();
       await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+      await settle(page);
       await screenshot(page, `home-loaded-${name}`);
-      expectNoShift(loading, await boxes(page), width < 761);
+      expectNoShift(loading, await boxes(page));
     } finally {
       release();
     }
   });
 
 for (const width of [1440, 390])
-  test(`keeps the weather line's place without a weather entity, and the summary's with nothing to say, so nothing moves up, at ${width}px`, async ({
+  test(`leaves no gap under the greeting without weather or anything to sum up, and the next visit holds that shape, at ${width}px`, async ({
     page,
     openFixture,
   }) => {
-    const { promise: held, resolve: release } = Promise.withResolvers<void>();
+    await open(page, openFixture, { homeAssistant: true, weather: false, quiet: true, width });
+    await expect(page.getByText('All clear')).toBeVisible();
+    await settle(page);
+    await expect(page.locator('.home-weather, .home-summary')).toHaveCount(0);
+
+    // The cards follow the greeting by the splash's gap and their own margin, nothing more.
+    const gap = await page.evaluate(() => {
+      const greeting = document.querySelector('.new-chat-splash h1');
+      const cards = document.querySelector('.home-cards');
+      const splash = document.querySelector('.new-chat-splash');
+
+      if (!greeting || !cards || !splash) throw new Error('Home has no greeting or cards.');
+
+      return {
+        between: cards.getBoundingClientRect().top - greeting.getBoundingClientRect().bottom,
+        spacing:
+          Number.parseFloat(getComputedStyle(splash).rowGap) +
+          Number.parseFloat(getComputedStyle(cards).marginTop),
+      };
+    });
+
+    expect(Math.abs(gap.between - gap.spacing)).toBeLessThan(1);
+
+    const settled = await boxes(page);
+
+    if (width < 761) {
+      // Stacked, All clear's card ends under its words rather than at the bottom of its rows.
+      const below = await page.getByRole('region', { name: 'Needs you' }).evaluate((card) => {
+        const empty = card.querySelector('.home-empty-state');
+
+        if (!empty) throw new Error('Needs you has no empty state.');
+
+        return card.getBoundingClientRect().bottom - empty.getBoundingClientRect().bottom;
+      });
+
+      expect(below).toBeLessThanOrEqual(22);
+    }
+
+    const release = await reloadHeld(page);
 
     try {
-      await open(page, openFixture, {
-        homeAssistant: true,
-        weather: false,
-        quiet: true,
-        width,
-        held,
-      });
-      await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
-
       const loading = await boxes(page);
 
       release();
-      await expect(page.locator('.home-card')).toHaveCount(3);
       await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
-      expectNoShift(loading, await boxes(page), width < 761);
+      await settle(page);
+
+      const loaded = await boxes(page);
+
+      expectNoShift(loading, loaded);
+      expect(loaded).toEqual(settled);
     } finally {
       release();
     }
@@ -427,17 +475,13 @@ for (const width of [1440, 1024])
       page,
       openFixture,
     }) => {
-      const { promise: held, resolve: release } = Promise.withResolvers<void>();
+      await open(page, openFixture, { width, quiet: true, extra: full ? fullNeeds : [] });
+      await settle(page);
+
+      const release = await reloadHeld(page);
 
       try {
-        await open(page, openFixture, {
-          width,
-          held,
-          quiet: true,
-          extra: full ? fullNeeds : [],
-        });
-        await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
-        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await settle(page);
 
         const loading = await block(page);
 
@@ -736,7 +780,7 @@ test('Tab and Vim go through the cards in reading order, not the order they were
   }
 });
 
-test('stacks the same layout on a phone in reading order, each card at its phone height', async ({
+test('stacks the same layout on a phone in reading order, each card no taller than its phone height', async ({
   page,
   openFixture,
 }) => {
@@ -745,10 +789,21 @@ test('stacks the same layout on a phone in reading order, each card at its phone
   const { width, cards } = await placed(page);
 
   expect(cards.map(({ title }) => title)).toEqual(['Needs you', 'Todos', 'Today']);
-  // Six rows, six rows, then Today's three: no taller than a list's medium.
-  expect(cards.map((card) => Math.round(card.height))).toEqual([356, 356, 170]);
+
+  // As tall as what each shows, up to six rows, six rows, then Today's three: no taller than a
+  // list's medium.
+  const most = [356, 356, 170];
+
+  expect(cards.every((card, index) => Math.round(card.height) <= (most[index] ?? 0))).toBe(true);
   expect(cards.every((card) => card.left === 0 && Math.abs(card.width - width) < 0.6)).toBe(true);
-  expect(cards.map((card) => Math.round(card.top))).toEqual([0, 372, 744]);
+  // One under another, 16px apart.
+  expect(
+    cards.every((card, index) => {
+      const above = cards[index - 1];
+
+      return !above || Math.round(card.top - (above.top + above.height)) === 16;
+    }),
+  ).toBe(true);
 });
 
 // One card of every kind, the weather's three ways.

@@ -14,6 +14,7 @@ import {
   todosRoom,
   useHomeCardSize,
 } from './home-card-size';
+import { useHomeShape } from './home-shape';
 import { HomeCard } from './HomeCard';
 import { HomeGrid } from './HomeGrid';
 
@@ -80,17 +81,20 @@ const BONES: Record<Exclude<HomeCardKind, 'clock'>, FC> = {
   containers: ServerBones,
 };
 
-type SkeletonCardProps = { card: Card };
+type SkeletonCardProps = { card: Card; height?: number };
 
-/** A card's header with bones where what it lists goes. The clock needs nothing, so it shows. */
-export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
+/**
+ * A card's header with bones where what it lists goes, as tall as `height` when that's known. The
+ * clock needs nothing, so it shows.
+ */
+export const SkeletonCard: FC<SkeletonCardProps> = ({ card, height }) => {
   if (card.kind === 'clock') return <ClockCard />;
 
   const { title, icon } = HOME_CARD_INFO[card.kind];
   const Bones = BONES[card.kind];
 
   return (
-    <HomeCard title={title} icon={icon} reading={card.kind === 'weather'}>
+    <HomeCard title={title} icon={icon} reading={card.kind === 'weather'} height={height}>
       <Bones />
     </HomeCard>
   );
@@ -98,24 +102,33 @@ export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
 
 type HomeSkeletonProps = { cards: readonly Card[]; hidden: readonly Card[] };
 
+// A summary line's bones, each shorter than the one before, as balanced words wrap.
+const SUMMARY_BONES = ['15em', '11em', '9em'];
+
 /**
- * Home before the dashboard lands: the weather and summary lines and the owner's cards in their
- * places, with bones where their text goes, so the real ones take the same places.
+ * Home before the dashboard lands: the weather and summary lines as they last showed, and the owner's
+ * cards in their places, with bones where their text goes, so the real ones take the same places.
  */
-export const HomeSkeleton: FC<HomeSkeletonProps> = ({ cards, hidden }) => (
-  <>
-    <WeatherBone />
-    {/* Two lines on a phone, where what needs the owner and their next meeting wrap. */}
-    <p className="home-summary" aria-hidden="true" data-skeleton="">
-      <Bone width="15em" />
-      <Bone width="11em" />
-    </p>
-    <HomeGrid cards={cards} hiddenCards={hidden} {...skeleton('Loading Home')}>
-      {(card, size) => (
-        <HomeCardSizeContext key={card.id} value={size}>
-          <SkeletonCard card={card} />
-        </HomeCardSizeContext>
+export const HomeSkeleton: FC<HomeSkeletonProps> = ({ cards, hidden }) => {
+  const { weather, summary, cards: heights } = useHomeShape();
+
+  return (
+    <>
+      {weather && <WeatherBone />}
+      {summary > 0 && (
+        <p className="home-summary" aria-hidden="true" data-skeleton="">
+          {SUMMARY_BONES.slice(0, summary).map((width) => (
+            <Bone key={width} width={width} />
+          ))}
+        </p>
       )}
-    </HomeGrid>
-  </>
-);
+      <HomeGrid cards={cards} hiddenCards={hidden} {...skeleton('Loading Home')}>
+        {(card, size, index) => (
+          <HomeCardSizeContext key={card.id} value={size}>
+            <SkeletonCard card={card} height={size.stacked ? heights[index] : undefined} />
+          </HomeCardSizeContext>
+        )}
+      </HomeGrid>
+    </>
+  );
+};

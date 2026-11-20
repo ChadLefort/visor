@@ -15,6 +15,8 @@ type HomeCardProps = {
   busy?: boolean;
   /** A reading rather than a list: one row tall, it names itself only to screen readers. */
   reading?: boolean;
+  /** As tall as this, in px, like a skeleton taking the height its card last had. */
+  height?: number;
   children: ReactNode;
 };
 
@@ -24,12 +26,16 @@ export const HomeCard: FC<HomeCardProps> = ({
   link,
   busy,
   reading,
+  height,
   children,
 }) => {
   const id = useId();
   const size = useHomeCardSize();
 
-  // Marked a pane, so its list is part of it rather than a pane of its own, and Ctrl+J and Ctrl+K
+  const rows = cardHeight(size);
+
+  // On the grid it's as tall as its rows; stacked, as tall as what it shows, up to its rows. Marked
+  // a pane, so its list is part of it rather than a pane of its own, and Ctrl+J and Ctrl+K
   // go on to the card above or below rather than to this card's header.
   return (
     <section
@@ -40,7 +46,11 @@ export const HomeCard: FC<HomeCardProps> = ({
       aria-labelledby={id}
       aria-busy={busy || undefined}
       inert={size.inert}
-      style={{ gridArea: size.area, blockSize: cardHeight(size) }}
+      style={{
+        gridArea: size.area,
+        blockSize: height ?? (size.stacked ? undefined : rows),
+        maxBlockSize: size.stacked ? rows : undefined,
+      }}
     >
       <div className="home-card-header">
         <h2 id={id}>

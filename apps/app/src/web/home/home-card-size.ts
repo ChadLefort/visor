@@ -13,10 +13,15 @@ export const HOME_GAP = 16;
 export const HOME_WIDE = 752;
 
 /**
- * A card's place: its size in cells, the cells' pitch in px, its area on the grid if it has one, and
- * whether it's drawn to look at only, with nothing in it to press or focus.
+ * A card's place: its size in cells, the cells' pitch in px, its area on the grid if it has one,
+ * whether it's stacked in reading order, and whether it's drawn to look at only, with nothing in it
+ * to press or focus.
  */
-export type HomeCardSize = Required<CardSize> & { area?: string; inert?: boolean };
+export type HomeCardSize = Required<CardSize> & {
+  area?: string;
+  stacked?: boolean;
+  inert?: boolean;
+};
 
 /** How tall a card `h` rows tall is, in px. */
 export const cardHeight = ({ h }: Pick<CardSize, 'h'>) => h * HOME_ROW + (h - 1) * HOME_GAP;

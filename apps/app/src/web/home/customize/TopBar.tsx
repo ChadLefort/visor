@@ -16,7 +16,8 @@ export const TopBar: FC<{ onReset?: () => void }> = ({ onReset }) => (
       <ChevronLeft size={18} aria-hidden="true" />
       Home
     </Link>
-    <h1>Customize Home</h1>
+    {/* A phone has no room for it beside the buttons, and the page says where it is. */}
+    <h1 className="hb-title">Customize Home</h1>
     <span className="sb-spacer" />
     <SaveState saved="Saved. Home shows it now." changes={SETTING_CHANGES} only={homeCardsChange} />
     <Button className="button button-quiet" isDisabled={!onReset} onPress={onReset}>

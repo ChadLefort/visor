@@ -10,6 +10,7 @@ import {
 import { type ComponentProps, type FC, type ReactNode, useState } from 'react';
 
 import { HOME_GAP, HOME_ROW, HOME_WIDE, type HomeCardSize } from './home-card-size';
+import { useRememberCardHeights } from './home-shape';
 
 // Before the grid is measured, as in a test without layout: Home's widest.
 const UNMEASURED = 1200;
@@ -60,7 +61,7 @@ const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], mea
             cell,
             area: `${card.y - lift(card.y) + 1} / ${card.x + 1} / span ${card.h} / span ${card.w}`,
           }
-        : { w: 12, h: phoneHeight(card), cell }) satisfies HomeCardSize,
+        : { w: 12, h: phoneHeight(card), cell, stacked: true }) satisfies HomeCardSize,
     })),
   };
 };
@@ -69,18 +70,30 @@ type HomeGridProps = Omit<ComponentProps<'div'>, 'children'> & {
   cards: readonly HomeCard[];
   /** The cards hidden with their view, whose rows close up when nothing else is in them. */
   hiddenCards?: readonly HomeCard[];
-  children: (card: HomeCard, size: HomeCardSize) => ReactNode;
+  /** Its cards are the real ones, so how tall each stacked card is gets kept. */
+  remember?: boolean;
+  children: (card: HomeCard, size: HomeCardSize, index: number) => ReactNode;
 };
 
 /** Home's cards on its grid, in reading order, so Tab, Vim's panes and screen readers follow it. */
-export const HomeGrid: FC<HomeGridProps> = ({ cards, hiddenCards = [], children, ...props }) => {
+export const HomeGrid: FC<HomeGridProps> = ({
+  cards,
+  hiddenCards = [],
+  remember = false,
+  children,
+  ...props
+}) => {
   const [width, setWidth] = useState(0);
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
   const layout = homeLayout(cards, hiddenCards, width);
+
+  useRememberCardHeights(remember && width && !layout.wide ? element : null);
 
   // Its width before the first paint and on every resize, so the cards know their cells' size.
   const measure = (grid: HTMLDivElement) => {
     const read = () => setWidth(grid.getBoundingClientRect().width);
 
+    setElement(grid);
     read();
 
     if (typeof ResizeObserver !== 'function') return;
@@ -99,7 +112,7 @@ export const HomeGrid: FC<HomeGridProps> = ({ cards, hiddenCards = [], children,
       data-layout={layout.wide ? 'grid' : 'stack'}
       {...props}
     >
-      {layout.cards.map(({ card, size }) => children(card, size))}
+      {layout.cards.map(({ card, size }, index) => children(card, size, index))}
     </div>
   );
 };

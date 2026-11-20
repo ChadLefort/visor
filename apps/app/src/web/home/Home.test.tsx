@@ -127,7 +127,7 @@ it('shows what needs the owner, the rest of today and open todos, and checks one
 
   expect(page.text('.home-summary')).toStartWith('6 things need you. Your next meeting is at ');
   expect(document.querySelector('.home-summary > svg')).not.toBeNull();
-  expect(document.querySelector('.home-weather')?.textContent).toBe('');
+  expect(document.querySelector('.home-weather')).toBeNull();
   expect(page.requests.some((request) => request.path.includes('weather'))).toBe(false);
 
   const needs = page.card('Needs you')?.textContent;

@@ -1,3 +1,4 @@
+@import '@visor/ui/assets/styles/media.css';
 /*
  * Customize Home, on the screens editor's page (screens.css): the cards to add, Home's grid at
  * Home's widest scaled to the room there is, and the picked card's panel. On a phone, the cards as
@@ -187,6 +188,18 @@
   .hb-page .se-picked {
     width: 100%;
     overflow: visible;
+  }
+}
+
+/* On a phone the bar's title is for screen readers, so Home and the buttons keep one line. */
+@media (--phone) {
+  .hb-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
