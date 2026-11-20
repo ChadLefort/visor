@@ -221,7 +221,15 @@
   cursor: not-allowed;
 }
 
-.composer > .image-chips {
+/* Wider than a phone, the pill and row are only the box's own rows. */
+@media (--wider-than-phone) {
+  .composer-pill,
+  .composer-row {
+    display: contents;
+  }
+}
+
+.composer-pill > .image-chips {
   padding: var(--space-3) var(--space-4) 0;
 }
 
@@ -623,24 +631,11 @@
     flex-basis: 100%;
   }
 
-  /* A new chat's folder and links follow the model, scrolling rather than wrapping. */
+  /* A new chat's folder follows the model; links it starts with wrap under them. */
   .composer-chips .new-chat-links {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
     padding: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .composer-chips .new-chat-links .link-chips {
-    flex-wrap: nowrap;
-  }
-
-  .composer-chips .filter-chip {
-    flex-shrink: 0;
-    max-width: none;
-    min-height: 30px;
-    font-size: 12px;
   }
 
   /* The folder is a chip like the model's, in a 44px target. */
@@ -675,9 +670,14 @@
   }
 }
 
-.composer-more-menu [role='menuitem'] {
+.run-actions-menu.composer-more-menu [role='menuitem'] {
   grid-template-columns: 16px minmax(0, 1fr) auto auto;
   min-height: var(--touch-target);
+}
+
+/* A row's value and chevron sit at its end, as a setting's do. */
+.run-actions-menu.composer-more-menu [role='menuitem'] > * {
+  grid-row: 1;
 }
 
 .composer-more-value {

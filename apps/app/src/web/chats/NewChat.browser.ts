@@ -228,58 +228,26 @@ const fakeNewChatBackend = (
 test.describe('on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test('keeps the account calendar visible and tappable without clipping mobile usage', async ({
-    page,
-    openFixture,
-  }) => {
+  test("shows the account's usage whole under the composer's +", async ({ page, openFixture }) => {
     await fakeNewChatBackend(page);
 
     for (const width of [320, 390]) {
       await navigate(page, openFixture, '?usage', width, 844);
-      // The composer rests as one row until a tap opens it to its status line.
-      await page.locator('.composer .cm-content').tap();
+      // A phone's usage is under the composer's +.
+      await page.getByRole('button', { name: 'Message options' }).tap();
+      await sheetSettled(page);
 
-      const button = page.locator('.runtime-quota .runtime-control');
-      const icon = button.locator('.lucide-calendar-days');
+      const usage = page.getByRole('group', { name: 'Account usage' });
 
-      const limits = await button.evaluate((control) => {
-        const calendar = control.querySelector('.lucide-calendar-days');
-        const row = document.querySelector('.runtime-statusline');
-        const summary = control.querySelector('.limits-meter-group');
-        const chevron = control.querySelector('.lucide-chevron-down');
-
-        if (!calendar || !row || !summary || !chevron) throw new Error('No usage control.');
-
-        const rect = calendar.getBoundingClientRect();
-        const x = rect.left + rect.width / 2;
-        const y = rect.top + rect.height / 2;
-
-        return {
-          width: rect.width,
-          reachable: calendar.contains(document.elementFromPoint(x, y)),
-          controlOverflow: control.scrollWidth - control.clientWidth,
-          summaryOverflow: summary.scrollWidth - summary.clientWidth,
-          rowOverflow: row.scrollWidth - row.clientWidth,
-          peak: control.querySelector('[data-peak]')?.textContent,
-          chevron: getComputedStyle(chevron).display,
-        };
-      });
-
-      expect(limits.width).toBeGreaterThan(0);
-      expect(limits.reachable).toBe(true);
-      expect(limits.controlOverflow).toBeLessThanOrEqual(1);
-      expect(limits.summaryOverflow).toBeLessThanOrEqual(1);
-      expect(limits.rowOverflow).toBeLessThanOrEqual(1);
-      expect(limits.peak).toBe('100%');
-      expect(limits.chevron).toBe('none');
-      await icon.tap();
-      await expect(page.locator('.limits-dialog')).toBeAttached();
+      await expect(usage).toBeInViewport({ ratio: 1 });
       await expect(
-        page.locator('[role="meter"][aria-label="Weekly window usage"]'),
+        usage.locator('[role="meter"][aria-label="Weekly window usage"]'),
       ).toHaveAttribute('aria-valuenow', '100');
       await expect(
-        page.locator('[role="meter"][aria-label="Five-hour window usage"]'),
+        usage.locator('[role="meter"][aria-label="Five-hour window usage"]'),
       ).toHaveAttribute('aria-valuenow', '3');
+      await page.keyboard.press('Escape');
+      await expect(usage).toHaveCount(0);
     }
   });
 });
@@ -319,9 +287,9 @@ const composerBox = (page: Page) =>
 test.describe('on a phone, while the model and limits load', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  // `?usage` has the account at its weekly limit, which shows once the composer opens.
+  // `?usage` has the account at its weekly limit, which shows under +, not over the field.
   for (const near of [true, false])
-    test(`the composer rests as one row from the first paint${near ? ' with the account near its limit' : ''}, and stays so`, async ({
+    test(`the composer holds its size from the first paint${near ? ' with the account near its limit' : ''}`, async ({
       page,
       openFixture,
     }) => {
@@ -331,7 +299,8 @@ test.describe('on a phone, while the model and limits load', () => {
 
       const loading = await composerBox(page);
 
-      expect(loading[3]).toBeLessThan(60);
+      // One row of chips over one row of field.
+      expect(loading[3]).toBeLessThan(110);
 
       await page.evaluate('window.releaseAgent()');
       await expect(page.locator('.composer-skeleton-status')).toHaveCount(0);
@@ -479,7 +448,7 @@ test.describe('the Link row', () => {
   test.describe('on a phone', () => {
     test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-    test('shows a link in the chips over the field, and keeps a todo and a ticket in one row', async ({
+    test('shows links in the chips over the field, wrapping a todo and a ticket', async ({
       page,
       openFixture,
     }) => {
@@ -495,10 +464,7 @@ test.describe('the Link row', () => {
       await linkTicket(page, 'PROJ-5340', true);
       await assertSheetCleanup(page);
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
-      // One thin row, which scrolls rather than wraps.
-      expect(
-        (await page.locator('.composer-wrap .composer-chips').boundingBox())?.height,
-      ).toBeLessThanOrEqual(48);
+      expect(await rowFits(page)).toBe(true);
       expect(await chipsFit(page)).not.toContain(false);
       await screenshot(page, 'link-row-todo-and-ticket-390');
 
@@ -874,8 +840,6 @@ test.describe('the Where chip on a phone', () => {
     const { answer } = await fakeProjectChat(page);
 
     await navigate(page, openFixture, '?in-project', 390, 844);
-    // The composer rests as one row until its field is tapped.
-    await page.locator('.cm-content').tap();
     await whereChip(page, 'In the folder').tap();
     await sheetSettled(page);
 

@@ -77,7 +77,7 @@ The same **+ Link** picker adds links everywhere in Visor. It offers what that p
 
 ### Link a running chat
 
-Once a chat has started, its links live in the conversation header. It has a chip for each linked Jira ticket, its primary ticket first, then its pull requests, todos and events, each opening what it names, then a dashed **+ Link** with the same search. Tickets, pull requests, todos and events each add to the ones the chat has. Taking off the primary ticket makes the next one linked the primary. A link shows at once. If Visor can't save it, it comes off again with a message saying why. Hover or focus a chip for its × (always shown on touch), or right-click it for **Open**, **Open in Jira** or **Open in GitHub**, and **Remove link**. A todo or event linked only through another, like an event's todo, shows without an ×. With several pull requests, the header's pull request menu holds them and can remove the ones you linked. Visor hears about each ticket or pull request you link or remove at its next step, in a note the transcript doesn't show, and a new chat hears about every one it starts linked to with its first message. Todos and events reach it as linked context.
+Once a chat has started, its links live in the conversation header. It has a chip for each linked Jira ticket, its primary ticket first, then its pull requests, todos and events, each opening what it names, then a dashed **+ Link** with the same search. Tickets, pull requests, todos and events each add to the ones the chat has. Taking off the primary ticket makes the next one linked the primary. A link shows at once. If Visor can't save it, it comes off again with a message saying why. Hover or focus a chip for its × (always shown on touch), or right-click it for **Open**, **Open in Jira** or **Open in GitHub**, and **Remove link**. A todo or event linked only through another, like an event's todo, shows without an ×. With several pull requests, the header's pull request menu holds them and can remove the ones you linked. Visor hears about each ticket or pull request you link or remove at its next step, in a note the transcript doesn't show, and a new chat hears about every one it starts linked to with its first message. Todos and events reach it as linked context. On a phone, **+** in the message box opens the same search.
 
 ### Stash a draft
 
@@ -85,7 +85,7 @@ Option+S, or Alt+S off macOS, parks the draft with its text, mention chips, imag
 
 ### Run a shell command
 
-Type `!` in an empty message box to enter shell mode. The prefix disappears and a **bash** badge appears. The box uses monospace text and bash highlighting. Enter runs the command and Shift+Enter adds a line. On a phone, use the send button. Backspace in an empty shell box, Escape or the **Exit shell mode** button goes back to a normal message. Vim editing keeps working.
+Type `!` in an empty message box to enter shell mode. The prefix disappears and a **bash** badge appears. The box uses monospace text and bash highlighting. Enter runs the command and Shift+Enter adds a line. On a phone, use the send button. Backspace in an empty shell box, Escape or the **Exit shell mode** button goes back to a normal message. Vim editing keeps working. On a phone, **+** in the message box turns shell mode on and off too.
 
 Commands run on the instance that owns the conversation, in its configured worktree or project folder. They run in the same environment as the agent's bash tool. In a container workspace they run in the container, and Git and managed commands go to the host the same way. The conversation's sandbox still applies. These are your commands, so the agent's stage and command guard don't restrict them. Running or stopping a command needs you signed in as the owner.
 
@@ -207,6 +207,8 @@ When you send, the backend that receives the message reads the files from the co
 ### Read back through a long conversation
 
 A long conversation opens with its latest messages. Scroll up and the earlier ones load on their own as you near them, a page at a time, without moving what you're reading. Scroll faster than they load and their shapes show at the top until they arrive. The outline's first mark jumps to the top and brings them in too.
+
+On a phone, the bar with the chat's title slides away as you scroll down and comes back as you scroll up or reach the top. Tap the title to switch chats. Under it, the bar counts the other chats that finished something you haven't seen.
 
 ### Manage context and panels
 

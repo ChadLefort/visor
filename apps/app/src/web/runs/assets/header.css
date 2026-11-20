@@ -143,6 +143,13 @@
 .run-title[data-switch] > .run-title-meta {
   font-size: 12px;
 }
+.run-title-unseen::before {
+  content: ' · ';
+}
+/* A chat with no key or stage starts its line with the count. */
+.run-title-meta > .mono:empty:first-child + .run-title-unseen::before {
+  content: none;
+}
 .run-title[data-switch] > .run-title-meta :is(a, button) {
   position: relative;
   z-index: 1;

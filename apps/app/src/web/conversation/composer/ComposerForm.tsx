@@ -406,7 +406,7 @@ const useComposerOpen = () => {
 };
 
 export const ComposerForm: FC<ComposerFormProps> = (props) => {
-  const { error, images, files } = props;
+  const { error } = props;
   const quote = useMessageQuote();
   const form = useRef<HTMLFormElement>(null);
   const ownField = useRef<ComposerField>(null);
@@ -420,6 +420,7 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
   const { compact, layout } = useCompactLayout(props, open || isBusy(props, composer, voice));
 
   const jump = usePaneJump({ leader: 'leader.go-composer', icon: TextCursorInput });
+  // Shown once Whisper is set up, so the mic never offers what can't be heard.
   const parts = { props, composer, field, voice, onVoice: hearing ? props.onVoice : undefined };
 
   return (
@@ -440,43 +441,7 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
       {Boolean(error) && <ErrorNotice>{errorText(error)}</ErrorNotice>}
       {attachment.error && <ErrorNotice>{attachment.error}</ErrorNotice>}
       {voice.error && <ErrorNotice>{voice.error}</ErrorNotice>}
-      {compact ? (
-        <CompactComposer {...parts} />
-      ) : (
-        <div
-          className="composer"
-          {...{
-            [VIM.editor]: composer.vim.mode,
-            [VIM.pending]: composer.vim.pending ? true : undefined,
-            [VIM.composer]: true,
-          }}
-          onDragOver={attachment.onDragOver}
-          onDrop={attachment.onDrop}
-          onKeyDownCapture={(event) =>
-            toolbarKey(event, { mode: composer.vim.mode, pending: composer.vim.pending, field })
-          }
-        >
-          <SlashMenu menu={composer.menu} />
-          <MentionMenu menu={composer.mentions} />
-          {!composer.shell?.mode && (
-            <>
-              {props.chips}
-              <ComposerQuote />
-              <ComposerAttachments images={images} files={files} uploading={attachment.uploading}>
-                {props.picked?.chips}
-              </ComposerAttachments>
-            </>
-          )}
-          <ComposerInput {...props} composer={composer} field={field} />
-          {/* Shown once Whisper is set up, so the mic never offers what can't be heard. */}
-          <ComposerToolbar
-            {...props}
-            onVoice={hearing ? props.onVoice : undefined}
-            composer={composer}
-            voice={voice}
-          />
-        </div>
-      )}
+      <ComposerBox {...parts} compact={compact} />
     </Form>
   );
 };
@@ -501,31 +466,23 @@ const boxProps = ({ composer, field }: ComposerParts) => ({
 });
 
 /**
- * A phone's composer: one row of +, the field, the mic and Send, with one thin row of chips above it,
- * like the model, its effort and the folder, that shows while it's in use. The + menu holds the rest.
+ * The box itself. A phone's is one row of +, the field, the mic and Send, with one thin row of chips
+ * over it, like the model, its effort and the folder; wider, the toolbar under the field holds them.
+ * The field sits in the same place in both, so crossing the breakpoint never remounts it.
  */
-const CompactComposer = (parts: ComposerParts) => {
-  const { props, composer, field, voice, onVoice } = parts;
+const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
+  const { props, composer, field, voice, onVoice, compact } = parts;
   const { attachment, shell } = composer;
-  const openModelPicker = useOpenModelPicker();
 
   return (
     <div className="composer" {...boxProps(parts)}>
       <SlashMenu menu={composer.menu} />
       <MentionMenu menu={composer.mentions} />
-      <div
-        className="composer-chips"
-        role="group"
-        aria-label="Message settings"
-        {...{ [VIM.pane]: true, [VIM.controls]: true }}
-      >
-        {props.children}
-        {!shell?.mode && props.chips}
-        <ShellModeControls shell={shell} />
-      </div>
+      {compact && <ComposerChips {...parts} />}
       <div className="composer-pill">
         {!shell?.mode && (
           <>
+            {!compact && props.chips}
             <ComposerQuote />
             <ComposerAttachments
               images={props.images}
@@ -537,31 +494,59 @@ const CompactComposer = (parts: ComposerParts) => {
           </>
         )}
         <div className="composer-row">
-          <ComposerMore
-            attach={
-              !shell?.mode && (props.images || props.files)
-                ? { files: Boolean(props.files), onAttach: (list) => void attachment.attach(list) }
-                : undefined
-            }
-            onLink={shell?.mode ? undefined : props.onLink}
-            shell={
-              shell && {
-                on: Boolean(shell.mode),
-                onToggle: () => {
-                  shell.onModeChange(shell.mode ? null : 'shared');
-                  field.current?.focus();
-                },
-              }
-            }
-            model={props.model && { ...props.model, onOpen: openModelPicker }}
-            usage={props.usage}
-          />
+          {compact && <CompactMore {...parts} />}
           <ComposerInput {...props} composer={composer} field={field} />
-          {!shell?.mode && onVoice && <RecordButton voice={voice} />}
-          <SendOrStop {...props} composer={composer} />
+          {compact && !shell?.mode && onVoice && <RecordButton voice={voice} />}
+          {compact && <SendOrStop {...props} composer={composer} />}
         </div>
+        {!compact && (
+          <ComposerToolbar {...props} onVoice={onVoice} composer={composer} voice={voice} />
+        )}
       </div>
     </div>
+  );
+};
+
+// A phone's chips over the field: the status line's, a new chat's folder and links, or shell mode.
+const ComposerChips = ({ props, composer }: ComposerParts) => (
+  <div
+    className="composer-chips"
+    role="group"
+    aria-label="Message settings"
+    {...{ [VIM.pane]: true, [VIM.controls]: true }}
+  >
+    {props.children}
+    {!composer.shell?.mode && props.chips}
+    <ShellModeControls shell={composer.shell} />
+  </div>
+);
+
+// What a phone's + offers here: a command has no attachments or links.
+const CompactMore = ({ props, composer, field }: ComposerParts) => {
+  const { attachment, shell } = composer;
+  const openModelPicker = useOpenModelPicker();
+  const message = !shell?.mode;
+
+  return (
+    <ComposerMore
+      attach={
+        message && (props.images || props.files)
+          ? { files: Boolean(props.files), onAttach: (list) => void attachment.attach(list) }
+          : undefined
+      }
+      onLink={message ? props.onLink : undefined}
+      shell={
+        shell && {
+          on: !message,
+          onToggle: () => {
+            shell.onModeChange(message ? 'shared' : null);
+            field.current?.focus();
+          },
+        }
+      }
+      model={props.model && { ...props.model, onOpen: openModelPicker }}
+      usage={props.usage}
+    />
   );
 };
 
