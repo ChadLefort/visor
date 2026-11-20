@@ -113,3 +113,42 @@ test('the bar slides away as the transcript scrolls down, and back on the way up
 
   expect(first?.y).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
 });
+
+// Another instance's app frames this one and hands it its insets, as it does after a switch: the
+// status bar's inset and the strip iOS blurs under it. The bar sits right under them, and the strip
+// is the bar's colour, as the framing app colours the status bar.
+test('framed by another instance, the bar sits right under the inset it hands over', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(FIXTURE, { search: '?long&framed' });
+
+  const src = page.url();
+
+  await page.setContent(
+    `<style>body{margin:0}iframe{border:0;width:390px;height:844px;display:block}</style>
+<iframe src="${src}"></iframe>
+<script>
+addEventListener('message', (event) => {
+  if (event.data?.type === 'visor:ask-frame-insets')
+    event.source.postMessage(
+      { type: 'visor:frame-insets', insets: { top: 83, right: 0, bottom: 34, left: 0 } },
+      '*',
+    );
+});
+</script>`,
+  );
+
+  const framed = page.frameLocator('iframe');
+  const bar = framed.locator('.conversation-panel > .panel-heading');
+
+  await expect(framed.getByRole('region', { name: 'Conversation messages' })).toBeVisible();
+  await expect.poll(async () => Math.round((await bar.boundingBox())?.y ?? 0)).toBe(83);
+
+  const [strip, top] = await Promise.all([
+    framed.locator('html').evaluate((root) => getComputedStyle(root).backgroundColor),
+    bar.evaluate((heading) => getComputedStyle(heading).backgroundColor),
+  ]);
+
+  expect(strip).toBe(top);
+});

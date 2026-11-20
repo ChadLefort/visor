@@ -16,6 +16,7 @@ import { createRoot } from 'react-dom/client';
 import { unseenChats } from '@/web/chats/unseen-chats';
 import { TicketSheet } from '@/web/dashboard/sheet/TicketSheet';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '@/web/data/query-keys';
+import { useFrameInsets } from '@/web/instances/useFrameInsets';
 import { dashboard } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '@/web/router/search';
@@ -152,13 +153,17 @@ const Fixture = () => {
 
   useVisualViewport();
   useToastInset();
+  useFrameInsets();
 
   return (
     <div className="app-shell" data-app-shell>
       <div className="workspace-main" ref={holdWorkspaceMain}>
-        <header className="topbar" data-topbar>
-          Plan the release
-        </header>
+        {/* `?framed` is the chat as another instance's app shows it, its own bar at the top. */}
+        {!params.has('framed') && (
+          <header className="topbar" data-topbar>
+            Plan the release
+          </header>
+        )}
         <main id="main-content" className="main-content">
           <section className="active-run">
             <div className="run-workspace" data-details="hidden">

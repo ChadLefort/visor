@@ -330,9 +330,6 @@
   .app-shell .topbar {
     background: var(--sidebar);
   }
-  :root:has(.zen-mode .conversation-panel) {
-    background: var(--panel-dark);
-  }
   :root:has(.code-mode) {
     background: var(--sidebar);
   }

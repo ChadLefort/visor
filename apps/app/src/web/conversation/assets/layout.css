@@ -75,7 +75,9 @@
     min-height: 0;
     padding-block: 0;
     border-bottom: 1px solid var(--border-subtle);
-    background: var(--pinned-bar);
+    /* The top bar's colour, which the status bar and the strip under it take too, so they read as
+       one surface, inside another instance's app as well, where that app colours the status bar. */
+    background: var(--sidebar);
     transition:
       transform var(--motion-fast) var(--ease-out),
       opacity var(--motion-fast) var(--ease-out);
