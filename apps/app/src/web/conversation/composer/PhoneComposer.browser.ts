@@ -293,6 +293,18 @@ test('a conversation rests as one row and opens on a tap', async ({ page, openFi
   await expect(page.locator('.composer-wrap .composer-attach')).toBeHidden();
 });
 
+// The account's weekly limit at 87%, as the demo has it, warns in red and keeps the conversation's
+// composer open to show it.
+test('a conversation stays open while its account is near a limit', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url), { search: '?usage' });
+  await expect(page.locator('.composer-wrap .runtime-quota[data-warning]')).toBeAttached();
+  await expect(page.locator('.composer-wrap .composer-attach')).toBeVisible();
+  expect((await composer(page).boundingBox())?.height).toBeGreaterThan(60);
+});
+
 // How far the toast's bottom edge stays above the composer's top edge.
 const toastGap = async (page: Page) => {
   const [raised, box] = await Promise.all([
