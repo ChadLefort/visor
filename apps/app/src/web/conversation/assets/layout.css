@@ -65,7 +65,6 @@
   .app-shell .conversation-panel {
     --conversation-bar-height: 52px;
     position: relative;
-    overflow: clip;
   }
   .app-shell .conversation-panel > .panel-heading {
     position: absolute;
@@ -77,10 +76,18 @@
     padding-block: 0;
     border-bottom: 1px solid var(--border-subtle);
     background: var(--pinned-bar);
-    transition: transform var(--motion-fast) var(--ease-out);
+    transition:
+      transform var(--motion-fast) var(--ease-out),
+      opacity var(--motion-fast) var(--ease-out);
   }
+  /* Faded as well as moved, so it never shows over what's above, yet focus can still land in it. */
   .app-shell .conversation-panel[data-heading-hidden] > .panel-heading:not(:focus-within) {
+    opacity: 0;
     transform: translateY(-100%);
+  }
+  /* However short the keyboard leaves the panel, what's under the transcript stays below the bar. */
+  .app-shell .conversation-panel > .timeline-region {
+    min-height: var(--conversation-bar-height);
   }
   .app-shell .conversation-panel > .timeline-region .timeline {
     padding-top: calc(var(--conversation-bar-height) + 16px);
