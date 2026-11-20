@@ -5,15 +5,17 @@ import type { AgentStatus } from '@visor/shared/conversation';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { agentToken, type MessageIntent, messageIntent } from '@visor/shared/mentions';
 import type { ShellCommand } from '@visor/shared/shell-command';
-import type { Ticket } from '@visor/shared/types';
+import { isChat, type Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
+import { useIsMobile } from '@visor/ui/useIsMobile';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { Archive, ArchiveRestore } from 'lucide-react';
-import { type FormEvent, type ReactNode, useEffect } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 
 import { PickChips } from '@/web/browser/PickChips';
 import { pendingPicks, usePendingPicks } from '@/web/browser/picks';
+import { ChatLinkSheet } from '@/web/ci/ChatLinks';
 import { rememberConversation } from '@/web/code/ask-agent';
 import { SnippetChips } from '@/web/code/SnippetChips';
 import { conversation, keyed } from '@/web/data/conversations';
@@ -272,6 +274,7 @@ const useComposer = (props: ComposerProps) => {
   const picked = picks.length + snippets.length + comments.length;
 
   return {
+    agent,
     stopShell,
     authenticated,
     working: stopControl(action, busy, {
@@ -304,8 +307,13 @@ const useComposer = (props: ComposerProps) => {
 
 export const Composer = (props: ComposerProps) => {
   const { ticket, onScroll, children, runningShell } = props;
+  // A phone's + menu links a chat as its details' "+ Link" does.
+  const compact = useIsMobile();
+  const [linking, setLinking] = useState(false);
+  const linkable = compact && isChat(ticket);
 
   const {
+    agent,
     stopShell,
     authenticated,
     working,
@@ -359,9 +367,13 @@ export const Composer = (props: ComposerProps) => {
         working={working}
         onStash={draft.stash}
         onStopShell={runningShell ? () => stopShell.mutate(runningShell.requestId) : undefined}
+        usage={{ usage: agent.providerUsage, unavailableReason: agent.quota.reason }}
+        model={{ name: agent.model.name, detail: agent.thinkingLevel }}
+        onLink={linkable ? () => setLinking(true) : undefined}
       >
         {children}
       </ComposerForm>
+      {linkable && <ChatLinkSheet ticket={ticket} isOpen={linking} onOpenChange={setLinking} />}
     </ModelPickerOpener>
   );
 };

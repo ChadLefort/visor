@@ -94,9 +94,9 @@ export const MessagesSkeleton = ({ label }: { label?: string }) => {
   );
 };
 
-// A phone rests an empty composer as one row, so its skeleton does too.
+// A phone's composer is one row, so its skeleton is too.
 const ComposerSkeleton = () => (
-  <div className="composer-wrap" style={wave(MESSAGES.length)} data-skeleton-resting="">
+  <div className="composer-wrap" style={wave(MESSAGES.length)} data-skeleton-compact="">
     <div className="composer" data-composer>
       <div className="composer-skeleton-field">
         <Bone width="34%" />

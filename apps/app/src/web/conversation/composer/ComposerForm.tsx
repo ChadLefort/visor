@@ -7,6 +7,7 @@ import { useCommands } from '@visor/ui/commands/registry';
 import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { matchesAction, matchingChord } from '@visor/ui/keys/keymap';
+import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { ArrowUp, ImagePlus, Paperclip, Square, TextCursorInput, X } from 'lucide-react';
@@ -14,6 +15,7 @@ import {
   type FC,
   type FormEvent,
   type FormEventHandler,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
   type SyntheticEvent,
@@ -25,6 +27,7 @@ import {
 import { FileTrigger, Form, Pressable, ToggleButton } from 'react-aria-components';
 
 import { setVimPreference } from '@/web/keys/vim-preference';
+import { useOpenModelPicker } from '@/web/runs/model/model-picker-opener';
 import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
 import { useRoomAbove } from '@/web/shared/layout/useRoomAbove';
 import { useSpeechReady } from '@/web/speech/hooks';
@@ -39,6 +42,7 @@ import { useMessageQuote } from '../QuoteContext';
 import type { ScrollAction } from '../scroll-keys';
 import { ComposerAttachments } from './ComposerAttachments';
 import { ComposerEditor, type ComposerField } from './ComposerEditor';
+import { ComposerMore, type ComposerUsage } from './ComposerMore';
 import { matchingCommands, parseCommand, type SlashCommand } from './slash-commands';
 import { toolbarKey } from './toolbar-keys';
 import {
@@ -105,8 +109,14 @@ type ComposerFormProps = {
   onStash?: () => void;
   /** The editor's handle, for a page that moves focus to it itself. */
   field?: RefObject<ComposerField | null>;
-  /** Something the page shows in the composer that a phone mustn't fold away, like a set link. */
-  keepOpen?: boolean;
+  /** The account's usage, which a phone shows under its + menu. */
+  usage?: ComposerUsage;
+  /** The model a message goes to, which a phone's + menu names and opens the picker for. */
+  model?: { name: string; detail?: string };
+  /** Opens the page's link picker, from a phone's + menu. */
+  onLink?: () => void;
+  /** A phone shows the chips over its field even while idle, as a new chat needs its folder. */
+  chipsAtRest?: boolean;
 };
 
 type SlashMenuOptions = {
@@ -313,13 +323,33 @@ const isBusy = (props: ComposerFormProps, composer: ComposerState, voice: Voice)
     voice.error ||
     props.error ||
     props.pending ||
-    props.sendLabel ||
-    props.keepOpen,
+    props.sendLabel,
   );
 
 /**
- * Whether a phone's resting composer is open. A press or focus in it opens it, and one that lands
- * outside it folds it away. Focus alone can't say: iOS doesn't focus a tapped button, so the
+ * A phone's composer is always one row (`data-compact`); while it's in use its chips show above it
+ * (`data-typing`), and a new chat shows them at rest (`data-chips`). See composer.css.
+ */
+const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
+  const quote = useMessageQuote();
+  const compact = useIsMobile();
+  const typing = active || hasDraft(props, Boolean(quote?.quote));
+
+  return {
+    compact,
+    layout: compact
+      ? {
+          'data-compact': true,
+          'data-typing': typing || undefined,
+          'data-chips': props.chipsAtRest,
+        }
+      : {},
+  };
+};
+
+/**
+ * Whether a phone's composer is in use, which shows its chips over the field. A press or focus in it
+ * opens it, and one that lands outside it folds the chips away. Focus alone can't say: iOS doesn't focus a tapped button, so the
  * editor's blur would fold the box away under the finger. What the composer opens in a portal, like
  * a menu or a sheet, counts as in it, since React passes their events up to it.
  */
@@ -387,10 +417,10 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
   const hearing = useSpeechReady()?.hearing;
   const voice = useVoiceInput((content) => props.onVoice?.(content));
   const { open, close, ...opening } = useComposerOpen();
-  // A phone rests an empty, idle box as one row until it's opened; see composer.css.
-  const resting = !hasDraft(props, Boolean(quote?.quote)) && !isBusy(props, composer, voice);
+  const { compact, layout } = useCompactLayout(props, open || isBusy(props, composer, voice));
 
   const jump = usePaneJump({ leader: 'leader.go-composer', icon: TextCursorInput });
+  const parts = { props, composer, field, voice, onVoice: hearing ? props.onVoice : undefined };
 
   return (
     <Form
@@ -399,52 +429,139 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
       {...{ [VIM.pane]: true }}
       {...jump}
       {...PINNED_BAR}
-      data-resting={resting || undefined}
-      data-open={open || undefined}
+      {...layout}
       {...opening}
       onSubmit={(event) => {
         composer.submit(event);
-        // Sent, it rests again once it's empty and idle.
+        // Sent, its chips fold away once it's empty and idle.
         close();
       }}
     >
       {Boolean(error) && <ErrorNotice>{errorText(error)}</ErrorNotice>}
       {attachment.error && <ErrorNotice>{attachment.error}</ErrorNotice>}
       {voice.error && <ErrorNotice>{voice.error}</ErrorNotice>}
+      {compact ? (
+        <CompactComposer {...parts} />
+      ) : (
+        <div
+          className="composer"
+          {...{
+            [VIM.editor]: composer.vim.mode,
+            [VIM.pending]: composer.vim.pending ? true : undefined,
+            [VIM.composer]: true,
+          }}
+          onDragOver={attachment.onDragOver}
+          onDrop={attachment.onDrop}
+          onKeyDownCapture={(event) =>
+            toolbarKey(event, { mode: composer.vim.mode, pending: composer.vim.pending, field })
+          }
+        >
+          <SlashMenu menu={composer.menu} />
+          <MentionMenu menu={composer.mentions} />
+          {!composer.shell?.mode && (
+            <>
+              {props.chips}
+              <ComposerQuote />
+              <ComposerAttachments images={images} files={files} uploading={attachment.uploading}>
+                {props.picked?.chips}
+              </ComposerAttachments>
+            </>
+          )}
+          <ComposerInput {...props} composer={composer} field={field} />
+          {/* Shown once Whisper is set up, so the mic never offers what can't be heard. */}
+          <ComposerToolbar
+            {...props}
+            onVoice={hearing ? props.onVoice : undefined}
+            composer={composer}
+            voice={voice}
+          />
+        </div>
+      )}
+    </Form>
+  );
+};
+
+type ComposerParts = {
+  props: ComposerFormProps;
+  composer: ComposerState;
+  field: RefObject<ComposerField | null>;
+  voice: Voice;
+  onVoice?: (content: string) => void;
+};
+
+// The vim attributes and keys a composer box carries, wide or compact.
+const boxProps = ({ composer, field }: ComposerParts) => ({
+  [VIM.editor]: composer.vim.mode,
+  [VIM.pending]: composer.vim.pending ? true : undefined,
+  [VIM.composer]: true,
+  onDragOver: composer.attachment.onDragOver,
+  onDrop: composer.attachment.onDrop,
+  onKeyDownCapture: (event: ReactKeyboardEvent<HTMLElement>) =>
+    toolbarKey(event, { mode: composer.vim.mode, pending: composer.vim.pending, field }),
+});
+
+/**
+ * A phone's composer: one row of +, the field, the mic and Send, with one thin row of chips above it,
+ * like the model, its effort and the folder, that shows while it's in use. The + menu holds the rest.
+ */
+const CompactComposer = (parts: ComposerParts) => {
+  const { props, composer, field, voice, onVoice } = parts;
+  const { attachment, shell } = composer;
+  const openModelPicker = useOpenModelPicker();
+
+  return (
+    <div className="composer" {...boxProps(parts)}>
+      <SlashMenu menu={composer.menu} />
+      <MentionMenu menu={composer.mentions} />
       <div
-        className="composer"
-        {...{
-          [VIM.editor]: composer.vim.mode,
-          [VIM.pending]: composer.vim.pending ? true : undefined,
-          [VIM.composer]: true,
-        }}
-        onDragOver={attachment.onDragOver}
-        onDrop={attachment.onDrop}
-        onKeyDownCapture={(event) =>
-          toolbarKey(event, { mode: composer.vim.mode, pending: composer.vim.pending, field })
-        }
+        className="composer-chips"
+        role="group"
+        aria-label="Message settings"
+        {...{ [VIM.pane]: true, [VIM.controls]: true }}
       >
-        <SlashMenu menu={composer.menu} />
-        <MentionMenu menu={composer.mentions} />
-        {!composer.shell?.mode && (
+        {props.children}
+        {!shell?.mode && props.chips}
+        <ShellModeControls shell={shell} />
+      </div>
+      <div className="composer-pill">
+        {!shell?.mode && (
           <>
-            {props.chips}
             <ComposerQuote />
-            <ComposerAttachments images={images} files={files} uploading={attachment.uploading}>
+            <ComposerAttachments
+              images={props.images}
+              files={props.files}
+              uploading={attachment.uploading}
+            >
               {props.picked?.chips}
             </ComposerAttachments>
           </>
         )}
-        <ComposerInput {...props} composer={composer} field={field} />
-        {/* Shown once Whisper is set up, so the mic never offers what can't be heard. */}
-        <ComposerToolbar
-          {...props}
-          onVoice={hearing ? props.onVoice : undefined}
-          composer={composer}
-          voice={voice}
-        />
+        <div className="composer-row">
+          <ComposerMore
+            attach={
+              !shell?.mode && (props.images || props.files)
+                ? { files: Boolean(props.files), onAttach: (list) => void attachment.attach(list) }
+                : undefined
+            }
+            onLink={shell?.mode ? undefined : props.onLink}
+            shell={
+              shell && {
+                on: Boolean(shell.mode),
+                onToggle: () => {
+                  shell.onModeChange(shell.mode ? null : 'shared');
+                  field.current?.focus();
+                },
+              }
+            }
+            model={props.model && { ...props.model, onOpen: openModelPicker }}
+            usage={props.usage}
+          />
+          <ComposerInput {...props} composer={composer} field={field} />
+          {!shell?.mode && onVoice && <RecordButton voice={voice} />}
+          <SendOrStop {...props} composer={composer} />
+        </div>
       </div>
-    </Form>
+    </div>
   );
 };
 
@@ -624,22 +741,43 @@ const ComposerToolbar = ({
     <ShellModeControls shell={composer.shell} />
     <VimToggle enabled={composer.vimEnabled} vim={composer.vim} />
     {!composer.shell?.mode && onVoice && <RecordButton voice={voice} />}
-    {working &&
-    !content.trim() &&
-    (composer.shell?.mode || (!images?.value.length && !files?.value.length && !picked?.count)) ? (
-      <StopButton working={working} />
-    ) : (
-      // A message waits for its files to finish saving.
-      <SendButton
-        pending={pending}
-        label={sendLabel}
-        sendDisabled={
-          sendDisabled || composer.attachment.uploading.length > 0 || composer.mentions.open
-        }
-      />
-    )}
+    <SendOrStop
+      {...{ content, images, files, picked, pending, sendDisabled, sendLabel, working, composer }}
+    />
   </div>
 );
+
+type SendOrStopProps = Pick<
+  ComposerFormProps,
+  'content' | 'images' | 'files' | 'picked' | 'pending' | 'sendDisabled' | 'sendLabel' | 'working'
+> & { composer: ComposerState };
+
+// While Visor works, an empty box offers Stop in place of Send.
+const SendOrStop = ({
+  content,
+  images,
+  files,
+  picked,
+  pending,
+  sendDisabled,
+  sendLabel,
+  working,
+  composer,
+}: SendOrStopProps) =>
+  working &&
+  !content.trim() &&
+  (composer.shell?.mode || (!images?.value.length && !files?.value.length && !picked?.count)) ? (
+    <StopButton working={working} />
+  ) : (
+    // A message waits for its files to finish saving.
+    <SendButton
+      pending={pending}
+      label={sendLabel}
+      sendDisabled={
+        sendDisabled || composer.attachment.uploading.length > 0 || composer.mentions.open
+      }
+    />
+  );
 
 type AttachmentButtonProps = Pick<ComposerFormProps, 'images' | 'files'> & {
   attachment: ComposerState['attachment'];

@@ -53,7 +53,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const { link } = useWorkspaceSearch();
   const links = useNewChatLinks(project, link);
   const mentionSources = useMentionSources(project?.path);
-  const { settings, catalog } = useNewChatAgent(agent);
+  const { settings, catalog, defaults, model } = useNewChatAgent(agent);
   const thinking = settings?.thinkingLevel;
   const unavailable = unavailableModel(settings, useModelMarks(), catalog.data?.runnable);
   const opener = useModelPickerOpener();
@@ -101,6 +101,9 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
     mentionSources,
     opener,
     blocked: Boolean(unavailable),
+    model,
+    thinking,
+    usage: defaults.data?.usage,
   };
 };
 
@@ -201,6 +204,8 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const draft = useNewChatDraft(props);
   const { chat } = draft;
   const placeholder = useNewChatPlaceholder(project?.name);
+  // A phone's + menu opens the same "+ Link" picker.
+  const [linking, setLinking] = useState(false);
 
   // It stays after the chat is made, until the chat it opens takes its place.
   const started =
@@ -244,17 +249,17 @@ export const NewChat: FC<NewChatProps> = (props) => {
           error={chat.create.error}
           placeholder={placeholder}
           label="First message"
-          keepOpen={Boolean(
-            chat.links.tickets.length > 0 ||
-            chat.links.pulls.length > 0 ||
-            Boolean(chat.links.source) ||
-            chat.links.finding,
-          )}
+          chipsAtRest
+          usage={{ usage: chat.usage, unavailableReason: '' }}
+          model={chat.model && { name: chat.model.name, detail: chat.thinking }}
+          onLink={() => setLinking(true)}
           chips={
             <NewChatLinks
               project={project}
               links={chat.links}
               isDisabled={!draft.authenticated || Boolean(started)}
+              linking={linking}
+              onLinkingChange={setLinking}
             />
           }
           images={{ value: draft.images, onChange: draft.setImages }}

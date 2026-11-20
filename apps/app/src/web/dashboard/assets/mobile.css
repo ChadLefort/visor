@@ -421,26 +421,6 @@
   .app-shell .run-toolbar-overflow {
     margin-right: -13px;
   }
-  .app-shell .composer .composer-editor .cm-editor {
-    min-height: 52px;
-    max-height: 140px;
-    font-size: 16px;
-  }
-  .app-shell .composer .composer-editor .cm-content {
-    padding: 11px 12px;
-  }
-  .app-shell .composer-toolbar {
-    padding: 5px 8px;
-  }
-  /* A little under the 44px other phone buttons get, so the composer stays compact. */
-  .app-shell .composer-toolbar button {
-    min-width: 38px;
-    min-height: 38px;
-  }
-  .app-shell .composer-toolbar .send-button {
-    width: 38px;
-    height: 38px;
-  }
   .app-shell .pending-messages {
     padding: 6px 4px 4px 9px;
     margin-bottom: 7px;

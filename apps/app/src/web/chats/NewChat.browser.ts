@@ -421,13 +421,14 @@ test('shows the todo or event a chat starts from in the Link row, sends it, and 
 
 // Types a key into + Link's search and picks it, as a key pasted whole links as typed.
 const linkTicket = async (page: Page, key: string, phone: boolean) => {
-  const add = page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' });
-
+  // A phone links from its composer's + menu.
   if (phone) {
-    await add.tap();
+    await page.getByRole('button', { name: 'Message options' }).tap();
+    await sheetSettled(page);
+    await page.getByRole('menuitem', { name: 'Link a todo, event, ticket or pull request' }).tap();
     await sheetSettled(page);
   } else {
-    await add.click();
+    await page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }).click();
     await expect(page.locator('[role=dialog]:focus-within')).toBeAttached();
   }
 
@@ -478,19 +479,15 @@ test.describe('the Link row', () => {
   test.describe('on a phone', () => {
     test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-    test('keeps the composer open while a link is set, and wraps a todo and a ticket', async ({
+    test('shows a link in the chips over the field, and keeps a todo and a ticket in one row', async ({
       page,
       openFixture,
     }) => {
       await fakeNewChatBackend(page);
 
-      // With nothing linked the empty composer rests as one row.
-      await navigate(page, openFixture, '', 390, 844);
-      await expect(page.locator('.composer-wrap')).toHaveAttribute('data-resting');
-
-      // A todo linked from its "Do with an agent" opens it, so the chip shows.
+      // A todo linked from its "Do with an agent" shows in the chips the idle composer keeps.
       await navigate(page, openFixture, `?link=${PLAN}`, 390, 844);
-      await expect(page.locator('.composer-wrap')).not.toHaveAttribute('data-resting');
+      await expect(page.locator('.composer-wrap .composer-chips')).toBeVisible();
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
       await expectOnlyInLinkRow(page, 'Plan the release');
       await screenshot(page, 'link-row-todo-390');
@@ -498,15 +495,19 @@ test.describe('the Link row', () => {
       await linkTicket(page, 'PROJ-5340', true);
       await assertSheetCleanup(page);
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
-      expect(await rowFits(page)).toBe(true);
+      // One thin row, which scrolls rather than wraps.
+      expect(
+        (await page.locator('.composer-wrap .composer-chips').boundingBox())?.height,
+      ).toBeLessThanOrEqual(46);
       expect(await chipsFit(page)).not.toContain(false);
       await screenshot(page, 'link-row-todo-and-ticket-390');
 
-      // Taking both off lets it rest again.
+      // Taking both off leaves the folder and model chips.
       await linkChip(page, 'Plan the release').tap();
       await linkChip(page, 'Jira ticket PROJ-5340').tap();
       await page.locator('.cm-content').blur();
-      await expect(page.locator('.composer-wrap')).toHaveAttribute('data-resting');
+      await expect(page.locator('.composer-wrap .link-chip')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Where Visor works/ })).toBeVisible();
     });
   });
 });

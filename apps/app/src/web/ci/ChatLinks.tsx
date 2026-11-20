@@ -17,14 +17,14 @@ import type { FC, ReactNode } from 'react';
 
 import { calendarEventOptions, useCalendarEvent } from '@/web/calendar/hooks';
 import { useDashboardPart } from '@/web/data/dashboard';
-import { LinkPicker } from '@/web/link-picker/LinkPicker';
+import { LinkPicker, LinkSheet } from '@/web/link-picker/LinkPicker';
 import type { LinkSearchProps } from '@/web/link-picker/LinkSearch';
 import type { LinkChoice } from '@/web/link-picker/useLinkSearch';
-import type { ChatPlanningLinks } from '@/web/planning/chat-planning-links';
+import { type ChatPlanningLinks, useChatPlanningLinks } from '@/web/planning/chat-planning-links';
 import { eventSearch } from '@/web/planning/event-search';
 import { useTodosWith } from '@/web/todos/data';
 
-import type { ChatLinkChanges } from './chat-links';
+import { type ChatLinkChanges, useChatLinkChanges } from './chat-links';
 import { pullOf } from './link-targets';
 import { ticketPulls } from './pulls';
 
@@ -267,6 +267,20 @@ const useChatLinkPicker = (picker: ChatLinkPicker): LinkSearchProps => {
     onLink: (choice) => changeLink(picker, choice, true),
     onUnlink: (choice) => changeLink(picker, choice, false),
   };
+};
+
+type ChatLinkSheetProps = {
+  ticket: Ticket;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+/** The chat's link picker as a phone's sheet, which its composer's + menu opens. */
+export const ChatLinkSheet: FC<ChatLinkSheetProps> = ({ ticket: reported, ...open }) => {
+  const links = useChatLinkChanges(reported);
+  const planning = useChatPlanningLinks(reported.key);
+
+  return <LinkSheet {...open} {...useChatLinkPicker({ ticket: links.ticket, links, planning })} />;
 };
 
 /** The "+ Link" after a running chat's header chips. */

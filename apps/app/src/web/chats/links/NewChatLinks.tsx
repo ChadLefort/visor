@@ -72,13 +72,26 @@ const FindingPull = () => (
   </span>
 );
 
-type NewChatLinksProps = { project?: Project; links: Links; isDisabled: boolean };
+type NewChatLinksProps = {
+  project?: Project;
+  links: Links;
+  isDisabled: boolean;
+  /** Whether "+ Link" is open, which a phone's + menu opens too. */
+  linking: boolean;
+  onLinkingChange: (open: boolean) => void;
+};
 
 /**
  * Where a new chat works and everything it starts linked to, as chips at the top of the composer:
  * what "+ Link" picked, and what came with the page, like the todo a chat was started from.
  */
-export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, isDisabled }) => {
+export const NewChatLinks: FC<NewChatLinksProps> = ({
+  project,
+  links,
+  isDisabled,
+  linking,
+  onLinkingChange,
+}) => {
   const todos = useDashboardPart(({ todos }) => todos ?? []).data;
   const source = useSourceTitle(links.source);
   const open = (todos ?? []).filter((todo) => !todo.completedAt);
@@ -116,6 +129,8 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, isDisabled
               className="filter-chip"
               placement="top start"
               isDisabled={isDisabled}
+              isOpen={linking}
+              onOpenChange={onLinkingChange}
               offer={{ work: true, events: true, todos: open }}
               linked={{
                 ticket: links.tickets.map(({ key }) => key),

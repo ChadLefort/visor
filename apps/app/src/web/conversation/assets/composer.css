@@ -221,32 +221,6 @@
   cursor: not-allowed;
 }
 
-@media (--phone) {
-  .composer .composer-editor .cm-content {
-    min-height: 72px;
-    padding: var(--space-3);
-  }
-
-  .send-button {
-    min-width: 38px;
-    min-height: 38px;
-  }
-
-  /* Phones give the status line its own row under the buttons. */
-  .composer-toolbar {
-    flex-wrap: wrap;
-  }
-
-  .composer .runtime-statusline-container {
-    order: 1;
-    flex-basis: 100%;
-  }
-
-  .send-button {
-    margin-left: auto;
-  }
-}
-
 .composer > .image-chips {
   padding: var(--space-3) var(--space-4) 0;
 }
@@ -385,59 +359,43 @@
   margin-block: 0;
 }
 
-/* On a phone the status line takes its own row, and send keeps to the right, as they do for real.
-   The field and the buttons take the phone's sizes from dashboard/assets/mobile.css. */
+/* A phone's skeleton is its compact composer at rest: the +, the field and Send in a pill. */
 @media (--phone) {
-  .composer-toolbar > .bone:last-child {
-    margin-left: auto;
-  }
-
-  .composer-skeleton-field {
-    min-height: 72px;
-    padding: 11px 12px;
-  }
-
-  .bone.composer-skeleton-button,
-  .composer-skeleton-status {
-    min-height: 38px;
-  }
-
-  .bone.composer-skeleton-button {
-    width: 38px;
-    height: 38px;
-  }
-}
-
-/* The skeleton rests as the real composer does, unless the account warned about its limits last
-   time, which opens the real one. */
-@media (--phone) and (pointer: coarse) {
-  .composer-wrap[data-skeleton-resting] .composer {
+  .composer-wrap[data-skeleton-compact] .composer {
     display: flex;
     align-items: center;
-    border-radius: var(--radius-pill);
+    padding: var(--space-1);
+    border-radius: 26px;
   }
 
-  .composer-wrap[data-skeleton-resting] .composer-skeleton-field {
+  .composer-wrap[data-skeleton-compact] .composer-toolbar {
+    display: contents;
+  }
+
+  .composer-wrap[data-skeleton-compact] .composer-skeleton-field {
     flex: 1;
+    order: 1;
     min-width: 0;
     min-height: var(--touch-target);
-    padding: 9px var(--space-3) 9px var(--space-5);
+    padding: 10px var(--space-2) 10px var(--space-1);
+    font-size: 16px;
+    line-height: 1.5;
   }
 
-  .composer-wrap[data-skeleton-resting] .composer-toolbar {
-    padding: 0;
-  }
-
-  .composer-wrap[data-skeleton-resting] .composer-toolbar > :not(:last-child) {
+  .composer-wrap[data-skeleton-compact] .composer-skeleton-status {
     display: none;
   }
 
-  /* Send's circle, inside its 44px target, as resting draws it. */
-  .composer-wrap[data-skeleton-resting] .bone.composer-skeleton-button:last-child {
+  /* The + and Send circles, inside their 44px targets. */
+  .composer-wrap[data-skeleton-compact] .bone.composer-skeleton-button {
     width: 36px;
     height: 36px;
-    min-height: 0;
     margin: var(--space-1);
+    border-radius: 50%;
+  }
+
+  .composer-wrap[data-skeleton-compact] .bone.composer-skeleton-button:last-child {
+    order: 2;
   }
 }
 
@@ -473,58 +431,98 @@
 }
 
 /*
- * On a phone an empty, idle composer rests as one row: the field and Send, with the microphone
- * when there is one. A press or focus in it opens it to the whole composer (`data-open`, from
- * ComposerForm), and it stays open through its own menus and sheets until a press or focus lands
- * outside. It also opens while it shows an unavailable model or a model error, which stop a send or
- * need a look. A usage warning doesn't open it, so an account near its limits for days still rests;
- * opened, the status line shows the usage. Resting only hides rows, so the folder, model and effort stay as they were.
+ * A phone's composer is one row in a pill: the + menu, the field, the mic and Send (`data-compact`,
+ * from ComposerForm). While it's in use (`data-typing`) one thin row of chips shows above it: the
+ * model, its effort and the folder. A new chat shows them at rest (`data-chips`), since it needs
+ * its folder first, and so does a composer whose model can't run or whose model list failed, since
+ * those stop a send. The chips only hide, so the model picker stays there for + to open.
  */
-@media (--phone) and (pointer: coarse) {
-  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
-    .composer {
+@media (--phone) {
+  .composer-wrap[data-compact] .composer {
     display: flex;
-    align-items: center;
-    border-radius: var(--radius-pill);
+    flex-direction: column;
+    gap: 2px;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
-  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
-    .composer
-    > :not(.composer-editor, .composer-toolbar),
-  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
-    .composer-toolbar
-    > :not(.send-button, .composer-record) {
-    display: none;
+
+  /* Rings go round the pill, not the chips over it. */
+  .composer-wrap[data-compact] .composer:focus-within {
+    outline: none;
   }
-  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
-    .composer-editor {
+
+  :root[data-tab-focus] .composer-wrap[data-compact] .composer-pill:focus-within,
+  .composer-wrap[data-compact] .composer[data-vim] .composer-pill:focus-within,
+  .composer-wrap[data-compact]
+    .composer:has(.composer-editor[data-bash])
+    .composer-pill:focus-within {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .composer-wrap[data-compact] .composer[data-vim='insert'] .composer-pill:focus-within {
+    outline-color: var(--accent);
+  }
+
+  .composer-wrap[data-compact] .composer[data-vim^='visual'] .composer-pill:focus-within {
+    outline-color: var(--warning);
+  }
+
+  .composer-wrap[data-compact]
+    .composer:has(.composer-editor[data-bash])
+    .composer-pill:focus-within {
+    outline-color: var(--purple);
+  }
+
+  .composer-pill {
+    min-width: 0;
+    border: 1px solid var(--border);
+    /* Round at one row, and still a soft box as the field grows. */
+    border-radius: 26px;
+    background: var(--panel);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .composer-pill > .image-chips {
+    padding: var(--space-3) var(--space-3) 0;
+  }
+
+  .composer-row {
+    display: flex;
+    align-items: flex-end;
+    padding: var(--space-1);
+  }
+
+  .composer-row .composer-editor {
     flex: 1;
     min-width: 0;
   }
-  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
-    .composer-editor
-    .cm-editor {
+
+  /* It grows to four lines, then scrolls. */
+  .composer-row .composer-editor .cm-editor {
     min-height: var(--touch-target);
+    max-height: calc(4 * 24px + 20px);
+    font-size: 16px;
   }
-  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
-    .composer-editor
-    .cm-content {
+
+  .composer-row .composer-editor .cm-scroller {
+    line-height: 24px;
+  }
+
+  .composer-row .composer-editor .cm-content {
     min-height: 0;
-    /* Clear of the pill's round end. */
-    padding: 9px var(--space-3) 9px var(--space-5);
+    padding: 10px var(--space-2) 10px var(--space-1);
   }
-  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
-    .composer-toolbar {
-    flex-wrap: nowrap;
-    gap: 0;
-    padding: 0;
-  }
-  .composer-wrap[data-resting]:not([data-open], :has([data-unavailable], .runtime-error))
-    .composer-toolbar
-    :is(.send-button, .composer-record) {
-    /*
-     * A 44px target around a smaller circle, which sits the same gap in from the pill's top, bottom
-     * and end, so it follows the pill's curve. The focus ring follows the circle, inside it.
-     */
+
+  /*
+   * A 44px target around a smaller circle, which sits the same gap in from the pill's top, bottom
+   * and end, so it follows the pill's curve. The focus ring follows the circle, inside it.
+   */
+  .composer-row :is(.composer-more, .composer-record, .send-button) {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
     width: var(--touch-target);
     height: var(--touch-target);
     padding: var(--space-1);
@@ -532,12 +530,130 @@
     background-clip: content-box;
     outline-offset: calc(var(--focus-ring-offset) - var(--space-1));
   }
+
+  .composer-row .composer-more {
+    color: var(--text);
+  }
+
+  .composer-row .composer-more[aria-expanded='true'] {
+    background-color: var(--surface-active);
+  }
+
+  .composer-row .stop-button::before {
+    inset: 1px;
+  }
+
+  .composer-wrap[data-compact]:not(
+      [data-typing],
+      [data-chips],
+      :has(.composer-chips :is([data-unavailable], .runtime-error))
+    )
+    .composer-chips {
+    display: none;
+  }
+
+  .composer-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 6px;
+    min-width: 0;
+    padding-left: 2px;
+  }
+
+  .composer-chips .runtime-statusline-container {
+    display: contents;
+  }
+
+  /* The status line's model, effort and folder as chips, in that order; the rest is in + or the details. */
+  .composer-chips .runtime-statusline,
+  .composer-chips .runtime-group {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .composer-chips .runtime-statusline {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .composer-chips .runtime-group-workspace {
+    order: 1;
+  }
+
+  .composer-chips :is(.runtime-state, .runtime-context, .runtime-quota, .lucide-chevron-down) {
+    display: none;
+  }
+
+  .composer-chips .runtime-branch {
+    display: inline-flex;
+  }
+
+  .composer-chips .runtime-control {
+    position: relative;
+    isolation: isolate;
+    min-height: var(--touch-target);
+    padding: 0 10px;
+  }
+
+  .composer-chips .runtime-control[data-hovered] {
+    background: transparent;
+  }
+
+  .composer-chips .runtime-control::before {
+    position: absolute;
+    inset: 7px 0;
+    z-index: -1;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--panel);
+    content: '';
+  }
+
+  .composer-chips .runtime-error {
+    flex-basis: 100%;
+  }
+
+  /* A new chat's folder and links follow the model, scrolling rather than wrapping. */
+  .composer-chips .new-chat-links {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .composer-chips .new-chat-links .link-chips {
+    flex-wrap: nowrap;
+  }
+
+  /* + opens the link picker. */
+  .composer-chips .link-picker-trigger {
+    display: none;
+  }
 }
 
-/* What opens fades in, under the field it grew from. */
-@media (--phone) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  .composer-wrap[data-resting] .composer > :not(.composer-editor, .composer-toolbar),
-  .composer-wrap[data-resting] .composer-toolbar > :not(.send-button, .composer-record) {
+/* The chips fade in over the field they grew from. */
+@media (--phone) and (prefers-reduced-motion: no-preference) {
+  .composer-wrap[data-compact] .composer-chips {
     animation: fade-in var(--motion-fast) var(--ease-out);
   }
+}
+
+.composer-more-value {
+  color: var(--muted);
+  font: var(--text-sm) / 1.4 var(--mono);
+}
+
+.composer-more-model {
+  color: var(--purple);
+  font-family: var(--mono);
+}
+
+.composer-more-usage {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border-subtle);
 }
