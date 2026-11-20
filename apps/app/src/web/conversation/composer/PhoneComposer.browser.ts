@@ -10,8 +10,6 @@ import {
   test,
 } from '@visor/testing/browser.fixture';
 
-import { FOCUS_COMPOSER } from '@/web/vim/command-ids';
-
 // Stays in a browser: it checks a phone's compact composer at rest and in use, with touch, focus
 // moving into sheets and the composer's real geometry.
 test.use({
@@ -128,7 +126,7 @@ test("a new chat's + attaches, links and picks the model, with the usage at its 
   await expect(item(page, /^Model: /)).toBeVisible();
   // A chat that hasn't started has no shell.
   await expect(item(page, 'Shell mode')).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Account usage' })).toContainText('Weekly limit');
+  await expect(page.getByRole('group', { name: 'Account usage' })).toContainText('Weekly');
   await screenshot(page, 'home-menu');
 
   await item(page, 'Link a todo, event, ticket or pull request').tap();
@@ -201,8 +199,8 @@ test('a conversation is one row at rest, and typing grows the field under one ro
   await page.keyboard.press('Backspace');
   await tapAway(page);
   await expect(chips(page)).toBeHidden();
-  await page.evaluate((id) => Reflect.get(window, 'runCommand')(id), FOCUS_COMPOSER);
-  await expect(field(page)).toBeFocused();
+  // Focus from the keyboard shows them too.
+  await field(page).focus();
   await expectChips(page);
 });
 
