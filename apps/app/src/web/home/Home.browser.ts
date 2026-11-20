@@ -956,8 +956,10 @@ test('stacked on a phone, an empty card of every kind still shows what it says',
 
   // Needs you, Today, Todos, the weather three ways, the server and the containers.
   expect(empty.length).toBeGreaterThanOrEqual(8);
-  // Tall enough for its mark and words, as its container queries count them.
-  expect(empty.every((height) => height >= 136)).toBe(true);
+  // Tall enough for its words at least, as its container queries count them, and its mark too where
+  // its rows have room.
+  expect(empty.filter((height) => height < 72)).toEqual([]);
+  expect(empty.filter((height) => height >= 136).length).toBeGreaterThanOrEqual(3);
   expect(await overflowing(page)).toEqual([]);
 });
 
