@@ -256,32 +256,6 @@
   color: var(--muted);
 }
 
-/* "+ Link" sits with the Vim toggle at its size, dashed like every link picker's button. */
-.composer-link {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 26px;
-  padding: 0 var(--space-2);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--dim);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.composer-link[data-hovered],
-.composer-link[aria-expanded='true'] {
-  color: var(--text);
-}
-
-.composer-link[data-focus-visible] {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
 .vim-toggle {
   display: inline-flex;
   flex-shrink: 0;

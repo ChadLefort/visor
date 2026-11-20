@@ -46,35 +46,6 @@ test('Ctrl+K from the transcript reaches the run header’s chips, never main-co
   await expect(page.locator('#main-content')).not.toBeFocused();
 });
 
-test('the composer’s toolbar reaches the chat’s + Link with l, which opens the link picker', async ({
-  page,
-}) => {
-  const link = page
-    .locator('.composer-toolbar')
-    .getByRole('button', { name: 'Link a todo, event, ticket or pull request' });
-
-  await timeline(page).focus();
-  await page.keyboard.press('Control+j');
-  await mode(page, 'normal');
-  await page.keyboard.press('j');
-  await inside(page, '.composer-toolbar');
-
-  for (
-    let step = 0;
-    step < 6 && !(await link.evaluate((button) => button === document.activeElement));
-    step++
-  )
-    await page.keyboard.press('l');
-
-  await expect(link).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(
-    page.getByRole('searchbox', { name: 'Search todos, events, tickets and pull requests' }),
-  ).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(link).toBeFocused();
-});
-
 test('the composer’s toolbar is a row below its text, from normal mode', async ({ page }) => {
   await timeline(page).focus();
   await page.keyboard.press('Control+j');
