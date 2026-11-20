@@ -79,6 +79,25 @@ const linked = (page: Page) => page.locator('output');
 // Rows of any selection kind: a todo's one ticket and project are radios, the rest checkboxes.
 const rows = (page: Page) => page.locator('.link-picker-menu [role^="menuitem"]');
 
+// Each row's icon and title share a line, whatever the row's selection kind, rather than the icon
+// stacking above the text.
+const expectRowsOnOneLine = async (page: Page) => {
+  const offsets = await rows(page).evaluateAll((items) =>
+    items.map((row) => {
+      const icon = row.firstElementChild?.getBoundingClientRect();
+      const title = row.querySelector('.link-picker-title')?.getBoundingClientRect();
+
+      return icon && title
+        ? Math.abs(icon.top + icon.height / 2 - (title.top + title.height / 2))
+        : Infinity;
+    }),
+  );
+
+  expect(offsets.length).toBeGreaterThan(0);
+
+  for (const offset of offsets) expect(offset).toBeLessThanOrEqual(3);
+};
+
 // Pictures for review, when the run names a folder for them.
 const shoot = async (page: Page, name: string) => {
   const folder = process.env.LINK_MENU_SCREENSHOTS;
@@ -111,6 +130,7 @@ test('links and unlinks with the keyboard while it stays open, and asks GitHub n
     'aria-checked',
     'true',
   );
+  await expectRowsOnOneLine(page);
   await shoot(page, 'open');
 
   await page.keyboard.type('vis');
@@ -201,6 +221,8 @@ test('a typed Jira key lists every pull request named after it, to tick them all
     '"pull":["https://github.com/acme/bookshop/pull/1335","https://github.com/acme/bookshop/pull/1336"]',
   );
   await expect(pulls.first()).toHaveAttribute('aria-checked', 'true');
+  await expectRowsOnOneLine(page);
+  await shoot(page, 'pulls');
 });
 
 test.describe('on a tall window', () => {
@@ -274,5 +296,7 @@ test.describe('on a phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    await expectRowsOnOneLine(page);
+    await shoot(page, 'phone');
   });
 });
