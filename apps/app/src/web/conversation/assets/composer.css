@@ -642,9 +642,18 @@
 
   /* A new chat's folder follows the model; links it starts with wrap under them. */
   .composer-chips .new-chat-links {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 1 0;
+    min-width: 80px;
     padding: 0;
+  }
+
+  .composer-chips .new-chat-links:has(.link-chip, .new-chat-finding) {
+    flex-basis: 100%;
+  }
+
+  .composer-chips .where-chip {
+    min-width: 0;
+    max-width: 100%;
   }
 
   /* The folder and links are chips like the model's, in 44px targets. */
