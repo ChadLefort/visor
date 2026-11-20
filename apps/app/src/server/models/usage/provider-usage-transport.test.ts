@@ -27,11 +27,11 @@ const fixture = async (source: string) => {
   return executable;
 };
 
-const request = { protocolVersion: 2, family: 'codex' } as const;
+const request = { protocolVersion: 3, family: 'openai-codex' } as const;
 
 const account = {
   label: 'Codex',
-  credentialSource: 'codex-cli',
+  credentialSource: 'pi',
   status: 'success',
   observedAt: '2026-01-01T00:00:00.000Z',
   cacheAgeMs: 0,
@@ -47,7 +47,7 @@ const account = {
   ],
 } satisfies ProviderUsageAccount;
 
-const response = { protocolVersion: 2, ok: true, family: 'codex', account };
+const response = { protocolVersion: 3, ok: true, family: 'openai-codex', account };
 
 const signal = () => AbortSignal.timeout(5000);
 
@@ -97,7 +97,7 @@ const cancellationTests = () => {
 
 const invalidResponses = [
   { ...response, protocolVersion: 1 },
-  { protocolVersion: 1, ok: true, family: 'codex', accounts: [account] },
+  { protocolVersion: 1, ok: true, family: 'openai-codex', accounts: [account] },
   { ...response, account: { ...account, label: 'person@example.com' } },
   { ...response, account: { ...account, cacheAgeMs: -1 } },
   {
@@ -122,15 +122,15 @@ const dtoTests = () => {
     const value = {
       ...response,
       family: 'github-copilot',
-      account: { ...account, label: 'GitHub Copilot', credentialSource: 'gh-cli' },
+      account: { ...account, label: 'GitHub Copilot', credentialSource: 'pi' },
     };
 
     expect(
       parseProviderUsageResponse(JSON.stringify(value), {
-        protocolVersion: 2,
+        protocolVersion: 3,
         family: 'github-copilot',
       })?.credentialSource,
-    ).toBe('gh-cli');
+    ).toBe('pi');
   });
 
   test("accepts Claude Code's login as its own family", () => {
@@ -142,7 +142,7 @@ const dtoTests = () => {
 
     expect(
       parseProviderUsageResponse(JSON.stringify(value), {
-        protocolVersion: 2,
+        protocolVersion: 3,
         family: 'claude-code',
       })?.credentialSource,
     ).toBe('claude-code');

@@ -3,10 +3,14 @@ import { Spinner } from '@visor/cli-shared/components/Spinner';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { usageWindowKind } from '@visor/shared/models/provider-usage';
+import {
+  formatLimitAmount,
+  formatUsageAmount,
+  usageWindowKind,
+} from '@visor/shared/models/provider-usage';
 
 import { ProgressBar } from './ProgressBar';
-import { providerStyles } from './provider-style';
+import { providerStyle } from './provider-style';
 import {
   getVisibleUsageLimits,
   mostUsedFirst,
@@ -54,14 +58,9 @@ const WINDOW_ICONS = {
 
 const windowIcon = (label: string) => WINDOW_ICONS[usageWindowKind(label)];
 
-type LimitRowProps = {
-  limit: UsageLimit;
-  columns: UsageColumns;
-  /** A count after the reset time, like Copilot's credits used. */
-  after?: string;
-};
+type LimitRowProps = { limit: UsageLimit; columns: UsageColumns };
 
-const LimitRow = ({ limit, columns, after }: LimitRowProps) => {
+const LimitRow = ({ limit, columns }: LimitRowProps) => {
   const hex = useHex();
 
   return (
@@ -80,19 +79,8 @@ const LimitRow = ({ limit, columns, after }: LimitRowProps) => {
         <ProgressBar percentage={limit.percentage} width={columns.bar} />
       )}
       {columns.reset > 0 && (
-        <text
-          flexShrink={1}
-          width={after ? columns.reset : undefined}
-          wrapMode="none"
-          truncate
-          fg={hex.muted}
-        >
+        <text flexShrink={1} wrapMode="none" truncate fg={hex.muted}>
           {resetLabel(limit)}
-        </text>
-      )}
-      {after && (
-        <text flexShrink={0} fg={hex.muted}>
-          {after}
         </text>
       )}
     </box>
@@ -129,24 +117,13 @@ type ProviderUsageProps = {
 export const ProviderUsage = ({ result, columns, showMore, updated }: ProviderUsageProps) => {
   const hex = useHex();
 
-  const style = providerStyles[result.family];
+  const style = providerStyle(result.family);
   const limits = getVisibleUsageLimits(result, showMore).toSorted(mostUsedFirst);
   const note = usageNote(result);
-
-  // A count beside a provider's only window, when the row has room past the reset time.
-  const after =
-    note?.inline && limits.length === 1 && columns.width + GAP + note.text.length <= columns.space
-      ? note.text
-      : undefined;
+  const readings = result.status === 'success' ? (result.readings ?? []) : [];
 
   return (
-    <box
-      flexDirection="column"
-      gap={1}
-      width={after ? columns.width + GAP + after.length : columns.width}
-      flexShrink={0}
-    >
-      {/* The time stays over the reset column, even when a count follows it. */}
+    <box flexDirection="column" gap={1} width={columns.width} flexShrink={0}>
       <box flexDirection="row" justifyContent="space-between" width={columns.width}>
         <box flexDirection="row" gap={1}>
           <text flexShrink={0} width={ICON} fg={style.color}>
@@ -161,11 +138,26 @@ export const ProviderUsage = ({ result, columns, showMore, updated }: ProviderUs
         </text>
       </box>
       <box flexDirection="column" gap={1} paddingLeft={INDENT}>
-        <ProviderState result={result} noted={Boolean(note)} />
+        <ProviderState result={result} noted={Boolean(note) || readings.length > 0} />
         {limits.map((limit) => (
-          <LimitRow key={limit.label} limit={limit} columns={columns} after={after} />
+          <box key={limit.label} flexDirection="column">
+            <LimitRow limit={limit} columns={columns} />
+            {limit.amount && (
+              <text fg={hex.muted} paddingLeft={ICON + GAP}>
+                {formatLimitAmount(limit.amount)}
+              </text>
+            )}
+          </box>
         ))}
-        {note && !after && <text fg={note.stale ? hex.warn : hex.muted}>{note.text}</text>}
+        {readings.map((reading) => (
+          <text key={reading.label} wrapMode="none" truncate>
+            <span fg={hex.secondary}>{`${reading.label}  `}</span>
+            <span fg={hex.text}>
+              {formatUsageAmount(reading.value, reading.unit, reading.currency)}
+            </span>
+          </text>
+        ))}
+        {note && <text fg={note.stale ? hex.warn : hex.muted}>{note.text}</text>}
       </box>
     </box>
   );

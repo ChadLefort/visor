@@ -25,9 +25,9 @@ afterEach(async () => {
 const until = (read: () => Promise<boolean>) =>
   eventually(read, { interval: 10, message: 'Fixture usage did not settle.' });
 
-const account = (percentage: number): ProviderUsageAccount => ({
-  label: 'Codex',
-  credentialSource: 'codex-cli',
+const account = (family: string, percentage: number): ProviderUsageAccount => ({
+  label: family === 'openai' ? 'OpenAI' : 'Codex',
+  credentialSource: 'pi',
   status: 'success',
   observedAt: '2026-01-01T00:00:00.000Z',
   cacheAgeMs: 0,
@@ -50,8 +50,9 @@ const executable = async (path: string, percentage: number) => {
     `#!${process.execPath} --no-env-file\n
     if (JSON.stringify(process.argv.slice(2)) !== '["--ai-usage-json"]') process.exit(2);
     const request = JSON.parse(await Bun.stdin.text());
-    if (request.protocolVersion !== 2 || request.family !== 'codex') process.exit(3);
-    process.stdout.write(${JSON.stringify(JSON.stringify({ protocolVersion: 2, ok: true, family: 'codex', account: account(percentage) }))});
+    if (request.protocolVersion !== 3 || !['openai', 'openai-codex'].includes(request.family)) process.exit(3);
+    const accounts = ${JSON.stringify({ openai: account('openai', percentage), 'openai-codex': account('openai-codex', percentage) })};
+    process.stdout.write(JSON.stringify({ protocolVersion: 3, ok: true, family: request.family, account: accounts[request.family] }));
   `,
   );
   await chmod(path, 0o700);
@@ -152,7 +153,7 @@ test.each(['openai', 'openai-codex'])(
     expect(result.agent.providerUsage).toMatchObject({
       state: 'ready',
       providerId: provider,
-      family: 'codex',
+      family: provider,
       label: 'Provider account limits',
     });
     expect(result.agent.providerUsage?.account?.limits[0]?.percentage).toBe(15);

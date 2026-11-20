@@ -1,4 +1,8 @@
-import type { ProviderUsageFamily } from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageFamily,
+  ProviderUsageLimitAmount,
+  ProviderUsageReading,
+} from '@visor/shared/models/provider-usage';
 
 /** The family a TUI reading belongs to: Claude Code's login reads Anthropic's. */
 export type ProviderFamily = Exclude<ProviderUsageFamily, 'claude-code'>;
@@ -6,7 +10,12 @@ export type ProviderFamily = Exclude<ProviderUsageFamily, 'claude-code'>;
 export type UsageLimit = {
   label: string;
   percentage: number | null;
+  /** When it resets, as visor prints it, such as `03-14 9:30 PM`. */
   resetAt: string | null;
+  /** The same moment in milliseconds, when the reader knows it. */
+  resetTime?: number;
+  /** The used and remaining amounts of a limit counted in money or units. */
+  amount?: ProviderUsageLimitAmount;
 };
 
 export type ProviderResult = {
@@ -15,6 +24,8 @@ export type ProviderResult = {
   name: string;
   status: 'success' | 'error' | 'not-configured';
   limits: UsageLimit[];
+  /** Balances, spend and the like, which are never a share of a limit. */
+  readings?: ProviderUsageReading[];
   errorMessage?: string;
   detail?: string;
   /** Set when the provider rate limited the request; zero when it gave no hint. */

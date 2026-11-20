@@ -906,6 +906,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   const { harness, root } = core;
   const { usage } = parts;
   const models = createModelReads(core, usage);
+
   const code = createCodeView(core, parts.projects, parts.commits.counts);
 
   const settings = createSettingsFeature(

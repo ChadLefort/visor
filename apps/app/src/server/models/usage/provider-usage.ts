@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import {
+  PROVIDER_USAGE_PROTOCOL_VERSION,
   type ProviderUsageAccount,
   type ProviderUsageFamily,
   providerUsageFamily,
@@ -105,7 +106,7 @@ const persistCache = ({ options, cache }: UsageContext) => {
   if (!options.cacheFile) return;
 
   const good = [...cache].filter(
-    ([, entry]) => entry.receivedAt !== null && entry.snapshot.account?.limits.length,
+    ([, entry]) => entry.receivedAt !== null && hasReadings(entry.snapshot.account),
   );
 
   try {
@@ -150,16 +151,23 @@ const cachedEntry = (
   return entry;
 };
 
-// A failed account keeps its last good limits, marked stale, until a read works, and still asks for a sign-in.
+// Whether an account reported anything to show: limits, or balances and spend beside them.
+const hasReadings = (account: ProviderUsageAccount | null | undefined) =>
+  Boolean(account?.limits.length || account?.readings?.length);
+
+// A failed read keeps the last good limits, marked stale, until a read works. A sign-in that has
+// to be renewed isn't a stale reading, so it says so plainly instead.
 const keepLastGood = (current: Entry, account: ProviderUsageAccount | null, elapsed: number) => {
   const previous = current.snapshot.account;
 
-  return account?.status === 'error' && previous?.limits.length
+  return account?.status === 'error' &&
+    account.errorCode !== 'SIGN_IN_REQUIRED' &&
+    previous &&
+    hasReadings(previous)
     ? {
         ...previous,
         cacheAgeMs: previous.cacheAgeMs + elapsed,
         stale: true,
-        ...(account.errorCode === 'SIGN_IN_REQUIRED' && { errorCode: account.errorCode }),
       }
     : account;
 };
@@ -167,7 +175,11 @@ const keepLastGood = (current: Entry, account: ProviderUsageAccount | null, elap
 const observedState = (observed: ProviderUsageAccount | null): ProviderUsageSnapshot['state'] => {
   if (observed?.status === 'error') return 'error';
 
-  if (observed?.status === 'success' && observed.limits.some((limit) => limit.percentage !== null))
+  if (
+    observed?.status === 'success' &&
+    (observed.limits.some((limit) => limit.percentage !== null || limit.amount) ||
+      observed.readings?.length)
+  )
     return 'ready';
 
   return 'unavailable';
@@ -176,7 +188,7 @@ const observedState = (observed: ProviderUsageAccount | null): ProviderUsageSnap
 const observedReason = (observed: ProviderUsageAccount | null) => {
   if (!observed || observed.status === 'not-configured') return 'account-not-configured' as const;
 
-  if (observed.status === 'success' && observed.limits.every((limit) => limit.percentage === null))
+  if (observed.status === 'success' && observedState(observed) !== 'ready')
     return 'no-limits-reported' as const;
 
   return undefined;
@@ -213,7 +225,7 @@ const applyFailure = (current: Entry) => {
   current.failures++;
   current.snapshot = {
     ...current.snapshot,
-    state: account?.limits.length ? 'ready' : 'error',
+    state: hasReadings(account) ? 'ready' : 'error',
     stale: current.receivedAt !== null,
     account: account && { ...account, stale: true },
   };
@@ -320,7 +332,10 @@ const readSnapshot = (
     !entry.pending &&
     context.now() - entry.attemptedAt >= context.ttl * 2 ** Math.min(entry.failures, 4)
   )
-    startRead(context, entry, transport, { protocolVersion: 2, family });
+    startRead(context, entry, transport, {
+      protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
+      family,
+    });
 
   return snapshotView(context, entry);
 };
@@ -363,6 +378,10 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
 
   return {
     readSnapshot: (input?: ProviderUsageSelection) => readSnapshot(context, input),
+    /** Reads each provider read before again, once its wait between reads is over. */
+    readAgain: () => {
+      for (const provider of [...context.cache.keys()]) readSnapshot(context, { provider });
+    },
     refresh: () => refreshUsage(context),
     close: () => {
       context.closing ??= closeUsage(context);

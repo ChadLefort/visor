@@ -43,7 +43,7 @@ describe('loadConfig', () => {
       JSON.stringify({
         environments: ['prod'],
         process_matchers: ['node'],
-        ai_usage: { openai: false, copilot_credits: { org: 'fixture-org', limit: 100 } },
+        ai_usage: { anthropic: false },
       }),
     );
 
@@ -51,18 +51,17 @@ describe('loadConfig', () => {
 
     expect(config.environments).toEqual(['prod']);
     expect(config.process_matchers).toEqual(['node']);
-    expect(config.ai_usage.openai).toBe(false);
-    expect(config.ai_usage.copilot_credits).toEqual({ org: 'fixture-org', limit: 100 });
+    expect(config.ai_usage.anthropic).toBe(false);
   });
 
   it('fills missing items and fields from the defaults', () => {
-    writeFileSync(file('config.json'), JSON.stringify({ ai_usage: { copilot: false } }));
+    writeFileSync(file('config.json'), JSON.stringify({ ai_usage: { 'claude-code': false } }));
 
     const config = loadConfig();
 
     expect(config.environments).toEqual(defaultConfig.environments);
     expect(config.process_matchers).toEqual(defaultConfig.process_matchers);
-    expect(config.ai_usage).toEqual({ ...AI_USAGE_DEFAULTS, copilot: false });
+    expect(config.ai_usage).toEqual({ ...AI_USAGE_DEFAULTS, 'claude-code': false });
   });
 
   it('stops with the path and the reason for a broken file', () => {

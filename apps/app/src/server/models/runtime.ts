@@ -1,9 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, type Conversation, type Harness } from '@earendil-works/pi-durable';
-import {
-  PROVIDER_USAGE_FAMILIES,
-  USAGE_FAMILY_PROVIDERS,
-} from '@visor/shared/models/provider-usage';
+import { PI_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 import { type AgentSettings } from '@visor/shared/types';
 
 import { projectFolders } from '@/server/chats/projects';
@@ -44,6 +41,10 @@ type ModelReadDependencies = {
   options: { modelOptions?: ApplicationModelsOptions };
 };
 
+// Providers ask that their usage endpoints aren't read often, so the background read keeps to the
+// reader's own five minute wait.
+const BACKGROUND_REFRESH_MS = 5 * 60_000;
+
 // Usage comes through Visor's own CLI; tests pass a stand-in.
 export const createUsageReader = (config: Config, modelOptions?: ApplicationModelsOptions) => {
   const providerUsage = createProviderUsage({
@@ -54,18 +55,40 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
     executable: modelOptions?.cliExecutable ?? (() => cliExecutable()),
   });
 
+  // Every provider read so far is read again every few minutes, whether or not a page is open, so
+  // the usage shown is never older than that. Each provider's own wait between reads still applies.
+  const timer = setInterval(providerUsage.readAgain, BACKGROUND_REFRESH_MS);
+
+  timer.unref?.();
+
   return {
     read: (selection?: ProviderUsageSelection) => providerUsage.readSnapshot(selection),
     refresh: () => providerUsage.refresh(),
-    close: () => providerUsage.close(),
+    close: () => {
+      clearInterval(timer);
+
+      return providerUsage.close();
+    },
   };
 };
 
 export type UsageReader = ReturnType<typeof createUsageReader>;
 
-// Account limits for every provider family Pi can sign in to, for the Usage view.
-const readUsageView = (usage: UsageReader) =>
-  PROVIDER_USAGE_FAMILIES.map((family) => usage.read({ provider: USAGE_FAMILY_PROVIDERS[family] }));
+// Both Anthropic logins, which visor reads itself, then each provider pi-usage reads that Pi has a
+// credential for, checked without refreshing a sign-in.
+const usageProviders = async (modelState: ApplicationModelState) => {
+  const signedIn = await Promise.all(
+    PI_USAGE_FAMILIES.map(async (provider) =>
+      (await modelState.runtimeModels.checkAuth(provider).catch(() => undefined)) ? [provider] : [],
+    ),
+  );
+
+  return ['anthropic', 'claude-code', ...signedIn.flat()];
+};
+
+// Account limits for every signed-in provider, for the Usage view.
+const readUsageView = async (usage: UsageReader, modelState: ApplicationModelState) =>
+  (await usageProviders(modelState)).map((provider) => usage.read({ provider }));
 
 // The model a new chat starts with, and that provider's account limits.
 const readChatAgent = async (
@@ -149,11 +172,11 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
     modelsForSettings: models.modelsForSettings,
     availableModels: models.availableModels,
     chatAgent: (provider?: string) => readChatAgent(modelState, usage, provider),
-    usage: () => readUsageView(usage),
+    usage: () => readUsageView(usage, modelState),
     refreshUsage: () => {
       usage.refresh();
 
-      return readUsageView(usage);
+      return readUsageView(usage, modelState);
     },
     setSettingsModelFavorite: models.setSettingsModelFavorite,
     setModelFavorite: models.setModelFavorite,

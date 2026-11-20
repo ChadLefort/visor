@@ -1,4 +1,5 @@
 import {
+  PROVIDER_USAGE_PROTOCOL_VERSION,
   type ProviderUsageAccount,
   ProviderUsageAccountSchema,
   type ProviderUsageRequest,
@@ -11,7 +12,7 @@ const invalid = (): never => {
 
 // What the usage CLI prints for one family. Only a reading that worked has limits.
 const ResponseSchema = z.object({
-  protocolVersion: z.literal(2),
+  protocolVersion: z.literal(PROVIDER_USAGE_PROTOCOL_VERSION),
   ok: z.literal(true),
   family: z.string(),
   account: z.nullable(

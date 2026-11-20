@@ -387,7 +387,7 @@ test('usage is automatic for supported task providers, stays separate from quota
   options.providerUsage = {
     now: () => now,
     transport: async (request) => {
-      expect(request).toEqual({ protocolVersion: 2, family: 'anthropic' });
+      expect(request).toEqual({ protocolVersion: 3, family: 'anthropic' });
       queries++;
 
       return new Promise((resolve) => {

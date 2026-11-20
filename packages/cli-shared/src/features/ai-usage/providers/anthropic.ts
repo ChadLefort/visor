@@ -1,4 +1,5 @@
 import { isRecord } from '@visor/shared/json-shape';
+import type { ProviderUsageLimitAmount } from '@visor/shared/models/provider-usage';
 
 import {
   getClaudeKeychainToken,
@@ -14,8 +15,8 @@ import {
   recordAnthropicSuccess,
 } from '../auth/anthropic-cache';
 import { claudeCodeLoginExpiresSoon, refreshClaudeCodeLogin } from '../auth/claude-code-refresh';
-import { readPiAnthropicCredentials, refreshPiAnthropicCredentials } from '../auth/pi-agent';
 import { formatResetDate } from '../formatting';
+import { usageHost } from '../pi-usage/host';
 import type { UsageRequestOptions } from '../request';
 import {
   type AiUsageProvider,
@@ -243,34 +244,66 @@ type AuthenticatedUsage = {
 
 const isExpired = (credentials: { expiresAt: number }) => Date.now() >= credentials.expiresAt;
 
-const fetchPiUsage = async (): Promise<AuthenticatedUsage | null> => {
-  let credentials = readPiAnthropicCredentials();
+const piSignInRequired = (): ProviderResult => ({
+  ...createProviderErrorResult(
+    STATIC_USAGE_PROVIDERS.anthropic,
+    'Anthropic sign-in expired. Sign in to Anthropic again in Visor or Pi.',
+  ),
+  signInRequired: true,
+});
 
-  if (!credentials) return null;
+/**
+ * Puts extra usage's spend and monthly limit beside its percentage, or adds it from them when the
+ * usage endpoint gave no percentage. A work account is billed this way, so it's the one to watch.
+ */
+const withExtraUsage = (
+  result: ProviderResult,
+  amount: ProviderUsageLimitAmount | null,
+): ProviderResult => {
+  if (!amount || result.status !== 'success') return result;
 
-  let attemptedRefresh = false;
+  const { used, limit } = amount;
 
-  if (isExpired(credentials) && credentials.refreshToken) {
-    attemptedRefresh = true;
-    credentials = (await refreshPiAnthropicCredentials(credentials)) ?? credentials;
-  }
+  const extra: UsageLimit = {
+    label: 'Extra usage',
+    percentage:
+      used !== undefined && limit !== undefined && limit > 0
+        ? Math.round((used / limit) * 1000) / 10
+        : null,
+    resetAt: null,
+  };
 
-  let result = await fetchAnthropicUsage(credentials.accessToken);
+  const current = result.limits.find((item) => item.label === 'Extra usage') ?? extra;
 
-  if (
-    result.errorMessage === INVALID_OAUTH_TOKEN_ERROR &&
-    !attemptedRefresh &&
-    credentials.refreshToken
-  ) {
-    const refreshed = await refreshPiAnthropicCredentials(credentials);
+  return {
+    ...result,
+    limits: [
+      ...result.limits.filter((item) => item !== current),
+      { ...current, percentage: current.percentage ?? extra.percentage, amount },
+    ],
+  };
+};
 
-    if (refreshed) {
-      credentials = refreshed;
-      result = await fetchAnthropicUsage(credentials.accessToken);
-    }
-  }
+// Pi's Anthropic sign-in, which Pi refreshes and saves itself when it's about to expire, with its
+// extra usage as pi-usage reads it.
+const fetchPiUsage = async (
+  options: UsageRequestOptions & { signal?: AbortSignal } = {},
+): Promise<ProviderResult | null> => {
+  const host = await usageHost();
+  const pi = await host.anthropicToken();
 
-  return { token: credentials.accessToken, result };
+  if (pi === 'sign-in-required') return piSignInRequired();
+
+  if (!pi) return null;
+
+  options.onSource?.('pi-oauth');
+
+  const [result, extra] = await Promise.all([
+    fetchAnthropicUsage(pi.token, options),
+    host.extraUsage(options.signal ?? AbortSignal.timeout(15_000)).catch(() => null),
+  ]);
+
+  return withExtraUsage(result, extra);
 };
 
 const fetchClaudeKeychainUsage = async (): Promise<AuthenticatedUsage | null> => {
@@ -340,19 +373,13 @@ const fetchClaudeCodeFileUsage = async (
 
 type ReadOnlyOptions = UsageRequestOptions & { signal: AbortSignal };
 
-/** Anthropic through Pi's own login, read-only: an expired login isn't refreshed. */
+/** Anthropic through Pi's own sign-in, refreshed by Pi as it would be for a chat. */
 export const fetchReadOnlyAnthropicUsage = async (
   options: ReadOnlyOptions,
 ): Promise<ProviderResult | null> => {
   options.signal.throwIfAborted();
 
-  const pi = readPiAnthropicCredentials();
-
-  if (!pi) return null;
-
-  options.onSource?.('pi-oauth');
-
-  return fetchAnthropicUsage(pi.accessToken, options);
+  return fetchPiUsage(options);
 };
 
 /**
@@ -394,7 +421,7 @@ const fetchClaudeCodeUsage = async (): Promise<ProviderResult> => {
 };
 
 const fetchPiOnlyUsage = async (): Promise<ProviderResult> =>
-  (await fetchPiUsage())?.result ?? createNotConfiguredResult(STATIC_USAGE_PROVIDERS.anthropic);
+  (await fetchPiUsage()) ?? createNotConfiguredResult(STATIC_USAGE_PROVIDERS.anthropic);
 
 const formatTime = (timestamp: number) =>
   new Date(timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });

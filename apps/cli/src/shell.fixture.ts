@@ -31,8 +31,8 @@ const limit = (label: string, percentage: number) => ({
 
 const usage: ProviderResult[] = [
   {
-    id: 'codex',
-    family: 'codex',
+    id: 'openai-codex',
+    family: 'openai-codex',
     name: 'Codex',
     status: 'success',
     limits: [limit('5-hour limit', 42), limit('Weekly limit', 23)],
@@ -49,7 +49,7 @@ const usage: ProviderResult[] = [
     family: 'github-copilot',
     name: 'GitHub Copilot',
     status: 'success',
-    limits: [limit('Organization included AI credits', 25)],
+    limits: [limit('Premium requests', 25)],
   },
   { ...STATIC_USAGE_PROVIDERS.anthropic, status: 'not-configured', limits: [] },
 ];
@@ -58,6 +58,9 @@ const usage: ProviderResult[] = [
 export const seedHome = (client: QueryClient) => {
   for (const key of [['home'], ['ai-usage']])
     client.setQueryDefaults(key, { enabled: false, staleTime: Infinity });
+
+  // Pi's signed-in providers, which list beside visor's own readers.
+  client.setQueryData(['ai-usage', 'signed-in'], ['openai-codex', 'github-copilot']);
 
   for (const result of usage) client.setQueryData(['ai-usage', result.id], result);
 

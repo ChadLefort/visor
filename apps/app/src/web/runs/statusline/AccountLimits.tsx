@@ -1,7 +1,9 @@
-import { providerLabel } from '@visor/shared/models/model-availability';
 import {
+  formatLimitAmount,
+  formatUsageAmount,
   type ProviderUsageAccount,
   type ProviderUsageSnapshot,
+  usageAccountLabel,
   usageWindowKind,
 } from '@visor/shared/models/provider-usage';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
@@ -75,8 +77,25 @@ const LimitWindow: React.FC<LimitWindowProps> = ({ limit }) => (
         </div>
       </Meter>
     )}
-    <p className="limits-reset">{limitReset(limit)}</p>
+    <p className="limits-reset">
+      {limitReset(limit)}
+      {limit.amount && formatLimitAmount(limit.amount) && ` · ${formatLimitAmount(limit.amount)}`}
+    </p>
   </div>
+);
+
+type ReadingsProps = { readings: NonNullable<ProviderUsageAccount['readings']> };
+
+// Balances, spend and the like, each in its own unit, apart from the limits.
+const Readings: React.FC<ReadingsProps> = ({ readings }) => (
+  <dl className="limits-readings">
+    {readings.map((reading) => (
+      <div key={reading.label}>
+        <dt>{reading.label}</dt>
+        <dd>{formatUsageAmount(reading.value, reading.unit, reading.currency)}</dd>
+      </div>
+    ))}
+  </dl>
 );
 
 type AccountLimitProps = { account: ProviderUsageAccount; globalStale: boolean };
@@ -97,8 +116,9 @@ const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale }) => 
         <LimitWindow key={`${limit.label}:${index}`} limit={limit} />
       ))}
     </div>
+    {account.readings?.length ? <Readings readings={account.readings} /> : null}
     {account.banked && <p className="limits-banked">{bankedLabel(account.banked)}</p>}
-    {account.limits.length === 0 && account.status === 'success' && (
+    {account.limits.length === 0 && !account.readings?.length && account.status === 'success' && (
       <p className="limits-state">No limits reported.</p>
     )}
   </section>
@@ -121,7 +141,7 @@ const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
         Loading usage…
       </p>
     )}
-    {usage?.state === 'error' && (
+    {usage?.state === 'error' && usage.account?.errorCode !== 'SIGN_IN_REQUIRED' && (
       <p className="runtime-feedback-error">
         Couldn’t refresh usage. Check the adapter in Settings.
       </p>
@@ -142,7 +162,7 @@ export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usag
   const refreshing = usage?.state === 'loading';
   const stale = !refreshing && usage?.stale;
 
-  const provider = usage?.providerId ? providerLabel(usage.providerId) : 'Account limits';
+  const provider = usage?.providerId ? usageAccountLabel(usage.providerId) : 'Account limits';
 
   return (
     <>
@@ -202,8 +222,9 @@ type AccountLimitsProps = AccountLimitsContentProps;
 
 export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage, unavailableReason }) => {
   const account = usage?.account;
-  const { meters, peak, near } = usageMeters(usage);
-  const peakIndex = meters.findIndex((limit) => limit.percentage === peak);
+  const { meters, primary, near } = usageMeters(usage);
+  const peak = primary?.percentage ?? null;
+  const peakIndex = meters.findIndex((limit) => limit.label === primary?.label);
   const stale = usage?.state !== 'loading' && (usage?.stale || account?.stale);
 
   const summary = meters.length

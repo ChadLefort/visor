@@ -86,7 +86,7 @@ export const usageBackend = ({
           : snapshot('anthropic', 'anthropic', anthropic),
         snapshot(
           'openai-codex',
-          'codex',
+          'openai-codex',
           account(
             'Codex',
             [

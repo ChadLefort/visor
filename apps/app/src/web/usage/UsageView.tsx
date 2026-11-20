@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { providerLabel } from '@visor/shared/models/model-availability';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import { call } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { RefreshButton } from '@visor/ui/controls';
@@ -162,7 +162,7 @@ const TightestLimit: FC<TightestLimitProps> = ({ provider, limit, peak }) => (
   >
     <h2>
       <ProviderIcon provider={provider} size={18} />
-      {providerLabel(provider)} · {windowLabel(limit.label)}
+      {usageAccountLabel(provider)} · {windowLabel(limit.label)}
     </h2>
     <p className="usage-tightest-reset">{limitReset(limit)}</p>
     <Meter

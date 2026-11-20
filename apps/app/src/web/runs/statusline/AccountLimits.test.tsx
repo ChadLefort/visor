@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { AccountLimits, AccountLimitsContent } from './AccountLimits';
 import { limitsLabel } from './format';
+import { usageMeters } from './usage-warning';
 
 const account: ProviderUsageAccount = {
   label: 'Codex',
@@ -38,7 +39,7 @@ const account: ProviderUsageAccount = {
 const usage: ProviderUsageSnapshot = {
   state: 'ready',
   providerId: 'openai-codex',
-  family: 'codex',
+  family: 'openai-codex',
   label: 'Provider account limits',
   observedAt: '2026-10-16T12:00:00.000Z',
   cacheAgeMs: 12000,
@@ -89,13 +90,13 @@ it('retains usage meters during background refresh without loading text or a lay
 });
 
 it('names the account by its provider alone, without invented account numbers or redundant help', () => {
-  const html = content({ ...usage, account: { ...account, credentialSource: 'codex-cli' } });
+  const html = content({ ...usage, account: { ...account, credentialSource: 'pi' } });
 
   // Where its login came from isn't news.
-  expect(html).toContain('>OpenAI</h2>');
+  expect(html).toContain('>Codex</h2>');
   expect(html).not.toContain('Codex CLI');
 
-  expect(content({ ...usage, providerId: 'openai' })).toContain('>OpenAI</h2>');
+  expect(content({ ...usage, providerId: 'openai', family: 'openai' })).toContain('>OpenAI</h2>');
   expect(content({ ...usage, providerId: null })).toContain('Account limits');
 });
 
@@ -399,4 +400,74 @@ it("shows a Claude Code account's Fable window beside its weekly one, and no res
 
   expect(without).not.toContain('Fable');
   expect(without).not.toContain('limits-banked');
+});
+
+const work: ProviderUsageSnapshot = {
+  ...usage,
+  providerId: 'anthropic',
+  family: 'anthropic',
+  stale: false,
+  account: {
+    ...account,
+    label: 'Anthropic',
+    stale: false,
+    limits: [
+      { ...account.limits[1]!, label: 'Weekly limit', percentage: 70 },
+      {
+        label: 'Extra usage',
+        percentage: 24,
+        percentageMeaning: 'used',
+        resetLabel: null,
+        resetAt: null,
+        amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
+      },
+    ],
+  },
+};
+
+it("leads a work Anthropic account's ring with its extra usage spend, and shows the amounts", () => {
+  expect(usageMeters(work).primary).toEqual({ label: 'Extra usage', percentage: 24 });
+  // Without amounts, extra usage is one window among the rest and the fullest leads.
+  expect(usageMeters(usage).primary).toEqual({ label: 'Weekly window', percentage: 42.5 });
+
+  const html = content(work);
+
+  expect(html).toContain('>Anthropic</h2>');
+  expect(html).toContain('120 USD of 500 USD used');
+});
+
+it('lists balances and spend apart from the limits, and says plainly when to sign in again', () => {
+  const html = content({
+    ...usage,
+    providerId: 'deepseek',
+    family: 'deepseek',
+    stale: false,
+    account: {
+      ...account,
+      label: 'DeepSeek',
+      stale: false,
+      limits: [],
+      readings: [{ label: 'Balance', value: 12.5, unit: 'currency', currency: 'CNY' }],
+    },
+  });
+
+  expect(html).toContain('<dt>Balance</dt><dd>12.5 CNY</dd>');
+  expect(html).not.toContain('No limits reported');
+
+  const expired = content({
+    ...usage,
+    state: 'error',
+    stale: false,
+    account: {
+      ...account,
+      status: 'error',
+      errorCode: 'SIGN_IN_REQUIRED',
+      limits: [],
+      stale: false,
+    },
+  });
+
+  expect(expired).toContain('Sign in again');
+  expect(expired).not.toContain('out of date');
+  expect(expired).not.toContain('Check the adapter');
 });
