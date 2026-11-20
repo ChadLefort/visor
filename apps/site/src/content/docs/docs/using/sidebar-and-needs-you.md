@@ -33,7 +33,7 @@ The pencil at the top right of Home opens **Customize Home**. There you pick whi
 
 On a phone, Customize Home lists the cards in the order a phone shows them; reordering there rearranges the wide layout to match.
 
-On a phone the cards stack and scroll above the composer. The composer is always one row: +, the field, the mic and Send. On the home page its model, effort and folder show as chips above it, since a new chat needs a folder. In a chat the chips show while you type, and go when you tap elsewhere on the page with nothing typed. They show by themselves when the model can't run or the model list fails to load. + attaches files, links a todo, event, ticket or pull request, turns on shell mode and opens the model picker, and shows your account's usage at its foot. While you type in a card's field, like a new todo, the composer steps aside so the field shows above the keyboard.
+On a phone the cards stack and scroll above the composer. The composer is always one row: +, the field, the mic and Send. Chips above it show the model, its effort and two rings: how full the chat's context is, and your account's fullest usage window, like the week. Tap a ring for its details. On the home page the chips always show. In a chat they show while you type, and go when you tap elsewhere on the page with nothing typed. They show by themselves when the model can't run or the model list fails to load. + attaches files, links a todo, event, ticket or pull request, picks a new chat's folder and turns on shell mode. While you type in a card's field, like a new todo, the composer steps aside so the field shows above the keyboard.
 
 ## Organize the sidebar
 
