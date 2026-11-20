@@ -228,7 +228,7 @@ const fakeNewChatBackend = (
 test.describe('on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test('keeps the account calendar visible and tappable without clipping mobile usage', async ({
+  test("shows the account's usage as a ring that opens its limits whole", async ({
     page,
     openFixture,
   }) => {
@@ -236,50 +236,20 @@ test.describe('on a phone', () => {
 
     for (const width of [320, 390]) {
       await navigate(page, openFixture, '?usage', width, 844);
-      // The composer rests as one row until a tap opens it to its status line.
-      await page.locator('.composer .cm-content').tap();
 
-      const button = page.locator('.runtime-quota .runtime-control');
-      const icon = button.locator('.lucide-calendar-days');
+      const ring = page.getByRole('button', { name: 'Weekly usage 100%' });
 
-      const limits = await button.evaluate((control) => {
-        const calendar = control.querySelector('.lucide-calendar-days');
-        const row = document.querySelector('.runtime-statusline');
-        const summary = control.querySelector('.limits-meter-group');
-        const chevron = control.querySelector('.lucide-chevron-down');
-
-        if (!calendar || !row || !summary || !chevron) throw new Error('No usage control.');
-
-        const rect = calendar.getBoundingClientRect();
-        const x = rect.left + rect.width / 2;
-        const y = rect.top + rect.height / 2;
-
-        return {
-          width: rect.width,
-          reachable: calendar.contains(document.elementFromPoint(x, y)),
-          controlOverflow: control.scrollWidth - control.clientWidth,
-          summaryOverflow: summary.scrollWidth - summary.clientWidth,
-          rowOverflow: row.scrollWidth - row.clientWidth,
-          peak: control.querySelector('[data-peak]')?.textContent,
-          chevron: getComputedStyle(chevron).display,
-        };
-      });
-
-      expect(limits.width).toBeGreaterThan(0);
-      expect(limits.reachable).toBe(true);
-      expect(limits.controlOverflow).toBeLessThanOrEqual(1);
-      expect(limits.summaryOverflow).toBeLessThanOrEqual(1);
-      expect(limits.rowOverflow).toBeLessThanOrEqual(1);
-      expect(limits.peak).toBe('100%');
-      expect(limits.chevron).toBe('none');
-      await icon.tap();
-      await expect(page.locator('.limits-dialog')).toBeAttached();
+      await expect(ring).toBeInViewport({ ratio: 1 });
+      await ring.tap();
+      await sheetSettled(page);
       await expect(
         page.locator('[role="meter"][aria-label="Weekly window usage"]'),
       ).toHaveAttribute('aria-valuenow', '100');
       await expect(
         page.locator('[role="meter"][aria-label="Five-hour window usage"]'),
       ).toHaveAttribute('aria-valuenow', '3');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
     }
   });
 });
@@ -319,9 +289,9 @@ const composerBox = (page: Page) =>
 test.describe('on a phone, while the model and limits load', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  // `?usage` has the account at its weekly limit, which shows once the composer opens.
+  // `?usage` has the account at its weekly limit, which shows under +, not over the field.
   for (const near of [true, false])
-    test(`the composer rests as one row from the first paint${near ? ' with the account near its limit' : ''}, and stays so`, async ({
+    test(`the composer holds its size from the first paint${near ? ' with the account near its limit' : ''}`, async ({
       page,
       openFixture,
     }) => {
@@ -331,7 +301,8 @@ test.describe('on a phone, while the model and limits load', () => {
 
       const loading = await composerBox(page);
 
-      expect(loading[3]).toBeLessThan(60);
+      // One row of chips over one row of field.
+      expect(loading[3]).toBeLessThan(110);
 
       await page.evaluate('window.releaseAgent()');
       await expect(page.locator('.composer-skeleton-status')).toHaveCount(0);
@@ -421,13 +392,14 @@ test('shows the todo or event a chat starts from in the Link row, sends it, and 
 
 // Types a key into + Link's search and picks it, as a key pasted whole links as typed.
 const linkTicket = async (page: Page, key: string, phone: boolean) => {
-  const add = page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' });
-
+  // A phone links from its composer's + menu.
   if (phone) {
-    await add.tap();
+    await page.getByRole('button', { name: 'Message options' }).tap();
+    await sheetSettled(page);
+    await page.getByRole('menuitem', { name: 'Link a todo, event, ticket or pull request' }).tap();
     await sheetSettled(page);
   } else {
-    await add.click();
+    await page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }).click();
     await expect(page.locator('[role=dialog]:focus-within')).toBeAttached();
   }
 
@@ -478,19 +450,15 @@ test.describe('the Link row', () => {
   test.describe('on a phone', () => {
     test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-    test('keeps the composer open while a link is set, and wraps a todo and a ticket', async ({
+    test('shows links in the chips over the field, wrapping a todo and a ticket', async ({
       page,
       openFixture,
     }) => {
       await fakeNewChatBackend(page);
 
-      // With nothing linked the empty composer rests as one row.
-      await navigate(page, openFixture, '', 390, 844);
-      await expect(page.locator('.composer-wrap')).toHaveAttribute('data-resting');
-
-      // A todo linked from its "Do with an agent" opens it, so the chip shows.
+      // A todo linked from its "Do with an agent" shows in the chips the idle composer keeps.
       await navigate(page, openFixture, `?link=${PLAN}`, 390, 844);
-      await expect(page.locator('.composer-wrap')).not.toHaveAttribute('data-resting');
+      await expect(page.locator('.composer-wrap .composer-chips')).toBeVisible();
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
       await expectOnlyInLinkRow(page, 'Plan the release');
       await screenshot(page, 'link-row-todo-390');
@@ -502,11 +470,12 @@ test.describe('the Link row', () => {
       expect(await chipsFit(page)).not.toContain(false);
       await screenshot(page, 'link-row-todo-and-ticket-390');
 
-      // Taking both off lets it rest again.
+      // Taking both off leaves the model's chips.
       await linkChip(page, 'Plan the release').tap();
       await linkChip(page, 'Jira ticket PROJ-5340').tap();
       await page.locator('.cm-content').blur();
-      await expect(page.locator('.composer-wrap')).toHaveAttribute('data-resting');
+      await expect(page.locator('.composer-wrap .link-chip')).toHaveCount(0);
+      await expect(page.locator('[aria-label^="Model (applies"]')).toBeVisible();
     });
   });
 });
@@ -792,13 +761,16 @@ const fakeProjectChat = async (page: Page) => {
 const whereChip = (page: Page, label: string) =>
   page.getByRole('button', { name: `Where Visor edits: ${label}` });
 
+// The chips that show; a phone's "+ Link" is under the composer's + instead.
 const chipsFit = (page: Page) =>
   page.locator('.new-chat-links .filter-chip').evaluateAll((chips) =>
-    chips.map((chip) => {
-      const box = chip.getBoundingClientRect();
+    chips
+      .filter((chip) => chip.getClientRects().length > 0)
+      .map((chip) => {
+        const box = chip.getBoundingClientRect();
 
-      return box.height >= (innerWidth <= 760 ? 44 : 32) && box.right <= innerWidth;
-    }),
+        return box.height >= (innerWidth <= 760 ? 44 : 32) && box.right <= innerWidth;
+      }),
   );
 
 const sendDraft = async (page: Page) => {
@@ -863,19 +835,25 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
   ]);
 });
 
-test.describe('the Where chip on a phone', () => {
+test.describe('the folder on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test('opens a sheet of 48px rows, and the chips wrap at 44px inside the composer', async ({
+  // A phone keeps the folder under the composer's +.
+  const openFolder = async (page: Page) => {
+    await page.getByRole('button', { name: 'Message options' }).tap();
+    await sheetSettled(page);
+  };
+
+  test("opens from + as a sheet of 48px rows, and the links' chips are 44px inside the composer", async ({
     page,
     openFixture,
   }) => {
     const { answer } = await fakeProjectChat(page);
 
     await navigate(page, openFixture, '?in-project', 390, 844);
-    // The composer rests as one row until its field is tapped.
-    await page.locator('.cm-content').tap();
-    await whereChip(page, 'In the folder').tap();
+    await openFolder(page);
+    await expect(page.getByRole('menuitem', { name: 'Folder' })).toContainText('In the folder');
+    await page.getByRole('menuitem', { name: 'Folder' }).tap();
     await sheetSettled(page);
 
     const rows = page.getByRole('menuitemradio');
@@ -889,16 +867,19 @@ test.describe('the Where chip on a phone', () => {
 
     await screenshot(page, 'links-where-sheet-phone');
     await rows.filter({ hasText: 'PROJ-5334-settings-update' }).tap();
-    await expect(whereChip(page, 'PROJ-5334-settings-update')).toBeVisible();
     await expect(page.locator('.new-chat-finding')).toBeVisible();
     await assertSheetCleanup(page);
-    expect(await chipsFit(page)).toEqual([true, true, true, true]);
+    expect(await chipsFit(page)).toEqual([true, true]);
     answer();
     await expect(
       page.getByRole('link', { name: /^Pull request example-project#1329/ }),
     ).toBeVisible();
-    expect(await chipsFit(page)).toEqual([true, true, true, true]);
+    expect(await chipsFit(page)).toEqual([true, true]);
     await screenshot(page, 'links-chips-phone');
+    await openFolder(page);
+    await expect(page.getByRole('menuitem', { name: 'Folder' })).toContainText(
+      'PROJ-5334-settings-update',
+    );
   });
 });
 
@@ -939,11 +920,13 @@ test.describe('choosing a folder outside projects', () => {
       });
       await navigate(page, openFixture, '', width, height);
 
-      const where = page.getByRole('button', { name: 'Where Visor works: No folder' });
-
-      await where.click();
-
-      if (width < 500) await sheetSettled(page);
+      // A phone keeps the folder under the composer's +.
+      if (width < 500) {
+        await page.getByRole('button', { name: 'Message options' }).click();
+        await sheetSettled(page);
+        await page.getByRole('menuitem', { name: 'Folder' }).click();
+        await sheetSettled(page);
+      } else await page.getByRole('button', { name: 'Where Visor works: No folder' }).click();
 
       await page.getByRole('menuitem', { name: 'Choose folder…' }).click();
 
@@ -958,7 +941,8 @@ test.describe('choosing a folder outside projects', () => {
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
 
-      await expect(page.getByRole('button', { name: 'Where Visor works: homelab' })).toBeVisible();
+      // A phone's chip is hidden, as + names the folder.
+      await expect(page.locator('[aria-label="Where Visor works: homelab"]')).toBeAttached();
       await assertSheetCleanup(page);
       await sendDraft(page);
       expect(posted).toEqual([

@@ -88,6 +88,73 @@
 .orchestrator-badge {
   flex: none;
 }
+/* A phone's title, which opens the navigation sheet to switch chats. Its button covers the whole
+   title, and the links in its second line sit above it. */
+.run-title[data-switch] {
+  position: relative;
+  flex: 1;
+  align-content: center;
+  min-height: var(--touch-target);
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  line-height: 1.3;
+}
+.run-title[data-switch]:has(.run-title-switch:is([data-hovered], [data-pressed])) {
+  background: var(--surface-hover);
+}
+.run-title[data-switch]:has(.run-title-switch[data-focus-visible]) {
+  outline: var(--focus-ring);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+.run-title-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* Takes a tap anywhere on the title. */
+.run-title-switch::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.run-title-switch[data-focus-visible] {
+  outline: none;
+}
+.run-title-switch > span {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-title-switch > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.run-title[data-switch] > .run-title-meta {
+  font-size: 12px;
+}
+.run-title-unseen::before {
+  content: ' · ';
+}
+/* A chat with no key or stage starts its line with the count. */
+.run-title-meta > .mono:empty:first-child + .run-title-unseen::before {
+  content: none;
+}
+.run-title[data-switch] > .run-title-meta :is(a, button) {
+  position: relative;
+  z-index: 1;
+}
+
 .run-title-meta > .orchestrator-badge {
   margin-inline-end: var(--space-1);
 }

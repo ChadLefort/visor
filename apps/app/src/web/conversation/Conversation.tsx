@@ -6,6 +6,7 @@ import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { SentinelMark } from '@visor/ui/SentinelMark';
+import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { scrollDistance } from '@visor/ui/vim/scroll-distance';
 import {
@@ -59,6 +60,7 @@ import { SuggestedReplies } from './SuggestedReplies';
 import { TimelineItems } from './TimelineItems';
 import { useConversationScroll } from './useConversationScroll';
 import { type Earlier, EARLIER_PLACEHOLDER, useEarlierScroll } from './useEarlierScroll';
+import { useHidingHeading } from './useHidingHeading';
 import { WorkingMessage } from './WorkingMessage';
 import './assets/layout.css';
 import './assets/messages.css';
@@ -173,6 +175,7 @@ export const Conversation = ({
 
   const { viewport, ...timeline } = useTimelineScroll();
   const earlier = useEarlierScroll(viewport, snapshot.messages[0]?.id, older);
+  const heading = useHidingHeading(viewport, useIsMobile());
   // A side chat's conversation can be open over another.
   const titleId = useId();
 
@@ -185,7 +188,12 @@ export const Conversation = ({
   return (
     <QuoteProvider key={snapshot.ticket.key}>
       <ToolFolder value={conversationFolder(snapshot.ticket)}>
-        <section className="conversation-panel" aria-labelledby={titleId} data-conversation-panel>
+        <section
+          className="conversation-panel"
+          aria-labelledby={titleId}
+          data-conversation-panel
+          data-heading-hidden={heading.hidden || undefined}
+        >
           <ConversationHeading
             titleId={titleId}
             snapshot={snapshot}
@@ -200,6 +208,7 @@ export const Conversation = ({
             viewport={viewport}
             timeline={timeline}
             earlier={earlier}
+            heading={heading}
           />
           <ConversationBottom
             snapshot={snapshot}
@@ -221,6 +230,7 @@ type TimelineRegionProps = {
   viewport: RefObject<HTMLDivElement | null>;
   timeline: Omit<ReturnType<typeof useTimelineScroll>, 'viewport'>;
   earlier: Earlier & { onScroll: () => void };
+  heading: ReturnType<typeof useHidingHeading>;
 };
 
 const TimelineRegion = ({
@@ -229,6 +239,7 @@ const TimelineRegion = ({
   viewport,
   timeline,
   earlier,
+  heading,
 }: TimelineRegionProps) => {
   const anchorPrefix = useId();
   const outline = conversationOutline(activity, snapshot.ticket.stages);
@@ -247,11 +258,21 @@ const TimelineRegion = ({
         onScroll={() => {
           timeline.onScroll();
           earlier.onScroll();
+          heading.onScroll();
         }}
-        onWheelCapture={timeline.onWheel}
+        onWheelCapture={(event) => {
+          heading.onInput();
+          timeline.onWheel(event);
+        }}
         onTouchStartCapture={timeline.onTouchStart}
-        onTouchMoveCapture={timeline.onTouchMove}
-        onKeyDownCapture={timeline.onKeyDown}
+        onTouchMoveCapture={(event) => {
+          heading.onInput();
+          timeline.onTouchMove(event);
+        }}
+        onKeyDownCapture={(event) => {
+          heading.onInput();
+          timeline.onKeyDown(event);
+        }}
         onKeyDown={(event) => timeline.onScrollKey(event.nativeEvent)}
         onBlur={timeline.resetScrollKeys}
       >

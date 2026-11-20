@@ -5,13 +5,12 @@ import {
   expect,
   fakeBackend,
   type OpenFixture,
+  scrollEnd,
   sheetSettled,
   test,
 } from '@visor/testing/browser.fixture';
 
-import { FOCUS_COMPOSER } from '@/web/vim/command-ids';
-
-// Stays in a browser: it checks what a phone's composer shows at rest and open, with touch, focus
+// Stays in a browser: it checks a phone's compact composer at rest and in use, with touch, focus
 // moving into sheets and the composer's real geometry.
 test.use({
   viewport: { width: 390, height: 844 },
@@ -46,104 +45,178 @@ const openNewChat = async (page: Page, openFixture: OpenFixture, search = '') =>
 
 const composer = (page: Page) => page.locator('.composer-wrap');
 const field = (page: Page) => page.locator('.composer-wrap .cm-content');
-const links = (page: Page) => page.locator('.composer-wrap .new-chat-links');
+const chips = (page: Page) => page.locator('.composer-wrap .composer-chips');
+const pill = (page: Page) => page.locator('.composer-wrap .composer-pill');
+const more = (page: Page) => page.getByRole('button', { name: 'Message options' });
 const model = (page: Page) => page.locator('[aria-label^="Model (applies"]');
+const item = (page: Page, name: string | RegExp) => page.getByRole('menuitem', { name });
 
 // Taps the page above the composer, as a thumb leaving the box does.
 const tapAway = (page: Page) => page.locator('.topbar').tap({ position: { x: 200, y: 10 } });
 
-const expectResting = async (page: Page) => {
-  await expect(links(page)).toBeHidden();
-  await expect(page.locator('.composer-wrap .runtime-statusline-container')).toBeHidden();
-  await expect(page.locator('.composer-wrap .composer-attach')).toBeHidden();
-  await expect(field(page)).toBeVisible();
+const height = async (page: Page, selector: string) =>
+  (await page.locator(selector).boundingBox())?.height ?? 0;
 
-  const [send, box] = await Promise.all([
+// One row: +, the field and Send, each a full touch target, with none of the old toolbar.
+const expectOneRow = async (page: Page) => {
+  await expect(field(page)).toBeVisible();
+  await expect(page.locator('.composer-wrap .composer-toolbar')).toHaveCount(0);
+  await expect(page.locator('.composer-wrap .composer-attach:not(.composer-record)')).toHaveCount(
+    0,
+  );
+  await expect(page.locator('.composer-wrap .runtime-quota')).toBeHidden();
+
+  const [plus, send, box] = await Promise.all([
+    more(page).boundingBox(),
     page.locator('.composer-wrap .send-button').boundingBox(),
-    composer(page).boundingBox(),
+    pill(page).boundingBox(),
   ]);
 
+  expect(plus?.height).toBeGreaterThanOrEqual(44);
   expect(send?.height).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeLessThan(60);
 };
 
-const expectOpen = async (page: Page) => {
-  await expect(links(page)).toBeVisible();
-  await expect(page.locator('.composer-wrap .runtime-statusline-container')).toBeVisible();
+// The chips show as one thin row, over the field.
+const expectChips = async (page: Page) => {
+  await expect(chips(page)).toBeVisible();
+
+  const [row, box] = await Promise.all([chips(page).boundingBox(), pill(page).boundingBox()]);
+
+  expect(row?.height).toBeLessThanOrEqual(48);
+  expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual((box?.y ?? 0) + 1);
 };
 
-test('a new chat rests as one row and opens on a tap, keeping its bottom edge', async ({
+const openMore = async (page: Page) => {
+  await more(page).tap();
+  await sheetSettled(page);
+};
+
+test('a new chat is one row, with its model, effort and usage chips at rest', async ({
   page,
   openFixture,
 }) => {
   await openNewChat(page, openFixture);
-  await expectResting(page);
+  await expectOneRow(page);
+  await expectChips(page);
   await expect(field(page)).toHaveAttribute('aria-label', 'First message');
+  await expect(chips(page).locator(model(page))).toBeVisible();
+  await expect(chips(page).getByRole('button', { name: /^Thinking level/ })).toBeVisible();
+  await expect(chips(page).getByRole('button', { name: /usage/i })).toBeVisible();
+  // + holds the folder and links, so the chips have neither.
+  await expect(page.getByRole('button', { name: /^Where Visor works/ })).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
+  ).toBeHidden();
   await screenshot(page, 'home-compact');
 
-  const before = await composer(page).boundingBox();
-
+  // Left, the chips stay: a new chat's model matters before its first message.
   await field(page).tap();
-  await expectOpen(page);
-
-  const after = await composer(page).boundingBox();
-
-  // It grows upward from where it rested.
-  expect(
-    Math.abs((after?.y ?? 0) + (after?.height ?? 0) - (before?.y ?? 0) - (before?.height ?? 0)),
-  ).toBeLessThan(1);
-  expect(after?.height).toBeGreaterThan(before?.height ?? 0);
-  await screenshot(page, 'home-open');
-
-  // Empty and left, it rests again; a command that focuses it opens it.
   await tapAway(page);
-  await expectResting(page);
-  await page.evaluate((id) => Reflect.get(window, 'runCommand')(id), FOCUS_COMPOSER);
-  await expect(field(page)).toBeFocused();
-  await expectOpen(page);
+  await expectChips(page);
 });
 
-test('a draft or an attachment keeps it open, and emptied it rests again', async ({
+test("a new chat's + attaches, links and picks its folder, and its usage ring opens the limits", async ({
   page,
   openFixture,
 }) => {
-  await openNewChat(page, openFixture);
-  await field(page).tap();
-  await page.keyboard.insertText('Plan the release');
-  await tapAway(page);
-  await expectOpen(page);
+  await openNewChat(page, openFixture, '?usage');
 
+  // The account's fullest window, as a ring the chip's height.
+  const usage = chips(page).getByRole('button', { name: 'Weekly usage 100%' });
+
+  await expect(usage).toBeVisible();
+  expect((await usage.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await usage.tap();
+  await sheetSettled(page);
+  await expect(page.getByRole('meter', { name: 'Weekly window usage' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
+
+  await openMore(page);
+  await expect(item(page, 'Attach files')).toBeVisible();
+  await expect(item(page, 'Link a todo, event, ticket or pull request')).toBeVisible();
+  // The chips show the model, and the ring the usage, so + repeats neither.
+  await expect(item(page, /^Model/)).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Account usage' })).toHaveCount(0);
+  // A chat that hasn't started has no shell.
+  await expect(item(page, 'Shell mode')).toHaveCount(0);
+  await expect(item(page, 'Folder')).toContainText('No folder');
+  await screenshot(page, 'home-menu');
+
+  await item(page, 'Folder').tap();
+  await sheetSettled(page);
+  await expect(page.getByRole('dialog', { name: 'Where Visor works' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
+
+  await openMore(page);
+
+  await item(page, 'Link a todo, event, ticket or pull request').tap();
+  await sheetSettled(page);
+  await page.getByRole('menuitemradio', { name: /Plan the release/ }).tap();
+  await page
+    .getByRole('button', { name: 'Close link a todo, event, ticket or pull request' })
+    .tap();
+  await expect(page.locator('.link-picker-popover')).toHaveCount(0);
+  await expect(chips(page).getByText('Plan the release')).toBeVisible();
+
+  await openMore(page);
+
+  const chooser = page.waitForEvent('filechooser');
+
+  await item(page, 'Attach files').tap();
+  await (await chooser).setFiles({ name: 'plan.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.locator('.composer-wrap .composer-pill .image-chips')).toBeVisible();
+});
+
+test('a conversation is one row at rest, and typing grows the field under one row of chips', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url));
+  await expect(field(page)).toBeAttached();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expectOneRow(page);
+  await expect(chips(page)).toBeHidden();
+  await expect(field(page)).toHaveAttribute('aria-label', 'Message Visor');
+  await screenshot(page, 'conversation-compact');
+
+  await field(page).tap();
+  await expectChips(page);
+  await expect(chips(page).locator(model(page))).toBeVisible();
+  await expect(chips(page).getByRole('button', { name: /^Thinking level/ })).toBeVisible();
+
+  const resting = await height(page, '.composer-wrap .composer-pill');
+
+  await page.keyboard.insertText('Ship the release');
+
+  for (const line of ['Then tell the team', 'And close the ticket', 'And the next', 'And more'])
+    await page.keyboard.press('Shift+Enter').then(() => page.keyboard.insertText(line));
+
+  // It grows a few lines, then scrolls inside, and never becomes the old composer.
+  await expect.poll(() => height(page, '.composer-wrap .composer-pill')).toBeGreaterThan(resting);
+  expect(await height(page, '.composer-wrap .cm-editor')).toBeLessThanOrEqual(117);
+  expect(
+    await page
+      .locator('.composer-wrap .cm-scroller')
+      .evaluate((scroller) => scroller.scrollHeight > scroller.clientHeight),
+  ).toBe(true);
+  await expectChips(page);
+  await expect(page.locator('.composer-wrap .composer-toolbar')).toHaveCount(0);
+  await screenshot(page, 'conversation-typing');
+
+  // A draft keeps the chips; emptied and left, they fold away.
+  await tapAway(page);
+  await expectChips(page);
   await field(page).tap();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.press('Backspace');
   await tapAway(page);
-  await expectResting(page);
-
-  await page
-    .locator('.composer-wrap input[type="file"]')
-    .setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: PNG });
-  await expect(page.locator('.composer-wrap .image-chips')).toBeVisible();
-  await expectOpen(page);
-});
-
-test('its own model sheet keeps it open, and the model it picks stays through a rest', async ({
-  page,
-  openFixture,
-}) => {
-  await openNewChat(page, openFixture);
-  await field(page).tap();
-  await model(page).tap();
-  await expect(page.locator('.bottom-sheet-overlay[data-expanded]')).toBeVisible();
-  await expect(field(page)).not.toBeFocused();
-  await expectOpen(page);
-
-  await page.locator('input[aria-label="Search models"]').fill('Second');
-  await page.locator('.model-row').filter({ hasText: 'Second fixture model' }).tap();
-  await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
-  await tapAway(page);
-  await expectResting(page);
-  await field(page).tap();
-  await expect(model(page)).toContainText('Second fixture model');
+  await expect(chips(page)).toBeHidden();
+  // Focus from the keyboard shows them too.
+  await field(page).focus();
+  await expectChips(page);
 });
 
 // iOS doesn't focus a tapped button, so the editor's blur leaves nothing in the composer focused
@@ -156,180 +229,205 @@ const blurAsIos = (page: Page) =>
     if (active instanceof HTMLElement) active.blur();
   });
 
-test('opened, it stays open through the editor blurring as iOS does, so the model applies', async ({
+test('its chips work after the editor blurs as iOS does, and stay until a tap lands away', async ({
   page,
   openFixture,
 }) => {
-  await openNewChat(page, openFixture);
-  await field(page).tap();
-  await blurAsIos(page);
-  await expectOpen(page);
-
-  await model(page).tap();
-  await sheetSettled(page);
-  await screenshot(page, 'model-menu-open');
-  await page.locator('input[aria-label="Search models"]').fill('Second');
-  await page.locator('.model-row').filter({ hasText: 'Second fixture model' }).tap();
-  await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
-  await blurAsIos(page);
-  await expectOpen(page);
-  await expect(model(page)).toContainText('Second fixture model');
-
-  // The keyboard gone, a tap on the page is what folds it away.
-  await tapAway(page);
-  await expectResting(page);
-});
-
-test('opened, the Link row links a todo after the editor blurs as iOS does, and stays open', async ({
-  page,
-  openFixture,
-}) => {
-  await openNewChat(page, openFixture);
-  await field(page).tap();
-  await blurAsIos(page);
-  await expectOpen(page);
-
-  await page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }).tap();
-  await sheetSettled(page);
-  await screenshot(page, 'link-picker-open');
-  // A new chat starts from one todo or event, so todos pick as radios.
-  await page.getByRole('menuitemradio', { name: /Plan the release/ }).tap();
-  await expect(
-    page.locator('.composer-wrap .new-chat-links').getByText('Plan the release'),
-  ).toBeVisible();
-  await expect(page.getByRole('menuitemradio', { name: /Plan the release/ })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await page
-    .getByRole('button', { name: 'Close link a todo, event, ticket or pull request' })
-    .tap();
-  await expect(page.locator('.link-picker-popover')).toHaveCount(0);
-
-  // A link keeps it open even once it's left.
-  await tapAway(page);
-  await expectOpen(page);
-});
-
-test('opened, its other controls work after the editor blurs as iOS does', async ({
-  page,
-  openFixture,
-}) => {
-  await openNewChat(page, openFixture);
-  await field(page).tap();
-
-  const overlay = page.getByRole('dialog');
-
-  for (const name of [/^Where Visor works/, /^Provider account limits/]) {
-    await blurAsIos(page);
-    await page.getByRole('button', { name }).tap();
-    await expect(overlay).toBeVisible();
-    await expectOpen(page);
-    await page.keyboard.press('Escape');
-    await expect(overlay).toHaveCount(0);
-  }
-
-  await blurAsIos(page);
-  await page.getByRole('button', { name: /^Thinking level/ }).tap();
-  await sheetSettled(page);
-  await expectOpen(page);
-  await page.getByRole('menuitemradio', { name: /high/i }).tap();
-  await blurAsIos(page);
-  await expectOpen(page);
-  await expect(page.getByRole('button', { name: /^Thinking level/ })).toContainText('high');
-
-  // Attaching hands off to the system's file picker, which blurs the editor too.
-  await blurAsIos(page);
-
-  const chooser = page.waitForEvent('filechooser');
-
-  await page.getByRole('button', { name: 'Attach files' }).tap();
-  await (await chooser).setFiles({ name: 'plan.png', mimeType: 'image/png', buffer: PNG });
-  await expect(page.locator('.composer-wrap .image-chips')).toBeVisible();
-});
-
-test('a wide layout keeps the whole composer while idle', async ({ page, openFixture }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openNewChat(page, openFixture);
-  await field(page).blur();
-  await expectOpen(page);
-  await expect(page.locator('.composer-wrap .composer-attach')).toBeVisible();
-});
-
-test('a conversation rests as one row and opens on a tap', async ({ page, openFixture }) => {
   await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url));
   await expect(field(page)).toBeAttached();
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await expect(page.locator('.composer-wrap .composer-attach')).toBeHidden();
-  await expect(field(page)).toHaveAttribute('aria-label', 'Message Visor');
-  expect((await composer(page).boundingBox())?.height).toBeLessThan(60);
-  await screenshot(page, 'conversation-compact');
-
   await field(page).tap();
-  await expect(page.locator('.composer-wrap .composer-attach')).toBeVisible();
-  expect((await composer(page).boundingBox())?.height).toBeGreaterThan(60);
-  // A chat links from its header, so its composer has no "+ Link" of its own.
-  await expect(
-    composer(page).getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
-  ).toHaveCount(0);
-  await screenshot(page, 'conversation-open');
-
-  // Its model menu works once the editor blurs as iOS does, and a tap on the page folds it away.
   await blurAsIos(page);
+  await expectChips(page);
+
   await model(page).tap();
   await sheetSettled(page);
   await page.getByRole('button', { name: 'Close model' }).tap();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await blurAsIos(page);
-  await expect(page.locator('.composer-wrap .composer-attach')).toBeVisible();
+  await expectChips(page);
+
   await tapAway(page);
-  await expect(page.locator('.composer-wrap .composer-attach')).toBeHidden();
+  await expect(chips(page)).toBeHidden();
 });
 
-const quota = (page: Page) => page.locator('.composer-wrap .runtime-quota[data-warning]');
-
-// The account's weekly limit at 87%, as the demo has it, warns in red once the composer opens, but
-// doesn't hold it open: an account can sit near a limit for days.
-test('a conversation rests while its account is near a limit, and opened shows the usage', async ({
+test("a conversation's + has shell mode, the chat's link picker, the model and the usage", async ({
   page,
   openFixture,
 }) => {
   await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url), { search: '?usage' });
-  await expect(quota(page)).toBeAttached();
-  await expect(quota(page)).toBeHidden();
-  await expect(page.locator('.composer-wrap .composer-attach')).toBeHidden();
-  expect((await composer(page).boundingBox())?.height).toBeLessThan(60);
+  await expect(field(page)).toBeAttached();
+  // A chat links from its + rather than a "+ Link" in the composer.
+  await expect(
+    composer(page).getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
+  ).toHaveCount(0);
 
+  // The context and the account's usage show as rings among the chips, each opening its details.
   await field(page).tap();
-  await expect(quota(page)).toBeVisible();
-  await expect(quota(page).getByRole('button')).toHaveAccessibleName(/Weekly limit: 87% used/);
+  await expectChips(page);
+
+  const context = chips(page).getByRole('button', { name: /^Context / });
+  const usage = chips(page).getByRole('button', { name: 'Weekly usage 87%' });
+
+  await expect(context).toBeVisible();
+  await expect(usage).toBeVisible();
+  await screenshot(page, 'conversation-rings');
+  await usage.tap();
+  await sheetSettled(page);
+  await expect(page.getByRole('meter', { name: 'Weekly limit usage' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await context.tap();
+  await sheetSettled(page);
+  await expect(page.getByRole('dialog', { name: 'Context' })).toContainText('Context window');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
+
+  await openMore(page);
+  await expect(item(page, 'Attach files')).toBeVisible();
+  await expect(item(page, /^Model/)).toHaveCount(0);
+  await expect(item(page, 'Folder')).toHaveCount(0);
+  await screenshot(page, 'conversation-menu');
+
+  await item(page, 'Shell mode').tap();
+  await expect(page.locator('.composer-wrap .bash-toggle')).toBeVisible();
+  await expect(page.locator('.composer-wrap .composer-editor[data-bash]')).toBeAttached();
+  // Its chips are shell mode's badge and exit, in one row, each a full touch target.
+  await expectChips(page);
+  await expect(chips(page).locator(model(page))).toBeHidden();
+  expect(
+    (await page.getByRole('button', { name: 'Exit shell mode' }).boundingBox())?.height,
+  ).toBeGreaterThanOrEqual(44);
+  expect(
+    await page.locator('.composer-wrap .bash-toggle').evaluate((toggle) => {
+      const box = toggle.getBoundingClientRect();
+
+      return toggle.contains(document.elementFromPoint(box.left + 4, box.bottom + 6));
+    }),
+  ).toBe(true);
+  await openMore(page);
+  // A command has no attachments or links.
+  await expect(item(page, 'Attach files')).toHaveCount(0);
+  await item(page, 'Shell mode').tap();
+  await expect(page.locator('.composer-wrap .bash-toggle')).toHaveCount(0);
+
+  await openMore(page);
+  await item(page, 'Link a todo, event, ticket or pull request').tap();
+  await sheetSettled(page);
+  await expect(page.getByRole('dialog', { name: /^Link a/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Close link a/ }).tap();
+  await expect(page.locator('.link-picker-popover')).toHaveCount(0);
 });
 
-test('a new chat rests while its account is near a limit, and opened shows the usage', async ({
-  page,
-  openFixture,
-}) => {
-  await openNewChat(page, openFixture, '?usage');
-  await expect(quota(page)).toBeAttached();
-  await expectResting(page);
-  await expect(quota(page)).toBeHidden();
-
+// A row of the commands menu fits it: the description gives way, and nothing scrolls sideways.
+test('the commands menu over the field fits its rows', async ({ page, openFixture }) => {
+  await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url));
   await field(page).tap();
-  await expectOpen(page);
-  await expect(quota(page)).toBeVisible();
+  await page.keyboard.insertText('/');
+
+  const menu = page.getByRole('listbox', { name: 'Commands' });
+
+  await expect(menu.getByRole('option').first()).toBeVisible();
+  expect(
+    await menu.evaluate((list) => ({
+      fits: list.scrollWidth <= list.clientWidth,
+      rows: [...list.querySelectorAll('.slash-option')].every(
+        (row) => row.scrollWidth <= row.clientWidth,
+      ),
+    })),
+  ).toEqual({ fits: true, rows: true });
 });
 
-// What stops a send or needs a look opens the composer by itself.
+// What stops a send shows over the field by itself.
 for (const [search, problem] of [
   ['?unavailable', '[data-unavailable]'],
   ['?catalog-error', '.runtime-error'],
 ] as const)
-  test(`a conversation opens by itself for ${search.slice(1)}`, async ({ page, openFixture }) => {
+  test(`a conversation shows its chips by itself for ${search.slice(1)}`, async ({
+    page,
+    openFixture,
+  }) => {
     await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url), { search });
     await expect(page.locator(`.composer-wrap ${problem}`)).toBeVisible();
-    await expect(page.locator('.composer-wrap .composer-attach')).toBeVisible();
-    expect((await composer(page).boundingBox())?.height).toBeGreaterThan(60);
+    await expect(chips(page)).toBeVisible();
+    await expect(page.locator('.composer-wrap .composer-toolbar')).toHaveCount(0);
   });
+
+test.describe('a narrow window without touch', () => {
+  test.use({ isMobile: false, hasTouch: false });
+
+  test('Tab reaches +, the field and Send, and + opens its menu from the keyboard', async ({
+    page,
+    openFixture,
+  }) => {
+    await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url));
+    await expect(field(page)).toBeAttached();
+    await expectOneRow(page);
+    await field(page).focus();
+    await expectChips(page);
+    await page.keyboard.insertText('Ship it');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.composer-wrap .send-button')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(more(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(item(page, 'Attach files')).toBeVisible();
+  });
+});
+
+test.describe('wider than a phone', () => {
+  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
+
+  // The whole composer as it was: its toolbar holds attach, the status line and Send.
+  const expectWhole = async (page: Page) => {
+    await expect(composer(page)).not.toHaveAttribute('data-compact');
+    await expect(page.locator('.composer-wrap .composer-toolbar .composer-attach')).toBeVisible();
+    await expect(
+      page.locator('.composer-wrap .composer-toolbar .runtime-statusline-container'),
+    ).toBeVisible();
+    await expect(page.locator('.composer-wrap .composer-toolbar .send-button')).toBeVisible();
+    await expect(chips(page)).toHaveCount(0);
+    await expect(more(page)).toHaveCount(0);
+  };
+
+  test("a new chat's composer is unchanged", async ({ page, openFixture }) => {
+    await openNewChat(page, openFixture);
+    await field(page).blur();
+    await expectWhole(page);
+
+    // Its chips ride at the top of the box, over the field.
+    const [links, editor] = await Promise.all([
+      composer(page).locator('.composer .new-chat-links').boundingBox(),
+      composer(page).locator('.cm-editor').boundingBox(),
+    ]);
+
+    expect((links?.y ?? 0) + (links?.height ?? 0)).toBeLessThanOrEqual(editor?.y ?? 0);
+    await expect(
+      page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
+    ).toBeVisible();
+  });
+
+  test("a conversation's composer and heading are unchanged", async ({ page, openFixture }) => {
+    await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url), {
+      search: '?long',
+    });
+    await expect(field(page)).toBeAttached();
+    await expectWhole(page);
+
+    const timeline = page.getByRole('region', { name: 'Conversation messages' });
+    const heading = page.locator('.conversation-panel > .panel-heading');
+
+    await expect(heading).toHaveCSS('position', 'static');
+    await timeline.hover();
+
+    const ended = scrollEnd(timeline);
+
+    await page.mouse.wheel(0, -600);
+    await ended;
+    await page.mouse.wheel(0, 300);
+    await expect(page.locator('.conversation-panel')).not.toHaveAttribute('data-heading-hidden');
+  });
+});
 
 // How far the toast's bottom edge stays above the composer's top edge.
 const toastGap = async (page: Page) => {

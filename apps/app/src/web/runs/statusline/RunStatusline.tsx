@@ -20,6 +20,7 @@ import { AccountLimits } from './AccountLimits';
 import { contextColor, contextPercent } from './color';
 import { ContextBurdenList } from './ContextBurden';
 import { contextText } from './format';
+import { ContextRing, UsageRing } from './RingPills';
 import { RuntimeError } from './RuntimeError';
 import { BranchDetails, ContextDetails, StatusDetails } from './StatusDetails';
 import '../assets/statusline.css';
@@ -222,6 +223,9 @@ const ModelGroup = ({
         <ContextBurdenList ticketKey={ticketKey} />
       </StatusDetails>
       <AccountLimits usage={agent.providerUsage} unavailableReason={agent.quota.reason} />
+      {/* A phone composer's chips show these in place of the segments above. */}
+      <ContextRing ticketKey={ticketKey} context={agent.context} />
+      <UsageRing usage={agent.providerUsage} unavailableReason={agent.quota.reason} />
     </div>
   );
 };

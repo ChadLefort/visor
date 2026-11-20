@@ -31,6 +31,9 @@ const linkTitle = (offer: LinkOffer) => {
 
 type LinkPickerProps = LinkSearchProps & {
   isDisabled?: boolean;
+  /** Open from elsewhere too, like a phone composer's + menu. */
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** The button's look where it sits: a chip in a chip row, a header button over a running chat. */
   className: string;
   placement: PopoverProps['placement'];
@@ -43,16 +46,18 @@ type LinkPickerProps = LinkSearchProps & {
  */
 export const LinkPicker: FC<LinkPickerProps> = ({
   isDisabled,
+  isOpen,
+  onOpenChange,
   className,
   placement,
   ...search
 }) => {
   const { offer } = search;
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
   const title = linkTitle(offer);
 
   return (
-    <DialogTrigger isOpen={open} onOpenChange={setOpen}>
+    <DialogTrigger isOpen={isOpen ?? ownOpen} onOpenChange={onOpenChange ?? setOwnOpen}>
       <Button
         className={`${className} link-picker-trigger`}
         aria-label={title}
@@ -61,17 +66,35 @@ export const LinkPicker: FC<LinkPickerProps> = ({
         <Plus size={14} aria-hidden="true" />
         <span>Link</span>
       </Button>
-      <ResponsivePopover
-        title={title}
-        className="run-actions-popover link-picker-popover"
-        placement={placement}
-        maxHeight={MENU_HEIGHT}
-        dialogClassName="picker-dialog"
-      >
-        <Suspense fallback={<p className="picker-note">Searching…</p>}>
-          <LinkSearch {...search} />
-        </Suspense>
-      </ResponsivePopover>
+      <LinkPopover title={title} placement={placement} search={search} />
     </DialogTrigger>
   );
 };
+
+type LinkPopoverProps = Pick<LinkPickerProps, 'placement'> & {
+  title: string;
+  search: LinkSearchProps;
+};
+
+const LinkPopover: FC<LinkPopoverProps> = ({ title, placement, search }) => (
+  <ResponsivePopover
+    title={title}
+    className="run-actions-popover link-picker-popover"
+    placement={placement}
+    maxHeight={MENU_HEIGHT}
+    dialogClassName="picker-dialog"
+  >
+    <Suspense fallback={<p className="picker-note">Searching…</p>}>
+      <LinkSearch {...search} />
+    </Suspense>
+  </ResponsivePopover>
+);
+
+type LinkSheetProps = LinkSearchProps & { isOpen: boolean; onOpenChange: (open: boolean) => void };
+
+/** The same picker as a phone's bottom sheet with no "+ Link" of its own, for a + menu to open. */
+export const LinkSheet: FC<LinkSheetProps> = ({ isOpen, onOpenChange, ...search }) => (
+  <DialogTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
+    <LinkPopover title={linkTitle(search.offer)} placement="top" search={search} />
+  </DialogTrigger>
+);
