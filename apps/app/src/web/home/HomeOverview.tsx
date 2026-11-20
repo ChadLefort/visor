@@ -55,8 +55,8 @@ const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
 
   useRememberNoSummary(!loading && !parts.length);
 
-  // It holds the lines it last took until it has everything to sum up.
-  if (loading) return <SummaryBones />;
+  // With nothing to say yet, it holds the lines it last took until everything has come in.
+  if (!parts.length && loading) return <SummaryBones />;
 
   // With nothing to say, it takes no room.
   if (!parts.length) return null;
