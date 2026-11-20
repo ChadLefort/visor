@@ -14,6 +14,7 @@ import { MenuItem, Separator, Text } from 'react-aria-components';
 
 import { ArtifactsProvider } from '@/web/artifacts/ArtifactsContext';
 import { useStartNewChat } from '@/web/chats/hooks';
+import { unseenChats } from '@/web/chats/unseen-chats';
 import {
   ConversationSkeleton,
   EvidenceSkeleton,
@@ -353,11 +354,17 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
   const startNewChat = useStartNewChat();
   const isMobile = useIsMobile();
 
+  // A phone's title opens the navigation sheet, where the other chats are.
+  const switcher =
+    isMobile && zen
+      ? { onOpen: () => onTicketsOpenChange(true), unseen: unseenChats(dashboard, ticketKey) }
+      : undefined;
+
   const opening = (
     <ConversationSkeleton
       label={`Opening ${ticketKey}`}
       chat={isChat(ticket)}
-      title={zen || isMobile ? <RunTitle ticket={ticket} /> : undefined}
+      title={zen || isMobile ? <RunTitle ticket={ticket} switcher={switcher} /> : undefined}
     />
   );
 
@@ -371,7 +378,7 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
           key={ticketKey}
           snapshot={snapshot.data}
           onNewChat={() => startNewChat(ticket.repository)}
-          title={zen || isMobile ? <RunTitle ticket={ticket} /> : undefined}
+          title={zen || isMobile ? <RunTitle ticket={ticket} switcher={switcher} /> : undefined}
           navigation={
             zen ? (
               <TicketSheet

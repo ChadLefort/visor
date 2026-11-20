@@ -5,7 +5,8 @@ import {
   type Ticket,
   TICKET_KINDS,
 } from '@visor/shared/types';
-import { Heading, Ticket as TicketIcon } from 'lucide-react';
+import { ChevronDown, Heading, Ticket as TicketIcon } from 'lucide-react';
+import { Button } from 'react-aria-components';
 
 import { LinkedFromLink } from '@/web/chats/LinkedFromLink';
 import { TicketLinks } from '@/web/ci/TicketLinks';
@@ -70,16 +71,29 @@ const currentStage = (ticket: Ticket) => {
  * stage, or for a chat another instance asked for with nothing else to say, where it came from, and
  * for a run, always.
  */
-export const RunTitle = ({ ticket }: { ticket: Ticket }) => {
+/** Other chats with news, which a phone's title opens the navigation sheet to switch to. */
+type Switcher = { onOpen: () => void; unseen: number };
+
+export const RunTitle = ({ ticket, switcher }: { ticket: Ticket; switcher?: Switcher }) => {
   const linked = isChat(ticket) ? ticket.linkedTicket : undefined;
   const key = linked?.key ?? headerKey(ticket);
   const detail = linked?.summary ?? currentStage(ticket);
 
   return (
-    <span className="run-title">
-      <span title={ticket.summary} data-run-title={ticket.key}>
-        {ticket.summary}
-      </span>
+    <span className="run-title" data-switch={switcher ? true : undefined}>
+      {switcher ? (
+        // A phone's title opens the navigation sheet to switch chats; the whole title takes the tap.
+        <Button className="run-title-switch" aria-haspopup="dialog" onPress={switcher.onOpen}>
+          <span title={ticket.summary} data-run-title={ticket.key}>
+            {ticket.summary}
+          </span>
+          <ChevronDown size={14} aria-hidden="true" />
+        </Button>
+      ) : (
+        <span title={ticket.summary} data-run-title={ticket.key}>
+          {ticket.summary}
+        </span>
+      )}
       <span className="run-title-meta">
         {ticket.lane === 'split' && <OrchestratorBadge />}
         {!key && !detail && ticket.linkedFrom ? (
@@ -93,6 +107,12 @@ export const RunTitle = ({ ticket }: { ticket: Ticket }) => {
               <span className="mono">{key}</span>
             )}
             {detail && ` · ${detail}`}
+          </>
+        )}
+        {Boolean(switcher?.unseen) && (
+          <>
+            {' · '}
+            <span className="mono">{switcher?.unseen}</span> unseen
           </>
         )}
       </span>

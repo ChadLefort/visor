@@ -10,12 +10,16 @@ import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage'
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { toast } from '@visor/ui/toast';
 import { Toasts } from '@visor/ui/Toasts';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { unseenChats } from '@/web/chats/unseen-chats';
+import { TicketSheet } from '@/web/dashboard/sheet/TicketSheet';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '@/web/data/query-keys';
 import { dashboard } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '@/web/router/search';
+import { RunTitle } from '@/web/runs/RunHeader';
 import { useToastInset } from '@/web/shared/layout/useToastInset';
 import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
 import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
@@ -32,7 +36,6 @@ import { Conversation } from '../Conversation';
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
-client.setQueryData(DASHBOARD_KEY, dashboard);
 client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
 
 const params = new URLSearchParams(location.search);
@@ -104,10 +107,30 @@ if (params.has('catalog-error'))
     .find({ queryKey: modelCatalogKey('phone-chat') })
     ?.setState({ status: 'error', error: new Error('The fixture refused it.'), errorUpdatedAt: 1 });
 
+const ticket = {
+  ...base.ticket,
+  key: 'phone-chat',
+  kind: 'chat' as const,
+  summary: 'Plan the release',
+};
+
+// Two other chats finished something the owner hasn't seen, and one they have.
+const chats = [
+  ticket,
+  { ...ticket, key: 'notes', summary: 'Draft the release notes', unseenCompletion: true as const },
+  { ...ticket, key: 'retro', summary: 'Plan the retro', unseenCompletion: true as const },
+  { ...ticket, key: 'seen', summary: 'Tidy the backlog' },
+];
+
+const shown = { ...dashboard, chats };
+
+client.setQueryData(DASHBOARD_KEY, shown);
+
+// `?long` has a transcript long enough to scroll.
 const snapshot = {
   ...base,
-  ticket: { ...base.ticket, key: 'phone-chat', kind: 'chat' as const, summary: 'Plan the release' },
-  messages: Array.from({ length: 6 }, (_, index) => ({
+  ticket,
+  messages: Array.from({ length: params.has('long') ? 40 : 6 }, (_, index) => ({
     id: `phone-${index}`,
     role: index % 2 ? ('assistant' as const) : ('user' as const),
     text: index % 2 ? 'A reply about the release plan. '.repeat(6) : `Question ${index / 2 + 1}?`,
@@ -125,6 +148,8 @@ Object.assign(window, { EventSource: QuietSource });
 Object.assign(window, { toast });
 
 const Fixture = () => {
+  const [navigation, setNavigation] = useState(false);
+
   useVisualViewport();
   useToastInset();
 
@@ -137,7 +162,29 @@ const Fixture = () => {
         <main id="main-content" className="main-content">
           <section className="active-run">
             <div className="run-workspace" data-details="hidden">
-              <Conversation snapshot={snapshot} />
+              {/* As a phone's chat shows it: the title opens the navigation sheet. */}
+              <Conversation
+                snapshot={snapshot}
+                title={
+                  <RunTitle
+                    ticket={ticket}
+                    switcher={{
+                      onOpen: () => setNavigation(true),
+                      unseen: unseenChats(shown, ticket.key),
+                    }}
+                  />
+                }
+                navigation={
+                  <TicketSheet
+                    dashboard={shown}
+                    selected={ticket.key}
+                    onSelect={() => setNavigation(false)}
+                    zen
+                    isOpen={navigation}
+                    onOpenChange={setNavigation}
+                  />
+                }
+              />
             </div>
           </section>
         </main>

@@ -55,6 +55,48 @@
   display: contents;
 }
 
+/*
+ * A phone's conversation heading is a slim bar over the transcript that slides away as the owner
+ * scrolls down and comes back as they scroll up or reach the top (`data-heading-hidden`, from
+ * useHidingHeading). It stays while focus is in it. The transcript keeps its size, padded at its top
+ * by the bar, so hiding it never moves what's being read.
+ */
+@media (--phone) {
+  .app-shell .conversation-panel {
+    --conversation-bar-height: 52px;
+    position: relative;
+    overflow: clip;
+  }
+  .app-shell .conversation-panel > .panel-heading {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 5;
+    flex-wrap: nowrap;
+    height: var(--conversation-bar-height);
+    min-height: 0;
+    padding-block: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--pinned-bar);
+    transition: transform var(--motion-fast) var(--ease-out);
+  }
+  .app-shell .conversation-panel[data-heading-hidden] > .panel-heading:not(:focus-within) {
+    transform: translateY(-100%);
+  }
+  .app-shell .conversation-panel > .timeline-region .timeline {
+    padding-top: calc(var(--conversation-bar-height) + 16px);
+  }
+  .conversation-heading-title h2:has(> .run-title[data-switch]) {
+    display: flex;
+    flex: 1;
+  }
+}
+
+@media (--phone) and (prefers-reduced-motion: reduce) {
+  .app-shell .conversation-panel > .panel-heading {
+    transition: none;
+  }
+}
+
 @media (--wider-than-phone) {
   .app-shell:not(.zen-mode, .code-mode) {
     --topbar-height: var(--bar-height);
