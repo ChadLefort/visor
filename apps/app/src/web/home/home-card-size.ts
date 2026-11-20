@@ -76,9 +76,16 @@ export const HomeCardSizeContext = createContext<HomeCardSize>({ w: 4, h: 6, cel
 export const useHomeCardSize = () => use(HomeCardSizeContext);
 
 /** A size in cells, on the widest grid's cells unless it names its own. */
-export const sizeOf = ({ w, h, cell, area }: CardSize & { area?: string }): HomeCardSize => ({
+export const sizeOf = ({
+  w,
+  h,
+  cell,
+  area,
+  stacked,
+}: CardSize & Pick<HomeCardSize, 'area' | 'stacked'>): HomeCardSize => ({
   w,
   h,
   cell: cell ?? WIDEST,
   area,
+  stacked,
 });
