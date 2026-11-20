@@ -236,6 +236,8 @@ test.describe('on a phone', () => {
 
     for (const width of [320, 390]) {
       await navigate(page, openFixture, '?usage', width, 844);
+      // The composer rests as one row until a tap opens it to its status line.
+      await page.locator('.composer .cm-content').tap();
 
       const button = page.locator('.runtime-quota .runtime-control');
       const icon = button.locator('.lucide-calendar-days');
