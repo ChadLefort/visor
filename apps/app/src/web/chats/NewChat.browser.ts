@@ -920,11 +920,13 @@ test.describe('choosing a folder outside projects', () => {
       });
       await navigate(page, openFixture, '', width, height);
 
-      const where = page.getByRole('button', { name: 'Where Visor works: No folder' });
-
-      await where.click();
-
-      if (width < 500) await sheetSettled(page);
+      // A phone keeps the folder under the composer's +.
+      if (width < 500) {
+        await page.getByRole('button', { name: 'Message options' }).click();
+        await sheetSettled(page);
+        await page.getByRole('menuitem', { name: 'Folder' }).click();
+        await sheetSettled(page);
+      } else await page.getByRole('button', { name: 'Where Visor works: No folder' }).click();
 
       await page.getByRole('menuitem', { name: 'Choose folder…' }).click();
 
@@ -939,7 +941,8 @@ test.describe('choosing a folder outside projects', () => {
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
 
-      await expect(page.getByRole('button', { name: 'Where Visor works: homelab' })).toBeVisible();
+      // A phone's chip is hidden, as + names the folder.
+      await expect(page.locator('[aria-label="Where Visor works: homelab"]')).toBeAttached();
       await assertSheetCleanup(page);
       await sendDraft(page);
       expect(posted).toEqual([

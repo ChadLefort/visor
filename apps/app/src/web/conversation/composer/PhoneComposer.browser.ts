@@ -102,7 +102,7 @@ test('a new chat is one row, with its model, effort and usage chips at rest', as
   await expect(field(page)).toHaveAttribute('aria-label', 'First message');
   await expect(chips(page).locator(model(page))).toBeVisible();
   await expect(chips(page).getByRole('button', { name: /^Thinking level/ })).toBeVisible();
-  await expect(chips(page).getByRole('button', { name: /usage/ })).toBeVisible();
+  await expect(chips(page).getByRole('button', { name: /usage/i })).toBeVisible();
   // + holds the folder and links, so the chips have neither.
   await expect(page.getByRole('button', { name: /^Where Visor works/ })).toBeHidden();
   await expect(
