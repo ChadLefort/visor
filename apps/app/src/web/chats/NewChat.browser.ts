@@ -759,13 +759,16 @@ const fakeProjectChat = async (page: Page) => {
 const whereChip = (page: Page, label: string) =>
   page.getByRole('button', { name: `Where Visor edits: ${label}` });
 
+// The chips that show; a phone's "+ Link" is under the composer's + instead.
 const chipsFit = (page: Page) =>
   page.locator('.new-chat-links .filter-chip').evaluateAll((chips) =>
-    chips.map((chip) => {
-      const box = chip.getBoundingClientRect();
+    chips
+      .filter((chip) => chip.getClientRects().length > 0)
+      .map((chip) => {
+        const box = chip.getBoundingClientRect();
 
-      return box.height >= (innerWidth <= 760 ? 44 : 32) && box.right <= innerWidth;
-    }),
+        return box.height >= (innerWidth <= 760 ? 44 : 32) && box.right <= innerWidth;
+      }),
   );
 
 const sendDraft = async (page: Page) => {
@@ -857,12 +860,12 @@ test.describe('the Where chip on a phone', () => {
     await expect(whereChip(page, 'PROJ-5334-settings-update')).toBeVisible();
     await expect(page.locator('.new-chat-finding')).toBeVisible();
     await assertSheetCleanup(page);
-    expect(await chipsFit(page)).toEqual([true, true, true, true]);
+    expect(await chipsFit(page)).toEqual([true, true, true]);
     answer();
     await expect(
       page.getByRole('link', { name: /^Pull request example-project#1329/ }),
     ).toBeVisible();
-    expect(await chipsFit(page)).toEqual([true, true, true, true]);
+    expect(await chipsFit(page)).toEqual([true, true, true]);
     await screenshot(page, 'links-chips-phone');
   });
 });

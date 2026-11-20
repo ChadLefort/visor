@@ -631,6 +631,15 @@
     flex-basis: 100%;
   }
 
+  /* While the model loads, its bones hold the chips' row. */
+  .composer-chips .composer-skeleton-status {
+    display: flex;
+    flex: 0 1 auto;
+    width: auto;
+    height: var(--touch-target);
+    min-height: 0;
+  }
+
   /* A new chat's folder follows the model; links it starts with wrap under them. */
   .composer-chips .new-chat-links {
     flex: 1 1 auto;
@@ -638,8 +647,8 @@
     padding: 0;
   }
 
-  /* The folder is a chip like the model's, in a 44px target. */
-  .composer-chips .where-chip {
+  /* The folder and links are chips like the model's, in 44px targets. */
+  .composer-chips :is(.where-chip, .link-chip, .new-chat-finding) {
     position: relative;
     isolation: isolate;
     min-height: var(--touch-target);
@@ -647,7 +656,7 @@
     background: transparent;
   }
 
-  .composer-chips .where-chip::before {
+  .composer-chips :is(.where-chip, .link-chip, .new-chat-finding)::before {
     position: absolute;
     inset: 7px 0;
     z-index: -1;

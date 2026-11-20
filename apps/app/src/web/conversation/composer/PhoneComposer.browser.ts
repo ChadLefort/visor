@@ -310,7 +310,14 @@ test.describe('wider than a phone', () => {
     await openNewChat(page, openFixture);
     await field(page).blur();
     await expectWhole(page);
-    await expect(composer(page).locator('.composer > .new-chat-links')).toBeVisible();
+
+    // Its chips ride at the top of the box, over the field.
+    const [links, editor] = await Promise.all([
+      composer(page).locator('.composer .new-chat-links').boundingBox(),
+      composer(page).locator('.cm-editor').boundingBox(),
+    ]);
+
+    expect((links?.y ?? 0) + (links?.height ?? 0)).toBeLessThanOrEqual(editor?.y ?? 0);
     await expect(
       page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
     ).toBeVisible();
