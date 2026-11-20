@@ -6,6 +6,7 @@ import type * as React from 'react';
 import { createContext, useContext, useState } from 'react';
 
 import { InsideLink } from './inside-link';
+import { LinkOpener } from './link-opener';
 
 type MarkdownImageProviderProps = {
   /**
@@ -39,16 +40,30 @@ const leaves = (href: string) => {
   );
 };
 
-export const MarkdownLink: React.FC<MarkdownLinkProps> = ({ href, children }) =>
-  href ? (
+// A modified or middle click still asks the browser for a new tab or window.
+const plainClick = (event: React.MouseEvent) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
+export const MarkdownLink: React.FC<MarkdownLinkProps> = ({ href, children }) => {
+  const open = useContext(LinkOpener);
+
+  if (!href) return <span>{children}</span>;
+
+  return (
     <InsideLink value={true}>
-      <a href={href} rel="noreferrer noopener" {...(leaves(href) ? { target: '_blank' } : {})}>
+      <a
+        href={href}
+        rel="noreferrer noopener"
+        {...(leaves(href) ? { target: '_blank' } : {})}
+        onClick={(event) => {
+          if (plainClick(event) && open(href)) event.preventDefault();
+        }}
+      >
         {children}
       </a>
     </InsideLink>
-  ) : (
-    <span>{children}</span>
   );
+};
 
 type GithubImageProps = {
   source: string;
