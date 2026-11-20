@@ -6,6 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { toast } from '@visor/ui/toast';
 import { Toasts } from '@visor/ui/Toasts';
@@ -34,8 +35,57 @@ const client = new QueryClient({ defaultOptions: { queries: { enabled: false, re
 client.setQueryData(DASHBOARD_KEY, dashboard);
 client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
 
+const params = new URLSearchParams(location.search);
+
+// `?usage` has the account near its weekly limit.
+const providerUsage: ProviderUsageSnapshot = {
+  state: 'ready',
+  providerId: 'anthropic',
+  family: 'anthropic',
+  label: 'Provider account limits',
+  observedAt: '2026-01-01T00:00:00.000Z',
+  cacheAgeMs: 0,
+  stale: false,
+  account: {
+    label: 'Anthropic',
+    credentialSource: 'pi-oauth',
+    status: 'success',
+    observedAt: '2026-01-01T00:00:00.000Z',
+    cacheAgeMs: 0,
+    stale: false,
+    limits: [
+      {
+        label: '5-hour limit',
+        percentage: 38,
+        percentageMeaning: 'used',
+        resetLabel: null,
+        resetAt: null,
+      },
+      {
+        label: 'Weekly limit',
+        percentage: 87,
+        percentageMeaning: 'used',
+        resetLabel: null,
+        resetAt: null,
+      },
+    ],
+  },
+};
+
 // An idle chat of a few turns, as a phone shows it, on a model that's there to pick.
-const base = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
+const idle = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
+
+// Usage is read for the model's own provider.
+const base = params.has('usage')
+  ? {
+      ...idle,
+      agent: {
+        ...idle.agent,
+        model: { ...idle.agent.model, provider: 'anthropic' },
+        providerUsage,
+      },
+    }
+  : idle;
 
 const catalog = { models: [base.agent.model], workspace: { path: null, branch: null } };
 
