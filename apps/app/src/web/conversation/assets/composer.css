@@ -610,7 +610,7 @@
     position: relative;
     isolation: isolate;
     min-height: var(--touch-target);
-    padding: 0 10px;
+    padding: 0 var(--space-2);
   }
 
   .composer-chips .runtime-control[data-hovered] {
@@ -643,7 +643,7 @@
   /* A new chat's folder follows the model; links it starts with wrap under them. */
   .composer-chips .new-chat-links {
     flex: 1 1 0;
-    min-width: 80px;
+    min-width: 72px;
     padding: 0;
   }
 
