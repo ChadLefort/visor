@@ -11,6 +11,7 @@ import { chatAgentOptions, useAvailableModelCatalog } from '@/web/runs/model/que
 import { settingsForModel } from '@/web/runs/model/runtime-model';
 import { ThinkingPicker } from '@/web/runs/model/ThinkingPicker';
 import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
+import { UsageRing } from '@/web/runs/statusline/RingPills';
 import { RuntimeError } from '@/web/runs/statusline/RuntimeError';
 import { StatuslineSkeleton } from '@/web/runs/statusline/StatuslineSkeleton';
 import '@/web/runs/assets/statusline.css';
@@ -87,6 +88,7 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
                 />
               )}
               <AccountLimits usage={usage} unavailableReason="" />
+              <UsageRing usage={usage} unavailableReason="" />
             </>
           )}
         </div>

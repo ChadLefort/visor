@@ -27,7 +27,6 @@ import {
 import { FileTrigger, Form, Pressable, ToggleButton } from 'react-aria-components';
 
 import { setVimPreference } from '@/web/keys/vim-preference';
-import { useOpenModelPicker } from '@/web/runs/model/model-picker-opener';
 import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
 import { useRoomAbove } from '@/web/shared/layout/useRoomAbove';
 import { useSpeechReady } from '@/web/speech/hooks';
@@ -42,7 +41,7 @@ import { useMessageQuote } from '../QuoteContext';
 import type { ScrollAction } from '../scroll-keys';
 import { ComposerAttachments } from './ComposerAttachments';
 import { ComposerEditor, type ComposerField } from './ComposerEditor';
-import { ComposerMore, type ComposerUsage } from './ComposerMore';
+import { ComposerMore } from './ComposerMore';
 import { matchingCommands, parseCommand, type SlashCommand } from './slash-commands';
 import { toolbarKey } from './toolbar-keys';
 import {
@@ -109,13 +108,11 @@ type ComposerFormProps = {
   onStash?: () => void;
   /** The editor's handle, for a page that moves focus to it itself. */
   field?: RefObject<ComposerField | null>;
-  /** The account's usage, which a phone shows under its + menu. */
-  usage?: ComposerUsage;
-  /** The model a message goes to, which a phone's + menu names and opens the picker for. */
-  model?: { name: string; detail?: string };
+  /** Where a new chat works, which a phone's + menu names and opens the picker for. */
+  folder?: { label: string; onOpen: () => void };
   /** Opens the page's link picker, from a phone's + menu. */
   onLink?: () => void;
-  /** A phone shows the chips over its field even while idle, as a new chat needs its folder. */
+  /** A phone shows the chips over its field even while idle, as a new chat's model matters first. */
   chipsAtRest?: boolean;
 };
 
@@ -524,7 +521,6 @@ const ComposerChips = ({ props, composer }: ComposerParts) => (
 // What a phone's + offers here: a command has no attachments or links.
 const CompactMore = ({ props, composer, field }: ComposerParts) => {
   const { attachment, shell } = composer;
-  const openModelPicker = useOpenModelPicker();
   const message = !shell?.mode;
 
   return (
@@ -544,8 +540,7 @@ const CompactMore = ({ props, composer, field }: ComposerParts) => {
           },
         }
       }
-      model={props.model && { ...props.model, onOpen: openModelPicker }}
-      usage={props.usage}
+      folder={message ? props.folder : undefined}
     />
   );
 };

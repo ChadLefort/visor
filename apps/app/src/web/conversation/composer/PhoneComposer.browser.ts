@@ -92,7 +92,7 @@ const openMore = async (page: Page) => {
   await sheetSettled(page);
 };
 
-test('a new chat is one row, with its model, effort and folder chips at rest', async ({
+test('a new chat is one row, with its model, effort and usage chips at rest', async ({
   page,
   openFixture,
 }) => {
@@ -102,32 +102,55 @@ test('a new chat is one row, with its model, effort and folder chips at rest', a
   await expect(field(page)).toHaveAttribute('aria-label', 'First message');
   await expect(chips(page).locator(model(page))).toBeVisible();
   await expect(chips(page).getByRole('button', { name: /^Thinking level/ })).toBeVisible();
-  await expect(chips(page).getByRole('button', { name: /^Where Visor works/ })).toBeVisible();
-  // + links, so the chips have no "+ Link" of their own.
+  await expect(chips(page).getByRole('button', { name: /usage/ })).toBeVisible();
+  // + holds the folder and links, so the chips have neither.
+  await expect(page.getByRole('button', { name: /^Where Visor works/ })).toBeHidden();
   await expect(
     page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   ).toBeHidden();
   await screenshot(page, 'home-compact');
 
-  // Left, the chips stay: a new chat needs its folder first.
+  // Left, the chips stay: a new chat's model matters before its first message.
   await field(page).tap();
   await tapAway(page);
   await expectChips(page);
 });
 
-test("a new chat's + attaches, links and picks the model, with the usage at its foot", async ({
+test("a new chat's + attaches, links and picks its folder, and its usage ring opens the limits", async ({
   page,
   openFixture,
 }) => {
   await openNewChat(page, openFixture, '?usage');
+
+  // The account's fullest window, as a ring the chip's height.
+  const usage = chips(page).getByRole('button', { name: 'Weekly usage 100%' });
+
+  await expect(usage).toBeVisible();
+  expect((await usage.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await usage.tap();
+  await sheetSettled(page);
+  await expect(page.getByRole('meter', { name: 'Weekly window usage' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
+
   await openMore(page);
   await expect(item(page, 'Attach files')).toBeVisible();
   await expect(item(page, 'Link a todo, event, ticket or pull request')).toBeVisible();
-  await expect(item(page, /^Model: /)).toBeVisible();
+  // The chips show the model, and the ring the usage, so + repeats neither.
+  await expect(item(page, /^Model/)).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Account usage' })).toHaveCount(0);
   // A chat that hasn't started has no shell.
   await expect(item(page, 'Shell mode')).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Account usage' })).toContainText('Weekly');
+  await expect(item(page, 'Folder')).toContainText('No folder');
   await screenshot(page, 'home-menu');
+
+  await item(page, 'Folder').tap();
+  await sheetSettled(page);
+  await expect(page.getByRole('dialog', { name: 'Where Visor works' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
+
+  await openMore(page);
 
   await item(page, 'Link a todo, event, ticket or pull request').tap();
   await sheetSettled(page);
@@ -137,14 +160,6 @@ test("a new chat's + attaches, links and picks the model, with the usage at its 
     .tap();
   await expect(page.locator('.link-picker-popover')).toHaveCount(0);
   await expect(chips(page).getByText('Plan the release')).toBeVisible();
-
-  await openMore(page);
-  await item(page, /^Model: /).tap();
-  await sheetSettled(page);
-  await page.locator('input[aria-label="Search models"]').fill('Second');
-  await page.locator('.model-row').filter({ hasText: 'Second fixture model' }).tap();
-  await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
-  await expect(model(page)).toContainText('Second fixture model');
 
   await openMore(page);
 
@@ -246,12 +261,30 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
     composer(page).getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   ).toHaveCount(0);
 
+  // The context and the account's usage show as rings among the chips, each opening its details.
+  await field(page).tap();
+  await expectChips(page);
+
+  const context = chips(page).getByRole('button', { name: /^Context / });
+  const usage = chips(page).getByRole('button', { name: 'Weekly usage 87%' });
+
+  await expect(context).toBeVisible();
+  await expect(usage).toBeVisible();
+  await screenshot(page, 'conversation-rings');
+  await usage.tap();
+  await sheetSettled(page);
+  await expect(page.getByRole('meter', { name: 'Weekly limit usage' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await context.tap();
+  await sheetSettled(page);
+  await expect(page.getByRole('dialog', { name: 'Context' })).toContainText('Context window');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
+
   await openMore(page);
   await expect(item(page, 'Attach files')).toBeVisible();
-  await expect(item(page, /^Model: /)).toBeVisible();
-  await expect(
-    page.getByRole('group', { name: 'Account usage' }).getByRole('meter', { name: /Weekly limit/ }),
-  ).toBeVisible();
+  await expect(item(page, /^Model/)).toHaveCount(0);
+  await expect(item(page, 'Folder')).toHaveCount(0);
   await screenshot(page, 'conversation-menu');
 
   await item(page, 'Shell mode').tap();
@@ -282,11 +315,25 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
   await expect(page.getByRole('dialog', { name: /^Link a/ })).toBeVisible();
   await page.getByRole('button', { name: /^Close link a/ }).tap();
   await expect(page.locator('.link-picker-popover')).toHaveCount(0);
+});
 
-  await openMore(page);
-  await item(page, /^Model: /).tap();
-  await sheetSettled(page);
-  await expect(page.locator('input[aria-label="Search models"]')).toBeVisible();
+// A row of the commands menu fits it: the description gives way, and nothing scrolls sideways.
+test('the commands menu over the field fits its rows', async ({ page, openFixture }) => {
+  await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url));
+  await field(page).tap();
+  await page.keyboard.insertText('/');
+
+  const menu = page.getByRole('listbox', { name: 'Commands' });
+
+  await expect(menu.getByRole('option').first()).toBeVisible();
+  expect(
+    await menu.evaluate((list) => ({
+      fits: list.scrollWidth <= list.clientWidth,
+      rows: [...list.querySelectorAll('.slash-option')].every(
+        (row) => row.scrollWidth <= row.clientWidth,
+      ),
+    })),
+  ).toEqual({ fits: true, rows: true });
 });
 
 // What stops a send shows over the field by itself.
@@ -324,7 +371,7 @@ test.describe('a narrow window without touch', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(more(page)).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(item(page, /^Model: /)).toBeVisible();
+    await expect(item(page, 'Attach files')).toBeVisible();
   });
 });
 

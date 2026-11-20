@@ -274,7 +274,6 @@ const useComposer = (props: ComposerProps) => {
   const picked = picks.length + snippets.length + comments.length;
 
   return {
-    agent,
     stopShell,
     authenticated,
     working: stopControl(action, busy, {
@@ -313,7 +312,6 @@ export const Composer = (props: ComposerProps) => {
   const linkable = compact && isChat(ticket);
 
   const {
-    agent,
     stopShell,
     authenticated,
     working,
@@ -367,8 +365,6 @@ export const Composer = (props: ComposerProps) => {
         working={working}
         onStash={draft.stash}
         onStopShell={runningShell ? () => stopShell.mutate(runningShell.requestId) : undefined}
-        usage={{ usage: agent.providerUsage, unavailableReason: agent.quota.reason }}
-        model={{ name: agent.model.name, detail: agent.thinkingLevel }}
         onLink={linkable ? () => setLinking(true) : undefined}
       >
         {children}

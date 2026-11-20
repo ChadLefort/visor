@@ -222,3 +222,17 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
 };
 
 export type NewChatLinks = ReturnType<typeof useNewChatLinks>;
+
+/** What a new chat's folder chip, and a phone's + menu, call where it works. */
+export const placeLabel = (place: Place, project?: Project) => {
+  switch (place.kind) {
+    case 'existing':
+      return place.worktree.branch;
+    case 'chosen':
+      return repositoryName(place.path);
+    case 'worktree':
+      return 'New worktree';
+    default:
+      return project ? 'In the folder' : 'No folder';
+  }
+};

@@ -79,6 +79,9 @@ type NewChatLinksProps = {
   /** Whether "+ Link" is open, which a phone's + menu opens too. */
   linking: boolean;
   onLinkingChange: (open: boolean) => void;
+  /** Whether the folder menu is open, which a phone's + menu opens too. */
+  choosing: boolean;
+  onChoosingChange: (open: boolean) => void;
 };
 
 /**
@@ -91,6 +94,8 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({
   isDisabled,
   linking,
   onLinkingChange,
+  choosing,
+  onChoosingChange,
 }) => {
   const todos = useDashboardPart(({ todos }) => todos ?? []).data;
   const source = useSourceTitle(links.source);
@@ -117,6 +122,8 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({
             place={links.place}
             onChange={links.choosePlace}
             isDisabled={isDisabled}
+            isOpen={choosing}
+            onOpenChange={onChoosingChange}
           />
         }
         links={chips}

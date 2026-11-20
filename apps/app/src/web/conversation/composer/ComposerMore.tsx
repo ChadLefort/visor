@@ -1,32 +1,28 @@
 import { IMAGE_TYPES } from '@visor/shared/images/attachments';
-import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { IconButton } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { Bot, ChevronRight, ImagePlus, Link2, Paperclip, Plus, SquareTerminal } from 'lucide-react';
+import { Folder, ImagePlus, Link2, Paperclip, Plus, SquareTerminal } from 'lucide-react';
 import { type FC, type RefObject, useRef } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { AccountLimitsContent } from '@/web/runs/statusline/AccountLimits';
 import '@/web/runs/assets/toolbar.css';
-
-export type ComposerUsage = { usage?: ProviderUsageSnapshot; unavailableReason: string };
 
 type ComposerMoreProps = {
   /** Attaches files, or only images; off without it. */
   attach?: { files: boolean; onAttach: (files: File[]) => void };
   onLink?: () => void;
+  /** Where a new chat works, which + names and opens the picker for. */
+  folder?: { label: string; onOpen: () => void };
   shell?: { on: boolean; onToggle: () => void };
-  model?: { name: string; detail?: string; onOpen: () => void };
-  usage?: ComposerUsage;
 };
 
 /**
- * A phone composer's +: attaching, linking, shell mode and the model, with the account's usage at
- * its foot, so the row itself keeps to the field and Send.
+ * A phone composer's +: attaching, linking, a new chat's folder and shell mode, so the row itself
+ * keeps to the field and Send.
  */
 export const ComposerMore: FC<ComposerMoreProps> = (props) => {
   const input = useRef<HTMLInputElement>(null);
-  const { attach, usage } = props;
+  const { attach } = props;
 
   if (!Object.values(props).some(Boolean)) return null;
 
@@ -43,15 +39,6 @@ export const ComposerMore: FC<ComposerMoreProps> = (props) => {
           placement="top start"
         >
           <MoreItems {...props} onAttach={() => input.current?.click()} />
-          {usage && (
-            <div
-              className="limits-dialog composer-more-usage"
-              role="group"
-              aria-label="Account usage"
-            >
-              <AccountLimitsContent {...usage} />
-            </div>
-          )}
         </ResponsivePopover>
       </MenuTrigger>
     </>
@@ -60,13 +47,22 @@ export const ComposerMore: FC<ComposerMoreProps> = (props) => {
 
 type MoreItemsProps = ComposerMoreProps & { onAttach: () => void };
 
-const MoreItems: FC<MoreItemsProps> = ({ attach, onAttach, onLink, shell, model }) => (
+const MoreItems: FC<MoreItemsProps> = ({ attach, onAttach, onLink, folder, shell }) => (
   <Menu className="run-actions-menu composer-more-menu" aria-label="Message options">
     {attach && <AttachItem files={attach.files} onAction={onAttach} />}
     {onLink && (
       <MenuItem id="link" textValue="Link a todo, event, ticket or pull request" onAction={onLink}>
         <Link2 size={16} aria-hidden="true" />
         <Text slot="label">Link a todo, event, ticket or pull request</Text>
+      </MenuItem>
+    )}
+    {folder && (
+      <MenuItem id="folder" textValue={`Folder: ${folder.label}`} onAction={folder.onOpen}>
+        <Folder size={16} aria-hidden="true" />
+        <Text slot="label">Folder</Text>
+        <Text slot="description" className="composer-more-value">
+          {folder.label}
+        </Text>
       </MenuItem>
     )}
     {shell && (
@@ -78,7 +74,6 @@ const MoreItems: FC<MoreItemsProps> = ({ attach, onAttach, onLink, shell, model 
         </Text>
       </MenuItem>
     )}
-    {model && <ModelItem {...model} />}
   </Menu>
 );
 
@@ -113,20 +108,4 @@ const AttachInput: FC<AttachInputProps> = ({ input, files, onAttach }) => (
       event.currentTarget.value = '';
     }}
   />
-);
-
-const ModelItem: FC<NonNullable<ComposerMoreProps['model']>> = ({ name, detail, onOpen }) => (
-  <MenuItem id="model" textValue={`Model: ${name}`} onAction={onOpen}>
-    <Bot size={16} aria-hidden="true" />
-    <Text slot="label" className="composer-more-model">
-      <span className="sr-only">Model: </span>
-      {name}
-    </Text>
-    {detail && (
-      <Text slot="description" className="composer-more-value">
-        {detail}
-      </Text>
-    )}
-    <ChevronRight size={16} aria-hidden="true" />
-  </MenuItem>
 );

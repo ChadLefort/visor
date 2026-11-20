@@ -228,26 +228,28 @@ const fakeNewChatBackend = (
 test.describe('on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test("shows the account's usage whole under the composer's +", async ({ page, openFixture }) => {
+  test("shows the account's usage as a ring that opens its limits whole", async ({
+    page,
+    openFixture,
+  }) => {
     await fakeNewChatBackend(page);
 
     for (const width of [320, 390]) {
       await navigate(page, openFixture, '?usage', width, 844);
-      // A phone's usage is under the composer's +.
-      await page.getByRole('button', { name: 'Message options' }).tap();
+
+      const ring = page.getByRole('button', { name: 'Weekly usage 100%' });
+
+      await expect(ring).toBeInViewport({ ratio: 1 });
+      await ring.tap();
       await sheetSettled(page);
-
-      const usage = page.getByRole('group', { name: 'Account usage' });
-
-      await expect(usage).toBeInViewport({ ratio: 1 });
       await expect(
-        usage.locator('[role="meter"][aria-label="Weekly window usage"]'),
+        page.locator('[role="meter"][aria-label="Weekly window usage"]'),
       ).toHaveAttribute('aria-valuenow', '100');
       await expect(
-        usage.locator('[role="meter"][aria-label="Five-hour window usage"]'),
+        page.locator('[role="meter"][aria-label="Five-hour window usage"]'),
       ).toHaveAttribute('aria-valuenow', '3');
       await page.keyboard.press('Escape');
-      await expect(usage).toHaveCount(0);
+      await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
     }
   });
 });
@@ -468,12 +470,12 @@ test.describe('the Link row', () => {
       expect(await chipsFit(page)).not.toContain(false);
       await screenshot(page, 'link-row-todo-and-ticket-390');
 
-      // Taking both off leaves the folder and model chips.
+      // Taking both off leaves the model's chips.
       await linkChip(page, 'Plan the release').tap();
       await linkChip(page, 'Jira ticket PROJ-5340').tap();
       await page.locator('.cm-content').blur();
       await expect(page.locator('.composer-wrap .link-chip')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^Where Visor works/ })).toBeVisible();
+      await expect(page.locator('[aria-label^="Model (applies"]')).toBeVisible();
     });
   });
 });
@@ -833,17 +835,25 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
   ]);
 });
 
-test.describe('the Where chip on a phone', () => {
+test.describe('the folder on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test('opens a sheet of 48px rows, and the chips wrap at 44px inside the composer', async ({
+  // A phone keeps the folder under the composer's +.
+  const openFolder = async (page: Page) => {
+    await page.getByRole('button', { name: 'Message options' }).tap();
+    await sheetSettled(page);
+  };
+
+  test("opens from + as a sheet of 48px rows, and the links' chips are 44px inside the composer", async ({
     page,
     openFixture,
   }) => {
     const { answer } = await fakeProjectChat(page);
 
     await navigate(page, openFixture, '?in-project', 390, 844);
-    await whereChip(page, 'In the folder').tap();
+    await openFolder(page);
+    await expect(page.getByRole('menuitem', { name: 'Folder' })).toContainText('In the folder');
+    await page.getByRole('menuitem', { name: 'Folder' }).tap();
     await sheetSettled(page);
 
     const rows = page.getByRole('menuitemradio');
@@ -857,16 +867,19 @@ test.describe('the Where chip on a phone', () => {
 
     await screenshot(page, 'links-where-sheet-phone');
     await rows.filter({ hasText: 'PROJ-5334-settings-update' }).tap();
-    await expect(whereChip(page, 'PROJ-5334-settings-update')).toBeVisible();
     await expect(page.locator('.new-chat-finding')).toBeVisible();
     await assertSheetCleanup(page);
-    expect(await chipsFit(page)).toEqual([true, true, true]);
+    expect(await chipsFit(page)).toEqual([true, true]);
     answer();
     await expect(
       page.getByRole('link', { name: /^Pull request example-project#1329/ }),
     ).toBeVisible();
-    expect(await chipsFit(page)).toEqual([true, true, true]);
+    expect(await chipsFit(page)).toEqual([true, true]);
     await screenshot(page, 'links-chips-phone');
+    await openFolder(page);
+    await expect(page.getByRole('menuitem', { name: 'Folder' })).toContainText(
+      'PROJ-5334-settings-update',
+    );
   });
 });
 

@@ -68,11 +68,11 @@ test.describe('on a phone', () => {
     await capture(page, 'phone-chat.png');
   });
 
-  // The composer's + holds attaching, linking, shell mode and the model, with the usage at its foot.
+  // The composer's + holds attaching, linking and shell mode.
   test("a chat's + menu", async ({ page }) => {
     await visit(page, await chatPath(page.request, LOGIN_CHAT));
     await page.getByRole('button', { name: 'Message options' }).tap();
-    await expect(page.getByRole('group', { name: 'Account usage' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Shell mode' })).toBeVisible();
     await captureDialog(page, 'phone-chat-menu.png');
   });
 

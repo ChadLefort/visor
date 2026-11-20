@@ -341,6 +341,29 @@
   .vim-toggle {
     display: none;
   }
+
+  /* A row fits the menu: the name shortens last, and the description gives way first. */
+  .slash-menu,
+  .mention-menu [role='listbox'] {
+    overflow-x: hidden;
+  }
+
+  .slash-option {
+    min-width: 0;
+  }
+
+  .slash-name {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 80%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .slash-description {
+    flex: 1 1 0;
+  }
 }
 
 /* The message box's skeleton: the empty field and a status line of bones, at the real sizes. */
@@ -594,16 +617,16 @@
     scrollbar-width: none;
   }
 
-  .composer-chips .runtime-group-workspace {
-    order: 1;
-  }
-
-  .composer-chips :is(.runtime-state, .runtime-context, .runtime-quota, .lucide-chevron-down) {
+  /* The folder is under +, and the context and usage show as rings. */
+  .composer-chips
+    :is(
+      .runtime-group-workspace,
+      .runtime-context,
+      .runtime-quota,
+      .lucide-chevron-down,
+      .where-chip
+    ) {
     display: none;
-  }
-
-  .composer-chips .runtime-branch {
-    display: inline-flex;
   }
 
   .composer-chips .runtime-segment {
@@ -611,18 +634,39 @@
     padding: 0;
   }
 
-  .composer-chips .runtime-control {
+  .composer-chips :is(.runtime-control, .runtime-ring-pill) {
     position: relative;
     isolation: isolate;
     min-height: var(--touch-target);
     padding: 0 var(--space-2);
   }
 
+  .composer-chips .runtime-ring-pill {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-1);
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .composer-chips .runtime-ring-pill[data-focus-visible] {
+    outline: var(--focus-ring);
+    outline-offset: -6px;
+    border-radius: var(--radius-pill);
+  }
+
+  .composer-chips .runtime-ring-text {
+    color: var(--text);
+  }
+
   .composer-chips .runtime-control[data-hovered] {
     background: transparent;
   }
 
-  .composer-chips .runtime-control::before {
+  .composer-chips :is(.runtime-control, .runtime-ring-pill)::before {
     position: absolute;
     inset: 7px 0;
     z-index: -1;
@@ -665,24 +709,19 @@
     min-height: 0;
   }
 
-  /* A new chat's folder follows the model; links it starts with wrap under them. */
+  /* A new chat's links wrap under the model; its folder is under +. */
   .composer-chips .new-chat-links {
-    flex: 1 1 0;
-    min-width: 72px;
+    flex-basis: 100%;
+    min-width: 0;
     padding: 0;
   }
 
-  .composer-chips .new-chat-links:has(.link-chip, .new-chat-finding) {
-    flex-basis: 100%;
+  .composer-chips .new-chat-links:not(:has(.link-chip, .new-chat-finding, .where-error)) {
+    display: none;
   }
 
-  .composer-chips .where-chip {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  /* The folder and links are chips like the model's, in 44px targets. */
-  .composer-chips :is(.where-chip, .link-chip, .new-chat-finding) {
+  /* The links are chips like the model's, in 44px targets. */
+  .composer-chips :is(.link-chip, .new-chat-finding) {
     position: relative;
     isolation: isolate;
     min-height: var(--touch-target);
@@ -690,7 +729,7 @@
     background: transparent;
   }
 
-  .composer-chips :is(.where-chip, .link-chip, .new-chat-finding)::before {
+  .composer-chips :is(.link-chip, .new-chat-finding)::before {
     position: absolute;
     inset: 7px 0;
     z-index: -1;

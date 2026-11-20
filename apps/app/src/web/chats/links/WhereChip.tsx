@@ -21,27 +21,13 @@ import { PullStatus } from '@/web/github/parts';
 import { pullsOptions } from '@/web/github/queries';
 import { JiraStatus } from '@/web/jira/JiraStatus';
 import { useBoardIssuesOptions } from '@/web/jira/useBoardIssues';
-import { repositoryName } from '@/web/repositories/RepositoryPicker';
 import { worktreesOptions } from '@/web/repositories/worktrees';
 
 import { ChooseFolder } from './ChooseFolder';
 import { GlobalPlaces } from './GlobalPlaces';
 import { useFolderChoice } from './useFolderChoice';
-import { type Place, worktreePull } from './useNewChatLinks';
+import { type Place, placeLabel, worktreePull } from './useNewChatLinks';
 import '@/web/runs/assets/toolbar.css';
-
-const placeLabel = (place: Place, project?: Project) => {
-  switch (place.kind) {
-    case 'existing':
-      return place.worktree.branch;
-    case 'chosen':
-      return repositoryName(place.path);
-    case 'worktree':
-      return 'New worktree';
-    default:
-      return project ? 'In the folder' : 'No folder';
-  }
-};
 
 const PLACE_ICONS = {
   folder: Folder,
@@ -164,10 +150,20 @@ type WhereChipProps = {
   place: Place;
   onChange: (place: Place) => void;
   isDisabled?: boolean;
+  /** Open from elsewhere too, like a phone composer's + menu. */
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /** The composer's first chip: where a new chat works, from a menu that opens upward. */
-export const WhereChip: FC<WhereChipProps> = ({ project, place, onChange, isDisabled }) => {
+export const WhereChip: FC<WhereChipProps> = ({
+  project,
+  place,
+  onChange,
+  isDisabled,
+  isOpen,
+  onOpenChange,
+}) => {
   const trigger = useRef<HTMLButtonElement>(null);
   const folder = useFolderChoice(onChange);
   const title = project ? 'Where Visor edits' : 'Where Visor works';
@@ -176,7 +172,7 @@ export const WhereChip: FC<WhereChipProps> = ({ project, place, onChange, isDisa
 
   return (
     <>
-      <MenuTrigger>
+      <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
         <Button
           ref={trigger}
           className="filter-chip where-chip"

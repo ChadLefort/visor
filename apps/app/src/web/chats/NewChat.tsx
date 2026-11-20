@@ -24,7 +24,7 @@ import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
 
 import { useCreateChat } from './hooks';
 import { NewChatLinks } from './links/NewChatLinks';
-import { useNewChatLinks } from './links/useNewChatLinks';
+import { placeLabel, useNewChatLinks } from './links/useNewChatLinks';
 import { NewChatSplash } from './NewChatSplash';
 import { NewChatStarting } from './NewChatStarting';
 import { NewChatStatusline, useNewChatAgent } from './NewChatStatusline';
@@ -53,7 +53,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const { link } = useWorkspaceSearch();
   const links = useNewChatLinks(project, link);
   const mentionSources = useMentionSources(project?.path);
-  const { settings, catalog, defaults, model } = useNewChatAgent(agent);
+  const { settings, catalog } = useNewChatAgent(agent);
   const thinking = settings?.thinkingLevel;
   const unavailable = unavailableModel(settings, useModelMarks(), catalog.data?.runnable);
   const opener = useModelPickerOpener();
@@ -101,9 +101,6 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
     mentionSources,
     opener,
     blocked: Boolean(unavailable),
-    model,
-    thinking,
-    usage: defaults.data?.usage,
   };
 };
 
@@ -204,8 +201,9 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const draft = useNewChatDraft(props);
   const { chat } = draft;
   const placeholder = useNewChatPlaceholder(project?.name);
-  // A phone's + menu opens the same "+ Link" picker.
+  // A phone's + menu opens the same "+ Link" picker and folder menu.
   const [linking, setLinking] = useState(false);
+  const [choosing, setChoosing] = useState(false);
 
   // It stays after the chat is made, until the chat it opens takes its place.
   const started =
@@ -250,8 +248,10 @@ export const NewChat: FC<NewChatProps> = (props) => {
           placeholder={placeholder}
           label="First message"
           chipsAtRest
-          usage={{ usage: chat.usage, unavailableReason: '' }}
-          model={chat.model && { name: chat.model.name, detail: chat.thinking }}
+          folder={{
+            label: placeLabel(chat.links.place, project),
+            onOpen: () => setChoosing(true),
+          }}
           onLink={() => setLinking(true)}
           chips={
             <NewChatLinks
@@ -260,6 +260,8 @@ export const NewChat: FC<NewChatProps> = (props) => {
               isDisabled={!draft.authenticated || Boolean(started)}
               linking={linking}
               onLinkingChange={setLinking}
+              choosing={choosing}
+              onChoosingChange={setChoosing}
             />
           }
           images={{ value: draft.images, onChange: draft.setImages }}

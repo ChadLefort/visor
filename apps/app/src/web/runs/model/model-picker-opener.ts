@@ -15,13 +15,6 @@ export const ModelPickerOpener = OpenerContext.Provider;
 
 export const useModelPickerOpener = () => useRef<Open>(undefined);
 
-/** Opens the picker of the composer this sits in, if it can. */
-export const useOpenModelPicker = () => {
-  const openerRef = useContext(OpenerContext);
-
-  return () => openerRef?.current?.() ?? false;
-};
-
 /** Offers `open` to the composer this picker sits in. */
 export const useOfferModelPicker = (open: Open) => {
   const openerRef = useContext(OpenerContext);
