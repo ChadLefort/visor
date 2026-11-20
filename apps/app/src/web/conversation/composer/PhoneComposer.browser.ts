@@ -257,6 +257,19 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
   await item(page, 'Shell mode').tap();
   await expect(page.locator('.composer-wrap .bash-toggle')).toBeVisible();
   await expect(page.locator('.composer-wrap .composer-editor[data-bash]')).toBeAttached();
+  // Its chips are shell mode's badge and exit, in one row, each a full touch target.
+  await expectChips(page);
+  await expect(chips(page).locator(model(page))).toBeHidden();
+  expect(
+    (await page.getByRole('button', { name: 'Exit shell mode' }).boundingBox())?.height,
+  ).toBeGreaterThanOrEqual(44);
+  expect(
+    await page.locator('.composer-wrap .bash-toggle').evaluate((toggle) => {
+      const box = toggle.getBoundingClientRect();
+
+      return toggle.contains(document.elementFromPoint(box.left + 4, box.bottom + 6));
+    }),
+  ).toBe(true);
   await openMore(page);
   // A command has no attachments or links.
   await expect(item(page, 'Attach files')).toHaveCount(0);
@@ -290,6 +303,30 @@ for (const [search, problem] of [
     await expect(chips(page)).toBeVisible();
     await expect(page.locator('.composer-wrap .composer-toolbar')).toHaveCount(0);
   });
+
+test.describe('a narrow window without touch', () => {
+  test.use({ isMobile: false, hasTouch: false });
+
+  test('Tab reaches +, the field and Send, and + opens its menu from the keyboard', async ({
+    page,
+    openFixture,
+  }) => {
+    await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url));
+    await expect(field(page)).toBeAttached();
+    await expectOneRow(page);
+    await field(page).focus();
+    await expectChips(page);
+    await page.keyboard.insertText('Ship it');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.composer-wrap .send-button')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(more(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(item(page, /^Model: /)).toBeVisible();
+  });
+});
 
 test.describe('wider than a phone', () => {
   test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });

@@ -68,6 +68,25 @@ test.describe('on a phone', () => {
     await capture(page, 'phone-chat.png');
   });
 
+  // The composer's + holds attaching, linking, shell mode and the model, with the usage at its foot.
+  test("a chat's + menu", async ({ page }) => {
+    await visit(page, await chatPath(page.request, LOGIN_CHAT));
+    await page.getByRole('button', { name: 'Message options' }).tap();
+    await expect(page.getByRole('group', { name: 'Account usage' })).toBeVisible();
+    await captureDialog(page, 'phone-chat-menu.png');
+  });
+
+  // Typing grows the field and shows one thin row of chips over it.
+  test('a chat while typing', async ({ page }) => {
+    await visit(page, await chatPath(page.request, LOGIN_CHAT));
+    await page.getByRole('textbox', { name: 'Message Visor' }).tap();
+    await page.keyboard.insertText('Yes, open it as a draft and link TEST-428.');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.insertText('Put the cookie change in its description.');
+    await expect(page.getByRole('group', { name: 'Message settings' })).toBeVisible();
+    await capture(page, 'phone-chat-typing.png');
+  });
+
   // The header's "+ Link" picks in a sheet, its rows at a finger's size.
   test("a chat's link picker", async ({ page }) => {
     await visit(page, await chatPath(page.request, LOGIN_CHAT));

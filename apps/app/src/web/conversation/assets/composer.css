@@ -523,6 +523,11 @@
     padding: 10px var(--space-2) 10px var(--space-1);
   }
 
+  /* With no + before it, the text keeps clear of the pill's round end. */
+  .composer-row > .composer-editor:first-child .cm-content {
+    padding-left: var(--space-4);
+  }
+
   /*
    * A 44px target around a smaller circle, which sits the same gap in from the pill's top, bottom
    * and end, so it follows the pill's curve. The focus ring follows the circle, inside it.
@@ -631,6 +636,26 @@
     flex-basis: 100%;
   }
 
+  /* A command runs in the shell, so its row is shell mode's badge and exit, not the model's. */
+  .composer:has(.composer-editor[data-bash]) .composer-chips .runtime-statusline-container {
+    display: none;
+  }
+
+  .composer-chips .bash-toggle {
+    position: relative;
+  }
+
+  .composer-chips .bash-toggle::after {
+    position: absolute;
+    inset: calc((var(--touch-target) - 100%) / -2) 0;
+    content: '';
+  }
+
+  .composer-chips .icon-button {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+
   /* While the model loads, its bones hold the chips' row. */
   .composer-chips .composer-skeleton-status {
     display: flex;
@@ -696,6 +721,10 @@
 /* A row's value and chevron sit at its end, as a setting's do. */
 .run-actions-menu.composer-more-menu [role='menuitem'] > * {
   grid-row: 1;
+}
+
+.run-actions-menu.composer-more-menu [role='menuitem'] > [slot='description'] {
+  grid-column: 3;
 }
 
 .composer-more-value {
