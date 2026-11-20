@@ -13,10 +13,17 @@ export const HOME_GAP = 16;
 export const HOME_WIDE = 752;
 
 /**
- * A card's place: its size in cells, the cells' pitch in px, its area on the grid if it has one, and
- * whether it's drawn to look at only, with nothing in it to press or focus.
+ * A card's place: its size in cells, the cells' pitch in px, its area on the grid if it has one,
+ * whether it's stacked in reading order and how tall it was there last time, and whether it's drawn
+ * to look at only, with nothing in it to press or focus.
  */
-export type HomeCardSize = Required<CardSize> & { area?: string; inert?: boolean };
+export type HomeCardSize = Required<CardSize> & {
+  area?: string;
+  stacked?: boolean;
+  /** Stacked, its height in px when Home last showed it on this device. */
+  remembered?: number;
+  inert?: boolean;
+};
 
 /** How tall a card `h` rows tall is, in px. */
 export const cardHeight = ({ h }: Pick<CardSize, 'h'>) => h * HOME_ROW + (h - 1) * HOME_GAP;
@@ -71,9 +78,18 @@ export const HomeCardSizeContext = createContext<HomeCardSize>({ w: 4, h: 6, cel
 export const useHomeCardSize = () => use(HomeCardSizeContext);
 
 /** A size in cells, on the widest grid's cells unless it names its own. */
-export const sizeOf = ({ w, h, cell, area }: CardSize & { area?: string }): HomeCardSize => ({
+export const sizeOf = ({
+  w,
+  h,
+  cell,
+  area,
+  stacked,
+  remembered,
+}: CardSize & Pick<HomeCardSize, 'area' | 'stacked' | 'remembered'>): HomeCardSize => ({
   w,
   h,
   cell: cell ?? WIDEST,
   area,
+  stacked,
+  remembered,
 });

@@ -24,6 +24,7 @@ import { CommandPalette } from '@/web/commands/CommandPalette';
 import { useDesktopFrame, useDesktopMenu } from '@/web/commands/useDesktopMenu';
 import { BulkActions } from '@/web/conversation-actions/BulkActions';
 import { InstanceFrame } from '@/web/instances/InstanceFrame';
+import { InstanceLinks } from '@/web/instances/InstanceLinks';
 import { useFrameInsets } from '@/web/instances/useFrameInsets';
 import { useResume } from '@/web/instances/useResume';
 import { KeymapSync } from '@/web/keys/KeymapSync';
@@ -90,9 +91,11 @@ const RootPage = () => {
             <ContextMenuProvider desktop={desktop}>
               {/* At the root so Settings, outside the workspace, walks history the same way. */}
               <DesktopHistory />
-              <BulkActions>
-                <Outlet />
-              </BulkActions>
+              <InstanceLinks>
+                <BulkActions>
+                  <Outlet />
+                </BulkActions>
+              </InstanceLinks>
               <KeymapSync />
               <CommandPalette />
               <AppKeys />

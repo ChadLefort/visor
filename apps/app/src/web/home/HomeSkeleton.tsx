@@ -14,6 +14,7 @@ import {
   todosRoom,
   useHomeCardSize,
 } from './home-card-size';
+import { useHomeShape } from './home-shape';
 import { HomeCard } from './HomeCard';
 import { HomeGrid } from './HomeGrid';
 
@@ -82,7 +83,10 @@ const BONES: Record<Exclude<HomeCardKind, 'clock'>, FC> = {
 
 type SkeletonCardProps = { card: Card };
 
-/** A card's header with bones where what it lists goes. The clock needs nothing, so it shows. */
+/**
+ * A card's header with bones where what it lists goes, as tall as it last was where the cards stack.
+ * The clock needs nothing, so it shows.
+ */
 export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
   if (card.kind === 'clock') return <ClockCard />;
 
@@ -90,7 +94,7 @@ export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
   const Bones = BONES[card.kind];
 
   return (
-    <HomeCard title={title} icon={icon} reading={card.kind === 'weather'}>
+    <HomeCard title={title} icon={icon} reading={card.kind === 'weather'} busy>
       <Bones />
     </HomeCard>
   );
@@ -98,24 +102,42 @@ export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
 
 type HomeSkeletonProps = { cards: readonly Card[]; hidden: readonly Card[] };
 
-/**
- * Home before the dashboard lands: the weather and summary lines and the owner's cards in their
- * places, with bones where their text goes, so the real ones take the same places.
- */
-export const HomeSkeleton: FC<HomeSkeletonProps> = ({ cards, hidden }) => (
-  <>
-    <WeatherBone />
-    {/* Two lines on a phone, where what needs the owner and their next meeting wrap. */}
+// A summary line's bones, each shorter than the one before, as balanced words wrap.
+const SUMMARY_BONES = ['15em', '11em', '9em'];
+
+/** The day's summary before what it sums up has come in, on as many lines as it last took. */
+export const SummaryBones: FC = () => {
+  const { summary } = useHomeShape();
+
+  if (!summary) return null;
+
+  return (
     <p className="home-summary" aria-hidden="true" data-skeleton="">
-      <Bone width="15em" />
-      <Bone width="11em" />
+      {SUMMARY_BONES.slice(0, summary).map((width) => (
+        <Bone key={width} width={width} />
+      ))}
     </p>
-    <HomeGrid cards={cards} hiddenCards={hidden} {...skeleton('Loading Home')}>
-      {(card, size) => (
-        <HomeCardSizeContext key={card.id} value={size}>
-          <SkeletonCard card={card} />
-        </HomeCardSizeContext>
-      )}
-    </HomeGrid>
-  </>
-);
+  );
+};
+
+/**
+ * Home before the dashboard lands: the weather and summary lines as they last showed, and the owner's
+ * cards in their places, with bones where their text goes, so the real ones take the same places.
+ */
+export const HomeSkeleton: FC<HomeSkeletonProps> = ({ cards, hidden }) => {
+  const { weather } = useHomeShape();
+
+  return (
+    <>
+      {weather && <WeatherBone />}
+      <SummaryBones />
+      <HomeGrid cards={cards} hiddenCards={hidden} {...skeleton('Loading Home')}>
+        {(card, size) => (
+          <HomeCardSizeContext key={card.id} value={size}>
+            <SkeletonCard card={card} />
+          </HomeCardSizeContext>
+        )}
+      </HomeGrid>
+    </>
+  );
+};

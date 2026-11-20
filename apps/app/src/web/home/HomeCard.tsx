@@ -29,6 +29,10 @@ export const HomeCard: FC<HomeCardProps> = ({
   const id = useId();
   const size = useHomeCardSize();
 
+  const rows = cardHeight(size);
+
+  // On the grid it's as tall as its rows; stacked, as tall as what it shows, up to its rows, and
+  // while it waits on what it lists, as tall as it was last time, so the cards under it stay put.
   // Marked a pane, so its list is part of it rather than a pane of its own, and Ctrl+J and Ctrl+K
   // go on to the card above or below rather than to this card's header.
   return (
@@ -40,7 +44,11 @@ export const HomeCard: FC<HomeCardProps> = ({
       aria-labelledby={id}
       aria-busy={busy || undefined}
       inert={size.inert}
-      style={{ gridArea: size.area, blockSize: cardHeight(size) }}
+      style={{
+        gridArea: size.area,
+        blockSize: size.stacked ? (busy ? size.remembered : undefined) : rows,
+        maxBlockSize: size.stacked ? rows : undefined,
+      }}
     >
       <div className="home-card-header">
         <h2 id={id}>

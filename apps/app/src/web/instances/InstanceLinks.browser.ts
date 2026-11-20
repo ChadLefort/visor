@@ -1,0 +1,149 @@
+import type { Page } from '@playwright/test';
+import { expect, test as base } from '@visor/testing/browser.fixture';
+
+// Cake, another origin: its chat page has the way back its title links to, to the Mac's chat.
+const cakeInstance = () => {
+  const pages: string[] = [];
+  let home = '';
+
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: (request) => {
+      pages.push(new URL(request.url).pathname);
+
+      const back = JSON.stringify({ type: 'visor:switch-instance', url: home, next: '/chat/mac' });
+
+      return new Response(
+        `<!doctype html><title>Cake</title><h1>Cake's chat</h1>
+<button onclick='parent.postMessage(${back}, "*")'>from Mac</button>
+<script>parent.postMessage({ type: "visor:ask-frame-insets" }, "*")</script>`,
+        { headers: { 'Content-Type': 'text/html' } },
+      );
+    },
+  });
+
+  return {
+    pages,
+    origin: server.url.origin,
+    comeBackTo: (origin: string) => {
+      home = origin;
+    },
+    stop: () => server.stop(true),
+  };
+};
+
+type Cake = ReturnType<typeof cakeInstance>;
+
+const test = base.extend<{ cake: Cake; popups: string[] }>({
+  cake: async ({}, use) => {
+    const cake = cakeInstance();
+
+    await use(cake);
+    cake.stop();
+  },
+  popups: async ({ page }, use) => {
+    const popups: string[] = [];
+
+    page.context().on('page', (popup) => popups.push(popup.url()));
+    await use(popups);
+  },
+});
+
+type Watched = { loadMark: boolean; splashes: number; blanks: number };
+
+// Marks this document, and counts every frame that shows a splash, or neither the report nor
+// Cake's frame.
+const watch = (page: Page) =>
+  page.evaluate(() => {
+    const seen = window as unknown as Watched;
+
+    seen.loadMark = true;
+    seen.splashes = 0;
+    seen.blanks = 0;
+
+    const look = () => {
+      if (document.querySelector('.startup-mark, .launch-intro')) seen.splashes += 1;
+
+      if (
+        !document.querySelector('.instance-frame') &&
+        !document.querySelector('main')?.textContent?.includes('Cake picks')
+      )
+        seen.blanks += 1;
+
+      requestAnimationFrame(look);
+    };
+
+    look();
+  });
+
+const watched = (page: Page) =>
+  page.evaluate(() => {
+    const { loadMark, splashes, blanks } = window as unknown as Partial<Watched>;
+
+    return { sameDocument: loadMark === true, splashes, blanks };
+  });
+
+const open = async (
+  page: Page,
+  openFixture: (entry: URL, options: { search: string }) => Promise<void>,
+  cake: Cake,
+  extra = '',
+) => {
+  await openFixture(new URL('./InstanceLinks.fixture.tsx', import.meta.url), {
+    search: `?remote=${encodeURIComponent(cake.origin)}${extra}`,
+  });
+  cake.comeBackTo(new URL(page.url()).origin);
+  await watch(page);
+};
+
+test.describe('in the phone app', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
+
+  test("a report's link to another instance opens it in the frame every time, and back comes in place", async ({
+    page,
+    openFixture,
+    cake,
+    popups,
+  }) => {
+    await open(page, openFixture, cake);
+
+    const link = page.getByRole('link', { name: 'Open it on Cake' });
+    const frame = page.locator('.instance-frame iframe');
+    const framed = page.frameLocator('.instance-frame iframe');
+
+    await expect(link).toHaveAttribute('href', `${cake.origin}/chat/chat-bags`);
+
+    for (const round of [1, 2]) {
+      await link.click();
+      await expect(frame).toHaveJSProperty('src', `${cake.origin}/chat/chat-bags`);
+      await expect(frame).toHaveAttribute('data-loaded', 'true');
+      await expect(framed.getByRole('heading')).toHaveText("Cake's chat");
+      expect(cake.pages.filter((path) => path === '/chat/chat-bags')).toHaveLength(round);
+
+      await framed.getByRole('button', { name: 'from Mac' }).click();
+      await expect(frame).toHaveCount(0);
+      await expect(page.getByText('At /chat/mac')).toBeVisible();
+    }
+
+    expect(popups).toEqual([]);
+    expect(await watched(page)).toEqual({ sameDocument: true, splashes: 0, blanks: 0 });
+  });
+});
+
+test("the desktop window switches to the link's instance, and another site still opens beside it", async ({
+  page,
+  openFixture,
+  cake,
+  popups,
+}) => {
+  await open(page, openFixture, cake, '&desktop=1');
+  await page.getByRole('link', { name: 'Open it on Cake' }).click();
+  await expect(page.locator('output')).toHaveText(`${cake.origin}/chat/chat-bags`);
+  expect(popups).toEqual([]);
+  await expect(page.getByRole('link', { name: "The bag's maker" })).toHaveAttribute(
+    'target',
+    '_blank',
+  );
+  expect(await watched(page)).toEqual({ sameDocument: true, splashes: 0, blanks: 0 });
+});
