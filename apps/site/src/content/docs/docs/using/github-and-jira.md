@@ -73,6 +73,6 @@ Copy a ticket key or Jira link from its Jira page, details panel or sidebar menu
 
 The details panel's Session section shows cost at API prices, cached share of sent content, cache misses and context. A cache miss is a response that read back less than half of the preceding prompt.
 
-Usage shows provider-account limits and banked OpenAI resets, including when the next expires. Visor reads them through its own `visor`. See [model settings](/docs/connect/models/) for cache duration and fast mode.
+Usage shows provider-account limits, balances and spend, and banked Codex resets, including when the next expires. Visor reads them through its own `visor`. See [model settings](/docs/connect/models/) for cache duration and fast mode.
 
-While Usage is open, Visor reads each provider again about every five minutes, and less often after failures. A reading that couldn't be refreshed stays in view, marked out of date. Visor refreshes a Codex CLI login and Claude Code's credentials file before they expire, so you don't have to open either app first. One that can't be refreshed asks you to sign in again. On a Mac, Visor reads Claude Code's Keychain login and never refreshes or writes it.
+Visor reads each signed-in provider again about every five minutes, whether or not Usage is open, and less often after failures. A reading that couldn't be refreshed stays in view, marked out of date. Pi refreshes its own sign-ins and Visor refreshes Claude Code's credentials file before they expire, so you don't have to open either app first. One that can't be refreshed asks you to sign in again. On a Mac, Visor reads Claude Code's Keychain login and never refreshes or writes it. See [Usage](/docs/connect/models/#usage) for which providers it reads.

@@ -29,6 +29,10 @@ Each provider has a card with **Sign in**. Choosing it opens a panel, **Sign in 
 
 Signs in with your ChatGPT account, the same way: **Sign in**, **Open sign-in page**, approve Visor.
 
+### ChatGPT (Codex sign-in)
+
+Pi's older ChatGPT sign-in, the one Codex uses. It runs the same GPT models on your ChatGPT plan, and it's the one whose plan usage shows on the Usage page, so sign in to it too if you want to watch your 5-hour and weekly limits. Sign in the same way as OpenAI. Its models show in the pickers under **ChatGPT (Codex sign-in)**.
+
 ### GitHub Copilot
 
 Uses a device code.
@@ -125,6 +129,12 @@ Settings, Image generation lets agents make images with your ChatGPT subscriptio
 
 ## Usage
 
-The **Usage** page (⌘9) shows each provider account's limits, the window closest to its limit first, and when each resets. While it's open, Visor reads them again about every five minutes. A reading it couldn't refresh stays in view, marked out of date. A Codex CLI login and Claude Code's credentials file are refreshed before they expire.
+The **Usage** page (⌘9) shows each provider account's limits, the window closest to its limit first, and when each resets. Visor reads every signed-in provider again about every five minutes, whether or not the page is open. A reading it couldn't refresh stays in view, marked out of date. A sign-in that has expired for good says **Sign in again to read this account's usage** instead. Pi refreshes its own sign-ins as it would for a chat, and Visor refreshes Claude Code's credentials file before it expires.
+
+Anthropic, through Pi's sign-in, and Claude Code, through Claude Code's own, are separate accounts with separate cards. Anthropic's card shows its plan windows when it has them, and its **Extra usage**: what you've spent this month against the monthly limit, in your account's currency. That's how an Anthropic work account is billed, so when a chat runs on Anthropic its usage ring follows extra usage. Claude Code's card shows its 5-hour and weekly windows.
+
+Visor reads the other providers through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension, for any you're signed in to in Pi: Codex (the ChatGPT Codex sign-in), OpenAI, GitHub Copilot, OpenRouter, DeepSeek, Fireworks, Vercel AI Gateway, Baseten, OpenCode Go, Command Code, Kimi For Coding, MiniMax, Moonshot AI, xAI and Z.AI. Each shows what its provider reports: windows as percentages, allowances with what's used and what's left, and balances or spend as amounts of their own. A balance is never shown as a share of a limit. The newer OpenAI sign-in reports no usage of its own; for ChatGPT plan usage, use the Codex sign-in.
+
+Visor turns on pi-usage's Claude extra usage the first time it reads usage, by setting `anthropicExtraUsage` in `~/.pi/agent/pi-usage.json`, unless you've already set it either way.
 
 A Claude subscription that limits Fable on its own shows Fable's weekly window beside the account's weekly one, and a Codex account with banked resets shows how many it has and when the next expires. Each appears only when the account has it.
