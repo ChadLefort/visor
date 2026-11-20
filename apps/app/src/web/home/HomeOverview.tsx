@@ -4,21 +4,31 @@ import type { FC } from 'react';
 import { useDashboard } from '@/web/data/dashboard';
 
 import { useShownHomeCards } from './home-layout';
+import {
+  rememberSummaryLines,
+  useHomeShape,
+  useRememberNoSummary,
+  useRememberWeather,
+} from './home-shape';
 import { useHomeSources } from './home-sources';
 import { HomeCardView } from './HomeCardView';
 import { HomeGrid } from './HomeGrid';
-import { HomeSkeleton, WeatherBone } from './HomeSkeleton';
+import { HomeSkeleton, SummaryBones, WeatherBone } from './HomeSkeleton';
 import { useHomeWeather, weatherCondition } from './weather';
 import './assets/home.css';
 
 const Weather: FC<{ connected: boolean }> = ({ connected }) => {
   const { data, isPending } = useHomeWeather(connected);
+  const reading = connected && isPending;
+  const remembered = useHomeShape().weather;
 
-  if (connected && isPending) return <WeatherBone />;
+  useRememberWeather(reading ? undefined : Boolean(connected && data));
 
-  // Without Home Assistant, or a weather entity, it keeps the line its bone held: the skeleton
-  // can't know which homes have weather, and nothing below should move up when it finds out.
-  if (!connected || !data) return <p className="home-weather" aria-hidden="true" />;
+  // While it reads, it holds the line only if the weather showed last time.
+  if (reading) return remembered ? <WeatherBone /> : null;
+
+  // Without Home Assistant, or a weather entity, it takes no room.
+  if (!connected || !data) return null;
 
   const { icon: Icon, words } = weatherCondition(data.condition);
 
@@ -30,19 +40,29 @@ const Weather: FC<{ connected: boolean }> = ({ connected }) => {
   );
 };
 
-type SummaryProps = { needs: number; next?: string };
+type SummaryProps = {
+  needs: number;
+  next?: string;
+  /** What needs the owner or their calendars are still coming, so it can't say yet. */
+  loading: boolean;
+};
 
-const Summary: FC<SummaryProps> = ({ needs, next }) => {
+const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
   const parts = [
     needs > 0 && `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you.`,
     next && `Your next meeting is at ${next}.`,
   ].filter(Boolean);
 
-  // With nothing to say, it keeps the line its bone held, so the cards don't move up.
-  if (!parts.length) return <p className="home-summary" aria-hidden="true" />;
+  useRememberNoSummary(!loading && !parts.length);
+
+  // With nothing to say yet, it holds the lines it last took until everything has come in.
+  if (!parts.length && loading) return <SummaryBones />;
+
+  // With nothing to say, it takes no room.
+  if (!parts.length) return null;
 
   return (
-    <p className="home-summary">
+    <p ref={rememberSummaryLines} className="home-summary">
       {needs > 0 && <ShieldCheck size={18} aria-hidden="true" />}
       {parts.join(' ')}
     </p>
@@ -51,9 +71,9 @@ const Summary: FC<SummaryProps> = ({ needs, next }) => {
 
 /**
  * Under the new chat's greeting: the weather from Home Assistant, a line on the day, and the cards
- * the owner picked in Customize Home, in their places on Home's grid. The cards stay put with a
- * quiet line when empty, so the layout doesn't jump; Today and Todos follow their views being
- * turned off.
+ * the owner picked in Customize Home, in their places on Home's grid. A line with nothing to say
+ * takes no room, and the skeleton holds the lines and stacked cards' heights Home last showed, so
+ * a visit like the last one doesn't jump; Today and Todos follow their views being turned off.
  */
 export const HomeOverview: FC = () => {
   const { data, isPending } = useDashboard();
@@ -69,8 +89,12 @@ export const HomeOverview: FC = () => {
   return (
     <>
       <Weather connected={data.homeAssistant?.connected === true} />
-      <Summary needs={needs.all.length} next={today.next?.label} />
-      <HomeGrid cards={shown} hiddenCards={hidden}>
+      <Summary
+        needs={needs.all.length}
+        next={today.next?.label}
+        loading={needs.loading || today.loading}
+      />
+      <HomeGrid cards={shown} hiddenCards={hidden} remember>
         {(card, size) => (
           <HomeCardView key={card.id} card={card} size={size} dashboard={data} sources={sources} />
         )}
