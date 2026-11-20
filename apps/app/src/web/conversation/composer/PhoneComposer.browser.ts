@@ -33,13 +33,13 @@ const PNG = Buffer.from(
   'base64',
 );
 
-const openNewChat = async (page: Page, openFixture: OpenFixture) => {
+const openNewChat = async (page: Page, openFixture: OpenFixture, search = '') => {
   await fakeBackend(page, (request) =>
     new URL(request.url).pathname === '/api/events'
       ? new Response(new ReadableStream(), { headers: { 'content-type': 'text/event-stream' } })
       : Response.json({ error: 'No live APIs in this fixture' }, { status: 503 }),
   );
-  await openFixture(new URL('../../chats/NewChat.fixture.tsx', import.meta.url));
+  await openFixture(new URL('../../chats/NewChat.fixture.tsx', import.meta.url), { search });
   await expect(page.locator('.cm-content')).toBeAttached();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 };
@@ -293,17 +293,50 @@ test('a conversation rests as one row and opens on a tap', async ({ page, openFi
   await expect(page.locator('.composer-wrap .composer-attach')).toBeHidden();
 });
 
-// The account's weekly limit at 87%, as the demo has it, warns in red and keeps the conversation's
-// composer open to show it.
-test('a conversation stays open while its account is near a limit', async ({
+const quota = (page: Page) => page.locator('.composer-wrap .runtime-quota[data-warning]');
+
+// The account's weekly limit at 87%, as the demo has it, warns in red once the composer opens, but
+// doesn't hold it open: an account can sit near a limit for days.
+test('a conversation rests while its account is near a limit, and opened shows the usage', async ({
   page,
   openFixture,
 }) => {
   await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url), { search: '?usage' });
-  await expect(page.locator('.composer-wrap .runtime-quota[data-warning]')).toBeAttached();
-  await expect(page.locator('.composer-wrap .composer-attach')).toBeVisible();
-  expect((await composer(page).boundingBox())?.height).toBeGreaterThan(60);
+  await expect(quota(page)).toBeAttached();
+  await expect(quota(page)).toBeHidden();
+  await expect(page.locator('.composer-wrap .composer-attach')).toBeHidden();
+  expect((await composer(page).boundingBox())?.height).toBeLessThan(60);
+
+  await field(page).tap();
+  await expect(quota(page)).toBeVisible();
+  await expect(quota(page).getByRole('button')).toHaveAccessibleName(/Weekly limit: 87% used/);
 });
+
+test('a new chat rests while its account is near a limit, and opened shows the usage', async ({
+  page,
+  openFixture,
+}) => {
+  await openNewChat(page, openFixture, '?usage');
+  await expect(quota(page)).toBeAttached();
+  await expectResting(page);
+  await expect(quota(page)).toBeHidden();
+
+  await field(page).tap();
+  await expectOpen(page);
+  await expect(quota(page)).toBeVisible();
+});
+
+// What stops a send or needs a look opens the composer by itself.
+for (const [search, problem] of [
+  ['?unavailable', '[data-unavailable]'],
+  ['?catalog-error', '.runtime-error'],
+] as const)
+  test(`a conversation opens by itself for ${search.slice(1)}`, async ({ page, openFixture }) => {
+    await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url), { search });
+    await expect(page.locator(`.composer-wrap ${problem}`)).toBeVisible();
+    await expect(page.locator('.composer-wrap .composer-attach')).toBeVisible();
+    expect((await composer(page).boundingBox())?.height).toBeGreaterThan(60);
+  });
 
 // How far the toast's bottom edge stays above the composer's top edge.
 const toastGap = async (page: Page) => {

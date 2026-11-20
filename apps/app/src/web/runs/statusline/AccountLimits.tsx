@@ -21,7 +21,7 @@ import {
 } from './account-limit-format';
 import { usageColor } from './color';
 import { limitsLabel } from './format';
-import { usageMeters, useRememberUsageWarning } from './usage-warning';
+import { usageMeters } from './usage-warning';
 import '../assets/account-limits.css';
 
 const WINDOW_ICONS = { clock: Clock, calendar: CalendarDays, credits: Coins, gauge: Gauge };
@@ -203,10 +203,6 @@ type AccountLimitsProps = AccountLimitsContentProps;
 export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage, unavailableReason }) => {
   const account = usage?.account;
   const { meters, peak, near } = usageMeters(usage);
-
-  // Kept for the next first paint, when a phone's composer skeleton opens for a warning it expects.
-  useRememberUsageWarning(usage, near);
-
   const peakIndex = meters.findIndex((limit) => limit.percentage === peak);
   const stale = usage?.state !== 'loading' && (usage?.stale || account?.stale);
 

@@ -307,8 +307,6 @@ test("holds the status line's place while the model and limits load, so the tool
   expect(await toolbar()).toEqual(loading);
 });
 
-const WARNING_KEY = 'visor:statusline:usage-warning';
-
 const composerBox = (page: Page) =>
   page.locator('.composer').evaluate((composer) => {
     const { left, top, width, height } = composer.getBoundingClientRect();
@@ -319,48 +317,25 @@ const composerBox = (page: Page) =>
 test.describe('on a phone, while the model and limits load', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  // `?usage` has the account at its weekly limit, which opens the resting composer for its warning.
+  // `?usage` has the account at its weekly limit, which shows once the composer opens.
   for (const near of [true, false])
-    test(`the composer is ${near ? 'open from the first paint when the account was near its limit last time' : 'resting from the first paint when it was not'}, and stays so`, async ({
+    test(`the composer rests as one row from the first paint${near ? ' with the account near its limit' : ''}, and stays so`, async ({
       page,
       openFixture,
     }) => {
-      await page.addInitScript(
-        ([key, value]) =>
-          localStorage.setItem(key, JSON.stringify({ state: { near: value }, version: 1 })),
-        [WARNING_KEY, near] as const,
-      );
       await fakeNewChatBackend(page);
       await navigate(page, openFixture, `?agent-held${near ? '&usage' : ''}`, 390, 844);
       await expect(page.locator('.composer-skeleton-status')).toBeAttached();
 
       const loading = await composerBox(page);
 
-      // Open, it's the whole composer; resting, one row.
-      expect(loading[3]).toBeGreaterThan(near ? 150 : 0);
-      expect(loading[3]).toBeLessThan(near ? Infinity : 60);
+      expect(loading[3]).toBeLessThan(60);
 
       await page.evaluate('window.releaseAgent()');
       await expect(page.locator('.composer-skeleton-status')).toHaveCount(0);
       await expect(page.locator('.runtime-quota[data-warning]')).toHaveCount(near ? 1 : 0);
       expect(await composerBox(page)).toEqual(loading);
     });
-
-  test('remembers whether the account was near its limit, for the next first paint', async ({
-    page,
-    openFixture,
-  }) => {
-    // What's stored, as the persisted store writes it.
-    const remembered = () => page.evaluate((key) => localStorage.getItem(key), WARNING_KEY);
-
-    await fakeNewChatBackend(page);
-    await navigate(page, openFixture, '?usage', 390, 844);
-    await expect(page.locator('.runtime-quota[data-warning]')).toBeAttached();
-    await expect.poll(remembered).toContain('"near":true');
-    await navigate(page, openFixture, '', 390, 844);
-    await expect(page.locator('.runtime-quota')).toBeAttached();
-    await expect.poll(remembered).toContain('"near":false');
-  });
 });
 
 const PLAN = 'todo-12345678-1234-4234-8234-123456789abc';
