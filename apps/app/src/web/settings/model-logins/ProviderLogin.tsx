@@ -180,6 +180,11 @@ const PROVIDER_COPY: Record<string, { name?: string; label: string; note?: strin
     note: 'Billed at API prices, not against your Claude plan.',
   },
   'claude-code': { name: 'Claude Code', label: 'Your Claude plan' },
+  // Pi's older ChatGPT sign-in, through Codex's own login, which can read the plan's usage.
+  'openai-codex': {
+    label: 'Your ChatGPT plan',
+    note: 'The ChatGPT sign-in that shows your plan’s usage.',
+  },
 };
 
 // Pi labels some sign-ins with the provider's name too, with the sign-in in parentheses.
@@ -198,6 +203,7 @@ const PROVIDER_ICONS: Record<string, IconComponent> = {
   'claude-code': ClaudeCodeIcon,
   'github-copilot': GithubIcon,
   openai: OpenAIIcon,
+  'openai-codex': OpenAIIcon,
   [IMAGE_LOGIN]: OpenAIIcon,
   'kimi-coding': KimiIcon,
   meta: MetaIcon,

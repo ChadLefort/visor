@@ -1,5 +1,6 @@
 import type { AuthEvent, AuthInteraction, AuthPrompt } from '@earendil-works/pi-ai';
 import { getAgentDir, ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent';
+import { providerLabel } from '@visor/shared/models/model-availability';
 import {
   type LoginMethod,
   type ModelLogin,
@@ -26,13 +27,11 @@ export type LoginRuntime = Pick<
 
 type PiProvider = ReturnType<LoginRuntime['getProviders']>[number];
 
-// Pi's legacy ChatGPT sign-in; `openai` signs in with ChatGPT now.
-const LEGACY = new Set(['openai-codex']);
-
 // The model new tasks start on, for providers whose first listed model isn't the one to use.
 const DEFAULT_MODELS: Record<string, string> = {
   anthropic: 'claude-opus-5-5',
   openai: 'gpt-6.1-sol',
+  'openai-codex': 'gpt-6.1-sol',
   'github-copilot': 'gpt-6.1-sol',
 };
 
@@ -139,13 +138,16 @@ const readPiDefaults = (): PiDefaults => {
   }
 };
 
+// Pi calls its older ChatGPT sign-in "OpenAI Codex"; here it goes by what it signs in with.
+const NAMES: Record<string, string> = { 'openai-codex': providerLabel('openai-codex') };
+
 // A provider as setup shows it: Pi's name and sign-in label, and the model it would start on.
 const describe = (provider: PiProvider, configured: boolean, usable: boolean): ModelProvider => {
   const account = provider.auth.oauth;
 
   return {
     id: provider.id,
-    name: provider.name,
+    name: NAMES[provider.id] ?? provider.name,
     ...(account ? { signIn: account.loginLabel ?? account.name } : {}),
     apiKey: methods(provider).apiKey,
     configured,
@@ -286,7 +288,7 @@ export const createModelLogin = (
       .getProviders()
       // A custom provider from the owner's models.json can have any id; setup offers the ones its
       // routes accept, and the rest stay in Settings, Models.
-      .filter((provider) => z.validate(ProviderIdSchema, provider.id) && !LEGACY.has(provider.id))
+      .filter((provider) => z.validate(ProviderIdSchema, provider.id))
       .filter((provider) => !offeredIds || offeredIds.has(provider.id))
       .filter((provider) => methods(provider).oauth || methods(provider).apiKey);
 

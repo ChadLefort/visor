@@ -5,13 +5,13 @@ import { AgentSettingsSchema, modelReference } from '../types';
 
 const PROVIDER_LABELS = new Map([
   ['openai', 'OpenAI'],
-  ['openai-codex', 'OpenAI'],
+  ['openai-codex', 'ChatGPT (Codex sign-in)'],
   ['anthropic', 'Anthropic'],
   ['claude-code', 'Claude Code'],
   ['github-copilot', 'GitHub Copilot'],
 ]);
 
-/** A provider as the owner knows it, with OpenAI's API and Codex sign-ins as one. */
+/** A provider as the owner knows it. Pi's legacy ChatGPT sign-in keeps a name of its own. */
 export const providerLabel = (provider: string) => PROVIDER_LABELS.get(provider) ?? provider;
 
 /**
