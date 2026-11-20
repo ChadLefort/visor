@@ -713,17 +713,17 @@
   }
 }
 
-.run-actions-menu.composer-more-menu [role='menuitem'] {
+.run-actions-menu.composer-more-menu[role='menu'] [role='menuitem'] {
   grid-template-columns: 16px minmax(0, 1fr) auto auto;
   min-height: var(--touch-target);
 }
 
 /* A row's value and chevron sit at its end, as a setting's do. */
-.run-actions-menu.composer-more-menu [role='menuitem'] > * {
+.run-actions-menu.composer-more-menu[role='menu'] [role='menuitem'] > * {
   grid-row: 1;
 }
 
-.run-actions-menu.composer-more-menu [role='menuitem'] > [slot='description'] {
+.run-actions-menu.composer-more-menu[role='menu'] [role='menuitem'] > [slot='description'] {
   grid-column: 3;
 }
 
