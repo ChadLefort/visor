@@ -58,7 +58,7 @@ final class TerminalSession {
   @ObservationIgnored private var input: InputQueue?
   @ObservationIgnored private var size = (columns: 80, rows: 24)
   @ObservationIgnored private var replaying = false
-  @ObservationIgnored private var listener: Listener?
+  @ObservationIgnored private var voice: VoiceEngine?
   @ObservationIgnored private var resizing: Task<Void, Never>?
 
   @ObservationIgnored private var palette: TerminalPalette?
@@ -141,7 +141,7 @@ final class TerminalSession {
   func stop() {
     task?.cancel()
     task = nil
-    listener?.stop()
+    voice?.stop()
   }
 
   /// Reopens the stream now, as after the app comes back to the front.
@@ -330,25 +330,41 @@ final class TerminalSession {
 
   /// Dictates into the terminal: what's heard is typed once it's done, without pressing Return.
   func dictate() {
-    if let listener {
-      listener.stop()
+    if let voice {
+      finishDictating(voice)
 
       return
     }
 
-    let listener = Listener()
+    let voice = VoiceEngine()
 
-    self.listener = listener
+    self.voice = voice
     listening = true
 
     Task {
-      let heard = try? await listener.listen { _ in }
+      do {
+        try await voice.start { _ in }
+      } catch {
+        return finishDictating(voice)
+      }
 
-      if let heard, !heard.isEmpty { send(terminal.paste(heard)) }
+      // A pause after words ends it, as the composer's mic does.
+      while self.voice === voice {
+        try? await Task.sleep(for: .milliseconds(200))
 
-      self.listener = nil
-      listening = false
+        if !voice.heard.isEmpty, voice.sinceWords > Dictation.pause { return finishDictating(voice) }
+      }
     }
+  }
+
+  private func finishDictating(_ voice: VoiceEngine) {
+    let heard = voice.take()
+
+    voice.stop()
+    self.voice = nil
+    listening = false
+
+    if !heard.isEmpty { send(terminal.paste(heard)) }
   }
 
   #if DEBUG
