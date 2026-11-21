@@ -4,7 +4,7 @@ import {
   fauxProvider,
   type FauxResponseFactory,
 } from '@earendil-works/pi-ai/providers/faux';
-import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
+import { type ProviderUsageAccount, usageResetLabel } from '@visor/shared/models/provider-usage';
 
 import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
 
@@ -54,14 +54,7 @@ const PROVIDERS: { provider: string; models: FauxModelDefinition[] }[] = [
   },
 ];
 
-// The usage adapter reports resets as "MM-DD h:mm AM".
-const resetIn = (minutes: number) => {
-  const date = new Date(Date.now() + minutes * 60_000);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const hour = date.getHours() % 12 || 12;
-
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${hour}:${pad(date.getMinutes())} ${date.getHours() < 12 ? 'AM' : 'PM'}`;
-};
+const resetIn = (minutes: number) => usageResetLabel(new Date(Date.now() + minutes * 60_000));
 
 const account = (
   label: ProviderUsageAccount['label'],

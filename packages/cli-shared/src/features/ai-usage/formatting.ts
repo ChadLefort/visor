@@ -1,4 +1,5 @@
 import { type CliColors } from '@visor/cli-shared/theme/colors';
+import { usageResetLabel } from '@visor/shared/models/provider-usage';
 
 export const getUsageColor = (hex: CliColors, pct: number | null): string => {
   if (pct === null) return hex.muted;
@@ -32,12 +33,5 @@ export const formatResetDate = (raw: string | number | null): string | null => {
 
   const date = new Date(typeof raw === 'number' && raw < 1e12 ? raw * 1000 : raw);
 
-  if (Number.isNaN(date.getTime())) return null;
-
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = date.getHours();
-  const mins = String(date.getMinutes()).padStart(2, '0');
-
-  return `${month}-${day} ${hours % 12 || 12}:${mins} ${hours >= 12 ? 'PM' : 'AM'}`;
+  return Number.isNaN(date.getTime()) ? null : usageResetLabel(date);
 };

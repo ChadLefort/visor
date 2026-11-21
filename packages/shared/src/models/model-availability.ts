@@ -2,17 +2,14 @@ import * as z from 'zod/mini';
 
 import type { NeedsYouItem } from '../needs-you';
 import { AgentSettingsSchema, modelReference } from '../types';
+import { PROVIDER_USAGE_LABELS, providerUsageFamily } from './provider-usage';
 
-const PROVIDER_LABELS = new Map([
-  ['openai', 'OpenAI'],
-  ['openai-codex', 'Codex'],
-  ['anthropic', 'Anthropic'],
-  ['claude-code', 'Claude Code'],
-  ['github-copilot', 'GitHub Copilot'],
-]);
+/** A provider as the owner knows it, by its account's name. Pi's legacy ChatGPT sign-in is Codex. */
+export const providerLabel = (provider: string) => {
+  const family = providerUsageFamily(provider);
 
-/** A provider as the owner knows it. Pi's legacy ChatGPT sign-in keeps a name of its own. */
-export const providerLabel = (provider: string) => PROVIDER_LABELS.get(provider) ?? provider;
+  return family ? PROVIDER_USAGE_LABELS[family] : provider;
+};
 
 /**
  * A model Visor can't run. `missing` isn't in the catalog: its provider is signed out or no longer

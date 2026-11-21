@@ -63,6 +63,14 @@ const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 /** When a limit resets, as visor prints it, such as `03-14 9:30 PM`. */
 export const PROVIDER_USAGE_RESET_LABEL = /^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/;
 
+/** A moment as a reset label, in this machine's time zone. */
+export const usageResetLabel = (date: Date) => {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const hours = date.getHours();
+
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${hours % 12 || 12}:${pad(date.getMinutes())} ${hours >= 12 ? 'PM' : 'AM'}`;
+};
+
 // The one name visor gives each family's account.
 export const PROVIDER_USAGE_LABELS = {
   anthropic: 'Anthropic',

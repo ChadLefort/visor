@@ -74,7 +74,7 @@ export const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
       providers: PROVIDERS.map((provider) => ({
         ...provider,
         configured: configured.has(provider.id),
-        ...(configured.has(provider.id) && provider.id !== 'claude-code' ? { signOut: true } : {}),
+        ...(configured.has(provider.id) ? { signOut: true } : {}),
         // The demo's scripted model answers as Claude whichever provider signs in.
         ...(configured.has(provider.id) ? { defaultModel: DEMO_MODEL } : {}),
       })),
