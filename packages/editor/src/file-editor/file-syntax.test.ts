@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { Text } from '@codemirror/state';
 
-import { coloredText, syntaxDecorations, type SyntaxLine } from './file-syntax';
+import { coloredText, seedOf, syntaxDecorations, type SyntaxLine } from './file-syntax';
 
 const ranges = (doc: Text, lines: SyntaxLine[], foreground = '#D4D4D4') => {
   const found: [string, string | undefined][] = [];
@@ -57,6 +57,37 @@ test('ignores lines a stale result has beyond the end of the document', () => {
   expect(ranges(Text.of(['a']), [[[1, '#fff000']], [[9, '#fff000']]])).toEqual([
     ['a', 'color:#fff000'],
   ]);
+});
+
+test("stops a run at its line's end, where a Windows line's \\r would carry it on", () => {
+  expect(ranges(Text.of(['ab', 'c']), [[[3, '#fff000']], [[2, '#fff000']]])).toEqual([
+    ['ab', 'color:#fff000'],
+    ['c', 'color:#fff000'],
+  ]);
+});
+
+test("reads the server's runs by their colors' places, the foreground first", () => {
+  expect(
+    seedOf({
+      colors: ['#d4d4d4', '#569cd6'],
+      lines: [
+        [
+          [5, 1],
+          [2, 0, 2],
+        ],
+        [],
+      ],
+    }),
+  ).toEqual({
+    foreground: '#d4d4d4',
+    lines: [
+      [
+        [5, '#569cd6'],
+        [2, '#d4d4d4'],
+      ],
+      [],
+    ],
+  });
 });
 
 test('sends at most the first half million characters to be colored', () => {

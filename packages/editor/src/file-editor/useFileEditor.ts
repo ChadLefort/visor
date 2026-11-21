@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
+import type { CodeHighlight } from '@visor/shared/code/highlight';
 import { errorText } from '@visor/ui/api';
 import {
   useEffect,
@@ -17,6 +18,7 @@ import { followFile, lookBackOnOpen, startCompare } from '../review/actions';
 import { noteOwnWrite } from '../review/baselines';
 import { useFileChanges } from '../review/useFileChanges';
 import { draftKey } from './drafts';
+import { seedOf } from './file-syntax';
 import {
   attachSession,
   createFileSession,
@@ -33,6 +35,7 @@ import type { FileSession, TextFile } from './session';
 type Options = {
   folder: string;
   file: TextFile;
+  colors?: CodeHighlight;
   line?: number;
   theme: SyntaxTheme;
   vim: boolean;
@@ -60,7 +63,7 @@ const useHeadMoves = (session: FileSession, folder: string, path: string) => {
   }, [session, status]);
 };
 
-const useFileSession = ({ folder, file, line, theme, vim, readOnly }: Options) => {
+const useFileSession = ({ folder, file, colors, line, theme, vim, readOnly }: Options) => {
   const client = useQueryClient();
   const { agent, navigation } = useEditorHost();
 
@@ -68,6 +71,7 @@ const useFileSession = ({ folder, file, line, theme, vim, readOnly }: Options) =
     createFileSession({
       folder,
       file,
+      ...(colors ? { seed: seedOf(colors) } : {}),
       line,
       theme,
       vim,

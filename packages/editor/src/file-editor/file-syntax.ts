@@ -15,6 +15,7 @@ import {
 } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
+import type { CodeHighlight } from '@visor/shared/code/highlight';
 
 export type SyntaxRequest = { id: number; code: string; language: string; theme: SyntaxTheme };
 
@@ -25,6 +26,17 @@ export type SyntaxResult = {
   foreground: string;
   lines: SyntaxLine[];
 };
+
+/** Colors already worked out for the text, which an editor opens with instead of waiting. */
+export type SyntaxSeed = Pick<SyntaxResult, 'foreground' | 'lines'>;
+
+/** The server's highlight, its runs as the worker's. */
+export const seedOf = ({ colors, lines }: Pick<CodeHighlight, 'colors' | 'lines'>): SyntaxSeed => ({
+  foreground: colors[0] ?? '',
+  lines: lines.map((runs) =>
+    runs.map(([length, color]): [number, string] => [length, colors[color] ?? '']),
+  ),
+});
 
 const DEBOUNCE_MS = 120;
 // Each pause in typing sends this much again, so past it a big file stays plain.
@@ -49,13 +61,17 @@ export const syntaxDecorations = (doc: Text, lines: SyntaxLine[], foreground: st
   for (const [index, line] of lines.entries()) {
     if (index >= doc.lines) break;
 
-    let at = doc.line(index + 1).from;
+    const { from, to } = doc.line(index + 1);
+    let at = from;
 
+    // Runs that don't fit the line, like a Windows line's \r, stop at its end.
     for (const [length, color] of line) {
-      if (length > 0 && color && color.toLowerCase() !== foreground.toLowerCase())
-        builder.add(at, at + length, mark(color));
+      const end = Math.min(at + length, to);
 
-      at += length;
+      if (end > at && color && color.toLowerCase() !== foreground.toLowerCase())
+        builder.add(at, end, mark(color));
+
+      at = end;
     }
   }
 
@@ -193,30 +209,45 @@ const paint = (view: EditorView, doc: Text, result: SyntaxResult) => {
   });
 };
 
-const painter = ViewPlugin.fromClass(
-  class {
-    paintLater = new Debouncer(() => void paintWhenFree(this.view), { wait: 0 });
+// Seeded with the text's colors, it waits for an edit before coloring again.
+const painterFor = (seed?: SyntaxSeed) =>
+  ViewPlugin.fromClass(
+    class {
+      paintLater = new Debouncer(() => void paintWhenFree(this.view), { wait: 0 });
 
-    constructor(readonly view: EditorView) {
-      this.request(0);
-    }
+      constructor(readonly view: EditorView) {
+        if (seed) view.dom.style.setProperty('--file-editor-fg', seed.foreground);
+        else this.request(0);
+      }
 
-    update(update: ViewUpdate) {
-      const changed = update.startState.facet(source) !== update.state.facet(source);
+      update(update: ViewUpdate) {
+        const changed = update.startState.facet(source) !== update.state.facet(source);
 
-      if (update.docChanged || changed) this.request(changed ? 0 : DEBOUNCE_MS);
-    }
+        if (update.docChanged || changed) this.request(changed ? 0 : DEBOUNCE_MS);
+      }
 
-    request(wait: number) {
-      this.paintLater.setOptions({ wait });
-      this.paintLater.maybeExecute();
-    }
+      request(wait: number) {
+        this.paintLater.setOptions({ wait });
+        this.paintLater.maybeExecute();
+      }
 
-    destroy() {
-      this.paintLater.cancel();
-    }
-  },
-);
+      destroy() {
+        this.paintLater.cancel();
+      }
+    },
+  );
 
-/** The same Shiki themes as diffs and the code view, off the main thread. */
-export const fileSyntax = (value: SyntaxSource): Extension => [source.of(value), colors, painter];
+const painter = painterFor();
+
+/**
+ * The same Shiki themes as diffs and the code view, off the main thread. With a seed, the text opens
+ * in its colors rather than plain until the worker's first answer.
+ */
+export const fileSyntax = (value: SyntaxSource, seed?: SyntaxSeed): Extension =>
+  seed
+    ? [
+        source.of(value),
+        colors.init((state) => syntaxDecorations(state.doc, seed.lines, seed.foreground)),
+        painterFor(seed),
+      ]
+    : [source.of(value), colors, painter];

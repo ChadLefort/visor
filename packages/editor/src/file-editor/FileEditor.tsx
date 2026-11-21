@@ -1,3 +1,4 @@
+import type { CodeHighlight } from '@visor/shared/code/highlight';
 import { useCommands } from '@visor/ui/commands/registry';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
@@ -26,6 +27,8 @@ import { useFilePreview } from './useFilePreview';
 type FileEditorProps = {
   folder: string;
   file: TextFile;
+  /** The file's colors from the server, so it opens in them; only read as it opens. */
+  colors?: CodeHighlight;
   line?: number;
   /** With editing off, which leaves everything but changing the file. */
   readOnly?: boolean;

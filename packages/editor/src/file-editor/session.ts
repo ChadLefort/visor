@@ -56,6 +56,7 @@ import {
 } from './drafts';
 import type { OtherFiles } from './file-edits';
 import type { EditorNavigation } from './file-opener';
+import type { SyntaxSeed } from './file-syntax';
 import { indentCompartment, SAMPLE_LINES } from './indent';
 import {
   enteredFile,
@@ -142,6 +143,8 @@ export type SessionAgent = {
 export type SessionOptions = {
   folder: string;
   file: TextFile;
+  /** The file's colors from the server, for the first time it shows. */
+  seed?: SyntaxSeed;
   line?: number;
   theme: SyntaxTheme;
   vim: boolean;
@@ -162,6 +165,7 @@ export type FileSession = {
   folder: string;
   path: string;
   initialText: string;
+  seed?: SyntaxSeed;
   crlf: boolean;
   saved: Text;
   revision: string;
@@ -232,6 +236,7 @@ const initialStatus = (draft: ReturnType<typeof readDraft>): FileEditorStatus =>
 export const createFileSession = ({
   folder,
   file,
+  seed,
   line,
   theme,
   vim,
@@ -250,6 +255,7 @@ export const createFileSession = ({
     folder,
     path: file.path,
     initialText: file.text,
+    ...(seed ? { seed } : {}),
     crlf: usesCrlf(file.text),
     mixedEndings: hasMixedEndings(file.text),
     saved: draft?.saved ?? documentOf(file.text),
@@ -917,6 +923,7 @@ const openState = (session: FileSession) =>
     theme: session.theme,
     vim: session.vim,
     readOnly: session.readOnly,
+    seed: session.seed,
   });
 
 const handlersOf = (session: FileSession, view: EditorView, events: SessionEvents) => ({

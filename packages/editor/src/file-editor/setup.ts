@@ -37,7 +37,7 @@ import { fileEditorVim } from '../vim/file-editor-vim';
 import { isInserting, vimHistory } from '../vim/setup';
 import { findBar, gotoLineField, openGotoLine } from './bars/extensions';
 import { editorBasics } from './basics';
-import { fileSyntax } from './file-syntax';
+import { fileSyntax, type SyntaxSeed } from './file-syntax';
 import { folding, rowOf, rowsBetween } from './folds';
 import { indentGuideLines } from './guides';
 import { commentDrag, dragCommentLines } from './gutter';
@@ -271,6 +271,8 @@ type FileStateOptions = {
   readOnly: boolean;
   /** Too big for Shiki's worker, which would have the whole file to color each time. */
   plain?: boolean;
+  /** The text's colors from the server, so it opens in them. */
+  seed?: SyntaxSeed;
 };
 
 let dragEnded = false;
@@ -392,6 +394,7 @@ export const fileEditorState = ({
   vim,
   readOnly,
   plain,
+  seed,
 }: FileStateOptions) =>
   EditorState.create({
     doc: doc ?? text,
@@ -418,7 +421,7 @@ export const fileEditorState = ({
       languageCompartment.of([]),
       lspCompartment.of([]),
       copilotCompartment.of([]),
-      syntaxCompartment.of(plain ? [] : fileSyntax({ language: languageOf(path), theme })),
+      syntaxCompartment.of(plain ? [] : fileSyntax({ language: languageOf(path), theme }, seed)),
       editorTheme,
       reportUpdates,
       EditorView.contentAttributes.of({ 'aria-label': `Contents of ${path}` }),

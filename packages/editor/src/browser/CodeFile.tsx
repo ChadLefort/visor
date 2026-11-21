@@ -1,14 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { CodeFile as FileContent } from '@visor/shared/code/code';
+import type { CodeHighlight } from '@visor/shared/code/highlight';
 import { codeImageType } from '@visor/shared/images/local-images';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, lazy, Suspense } from 'react';
+import { useSyntaxTheme } from '@visor/ui/themes/syntax';
+import { type FC, lazy, Suspense, useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 
 import { FileEditor } from '../file-editor/load-editor';
 import { OpenInEditor } from '../open-in/OpenInEditor';
-import { codeFileOptions, codeLargeFileOptions } from '../queries';
+import { codeFileOptions, codeHighlightOptions, codeLargeFileOptions } from '../queries';
 import { editorSettings } from '../settings/store';
 import { CodeImage } from './CodeImage';
 import { CodeFileSkeleton } from './CodeSkeleton';
@@ -42,6 +44,13 @@ export const CodeFile: FC<CodeFileProps> = (props) => {
 
 const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus, onCursor }) => {
   const file = useQuery(codeFileOptions(folder, path));
+  const { theme } = useSyntaxTheme();
+
+  // Asked for beside the file, so the editor can open in its colors.
+  const colors = useQuery({
+    ...codeHighlightOptions(folder, path, theme),
+    enabled: Boolean(editor),
+  });
 
   if (file.isPending) return <CodeFileSkeleton label="Opening the file" />;
 
@@ -77,6 +86,7 @@ const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus
     <ReadableCodeFile
       folder={folder}
       file={file.data}
+      colors={colors}
       line={current ? line : undefined}
       isPlaceholder={file.isPlaceholderData}
       editor={editor}
@@ -201,8 +211,11 @@ const UnavailableCodeFile: FC<UnavailableCodeFileProps> = ({
   </>
 );
 
+type Colors = UseQueryResult<CodeHighlight>;
+
 type ReadableCodeFileProps = Omit<CodeFileProps, 'path' | 'autoFocus'> & {
   file: Extract<FileContent, { text: string }>;
+  colors?: Colors;
   isPlaceholder: boolean;
   focusEditor?: boolean;
 };
@@ -210,6 +223,7 @@ type ReadableCodeFileProps = Omit<CodeFileProps, 'path' | 'autoFocus'> & {
 const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
   folder,
   file,
+  colors,
   line,
   isPlaceholder,
   editor,
@@ -233,6 +247,7 @@ const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
       <FileSurface
         folder={folder}
         file={file}
+        colors={colors}
         isPlaceholder={isPlaceholder}
         editor={editor}
         view={{ line, autoFocus: focusEditor, onCursor }}
@@ -243,11 +258,51 @@ const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
 
 type FileSurfaceProps = Pick<CodeFileProps, 'folder' | 'editor'> & {
   file: Extract<FileContent, { text: string }>;
+  colors?: Colors;
   isPlaceholder: boolean;
   view: Pick<CodeFileProps, 'line' | 'autoFocus' | 'onCursor'>;
 };
 
-const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor, view }) => {
+// Long enough for the server to color a file it has colored before, or a small one, so the editor
+// opens in its colors. Past it the file opens plain, and the browser colors it.
+const COLORS_WAIT_MS = 250;
+
+type ColoredFileEditorProps = Pick<FileSurfaceProps, 'folder' | 'file' | 'colors' | 'view'> & {
+  readOnly: boolean;
+};
+
+const ColoredFileEditor: FC<ColoredFileEditorProps> = ({
+  folder,
+  file,
+  colors,
+  view,
+  readOnly,
+}) => {
+  const [waited, setWaited] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), COLORS_WAIT_MS);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (colors?.isPending && colors.fetchStatus === 'fetching' && !waited)
+    return <CodeFileSkeleton label="Opening the file" />;
+
+  // Colors for other text would be in the wrong places.
+  const seed = !file.large && colors?.data?.revision === file.revision ? colors.data : undefined;
+
+  return <FileEditor folder={folder} file={file} colors={seed} readOnly={readOnly} {...view} />;
+};
+
+const FileSurface: FC<FileSurfaceProps> = ({
+  folder,
+  file,
+  colors,
+  isPlaceholder,
+  editor,
+  view,
+}) => {
   const inApp = useStore(editorSettings, ({ inApp }) => inApp);
 
   // While the next file loads this is still the last one, and it might be from another folder, so
@@ -257,13 +312,14 @@ const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor
   // Commenting doesn't depend on editing, so with editing off this is the same editor, read-only.
   if (editor)
     return (
-      <FileEditor
+      <ColoredFileEditor
         // Whether it can be edited is settled as it opens, and a big file's far from worth following.
         key={`${folder}\0${file.path}\0${file.refused ?? ''}\0${file.large ? file.revision : ''}`}
         folder={folder}
         file={file}
+        colors={colors}
         readOnly={!inApp}
-        {...view}
+        view={view}
       />
     );
 
