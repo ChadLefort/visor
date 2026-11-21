@@ -105,7 +105,7 @@ final class TerminalSnippets {
   init() {
     var saved =
       UserDefaults.standard.data(forKey: Self.key).flatMap {
-        try? JSONDecoder().decode([TerminalSnippet].self, from: $0)
+        try? JSONDecoder().decode([Saved].self, from: $0).compactMap(\.snippet)
       } ?? Self.shell
 
     // Snippets saved before there were groups are the shell's; agents start with theirs once.
@@ -129,6 +129,16 @@ final class TerminalSnippets {
     }
 
     all = saved
+  }
+
+  /// One saved snippet, or none for one this build can't read, so it can't cost the rest when the
+  /// list is saved again.
+  private struct Saved: Decodable {
+    let snippet: TerminalSnippet?
+
+    init(from decoder: any Decoder) {
+      snippet = try? TerminalSnippet(from: decoder)
+    }
   }
 
   func members(of group: TerminalSnippet.Group) -> [TerminalSnippet] {
