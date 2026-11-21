@@ -7,7 +7,7 @@ Visor runs every conversation on a model from a provider you sign in to. The lis
 
 ## Sign in
 
-Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, ChatGPT (Codex sign-in), OpenAI, GitHub Copilot, xAI, DeepSeek, OpenRouter, Kimi For Coding, Moonshot AI, MiniMax, Fireworks, Vercel AI Gateway, Baseten, OpenCode Go, Command Code and Z.AI. Another provider you signed in to with Pi still shows, so you can sign out of it. Setup shows Claude Code, ChatGPT (Codex sign-in) and GitHub Copilot first, plus any you're already signed in to, and **More providers** shows the rest. Settings, Providers shows them all, each with its usage at a glance and **Sign out** for a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. Settings, Models picks models but doesn't sign in.
+Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, OpenAI, GitHub Copilot, xAI, DeepSeek, OpenRouter, Kimi For Coding, Moonshot AI, MiniMax, Fireworks, Vercel AI Gateway, Baseten, OpenCode Go, Command Code and Z.AI. Another provider you signed in to with Pi still shows, so you can sign out of it. Setup shows Claude Code, OpenAI and GitHub Copilot first, plus any you're already signed in to, and **More providers** shows the rest. Settings, Providers shows them all, each with its usage at a glance and **Sign out** for a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. Settings, Models picks models but doesn't sign in.
 
 You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copy of the [Claude Code](#claude-through-claude-code) provider. If you already use Pi, Visor picks up what it has set up, so there's less to do. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show **Signed in** straight away.
 
@@ -28,10 +28,6 @@ Each provider has a card with **Sign in**. Choosing it opens a panel, **Sign in 
 ### OpenAI
 
 Signs in with your ChatGPT account, the same way: **Sign in**, **Open sign-in page**, approve Visor.
-
-### ChatGPT (Codex sign-in)
-
-Pi's older ChatGPT sign-in, the one Codex uses. It runs the same GPT models on your ChatGPT plan, and it's the one whose plan usage shows on the Usage page, so sign in to it too if you want to watch your 5-hour and weekly limits. Sign in the same way as OpenAI. Its models show in the pickers under **ChatGPT (Codex sign-in)**.
 
 ### GitHub Copilot
 

@@ -164,20 +164,12 @@ export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
 
 // Pi calls Anthropic's sign-in "Claude Pro/Max", but Anthropic bills what runs on it at API prices,
 // not against the owner's Claude plan, which only Claude Code runs on.
-const PROVIDER_COPY: Record<
-  string,
-  { name?: string; label: string; note?: string; hint?: string }
-> = {
+const PROVIDER_COPY: Record<string, { name?: string; label: string; note?: string }> = {
   anthropic: {
     label: 'Your Claude account',
     note: 'Billed at API prices, not against your Claude plan.',
   },
   'claude-code': { name: 'Claude Code', label: 'Your Claude plan' },
-  // Pi's older ChatGPT sign-in, through Codex's own login, which can read the plan's usage.
-  'openai-codex': {
-    label: 'Your ChatGPT plan',
-    hint: 'The ChatGPT sign-in that shows your plan’s usage.',
-  },
 };
 
 // Pi labels some sign-ins with the provider's name too, with the sign-in in parentheses.
@@ -235,9 +227,6 @@ export const ProviderCard: FC<ProviderCardProps> = ({
       <span>{signInLabel(provider)}</span>
       {PROVIDER_COPY[provider.id]?.note && (
         <span className="setup-provider-note">{PROVIDER_COPY[provider.id]?.note}</span>
-      )}
-      {PROVIDER_COPY[provider.id]?.hint && (
-        <span className="setup-provider-hint">{PROVIDER_COPY[provider.id]?.hint}</span>
       )}
       {usage && <span className="setup-provider-usage">{usage}</span>}
     </span>

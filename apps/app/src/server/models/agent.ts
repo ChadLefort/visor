@@ -16,6 +16,12 @@ import { AgentSettingsSchema, type ModelOption } from '@visor/shared/types';
 import { FastDoc, supportsFast } from './fast-mode';
 import type { ProviderUsageSelection } from './usage/provider-usage';
 
+// OpenAI's legacy Codex provider, now that Pi runs OpenAI as `openai`.
+const UNLISTED = new Set(['openai-codex']);
+
+/** Whether model pickers offer a provider's models. Chats already on one keep running. */
+export const listedProvider = (model: { provider: string }) => !UNLISTED.has(model.provider);
+
 export const modelOption = (model: Model<Api>): ModelOption => ({
   provider: model.provider,
   id: model.id,

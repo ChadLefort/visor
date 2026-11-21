@@ -21,7 +21,7 @@ A new profile opens on the setup page instead of the workspace. It has eight ste
 
 ## 3. Models
 
-**Connect a model.** Visor needs at least one model provider to work. Claude Code, ChatGPT (Codex sign-in) and GitHub Copilot come first, with any provider you're already signed in to, and **More providers** shows the rest. Each provider has a card with **Sign in**, or **Add key** for one that only takes an API key. A signed-in card says **Signed in** and offers **Reconnect**. You don't need Pi installed, and if you already use it, the providers you signed in to there are already **Signed in** here. Once a model is available, **New tasks start on** picks the **Default model** and its **Thinking** level.
+**Connect a model.** Visor needs at least one model provider to work. Claude Code, OpenAI and GitHub Copilot come first, with any provider you're already signed in to, and **More providers** shows the rest. Each provider has a card with **Sign in**, or **Add key** for one that only takes an API key. A signed-in card says **Signed in** and offers **Reconnect**. You don't need Pi installed, and if you already use it, the providers you signed in to there are already **Signed in** here. Once a model is available, **New tasks start on** picks the **Default model** and its **Thinking** level.
 
 If Claude Code is installed and signed in, its card already says **Signed in**, with nothing to install. Under the cards, **Use your Claude subscription** shows how to sign in to Claude Code, until you have, and **Use an API key** covers providers that take one. [Model providers](/docs/connect/models/) walks through each, and how Claude Code and Anthropic differ.
 

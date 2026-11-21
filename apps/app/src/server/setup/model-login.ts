@@ -1,6 +1,5 @@
 import type { AuthEvent, AuthInteraction, AuthPrompt } from '@earendil-works/pi-ai';
 import { getAgentDir, ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent';
-import { providerLabel } from '@visor/shared/models/model-availability';
 import { PROVIDER_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 import {
   IMAGE_LOGIN,
@@ -33,7 +32,6 @@ type PiProvider = ReturnType<LoginRuntime['getProviders']>[number];
 const DEFAULT_MODELS: Record<string, string> = {
   anthropic: 'claude-opus-5-5',
   openai: 'gpt-6.1-sol',
-  'openai-codex': 'gpt-6.1-sol',
   'github-copilot': 'gpt-6.1-sol',
 };
 
@@ -142,8 +140,8 @@ const readPiDefaults = (): PiDefaults => {
 
 const SUPPORTED: ReadonlySet<string> = new Set([...PROVIDER_USAGE_FAMILIES, IMAGE_LOGIN]);
 
-// Pi calls its older ChatGPT sign-in "OpenAI Codex"; here it goes by what it signs in with.
-const NAMES: Record<string, string> = { 'openai-codex': providerLabel('openai-codex') };
+// Pi's legacy ChatGPT sign-in; `openai` signs in with ChatGPT now.
+const LEGACY = new Set(['openai-codex']);
 
 // A provider as setup shows it: Pi's name and sign-in label, and the model it would start on.
 const describe = (
@@ -156,7 +154,7 @@ const describe = (
 
   return {
     id: provider.id,
-    name: NAMES[provider.id] ?? provider.name,
+    name: provider.name,
     // Claude Code keeps its own sign-in, which only Claude Code signs out of.
     ...(stored && !isBundledProvider(provider.id) ? { signOut: true } : {}),
     ...(account ? { signIn: account.loginLabel ?? account.name } : {}),
@@ -306,6 +304,7 @@ export const createModelLogin = (
       .filter((provider) => z.validate(ProviderIdSchema, provider.id))
       .filter((provider) => !offeredIds || offeredIds.has(provider.id))
       .filter((provider) => methods(provider).oauth || methods(provider).apiKey)
+      .filter((provider) => !LEGACY.has(provider.id))
       .filter((provider) => SUPPORTED.has(provider.id) || stored.has(provider.id));
 
   return {

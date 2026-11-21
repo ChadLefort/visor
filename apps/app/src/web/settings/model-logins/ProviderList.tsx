@@ -8,8 +8,8 @@ import { type FC, useState } from 'react';
 import { useSignOutModelLogin, useStartModelLogin } from './api';
 import { ProviderCard } from './ProviderLogin';
 
-/** The sign-ins setup offers first: a Claude plan, the ChatGPT sign-in with usage, and Copilot. */
-const FEATURED_PROVIDERS = ['claude-code', 'openai-codex', 'github-copilot'];
+/** The sign-ins setup offers first: a Claude plan, ChatGPT and Copilot. */
+const FEATURED_PROVIDERS = ['claude-code', 'openai', 'github-copilot'];
 
 /**
  * The featured providers first, then any other the owner is signed in to, and the rest apart, to

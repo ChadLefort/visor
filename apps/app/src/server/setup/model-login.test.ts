@@ -93,14 +93,13 @@ const fakeRuntime = () => {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-test('providers come from Pi with their own names and sign-ins', async () => {
+test('providers come from Pi with their own names and sign-ins, leaving out the legacy one', async () => {
   const { runtime } = fakeRuntime();
   const { providers } = await createModelLogin(async () => runtime).status();
 
   expect(providers.map((item) => item.id)).toEqual([
     'anthropic',
     'openai',
-    'openai-codex',
     'github-copilot',
     'deepseek',
   ]);
@@ -112,10 +111,6 @@ test('providers come from Pi with their own names and sign-ins', async () => {
     configured: false,
   });
   expect(providers.find((item) => item.id === 'deepseek')?.signIn).toBeUndefined();
-  // Pi's older ChatGPT sign-in goes by what it signs in with, beside the newer one.
-  expect(providers.find((item) => item.id === 'openai-codex')?.name).toBe(
-    'ChatGPT (Codex sign-in)',
-  );
 });
 
 test('a key from the environment runs the models without counting as signed in', async () => {
@@ -271,8 +266,7 @@ test('a release signs in only to its own providers, and only the ways they suppo
 
   await expect(every.start('deepseek', 'oauth')).rejects.toThrow("doesn't sign in that way");
   await expect(every.start('groq', 'api_key')).rejects.toThrow('signs in elsewhere');
-  await expect(every.start('openai-codex', 'oauth')).resolves.toMatchObject({ status: 'waiting' });
-  every.cancel();
+  await expect(every.start('openai-codex', 'oauth')).rejects.toThrow();
 });
 
 test("Pi's own default model is offered only while its provider is signed in and still has it", async () => {

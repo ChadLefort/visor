@@ -6,7 +6,7 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { type AgentSettings, modelReference } from '@visor/shared/types';
 
 import { gateImageTool } from '@/server/images/availability';
-import { modelOption } from '@/server/models/agent';
+import { listedProvider, modelOption } from '@/server/models/agent';
 import { type FastMode } from '@/server/models/fast-mode';
 import {
   type ApplicationModels,
@@ -54,7 +54,7 @@ const startingModel = async (
     () => /* Logins that can't be checked offer no model, so the caller asks for one. */ [],
   );
 
-  const [first] = available;
+  const [first] = available.filter(listedProvider);
 
   return first ? { provider: first.provider, modelId: first.id } : chosen;
 };

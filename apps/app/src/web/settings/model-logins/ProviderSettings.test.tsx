@@ -19,14 +19,14 @@ const provider = (id: string, name: string, configured = false) => ({
 
 const codexUsage: ProviderUsageSnapshot = {
   state: 'ready',
-  providerId: 'openai-codex',
-  family: 'openai-codex',
+  providerId: 'openai',
+  family: 'openai',
   label: 'Provider account limits',
   observedAt: '2026-11-20T00:00:00.000Z',
   cacheAgeMs: 0,
   stale: false,
   account: {
-    label: 'Codex',
+    label: 'OpenAI',
     credentialSource: 'pi',
     status: 'success',
     observedAt: '2026-11-20T00:00:00.000Z',
@@ -55,7 +55,7 @@ test('Settings lists every provider with its usage, and signs out of one', async
         return Response.json({
           providers: [
             provider('claude-code', 'Claude Code'),
-            provider('openai-codex', 'ChatGPT (Codex sign-in)', true),
+            provider('openai', 'OpenAI', true),
             provider('github-copilot', 'GitHub Copilot'),
             provider('xai', 'xAI'),
             { ...provider('deepseek', 'DeepSeek'), signIn: undefined, apiKey: true },
@@ -81,8 +81,6 @@ test('Settings lists every provider with its usage, and signs out of one', async
   expect(screen.getByRole('button', { name: 'Add a key for DeepSeek' })).toBeTruthy();
   await screen.findByText('Weekly 42% used');
 
-  await view.user.click(
-    screen.getByRole('button', { name: 'Sign out of ChatGPT (Codex sign-in)' }),
-  );
-  await waitFor(() => expect(signedOut).toEqual([{ provider: 'openai-codex' }]));
+  await view.user.click(screen.getByRole('button', { name: 'Sign out of OpenAI' }));
+  await waitFor(() => expect(signedOut).toEqual([{ provider: 'openai' }]));
 });

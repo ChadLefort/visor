@@ -7,7 +7,7 @@ import { isRecord } from '@visor/shared/json-shape';
 import { isIdentifier } from '@visor/shared/models/model-preferences';
 import { type ModelOption, modelReference, THINKING_LEVELS } from '@visor/shared/types';
 
-import { modelOption } from '../agent';
+import { listedProvider, modelOption } from '../agent';
 import { readPiJson } from './global-settings-file';
 import { loadProviders } from './package-providers';
 
@@ -177,5 +177,5 @@ export const readSettingsModelCatalog = async (
   for (const model of configuredModelMetadata(readPiJson(join(agentDir, 'models.json')), known))
     models.set(modelReference(model.provider, model.id), model);
 
-  return { models: [...models.values()] };
+  return { models: [...models.values()].filter(listedProvider) };
 };

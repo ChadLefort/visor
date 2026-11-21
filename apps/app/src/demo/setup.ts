@@ -11,12 +11,6 @@ const FINISH_MS = 4000;
 const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
   { id: 'anthropic', name: 'Anthropic', signIn: 'Anthropic (Claude Pro/Max)', apiKey: true },
   { id: 'openai', name: 'OpenAI', signIn: 'Sign in with ChatGPT', apiKey: true },
-  {
-    id: 'openai-codex',
-    name: 'ChatGPT (Codex sign-in)',
-    signIn: 'OpenAI (ChatGPT Plus/Pro)',
-    apiKey: false,
-  },
   { id: 'github-copilot', name: 'GitHub Copilot', signIn: 'GitHub Copilot', apiKey: true },
   { id: 'deepseek', name: 'DeepSeek', apiKey: true },
   { id: 'openrouter', name: 'OpenRouter', signIn: 'OpenRouter', apiKey: true },
