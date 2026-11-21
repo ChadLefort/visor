@@ -333,8 +333,7 @@ extension View {
       case .sidebarSettings: SidebarSettingsView()
       case .terminal(let id): TerminalScreen.shell(id)
       case .terminals: TerminalsView()
-      case .rexTerminal(let session, let block, let label):
-        RexTerminalScreen(session: session, block: block)
+      case .rexTerminal(let session, let block, _): TerminalScreen(source: .rex(session: session, block: block))
       }
     }
   }

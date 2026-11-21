@@ -85,24 +85,13 @@ struct AgentPlaces: View {
 /// The Agents group's tiles: a new terminal running each agent this machine has, Pi first. A tap
 /// asks where it starts.
 struct AgentTiles: View {
-  @Environment(AppModel.self) private var app
-  let session: TerminalSession
-  let keyboard: TerminalKeyboard
-  var rex: RexWorkspace?
+  /// What "here" is for the terminal on screen, when it has somewhere to start one.
+  let here: String?
+  let start: (AgentCLI, AgentPlace) -> Void
   @State private var agents = TerminalAgents.shared
 
   var body: some View {
     if !agents.installed.isEmpty { PanelGrid(items: agents.installed) { tile($0) } }
-  }
-
-  private var here: String? {
-    if let rex {
-      return rex.current.map {
-        "Beside \($0.window.panes[$0.index].label.isEmpty ? "this pane" : $0.window.panes[$0.index].label)"
-      }
-    }
-
-    return session.folder.map { "Here · \(($0 as NSString).lastPathComponent)" }
   }
 
   private func tile(_ agent: AgentCLI) -> some View {
@@ -114,16 +103,6 @@ struct AgentTiles: View {
     .buttonStyle(.plain)
     .accessibilityLabel("New \(agent.name)")
     .accessibilityHint("Asks where it starts, then opens a terminal running it")
-  }
-
-  private func start(_ agent: AgentCLI, _ place: AgentPlace) {
-    keyboard.panelOpen = false
-
-    if let rex {
-      rex.run(RexAction(.newAgent, agent: agent.id, place: place))
-    } else {
-      agents.start(agent, in: place, from: (session.transport as? ShellConnection)?.id, app)
-    }
   }
 }
 

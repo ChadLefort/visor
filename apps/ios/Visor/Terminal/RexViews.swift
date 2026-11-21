@@ -60,7 +60,7 @@ struct RexLayoutPreview: View {
 /// The terminal's title: where it is in Rex, opening a menu of the session's tabs and their panes,
 /// the other sessions, and the switcher with every session drawn out.
 struct RexTitle: View {
-  let workspace: RexWorkspace
+  @Bindable var workspace: RexWorkspace
 
   var body: some View {
     Menu {
@@ -99,6 +99,7 @@ struct RexTitle: View {
     }
     .accessibilityLabel("Rex: \(workspace.title)")
     .accessibilityHint("Shows the sessions, tabs and panes to switch to")
+    .sheet(isPresented: $workspace.switching) { RexSwitcherSheet(workspace: workspace) }
   }
 
   @ViewBuilder
@@ -207,6 +208,9 @@ struct RexSwitcherSheet: View {
 struct RexPaneStrip: View {
   let workspace: RexWorkspace
 
+  /// The strip's height and the gap above it, which the terminal leaves clear.
+  static let room: CGFloat = 48
+
   var body: some View {
     if let current = workspace.current, current.window.panes.count > 1 {
       HStack(spacing: 8) {
@@ -279,6 +283,8 @@ struct RexTiles: View {
 
   var body: some View {
     PanelGrid(items: tiles) { tile($0) }
+    // The numbers go to a tab, as the owner's prefix and a number do.
+    NumberRow(label: { "Tab \($0)" }, press: { workspace.run(RexAction(.goToTab, index: $0)) })
   }
 
   private func tile(_ tile: Tile) -> some View {
@@ -317,4 +323,31 @@ struct RexTiles: View {
     default: "macwindow"
     }
   }
+}
+
+extension RexWorkspace: TerminalChrome {
+  var heading: some View { RexTitle(workspace: self) }
+
+  @ViewBuilder var actions: some View {
+    Button("All sessions", systemImage: "square.grid.2x2") { self.switching = true }
+    Button("Reconnect", systemImage: "arrow.clockwise") { self.terminal.reconnect() }
+  }
+
+  var above: some View { RexPaneStrip(workspace: self) }
+  var aboveRoom: CGFloat { (current?.window.panes.count ?? 0) > 1 ? RexPaneStrip.room : 0 }
+  var tiles: RexTiles? { RexTiles(workspace: self) }
+  var ended: String { "The pane closed" }
+  var note: String? { failure }
+
+  var agentHere: String? {
+    current.map { "Beside \($0.window.panes[$0.index].label.isEmpty ? "this pane" : $0.window.panes[$0.index].label)" }
+  }
+
+  var pausesInBackground: Bool { true }
+
+  func startAgent(_ agent: AgentCLI, in place: AgentPlace) {
+    run(RexAction(.newAgent, agent: agent.id, place: place))
+  }
+
+  func terminalEnded() { paneEnded() }
 }

@@ -7,119 +7,124 @@ import VisorKit
 enum TerminalSource: Hashable {
   /// A login shell Visor runs, by its terminal id: a conversation's key, or `home`.
   case shell(String)
+  /// A pane in a Rex session, and the session's other panes, tabs and sessions to move to.
+  case rex(session: String, block: String)
   #if DEBUG
     /// Canned output and a local echo, for screenshots of the drawing without a server.
     case sample
   #endif
 }
 
-extension TerminalScreen {
-  /// A shell by its terminal id; a debug build's `sample` draws canned output instead.
-  static func shell(_ id: String) -> TerminalScreen {
-    #if DEBUG
-      if id == "sample" { return TerminalScreen(source: .sample, name: "Sample") }
-    #endif
-
-    return TerminalScreen(source: .shell(id), name: id == "home" ? "Home" : "Terminal")
-  }
-}
-
-/// A Rex terminal, moving between the session's panes, tabs and sessions as Rex does.
-struct RexTerminalScreen: View {
-  @Environment(AppModel.self) private var app
-  let session: String
-  let block: String
-  @State private var workspace: RexWorkspace?
-  @State private var failure: String?
-
-  var body: some View {
-    Group {
-      if let workspace {
-        // A new pane is a new terminal, with its own canvas.
-        TerminalContent(session: workspace.terminal, keyboard: workspace.keyboard, name: "Rex", rex: workspace)
-          .id(workspace.block)
-      } else {
-        ContentUnavailableView(
-          "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
-      }
-    }
-    .task {
-      guard workspace == nil else { return }
-
-      guard let client = app.client else {
-        failure = "Not connected to Visor."
-        return
-      }
-
-      do {
-        let workspace = try RexWorkspace(client: client, session: session, block: block)
-
-        workspace.start()
-        self.workspace = workspace
-      } catch {
-        failure = String(describing: error)
-      }
-    }
-    .onDisappear { workspace?.stop() }
-  }
-}
-
 /// A terminal filling the screen, with the keyboard row on the keyboard.
 struct TerminalScreen: View {
   @Environment(AppModel.self) private var app
   let source: TerminalSource
-  let name: String
-  @State private var session: TerminalSession?
-  @State private var keyboard = TerminalKeyboard()
+  @State private var opened: Opened?
   @State private var failure: String?
+
+  private enum Opened {
+    case shell(TerminalSession, TerminalKeyboard, ShellConnection?)
+    case rex(RexWorkspace)
+
+    func start() {
+      switch self {
+      case .shell(let session, _, _): session.start()
+      case .rex(let workspace): workspace.start()
+      }
+    }
+
+    func stop() {
+      switch self {
+      case .shell(let session, let keyboard, _):
+        session.stop()
+        keyboard.release()
+      case .rex(let workspace): workspace.stop()
+      }
+    }
+  }
+
+  /// A shell by its terminal id; a debug build's `sample` draws canned output instead.
+  static func shell(_ id: String) -> TerminalScreen {
+    #if DEBUG
+      if id == "sample" { return TerminalScreen(source: .sample) }
+    #endif
+
+    return TerminalScreen(source: .shell(id))
+  }
 
   var body: some View {
     Group {
-      if let session {
-        TerminalContent(session: session, keyboard: keyboard, name: name)
-      } else {
+      switch opened {
+      case .shell(let session, let keyboard, let shell):
+        TerminalContent(
+          session: session, keyboard: keyboard,
+          chrome: ShellChrome(session: session, name: name, shell: shell, app: app))
+      case .rex(let workspace):
+        // A new pane is a new terminal, with its own canvas.
+        TerminalContent(session: workspace.terminal, keyboard: workspace.keyboard, chrome: workspace)
+          .id(workspace.block)
+      case nil:
         ContentUnavailableView(
           "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
       }
     }
     .task {
-      guard session == nil else { return }
+      guard opened == nil else { return }
 
       do {
-        let session = try TerminalSession(transport: transport(), theme: ThemeStore.shared.theme)
-
-        session.start()
-        self.session = session
+        opened = try open()
+        opened?.start()
       } catch {
         failure = String(describing: error)
       }
     }
-    .onDisappear {
-      session?.stop()
-      keyboard.release()
+    .onDisappear { opened?.stop() }
+  }
+
+  private var name: String {
+    switch source {
+    case .shell(let id): id == "home" ? "Home" : "Terminal"
+    case .rex: "Rex"
+    #if DEBUG
+      case .sample: "Sample"
+    #endif
     }
   }
 
-  private func transport() throws -> any TerminalTransport {
+  private func open() throws -> Opened? {
+    let theme = ThemeStore.shared.theme
+
+    #if DEBUG
+      if case .sample = source {
+        return .shell(try TerminalSession(transport: SampleTransport(), theme: theme), TerminalKeyboard(), nil)
+      }
+    #endif
+
+    guard let client = app.client else {
+      failure = "Not connected to Visor."
+
+      return nil
+    }
+
     switch source {
     case .shell(let id):
-      guard let client = app.client else { throw VisorError(status: 401, message: "Not connected to Visor.") }
+      let shell = ShellConnection(client: client, id: id)
 
-      return ShellConnection(client: client, id: id)
+      return .shell(try TerminalSession(transport: shell, theme: theme), TerminalKeyboard(), shell)
+    case .rex(let session, let block):
+      return .rex(try RexWorkspace(client: client, session: session, block: block))
     #if DEBUG
-      case .sample: return SampleTransport()
+      case .sample: return nil
     #endif
     }
   }
 }
 
-private struct TerminalContent: View {
-  @Environment(AppModel.self) private var app
+private struct TerminalContent<Chrome: TerminalChrome>: View {
   @Environment(\.scenePhase) private var phase
   @Bindable var session: TerminalSession
   @Bindable var keyboard: TerminalKeyboard
-  let name: String
-  var rex: RexWorkspace?
+  let chrome: Chrome
   @AppStorage("terminalFontSize") private var fontSize = 13.0
   @AppStorage("terminalPad") private var showsPad = false
 
@@ -127,8 +132,9 @@ private struct TerminalContent: View {
     // The canvas's own color fills the inset, so the grid doesn't touch the screen's edge.
     TerminalSurface(session: session, keyboard: keyboard, fontSize: $fontSize)
       .padding(.horizontal, 6)
-      // A tab with more than one pane keeps its strip of panes above the terminal, not over it.
-      .padding(.top, (rex?.current?.window.panes.count ?? 0) > 1 ? 48 : 0)
+      // What the chrome puts above the terminal sits there, not over it, even while the panel hides it,
+      // so the grid keeps its size.
+      .padding(.top, chrome.aboveRoom)
       // The bar floats over the terminal's foot, which stays the terminal's own colour under its glass,
       // and rides up with the keyboard.
       .padding(.bottom, TerminalBar.height - 14)
@@ -136,8 +142,8 @@ private struct TerminalContent: View {
       .overlay(alignment: .bottom) {
         VStack(spacing: 8) {
           if keyboard.panelOpen {
-            TerminalSnippetsPanel(session: session, keyboard: keyboard, rex: rex).transition(
-              .move(edge: .bottom).combined(with: .opacity))
+            TerminalSnippetsPanel(session: session, keyboard: keyboard, chrome: chrome)
+              .transition(.move(edge: .bottom).combined(with: .opacity))
           }
 
           TerminalBar(session: session, keyboard: keyboard)
@@ -150,45 +156,26 @@ private struct TerminalContent: View {
       .animation(.snappy, value: showsPad)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .principal) {
-          if let rex { RexTitle(workspace: rex) } else { plainTitle }
-        }
+        ToolbarItem(placement: .principal) { chrome.heading }
         ToolbarItem(placement: .topBarTrailing) { menu }
       }
       .overlay(alignment: .top) {
         VStack(spacing: 8) {
-          if let rex, !keyboard.panelOpen { RexPaneStrip(workspace: rex) }
+          if !keyboard.panelOpen { chrome.above }
 
           status
         }
         .padding(.top, 6)
       }
       .sheet(isPresented: $keyboard.editingSnippets) { SnippetsSheet() }
-      .sheet(isPresented: Binding(get: { rex?.switching ?? false }, set: { rex?.switching = $0 })) {
-        if let rex { RexSwitcherSheet(workspace: rex) }
-      }
       .onChange(of: session.status) { _, status in
-        if status == .ended { rex?.paneEnded() }
+        if status == .ended { chrome.terminalEnded() }
       }
       .onChange(of: ThemeStore.shared.theme) { _, theme in session.apply(theme) }
       .onChange(of: phase) { _, phase in
         if phase == .active, session.status == .reconnecting { session.reconnect() }
-        // A Rex pane goes back to the Mac's size while the phone's away.
-        if phase == .background, rex != nil { session.pause() }
+        if phase == .background, chrome.pausesInBackground { session.pause() }
       }
-  }
-
-  private var plainTitle: some View {
-    VStack(spacing: 1) {
-      Text(session.title.isEmpty ? name : session.title)
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(Palette.text)
-        .lineLimit(1)
-
-      if let folder = session.folder {
-        Text(folder).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.head)
-      }
-    }
   }
 
   private var menu: some View {
@@ -204,23 +191,7 @@ private struct TerminalContent: View {
         session.canvas?.setNeedsDisplay()
       }
 
-      if let rex {
-        Button("All sessions", systemImage: "square.grid.2x2") { rex.switching = true }
-        Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect() }
-      }
-
-      if let shell = session.transport as? ShellConnection {
-        Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect() }
-        Button("End shell", systemImage: "power", role: .destructive) {
-          Task {
-            do {
-              try await shell.close()
-            } catch {
-              session.problem = "The shell didn't end: \(error.localizedDescription)"
-            }
-          }
-        }
-      }
+      chrome.actions
     }
   }
 
@@ -230,9 +201,9 @@ private struct TerminalContent: View {
       switch session.status {
       case .connecting: "Connecting"
       case .reconnecting: "Reconnecting"
-      case .ended: rex == nil ? "The shell ended" : "The pane closed"
+      case .ended: chrome.ended
       case .failed(let message): message
-      case .live: session.problem ?? rex?.failure
+      case .live: session.problem ?? chrome.note
       }
 
     if let text {

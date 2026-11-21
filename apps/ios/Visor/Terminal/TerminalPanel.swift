@@ -2,12 +2,11 @@ import SwiftUI
 import VisorKit
 
 /// Snippets by group as a grid over the foot of the screen, with a number row, adding and editing.
-struct TerminalSnippetsPanel: View {
+struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
   @Environment(AppModel.self) private var app
   let session: TerminalSession
   let keyboard: TerminalKeyboard
-  /// A Rex terminal's workspace, which adds the Rex group.
-  var rex: RexWorkspace?
+  let chrome: Chrome
   @State private var snippets = TerminalSnippets.shared
   @AppStorage("terminalSnippetGroup") private var group: TerminalSnippet.Group = .shell
   @State private var adding: TerminalSnippet.Group?
@@ -50,33 +49,18 @@ struct TerminalSnippetsPanel: View {
       .buttonStyle(.plain)
       .padding(.horizontal, 2)
 
-      if shown == .agents { AgentTiles(session: session, keyboard: keyboard, rex: rex) }
-
-      if shown == .rex, let rex {
-        RexTiles(workspace: rex)
-      } else {
-        PanelGrid(items: snippets.members(of: shown)) { tile($0) }
+      if shown == .agents {
+        AgentTiles(here: chrome.agentHere) { agent, place in
+          keyboard.panelOpen = false
+          chrome.startAgent(agent, in: place)
+        }
       }
 
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
-          ForEach(1...9, id: \.self) { number in
-            // In Rex's group the numbers go to a tab, as the owner's prefix and a number do.
-            Button("\(number)") {
-              if shown == .rex, let rex {
-                rex.run(RexAction(.goToTab, index: number))
-              } else {
-                session.send(Array("\(number)".utf8))
-              }
-            }
-            .accessibilityLabel(shown == .rex ? "Tab \(number)" : "\(number)")
-            .font(.mono(17, weight: .medium))
-            .foregroundStyle(Palette.text)
-            .frame(width: 46, height: 44)
-            .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 12))
-            .buttonStyle(.plain)
-          }
-        }
+      if shown == .rex, let tiles = chrome.tiles {
+        tiles
+      } else {
+        PanelGrid(items: snippets.members(of: shown)) { tile($0) }
+        NumberRow { session.send(Array("\($0)".utf8)) }
       }
     }
     .padding(14)
@@ -87,10 +71,10 @@ struct TerminalSnippetsPanel: View {
   }
 
   /// The group on show: Rex's only in a Rex terminal.
-  private var shown: TerminalSnippet.Group { group == .rex && rex == nil ? .shell : group }
+  private var shown: TerminalSnippet.Group { group == .rex && chrome.tiles == nil ? .shell : group }
 
   private var groups: [TerminalSnippet.Group] {
-    rex == nil ? TerminalSnippet.Group.editable : TerminalSnippet.Group.allCases
+    chrome.tiles == nil ? TerminalSnippet.Group.editable : TerminalSnippet.Group.allCases
   }
 
   private func tile(_ snippet: TerminalSnippet) -> some View {
@@ -102,6 +86,28 @@ struct TerminalSnippetsPanel: View {
     .buttonStyle(.plain)
     .accessibilityLabel(snippet.name)
     .accessibilityHint(snippet.shown)
+  }
+}
+
+/// The panel's numbers, 1 to 9.
+struct NumberRow: View {
+  var label: (Int) -> String = { "\($0)" }
+  let press: (Int) -> Void
+
+  var body: some View {
+    ScrollView(.horizontal, showsIndicators: false) {
+      HStack(spacing: 8) {
+        ForEach(1...9, id: \.self) { number in
+          Button("\(number)") { press(number) }
+            .accessibilityLabel(label(number))
+            .font(.mono(17, weight: .medium))
+            .foregroundStyle(Palette.text)
+            .frame(width: 46, height: 44)
+            .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 12))
+            .buttonStyle(.plain)
+        }
+      }
+    }
   }
 }
 
