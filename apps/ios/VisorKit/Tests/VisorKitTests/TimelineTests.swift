@@ -1,0 +1,75 @@
+import Testing
+
+@testable import VisorKit
+
+private func call(_ id: String, _ name: String, args: String = "{}") -> Message {
+  Message(id: "c\(id)", role: .tool, text: "", toolName: name, toolCallId: id, toolPhase: "call", toolArguments: args)
+}
+
+private func result(_ id: String, _ name: String, _ text: String = "ok", error: Bool = false) -> Message {
+  Message(id: "r\(id)", role: .tool, text: text, toolName: name, toolCallId: id, toolPhase: "result", error: error)
+}
+
+@Test func foldsRunsOfToolsAndSummarizesThem() {
+  let messages = [
+    Message(id: "1", role: .assistant, text: "Looking"),
+    call("a", "read"), result("a", "read"),
+    call("b", "read"), result("b", "read"),
+    call("c", "bash", args: #"{"command":"bun test"}"#), result("c", "bash"),
+    Message(id: "2", role: .assistant, text: "Done"),
+  ]
+  let items = Timeline.items(messages, tools: [])
+
+  #expect(items.count == 3)
+
+  guard case .batch(_, let calls) = items[1] else {
+    Issue.record("no batch")
+    return
+  }
+
+  #expect(calls.count == 3)
+  #expect(Timeline.summary(calls) == "Read 2 files · ran a command")
+  #expect(ToolPresentation(calls[2]).command == "bun test")
+}
+
+@Test func keepsStandaloneAndHidesHiddenTools() {
+  let messages = [call("a", "stage_report"), call("b", "suggest_replies", args: #"{"replies":["Yes","No"]}"#)]
+  let items = Timeline.items(messages, tools: [])
+
+  #expect(items.count == 1)
+  #expect(Message.suggestedReplies(messages) == ["Yes", "No"])
+}
+
+@Test func showsLiveToolsBeforeTheyReachTheTranscript() {
+  let items = Timeline.items([], tools: [LiveTool(id: "x", name: "bash", arguments: "{}", output: "…")])
+
+  guard case .batch(_, let calls) = items.first else {
+    Issue.record("no batch")
+    return
+  }
+
+  #expect(calls.first?.running == true)
+  #expect(Timeline.workingSummary(calls) == "Working")
+}
+
+@Test func readsContentParts() {
+  #expect(ToolPresentation.readable(#"[{"type":"text","text":"line"}]"#) == "line")
+}
+
+@Test func listsFilesAsTheWebDoes() {
+  let file = UploadedFile(id: "a", name: "Q3 (final).pdf", size: 1_300_000, path: "/p/uploads/a/Q3 (final).pdf")
+
+  #expect(
+    UploadedFile.withFiles("Look at these.", [file])
+      == "Look at these.\n\n📎 Q3 (final).pdf (1.2 MB) /p/uploads/a/Q3 (final).pdf")
+}
+
+@Test func readsListedFilesBack() {
+  let id = "0123456789abcdef0123456789abcdef"
+  let text = "Look at these.\n\n📎 Q3 (final).pdf (1.2 MB) /p/uploads/\(id)/Q3 (final).pdf\n📎 not a file"
+  let read = UploadedFile.messageFiles(text)
+
+  #expect(read.text == "Look at these.\n\n📎 not a file")
+  #expect(
+    read.files == [.init(id: id, name: "Q3 (final).pdf", size: "1.2 MB", path: "/p/uploads/\(id)/Q3 (final).pdf")])
+}

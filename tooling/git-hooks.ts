@@ -31,9 +31,12 @@ grep -E '${SKIPPED}|${NEAR_FLOOR}' "$log" || true
 /** The hooks Visor installs, by name. */
 export const HOOKS = {
   // Bun formats and restages the staged files before the check. Spacing first, then Bun's
-  // formatter, the order AGENTS.md gives; both restage what they fix.
+  // formatter, the order AGENTS.md gives, then swift-format for the iPhone app; each restages what
+  // it fixes.
   'pre-commit': gate(`"$bun" tooling/statement-spacing.ts --staged
 "$bun" fmt --staged
+# Other worktrees share these hooks, and a branch from before the iPhone app has no Swift checks.
+if [ -f tooling/swift.ts ]; then "$bun" tooling/swift.ts format --staged; fi
 # The check builds and tests no Kotlin, so a change to the frame's Android app says what to run.
 if git diff --cached --name-only | grep -q '^apps/frame/android/'; then
   echo "The frame's Android app changed: bun run check doesn't build it. Run bun run frame:test:kotlin, which needs a JDK and the Android SDK."

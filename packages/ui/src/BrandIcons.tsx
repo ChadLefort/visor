@@ -251,6 +251,15 @@ const PROVIDER_ICONS: [RegExp, ComponentType<BrandIconProps>][] = [
   [/opencode/, OpenCodeIcon],
 ];
 
+/**
+ * Each provider rule and the mark it draws, by the mark's name, for apps that draw the same marks
+ * from their own copies, like the iPhone app's.
+ */
+export const PROVIDER_MARKS = PROVIDER_ICONS.map(([match, Icon]) => ({
+  pattern: match.source,
+  name: (Icon.displayName ?? '').replace(/Icon$/, ''),
+}));
+
 const iconIndex = (provider: string) => PROVIDER_ICONS.findIndex(([match]) => match.test(provider));
 
 /** Whether two providers look the same in a list, so their marks can't tell them apart. */

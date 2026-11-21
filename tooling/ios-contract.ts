@@ -1,0 +1,56 @@
+// Writes what the iPhone app shares with the web app, the tool catalog, the Sentinel mark and the
+// built-in themes, and copies the app's JetBrains Mono from the design system:
+// `bun tooling/ios-contract.ts`. `ios-contract.test.ts` checks what's written is what this makes.
+import { join } from 'node:path';
+
+import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
+import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
+
+import { ROOT } from './repo';
+
+export const IOS_CONTRACT = 'apps/ios/VisorKit/Sources/VisorKit/Resources/contract.json';
+
+/** The design system's JetBrains Mono, which CoreText reads as it ships, and the copy the app bundles. */
+export const MONO_FONT = 'packages/ui/src/assets/fonts/jetbrains-mono.woff2';
+export const IOS_MONO_FONT = 'apps/ios/Shared/Fonts/jetbrains-mono.woff2';
+
+// The mark's runs as [x, y, width] in its 64 pixel grid; the glow tones follow the accent.
+const sentinel = () =>
+  SENTINEL_LAYERS.map(({ tone, d }) => ({
+    tone,
+    color: tone === 'glow' || tone === 'glowdim' ? undefined : SENTINEL_STEEL[tone],
+    runs: [...d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)].map((run) => run.slice(1).map(Number)),
+  }));
+
+// Only how a call shows: what a conversation may use stays the server's business.
+const SHOWN = ['label', 'kind', 'icon', 'batch', 'role', 'standalone', 'hidden', 'attachment'];
+
+export const iosContract = () =>
+  `${JSON.stringify(
+    {
+      tools: Object.fromEntries(
+        Object.entries(TOOL_CATALOG).map(([name, info]) => [
+          name,
+          Object.fromEntries(Object.entries(info).filter(([key]) => SHOWN.includes(key))),
+        ]),
+      ),
+      renamed: Object.fromEntries(SAVED_TOOL_NAMES),
+      sentinel: sentinel(),
+      providerMarks: PROVIDER_MARKS,
+      themes: BUILT_IN_THEMES.map(({ id, name, scheme, palette }) => ({
+        id,
+        name,
+        scheme,
+        palette,
+      })),
+    },
+    null,
+    2,
+  )}\n`;
+
+if (import.meta.main) {
+  await Bun.write(join(ROOT, IOS_CONTRACT), iosContract());
+  await Bun.write(join(ROOT, IOS_MONO_FONT), Bun.file(join(ROOT, MONO_FONT)));
+}

@@ -9,6 +9,10 @@ node_modules/
 /apps/browser-extension/dist/
 /apps/frame/dist/
 /apps/frame/android/build/
+/apps/ios/build/
+/apps/ios/VisorKit/.build/
+/apps/ios/Local.xcconfig
+xcuserdata/
 /apps/site/dist/
 /apps/site/.wrangler/
 /apps/site/.astro/

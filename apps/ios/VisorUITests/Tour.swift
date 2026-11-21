@@ -1,0 +1,217 @@
+import XCTest
+
+/// Walks the app against `bun run dev:demo`, the way the owner would, and keeps a screenshot of
+/// each screen in `VISOR_SHOTS` when it's set, to compare with the design canvas.
+final class Tour: XCTestCase {
+  private var app: XCUIApplication!
+
+  override func setUp() {
+    continueAfterFailure = true
+    app = XCUIApplication()
+    app.launchArguments = ["-VisorServer", "http://127.0.0.1:3142"]
+    addUIInterruptionMonitor(withDescription: "Permissions") { alert in
+      alert.buttons["Allow"].firstMatch.tap()
+
+      return true
+    }
+  }
+
+  private func shot(_ name: String) {
+    let image = XCUIScreen.main.screenshot()
+    let attachment = XCTAttachment(screenshot: image)
+
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
+
+    if let folder = ProcessInfo.processInfo.environment["VISOR_SHOTS"] {
+      try? image.pngRepresentation.write(to: URL(fileURLWithPath: folder).appending(path: "\(name).png"))
+    }
+  }
+
+  func testHomeAndChats() {
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
+    shot("tour-home")
+
+    app.buttons["Sidebar"].firstMatch.tap()
+    sleep(1)
+    shot("tour-sidebar")
+    app.buttons["Chats"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 5))
+    shot("tour-chats")
+  }
+
+  func testConversationSheetsAndMenus() {
+    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-428"]
+    app.launch()
+
+    let compose = app.buttons["Write a message"]
+
+    XCTAssertTrue(compose.waitForExistence(timeout: 15))
+    shot("tour-dock")
+    app.swipeDown()
+    sleep(1)
+    shot("tour-dock-scrolled")
+    compose.tap()
+    shot("tour-compose")
+
+    let model = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Model'")).firstMatch
+
+    XCTAssertTrue(model.waitForExistence(timeout: 5))
+    model.tap()
+    shot("tour-model-picker")
+    app.buttons["Close"].firstMatch.tap()
+
+    let context = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Context'")).firstMatch
+
+    XCTAssertTrue(context.waitForExistence(timeout: 5))
+    context.tap()
+    shot("tour-context")
+    app.buttons["Close"].firstMatch.tap()
+
+    let usage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usage'")).firstMatch
+
+    XCTAssertTrue(usage.waitForExistence(timeout: 5))
+    usage.tap()
+    shot("tour-usage")
+    app.buttons["Close"].firstMatch.tap()
+
+    let add = app.buttons["Add attachment"].firstMatch
+
+    XCTAssertTrue(add.waitForExistence(timeout: 5))
+    add.tap()
+    shot("tour-plus-menu")
+  }
+
+  func testToolSheetSideChatAndSearch() {
+    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-428"]
+    app.launch()
+
+    let batch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Read a file'")).firstMatch
+
+    if batch.waitForExistence(timeout: 15) {
+      batch.tap()
+
+      let call = app.staticTexts["README.md"].firstMatch
+
+      if call.waitForExistence(timeout: 5) {
+        call.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        shot("tour-tool-sheet")
+        app.buttons["Close"].firstMatch.tap()
+      }
+    }
+
+    app.buttons["Write a message"].tap()
+    app.typeText("/btw does the redirect ever hang?")
+    shot("tour-slash-typed")
+    app.buttons["Send"].tap()
+    sleep(4)
+    shot("tour-btw")
+    app.swipeDown(velocity: .fast)
+
+    app.terminate()
+    app.launchArguments = ["-VisorServer", "http://127.0.0.1:3142", "-VisorOpen", "visor://search"]
+    app.launch()
+    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 15))
+    shot("tour-palette")
+    app.searchFields.firstMatch.tap()
+    app.typeText("login")
+    sleep(1)
+    shot("tour-search")
+  }
+
+  // A file the owner sent shows as a chip, not the server's path.
+  func testFileChip() {
+    let id = "0123456789abcdef0123456789abcdef"
+
+    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
+    app.launchEnvironment["VisorDraft"] = "Here's the log.\n\n📎 build.log (2.0 KB) /p/uploads/\(id)/build.log"
+    app.launch()
+
+    let send = app.buttons["Send"]
+
+    XCTAssertTrue(send.waitForExistence(timeout: 15))
+    send.tap()
+    XCTAssertTrue(app.staticTexts["build.log"].waitForExistence(timeout: 10))
+    shot("tour-file-chip")
+  }
+
+  func testSettingsAndBot() {
+    app.launchArguments += ["-VisorOpen", "visor://settings"]
+    app.launch()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
+    shot("tour-settings")
+
+    for row in ["Appearance", "Persona", "Heartbeat", "Crons", "Connectors"] {
+      let cell = app.buttons[row].firstMatch.exists ? app.buttons[row].firstMatch : app.staticTexts[row].firstMatch
+
+      guard cell.waitForExistence(timeout: 3) else { continue }
+
+      if !cell.isHittable { app.swipeUp() }
+
+      cell.tap()
+      shot("tour-\(row.lowercased())")
+      app.navigationBars.buttons.firstMatch.tap()
+    }
+  }
+
+  // Every other screen, each opened straight from a link, for the polish pass.
+  private func visit(_ url: String, show: String? = nil, _ name: String, wait: TimeInterval = 3) {
+    app.terminate()
+    app.launchArguments = ["-VisorServer", "http://127.0.0.1:3142", "-VisorOpen", url] + (show.map { ["-VisorShow", $0] } ?? [])
+    app.launch()
+    sleep(UInt32(wait))
+    shot(name)
+  }
+
+  func testSentinel() {
+    visit("visor://home", "sentinel-home-typing", wait: 1)
+    sleep(2)
+    shot("sentinel-home-read")
+    visit("visor://sentinel", "sentinel-screen", wait: 3)
+  }
+
+  func testTitles() {
+    visit("visor://needs", "titles-needs")
+    visit("visor://chats", "titles-chats")
+    visit("visor://settings", "titles-settings")
+  }
+
+  func testEveryScreen() {
+    visit("visor://needs", "every-needs")
+    visit("visor://home", "every-home")
+    visit("visor://sentinel", "every-sentinel")
+    visit("visor://chat/TEST-428", show: "progress", "every-progress")
+    visit("visor://chat/TEST-428", show: "details", "every-details")
+    visit("visor://chat/TEST-431", "every-chat-431")
+    visit("visor://chat/TEST-429", "every-chat-429")
+    visit("visor://chat/TEST-433", "every-chat-433")
+
+    visit("visor://chats", "every-chats")
+    app.swipeUp()
+    let archived = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Archived'")).firstMatch
+
+    if archived.waitForExistence(timeout: 3) {
+      archived.tap()
+      sleep(2)
+      shot("every-archived")
+    }
+
+    visit("visor://settings", "every-settings")
+
+    for row in ["Chell Johnson", "Action button", "Notifications", "Voice", "Models", "Workflow", "Projects", "Memory"] {
+      let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+
+      guard cell.waitForExistence(timeout: 3) else { continue }
+
+      if !cell.isHittable { app.swipeUp() }
+
+      cell.tap()
+      sleep(1)
+      shot("every-settings-\(row.lowercased().replacingOccurrences(of: " ", with: "-"))")
+      app.navigationBars.buttons.firstMatch.tap()
+      sleep(1)
+    }
+  }
+}

@@ -1,0 +1,127 @@
+// Draws the iPhone app's icons, one per built-in theme, its launch mark, from the Sentinel mark in
+// each theme's panel and accent, and the model providers' marks the web app draws: `bun tooling/ios-icons.ts`. Run it again when the mark or
+// a built-in theme changes.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { sentinelPaths } from '@visor/brand/svg';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { PROVIDER_MARKS, ProviderIcon } from '@visor/ui/BrandIcons';
+import { chromium } from 'playwright';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { ROOT } from './repo';
+
+const ASSETS = join(ROOT, 'apps/ios/Visor/Assets.xcassets');
+const WIDGET_ASSETS = join(ROOT, 'apps/ios/VisorWidgets/Assets.xcassets');
+const INFO = { author: 'xcode', version: 1 };
+
+/** The icon a theme's id gives: One Dark's is the app's own, the rest are alternates. */
+export const iconName = (id: string) => (id === 'one-dark' ? 'AppIcon' : `AppIcon-${id}`);
+
+// The mark fills most of the tile, as iPhone icons do; iOS rounds the corners.
+const iconSvg = (panel: string, accent: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024"><rect width="64" height="64" fill="${panel}"/><svg x="9" y="9" width="46" height="46" viewBox="0 0 64 64" shape-rendering="crispEdges">${sentinelPaths(accent)}</svg></svg>`;
+
+const markSvg = (accent: string, size: number) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" shape-rendering="crispEdges">${sentinelPaths(accent)}</svg>`;
+
+const rgb = (hex: string) => {
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+
+  return { red: red?.toFixed(3), green: green?.toFixed(3), blue: blue?.toFixed(3), alpha: '1.000' };
+};
+
+const colorSet = (hex: string) => ({
+  colors: [{ idiom: 'universal', color: { 'color-space': 'srgb', components: rgb(hex) } }],
+  info: INFO,
+});
+
+const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+
+const render = async (svg: string, size: number) => {
+  const browser = await chromium.launch();
+
+  try {
+    const page = await browser.newPage({ viewport: { width: size, height: size } });
+
+    await page.setContent(`<style>body{margin:0;background:transparent}</style>${svg}`);
+
+    return await page.screenshot({ type: 'png', omitBackground: true });
+  } finally {
+    await browser.close();
+  }
+};
+
+const writeSet = async (
+  folder: string,
+  contents: unknown,
+  files: Record<string, Uint8Array> = {},
+) => {
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, 'Contents.json'), json(contents));
+
+  for (const [name, data] of Object.entries(files)) await writeFile(join(folder, name), data);
+};
+
+const main = async () => {
+  const oneDark = BUILT_IN_THEMES[0];
+
+  if (!oneDark) throw new Error('No built-in themes.');
+
+  await writeSet(ASSETS, { info: INFO });
+  await writeSet(WIDGET_ASSETS, { info: INFO });
+
+  for (const theme of BUILT_IN_THEMES) {
+    const png = await render(iconSvg(theme.palette.panel, theme.palette.accent), 1024);
+
+    await writeSet(
+      join(ASSETS, `${iconName(theme.id)}.appiconset`),
+      {
+        images: [{ filename: 'icon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }],
+        info: INFO,
+      },
+      { 'icon.png': png },
+    );
+  }
+
+  const mark = await render(markSvg(oneDark.palette.accent, 360), 360);
+
+  await writeSet(
+    join(ASSETS, 'LaunchMark.imageset'),
+    { images: [{ filename: 'mark.png', idiom: 'universal', scale: '3x' }], info: INFO },
+    { 'mark.png': mark },
+  );
+
+  await writeSet(join(ASSETS, 'LaunchBackground.colorset'), colorSet(oneDark.palette.bg));
+
+  // Each mark as the web draws it, from a provider its rule matches, at three times 16 points.
+  for (const { pattern, name } of PROVIDER_MARKS) {
+    const provider = pattern.split('|')[0]?.replace(/[\^$\\]/g, '') ?? name;
+
+    const svg = renderToStaticMarkup(
+      createElement(ProviderIcon, { provider, size: 48, colored: true }),
+    );
+
+    await writeSet(
+      join(ASSETS, `Provider-${name}.imageset`),
+      {
+        images: [{ filename: 'mark.png', idiom: 'universal', scale: '3x' }],
+        info: INFO,
+        // A mark in the text's color takes the theme's, as on the web.
+        ...(svg.includes('fill="currentColor"')
+          ? { properties: { 'template-rendering-intent': 'template' } }
+          : {}),
+      },
+      { 'mark.png': await render(svg, 48) },
+    );
+  }
+
+  for (const folder of [ASSETS, WIDGET_ASSETS])
+    await writeSet(join(folder, 'AccentColor.colorset'), colorSet(oneDark.palette.accent));
+
+  await writeSet(join(WIDGET_ASSETS, 'WidgetBackground.colorset'), colorSet(oneDark.palette.bg));
+};
+
+if (import.meta.main) await main();

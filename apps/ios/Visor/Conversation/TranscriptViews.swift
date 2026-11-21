@@ -1,0 +1,325 @@
+import SwiftUI
+import VisorKit
+
+/// What the owner said, on the right in a panel bubble.
+struct UserBubble: View {
+  let message: Message
+
+  var body: some View {
+    HStack {
+      Spacer(minLength: 48)
+
+      MessageWithFiles(text: message.text)
+        .foregroundStyle(Palette.text)
+        .textSelection(.enabled)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Palette.panelLight, in: .rect(cornerRadius: 18))
+    }
+  }
+}
+
+/// The owner's text, with the files it lists as chips rather than server paths.
+struct MessageWithFiles: View {
+  let text: String
+
+  var body: some View {
+    let read = UploadedFile.messageFiles(text)
+
+    VStack(alignment: .leading, spacing: 8) {
+      if !read.text.isEmpty { Text(MarkdownText.inline(read.text)) }
+
+      ForEach(read.files, id: \.id) { file in
+        Label {
+          HStack(spacing: 8) {
+            Text(file.name).lineLimit(1)
+            Text(file.size).foregroundStyle(Palette.dim)
+          }
+        } icon: {
+          Image(systemName: "doc")
+        }
+        .font(.subheadline)
+      }
+    }
+  }
+}
+
+/// What Visor said, beside its mark.
+struct AssistantMessage: View {
+  let text: String
+  var streaming = false
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 12) {
+      SentinelMark().frame(width: 26).padding(.top, 1)
+      MarkdownText(text: text, streaming: streaming)
+    }
+  }
+}
+
+/// A subagent's report, or a note from Visor itself.
+struct NoteMessage: View {
+  let message: Message
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Label(
+        message.agent.map { "\($0.capitalized) reported" } ?? "Visor",
+        systemImage: message.source == "agent" ? "person.2" : "info.circle"
+      )
+      .font(.footnote.weight(.semibold))
+      .foregroundStyle(Palette.muted)
+      MarkdownText(text: message.text)
+    }
+    .padding(14)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .panel(radius: 14)
+  }
+}
+
+/// An unbroken run of tool calls, folded into one line until it's opened; the one Visor is
+/// working in stays open.
+struct ToolBatchView: View {
+  let calls: [ToolCall]
+  let working: Bool
+  @State private var open: Bool?
+  @State private var shown: ToolCall?
+
+  var body: some View {
+    let expanded = open ?? working
+
+    VStack(alignment: .leading, spacing: 0) {
+      Button {
+        withAnimation(.snappy) { open = !expanded }
+      } label: {
+        HStack(spacing: 10) {
+          if calls.contains(where: \.running) {
+            ProgressView().controlSize(.small).tint(Palette.accent)
+          } else if calls.contains(where: \.failed) {
+            Image(systemName: "xmark").foregroundStyle(Palette.red)
+          } else {
+            Image(systemName: "checkmark").foregroundStyle(Palette.green)
+          }
+
+          Text(calls.contains(where: \.running) ? Timeline.workingSummary(calls) : Timeline.summary(calls))
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(expanded ? Palette.text : Palette.muted)
+            .lineLimit(1)
+
+          Spacer(minLength: 0)
+
+          Image(systemName: expanded ? "chevron.down" : "chevron.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Palette.dim)
+        }
+        .padding(.horizontal, expanded ? 14 : 0)
+        .padding(.vertical, 12)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+
+      if expanded {
+        ForEach(calls) { call in
+          Divider().overlay(Palette.borderSubtle)
+          ToolCallRow(call: call).onTapGesture { shown = call }
+        }
+      }
+    }
+    .background(expanded ? Palette.panel : .clear, in: .rect(cornerRadius: 14))
+    .overlay { if expanded { RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle) } }
+    .padding(.leading, 38)
+    .sheet(item: $shown) { call in ToolSheet(call: call) }
+  }
+}
+
+/// One call in an open batch: a command, a file read or an edit with its changed lines.
+struct ToolCallRow: View {
+  let call: ToolCall
+
+  var body: some View {
+    let shown = ToolPresentation(call)
+
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 10) {
+        Group {
+          if call.running {
+            ProgressView().controlSize(.mini).tint(Palette.accent)
+          } else if call.failed {
+            Image(systemName: "xmark").foregroundStyle(Palette.red)
+          } else if shown.command != nil {
+            Image(systemName: "checkmark").foregroundStyle(Palette.green)
+          } else {
+            Image(systemName: shown.icon).foregroundStyle(Palette.dim)
+          }
+        }
+        .font(.footnote.weight(.semibold))
+        .frame(width: 16)
+
+        if let command = shown.command {
+          Text(command).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1)
+        } else {
+          Text(shown.label).font(.subheadline).foregroundStyle(Palette.muted)
+          Text(shown.subject).font(.mono(14)).foregroundStyle(shown.path == nil ? Palette.text : Palette.cyan)
+            .lineLimit(1)
+        }
+
+        Spacer(minLength: 0)
+
+        if shown.added + shown.removed > 0 {
+          Text("+\(shown.added)").font(.mono(13)).foregroundStyle(Palette.green)
+          Text("-\(shown.removed)").font(.mono(13)).foregroundStyle(Palette.red)
+        }
+      }
+
+      if !shown.diff.isEmpty {
+        DiffLines(lines: Array(shown.diff.prefix(8)))
+      }
+
+      if !shown.note.isEmpty {
+        Text(shown.note).font(.footnote).foregroundStyle(Palette.red).lineLimit(2)
+      }
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 11)
+    .contentShape(.rect)
+  }
+}
+
+struct DiffLines: View {
+  let lines: [ToolPresentation.DiffLine]
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+        Text((line.kind == .added ? "+ " : line.kind == .removed ? "- " : "  ") + line.text)
+          .font(.mono(13))
+          .foregroundStyle(line.kind == .added ? Palette.green : line.kind == .removed ? Palette.red : Palette.muted)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 8)
+          .padding(.vertical, 2)
+          .background(
+            line.kind == .added ? Palette.green.opacity(0.1) : line.kind == .removed ? Palette.red.opacity(0.1) : .clear
+          )
+      }
+    }
+    .clipShape(.rect(cornerRadius: 8))
+  }
+}
+
+/// A stage's report, which stands apart from the tool batches.
+struct StageReportCard: View {
+  let message: Message
+  let ticket: Ticket?
+
+  var body: some View {
+    let fields = JSONValue.parse(message.toolArguments ?? "")
+    let stage = fields?["stage"]?.string.map { ticket?.stageName($0) ?? $0 } ?? "Stage"
+    let outcome = fields?["outcome"]?.string ?? ""
+
+    VStack(alignment: .leading, spacing: 8) {
+      Label("\(stage) \(outcome)", systemImage: outcome == "blocked" ? "exclamationmark.circle" : "flag")
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(outcome == "blocked" ? Palette.red : Palette.accent)
+
+      if let summary = fields?["summary"]?.string {
+        MarkdownText(text: summary)
+      }
+    }
+    .padding(14)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .panel(radius: 14)
+    .padding(.leading, 38)
+  }
+}
+
+/// What a tool call did, in a sheet: the command or file, and its output.
+struct ToolSheet: View {
+  let call: ToolCall
+  @Environment(\.dismiss) private var dismiss
+  @Environment(ConversationModel.self) private var conversation
+
+  var body: some View {
+    let shown = ToolPresentation(call)
+
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 14) {
+          if let command = shown.command {
+            Text("$ " + command).font(.mono(17, weight: .semibold)).foregroundStyle(Palette.text).textSelection(
+              .enabled)
+          } else {
+            Text(shown.subject).font(.mono(15, weight: .medium)).foregroundStyle(Palette.cyan).textSelection(.enabled)
+          }
+
+          if !shown.diff.isEmpty { DiffLines(lines: shown.diff) }
+
+          if !shown.output.isEmpty {
+            Text(shown.output)
+              .font(.mono(13))
+              .foregroundStyle(Palette.text)
+              .textSelection(.enabled)
+              .padding(14)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .background(Palette.panelDark, in: .rect(cornerRadius: 14))
+          }
+        }
+        .padding(20)
+      }
+      .safeAreaInset(edge: .bottom) {
+        Button {
+          conversation.send("About the \(shown.label.lowercased()) call \(shown.command ?? shown.subject): ")
+          dismiss()
+        } label: {
+          Text("Ask about this").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .buttonStyle(.glassProminent)
+        .foregroundStyle(Palette.onAccent)
+        .padding(.horizontal, 20)
+      }
+      .navigationTitle(call.running ? "Running" : shown.label)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .topBarLeading) {
+          Button("Close", systemImage: "xmark") { dismiss() }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = shown.output }
+        }
+      }
+    }
+    .presentationDetents([.medium, .large])
+    .presentationBackground(Palette.panel)
+  }
+}
+
+/// A command the owner ran, with what it printed, like a terminal.
+struct ShellMessage: View {
+  let shell: Message.ShellCommand
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 8) {
+        if shell.status == "running" {
+          ProgressView().controlSize(.mini).tint(Palette.accent)
+        } else {
+          Image(systemName: shell.exitCode == 0 ? "checkmark" : "xmark")
+            .foregroundStyle(shell.exitCode == 0 ? Palette.green : Palette.red)
+        }
+
+        Text("$ " + shell.command).font(.mono(14, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
+      }
+
+      if !shell.output.isEmpty {
+        Text(ToolPresentation.readable(shell.output))
+          .font(.mono(12))
+          .foregroundStyle(Palette.muted)
+          .lineLimit(12)
+          .textSelection(.enabled)
+      }
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Palette.panelDark, in: .rect(cornerRadius: 12))
+    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.borderSubtle))
+  }
+}

@@ -137,6 +137,16 @@ export const kotlinLane = (files: readonly string[]): Lane[] =>
     ? [{ name: 'kotlin', args: [], script: 'frame:test:kotlin' }]
     : [];
 
+/**
+ * The iPhone app's Swift tests, which Swift runs rather than Bun. They read the app, its tooling and
+ * the patch fixtures it shares with the TypeScript tests, so other changes don't run them.
+ */
+const SWIFT =
+  /^(apps\/ios\/|tooling\/(swift|ios-contract)\.ts$|packages\/shared\/src\/snapshot-patch\.fixtures\.json$)/;
+
+export const swiftLane = (files: readonly string[]): Lane[] =>
+  files.some((file) => SWIFT.test(file)) ? [{ name: 'swift', args: [], script: 'test:swift' }] : [];
+
 /** The changed files that every test depends on, which no import says. */
 export const runsEverything = (files: readonly string[]) =>
   files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file)));
@@ -316,7 +326,7 @@ const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOption
   if (everything.length) {
     console.log(`Every test depends on ${everything.join(', ')}, so all of them run.`);
 
-    return [...testLanes(parallel, flags, components), ...kotlinLane(files)];
+    return [...testLanes(parallel, flags, components), ...kotlinLane(files), ...swiftLane(files)];
   }
 
   const started = startedTests(cwd, await testsNamingPaths(cwd, components), files);
@@ -324,6 +334,7 @@ const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOption
   return [
     ...affectedLanes(parallel, changed, components, await repositoryTests(cwd), started),
     ...kotlinLane(files),
+    ...swiftLane(files),
   ];
 };
 

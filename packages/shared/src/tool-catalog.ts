@@ -258,7 +258,7 @@ export const offeredByVisor = (name: string) => {
 };
 
 // Saved conversations still hold calls to the tools these names replaced.
-const SAVED_TOOL_NAMES = new Map<string, ToolName>([
+export const SAVED_TOOL_NAMES = new Map<string, ToolName>([
   ['read_file', 'read'],
   ['write_file', 'write'],
   ['edit_file', 'edit'],

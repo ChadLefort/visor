@@ -1,0 +1,70 @@
+import Foundation
+
+/// What the app shares with the web app, from `contract.json`, which `tooling/ios-contract.ts`
+/// writes: the tool catalog and the Sentinel mark.
+struct Contract: Decodable, Sendable {
+  let tools: [String: ToolInfo]
+  let renamed: [String: String]
+  let sentinel: [SentinelLayer]
+  let themes: [VisorTheme]
+  let providerMarks: [ProviderMarkRule]
+
+  static let shared: Contract = {
+    guard
+      let url = Bundle.module.url(forResource: "contract", withExtension: "json"),
+      let data = try? Data(contentsOf: url),
+      let contract = try? JSONDecoder().decode(Contract.self, from: data)
+    else { return Contract(tools: [:], renamed: [:], sentinel: [], themes: [], providerMarks: []) }
+
+    return contract
+  }()
+}
+
+/// One tone of the Sentinel mark: its colour, or none for the eye, which glows in the accent,
+/// and its runs of pixels as [x, y, width] in a 64 pixel grid.
+public struct SentinelLayer: Decodable, Sendable {
+  public let tone: String
+  public let color: String?
+  public let runs: [[Int]]
+
+  public static var all: [SentinelLayer] { Contract.shared.sentinel }
+}
+
+/// A theme as the web app's appearance settings have it: built in, or one the owner made.
+public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let name: String
+  /// "dark" or "light".
+  public let scheme: String
+  /// `#rrggbb` colors by palette key, like `bg`, `panel` and `accent`.
+  public let palette: [String: String]
+
+  public var light: Bool { scheme == "light" }
+
+  /// The built-in themes, One Dark first.
+  public static var builtIn: [VisorTheme] { Contract.shared.themes }
+
+  public static var oneDark: VisorTheme {
+    builtIn.first ?? VisorTheme(id: "one-dark", name: "One Dark", scheme: "dark", palette: [:])
+  }
+
+  public init(id: String, name: String, scheme: String, palette: [String: String]) {
+    self.id = id
+    self.name = name
+    self.scheme = scheme
+    self.palette = palette
+  }
+}
+
+/// Which mark a model provider draws, by the rule the web app's `ProviderIcon` uses.
+public struct ProviderMarkRule: Decodable, Sendable {
+  public let pattern: String
+  /// The mark's name, as the app's `Provider-<name>` image.
+  public let name: String
+
+  /// The mark's image name for a provider, or nil for one without a mark.
+  public static func image(for provider: String) -> String? {
+    Contract.shared.providerMarks.first { provider.range(of: $0.pattern, options: .regularExpression) != nil }
+      .map { "Provider-\($0.name)" }
+  }
+}

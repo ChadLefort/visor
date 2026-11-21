@@ -1,0 +1,182 @@
+import ActivityKit
+import UIKit
+import UserNotifications
+import VisorKit
+
+/// Push notifications: the categories with their actions, the device token for the server, and
+/// what a tap or an action does.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    let center = UNUserNotificationCenter.current()
+
+    center.delegate = self
+    center.setNotificationCategories(Notifications.categories)
+
+    return true
+  }
+
+  func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    Notifications.register(deviceToken)
+  }
+
+  func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {}
+
+  // A notice about something else shows even while the app is open.
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+  ) async -> UNNotificationPresentationOptions {
+    [.banner, .list, .sound]
+  }
+
+  func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    await Notifications.handle(response)
+  }
+}
+
+enum Notifications {
+  static let approve = "VISOR_APPROVE"
+  static let reply = "VISOR_REPLY"
+  static let stop = "VISOR_STOP"
+
+  /// Approve and Stop unlock the phone first; Reply takes text right on the notification.
+  static var categories: Set<UNNotificationCategory> {
+    let approveAction = UNNotificationAction(identifier: approve, title: "Approve", options: [.authenticationRequired])
+    let replyAction = UNTextInputNotificationAction(
+      identifier: reply, title: "Reply", options: [], textInputButtonTitle: "Send",
+      textInputPlaceholder: "Reply to Visor")
+    let stopAction = UNNotificationAction(
+      identifier: stop, title: "Stop", options: [.authenticationRequired, .destructive])
+
+    return [
+      UNNotificationCategory(
+        identifier: "VISOR_APPROVAL", actions: [approveAction, replyAction, stopAction], intentIdentifiers: []),
+      UNNotificationCategory(identifier: "VISOR_QUESTION", actions: [replyAction], intentIdentifiers: []),
+      UNNotificationCategory(identifier: "VISOR_BLOCKED", actions: [replyAction, stopAction], intentIdentifiers: []),
+      UNNotificationCategory(identifier: "VISOR_FINISHED", actions: [replyAction], intentIdentifiers: []),
+    ]
+  }
+
+  /// Asks once, after sign-in, then registers with APNs.
+  static func requestPermission() async {
+    let granted =
+      (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
+
+    if granted { UIApplication.shared.registerForRemoteNotifications() }
+  }
+
+  /// This phone's APNs device token, kept across launches, which Live Activity tokens are sent with
+  /// so unregistering the phone forgets them too.
+  private static let deviceKey = "apnsDevice"
+  private(set) static var device = UserDefaults.standard.string(forKey: deviceKey)
+
+  static func register(_ token: Data) {
+    let hex = token.map { String(format: "%02x", $0) }.joined()
+
+    device = hex
+    UserDefaults.standard.set(hex, forKey: deviceKey)
+
+    AppModel.shared.perform(quietly: true) {
+      try await $0.send("/api/push/apns/register", ["token": hex, "environment": environment])
+    }
+  }
+
+  static var environment: String {
+    #if DEBUG
+      "development"
+    #else
+      "production"
+    #endif
+  }
+
+  static func handle(_ response: UNNotificationResponse) async {
+    let info = response.notification.request.content.userInfo
+    let key = info["key"] as? String
+    let app = AppModel.shared
+
+    switch response.actionIdentifier {
+    case approve:
+      if let key { await app.approveNow(key) }
+    case stop:
+      if let key { await app.stopNow(key) }
+    case reply:
+      if let key, let text = (response as? UNTextInputNotificationResponse)?.userText, !text.isEmpty {
+        let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
+
+        try? await app.client?.send(AppModel.path(key, "messages"), body)
+      }
+    default:
+      if let key {
+        app.open(URL(string: "visor://chat/\(key)")!)
+      } else if let link = (info["url"] as? String).flatMap(URL.init(string:)), link.scheme == "https" {
+        // A notice another linked instance relayed opens its conversation here when it's in the group,
+        // and that instance's page in the browser otherwise.
+        if !app.openRelayed(link) { await UIApplication.shared.open(link) }
+      }
+    }
+  }
+
+  // The device token, once APNs has handed it over; a fresh install waits for it.
+  private static func deviceToken() async -> String? {
+    for _ in 0..<120 {
+      if let device { return device }
+
+      try? await Task.sleep(for: .seconds(1))
+    }
+
+    return nil
+  }
+
+  /// Hands the server each Live Activity's update token, and the token that lets it start one, each
+  /// with this phone's device token.
+  static func watchActivityTokens() {
+    Task {
+      for await token in Activity<VisorActivityAttributes>.pushToStartTokenUpdates {
+        let hex = token.map { String(format: "%02x", $0) }.joined()
+
+        guard let device = await deviceToken() else { continue }
+
+        AppModel.shared.perform(quietly: true) {
+          try await $0.send(
+            "/api/push/apns/activity-start", ["token": hex, "device": device, "environment": environment])
+        }
+      }
+    }
+
+    Task {
+      for await activity in Activity<VisorActivityAttributes>.activityUpdates {
+        let key = activity.attributes.key
+
+        Task {
+          for await token in activity.pushTokenUpdates {
+            let hex = token.map { String(format: "%02x", $0) }.joined()
+
+            guard let device = await deviceToken() else { continue }
+
+            AppModel.shared.perform(quietly: true) {
+              try await $0.send(
+                "/api/push/apns/activity",
+                ["key": key, "token": hex, "device": device, "environment": environment])
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// Tells the server which conversation is on screen, so it doesn't notify about it, as the web
+/// app does.
+enum Presence {
+  static let page = "ios-" + UUID().uuidString.lowercased().prefix(18)
+
+  static func show(_ key: String?) {
+    var body: [String: JSONValue] = ["page": .string(String(page)), "desktopFocused": .bool(false)]
+
+    if let key { body["conversation"] = .string(key) }
+
+    AppModel.shared.perform(quietly: true) { try await $0.send("/api/push/presence", body) }
+  }
+}

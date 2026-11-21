@@ -308,6 +308,8 @@
     "!apps/frame/build/**",
     "apps/app/perf/**",
     "apps/app/e2e/.build/**",
+    // The iPhone app is Swift, outside the Bun workspace.
+    "apps/ios/**",
   ],
   "rules": {
     // tooling/package-boundaries.ts enforces the package boundaries, so Fallow's unconfigured check would only report 0.

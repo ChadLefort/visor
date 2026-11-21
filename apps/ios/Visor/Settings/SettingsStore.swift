@@ -1,0 +1,58 @@
+import Foundation
+import Observation
+import VisorKit
+
+/// Visor's settings as the server keeps them. The phone changes a few keys and sends the rest back
+/// as it read them, with the revision, so nothing it doesn't know about is lost. Switches save at
+/// once; typed changes wait for the save bar, as on the web.
+@Observable
+final class SettingsStore {
+  private(set) var saved: [String: JSONValue] = [:]
+  private(set) var revision = 0
+  /// Typed changes not saved yet, by key.
+  private(set) var pending: [String: JSONValue] = [:]
+  private(set) var loaded = false
+  var failure: String?
+
+  nonisolated struct Snapshot: Codable {
+    let settings: [String: JSONValue]
+    let revision: Int
+  }
+
+  func load(_ client: VisorClient?) async {
+    guard let client, let snapshot = try? await client.get("/api/settings", as: Snapshot.self) else { return }
+
+    saved = snapshot.settings
+    revision = snapshot.revision
+    loaded = true
+  }
+
+  func value(_ key: String) -> JSONValue? { pending[key] ?? saved[key] }
+
+  /// Holds a typed change for the save bar.
+  func stage(_ key: String, _ value: JSONValue) {
+    pending[key] = value == saved[key] ? nil : value
+  }
+
+  func discard() { pending = [:] }
+
+  /// Saves the pending changes, or one switch at once.
+  func save(_ client: VisorClient?, now: [String: JSONValue] = [:]) async {
+    guard let client else { return }
+
+    var settings = saved
+
+    for (key, value) in pending.merging(now, uniquingKeysWith: { _, new in new }) { settings[key] = value }
+
+    do {
+      let answer: Snapshot = try await client.put("/api/settings", Snapshot(settings: settings, revision: revision))
+
+      saved = answer.settings
+      revision = answer.revision
+      pending = [:]
+    } catch {
+      failure = error.localizedDescription
+      await load(client)
+    }
+  }
+}

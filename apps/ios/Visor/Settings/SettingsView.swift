@@ -1,0 +1,487 @@
+import SwiftUI
+import UserNotifications
+import VisorKit
+
+/// Settings as a native grouped list, in the web app's order: the account, this iPhone, AI and work.
+struct SettingsView: View {
+  @Environment(AppModel.self) private var app
+  @State private var store = SettingsStore()
+  @State private var query = ""
+
+  var body: some View {
+    List {
+      Section {
+        NavigationLink {
+          AccountView()
+        } label: {
+          HStack(spacing: 14) {
+            AccountAvatar(owner: app.owner, size: 48)
+
+            VStack(alignment: .leading, spacing: 2) {
+              Text(app.owner?.name ?? "Owner").font(.headline)
+              Text("Account · this iPhone is signed in").font(.footnote).foregroundStyle(Palette.muted)
+            }
+          }
+        }
+      }
+      .listRowBackground(Palette.panel)
+
+      Section("This iPhone") {
+        row("Action button", "iphone.gen3", tint: Palette.orange, value: "Talk to Visor") { ActionButtonView() }
+        row("Notifications", "bell", tint: Palette.red, value: "Approvals, blockers") { NotificationsView() }
+        row("Voice", "mic", tint: Palette.accent, value: voiceName) { VoiceView() }
+        row("Appearance", "paintpalette", tint: Palette.purple, value: ThemeStore.shared.theme.name) {
+          AppearanceView()
+        }
+      }
+      .listRowBackground(Palette.panel)
+
+      Section("AI") {
+        row("Models", "asterisk", tint: Palette.string, value: defaultModel?.shortName ?? "") {
+          ModelsView(store: store)
+        }
+      }
+      .listRowBackground(Palette.panel)
+
+      Section("Work") {
+        row(
+          "Workflow", "point.topleft.down.to.point.bottomright.curvepath", tint: Palette.blue,
+          value: store.value("workflowDefaultMode")?.string?.capitalized ?? ""
+        ) {
+          WorkflowView(store: store)
+        }
+        row("Projects", "folder", tint: Palette.yellow, value: "\(app.dashboard?.projects?.count ?? 0)") {
+          ProjectsView()
+        }
+      }
+      .listRowBackground(Palette.panel)
+
+      Section("Visor") {
+        row("Persona", "person.text.rectangle", tint: Palette.cyan, value: "") { PersonaView() }
+        row("Heartbeat", "waveform.path.ecg", tint: Palette.red, value: "") { HeartbeatSettingsView() }
+        row("Crons", "clock.arrow.circlepath", tint: Palette.green, value: "\(app.dashboard?.crons?.count ?? 0)") {
+          CronsView()
+        }
+        row("Connectors", "powerplug", tint: Palette.orange, value: "") { ConnectorsView() }
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .navigationLinkIndicatorVisibility(.visible)
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Settings")
+    .paletteButton()
+    .toolbarTitleDisplayMode(.large)
+    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search settings")
+    .task { await store.load(app.client) }
+    .alert("Couldn't save", isPresented: .constant(store.failure != nil)) {
+      Button("OK") { store.failure = nil }
+    } message: {
+      Text(store.failure ?? "")
+    }
+  }
+
+  private var voiceName: String {
+    (app.dashboard?.speech?.voice).map { $0 == "glados" ? "GLaDOS" : $0.capitalized } ?? ""
+  }
+
+  private var defaultModel: ModelOption? {
+    let provider = store.value("provider")?.string
+    let id = store.value("model")?.string
+
+    return app.models.first { $0.provider == provider && $0.id == id } ?? app.defaultModel
+  }
+
+  private func row<Destination: View>(
+    _ title: String, _ icon: String, tint: Color, value: String, @ViewBuilder destination: @escaping () -> Destination
+  ) -> some View {
+    NavigationLink(destination: destination) {
+      HStack {
+        Label {
+          Text(title)
+        } icon: {
+          TintedIcon(symbol: icon, tint: tint)
+        }
+        Spacer()
+        Text(value).foregroundStyle(Palette.muted)
+      }
+    }
+  }
+}
+
+/// Who's signed in, to which Visor, and signing out.
+struct AccountView: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    List {
+      Section {
+        LabeledContent("Name", value: app.owner?.name ?? "")
+        LabeledContent("Username", value: app.owner?.username ?? "")
+        LabeledContent("Server", value: app.server?.origin.host() ?? "")
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        Button("Sign out", role: .destructive) { app.signOut() }
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Account")
+  }
+}
+
+/// The controls Visor adds, and how to put one on the Action button.
+struct ActionButtonView: View {
+  @AppStorage("speakReplies") private var speakReplies = true
+  @AppStorage("listenUntilPause") private var listenUntilPause = true
+
+  var body: some View {
+    List {
+      Section {
+        control("Talk to Visor", "Opens Sentinel and starts listening", mark: true)
+        control("Needs you", "Opens what's waiting on you", symbol: "tray")
+      } header: {
+        Text("Visor adds these controls. Pick one for the Action button in iOS Settings, Action Button, Controls.")
+          .textCase(nil)
+          .font(.subheadline)
+          .foregroundStyle(Palette.muted)
+          .padding(.bottom, 8)
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        Toggle("Speak replies", isOn: $speakReplies)
+        Toggle("Listen until I pause", isOn: $listenUntilPause)
+      } footer: {
+        Text("Also on Siri as \"Talk to Visor\", in Control Center and on the Lock Screen.")
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Action button")
+  }
+
+  private func control(_ title: String, _ detail: String, mark: Bool = false, symbol: String = "") -> some View {
+    HStack(spacing: 14) {
+      Group {
+        if mark { SentinelMark().frame(width: 30) } else { Image(systemName: symbol).foregroundStyle(Palette.yellow) }
+      }
+      .frame(width: 44, height: 44)
+      .background(Palette.panelDark, in: .circle)
+
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title).font(.body.weight(.medium))
+        Text(detail).font(.footnote).foregroundStyle(Palette.muted)
+      }
+    }
+  }
+}
+
+/// Whether notifications are on for Visor, and what sends them.
+struct NotificationsView: View {
+  @State private var status: UNAuthorizationStatus = .notDetermined
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    List {
+      Section {
+        LabeledContent(
+          "Notifications", value: status == .authorized ? "On" : status == .denied ? "Off" : "Not asked yet")
+
+        if status != .authorized {
+          Button("Turn on in iOS Settings") { openURL(URL(string: UIApplication.openNotificationSettingsURLString)!) }
+        }
+      } footer: {
+        Text(
+          "Approvals, blockers, questions and finished chats arrive with Approve, Reply and Stop right on the notification. Approve and Stop unlock the phone first. Nothing arrives about the conversation you're looking at."
+        )
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Notifications")
+    .task { status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
+  }
+}
+
+/// Visor's voice, which Sentinel and Listen speak in.
+struct VoiceView: View {
+  @Environment(AppModel.self) private var app
+  @State private var voices: [Voice] = []
+  @State private var chosen: String?
+
+  nonisolated struct Voice: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let description: String
+  }
+
+  nonisolated struct Status: Decodable {
+    let voices: [Voice]
+  }
+
+  var body: some View {
+    List {
+      Section {
+        ForEach(voices) { voice in
+          Button {
+            chosen = voice.id
+            app.perform { try await $0.send("/api/speech/voice", ["voice": voice.id]) }
+          } label: {
+            HStack {
+              VStack(alignment: .leading, spacing: 2) {
+                Text(voice.name).foregroundStyle(Palette.text)
+                Text(voice.description).font(.footnote).foregroundStyle(Palette.muted)
+              }
+              Spacer()
+              if voice.id == (chosen ?? app.dashboard?.speech?.voice) {
+                Image(systemName: "checkmark").foregroundStyle(Palette.accent)
+              }
+            }
+          }
+        }
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Voice")
+    .task { voices = (try? await app.client?.get("/api/speech", as: Status.self))?.voices ?? [] }
+  }
+}
+
+/// The model new chats start on.
+struct ModelsView: View {
+  @Environment(AppModel.self) private var app
+  let store: SettingsStore
+
+  var body: some View {
+    List {
+      Section("New chats start on") {
+        ForEach(app.models) { model in
+          Button {
+            Task {
+              await store.save(app.client, now: ["provider": .string(model.provider), "model": .string(model.id)])
+            }
+          } label: {
+            HStack(spacing: 12) {
+              ProviderMark(provider: model.provider, size: 18)
+              Text(model.name).foregroundStyle(Palette.text)
+              Spacer()
+              if store.value("provider")?.string == model.provider && store.value("model")?.string == model.id {
+                Image(systemName: "checkmark").foregroundStyle(Palette.accent)
+              }
+            }
+          }
+        }
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Models")
+  }
+}
+
+/// How new work moves through its stages, and Jira intake.
+struct WorkflowView: View {
+  @Environment(AppModel.self) private var app
+  let store: SettingsStore
+
+  var body: some View {
+    List {
+      Section {
+        Picker(
+          "New work starts in",
+          selection: Binding(
+            get: { store.value("workflowDefaultMode")?.string ?? "manual" },
+            set: { mode in Task { await store.save(app.client, now: ["workflowDefaultMode": .string(mode)]) } }
+          )
+        ) {
+          Text("Manual").tag("manual")
+          Text("Auto").tag("auto")
+        }
+        .pickerStyle(.segmented)
+        .listRowBackground(Color.clear)
+      } header: {
+        Text("New work starts in")
+      } footer: {
+        Text("Manual pauses after each stage for your approval. Applies now.")
+      }
+
+      Section("Jira") {
+        Toggle(
+          "Start assigned tickets automatically",
+          isOn: Binding(
+            get: { store.value("jiraEnabled")?.bool ?? false },
+            set: { on in Task { await store.save(app.client, now: ["jiraEnabled": .bool(on)]) } }
+          ))
+
+        Stepper(
+          value: Binding(
+            get: { Int((store.value("jiraIntervalMs")?.number ?? 600_000) / 60_000) },
+            set: { store.stage("jiraIntervalMs", .number(Double(max(1, $0)) * 60_000)) }
+          ), in: 1...120
+        ) {
+          HStack {
+            Text("Check Jira every")
+            Spacer()
+            let minutes = Int((store.value("jiraIntervalMs")?.number ?? 600_000) / 60_000)
+
+            Text(minutes == 0 ? "Off" : "\(minutes) min").foregroundStyle(Palette.muted)
+          }
+        }
+      }
+      .listRowBackground(Palette.panel)
+
+      Section("Stages") {
+        ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in
+          HStack {
+            Text("\(index + 1)").font(.footnote).foregroundStyle(Palette.dim).frame(width: 22, alignment: .leading)
+            Text(stage["name"]?.string ?? "")
+            Spacer()
+            if stage["readOnly"]?.bool == true { Text("Read-only").font(.footnote).foregroundStyle(Palette.muted) }
+          }
+        }
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Workflow")
+    .safeAreaInset(edge: .bottom) {
+      if !store.pending.isEmpty {
+        SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.client) }
+      }
+    }
+  }
+
+  private var stages: [JSONValue] { store.value("workflow")?["stages"]?.array ?? [] }
+}
+
+/// Unsaved typed changes, with Discard and Save, floating in glass.
+struct SaveBar: View {
+  let count: Int
+  var canSave = true
+  let discard: () -> Void
+  let save: () async -> Void
+
+  var body: some View {
+    HStack(spacing: 14) {
+      VStack(alignment: .leading, spacing: 1) {
+        Text(count == 1 ? "1 unsaved change" : "\(count) unsaved changes").font(
+          .subheadline.weight(.semibold))
+      }
+
+      Spacer()
+
+      Button("Discard", action: discard).foregroundStyle(Palette.text)
+
+      Button("Save changes") { Task { await save() } }
+        .fontWeight(.semibold)
+        .buttonStyle(.glassProminent)
+        .foregroundStyle(Palette.onAccent)
+        .disabled(!canSave)
+    }
+    .padding(.horizontal, 18)
+    .padding(.vertical, 12)
+    .glassEffect(Palette.glass, in: .capsule)
+    .padding(.horizontal, 12)
+  }
+}
+
+/// The projects chats and tickets work in.
+struct ProjectsView: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    List(app.dashboard?.projects ?? []) { project in
+      VStack(alignment: .leading, spacing: 2) {
+        Text(project.name)
+        Text(project.path).font(.footnote).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Projects")
+  }
+}
+
+/// The theme this iPhone draws with: Visor's own, or one picked here, and whether the icon follows.
+struct AppearanceView: View {
+  @Environment(AppModel.self) private var app
+  @AppStorage("themeOverride") private var override = ""
+  @AppStorage("iconFollowsTheme") private var iconFollows = true
+
+  var body: some View {
+    List {
+      Section {
+        choice(nil, title: "Match Visor", detail: app.dashboard?.theme.name ?? "One Dark")
+      } footer: {
+        Text("Follows the theme picked in Visor's Settings, on every device.")
+      }
+      .listRowBackground(Palette.panel)
+
+      Section("Themes") {
+        ForEach(Appearance.choices(app.dashboard)) { theme in
+          choice(theme, title: theme.name, detail: theme.light ? "Light" : "Dark")
+        }
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        Toggle("App icon matches the theme", isOn: $iconFollows)
+      } footer: {
+        Text("Each built-in theme has its own icon. A theme you made in Visor keeps the One Dark icon.")
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Appearance")
+    .onChange(of: override) { Appearance.update(app.dashboard) }
+    .onChange(of: iconFollows) { Appearance.updateIcon(ThemeStore.shared.theme) }
+  }
+
+  private func choice(_ theme: VisorTheme?, title: String, detail: String) -> some View {
+    Button {
+      override = theme?.id ?? ""
+    } label: {
+      HStack(spacing: 12) {
+        Swatch(theme: theme ?? app.dashboard?.theme ?? .oneDark)
+
+        VStack(alignment: .leading, spacing: 1) {
+          Text(title).foregroundStyle(Palette.text)
+          Text(detail).font(.footnote).foregroundStyle(Palette.muted)
+        }
+
+        Spacer()
+
+        if override == (theme?.id ?? "") { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
+      }
+    }
+  }
+}
+
+/// A theme in miniature: its ground with its panel, accent and text.
+struct Swatch: View {
+  let theme: VisorTheme
+
+  var body: some View {
+    let color = { (key: String) in theme.palette[key].flatMap(Color.init(hexString:)) ?? .gray }
+
+    HStack(spacing: 3) {
+      Circle().fill(color("accent")).frame(width: 9, height: 9)
+      Circle().fill(color("text")).frame(width: 9, height: 9)
+    }
+    .frame(width: 40, height: 28)
+    .background(color("panel"), in: .rect(cornerRadius: 7))
+    .overlay(RoundedRectangle(cornerRadius: 7).stroke(color("border")))
+  }
+}

@@ -1,0 +1,84 @@
+import Foundation
+
+public struct Project: Codable, Sendable, Hashable, Identifiable {
+  public let path: String
+  public let name: String
+  public let color: String?
+  public let workflow: String?
+
+  public var id: String { path }
+}
+
+public struct Todo: Codable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let title: String?
+  public let subject: String?
+  public let due: String?
+  public let completedAt: String?
+
+  public var text: String { title ?? subject ?? "" }
+}
+
+/// Open work and what the app needs around it, from `GET /api/events`.
+public struct Dashboard: Codable, Sendable, Hashable {
+  public struct Speech: Codable, Sendable, Hashable {
+    public let hearing: Bool
+    public let speaking: Bool
+    public let listen: Bool
+    public let voice: String
+  }
+
+  public let tickets: [Ticket]
+  public let chats: [Ticket]?
+  public let archivedCount: Int
+  public let projects: [Project]?
+  public let speech: Speech?
+  public let appearance: Appearance?
+  /// Present once Home Assistant's address and token are saved.
+  public let homeAssistant: HomeAssistantStatus?
+  public let crons: [Cron]?
+  /// Present once a Discord bot token is saved in Settings.
+  public let discord: DiscordStatus?
+
+  public struct HomeAssistantStatus: Codable, Sendable, Hashable {
+    public let connected: Bool
+    public let location: String?
+  }
+
+  /// The owner's theme in Visor, and the themes they made.
+  public struct Appearance: Codable, Sendable, Hashable {
+    public let theme: String
+    public let custom: [VisorTheme]?
+  }
+
+  /// The theme Visor draws with: the chosen one, or One Dark when it's gone.
+  public var theme: VisorTheme {
+    let id = appearance?.theme
+
+    return appearance?.custom?.first { $0.id == id } ?? VisorTheme.builtIn.first { $0.id == id } ?? .oneDark
+  }
+
+  public init(tickets: [Ticket], chats: [Ticket]? = nil, archivedCount: Int = 0) {
+    self.tickets = tickets
+    self.chats = chats
+    self.archivedCount = archivedCount
+    projects = nil
+    speech = nil
+    appearance = nil
+    homeAssistant = nil
+    crons = nil
+    discord = nil
+  }
+
+  /// Every conversation, tickets and chats.
+  public var conversations: [Ticket] { tickets + (chats ?? []) }
+
+  public func conversation(_ key: String) -> Ticket? {
+    conversations.first { $0.key == key }
+  }
+
+  /// What's working now, newest first.
+  public var running: [Ticket] {
+    conversations.filter { $0.status == .running && !$0.isArchived }.sorted { $0.updated > $1.updated }
+  }
+}

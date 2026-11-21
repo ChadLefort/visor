@@ -1,0 +1,283 @@
+import Foundation
+import Observation
+import VisorKit
+
+/// One open conversation: its stream rebuilt from snapshot and patches, the transcript as the
+/// screen shows it, and what the owner can do in it.
+@Observable
+final class ConversationModel {
+  let key: String
+  /// The linked instance the conversation lives on, or nil for the Visor this phone signed in to.
+  let instance: LinkMember?
+  /// Who the conversation's reads and writes go to: this Visor, or a session on the linked one.
+  private(set) var client: VisorClient?
+  /// Why a linked instance couldn't be opened, shown in place of the transcript.
+  private(set) var unreachable: String?
+  private(set) var snapshot: ConversationSnapshot?
+  /// The transcript, folded into tool batches. A reply growing word by word doesn't rebuild it.
+  private(set) var items: [TimelineItem] = []
+  private(set) var status: StreamStatus = .connecting
+  /// Messages older than the snapshot's, read a page at a time with Show earlier.
+  private(set) var earlier: [Message] = []
+  private(set) var moreEarlier: Bool?
+  private(set) var loadingEarlier = false
+  /// The item that was first before the last page of earlier messages, to keep in place on screen.
+  private(set) var earlierAnchor: String?
+  @ObservationIgnored private var earlierPages = 0
+  // Once earlier pages show, messages that slide out of the snapshot's window stay on screen, as on the web.
+  @ObservationIgnored private var slid: [Message] = []
+  @ObservationIgnored private var lastShown: [Message] = []
+
+  @ObservationIgnored private var feed = ConversationFeed()
+  @ObservationIgnored private var stream: LiveStream?
+  @ObservationIgnored private var shape: [String] = []
+  @ObservationIgnored private weak var app: AppModel?
+
+  init(key: String, instance: LinkMember? = nil) {
+    self.key = key
+    self.instance = instance
+  }
+
+  var ticket: Ticket? { snapshot?.ticket }
+  var agent: AgentStatus? { snapshot?.agent }
+  var working: Bool { snapshot.map { $0.responding || $0.ticket.status == .running } ?? false }
+  var suggestedReplies: [String] { working ? [] : Message.suggestedReplies(snapshot?.messages ?? []) }
+  var question: (question: String, options: [String])? {
+    working ? nil : Message.openQuestion(snapshot?.messages ?? [])
+  }
+
+  func start(_ app: AppModel) async {
+    guard stream == nil else { return }
+
+    self.app = app
+
+    if let instance {
+      do {
+        client = try await app.linkedClient(instance)
+        unreachable = nil
+      } catch {
+        unreachable = AppModel.linkedProblem(error, instance: instance)
+
+        return
+      }
+    } else {
+      client = app.client
+    }
+
+    guard let client else { return }
+
+    let stream = LiveStream(client: client, path: AppModel.path(key, "events"))
+
+    stream.start(
+      onOpen: { [weak self] in await MainActor.run { self?.feed.reset() } },
+      status: { [weak self] status in await MainActor.run { self?.status = status } },
+      handle: { [weak self] event in await MainActor.run { self?.receive(event) } })
+    self.stream = stream
+  }
+
+  func stop() {
+    stream?.stop()
+    stream = nil
+  }
+
+  /// Runs a write against the conversation's own Visor, showing what went wrong instead of throwing.
+  func perform(_ action: @escaping (VisorClient) async throws -> Void) {
+    guard let client else { return }
+
+    Task {
+      do {
+        try await action(client)
+      } catch {
+        app?.failure = error.localizedDescription
+      }
+    }
+  }
+
+  private func receive(_ event: ServerSentEvent) {
+    switch feed.receive(event) {
+    case .updated:
+      guard let next = feed.snapshot else { return }
+
+      snapshot = next
+      rebuildIfChanged(next)
+      markSeen(next.ticket)
+    case .restart:
+      stream?.restart()
+    case .ignored:
+      break
+    }
+  }
+
+  // Rebuilt only when the messages or running tools change, not on every word of a reply.
+  private func rebuildIfChanged(_ snapshot: ConversationSnapshot) {
+    let next =
+      [
+        String(snapshot.messages.count), snapshot.messages.last?.id ?? "",
+        snapshot.messages.last?.text.count.description ?? "",
+      ]
+      + snapshot.tools.map { "\($0.id):\($0.output.count)" }
+
+    guard next != shape else { return }
+
+    shape = next
+    rebuildItems(snapshot)
+  }
+
+  private func rebuildItems(_ snapshot: ConversationSnapshot) {
+    let shown = Set(snapshot.messages.map(\.id))
+
+    if earlierPages > 0 { slid += lastShown.filter { !shown.contains($0.id) } }
+
+    lastShown = snapshot.messages
+
+    var seen = Set<String>()
+    let messages = (earlier + slid + snapshot.messages).filter { seen.insert($0.id).inserted }
+
+    items = Timeline.items(messages, tools: snapshot.tools)
+  }
+
+  /// Whether older messages wait to be read.
+  var hasEarlier: Bool { moreEarlier ?? (snapshot?.earlier == true) }
+
+  /// Reads one more page of older messages, as the web's Show earlier does.
+  func loadEarlier() {
+    guard let client, !loadingEarlier else { return }
+
+    nonisolated struct Page: Decodable {
+      let messages: [Message]
+      let earlier: Bool?
+    }
+
+    earlierPages += 1
+    loadingEarlier = true
+
+    let path = AppModel.path(key, "earlier") + "?pages=\(earlierPages)"
+
+    Task {
+      defer { loadingEarlier = false }
+
+      let page: Page
+
+      do {
+        page = try await client.get(path, as: Page.self)
+      } catch {
+        earlierPages -= 1
+        app?.failure = error.localizedDescription
+
+        return
+      }
+
+      let anchor = items.first?.id
+
+      earlier = page.messages
+      moreEarlier = page.earlier == true
+
+      if let snapshot { rebuildItems(snapshot) }
+
+      earlierAnchor = anchor
+    }
+  }
+
+  // The owner has read the finished reply once it's on screen.
+  private func markSeen(_ ticket: Ticket) {
+    guard ticket.unseenCompletion == true, let completion = ticket.completion?.id else { return }
+
+    perform { try await $0.send("/api/conversations/seen", ["key": ticket.key, "completion": completion]) }
+  }
+
+  // MARK: Actions
+
+  func send(_ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = []) {
+    let content = UploadedFile.withFiles(text, files)
+    let body = OutgoingMessage(content: content, images: images.isEmpty ? nil : images, requestId: UUID().uuidString)
+
+    perform { [key] in try await $0.send(AppModel.path(key, "messages"), body) }
+  }
+
+  func approve() { perform { [key] in try await $0.send(AppModel.path(key, "approve")) } }
+  func stopTurn() { perform { [key] in try await $0.send(AppModel.path(key, "stop")) } }
+
+  func setMode(_ mode: WorkflowMode) {
+    perform { [key] in try await $0.send(AppModel.path(key, "mode"), ["mode": mode.rawValue]) }
+  }
+
+  func choose(model: ModelOption? = nil, thinking: ThinkingLevel? = nil, fast: Bool? = nil) {
+    guard let agent else { return }
+
+    let model = model ?? agent.model
+    let level =
+      thinking
+      ?? (model.thinkingLevels.contains(agent.thinkingLevel) ? agent.thinkingLevel : model.thinkingLevels.first ?? .off)
+    let body = AgentSettings(
+      provider: model.provider, modelId: model.id, thinkingLevel: level,
+      fast: fast ?? (model.fast == true ? agent.fast : nil))
+
+    perform { [key] in try await $0.send(AppModel.path(key, "settings"), body) }
+  }
+
+  func compact(_ instructions: String) {
+    perform { [key] in
+      try await $0.send(AppModel.path(key, "compact"), instructions.isEmpty ? [:] : ["instructions": instructions])
+    }
+  }
+
+  /// Sends a queued message to the agent now instead of after its turn.
+  func sendNow(_ pending: PendingMessage) {
+    perform { [key] in try await $0.send(AppModel.path(key, "send-now"), ["id": pending.id]) }
+  }
+
+  nonisolated struct Restored: Decodable {
+    let content: String
+    let images: [ImageAttachment]
+  }
+
+  /// Takes back a message the agent hasn't read yet, handing its text and images back to the composer.
+  func withdraw(_ pending: PendingMessage, restore: @escaping (Restored) -> Void) {
+    guard let client else { return }
+
+    Task {
+      do {
+        let restored: Restored = try await client.post(AppModel.path(key, "withdraw"), ["id": pending.id])
+
+        restore(restored)
+      } catch {
+        app?.failure = error.localizedDescription
+      }
+    }
+  }
+
+  func addTodo(_ subject: String) {
+    perform { [key] in try await $0.send(AppModel.path(key, "todos"), ["subject": subject]) }
+  }
+
+  /// Runs a command in the conversation's folder, which the agent sees with its output.
+  func runShell(_ command: String) {
+    guard !command.isEmpty else { return }
+
+    let body = ShellInput(command: command, shared: true, requestId: UUID().uuidString.lowercased())
+
+    perform { [key] in try await $0.send(AppModel.path(key, "shell"), body) }
+  }
+
+  func link(_ links: ItemLinks) {
+    perform { [key] in try await $0.send(AppModel.path(key, "links"), links) }
+  }
+
+  func messageAgent(_ id: String, _ text: String) {
+    let body = ["content": text, "requestId": UUID().uuidString]
+
+    perform { [key] in try await $0.send(AppModel.path(key, "agents/\(id)/messages"), body) }
+  }
+}
+
+nonisolated struct OutgoingMessage: Encodable {
+  let content: String
+  let images: [ImageAttachment]?
+  let requestId: String
+}
+
+nonisolated struct ShellInput: Encodable {
+  let command: String
+  let shared: Bool
+  let requestId: String
+}

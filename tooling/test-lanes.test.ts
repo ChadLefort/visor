@@ -15,6 +15,7 @@ import {
   runsEverything,
   shardLanes,
   startedTests,
+  swiftLane,
   testLanes,
   testsNamingPaths,
 } from './test-lanes';
@@ -162,6 +163,15 @@ it("runs the frame's Kotlin tests only when its Android project changed", () => 
   ]);
   expect(kotlinLane(['apps/frame/build/kotlin-tests.ts'])).toHaveLength(1);
   expect(kotlinLane(['apps/frame/src/frame.ts', 'apps/app/src/server/frame/route.ts'])).toEqual([]);
+});
+
+it("runs the iPhone app's Swift tests only when the app or what it shares changed", () => {
+  expect(swiftLane(['apps/ios/Visor/App/AppModel.swift'])).toEqual([
+    { name: 'swift', args: [], script: 'test:swift' },
+  ]);
+  expect(swiftLane(['packages/shared/src/snapshot-patch.fixtures.json'])).toHaveLength(1);
+  expect(swiftLane(['tooling/ios-contract.ts'])).toHaveLength(1);
+  expect(swiftLane(['apps/app/src/server/api.ts', 'packages/shared/src/types.ts'])).toEqual([]);
 });
 
 it("reads --shard for one job's share, with or without --changed", () => {

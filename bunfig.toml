@@ -43,6 +43,10 @@ ignorePatterns = [
   "apps/frame/android/src/test/resources/sections/**",
   # Written by `bun run notices`, which `bun run notices:check` compares byte for byte.
   "**/THIRD-PARTY-NOTICES.md",
+  # Written by `bun tooling/ios-contract.ts`, which its test compares byte for byte.
+  "apps/ios/VisorKit/Sources/VisorKit/Resources/contract.json",
+  # Captured from the demo as the server sent them.
+  "apps/ios/VisorKit/Tests/VisorKitTests/Fixtures/**",
   # Licence texts kept as their upstreams wrote them.
   "tooling/notices/texts/**",
 ]

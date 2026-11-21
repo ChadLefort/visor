@@ -1,8 +1,33 @@
-# iOS app plan
+# iOS app
 
-A plan, written 2026-11-18. Nothing here is built yet.
+Planned 2026-11-18 and under way on the `ios-app` branch since 2026-11-20. [Where it stands](#where-it-stands) says what's built and what still differs from this plan.
 
-Visor gets a native iPhone app in SwiftUI, for iOS 27.1 and later only, built with Xcode 27.1. It's a window onto the same backend as the desktop app and the phone PWA, and it never runs agents itself. The screens are on the [Visor iOS design canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf), which is the visual reference for everything below.
+Visor has a native iPhone app in SwiftUI, for iOS 27 and later only, built with Xcode 27.2. It's a window onto the same backend as the desktop app and the phone PWA, and it never runs agents itself. The screens are on the [Visor iOS design canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf), which is the visual reference for everything below.
+
+## Where it stands
+
+Built in `apps/ios`: sign-in, Home, Chats, Search, conversations with the composer, `/` commands, `@` mentions, tool batches and their sheets, the checklist, Agents and Runs panels, subagent sheets and `/btw`, ticket details, Sentinel, Settings, the Live Activity, the Needs you and Working widgets, the Talk to Visor and Needs you controls, Siri phrases, and the notification categories with Approve, Reply and Stop.
+
+Where it differs from the plan below:
+
+- **iOS 27.0, not 27.1.** The 27.1 simulator runtime runs only the iPhone Duo, so the deployment target is 27.0 and the Duo's own layouts wait.
+- **Hand-written wire types.** `VisorKit` decodes only the fields it reads, every new field optional and unknown enum values kept. Captured `bun run dev:demo` data in `VisorKit/Tests/VisorKitTests/Fixtures` keeps them honest, and `packages/shared/src/snapshot-patch.fixtures.json` runs in both patchers. What the app shares with the web app, the tool catalog and the Sentinel mark, comes from `tooling/ios-contract.ts`, which `check:generated` keeps current. There is no OpenAPI document.
+- **Pairing belongs to the LAN work.** The `lan-link` branch builds the Visor CA and the Add a phone QR, `visor://pair?origin=…&ca=…&code=…`. The app will anchor that CA beside the system's trust, and sign in with the owner's password until there's a device claim.
+- **APNs needs the owner's key.** The app registers its device and Live Activity tokens. The server needs a `.p8` key, its Key ID and the Team ID before it can send.
+
+## Working on it
+
+Open `apps/ios/Visor.xcodeproj` in Xcode 27.2. Put your team in a git-ignored `apps/ios/Local.xcconfig` (`VISOR_DEVELOPMENT_TEAM = …`) before running on a phone. The project uses folders Xcode keeps in sync, so a new file in `Visor`, `VisorWidgets` or `Shared` joins its target without editing the project. `Shared` builds into both the app and the widget extension.
+
+A debug build started with `-VisorServer http://127.0.0.1:3142` signs in to `bun run dev:demo` on its own, and `-VisorOpen visor://chat/TEST-428` opens a screen, for screenshots without tapping.
+
+| Command                | Does                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `bun run swift:format` | Formats the Swift with Xcode's swift-format and `apps/ios/.swift-format`           |
+| `bun run test:swift`   | Runs VisorKit's tests on this Mac                                                  |
+| `bun run check`        | Checks Swift formatting and swift-format's lint rules beside the TypeScript checks |
+
+The commit hook formats staged Swift files, and `bun run test:affected` runs the Swift tests when `apps/ios` or what it shares changed. On a machine without Xcode the Swift parts say they skipped.
 
 ## What the first release does
 
@@ -145,12 +170,7 @@ Still to check: whether an `AudioRecordingIntent` can start listening without br
 
 ### APNs
 
-Push today is web push only:
-
-- `apps/app/src/server/push/notices.ts` turns dashboard changes into notices.
-- `service.ts` sends them with `sendToDevices`.
-
-APNs goes beside web push:
+`apps/app/src/server/push/notices.ts` turns dashboard changes into notices, and `service.ts` sends each one to the web push browsers and to the APNs phones:
 
 - **A token-based sender.** It signs an ES256 JWT with the `.p8` key from the paid developer account.
 - **A second device list.** `PushConfig` gains a list of APNs tokens, with a register route.
@@ -158,15 +178,15 @@ APNs goes beside web push:
 - **Actions on the notification.** Approve calls `POST /approve` after Face ID, Stop calls `POST /stop`, and Reply is a text input that calls `POST /messages`.
 - **Presence.** While it's open on a conversation, the app posts `POST /api/push/presence` as the web app does, so the server doesn't notify about what you're looking at.
 
-Still to check: APNs needs HTTP/2. See whether Bun's `fetch` uses it to `api.push.apple.com`, or use `node:http2`.
+APNs speaks only HTTP/2, which Bun's `fetch` doesn't (it fails with `Malformed_HTTP_Response`), so `apns.ts` sends through `node:http2`. The owner saves the `.p8` key's text, its Key ID, the Team ID and the bundle id with `POST /api/push/apns/key`. Visor keeps them in the push secret row beside the VAPID keys, and `GET /api/push` says only `apns: true`. The app posts its device token to `POST /api/push/apns/register` with `environment` `development` or `production`, and Visor drops a token Apple answers 410 or `BadDeviceToken` for.
 
 ### The Live Activity
 
 It shows the running item's title, its stage among the workflow's stages, what the agent is doing and how long it's been running. In the Dynamic Island it shrinks to the Sentinel mark and the stage, and the expanded view adds Stop.
 
-The app starts it for the most recent working item when you send a message or approve a stage. The server can also start one with an APNs push-to-start token, so a run that begins while the app is closed still gets one. Updates arrive as APNs `liveactivity` pushes. The server keeps each activity's update token and sends new content state when the stage or status changes.
+The app starts it for the most recent working item when you send a message or approve a stage. The server can also start one with an APNs push-to-start token, so a run that begins while the app is closed still gets one. Updates arrive as APNs `liveactivity` pushes. The server keeps each activity's update token from `POST /api/push/apns/activity`, and the push-to-start token from `POST /api/push/apns/activity-start`, and sends new content state when the stage or status changes. `activities.ts` builds that state the way `LiveActivities.state` does in the app.
 
-It ends when the item hands back, needs approval or asks a question. The end alerts, so it replaces the separate notification for that event.
+It ends when the item hands back, needs approval or asks a question. The end doesn't alert: the notification for that event, with its actions, is what buzzes.
 
 ## Order of work
 

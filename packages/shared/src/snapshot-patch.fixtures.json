@@ -1,0 +1,205 @@
+[
+  {
+    "name": "appends items and replaces keys",
+    "split": "messages",
+    "base": {
+      "messages": [
+        {
+          "id": "a"
+        }
+      ],
+      "partial": "",
+      "title": "Old"
+    },
+    "patch": {
+      "revision": 1,
+      "append": {
+        "from": 1,
+        "items": [
+          {
+            "id": "b"
+          }
+        ]
+      },
+      "set": {
+        "title": "New"
+      }
+    },
+    "expected": {
+      "messages": [
+        {
+          "id": "a"
+        },
+        {
+          "id": "b"
+        }
+      ],
+      "partial": "",
+      "title": "New"
+    }
+  },
+  {
+    "name": "replaces the last item it appends from",
+    "split": "messages",
+    "base": {
+      "messages": [
+        {
+          "id": "a"
+        },
+        {
+          "id": "b",
+          "text": "Hi"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 2,
+      "append": {
+        "from": 1,
+        "items": [
+          {
+            "id": "b",
+            "text": "Hi there"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "messages": [
+        {
+          "id": "a"
+        },
+        {
+          "id": "b",
+          "text": "Hi there"
+        }
+      ]
+    }
+  },
+  {
+    "name": "grows text by UTF-16 offset across an emoji",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "partial": "Hi 👋"
+    },
+    "patch": {
+      "revision": 1,
+      "text": [["partial", 5, " there é"]]
+    },
+    "expected": {
+      "messages": [],
+      "partial": "Hi 👋 there é"
+    }
+  },
+  {
+    "name": "removes unset keys",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "responseActivity": {
+        "id": "r"
+      },
+      "partial": "x"
+    },
+    "patch": {
+      "revision": 1,
+      "unset": ["responseActivity"],
+      "set": {
+        "partial": ""
+      }
+    },
+    "expected": {
+      "messages": [],
+      "partial": ""
+    }
+  },
+  {
+    "name": "refuses text at the wrong offset",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "partial": "abc"
+    },
+    "patch": {
+      "revision": 1,
+      "text": [["partial", 2, "d"]]
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses text on the split list",
+    "split": "messages",
+    "base": {
+      "messages": []
+    },
+    "patch": {
+      "revision": 1,
+      "text": [["messages", 0, "d"]]
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses text on a key it also sets",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "partial": "a"
+    },
+    "patch": {
+      "revision": 1,
+      "text": [["partial", 1, "b"]],
+      "set": {
+        "partial": "z"
+      }
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses an append past the end",
+    "split": "messages",
+    "base": {
+      "messages": [
+        {
+          "id": "a"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "append": {
+        "from": 2,
+        "items": [
+          {
+            "id": "c"
+          }
+        ]
+      }
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses a base without the split list",
+    "split": "messages",
+    "base": {
+      "partial": ""
+    },
+    "patch": {
+      "revision": 1
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses text on a key that is not a string",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "count": 3
+    },
+    "patch": {
+      "revision": 1,
+      "text": [["count", 1, "4"]]
+    },
+    "expected": null
+  }
+]
