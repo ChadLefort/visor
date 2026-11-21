@@ -5,7 +5,7 @@ import VisorKit
 /// scanned from Add a phone. On loopback, like the demo, no password is needed.
 struct SignInView: View {
   @Environment(AppModel.self) private var app
-  @State private var address = Self.defaultAddress
+  @State private var address = ""
   @State private var username = ""
   @State private var password = ""
   @State private var working = false
@@ -13,12 +13,6 @@ struct SignInView: View {
   @State private var scanning = false
   @State private var nearby = NearbyBrowser()
   @State private var choosing: String?
-
-  #if DEBUG
-    private static let defaultAddress = "http://127.0.0.1:3142"
-  #else
-    private static let defaultAddress = ""
-  #endif
 
   var body: some View {
     ScrollView {
@@ -34,7 +28,7 @@ struct SignInView: View {
         NearbyVisors(browser: nearby, choosing: choosing) { visor in Task { await choose(visor) } }
 
         VStack(spacing: 0) {
-          field("Server", text: $address, prompt: "visor.local", content: .URL)
+          field("Server", text: $address, prompt: "Server address, like visor-mac.local", content: .URL)
           Divider().overlay(Palette.borderSubtle)
           field("Username", text: $username, prompt: "Your username", content: .username)
           Divider().overlay(Palette.borderSubtle)
