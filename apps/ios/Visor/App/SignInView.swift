@@ -23,7 +23,7 @@ struct SignInView: View {
         SentinelMark().frame(width: 96).padding(.top, 48)
 
         VStack(spacing: 6) {
-          Text("Visor").font(.mono(30, weight: .semibold))
+          Wordmark(size: 30)
           Text("Sign in to the Visor on your Mac or server.")
             .font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
         }

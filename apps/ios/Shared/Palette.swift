@@ -139,3 +139,16 @@ struct TintedIcon: View {
       .background(tint.opacity(0.16), in: .rect(cornerRadius: size * 0.28))
   }
 }
+
+/// Visor's name as the brand sets it: capitals in a light JetBrains Mono, tracked wide.
+struct Wordmark: View {
+  var size: CGFloat = 22
+
+  var body: some View {
+    Text("VISOR")
+      .font(.mono(size, weight: .thin))
+      .tracking(size * 0.14)
+      .foregroundStyle(Palette.text)
+      .accessibilityLabel("Visor")
+  }
+}

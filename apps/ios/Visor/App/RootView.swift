@@ -113,8 +113,7 @@ struct Sidebar: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 12) {
         SentinelMark().frame(width: 34)
-        // The wordmark as the brand sets it: capitals in a light JetBrains Mono, tracked wide.
-        Text("VISOR").font(.mono(22, weight: .thin)).tracking(22 * 0.14).foregroundStyle(Palette.text)
+        Wordmark(size: 22)
       }
       .padding(.horizontal, 20)
       .padding(.top, 12)
@@ -129,6 +128,7 @@ struct Sidebar: View {
             "Todos", "checklist", tint: Palette.green,
             count: (app.dashboard?.todos ?? []).filter { !$0.done && ($0.due.map { $0 < .now } ?? false) }.count
           ) { [.todos] }
+          place("Calendar", "calendar", tint: Palette.red) { [.calendar] }
           Button {
             withAnimation(.snappy) { app.sidebarOpen = false }
             app.paletteOpen = true
@@ -269,6 +269,7 @@ extension View {
       case .archived: ArchivedView()
       case .chats: ChatsView()
       case .todos: TodosView()
+      case .calendar: CalendarView()
       case .settings: SettingsView()
       }
     }

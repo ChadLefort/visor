@@ -225,6 +225,32 @@ final class Tour: XCTestCase {
     }
   }
 
+  func testCalendar() {
+    visit("visor://calendar", "calendar-agenda", wait: 8)
+
+    let event = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Chamber review'")).firstMatch
+
+    if event.waitForExistence(timeout: 5) {
+      event.tap()
+      sleep(1)
+      shot("calendar-event")
+      app.buttons["Close"].firstMatch.tap()
+      sleep(1)
+    }
+
+    let add = app.buttons["New event"].firstMatch
+
+    XCTAssertTrue(add.waitForExistence(timeout: 5))
+    add.tap()
+    sleep(1)
+    app.textFields["Title"].firstMatch.tap()
+    app.typeText("Turret calibration")
+    shot("calendar-new")
+    app.buttons["Save"].firstMatch.tap()
+    sleep(3)
+    shot("calendar-saved")
+  }
+
   func testTitles() {
     visit("visor://needs", "titles-needs")
     visit("visor://chats", "titles-chats")

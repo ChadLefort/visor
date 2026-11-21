@@ -27,6 +27,7 @@ enum Route: Hashable {
   case archived
   case chats
   case todos
+  case calendar
   case settings
 }
 
@@ -433,6 +434,7 @@ final class AppModel {
       path = [.conversation(key)]
     case "settings": path = [.settings]
     case "todos": path = [.todos]
+    case "calendar": path = [.calendar]
     case "search": paletteOpen = true
     case "sentinel": sentinelOpen = true
     default: break

@@ -215,7 +215,12 @@ public enum ISO8601 {
       ?? (try? Date(text, strategy: .iso8601))
   }
 
+  /// An instant as the server's schemas take it, in UTC with milliseconds: `2026-11-21T07:00:00.000Z`.
   public static func string(_ date: Date) -> String {
-    date.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: true))
+    let formatter = ISO8601DateFormatter()
+
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+
+    return formatter.string(from: date)
   }
 }
