@@ -17,7 +17,7 @@ The backend owns the LAN listener (`createSharingRuntime`); `runtime.server.ts` 
 
 ## The network name
 
-A short name the owner picks, between `visor-` and `.local`, kept in the `sharing` secrets row with whether sharing is on, the owner's own address and the phone count. It starts from the instance name. Availability is a short mDNS lookup (`dns-sd -G v4` on macOS, `avahi-resolve` on Linux); an answer from this machine's own address doesn't count. A linked instance can't rename itself, since members are known by their address.
+A short name the owner picks, between `visor-` and `.local`, kept in the `sharing` secrets row with whether sharing is on, the owner's own address and the phone count. It starts from the instance name. Availability is a short mDNS lookup (`dns-sd -G v4` on macOS, `avahi-resolve` on Linux); an answer from this machine's own address doesn't count. A linked instance the group knows by its `.local` address can't change its name or own address, since members are known by their address. One the group knows by another address, like a reverse proxy's, can, and its advert and certificate follow.
 
 ## Certificates
 
@@ -51,7 +51,17 @@ Linked instances pin each other: the link config keeps `cas` pinned while linkin
 
 ## One authority for a group
 
-The joining instance generates a key and asks the holder, the instance whose own authority issued the initiator's certificate, at `LINK_CERTIFICATE_PATH`, signed with its link key. The holder signs only for the `.local` name in that member's own address. The member keeps the certificate beside its own authority, shares with it, renews it before it ends and goes back to its own when it leaves. Make it lead doesn't move the authority.
+The holder's member entry carries the group's authority as `holds`, which the group trades like `ca`. The leader claims it in `notice` while nobody holds it, as when it starts the group, making its own authority if it has none, and keeps it after handing the lead on. Should two claim it, the first by address keeps it. The holder signs even while it serves the owner's own certificate files.
+
+Every other member sharing with Visor's own certificate generates a key and asks the holder at `LINK_CERTIFICATE_PATH`, signed with its link key, whenever it has no certificate from the group's authority, one from another, or one nearing its end. That runs on the sharing watch, every 30 seconds, so a member that had its own authority moves over by itself; one the holder couldn't answer asks again two minutes later. The holder signs only the `.local` name in a member's `.local` address, or, for a member it reaches through a reverse proxy, any `.local` name that isn't another member's address or its own. The member checks the certificate is from the authority the group names, keeps it beside its own authority, shares with it and goes back to its own when it leaves, or when it holds the group's authority itself.
+
+Phone setup, the advert's `ca` and **Trust on this Mac** use the authority behind the certificate this instance serves: the group's once it has one.
+
+## Calls between instances
+
+Every call to another instance goes through one of four senders. `post` in `link/trade.ts` carries linking, chats, runs, todos, records, restarts and the browser extension's relay. The others are `pairing.ts`, push forwarding and the instance status check. Each goes to the member's address as the group knows it. A public address is trusted by the system's authorities; a `.local` one also by the group's authority, the authorities members say they use and those pinned on linking. Signed calls never follow a redirect. A certificate that doesn't check out says so. When the other instance answers a 404 or asks for the owner's sign-in, the caller says it may run an older Visor.
+
+`backend-cli instances` asks the running backend over its control socket to check each member the same way. From a checkout it's `bun run instances:check`, and with the Mac app `visor durable instances`. It sends a `HEAD /` with the system's authorities, then with the group's or the pinned ones, and asks for the keyed `LINK_BACKEND_PATH` status, whose `build` and `sharing` an older instance leaves out. It prints no keys.
 
 ## Add a phone
 
@@ -70,5 +80,7 @@ The iPhone page also offers `visor://pair?origin=<HTTPS origin>&ca=<SHA-256 of t
 
 - Anyone who can tamper with traffic on the home network can swap the certificate the setup page hands out, since it's plain HTTP. The owner sees the instance's name on the profile, but nothing proves it.
 - A `_visor._tcp` or Avahi publisher left by a backend that died keeps advertising until that process ends, so Nearby can list an instance that isn't there. Visor only cleans up stale `dns-sd -P` publishers.
-- A linked group's authority stays with its holder. If the holder leaves, members keep their certificates until they end, then fall back to their own authorities.
+- If the holder leaves, the leader holds a new authority and every member moves to it, so phones and Macs need setting up again.
+- A member the group reaches at a `.local` name with the owner's own certificate files is trusted by the others only when the system's authorities vouch for it, which Bun's built-in ones don't for mkcert or a hand-made authority. Link such a member at its reverse proxy's address.
+- An invite code to a `.local` leader works only when the joining instance already trusts its certificate. Link a `.local` instance by code instead.
 - Linked instances' frames and Home Assistant pin a fingerprint that changes when the certificate is reissued.

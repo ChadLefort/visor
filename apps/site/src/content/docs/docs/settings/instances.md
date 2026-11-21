@@ -9,7 +9,7 @@ An instance is one Visor backend with its own profile. Each keeps its own chats,
 
 Settings, Instances has **Share on this network**. Turn it on and phones, browsers and other Visors on your home network can reach this machine at an address like `https://visor-m3.local:3141`. They still sign in with your password, so set one in Settings, Account first.
 
-The **Network name** starts from the instance's name: Mac M3 becomes `visor-m3.local`. Only the part between `visor-` and `.local` can change, in lower case letters, numbers and dashes. Visor checks the name as you type and offers the next free one, like `visor-m3-2`, when another device already answers to it. A linked instance keeps its name; leave the group to change it.
+The **Network name** starts from the instance's name: Mac M3 becomes `visor-m3.local`. Only the part between `visor-` and `.local` can change, in lower case letters, numbers and dashes. Visor checks the name as you type and offers the next free one, like `visor-m3-2`, when another device already answers to it. A linked instance that its group knows by this name keeps it; leave the group to change it. One the group knows by another address, like its reverse proxy's, can change the name and its own address, and what it advertises and its certificate follow.
 
 **Advertising at** shows the address phones and other Visors use. On a Mac, Bonjour advertises it. On Linux, Visor advertises with Avahi when `avahi-publish` is installed (`sudo apt install avahi-utils` on Debian and Ubuntu); without it, Settings says the name isn't advertised, and you'd give the machine a name in your local DNS instead. When the computer moves to another network, Visor shares again at its new address within half a minute.
 
@@ -52,7 +52,7 @@ bun run backend:share --hostname visor-server.local
 bun run backend:unshare
 ```
 
-The desktop app shares on start when sharing was on, or when the profile has its own certificate files and you haven't turned sharing off.
+The desktop app shares on start when sharing was on, or when the profile has its own certificate files and you haven't turned sharing off. Once it has shared with your own files, it keeps sharing with Visor's own certificate if you move them away.
 
 ## Name and switch instances
 
@@ -93,6 +93,16 @@ For an instance on another network or behind a reverse proxy:
 3. Paste the code on each joining instance and choose **Join**.
 
 An invite works once and expires after ten minutes. A joining instance takes the group's settings and keeps its own wherever the group has none.
+
+### The group's certificate authority
+
+The instance that starts a group holds its certificate authority, even when it shares with your own certificate files. Every other instance that shares with Visor's own certificates takes its certificate from that authority, however it joined, so a phone or Mac that trusts the group's authority trusts them all. An instance that had a certificate from its own authority moves over by itself within a few minutes of both running this version. A phone or Mac that trusted that instance's own authority then needs **Add a phone** or **Trust on this Mac** again, and so does Home Assistant's pairing.
+
+The holder keeps the authority when another instance takes the lead. If it leaves the group, the leader holds a new one and the others move to it.
+
+### Check linked instances
+
+`bun run instances:check` from a checkout, or `visor durable instances` with the Mac app, checks every linked instance from this one: its address, whether it answers, what its certificate checks out against, whether it takes this instance's link key, its version and how it shares, then the Visors nearby. It changes nothing and prints no keys. Run it on each instance when one can't reach another. An instance that "may run an older Visor" needs updating.
 
 Each instance keeps a copy and works on its own while the leader is away. Changes settle when it returns, with the latest change to each setting winning. Any instance can become leader with **Make it lead**. Other members can **Leave** or be removed with **Remove**.
 
