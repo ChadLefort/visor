@@ -50,6 +50,9 @@ export const NearbySettings: FC = () => {
   // Only a backend that can share looks for others; a development server shows nothing.
   const available = useSharing().data?.available === true;
   const nearby = useNearby(available);
+  // A linked Visor already has its row in Linked instances.
+  const unlinked = nearby.data?.filter((instance) => !instance.linked);
+  const allLinked = Boolean(nearby.data?.length) && unlinked?.length === 0;
 
   if (!available) return null;
 
@@ -65,6 +68,9 @@ export const NearbySettings: FC = () => {
         Visors sharing on this network. Linking one shares your profile and preferences with it.
       </p>
       {nearby.error && <ErrorNotice>{errorText(nearby.error)}</ErrorNotice>}
+      {allLinked && (
+        <p className="settings-section-description">Every Visor on this network is linked.</p>
+      )}
       {nearby.data?.length === 0 && (
         <div className="settings-nearby-empty">
           <strong>No other Visors on this network</strong>
@@ -74,9 +80,9 @@ export const NearbySettings: FC = () => {
           </span>
         </div>
       )}
-      {Boolean(nearby.data?.length) && (
+      {Boolean(unlinked?.length) && (
         <ul className="settings-members" data-vim-list>
-          {nearby.data?.map((instance) => (
+          {unlinked?.map((instance) => (
             <li key={instance.id} className="settings-member">
               <InstanceBadge {...instance} />
               <span className="settings-member-name">
@@ -84,21 +90,17 @@ export const NearbySettings: FC = () => {
                 <span>{hostOf(instance.url)}</span>
               </span>
               <div className="settings-member-actions">
-                {instance.linked ? (
-                  <span className="settings-nearby-linked">Linked</span>
-                ) : (
-                  <Button
-                    className="button"
-                    onPress={() => {
-                      setLinking(instance);
-                      start.reset();
-                      start.mutate(instance.id);
-                    }}
-                    aria-label={`Link ${instance.name}`}
-                  >
-                    Link
-                  </Button>
-                )}
+                <Button
+                  className="button"
+                  onPress={() => {
+                    setLinking(instance);
+                    start.reset();
+                    start.mutate(instance.id);
+                  }}
+                  aria-label={`Link ${instance.name}`}
+                >
+                  Link
+                </Button>
               </div>
             </li>
           ))}

@@ -1,11 +1,11 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
-import { type SharingView, SHORT_NAME } from '@visor/shared/sharing';
+import { networkHostname, type SharingView, SHORT_NAME } from '@visor/shared/sharing';
 import { errorText } from '@visor/ui/api';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { useCopy } from '@visor/ui/useCopy';
-import { Check, ChevronRight, CircleCheck, Copy, Radio, Smartphone } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, Copy, ShieldAlert, Smartphone } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
 import { Label, Switch, Text, TextField } from 'react-aria-components';
 
@@ -93,50 +93,64 @@ const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
   };
 
   const typedFree = settled === name && check.data?.available === true;
+  // Whether the name is free, and what it allows, only matters while it's being changed.
+  const editing = !own && name !== view.name;
+
+  const becomes =
+    SHORT_NAME.test(name) && !view.ownAddress
+      ? ` Others will reach ${machine(view)} at https://${networkHostname(name)}:3141.`
+      : '';
 
   return (
-    <TextField
-      className="field"
-      value={own ? view.hostname : name}
-      onChange={(value) => setDraft(value.toLowerCase())}
-      onBlur={() => save(name, typedFree)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') save(name, typedFree);
-      }}
-      isDisabled={own || rename.isPending}
-      autoComplete="off"
-      data-setting-id="instances.networkName"
-      data-setting-field
-    >
-      <Label>Network name</Label>
-      <div className="settings-share-name">
-        {own ? (
-          <Input />
-        ) : (
-          <div className="settings-share-affix">
-            <span aria-hidden="true">visor-</span>
-            <Input spellCheck={false} />
-            <span aria-hidden="true">.local</span>
-          </div>
+    <>
+      <TextField
+        className="field"
+        value={own ? view.hostname : name}
+        onChange={(value) => setDraft(value.toLowerCase())}
+        onBlur={() => save(name, typedFree)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') save(name, typedFree);
+        }}
+        isDisabled={own || rename.isPending}
+        autoComplete="off"
+        data-setting-id="instances.networkName"
+        data-setting-field
+      >
+        <Label>Network name</Label>
+        <div className="settings-share-name">
+          {own ? (
+            <Input />
+          ) : (
+            <div className="settings-share-affix">
+              <span aria-hidden="true">visor-</span>
+              <Input spellCheck={false} />
+              <span aria-hidden="true">.local</span>
+            </div>
+          )}
+          {!own && (
+            <span role="status">
+              {editing && (
+                <NameStatus
+                  name={name}
+                  current={view.name}
+                  check={check}
+                  settled={settled}
+                  onUse={(suggestion) => save(suggestion, true)}
+                />
+              )}
+            </span>
+          )}
+        </div>
+        {(own || editing) && (
+          <Text slot="description">
+            {own
+              ? "Named by your own certificate in the profile's credentials/tls folder."
+              : `Lower case letters, numbers and dashes.${becomes}`}
+          </Text>
         )}
-        {!own && (
-          <span role="status">
-            <NameStatus
-              name={name}
-              current={view.name}
-              check={check}
-              settled={settled}
-              onUse={(suggestion) => save(suggestion, true)}
-            />
-          </span>
-        )}
-      </div>
-      <Text slot="description">
-        {own
-          ? "Named by your own certificate in the profile's credentials/tls folder."
-          : 'Lower case letters, numbers and dashes.'}
-      </Text>
-    </TextField>
+      </TextField>
+      {!editing && <Advertising view={view} />}
+    </>
   );
 };
 
@@ -149,8 +163,7 @@ const Advertising: FC<{ view: SharingView }> = ({ view }) => {
 
   return (
     <p className="settings-share-status" role="status">
-      <Radio size={16} aria-hidden="true" className="settings-share-signal" />
-      <span>Advertising at</span>
+      <span>Others reach {machine(view)} at</span>
       <a href={view.url} className="settings-share-url" target="_blank" rel="noreferrer">
         {view.url}
       </a>
@@ -179,7 +192,7 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
 
   return (
     <>
-      <div className="settings-share-disclosure">
+      <div className="settings-share-disclosure settings-share-divided">
         <Button
           className="button button-quiet"
           aria-expanded={open}
@@ -189,7 +202,6 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
           <ChevronRight size={16} aria-hidden="true" data-open={open || undefined} />
           Use my own address instead
         </Button>
-        {!open && <span>For a reverse proxy, like nginx.</span>}
       </div>
       {open && (
         <div id={panel} className="settings-share-own">
@@ -231,7 +243,7 @@ const Phones: FC<{ view: SharingView }> = ({ view }) => {
   const [adding, setAdding] = useState(false);
 
   return (
-    <div className="settings-share-row">
+    <div className="settings-share-row settings-share-divided">
       <span className="settings-switch-label">
         <strong>Phones and browsers</strong>
         <span>
@@ -252,7 +264,6 @@ const Phones: FC<{ view: SharingView }> = ({ view }) => {
 const Shared: FC<{ view: SharingView }> = ({ view }) => (
   <>
     <NetworkName view={view} />
-    <Advertising view={view} />
     {view.certificate === 'visor' && view.state === 'advertising' && <Phones view={view} />}
     {view.problem && view.state !== 'advertising' && <ErrorNotice>{view.problem}</ErrorNotice>}
     {view.publishing === 'none' && (
@@ -274,15 +285,17 @@ const failed = (enabled: boolean) => ({
     toast.error(enabled ? "Couldn't share on this network" : "Couldn't stop sharing", { error }),
 });
 
-const TrustRow: FC = () => {
+// Up top while it's needed: until this Mac trusts Visor's authority, its browsers warn.
+const TrustNotice: FC = () => {
   const trust = useTrustOnThisMac();
 
   return (
-    <div className="settings-share-row">
-      <span className="settings-switch-label">
-        <strong>This Mac</strong>
-        <span>Browsers here warn about Visor's certificates until this Mac trusts them.</span>
-      </span>
+    <div className="notice notice-warning settings-trust-notice" role="note">
+      <ShieldAlert size={18} aria-hidden="true" />
+      <div>
+        <p>Browsers on this Mac warn about Visor's addresses until it trusts them.</p>
+        <p>macOS asks for your password or Touch ID once.</p>
+      </div>
       <Button
         className="button"
         isDisabled={trust.isPending}
@@ -357,8 +370,8 @@ export const SharingSettings: FC = () => {
           : `Phones, browsers and other Visors on your home network can reach ${view ? machine(view) : 'this machine'}. They still sign in.`}
       </p>
       {sharing.error && <ErrorNotice>{errorText(sharing.error)}</ErrorNotice>}
+      {view?.enabled && askMac && !trust.isPending && <TrustNotice />}
       {view?.available && view.enabled && <Shared view={view} />}
-      {view?.enabled && askMac && !trust.isPending && <TrustRow />}
       <TrustMacDialog
         isOpen={explaining}
         onNotNow={() => turnOn(false)}

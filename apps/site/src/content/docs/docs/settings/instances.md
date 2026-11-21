@@ -11,7 +11,7 @@ Settings, Instances has **Share on this network**. Turn it on and phones, browse
 
 The **Network name** starts from the instance's name: Mac M3 becomes `visor-m3.local`. Only the part between `visor-` and `.local` can change, in lower case letters, numbers and dashes. Visor checks the name as you type and offers the next free one, like `visor-m3-2`, when another device already answers to it. A linked instance that its group knows by this name keeps it; leave the group to change it. One the group knows by another address, like its reverse proxy's, can change the name and its own address, and what it advertises and its certificate follow.
 
-**Advertising at** shows the address phones and other Visors use. On a Mac, Bonjour advertises it. On Linux, Visor advertises with Avahi when `avahi-publish` is installed (`sudo apt install avahi-utils` on Debian and Ubuntu); without it, Settings says the name isn't advertised, and you'd give the machine a name in your local DNS instead. When the computer moves to another network, Visor shares again at its new address within half a minute.
+The line under the name shows the address phones and other Visors use, with a button to copy it. On a Mac, Bonjour advertises it. On Linux, Visor advertises with Avahi when `avahi-publish` is installed (`sudo apt install avahi-utils` on Debian and Ubuntu); without it, Settings says the name isn't advertised, and you'd give the machine a name in your local DNS instead. When the computer moves to another network, Visor shares again at its new address within half a minute.
 
 Sharing stays on across restarts until you turn it off.
 
@@ -19,7 +19,7 @@ Sharing stays on across restarts until you turn it off.
 
 Visor makes its own certificate authority the first time you share, and issues this machine's certificate from it for the network name. The authority can only vouch for `.local` names and private network addresses, so even if its key leaked it couldn't vouch for any other website. Its private key stays in Visor's profile and never leaves it. Visor issues a new certificate when the name changes and a month before the old one ends. A [wall frame](/docs/frame/overview/) trusts the authority too, so it keeps working through both.
 
-The first time you turn sharing on in the Mac app, Visor explains what's next, then macOS asks for your password or Touch ID to add the authority to your login keychain, so Safari and Chrome on this Mac open the address without a warning. **Not now** shares without it; **Trust on this Mac** asks again later. Turning sharing off takes it back out of the keychain. Firefox keeps its own certificates and still warns once.
+The first time you turn sharing on in the Mac app, Visor explains what's next, then macOS asks for your password or Touch ID to add the authority to your login keychain, so Safari and Chrome on this Mac open the address without a warning. **Not now** shares without it, and a notice at the top of the section offers **Trust on this Mac** until this Mac trusts the authority. Turning sharing off takes it back out of the keychain. Firefox keeps its own certificates and still warns once.
 
 Certificate files you put in the profile win over Visor's own: `~/.config/visor/credentials/tls/visor.pem` and `visor-key.pem`, from mkcert or your own CA. Visor then shares under the name the certificate was made for, and the network name field shows it.
 
@@ -72,7 +72,7 @@ Run a cron or Discord bot on only one instance. Two instances using the same bot
 
 ## Nearby
 
-**Nearby** lists the other Visors sharing on this network, with their badges and network names. One that's in your group says **Linked**. When none show, turn on Share on this network on the other one.
+**Nearby** lists the other Visors sharing on this network, with their badges and network names. One that's already in your group is in Linked instances instead, and when every Visor nearby is linked, Nearby says so. When none show, turn on Share on this network on the other one.
 
 ## Link instances
 

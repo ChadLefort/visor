@@ -106,7 +106,8 @@ test('sharing shows its network name, checks a new one and offers the next free 
 
   await expect(share.getByRole('switch', { name: 'Share on this network' })).toBeChecked();
   await expect(share.getByRole('textbox', { name: 'Network name' })).toHaveValue('m3');
-  await expect(share.getByText('Available')).toBeVisible();
+  // Whether a name is free only shows while it's being changed.
+  await expect(share.getByText('Available')).toHaveCount(0);
   await expect(share.getByRole('link', { name: 'https://visor-m3.local:3141' })).toBeVisible();
   await expect(share.getByText('3 trusted devices')).toBeVisible();
 
@@ -128,7 +129,8 @@ test('Nearby links a Visor with a code both sides compare', async ({ page, openF
   const list = page.locator('#nearby');
 
   await expect(list.getByText('visor-cake.local')).toBeVisible();
-  await expect(list.getByText('Linked')).toBeVisible();
+  // Studio is linked already, so its row is in Linked instances instead.
+  await expect(list.getByText('Studio')).toHaveCount(0);
   await list.getByRole('button', { name: 'Link Cake' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Link Cake?' });

@@ -198,10 +198,6 @@
   font-size: var(--text-sm);
 }
 
-.settings-share-signal {
-  color: var(--teal);
-}
-
 .settings-share-url {
   color: var(--text);
   font-family: var(--mono);
@@ -215,6 +211,11 @@
   gap: var(--space-3);
   color: var(--muted);
   font-size: var(--text-sm);
+}
+
+/* Lines up with the rows above rather than indenting by the quiet button's padding. */
+.settings-share-disclosure .button {
+  padding-inline: 0;
 }
 
 .settings-share-disclosure svg {
@@ -244,6 +245,38 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+}
+
+.settings-share-divided {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.settings-trust-notice {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.settings-trust-notice > svg {
+  margin-top: 0;
+  color: var(--warning);
+}
+
+/* Takes the width it needs to read well, so the button wraps under it on a phone. */
+.settings-trust-notice > div {
+  flex: 1 1 16rem;
+}
+
+.settings-trust-notice p {
+  margin: 0;
+}
+
+.settings-trust-notice p + p {
+  color: var(--muted);
 }
 
 .settings-trust-dialog p {
@@ -291,14 +324,9 @@
   font-size: var(--text-sm);
 }
 
-.settings-nearby-empty span,
-.settings-nearby-linked {
+.settings-nearby-empty span {
   color: var(--muted);
   font-size: var(--text-sm);
-}
-
-.settings-nearby-linked {
-  padding: 0 var(--space-3);
 }
 
 .settings-pairing p {
