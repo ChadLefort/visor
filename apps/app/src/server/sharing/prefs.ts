@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { SHORT_NAME } from '@visor/shared/sharing';
+import { SHORT_NAME } from '@visor/shared/network-names';
 import * as z from 'zod';
 
 import type { SecretRow } from '@/server/database/secret-rows';

@@ -3,14 +3,14 @@ import { X509Certificate } from 'node:crypto';
 import * as z from 'zod';
 
 import type { SecretRow } from '@/server/database/secret-rows';
+
 import {
   createAuthority,
   issueLeaf,
   issueOwnLeaf,
   leafServes,
   type ServerCertificate,
-} from '@/server/sharing/authority';
-
+} from './authority';
 import { createSerial } from './prefs';
 
 const KeyedSchema = z.object({ certificate: z.string(), privateKey: z.string() });

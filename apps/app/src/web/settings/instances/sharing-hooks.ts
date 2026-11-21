@@ -1,11 +1,11 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SHORT_NAME } from '@visor/shared/network-names';
 import {
   NameCheckSchema,
   NearbyListSchema,
   PhoneSetupSchema,
   type SharingView,
   SharingViewSchema,
-  SHORT_NAME,
 } from '@visor/shared/sharing';
 import { post, request } from '@visor/ui/api';
 

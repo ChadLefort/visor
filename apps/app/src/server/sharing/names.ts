@@ -1,7 +1,13 @@
 import { hostname as machineName } from 'node:os';
 
+import {
+  networkHostname,
+  SHORT_NAME,
+  SHORT_NAME_MAX,
+  shortNameFrom,
+} from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type NameCheck, networkHostname, SHORT_NAME, shortNameFrom } from '@visor/shared/sharing';
+import { type NameCheck } from '@visor/shared/sharing';
 
 import { type MdnsTools, resolveName } from './mdns';
 
@@ -34,10 +40,11 @@ export const createNameCheck = (tools: MdnsTools, ownAddress: () => string | und
 
     if (!(await taken(short))) return { available: true };
 
-    const base = short.replace(/-\d+$/, '').slice(0, 54);
+    const base = short.replace(/-\d+$/, '');
 
     for (let index = 2; index < 2 + SUGGESTIONS; index++) {
-      const candidate = `${base}-${index}`;
+      const suffix = `-${index}`;
+      const candidate = `${base.slice(0, SHORT_NAME_MAX - suffix.length)}${suffix}`;
 
       if (!(await taken(candidate))) return { available: false, suggestion: candidate };
     }

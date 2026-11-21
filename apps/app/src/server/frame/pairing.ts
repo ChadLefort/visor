@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
+import { plainFingerprint } from '@visor/shared/fingerprint';
 import {
   FRAME_LIMITS,
   type FrameDevice,
@@ -58,9 +59,6 @@ const unavailable = () => new WorkflowControlError('unavailable', 'Frame pairing
 
 const invalidCode = () =>
   new WorkflowControlError('invalid-request', 'This setup code is invalid, used or expired.');
-
-/** The kiosk's fingerprint form: SHA-256 as lowercase hex without separators. */
-const plainFingerprint = (fingerprint: string) => fingerprint.replaceAll(':', '').toLowerCase();
 
 const encodeFrameSetup = (setup: FrameSetup) =>
   Buffer.from(JSON.stringify(setup)).toString('base64url');
@@ -142,13 +140,11 @@ const createSetup = async (
   const code = randomBytes(24).toString('base64url');
   const expiresAt = time + FRAME_LIMITS.setupMs;
 
-  const authority = ca === undefined ? undefined : plainFingerprint(ca);
-
   const setup = encodeFrameSetup({
     v: 2,
     url: lan.url,
     fingerprint: plainFingerprint(lan.fingerprint),
-    ...(authority ? { ca: authority } : {}),
+    ...(ca ? { ca } : {}),
     code,
   });
 
@@ -159,7 +155,7 @@ const createSetup = async (
     setup,
     expiresAt,
     command: `adb shell am start -n ${FRAME_KIOSK_ACTIVITY} --es setup ${setup}`,
-    ...(authority ? { ca: authority } : {}),
+    ...(ca ? { ca } : {}),
   };
 };
 

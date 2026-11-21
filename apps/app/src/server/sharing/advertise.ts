@@ -1,3 +1,5 @@
+import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
+
 import type { MdnsTools } from './mdns';
 
 /** What this instance tells the network about itself, besides its name's address. */
@@ -43,7 +45,7 @@ export const advertCommands = (advert: Advert, tools: Pick<MdnsTools, 'platform'
   const txt = txtPairs({ id: advert.id, ...advert.txt });
 
   if (tools.platform === 'darwin')
-    return [['/usr/bin/dns-sd', '-R', advert.name, '_visor._tcp', 'local.', port, ...txt]];
+    return [['/usr/bin/dns-sd', '-R', advert.name, VISOR_SERVICE, 'local.', port, ...txt]];
 
   const avahi = tools.platform === 'linux' ? tools.which('avahi-publish') : undefined;
 
@@ -51,8 +53,8 @@ export const advertCommands = (advert: Advert, tools: Pick<MdnsTools, 'platform'
 
   return [
     [avahi, '-a', '-R', advert.hostname, advert.address],
-    [avahi, '-s', '-H', advert.hostname, 'Visor', '_https._tcp', port],
-    [avahi, '-s', '-H', advert.hostname, advert.name, '_visor._tcp', port, ...txt],
+    [avahi, '-s', '-H', advert.hostname, 'Visor', HTTPS_SERVICE, port],
+    [avahi, '-s', '-H', advert.hostname, advert.name, VISOR_SERVICE, port, ...txt],
   ];
 };
 

@@ -1,5 +1,6 @@
 import { isAbsolute } from 'node:path';
 
+import { SHARING_STATES } from '@visor/shared/sharing';
 import * as z from 'zod';
 
 import { DEFAULT_HOSTNAME, isLanAddress, LOCAL_HOSTNAME } from './rules';
@@ -17,7 +18,7 @@ export type SharingOptions = {
 };
 
 export type SharingStatus = {
-  state: 'off' | 'starting' | 'advertising' | 'failed' | 'closed';
+  state: (typeof SHARING_STATES)[number];
   url?: string;
 };
 
@@ -60,7 +61,7 @@ export const parseSharingOverrides = (value: unknown): Partial<SharingOptions> =
 };
 
 const SharingStatusSchema = z.strictObject({
-  state: z.enum(['off', 'starting', 'advertising', 'failed', 'closed']),
+  state: z.enum(SHARING_STATES),
   url: z.string().max(128).optional(),
 });
 

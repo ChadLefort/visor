@@ -2,14 +2,14 @@ import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 
 import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { createAuthority, issueOwnLeaf } from '@/server/sharing/authority';
-import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-runtime';
 
+import { createAuthority, issueOwnLeaf } from './authority';
 import { createCertificates } from './certificates';
 import type { GroupAuthority } from './group';
 import type { SharingControl } from './listener';
 import type { MdnsTools } from './mdns';
 import { createSharingService } from './service';
+import type { SharingOptions, SharingStatus } from './sharing-runtime';
 
 const fakeControl = () => {
   let current: SharingOptions | undefined;

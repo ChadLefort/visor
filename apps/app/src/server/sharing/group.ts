@@ -4,11 +4,10 @@ import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { newServerKey } from '@/server/sharing/authority';
-import { LOCAL_HOSTNAME } from '@/server/sharing/rules';
-
+import { newServerKey } from './authority';
 import type { createCertificates } from './certificates';
 import type { createListener } from './listener';
+import { LOCAL_HOSTNAME } from './rules';
 
 const logger = getLogger(['visor', 'sharing', 'group']);
 

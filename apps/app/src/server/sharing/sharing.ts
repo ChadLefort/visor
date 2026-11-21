@@ -7,6 +7,7 @@ import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_INSTANCE_HEADER, LINKED_SIGN_IN_PATH } from '@visor/shared/link';
+import { HTTPS_SERVICE } from '@visor/shared/network-names';
 
 import { compressResponse } from '@/lib/compression.server';
 import { killWithGrace } from '@/lib/process-termination.server';
@@ -489,7 +490,7 @@ const spawnPublisher = (
     '/usr/bin/dns-sd',
     '-P',
     'Visor',
-    '_https._tcp',
+    HTTPS_SERVICE,
     'local.',
     String(port),
     hostname,

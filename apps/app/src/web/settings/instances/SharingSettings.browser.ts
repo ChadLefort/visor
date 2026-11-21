@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { networkHostname, type SharingView } from '@visor/shared/sharing';
+import { networkHostname } from '@visor/shared/network-names';
+import { type SharingView } from '@visor/shared/sharing';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 import { phonePage } from '@/server/sharing/phone-page';

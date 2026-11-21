@@ -84,6 +84,8 @@
     "./instances": "./src/instances.ts",
     "./instructions": "./src/instructions.ts",
     "./sharing": "./src/sharing.ts",
+    "./network-names": "./src/network-names.ts",
+    "./fingerprint": "./src/fingerprint.ts",
     "./subagent-files": "./src/subagent-files.ts",
     "./integrations/beszel": "./src/integrations/beszel.ts",
     "./integrations/beszel-format": "./src/integrations/beszel-format.ts",

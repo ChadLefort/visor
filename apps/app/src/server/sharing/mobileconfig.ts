@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { plainFingerprint } from '@visor/shared/fingerprint';
+
 const xml = (text: string) =>
   text
     .replaceAll('&', '&amp;')
@@ -48,7 +50,7 @@ export type ProfileInput = {
  * turn on full trust for in Settings, and a home screen web clip that opens Visor full screen.
  */
 export const mobileconfig = ({ der, fingerprint, label, url }: ProfileInput) => {
-  const id = fingerprint.replaceAll(':', '').slice(0, 16).toLowerCase();
+  const id = plainFingerprint(fingerprint).slice(0, 16);
 
   const authority = dict({
     PayloadCertificateFileName: 'visor.cer',

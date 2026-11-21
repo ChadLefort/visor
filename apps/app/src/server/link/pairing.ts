@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual, X509Certificate } from 'node:
 
 import { getLogger } from '@logtape/logtape';
 import { readBoundedJson } from '@visor/shared/bounded-body';
+import { plainFingerprint } from '@visor/shared/fingerprint';
 import {
   InstanceColorSchema,
   InstanceIconSchema,
@@ -201,7 +202,7 @@ const start = async (state: PairingState, id: string) => {
     }),
   );
 
-  if (found.ca && fingerprint(answer.ca).replaceAll(':', '').toLowerCase() !== found.ca)
+  if (found.ca && plainFingerprint(fingerprint(answer.ca)) !== found.ca)
     throw refuse("That Visor's certificate isn't the one it advertised.");
 
   await send(state, found.url, { step: 'reveal', id: answer.id, nonce: mine }, answer.ca);

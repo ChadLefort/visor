@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
+import { plainFingerprint } from '@visor/shared/fingerprint';
+
 import { mobileconfig } from './mobileconfig';
 import { phonePage } from './phone-page';
 
@@ -57,8 +59,6 @@ const ended = () =>
   );
 
 const notFound = () => new Response('Not found.', { status: 404, headers: SECURITY_HEADERS });
-
-const plainFingerprint = (fingerprint: string) => fingerprint.replaceAll(':', '').toLowerCase();
 
 const shortHost = (hostname: string) => hostname.replace(/\.local$/, '');
 

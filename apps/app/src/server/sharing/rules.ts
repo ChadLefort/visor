@@ -1,8 +1,13 @@
+import { X509Certificate } from 'node:crypto';
 import { isIPv4 } from 'node:net';
 import { join } from 'node:path';
 
+import { LABEL_MAX } from '@visor/shared/network-names';
+
 /** A single-label lowercase `.local` name, which is what mDNS advertises. */
-export const LOCAL_HOSTNAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.local$/;
+export const LOCAL_HOSTNAME = new RegExp(
+  `^[a-z0-9](?:[a-z0-9-]{0,${LABEL_MAX - 2}}[a-z0-9])?\\.local$`,
+);
 
 export const DEFAULT_HOSTNAME = 'visor.local';
 
@@ -22,4 +27,20 @@ export const sharingTlsFiles = (root: string) => {
     certificate: join(folder, 'visor.pem'),
     privateKey: join(folder, 'visor-key.pem'),
   };
+};
+
+/**
+ * The .local name the sharing certificate was made for. A second computer on the LAN gets its own,
+ * like visor-imac.local, so restarts keep its name instead of taking visor.local again.
+ */
+export const certificateHostname = async (file: string) => {
+  try {
+    return new X509Certificate(await Bun.file(file).bytes()).subjectAltName
+      ?.split(', ')
+      .map((entry) => /^DNS:(.+)$/.exec(entry)?.[1])
+      .find((name) => name !== undefined && LOCAL_HOSTNAME.test(name));
+  } catch {
+    // An unreadable certificate cannot supply a verified sharing hostname.
+    return undefined;
+  }
 };

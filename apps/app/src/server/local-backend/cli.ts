@@ -1,4 +1,3 @@
-import { X509Certificate } from 'node:crypto';
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -8,7 +7,7 @@ import { sharedProfilePaths } from '@/server/database/profile-paths';
 import { formatInstancesReport } from '@/server/instances/check-report';
 import { reportCommandFailure } from '@/server/logging/logging';
 import { discoverLanAddress } from '@/server/sharing/lan-address';
-import { LOCAL_HOSTNAME, sharingTlsFiles } from '@/server/sharing/rules';
+import { certificateHostname, sharingTlsFiles } from '@/server/sharing/rules';
 import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-runtime';
 
 import { defaultBackendResources, installed, parseBackendArguments } from './arguments';
@@ -58,22 +57,6 @@ type ShareOptions = Pick<CliDependencies, 'discoverAddress' | 'checkFile'> & {
   overrides?: Partial<SharingOptions>;
   /** Leave sharing that is already advertised alone instead of restarting it. */
   keepAdvertised?: boolean;
-};
-
-/**
- * The .local name the sharing certificate was made for. A second computer on the LAN gets its own,
- * like visor-imac.local, so restarts keep its name instead of taking visor.local again.
- */
-export const certificateHostname = async (file: string) => {
-  try {
-    return new X509Certificate(await Bun.file(file).bytes()).subjectAltName
-      ?.split(', ')
-      .map((entry) => /^DNS:(.+)$/.exec(entry)?.[1])
-      .find((name) => name !== undefined && LOCAL_HOSTNAME.test(name));
-  } catch {
-    // An unreadable certificate cannot supply a verified sharing hostname.
-    return undefined;
-  }
 };
 
 // Enables LAN HTTPS with the profile's TLS files and this machine's LAN address unless overridden.

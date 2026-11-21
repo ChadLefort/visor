@@ -43,7 +43,7 @@ describe('frame pairing', () => {
 
   test('a setup code names the certificate authority the frame fetches and trusts', async () => {
     const { pairings } = fixture();
-    const created = await pairings.create(LAN, `12:${'34:'.repeat(30)}56`);
+    const created = await pairings.create(LAN, `12${'34'.repeat(30)}56`);
 
     expect(decode(created.setup).ca).toBe(`12${'34'.repeat(30)}56`);
     expect(created.ca).toBe(`12${'34'.repeat(30)}56`);

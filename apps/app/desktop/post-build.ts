@@ -3,6 +3,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 
 import { RELEASE_VERSION } from '@visor/shared/build-version';
 import { bundleLayout, DESKTOP_RUNTIME, type DesktopPlatform } from '@visor/shared/desktop-runtime';
+import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
 
 import {
   BUILD_COMMIT_VARIABLE,
@@ -81,7 +82,7 @@ const finishMacBundle = async () => {
   // What Electrobun already wrote wins, so only what's missing is added; the version keys are ours.
   const finished = {
     ...USAGE_REASONS,
-    NSBonjourServices: ['_https._tcp', '_visor._tcp'],
+    NSBonjourServices: [HTTPS_SERVICE, VISOR_SERVICE],
     ...info,
     ...versionKeys(visorBuild),
   };

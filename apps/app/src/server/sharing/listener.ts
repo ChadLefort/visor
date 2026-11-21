@@ -3,10 +3,9 @@ import { access } from 'node:fs/promises';
 import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { certificateHostname } from '@/server/local-backend/cli';
-import { discoverLanAddress } from '@/server/sharing/lan-address';
-import { sharingTlsFiles } from '@/server/sharing/rules';
-import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-runtime';
+import { discoverLanAddress } from './lan-address';
+import { certificateHostname, sharingTlsFiles } from './rules';
+import type { SharingOptions, SharingStatus } from './sharing-runtime';
 
 const logger = getLogger(['visor', 'sharing', 'listener']);
 

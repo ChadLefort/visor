@@ -1,12 +1,13 @@
 import { hostname as machineName } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
+import { plainFingerprint } from '@visor/shared/fingerprint';
+import { networkHostname, shortNameOf } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type Nearby, networkHostname, type SharingView, SHORT_NAME } from '@visor/shared/sharing';
+import { type Nearby, type SharingView } from '@visor/shared/sharing';
 import { renderSVG } from 'uqr';
 
 import type { SecretRow } from '@/server/database/secret-rows';
-import type { SharingOptions } from '@/server/sharing/sharing-runtime';
 
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
 import { createBootstrap } from './bootstrap';
@@ -18,6 +19,7 @@ import { createListener, type ListenerOptions } from './listener';
 import { type MdnsTools, publishing, systemTools } from './mdns';
 import { createNameCheck, defaultShortName } from './names';
 import { createPrefs, createSerial, type Prefs } from './prefs';
+import type { SharingOptions } from './sharing-runtime';
 
 const logger = getLogger(['visor', 'sharing', 'service']);
 
@@ -54,8 +56,6 @@ export type SharingServiceOptions = ListenerOptions & {
 
 const WATCH_MS = 30_000;
 const NEARBY_MS = 5000;
-
-const plainFingerprint = (fingerprint: string) => fingerprint.replaceAll(':', '').toLowerCase();
 
 const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
 
@@ -176,12 +176,9 @@ const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, lau
   }
 
   // `backend share --hostname visor-cake.local`, as a service's unit runs it, names it.
-  const short = /^visor-(.+)\.local$/.exec(requested.hostname ?? '')?.[1];
+  const short = requested.hostname && shortNameOf(requested.hostname);
 
-  const next = await parts.prefs.save({
-    enabled: true,
-    ...(short && SHORT_NAME.test(short) ? { name: short } : {}),
-  });
+  const next = await parts.prefs.save({ enabled: true, ...(short ? { name: short } : {}) });
 
   return parts.start(next, requested.address);
 };

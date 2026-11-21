@@ -1,27 +1,8 @@
 import * as z from 'zod/mini';
 
 import { InstanceColorSchema, InstanceIconSchema } from './instances';
+import { SHORT_NAME } from './network-names';
 import { isWebOrigin } from './wire';
-
-/**
- * The part of this instance's network name the owner picks, between `visor-` and `.local`: lower
- * case letters, numbers and dashes, so the whole name stays one mDNS label.
- */
-export const SHORT_NAME = /^[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?$/;
-
-/** The `.local` name a short name advertises, like `visor-m3.local`. */
-export const networkHostname = (short: string) => `visor-${short}.local`;
-
-/** A short name made from an instance's name, like `m3` from Mac M3, or empty when none fits. */
-export const shortNameFrom = (name: string) =>
-  name
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/^mac\s+/, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+/, '')
-    .slice(0, 57)
-    .replace(/-+$/, '');
 
 export const ShortNameSchema = z.string().check(z.regex(SHORT_NAME));
 

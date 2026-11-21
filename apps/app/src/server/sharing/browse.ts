@@ -4,6 +4,7 @@ import {
   InstanceIconSchema,
   InstanceNameSchema,
 } from '@visor/shared/instances';
+import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { isOwnAddress } from '@visor/shared/sharing';
 import * as z from 'zod';
 
@@ -86,7 +87,7 @@ export const lookedUpPairs = (output: string) => {
 
 const browseBonjour = async (tools: MdnsTools) => {
   const names = browsedNames(
-    await tools.run(['/usr/bin/dns-sd', '-B', '_visor._tcp', 'local.'], BROWSE_MS),
+    await tools.run(['/usr/bin/dns-sd', '-B', VISOR_SERVICE, 'local.'], BROWSE_MS),
   ).slice(0, MOST);
 
   return Promise.all(
@@ -94,7 +95,7 @@ const browseBonjour = async (tools: MdnsTools) => {
       foundFrom(
         name,
         lookedUpPairs(
-          await tools.run(['/usr/bin/dns-sd', '-L', name, '_visor._tcp', 'local.'], BROWSE_MS),
+          await tools.run(['/usr/bin/dns-sd', '-L', name, VISOR_SERVICE, 'local.'], BROWSE_MS),
         ),
       ),
     ),
@@ -133,7 +134,7 @@ export const browseVisors = async (tools: MdnsTools, self: string) => {
   else {
     const avahi = tools.which('avahi-browse');
 
-    if (avahi) found = avahiFound(await tools.run([avahi, '-rpt', '_visor._tcp'], BROWSE_MS * 2));
+    if (avahi) found = avahiFound(await tools.run([avahi, '-rpt', VISOR_SERVICE], BROWSE_MS * 2));
   }
 
   const byId = new Map<string, Found>();

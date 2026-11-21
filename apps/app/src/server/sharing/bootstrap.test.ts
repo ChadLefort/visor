@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 
-import { createAuthority } from '@/server/sharing/authority';
-
+import { createAuthority } from './authority';
 import { BOOTSTRAP_PORT, createBootstrap } from './bootstrap';
 import { publicAuthority } from './certificates';
 
