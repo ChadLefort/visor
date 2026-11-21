@@ -2,7 +2,7 @@
 
 `bun run profile` backs up Visor's files before you try a build, and sets them aside so you can try Visor as someone who has never run it. It runs from a checkout on macOS and Linux. Run it with no arguments for its commands.
 
-It stops Visor first, the way the docs say to. On a Mac it quits the app, then runs `bun run backend:stop` from the checkout. On Linux it runs `systemctl --user stop visor`, then `backend:stop` if a backend still answers on port 3141. It never kills a process. If Visor doesn't stop in time, it says so and changes nothing. Afterwards it starts only what it stopped. It refuses to run as root, or when `HOME` isn't your account's home.
+It stops Visor first, the way the docs say to. On a Mac it quits the app, then runs `bun run backend:stop` from the checkout. On Linux it runs `systemctl --user stop visor`, then `backend:stop` if a backend still answers on port 3141. It never kills a process. If Visor doesn't stop in time, it says so and changes nothing. Afterwards it starts again only what it stopped, opening the app on a Mac, since the app starts its own backend. It refuses to run as root, or when `HOME` isn't your account's home.
 
 ## Back up before trying a build
 

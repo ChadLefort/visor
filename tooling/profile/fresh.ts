@@ -187,7 +187,11 @@ export const stash = async (profile: Profile, scenario: Scenario) => {
   }
 
   profile.say(`== ready: this machine now looks like one that has never run Visor (${scenario}).`);
-  profile.say('   Open Visor and go through first launch.');
+  profile.say(
+    profile.platform === 'darwin'
+      ? '   Open Visor and go through first launch.'
+      : '   Start Visor (systemctl --user start visor, or the app) and go through first launch.',
+  );
   profile.say(
     '   Not reset: your gh, jira, Claude Code and Codex logins, your shell profile and your Keychain.',
   );
@@ -253,7 +257,7 @@ export const restore = async (profile: Profile) => {
 
   const entries = await readManifest(stashed);
 
-  await profile.visor.stop();
+  const stopped = await profile.visor.stop();
 
   const trial = join(freshFolder(profile.home), `trial-${stamp(profile.now())}`);
 
@@ -278,7 +282,8 @@ export const restore = async (profile: Profile) => {
     profile.say(`   ${stashed} still has files in it; look before removing it.`),
   );
 
-  profile.say('== your own setup is back. Open Visor.');
+  await profile.visor.start(stopped);
+  profile.say('== your own setup is back.');
   profile.say(`   What the trial created is in ${trial}`);
   profile.say('   Delete it yourself when you no longer want it.');
 };

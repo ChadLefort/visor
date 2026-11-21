@@ -177,7 +177,7 @@ export const restoreBackup = async (profile: Profile, name: string) => {
     await putInPlace(profile, parts, replaced);
   } catch (error) {
     throw new Error(
-      `${error instanceof Error ? error.message : String(error)} Visor was left stopped.`,
+      `${error instanceof Error ? error.message : String(error)} Visor was left stopped; remove ~/.config/visor.restoring or ~/.pi/agent.restoring if either is there before trying again.`,
       { cause: error },
     );
   }

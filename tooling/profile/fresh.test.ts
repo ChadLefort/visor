@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { exists } from './files';
 import { freshFolder, restore, stash } from './fresh';
-import { pretendProfile, temporaryFolder } from './profile.fixture';
+import { pretendProfile, recordingVisor, temporaryFolder } from './profile.fixture';
 
 const put = async (path: string, text = 'yours') => {
   await mkdir(dirname(path), { recursive: true });
@@ -171,4 +171,21 @@ test('refuses a second stash while one is in place', async () => {
 
   await stash(profile, 'no-pi');
   await expect(stash(profile, 'no-pi')).rejects.toThrow('already stashed');
+});
+
+test('a stash leaves Visor stopped for first launch, and restore starts it again', async () => {
+  await using home = await temporaryFolder();
+
+  await put(join(home.path, '.config/visor/config.json'));
+
+  const { calls, visor } = recordingVisor();
+  const { profile } = pretendProfile(home.path, { visor });
+
+  await stash(profile, 'no-pi');
+
+  expect(calls).toEqual(['stop']);
+
+  await restore(profile);
+
+  expect(calls).toEqual(['stop', 'stop', 'start']);
 });

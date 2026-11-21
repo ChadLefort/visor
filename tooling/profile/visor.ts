@@ -25,6 +25,8 @@ type Options = {
   /** Waits a second between checks. */
   tick: () => Promise<void>;
   say: (line: string) => void;
+  /** The Mac app, `/Applications/Visor.app` unless a test names another. */
+  app?: string;
 };
 
 const APP = join(DEFAULT_APPLICATIONS, MAC_APP);
@@ -47,8 +49,8 @@ const waitFor = async (
 const succeeds = async (run: Run, command: string[]) => (await run(command)).exitCode === 0;
 
 /** The native window, which asks the backend to start again if it's left open. */
-const quitApp = async ({ run, tick, say }: Options) => {
-  const open = () => succeeds(run, ['/usr/bin/pgrep', '-f', `${APP}/Contents/MacOS/launcher$`]);
+const quitApp = async ({ run, tick, say, app = APP }: Options) => {
+  const open = () => succeeds(run, ['/usr/bin/pgrep', '-f', `${app}/Contents/MacOS/launcher$`]);
 
   if (!(await open())) return false;
 
@@ -101,11 +103,11 @@ const serviceFolder = async (home: string) =>
 const knownCommit = (commit: string | undefined) =>
   commit && commit !== 'no-commit' && BUILD_COMMIT.test(commit) ? commit : undefined;
 
-const runningBuild = async ({ platform, home, run }: Options) => {
+const runningBuild = async ({ platform, home, run, app = APP }: Options) => {
   if (platform === 'darwin')
     return knownCommit(
       plistValue(
-        await readFile(join(APP, 'Contents/Info.plist'), 'utf8').catch(() => ''),
+        await readFile(join(app, 'Contents/Info.plist'), 'utf8').catch(() => ''),
         'CFBundleVersion',
       ),
     );
@@ -119,6 +121,27 @@ const runningBuild = async ({ platform, home, run }: Options) => {
   return exitCode === 0 ? knownCommit(stdout.trim()) : undefined;
 };
 
+// The Mac app starts its own backend, with the Local Network access a checkout's backend lacks.
+const startAgain = async ({ platform, run, say }: Options, { app, service, backend }: Stopped) => {
+  const command =
+    platform === 'darwin' && (app || backend)
+      ? ['/usr/bin/open', '-b', BUNDLE_ID]
+      : service
+        ? ['systemctl', '--user', 'start', SERVICE]
+        : undefined;
+
+  if (!command) {
+    if (backend) say('   The backend was stopped; start it again the way you started it.');
+
+    return;
+  }
+
+  say(`== starting Visor again: ${command.join(' ')}`);
+
+  if (!(await succeeds(run, command)))
+    say(`   That failed, so Visor isn't running. Run it yourself: ${command.join(' ')}`);
+};
+
 /** Stops and starts the Visor this machine runs: the Mac app, or the Linux service. */
 export const visorControl = (options: Options): VisorControl => ({
   stop: async (): Promise<Stopped> => {
@@ -129,17 +152,7 @@ export const visorControl = (options: Options): VisorControl => ({
 
     return { app, service, backend };
   },
-  start: async ({ app, service, backend }) => {
-    if (service) {
-      options.say(`== starting the ${SERVICE} service again`);
-      await options.run(['systemctl', '--user', 'start', SERVICE]);
-    } else if (app) {
-      options.say('== opening Visor again');
-      await options.run(['/usr/bin/open', '-b', BUNDLE_ID]);
-    } else if (backend) {
-      options.say('   The backend was stopped; start it again the way you started it.');
-    }
-  },
+  start: (stopped) => startAgain(options, stopped),
   build: () => runningBuild(options),
 });
 

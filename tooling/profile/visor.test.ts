@@ -96,3 +96,43 @@ test("on Linux the build is the commit of the service's checkout", async () => {
   expect(await visor.build()).toBe('abc123def');
   expect(ran).toEqual(['git -C /srv/visor rev-parse --short=9 HEAD']);
 });
+
+test('on a Mac it opens the app for a backend left running after the window closed', async () => {
+  const { ran, run } = fakeRun({ '/usr/bin/pgrep -f': [1], '/usr/bin/open -b': [1] });
+  const lines: string[] = [];
+
+  const visor = visorControl({
+    ...options,
+    platform: 'darwin',
+    run,
+    listening: answers(true, false),
+    say: (line) => lines.push(line),
+  });
+
+  await visor.start(await visor.stop());
+
+  expect(ran.at(-1)).toBe('/usr/bin/open -b dev.visor.desktop');
+  expect(lines.at(-1)).toContain("Visor isn't running");
+});
+
+test("on a Mac the build is the app's commit", async () => {
+  await using app = await temporaryFolder();
+
+  await mkdir(join(app.path, 'Contents'));
+  await writeFile(
+    join(app.path, 'Contents/Info.plist'),
+    '<plist><dict><key>CFBundleVersion</key>\n\t<string>abc123def-dirty</string></dict></plist>',
+  );
+
+  const { run } = fakeRun({});
+
+  const visor = visorControl({
+    ...options,
+    app: app.path,
+    platform: 'darwin',
+    run,
+    listening: answers(),
+  });
+
+  expect(await visor.build()).toBe('abc123def-dirty');
+});
