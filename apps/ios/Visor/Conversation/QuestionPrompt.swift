@@ -79,6 +79,7 @@ struct QuestionPrompt: View {
         "Your own answer", text: $custom, prompt: Text("Something else…").foregroundStyle(Palette.dim)
       )
       .focused($typing)
+      .accessibilityLabel("Your own answer")
       .submitLabel(.send)
       .onSubmit { if !text.isEmpty && !sending { answer(text) } }
       .disabled(sending)

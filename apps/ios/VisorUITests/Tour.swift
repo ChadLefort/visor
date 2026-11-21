@@ -921,22 +921,15 @@ final class Tour: XCTestCase {
     shot("jira-write-commented")
   }
 
-  // The changelog chat asks how to group it, and the answer brings a draft with suggested replies.
-  // It starts a chat, so only against a demo of this test's own.
+  // The changelog chat asks how to group it, and the answer brings a draft with suggested replies,
+  // once picked and once in the owner's own words. It starts chats, so only against a demo of this
+  // test's own.
   func testQuestionAndReplies() throws {
     try XCTSkipIf(server.hasSuffix(":3142"), "Writes go only to a demo of this test's own.")
 
-    app.launch()
-
-    let compose = app.buttons["composer-field"].firstMatch
-
-    XCTAssertTrue(compose.waitForExistence(timeout: 15))
-    compose.tap()
-    app.typeText("Draft this week's changelog")
-    app.buttons["Send"].firstMatch.tap()
-
     let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'By area'")).firstMatch
 
+    askForAChangelog()
     XCTAssertTrue(option.waitForExistence(timeout: 20))
     sleep(1)
     shot("question-open")
@@ -950,6 +943,32 @@ final class Tour: XCTestCase {
     shot("question-replies")
     reply.tap()
     XCTAssertTrue(reply.waitForNonExistence(timeout: 10))
+
+    app.terminate()
+    askForAChangelog()
+
+    let own = app.textFields["Your own answer"].firstMatch
+
+    XCTAssertTrue(own.waitForExistence(timeout: 20))
+    own.tap()
+    app.typeText("Group it by team")
+    sleep(1)
+    shot("question-own-answer")
+    app.buttons["Send answer"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["Group it by team"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Make it shorter"].waitForExistence(timeout: 20))
+  }
+
+  private func askForAChangelog() {
+    app.launchArguments = ["-VisorServer", server, "-VisorOpen", "visor://home"]
+    app.launch()
+
+    let compose = app.buttons["composer-field"].firstMatch
+
+    XCTAssertTrue(compose.waitForExistence(timeout: 15))
+    compose.tap()
+    app.typeText("Draft this week's changelog")
+    app.buttons["Send"].firstMatch.tap()
   }
 
   func testGithub() {
