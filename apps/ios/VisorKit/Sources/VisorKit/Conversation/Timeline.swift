@@ -72,6 +72,17 @@ public enum Timeline {
         continue
       }
 
+      // A call meant to be seen, like a question, shows on its own with what came back, as the web
+      // folds its result into it. A stage's report has its own card.
+      if message.role == .tool, message.isToolCall, message.stageReport == nil, standsAlone(message) {
+        items.append(
+          .tool(
+            ToolCall(message: message, live: live[message.toolCallId ?? ""], result: results[message.toolCallId ?? ""]))
+        )
+
+        continue
+      }
+
       guard message.role == .tool, !standsAlone(message) else {
         items.append(.message(message))
 

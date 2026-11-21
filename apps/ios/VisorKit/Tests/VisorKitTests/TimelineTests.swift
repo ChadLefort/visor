@@ -39,6 +39,21 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
   #expect(Message.suggestedReplies(messages)?.replies == ["Yes", "No"])
 }
 
+@Test func aQuestionShowsOnItsOwnAndFinishesWithItsResult() {
+  let items = Timeline.items(
+    [call("a", "read"), result("a", "read"), call("q", "ask_question"), result("q", "ask_question", "Asked.")],
+    tools: [])
+
+  #expect(items.map(\.id) == ["batch:a", "tool:q"])
+
+  guard case .tool(let asked) = items.last else {
+    Issue.record("no question")
+    return
+  }
+
+  #expect(asked.running == false)
+}
+
 @Test func showsLiveToolsBeforeTheyReachTheTranscript() {
   let items = Timeline.items([], tools: [LiveTool(id: "x", name: "bash", arguments: "{}", output: "…")])
 
