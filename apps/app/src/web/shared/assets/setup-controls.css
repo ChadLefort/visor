@@ -486,12 +486,6 @@ p.setup-muted {
   align-self: flex-start;
 }
 
-/* Settings' column sits beside its nav, not centred, and runs as wide as the cards want. */
-.settings-main:has([data-section='providers']) > .settings-outlet,
-.settings-outlet > [data-section='providers'] {
-  margin-inline: 0;
-}
-
 @media (--phone) {
   .provider-group {
     gap: var(--space-2);
