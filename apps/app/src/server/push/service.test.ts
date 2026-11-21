@@ -777,7 +777,12 @@ it('updates a Live Activity as its stage moves, and ends it when the work needs 
   await push.registerPhone({ token: phoneToken, environment: 'development' });
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
   await push.fire();
-  await push.registerActivity({ key: 'PROJ-7', token, environment: 'development' });
+  await push.registerActivity({
+    key: 'PROJ-7',
+    token,
+    device: phoneToken,
+    environment: 'development',
+  });
 
   setSystemTime(new Date('2026-11-20T12:05:00Z'));
   show({ tickets: [staged('running', 'implement')] });
@@ -845,7 +850,7 @@ it('starts a Live Activity with the push-to-start token when work begins running
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
 
   await push.registerPhone({ token: phoneToken, environment: 'development' });
-  await push.registerActivityStart({ token: 'ef'.repeat(40) });
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   await push.fire();
 
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
@@ -878,7 +883,7 @@ it('starts a Live Activity with the push-to-start token when work begins running
   });
 
   // The activity it started registers its own token, which updates go to from then on.
-  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80) });
+  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80), device: phoneToken });
   await push.fire();
   show({ tickets: [staged('running', 'review')] });
   await push.fire();
@@ -896,4 +901,117 @@ it('starts a Live Activity with the push-to-start token when work begins running
     (live[2]?.payload as { aps: { 'content-state': { startedAt: number } } }).aps['content-state']
       .startedAt,
   ).toBe(Date.parse('2026-11-20T12:00:00Z') / 1000);
+});
+
+const liveEvents = (apns: ReturnType<typeof fakeApns>) =>
+  apns.requests.flatMap((request) =>
+    request.headers['apns-push-type'] === 'liveactivity'
+      ? [(request.payload as { aps: { event: string } }).aps.event]
+      : [],
+  );
+
+it('starts no Live Activity for a chat, or while the owner has the work in view or sits at the desktop', async () => {
+  const { push, apns, show } = await phones([staged('waiting', 'plan')], [chat('waiting')]);
+
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await push.fire();
+
+  // A chat runs for every turn, a cron's and the heartbeat's too.
+  show({ chats: [chat('running')] });
+  await push.fire();
+
+  push.presence({ page: 'desk-page-01', desktopFocused: true });
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+
+  push.presence({ page: 'desk-page-01', desktopFocused: false });
+  push.presence({ page: 'ios-0123456789abcdef', conversation: 'PROJ-7', desktopFocused: false });
+  show({ tickets: [staged('waiting', 'implement')] });
+  await push.fire();
+  show({ tickets: [staged('running', 'review')] });
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual([]);
+
+  push.presence({ page: 'ios-0123456789abcdef', desktopFocused: false });
+  show({ tickets: [staged('waiting', 'review')] });
+  await push.fire();
+  show({ tickets: [staged('running', 'review')] });
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['start']);
+});
+
+it("keeps each phone's Live Activity for a conversation, and starts one only on a phone without", async () => {
+  const { push, apns, show } = await phones([staged('running', 'plan')], []);
+  const other = 'cd'.repeat(32);
+
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone({ token: other, environment: 'development' });
+  await push.fire();
+  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80), device: phoneToken });
+  await push.registerActivity({ key: 'PROJ-7', token: '34'.repeat(80), device: other });
+
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['update', 'update']);
+
+  // A phone whose app already shows the next run gets no start for it; the other does.
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await push.registerActivityStart({ token: '56'.repeat(40), device: other });
+  show({ tickets: [staged('waiting', 'implement')] });
+  await push.fire();
+  await push.registerActivity({ key: 'PROJ-7', token: '78'.repeat(80), device: phoneToken });
+  apns.requests.length = 0;
+  show({ tickets: [staged('running', 'review')] });
+  await push.fire();
+
+  const starts = apns.requests.filter(
+    (request) => (request.payload as { aps?: { event?: string } }).aps?.event === 'start',
+  );
+
+  expect(starts.map((request) => request.path)).toEqual([`/3/device/${'56'.repeat(40)}`]);
+});
+
+it('forgets a phone with its Live Activity and push-to-start tokens', async () => {
+  const { push, row } = await phones([staged('running', 'plan')], []);
+  const other = 'cd'.repeat(32);
+
+  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  await push.registerPhone({ token: other, environment: 'production' });
+  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80), device: phoneToken });
+  await push.registerActivity({ key: 'PROJ-7', token: '34'.repeat(80), device: other });
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+
+  await push.unregisterPhone({ token: phoneToken.toUpperCase() });
+
+  expect(await row.read()).toMatchObject({
+    apnsDevices: [{ token: other }],
+    activities: [{ token: '34'.repeat(80), device: other }],
+    activityStarts: [],
+  });
+});
+
+it('keeps a Live Activity push under the 4 KB APNs takes, however long the blocker', async () => {
+  const { push, apns, show } = await phones([staged('running', 'plan')], []);
+
+  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  await push.fire();
+  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80), device: phoneToken });
+
+  show({
+    tickets: [
+      { ...staged('blocked', 'plan'), summary: 'S'.repeat(6000), blocker: 'é'.repeat(6000) },
+    ],
+  });
+  await push.fire();
+
+  const ended = apns.requests.find(
+    (request) => (request.payload as { aps?: { event?: string } }).aps?.event === 'end',
+  );
+
+  expect(ended).toBeDefined();
+  expect(Buffer.byteLength(JSON.stringify(ended?.payload))).toBeLessThan(4096);
 });

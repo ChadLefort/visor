@@ -4,6 +4,7 @@ import {
   type ApnsKey,
   ApnsKeySchema,
   ApnsRegisterSchema,
+  ApnsTokenSchema,
 } from '@visor/shared/push';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
@@ -17,8 +18,11 @@ export type Device = PushSubscription & { origin: string };
 /** An iPhone's APNs device or push-to-start token, with the APNs environment its build uses. */
 export type ApnsDevice = { token: string; environment: ApnsEnvironment };
 
+/** A Live Activity's or push-to-start token, with the device token of the phone it's on. */
+export type ApnsStartToken = ApnsDevice & { device: string };
+
 /** A Live Activity's update token, and when the run it shows started, in ms. */
-export type ApnsActivityToken = ApnsDevice & { key: string; startedAt: number };
+export type ApnsActivityToken = ApnsStartToken & { key: string; startedAt: number };
 
 /** What the push secret row holds. */
 export type PushConfig = {
@@ -27,7 +31,7 @@ export type PushConfig = {
   apns?: ApnsKey;
   apnsDevices: ApnsDevice[];
   activities: ApnsActivityToken[];
-  activityStarts: ApnsDevice[];
+  activityStarts: ApnsStartToken[];
 };
 
 export const MAX_DEVICES = 20;
@@ -95,9 +99,13 @@ const StoredSchema = z
   })
   .catch({});
 
-const ActivityTokenSchema = z.object({
+const StartTokenSchema = z.object({
   token: z.unknown(),
   environment: z.unknown(),
+  device: ApnsTokenSchema,
+});
+
+const ActivityTokenSchema = StartTokenSchema.extend({
   key: z.string().min(1).max(200),
   startedAt: z.number().int().nonnegative(),
 });
@@ -121,15 +129,24 @@ const apnsDeviceOf = (item: unknown): ApnsDevice | undefined => {
   return parsed.success ? parsed.data : undefined;
 };
 
-const activityOf = (item: unknown): ApnsActivityToken | undefined => {
-  const parsed = ActivityTokenSchema.safeParse(item);
+const startOf = (item: unknown): ApnsStartToken | undefined => {
+  const parsed = StartTokenSchema.safeParse(item);
 
   if (!parsed.success) return undefined;
 
-  const { token, environment, key, startedAt } = parsed.data;
-  const device = apnsDeviceOf({ token, environment });
+  const { token, environment, device } = parsed.data;
+  const start = apnsDeviceOf({ token, environment });
 
-  return device ? { ...device, key, startedAt } : undefined;
+  return start ? { ...start, device } : undefined;
+};
+
+const activityOf = (item: unknown): ApnsActivityToken | undefined => {
+  const parsed = ActivityTokenSchema.safeParse(item);
+  const start = startOf(item);
+
+  return parsed.success && start
+    ? { ...start, key: parsed.data.key, startedAt: parsed.data.startedAt }
+    : undefined;
 };
 
 const deviceOf = ({ endpoint, p256dh, auth, origin }: z.infer<typeof DeviceSchema>): Device => ({
@@ -162,7 +179,7 @@ export const parsePushConfig = (stored: unknown): PushConfig => {
     ...(apnsKey.success ? { apns: apnsKey.data } : {}),
     apnsDevices: listOf(apnsDevices, apnsDeviceOf, MAX_DEVICES),
     activities: listOf(activities, activityOf, MAX_ACTIVITIES),
-    activityStarts: listOf(activityStarts, apnsDeviceOf, MAX_DEVICES),
+    activityStarts: listOf(activityStarts, startOf, MAX_DEVICES),
   };
 };
 

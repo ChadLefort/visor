@@ -2,8 +2,10 @@ import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 
+import { clip } from '@/server/chats/text';
+
 import type { ApnsMessage } from './apns';
-import type { ApnsActivityToken, ApnsDevice } from './config';
+import type { ApnsActivityToken, ApnsDevice, ApnsStartToken } from './config';
 import type { PushResult } from './web-push';
 
 /**
@@ -61,7 +63,8 @@ export const activityContent = (ticket: Ticket, startedAt: number): ActivityCont
   ),
   stageCount: Math.max(ticket.stages.length, 1),
   status: statusOf(ticket),
-  detail: ticket.blocker ?? ticket.question ?? statusLine(ticket),
+  // APNs refuses a payload over 4 KB, and a blocker can run to thousands of characters.
+  detail: clip(ticket.blocker ?? ticket.question ?? statusLine(ticket), 300),
   startedAt: Math.floor(startedAt / 1000),
 });
 
@@ -89,14 +92,15 @@ const shownKey = (ticket: Ticket) => (isChat(ticket) ? ticket.linkedTicket?.key 
 
 const startMessage = (ticket: Ticket, content: ActivityContent, now: number) => {
   const shown = shownKey(ticket);
+  const title = clip(ticket.summary, 120);
 
   return liveActivity(ticket.key, {
     timestamp: seconds(now),
     event: 'start',
     'content-state': content,
     'attributes-type': 'VisorActivityAttributes',
-    attributes: { key: ticket.key, title: ticket.summary, ...(shown ? { shownKey: shown } : {}) },
-    alert: { title: ticket.summary, body: content.detail },
+    attributes: { key: ticket.key, title, ...(shown ? { shownKey: shown } : {}) },
+    alert: { title, body: content.detail },
   });
 };
 
@@ -106,7 +110,11 @@ type SyncInput = {
   dashboard: Dashboard;
   now: number;
   activities: ApnsActivityToken[];
-  starts: ApnsDevice[];
+  starts: ApnsStartToken[];
+  /** Conversations the owner has in view or hears about elsewhere, as on Discord. */
+  quiet: ReadonlySet<string>;
+  /** This instance's desktop app is in front, so the owner's at it. */
+  focused: boolean;
   send: Send;
 };
 
@@ -141,20 +149,22 @@ const updateActivity = async (
 
 type Started = { started: Set<string>; since: Map<string, number> };
 
-// Starts an activity through push-to-start for each conversation that began running without one.
-// The push-to-start tokens still worth keeping.
-const startActivities = async (began: Ticket[], input: SyncInput, { started, since }: Started) => {
-  const fresh = began.filter(
-    (ticket) =>
-      !ticket.runOf &&
-      !isArchived(ticket) &&
-      !started.has(ticket.key) &&
-      !input.activities.some((activity) => activity.key === ticket.key),
-  );
+// Only a ticket starts one, since a chat runs for every turn, a cron's and the heartbeat's too, and
+// only while the owner is away from it.
+const startsActivity = (ticket: Ticket, input: SyncInput, started: Set<string>) =>
+  !isChat(ticket) &&
+  !ticket.runOf &&
+  !isArchived(ticket) &&
+  !started.has(ticket.key) &&
+  !input.focused &&
+  !input.quiet.has(ticket.key);
 
+// Starts an activity through push-to-start for each ticket that began running, on each phone that
+// has none for it. The push-to-start tokens still worth keeping.
+const startActivities = async (began: Ticket[], input: SyncInput, { started, since }: Started) => {
   const gone = new Set<string>();
 
-  for (const ticket of fresh) {
+  for (const ticket of began.filter((item) => startsActivity(item, input, started))) {
     started.add(ticket.key);
 
     const message = startMessage(
@@ -163,14 +173,21 @@ const startActivities = async (began: Ticket[], input: SyncInput, { started, sin
       input.now,
     );
 
-    const results = await Promise.all(input.starts.map((device) => input.send(device, message)));
+    const phones = input.starts.filter(
+      (start) =>
+        !input.activities.some(
+          (activity) => activity.key === ticket.key && activity.device === start.device,
+        ),
+    );
 
-    input.starts.forEach((device, index) => {
-      if (results[index] === 'gone') gone.add(device.token);
+    const results = await Promise.all(phones.map((start) => input.send(start, message)));
+
+    phones.forEach((start, index) => {
+      if (results[index] === 'gone') gone.add(start.token);
     });
   }
 
-  return input.starts.filter((device) => !gone.has(device.token));
+  return input.starts.filter((start) => !gone.has(start.token));
 };
 
 type Stock = {

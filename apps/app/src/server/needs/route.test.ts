@@ -18,6 +18,7 @@ test("passes the client's time zone on, and none for one that can't be a zone", 
 
         return { rows: [], dismissed: [], stale: [], loading: false };
       },
+      forget: () => {},
     } satisfies NeedsService),
   );
 

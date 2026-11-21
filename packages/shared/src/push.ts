@@ -49,7 +49,7 @@ export const PushPresenceSchema = z.strictObject({
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
 /** Hex as Apple hands out device, Live Activity and push-to-start tokens. */
-const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
+export const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
 
 const ApnsEnvironmentSchema = z.enum(['development', 'production']);
 
@@ -66,20 +66,26 @@ export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
 export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
 
 /**
- * A Live Activity's update token for the conversation it shows. The environment defaults to that of
- * the device registered last.
+ * A Live Activity's update token for the conversation it shows, and the device token of the phone
+ * it's on, which unregistering forgets it with. The environment defaults to that of the device
+ * registered last.
  */
 export const ApnsActivitySchema = z.strictObject({
   key: z.string().check(z.minLength(1), z.maxLength(200)),
   token: ApnsTokenSchema,
+  device: ApnsTokenSchema,
   environment: z.optional(ApnsEnvironmentSchema),
 });
 
 export type ApnsActivity = z.infer<typeof ApnsActivitySchema>;
 
-/** The app's push-to-start token, which lets the server start a Live Activity. */
+/**
+ * The app's push-to-start token, which lets the server start a Live Activity, and the device token
+ * of the phone it's on.
+ */
 export const ApnsActivityStartSchema = z.strictObject({
   token: ApnsTokenSchema,
+  device: ApnsTokenSchema,
   environment: z.optional(ApnsEnvironmentSchema),
 });
 

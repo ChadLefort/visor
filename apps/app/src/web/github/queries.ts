@@ -88,13 +88,17 @@ export const ticketPullsOptions = (ticket: string) =>
     refetchInterval: 120_000,
   });
 
-/** After a change to a pull request: it, the lists it shows in and the tickets it's linked to. */
+/**
+ * After a change to a pull request: it, the lists it shows in, the tickets it's linked to and Needs
+ * you.
+ */
 export const invalidatePull = (client: QueryClient, repository: string, number: number) =>
   Promise.all([
     client.invalidateQueries({ queryKey: pullOptions(repository, number).queryKey }),
     client.invalidateQueries({ queryKey: pullsOptions.queryKey }),
     client.invalidateQueries({ queryKey: ['github', 'search'] }),
     client.invalidateQueries({ queryKey: ['github', 'ticket'] }),
+    client.invalidateQueries({ queryKey: ['needs'] }),
   ]);
 
 // The repository's labels change rarely, so the picker reads them once a session.

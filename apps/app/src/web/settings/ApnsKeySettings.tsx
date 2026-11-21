@@ -1,10 +1,11 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { type ApnsKey, ApnsKeySchema } from '@visor/shared/push';
+import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input, TextArea } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, draftProblem, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
-import type { FC } from 'react';
+import { type FC, useState } from 'react';
 import { Form, Label, Text, TextField } from 'react-aria-components';
 
 import { usePush, useRemoveApnsKey, useSaveApnsKey } from './push-hooks';
@@ -86,19 +87,42 @@ const KeyField: FC<KeyFieldProps> = ({ label, description, placeholder, disabled
 const keyPlaceholder = (saved: boolean) =>
   saved ? 'Saved. Paste a new key to replace it.' : '-----BEGIN PRIVATE KEY-----';
 
+// Removing asks first: Apple lets the .p8 file be downloaded only once.
 const RemoveKey: FC<{ disabled: boolean }> = ({ disabled }) => {
   const remove = useRemoveApnsKey();
+  const [asking, setAsking] = useState(false);
 
   return (
-    <Button
-      className="button button-quiet"
-      isDisabled={disabled || remove.isPending}
-      onPress={() =>
-        remove.mutate(undefined, { onSuccess: () => toast.success('Push key removed') })
-      }
-    >
-      {remove.isPending ? 'Removing...' : 'Remove key'}
-    </Button>
+    <>
+      <Button
+        className="button button-quiet"
+        isDisabled={disabled || remove.isPending}
+        onPress={() => setAsking(true)}
+      >
+        Remove key
+      </Button>
+      <ConfirmDialog
+        isOpen={asking}
+        onOpenChange={setAsking}
+        title="Remove the push key?"
+        confirmLabel="Remove key"
+        pendingLabel="Removing..."
+        pending={remove.isPending}
+        onConfirm={() =>
+          remove.mutate(undefined, {
+            onSuccess: () => {
+              setAsking(false);
+              toast.success('Push key removed');
+            },
+          })
+        }
+      >
+        <p>
+          The iPhone app stops getting notifications. Apple lets you download a key only once, so
+          keep the .p8 file to save it again, or make a new key in your developer account.
+        </p>
+      </ConfirmDialog>
+    </>
   );
 };
 

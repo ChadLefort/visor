@@ -92,15 +92,20 @@ it('takes the APNs key, device and Live Activity tokens, and refuses ones it can
 
   expect((await send('register', { token, environment: 'production' })).status).toBe(200);
   expect((await send('unregister', { token })).status).toBe(200);
-  expect((await send('activity', { key: 'PROJ-7', token })).status).toBe(200);
-  expect((await send('activity-start', { token, environment: 'development' })).status).toBe(200);
+  expect((await send('activity', { key: 'PROJ-7', token, device: token })).status).toBe(200);
+  expect(
+    (await send('activity-start', { token, device: token, environment: 'development' })).status,
+  ).toBe(200);
 
   for (const [path, body] of [
     ['register', { token: 'not-hex', environment: 'production' }],
     ['register', { token, environment: 'staging' }],
     ['register', { token: 'abc', environment: 'production' }],
-    ['activity', { token }],
-    ['activity-start', { token, extra: true }],
+    ['activity', { token, device: token }],
+    // Without the phone's own token, it couldn't be forgotten with the phone.
+    ['activity', { key: 'PROJ-7', token }],
+    ['activity-start', { token }],
+    ['activity-start', { token, device: token, extra: true }],
   ] as const)
     expect((await send(path, body)).status).toBe(400);
 

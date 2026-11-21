@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
+import type { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { NeedDismissalsRequest } from '@visor/shared/needs-you-dismissals';
@@ -8,6 +9,8 @@ import { testQueryClient } from '@visor/testing/render.fixture';
 
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { updateDashboard } from '@/web/data/update-dashboard';
+import { invalidatePull } from '@/web/github/queries';
+import { rereadIssue } from '@/web/jira/issue-changes';
 import { generalTicket } from '@/web/local-tasks/test-fixtures';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { deliverySettingsFixture } from '@/web/settings/fixtures.test-utils';
@@ -68,11 +71,20 @@ const dashboard: Dashboard = {
 
 const jiraHandoff = 'jira:PROJ-11:ready-to-merge';
 
-// Answers Needs you from whatever the dashboard holds when it's asked, held while `hold` says so,
-// and keeps the dismissals a write sends.
-const renderNeeds = async () => {
+type Backend = {
+  /** Never answers. */
+  hold: boolean;
+  /** Answers with a server error. */
+  fail: boolean;
+  /** Answers as the server does while it waits on a source. */
+  loading: boolean;
+};
+
+// Answers Needs you from whatever the dashboard holds when it's asked, as `state` says, and keeps
+// the dismissals a write sends.
+const renderNeeds = async (start: Partial<Backend> = {}) => {
   const requests: URL[] = [];
-  const state = { hold: false };
+  const state: Backend = { hold: false, fail: false, loading: false, ...start };
   const queryClient = testQueryClient();
 
   queryClient.setQueryData(['instances', 'now'], sidebarLinkedItems);
@@ -93,13 +105,19 @@ const renderNeeds = async () => {
 
     if (state.hold) return new Promise<Response>(() => {});
 
-    return answerNeeds(request, () => ({
+    if (state.fail) return Response.json({ error: 'The server fell over.' }, { status: 500 });
+
+    const answer = await answerNeeds(request, () => ({
       dashboard: queryClient.getQueryData<Dashboard>(DASHBOARD_KEY) ?? dashboard,
       linked: sidebarLinkedNow,
       pulls: sidebarHandoffPulls,
       issues: sidebarHandoffIssues.map((issue) => ({ ...issue, mine: true })),
       board: deliverySettingsFixture.settings.jiraBoard,
     }));
+
+    return state.loading && answer
+      ? Response.json({ ...(await answer.json()), loading: true })
+      : answer;
   };
 
   const view = await renderWebComponent(<Probe />, {
@@ -109,10 +127,20 @@ const renderNeeds = async () => {
     handleRequest,
   });
 
-  await waitFor(() => expect(shown().loading).toBe(false));
+  if (!state.loading) await waitFor(() => expect(shown().loading).toBe(false));
 
   return { ...view, requests, state };
 };
+
+const snooze = (queryClient: QueryClient, key: string) =>
+  act(() => {
+    updateDashboard(queryClient, (current) => ({
+      ...current,
+      tickets: current.tickets.map((ticket) =>
+        ticket.key === key ? { ...ticket, snoozedUntil: '2099-01-01T00:00:00.000Z' } : ticket,
+      ),
+    }));
+  });
 
 it("lists the server's rows as the lists read them, asked in this browser's time zone", async () => {
   const { requests } = await renderNeeds();
@@ -219,4 +247,81 @@ it('asks again when a waiting row changes, not for each token a running reply st
 
   await waitFor(() => expect(requests.length).toBe(asked + 1));
   await waitFor(() => expect(shown().waiting).not.toContain('local-waiting'));
+});
+
+it("keeps the last answer when a read fails, and isn't loading once one has", async () => {
+  const { queryClient, requests, state } = await renderNeeds();
+  const before = shown();
+  const asked = requests.length;
+
+  state.fail = true;
+  snooze(queryClient, 'local-waiting');
+
+  await waitFor(() => expect(requests.length).toBe(asked + 1));
+  await waitFor(() => expect(shown().waiting).not.toContain('local-waiting'));
+
+  const after = shown();
+
+  expect(after.handoffs).toEqual(before.handoffs);
+  expect(after.remote).toEqual(['remote-approval']);
+  expect(after.loading).toBe(false);
+});
+
+it('settles with the agents and linked rows when the first read fails', async () => {
+  await renderNeeds({ fail: true });
+
+  expect(shown()).toMatchObject({ remote: ['remote-approval'], handoffs: [], loading: false });
+  expect(shown().waiting).toContain('local-approval');
+});
+
+it('asks again soon while the server says a source is still loading', async () => {
+  const { requests, state } = await renderNeeds({ loading: true });
+
+  await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+  expect(shown().loading).toBe(true);
+
+  state.loading = false;
+
+  // Well before the half-minute refresh.
+  await waitFor(() => expect(shown().loading).toBe(false), { timeout: 5_000 });
+  expect(requests.length).toBe(2);
+  expect(shown().handoffs).toContain(jiraHandoff);
+});
+
+it("follows a linked instance's waiting rows before the server answers again", async () => {
+  const { queryClient, state } = await renderNeeds();
+  const [linked] = sidebarLinkedItems;
+
+  if (!linked) throw new Error('The fixture has a linked instance.');
+
+  state.hold = true;
+  act(() => {
+    queryClient.setQueryData(
+      ['instances', 'now'],
+      [
+        {
+          ...linked,
+          items: [
+            { ...linked.items[0], status: 'running' },
+            { ...linked.items[0], key: 'remote-question', status: 'waiting', question: 'Ship it?' },
+          ],
+        },
+      ],
+    );
+  });
+
+  await waitFor(() => expect(shown().remote).toEqual(['remote-question']));
+  expect(shown().all).toContain('https://fixture.invalid:remote-question');
+  expect(shown().all).not.toContain('https://fixture.invalid:remote-approval');
+});
+
+it('asks again after a pull request or Jira issue changes in Visor', async () => {
+  const { queryClient, requests } = await renderNeeds();
+  const asked = requests.length;
+
+  await act(() => invalidatePull(queryClient, 'example/storefront', 11));
+  await waitFor(() => expect(requests.length).toBe(asked + 1));
+
+  await act(() => rereadIssue(queryClient, 'PROJ-11'));
+  await waitFor(() => expect(requests.length).toBe(asked + 2));
 });

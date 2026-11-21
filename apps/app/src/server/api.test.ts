@@ -212,6 +212,52 @@ it("keeps Needs you behind the owner's session, read from the app's own sources"
   expect(NeedsSchema.safeParse(await response.json())).toMatchObject({ success: true });
 });
 
+it('reads GitHub and Jira again for Needs you after a write through Visor', async () => {
+  const { app, request, login } = await start();
+  const forget = spyOn(app.needs, 'forget');
+  const ready = spyOn(app.panels.github, 'ready').mockResolvedValue(undefined);
+
+  expect((await request('/api/github/pulls/owner/app/1/ready', undefined, 'POST', {})).status).toBe(
+    401,
+  );
+  expect(forget).not.toHaveBeenCalled();
+
+  const cookie = await login();
+
+  expect((await request('/api/github/pulls/owner/app/1/ready', cookie, 'POST', {})).status).toBe(
+    200,
+  );
+  expect(ready).toHaveBeenCalledWith('owner/app', 1);
+  expect(forget.mock.calls).toEqual([['pulls']]);
+
+  expect((await request('/api/github/pulls', cookie)).status).not.toBe(401);
+  expect(forget.mock.calls).toEqual([['pulls']]);
+
+  // Without Jira the move fails, and Needs you still reads Jira again, in case some of it landed.
+  await request('/api/jira/issues/PROJ-1/transitions', cookie, 'POST', { id: '31' });
+
+  expect(forget.mock.calls).toEqual([['pulls'], ['issues']]);
+});
+
+it("keeps voice asks behind the owner's session", async () => {
+  const { app, request, login } = await start();
+
+  const ask = spyOn(app.homeAssistant, 'ask').mockResolvedValue({
+    speech: 'It is 21 degrees.',
+    listen: false,
+  });
+
+  expect((await request('/api/voice/ask', undefined, 'POST', { text: 'How warm?' })).status).toBe(
+    401,
+  );
+  expect(ask).not.toHaveBeenCalled();
+
+  const response = await request('/api/voice/ask', await login(), 'POST', { text: 'How warm?' });
+
+  expect(response.status).toBe(200);
+  expect(ask).toHaveBeenCalledWith({ text: 'How warm?' });
+});
+
 it('keeps Beszel and the servers behind the owner’s session', async () => {
   const { app, request, login } = await start();
   const save = spyOn(app.beszel, 'save');

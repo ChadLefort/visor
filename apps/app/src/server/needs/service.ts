@@ -46,8 +46,10 @@ const NOT_OFFERED: Read<never> = { loading: false };
 
 /**
  * A read every request shares, kept for `ttlMs`, failures too, so a dashboard change doesn't ask
- * again. A request waits for it a little, then answers with its last answer meanwhile, or as
- * loading when it never had one. A failed read leaves its rows out without holding up the rest.
+ * again. A request with a last answer gets it at once while the read goes on; one without waits a
+ * little, then answers as loading. A failed read leaves its rows out without holding up the rest.
+ * After `forget`, as when Visor wrote to GitHub or Jira, nothing read before stands in: requests
+ * wait for the read again, and answer as loading with the last one until it lands.
  */
 const sharedRead = <T>(
   load: () => Promise<T>,
@@ -55,24 +57,46 @@ const sharedRead = <T>(
   { now, waitMs }: { now: () => number; waitMs: number },
 ) => {
   const cache = createPromiseCache<undefined, T>({ ttlMs, lastGood: true, cacheErrors: true, now });
+  let forgotten = false;
+  let confirming: Promise<T> | undefined;
 
-  return async (): Promise<Read<T>> => {
-    const read = cache.read(undefined, load).then(
-      (value) => ({ value }),
-      () => ({ failed: true }),
-    );
+  const read = async (): Promise<Read<T>> => {
+    const reading = cache.read(undefined, load, forgotten);
+
+    if (forgotten) {
+      forgotten = false;
+      confirming = reading;
+
+      const settled = () => {
+        if (confirming === reading) confirming = undefined;
+      };
+
+      void reading.then(settled, settled);
+    }
+
+    const last = confirming ? undefined : cache.last(undefined)?.value;
 
     const answer = await within<{ value: T } | { failed: boolean } | undefined>(
-      read,
-      waitMs,
+      reading.then(
+        (value) => ({ value }),
+        () => ({ failed: true }),
+      ),
+      last === undefined ? waitMs : 0,
       undefined,
     );
 
     if (answer && 'value' in answer) return { value: answer.value, loading: false };
 
-    const last = cache.last(undefined)?.value;
+    const fallback = cache.last(undefined)?.value;
 
-    return { value: last, loading: !answer && last === undefined };
+    return { value: fallback, loading: !answer && (fallback === undefined || Boolean(confirming)) };
+  };
+
+  return {
+    read,
+    forget: () => {
+      forgotten = true;
+    },
   };
 };
 
@@ -82,7 +106,6 @@ const zoneOr = (timeZone: string | undefined, fallback: () => string) =>
 const lookUp = (todos: NeedsDependencies['todos'], ids: string[]) =>
   ids.length ? todos(ids).catch(() => undefined) : Promise.resolve([]);
 
-/** Needs you for any client, read from the server's own sources. */
 type Reads = {
   linked: () => Promise<Read<LinkedNow>>;
   pulls: () => Promise<Read<GithubPulls>>;
@@ -118,12 +141,14 @@ const readInput = async (dependencies: NeedsDependencies, reads: Reads, dashboar
   };
 };
 
+/** Needs you for any client, read from the server's own sources. */
 export const createNeeds = (dependencies: NeedsDependencies) => {
   const now = dependencies.now ?? Date.now;
   const timing = { now, waitMs: dependencies.waitMs ?? WAIT_MS };
   const linked = sharedRead(dependencies.linked, 0, timing);
   const pulls = sharedRead(dependencies.pulls, PULLS_FRESH, timing);
   const issues = sharedRead(dependencies.issues, ISSUES_FRESH, timing);
+  const reads = { linked: linked.read, pulls: pulls.read, issues: issues.read };
   const answers = createAnswerCache(dependencies.messages);
 
   const offered = async (sources: NeedEntry[]) => {
@@ -144,7 +169,7 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
 
       const { peers, prs, tickets, jira, board, loaded } = await readInput(
         dependencies,
-        { linked, pulls, issues },
+        reads,
         dashboard,
       );
 
@@ -173,6 +198,10 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
         loading:
           peers.loading || prs.loading || tickets.loading || dashboard.upcoming?.reading === true,
       };
+    },
+    /** Reads GitHub's or Jira's rows again on the next request, after Visor wrote to it. */
+    forget: (source: 'pulls' | 'issues') => {
+      (source === 'pulls' ? pulls : issues).forget();
     },
   };
 };

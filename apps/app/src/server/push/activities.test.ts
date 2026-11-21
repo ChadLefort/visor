@@ -51,6 +51,16 @@ it('describes a conversation as the Live Activity’s content state', () => {
   });
 });
 
+it('clips a long blocker to what a Live Activity shows', () => {
+  const { detail } = activityContent(
+    ticket({ status: 'blocked', blocker: 'The build is red. '.repeat(400) }),
+    started,
+  );
+
+  expect(detail.length).toBe(300);
+  expect(detail.startsWith('The build is red.')).toBe(true);
+});
+
 it('shows a chat as one stage called Working', () => {
   expect(
     activityContent(ticket({ kind: 'chat', stage: 'research', stages: [] }), started),

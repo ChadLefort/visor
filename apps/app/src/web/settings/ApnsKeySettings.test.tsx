@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { ApnsKey, PushSettingsView } from '@visor/shared/push';
 import { Toasts } from '@visor/ui/Toasts';
 
@@ -105,10 +105,22 @@ it('keeps the draft and says why when the server refuses the key', async () => {
   expect(screen.getByText(/No key yet/)).toBeTruthy();
 });
 
-it('removes a saved key', async () => {
+it('removes a saved key once the owner confirms', async () => {
   const page = await renderKey({ apns: true });
+  const ask = () => page.user.click(screen.getByRole('button', { name: 'Remove key' }));
 
-  await page.user.click(screen.getByRole('button', { name: 'Remove key' }));
+  await ask();
+  await page.user.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }),
+  );
+
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(page.removed()).toBe(0);
+
+  await ask();
+  await page.user.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove key' }),
+  );
 
   await waitFor(() => expect(screen.getByText(/No key yet/)).toBeTruthy());
   expect(page.removed()).toBe(1);

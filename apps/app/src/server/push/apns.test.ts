@@ -143,6 +143,39 @@ it('takes only a P-256 private key as an APNs signing key', () => {
   expect(isSigningKey(testApnsKey().publicKey)).toBe(false);
 });
 
+it('drops a connection that stalls a push, so the next push opens a new one', async () => {
+  let opened = 0;
+
+  // Takes the connection and never answers, as a stalled one doesn't.
+  const listener = Bun.listen({
+    hostname: '127.0.0.1',
+    port: 0,
+    socket: {
+      open: () => {
+        opened++;
+      },
+      data: () => {},
+    },
+  });
+
+  const transport = createHttp2Transport(50);
+
+  const request = {
+    host: `127.0.0.1:${listener.port}`,
+    path: '/3/device/00',
+    headers: {},
+    body: '{}',
+  };
+
+  await expect(transport.send(request)).rejects.toThrow('too long');
+  await expect(transport.send(request)).rejects.toThrow('too long');
+
+  expect(opened).toBe(2);
+
+  transport.close();
+  listener.stop(true);
+});
+
 it('fails a push promptly when the HTTP/2 connection is refused', async () => {
   const listener = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data: () => {} } });
   const { port } = listener;

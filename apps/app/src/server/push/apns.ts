@@ -199,9 +199,10 @@ const reasonOf = (text: string) => {
 
 /**
  * APNs speaks only HTTP/2, which Bun's fetch doesn't, so requests go through node:http2, one
- * connection per host, opened on the first push and again after Apple closes it.
+ * connection per host, opened on the first push and again after Apple closes it or a push on it
+ * times out.
  */
-export const createHttp2Transport = (): ApnsTransport => {
+export const createHttp2Transport = (timeoutMs = REQUEST_TIMEOUT_MS): ApnsTransport => {
   const sessions = new Map<string, ClientHttp2Session>();
 
   const session = (host: string) => {
@@ -228,7 +229,9 @@ export const createHttp2Transport = (): ApnsTransport => {
   return {
     send: ({ host, path, headers, body }) =>
       new Promise((resolve, reject) => {
-        const request = session(host).request({
+        const open = session(host);
+
+        const request = open.request({
           ':method': 'POST',
           ':path': path,
           'content-type': 'application/json',
@@ -238,19 +241,31 @@ export const createHttp2Transport = (): ApnsTransport => {
         let status = 0;
         let text = '';
 
-        request.setEncoding('utf8');
-        request.setTimeout(REQUEST_TIMEOUT_MS, () => {
+        // A connection that stalls once stalls every push after, so it's dropped for a new one.
+        const timer = setTimeout(() => {
           request.close(constants.NGHTTP2_CANCEL);
+          open.destroy();
+
+          if (sessions.get(host) === open) sessions.delete(host);
+
           reject(new Error('APNs took too long to answer.'));
-        });
+        }, timeoutMs);
+
+        request.setEncoding('utf8');
         request.on('response', (response) => {
           status = Number(response[':status']);
         });
         request.on('data', (chunk: string) => {
           if (text.length < 4096) text += chunk;
         });
-        request.on('end', () => resolve({ status, reason: reasonOf(text) }));
-        request.on('error', reject);
+        request.on('end', () => {
+          clearTimeout(timer);
+          resolve({ status, reason: reasonOf(text) });
+        });
+        request.on('error', (error) => {
+          clearTimeout(timer);
+          reject(error);
+        });
         request.end(body);
       }),
     close: () => {

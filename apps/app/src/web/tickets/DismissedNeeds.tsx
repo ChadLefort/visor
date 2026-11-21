@@ -19,11 +19,23 @@ const isTimely = (kind: string) => kind === 'event' || kind === 'todo';
 // A calendar row's action, like In 10 min, was only true when it was dismissed.
 const lead = ({ kind, label, action }: NeedDismissal) => (isTimely(kind) ? label : action);
 
-type Restoring = { key: string; index: number };
+/** `waiting` once focus went to the heading while the restored row was still on its way. */
+type Restoring = { key: string; index: number; waiting?: boolean };
+
+const heading = (grid: string) =>
+  document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(grid)}"]`);
+
+// Nothing holds focus, or the heading holds it while the restored row is on its way.
+const focusFree = (gone: Restoring, grid: string) => {
+  const active = document.activeElement;
+
+  return !active || active === document.body || (gone.waiting === true && active === heading(grid));
+};
 
 /**
  * A restored entry leaves the list, taking focus with it. Focus goes on to the dismissed row now in
- * its place, else the one before, else the restored row or Needs you's heading.
+ * its place, else the one before, else the restored row. A restored row can come with the server's
+ * next answer, after the list is gone, so until then focus waits on Needs you's heading.
  */
 const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid: string) => {
   const list = useRef<HTMLDivElement>(null);
@@ -35,16 +47,19 @@ const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid
 
     if (!gone || keys.split('\n').includes(gone.key)) return;
 
-    restoring.current = undefined;
-
     const restored = handoffs.find(
       (item) => dismissKey(item) === gone.key || muteKey(item) === gone.key,
     );
 
+    // Still on its way, with focus already on the heading.
+    if (!restored && gone.waiting) return;
+
+    restoring.current = restored || keys ? undefined : { ...gone, waiting: true };
+
     // React Aria lays a list's new row out a frame after its data arrives. A render before then
     // reruns this effect, so the frame isn't cancelled with it.
     requestAnimationFrame(() => {
-      if (document.activeElement && document.activeElement !== document.body) return;
+      if (!focusFree(gone, grid)) return;
 
       const rows = list.current?.querySelectorAll<HTMLElement>('[role="row"]');
 
@@ -54,11 +69,7 @@ const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid
           `#${CSS.escape(grid)} [data-key="${CSS.escape(restored.id)}"]`,
         );
 
-      const next =
-        rows?.[gone.index] ??
-        rows?.[gone.index - 1] ??
-        row ??
-        document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(grid)}"]`);
+      const next = rows?.[gone.index] ?? rows?.[gone.index - 1] ?? row ?? heading(grid);
 
       next?.focus();
     });

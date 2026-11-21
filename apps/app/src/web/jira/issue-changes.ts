@@ -92,11 +92,12 @@ export const confirmIssueChange = async <Change extends { key: string }>(
   ]);
 };
 
-/** The issue and the boards, once the last change of a kind has landed. */
+/** The issue, the boards and Needs you, once the last change of a kind has landed. */
 export const rereadIssue = (client: QueryClient, key: string) =>
   Promise.all([
     client.invalidateQueries({ queryKey: BOARD_ISSUES_KEY }),
     client.invalidateQueries({ queryKey: issueOptions(key).queryKey }),
+    client.invalidateQueries({ queryKey: ['needs'] }),
   ]);
 
 /** Lays the status moves and assignees still on their way to Jira over a list of its issues. */

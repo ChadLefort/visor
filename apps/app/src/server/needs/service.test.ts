@@ -199,3 +199,70 @@ test('reads the answers a question offers, and looks up dismissed todos the dash
   expect(answer.stale).toEqual(['mute:todo:todo-gone']);
   expect(answer.dismissed).toEqual([]);
 });
+
+test('answers with the last read at once while a newer one is on its way', async () => {
+  let time = NOW;
+  const reading = deferred<GithubPulls>();
+  const answers = [async () => pulls([pull()]), () => reading.promise];
+
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () => jiraDashboard(),
+      pulls: () => answers.shift()?.() ?? reading.promise,
+      now: () => time,
+      // Longer than the test may take, so only an answer that doesn't wait passes.
+      waitMs: 10 * 60_000,
+    }),
+  );
+
+  await needs.read();
+  time += 5 * 60_000;
+
+  const answer = await needs.read();
+
+  expect(answer.loading).toBe(false);
+  expect(answer.rows.map(({ id }) => id)).toContain('pull:PROJ-1:failing');
+});
+
+test('a write in Visor has GitHub and Jira read again before Needs you answers', async () => {
+  let open = [pull()];
+  let issues = [issue()];
+  const merging = deferred<GithubPulls>();
+  let hold = false;
+
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () => jiraDashboard(),
+      pulls: async () => (hold ? merging.promise : pulls(open)),
+      issues: async () => issues,
+      now: () => NOW,
+      waitMs: 0,
+    }),
+  );
+
+  const ids = async () => (await needs.read()).rows.map(({ id }) => id);
+
+  expect(await ids()).toEqual(['pull:PROJ-1:failing', 'jira:PROJ-2:qa-passed']);
+
+  issues = [];
+  needs.forget('issues');
+
+  expect(await ids()).toEqual(['pull:PROJ-1:failing']);
+
+  // A read slower than the wait answers with the old rows, as loading, so the client asks again.
+  open = [];
+  hold = true;
+  needs.forget('pulls');
+
+  const waiting = await needs.read();
+
+  expect(waiting.loading).toBe(true);
+  expect(waiting.rows.map(({ id }) => id)).toEqual(['pull:PROJ-1:failing']);
+
+  merging.resolve(pulls(open));
+
+  const landed = await needs.read();
+
+  expect(landed.loading).toBe(false);
+  expect(landed.rows).toEqual([]);
+});

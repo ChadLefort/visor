@@ -68,7 +68,7 @@ import { sharingClient } from '@/server/local-backend/sharing/sharing';
 import { createLocalTaskRoutes } from '@/server/local-tasks/route';
 import { createMemoryRoutes } from '@/server/memory/route';
 import { createAgentDefinitionRoutes, createModelRoutes } from '@/server/models/route';
-import { createNeedsRoutes } from '@/server/needs/route';
+import { createNeedsRoutes, forgetAfterWrites } from '@/server/needs/route';
 import { createNoticeRoutes } from '@/server/notices/route';
 import { createPiForkRoutes } from '@/server/pi-handoff/route';
 import { createPinRoutes } from '@/server/pins/route';
@@ -258,6 +258,8 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createDeployRoutes(app))
     .route('/', createGithubImageRoutes(app.panels))
     .route('/', createJiraImageRoutes(app.panels))
+    .use('/github/pulls/*', forgetAfterWrites(app.needs, 'pulls'))
+    .use('/jira/issues/*', forgetAfterWrites(app.needs, 'issues'))
     .route('/', createGithubRoutes(app.panels))
     .route('/', createJiraRoutes(app.panels));
 

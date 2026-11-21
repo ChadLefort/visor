@@ -28,7 +28,7 @@ import {
 } from './apns';
 import { alertMessage, noticeConversation, relayedMessage } from './apns-alerts';
 import {
-  type ApnsDevice,
+  type ApnsStartToken,
   deviceFrom,
   MAX_ACTIVITIES,
   MAX_DEVICES,
@@ -106,6 +106,14 @@ const save = async (state: PushState, next: PushConfig) => {
   await state.options.row.write(next);
 };
 
+// A phone that's gone takes its Live Activity and push-to-start tokens with it.
+const withoutPhones = (config: PushConfig, gone: ReadonlySet<string>): PushConfig => ({
+  ...config,
+  apnsDevices: config.apnsDevices.filter(({ token }) => !gone.has(token)),
+  activities: config.activities.filter(({ device }) => !gone.has(device)),
+  activityStarts: config.activityStarts.filter(({ device }) => !gone.has(device)),
+});
+
 // What's already happened when someone starts listening is taken as seen, so only what comes after
 // is sent.
 const takeStock = async (state: PushState) => {
@@ -181,11 +189,7 @@ const sendToPhones = async (state: PushState, message: ApnsMessage) => {
     phones.flatMap((phone, index) => (results[index] === 'gone' ? [phone.token] : [])),
   );
 
-  if (gone.size)
-    await save(state, {
-      ...state.config,
-      apnsDevices: state.config.apnsDevices.filter((phone) => !gone.has(phone.token)),
-    });
+  if (gone.size) await save(state, withoutPhones(state.config, gone));
 };
 
 // A linked instance sends its notices to the one that leads, which sends them to its devices.
@@ -231,8 +235,14 @@ const notify = (state: PushState, notice: PushNotice, dashboard?: Dashboard) =>
     forward(state, notice),
   ]);
 
-// Live Activities follow their conversations whether or not the owner is looking.
-const syncActivities = async (state: PushState, dashboard: Dashboard, now: number) => {
+// Live Activities follow their conversations whether or not the owner is looking; only a start,
+// which alerts, waits for the owner to be away from what it's about.
+const syncActivities = async (
+  state: PushState,
+  dashboard: Dashboard,
+  now: number,
+  quiet: ReadonlySet<string>,
+) => {
   const credentials = state.config.apns;
 
   // It looks even with no activity yet, to know when each run began for one registered later.
@@ -245,6 +255,8 @@ const syncActivities = async (state: PushState, dashboard: Dashboard, now: numbe
     now,
     activities: before.activities,
     starts: before.activityStarts,
+    quiet,
+    focused: state.presence.desktopFocused(),
     send: (device, message) => state.apns.send(credentials, device, message),
   });
 
@@ -325,7 +337,8 @@ const poll = async (state: PushState) => {
     const now = Date.now();
 
     // What the owner has in view is taken as seen, so it never comes back as a notice later.
-    const notices = state.watch(dashboard, new Set([...quiet, ...state.presence.viewing()]), now);
+    const seen = new Set([...quiet, ...state.presence.viewing()]);
+    const notices = state.watch(dashboard, seen, now);
 
     if (commits !== undefined)
       state.read = { commits, held, until: readAgainAt(dashboard, now, external) };
@@ -335,7 +348,7 @@ const poll = async (state: PushState) => {
     if (state.listening && !state.presence.desktopFocused())
       await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
 
-    await syncActivities(state, dashboard, now);
+    await syncActivities(state, dashboard, now, seen);
 
     state.listening = true;
   } catch (error) {
@@ -416,12 +429,7 @@ const registerPhone = async (state: PushState, { token, environment }: ApnsRegis
 };
 
 const unregisterPhone = async (state: PushState, { token }: { token: string }) => {
-  const gone = token.toLowerCase();
-
-  await save(state, {
-    ...state.config,
-    apnsDevices: state.config.apnsDevices.filter((item) => item.token !== gone),
-  });
+  await save(state, withoutPhones(state.config, new Set([token.toLowerCase()])));
 
   return view(state);
 };
@@ -430,16 +438,22 @@ const unregisterPhone = async (state: PushState, { token }: { token: string }) =
 const environmentOf = ({ config }: PushState, environment?: ApnsEnvironment) =>
   environment ?? config.apnsDevices.at(-1)?.environment ?? 'production';
 
-const registerActivity = async (state: PushState, { key, token, environment }: ApnsActivity) => {
+// One activity per conversation on each phone.
+const registerActivity = async (
+  state: PushState,
+  { key, token, device, environment }: ApnsActivity,
+) => {
   const activity = {
     key,
     token: token.toLowerCase(),
+    device: device.toLowerCase(),
     environment: environmentOf(state, environment),
     startedAt: state.activities.startedAt(key, Date.now()),
   };
 
   const others = state.config.activities.filter(
-    (item) => item.key !== key && item.token !== activity.token,
+    (item) =>
+      !(item.key === key && item.device === activity.device) && item.token !== activity.token,
   );
 
   await readAgain(state, {
@@ -448,16 +462,20 @@ const registerActivity = async (state: PushState, { key, token, environment }: A
   });
 };
 
+// One push-to-start token per phone.
 const registerActivityStart = async (
   state: PushState,
-  { token, environment }: ApnsActivityStart,
+  { token, device, environment }: ApnsActivityStart,
 ) => {
-  const start: ApnsDevice = {
+  const start: ApnsStartToken = {
     token: token.toLowerCase(),
+    device: device.toLowerCase(),
     environment: environmentOf(state, environment),
   };
 
-  const others = state.config.activityStarts.filter((item) => item.token !== start.token);
+  const others = state.config.activityStarts.filter(
+    (item) => item.token !== start.token && item.device !== start.device,
+  );
 
   await readAgain(state, {
     ...state.config,
