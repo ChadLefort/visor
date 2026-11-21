@@ -31,15 +31,6 @@ extension AppModel {
     live.refreshNeeds(after: .milliseconds(600))
   }
 
-  /// Approves and waits, for an intent that must finish before it returns.
-  func approveNow(_ key: String) async {
-    await attempt("Couldn't approve") { try await $0.send(Self.path(key, "approve")) }
-  }
-
-  func stopNow(_ key: String) async {
-    await attempt("Couldn't stop") { try await $0.send(Self.path(key, "stop")) }
-  }
-
   func approve(_ key: String) {
     perform("Couldn't approve") { try await $0.send(Self.path(key, "approve")) }
   }

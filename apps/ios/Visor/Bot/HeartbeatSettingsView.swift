@@ -25,7 +25,7 @@ struct HeartbeatSettingsView: View {
     .safeAreaInset(edge: .bottom) {
       if store.dirty {
         SaveBar(count: store.pending.count, canSave: valid && !store.busy, discard: store.discard) {
-          await app.attempt("Couldn't save the heartbeat") { try await store.save(app.client) }
+          await app.attempt("Couldn't save the heartbeat") { _ in try await store.save(app.client) }
         }
       }
     }

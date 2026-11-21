@@ -121,7 +121,7 @@ struct HomeAssistantView: View {
     busy = true
     defer { busy = false }
 
-    await app.attempt(what) { try await action(client) }
+    await app.attempt(what) { _ in try await action(client) }
   }
 }
 

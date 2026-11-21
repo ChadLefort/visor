@@ -81,10 +81,10 @@ final class ConversationModel {
   }
 
   /// Runs a write against the conversation's own Visor, showing what went wrong instead of throwing.
-  func perform(_ action: @escaping (VisorClient) async throws -> Void) {
+  func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     guard let client, let app else { return }
 
-    Task { await app.attempt { try await action(client) } }
+    Task { await app.attempt(what) { _ in try await action(client) } }
   }
 
   private func receive(_ event: ServerSentEvent) {
@@ -152,7 +152,7 @@ final class ConversationModel {
 
       var read: Page?
 
-      await app?.attempt("Couldn't show earlier messages") { read = try await client.get(path, as: Page.self) }
+      await app?.attempt("Couldn't show earlier messages") { _ in read = try await client.get(path, as: Page.self) }
 
       guard let page = read else {
         earlierPages -= 1
@@ -185,14 +185,16 @@ final class ConversationModel {
     let content = UploadedFile.withFiles(text, files)
     let body = OutgoingMessage(content: content, images: images.isEmpty ? nil : images, requestId: UUID().uuidString)
 
-    perform { [key] in try await $0.send(AppModel.path(key, "messages"), body) }
+    perform("Couldn't send") { [key] in try await $0.send(AppModel.path(key, "messages"), body) }
   }
 
-  func approve() { perform { [key] in try await $0.send(AppModel.path(key, "approve")) } }
-  func stopTurn() { perform { [key] in try await $0.send(AppModel.path(key, "stop")) } }
+  func approve() { perform("Couldn't approve") { [key] in try await $0.send(AppModel.path(key, "approve")) } }
+  func stopTurn() { perform("Couldn't stop") { [key] in try await $0.send(AppModel.path(key, "stop")) } }
 
   func setMode(_ mode: WorkflowMode) {
-    perform { [key] in try await $0.send(AppModel.path(key, "mode"), ["mode": mode.rawValue]) }
+    perform("Couldn't change the mode") { [key] in
+      try await $0.send(AppModel.path(key, "mode"), ["mode": mode.rawValue])
+    }
   }
 
   func choose(model: ModelOption? = nil, thinking: ThinkingLevel? = nil, fast: Bool? = nil) {
@@ -206,18 +208,18 @@ final class ConversationModel {
       provider: model.provider, modelId: model.id, thinkingLevel: level,
       fast: fast ?? (model.fast == true ? agent.fast : nil))
 
-    perform { [key] in try await $0.send(AppModel.path(key, "settings"), body) }
+    perform("Couldn't change the model") { [key] in try await $0.send(AppModel.path(key, "settings"), body) }
   }
 
   func compact(_ instructions: String) {
-    perform { [key] in
+    perform("Couldn't compact") { [key] in
       try await $0.send(AppModel.path(key, "compact"), instructions.isEmpty ? [:] : ["instructions": instructions])
     }
   }
 
   /// Sends a queued message to the agent now instead of after its turn.
   func sendNow(_ pending: PendingMessage) {
-    perform { [key] in try await $0.send(AppModel.path(key, "send-now"), ["id": pending.id]) }
+    perform("Couldn't send it now") { [key] in try await $0.send(AppModel.path(key, "send-now"), ["id": pending.id]) }
   }
 
   nonisolated struct Restored: Decodable {
@@ -227,7 +229,7 @@ final class ConversationModel {
 
   /// Takes back a message the agent hasn't read yet, handing its text and images back to the composer.
   func withdraw(_ pending: PendingMessage, restore: @escaping (Restored) -> Void) {
-    perform { [key] client in
+    perform("Couldn't take it back") { [key] client in
       let restored: Restored = try await client.post(AppModel.path(key, "withdraw"), ["id": pending.id])
 
       restore(restored)
@@ -235,7 +237,7 @@ final class ConversationModel {
   }
 
   func addTodo(_ subject: String) {
-    perform { [key] in try await $0.send(AppModel.path(key, "todos"), ["subject": subject]) }
+    perform("Couldn't add the todo") { [key] in try await $0.send(AppModel.path(key, "todos"), ["subject": subject]) }
   }
 
   /// Runs a command in the conversation's folder, which the agent sees with its output.
@@ -244,17 +246,19 @@ final class ConversationModel {
 
     let body = ShellInput(command: command, shared: true, requestId: UUID().uuidString.lowercased())
 
-    perform { [key] in try await $0.send(AppModel.path(key, "shell"), body) }
+    perform("Couldn't run the command") { [key] in try await $0.send(AppModel.path(key, "shell"), body) }
   }
 
   func link(_ links: ItemLinks) {
-    perform { [key] in try await $0.send(AppModel.path(key, "links"), links) }
+    perform("Couldn't link it") { [key] in try await $0.send(AppModel.path(key, "links"), links) }
   }
 
   func messageAgent(_ id: String, _ text: String) {
     let body = ["content": text, "requestId": UUID().uuidString]
 
-    perform { [key] in try await $0.send(AppModel.path(key, "agents/\(id)/messages"), body) }
+    perform("Couldn't message the agent") { [key] in
+      try await $0.send(AppModel.path(key, "agents/\(id)/messages"), body)
+    }
   }
 }
 

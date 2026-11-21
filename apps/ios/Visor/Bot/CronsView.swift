@@ -54,11 +54,11 @@ struct CronsView: View {
     switched[cron.id] = on
 
     Task {
-      let worked = await app.attempt("Couldn't turn \(cron.title) \(on ? "on" : "off")") {
+      let worked: Void? = await app.attempt("Couldn't turn \(cron.title) \(on ? "on" : "off")") { _ in
         try await client.send(Self.path(cron.id, "enabled"), ["enabled": on])
       }
 
-      if !worked { switched[cron.id] = nil }
+      if worked == nil { switched[cron.id] = nil }
     }
   }
 

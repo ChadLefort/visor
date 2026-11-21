@@ -127,7 +127,7 @@ struct MemoryFileEditor: View {
     saving = true
     defer { saving = false }
 
-    await app.attempt("Couldn't save \(file.fileName)") {
+    await app.attempt("Couldn't save \(file.fileName)") { _ in
       let answer: MemoryFiles = try await client.post("/api/memory", [file.rawValue: text])
 
       files = answer
