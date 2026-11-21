@@ -15,7 +15,9 @@ import {
   useSetOwnAddress,
   useSetSharing,
   useSharing,
+  useTrustOnThisMac,
 } from './sharing-hooks';
+import { TrustMacDialog } from './TrustMacDialog';
 
 const NAME_WAIT = 400;
 
@@ -224,6 +226,40 @@ const Shared: FC<{ view: SharingView }> = ({ view }) => (
   </>
 );
 
+// Only the Mac the page is open on can ask its own keychain.
+const onThisMachine = () =>
+  typeof location !== 'undefined' &&
+  (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+
+const failed = (enabled: boolean) => ({
+  onError: (error: unknown) =>
+    toast.error(enabled ? "Couldn't share on this network" : "Couldn't stop sharing", { error }),
+});
+
+const TrustRow: FC = () => {
+  const trust = useTrustOnThisMac();
+
+  return (
+    <div className="settings-share-row">
+      <span className="settings-switch-label">
+        <strong>This Mac</strong>
+        <span>Browsers here warn about Visor's certificates until this Mac trusts them.</span>
+      </span>
+      <Button
+        className="button"
+        isDisabled={trust.isPending}
+        onPress={() =>
+          trust.mutate(undefined, {
+            onError: (error) => toast.error("Couldn't trust Visor on this Mac", { error }),
+          })
+        }
+      >
+        Trust on this Mac
+      </Button>
+    </div>
+  );
+};
+
 /**
  * Sharing on the home network, inside Instances. Saves as it goes, like Linked instances, since
  * the listener lives in the backend rather than in the settings draft.
@@ -232,7 +268,26 @@ export const SharingSettings: FC = () => {
   const title = useId();
   const sharing = useSharing();
   const turn = useSetSharing();
+  const trust = useTrustOnThisMac();
+  const [explaining, setExplaining] = useState(false);
   const view = sharing.data;
+  const askMac = view?.macTrust === 'untrusted' && onThisMachine();
+
+  const turnOn = (trusting: boolean) => {
+    setExplaining(false);
+    turn.mutate(
+      { enabled: true },
+      {
+        ...failed(true),
+        onSuccess: () => {
+          if (trusting)
+            trust.mutate(undefined, {
+              onError: (error) => toast.error("Couldn't trust Visor on this Mac", { error }),
+            });
+        },
+      },
+    );
+  };
 
   return (
     <section
@@ -249,20 +304,11 @@ export const SharingSettings: FC = () => {
             aria-label="Share on this network"
             isSelected={turn.isPending ? Boolean(turn.variables.enabled) : view.enabled}
             isDisabled={!view.available || turn.isPending}
-            onChange={(enabled) =>
-              turn.mutate(
-                { enabled },
-                {
-                  onError: (error) =>
-                    toast.error(
-                      enabled ? "Couldn't share on this network" : "Couldn't stop sharing",
-                      {
-                        error,
-                      },
-                    ),
-                },
-              )
-            }
+            onChange={(enabled) => {
+              if (enabled && askMac) setExplaining(true);
+              else if (enabled) turnOn(false);
+              else turn.mutate({ enabled }, failed(enabled));
+            }}
           >
             <span className="switch-track" aria-hidden="true" />
           </Switch>
@@ -279,6 +325,12 @@ export const SharingSettings: FC = () => {
         </p>
       )}
       {view?.available && view.enabled && <Shared view={view} />}
+      {view?.enabled && askMac && !trust.isPending && <TrustRow />}
+      <TrustMacDialog
+        isOpen={explaining}
+        onNotNow={() => turnOn(false)}
+        onContinue={() => turnOn(true)}
+      />
     </section>
   );
 };

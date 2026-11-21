@@ -1226,7 +1226,15 @@ export const openApplication = async (options: ApplicationOptions) => {
       certificates: core.secrets('sharing-tls'),
       control: options.sharing,
       root: profilePaths(options.config.database).root,
-      instanceName: async () => (await core.readSettings()).instanceName,
+      own: async () => {
+        const settings = await core.readSettings();
+
+        return {
+          name: settings.instanceName,
+          color: settings.instanceColor,
+          icon: settings.instanceIcon,
+        };
+      },
       linked: () => parts.link.view().linked,
     });
 
@@ -1236,6 +1244,7 @@ export const openApplication = async (options: ApplicationOptions) => {
       sharing,
       close: () => {
         frame.close();
+        sharing.close();
 
         return opened.close();
       },

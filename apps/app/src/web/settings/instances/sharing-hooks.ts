@@ -48,3 +48,14 @@ export const useSetSharing = () => useSharingChange('/api/sharing');
 export const useSetNetworkName = () => useSharingChange('/api/sharing/name');
 
 export const useSetOwnAddress = () => useSharingChange('/api/sharing/address');
+
+/** Asks macOS, through the backend on this Mac, to trust Visor's certificates. */
+export const useTrustOnThisMac = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    retry: false,
+    mutationFn: () => post('/api/sharing/trust', SharingViewSchema, {}),
+    onSuccess: (view: SharingView) => client.setQueryData(SHARING_KEY, view),
+  });
+};

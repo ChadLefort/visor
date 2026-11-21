@@ -1,26 +1,43 @@
 import { hostname as machineName } from 'node:os';
 
+import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { networkHostname, type SharingView, SHORT_NAME } from '@visor/shared/sharing';
 
 import type { SecretRow } from '@/server/database/secret-rows';
 import type { SharingOptions } from '@/server/local-backend/sharing/sharing-runtime';
 
+import { ADVERT_VERSION, createAdvertiser } from './advertise';
 import { createCertificates } from './certificates';
+import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain';
 import { createListener, type ListenerOptions } from './listener';
 import { type MdnsTools, publishing, systemTools } from './mdns';
 import { createNameCheck, defaultShortName } from './names';
 import { createPrefs, createSerial, type Prefs } from './prefs';
 
+const logger = getLogger(['visor', 'sharing', 'service']);
+
+/** This instance as it names itself in Settings. */
+type Own = { name?: string; color?: string; icon?: string };
+
 export type SharingServiceOptions = ListenerOptions & {
   row: SecretRow;
   certificates: SecretRow;
-  instanceName: () => Promise<string | undefined>;
+  own: () => Promise<Own>;
   /** Whether this instance is linked, which pins its network name and address. */
   linked: () => boolean;
   tools?: MdnsTools;
+  security?: Security;
+  /** Starts a long-running mDNS publisher; tests pass a fake. */
+  spawn?: Parameters<typeof createAdvertiser>[1];
+  /** How often to check the LAN address and what's advertised. */
+  watchMs?: number;
   now?: () => number;
 };
+
+const WATCH_MS = 30_000;
+
+const plainFingerprint = (fingerprint: string) => fingerprint.replaceAll(':', '').toLowerCase();
 
 const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
 
@@ -31,10 +48,13 @@ const createParts = (options: SharingServiceOptions) => {
   const prefs = createPrefs(options.row);
 
   const shortName = async (saved: Prefs) =>
-    saved.name ?? defaultShortName(await options.instanceName());
+    saved.name ?? defaultShortName((await options.own()).name);
 
   return {
     tools,
+    own: options.own,
+    advertiser: createAdvertiser(tools, options.spawn),
+    label: async () => `Visor on ${(await options.own()).name || machineName()}`,
     listener,
     prefs,
     shortName,
@@ -54,6 +74,15 @@ const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<Sha
   const name = await parts.shortName(saved);
   const problem = parts.listener.problem();
   const url = saved.ownAddress ?? status.url;
+  const own = await parts.listener.ownFiles();
+  const authority = await parts.certificates.existing();
+
+  const macTrust =
+    parts.tools.platform !== 'darwin' || own
+      ? 'unavailable'
+      : authority && saved.macTrusted === authority.fingerprint
+        ? 'trusted'
+        : 'untrusted';
 
   return {
     available: Boolean(options.control),
@@ -63,10 +92,10 @@ const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<Sha
     name,
     hostname: status.url ? new URL(status.url).hostname : networkHostname(name),
     ...(saved.ownAddress ? { ownAddress: saved.ownAddress } : {}),
-    certificate: (await parts.listener.ownFiles()) ? 'own' : 'visor',
+    certificate: own ? 'own' : 'visor',
     phones: saved.phones,
     publishing: publishing(parts.tools),
-    macTrust: 'unavailable',
+    macTrust,
     ...(problem ? { problem } : {}),
   };
 };
@@ -105,6 +134,83 @@ const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, lau
   return parts.start(next, requested.address);
 };
 
+// What this instance advertises while it shares: its name, badge, address and authority.
+const advertFor = async (parts: Parts, saved: Prefs) => {
+  const status = parts.listener.status();
+  const current = parts.listener.current();
+
+  if (status.state !== 'advertising' || !status.url || !current) return undefined;
+
+  const own = await parts.own();
+  const { hostname, port } = new URL(status.url);
+
+  const authority = (await parts.listener.ownFiles())
+    ? undefined
+    : await parts.certificates.existing();
+
+  return {
+    id: saved.id,
+    name: own.name || hostname.replace(/\.local$/, ''),
+    hostname,
+    address: current.address,
+    port: Number(port || 443),
+    txt: {
+      v: ADVERT_VERSION,
+      url: saved.ownAddress ?? status.url,
+      ...(own.name ? { name: own.name } : {}),
+      ...(own.color ? { color: own.color } : {}),
+      ...(own.icon ? { icon: own.icon } : {}),
+      ...(authority ? { ca: plainFingerprint(authority.fingerprint) } : {}),
+    },
+  };
+};
+
+/**
+ * Keeps what's advertised in step with sharing, and shares again at the new address when the LAN
+ * address changes, as it does when a laptop moves between networks.
+ */
+const sync = async (parts: Parts) => {
+  const saved = await parts.prefs.read();
+  const current = parts.listener.current();
+
+  if (saved.enabled === true && current) {
+    const address = await parts.listener.address().catch(() => undefined);
+
+    if (address && address !== current.address) {
+      logger.info('The LAN address changed; sharing again there.');
+      await parts.start(saved, address).catch(() => undefined);
+    }
+  }
+
+  parts.advertiser.update(await advertFor(parts, saved));
+};
+
+/** This Mac's login keychain, trusting Visor's authority as the owner allows. */
+const createMacTrust = (parts: Parts, security: Security) => ({
+  trust: async () => {
+    if (parts.tools.platform !== 'darwin')
+      throw refuse('Only a Mac can add Visor to its keychain from here.');
+
+    const authority = await parts.certificates.authority(await parts.label());
+
+    if (!(await trustOnMac(authority.der, security)))
+      throw refuse("macOS didn't add Visor's certificates. Try again, and allow it when asked.");
+
+    await parts.prefs.save({ macTrusted: authority.fingerprint });
+  },
+  // Turning sharing off takes Visor's authority back out of the keychain, as Settings says.
+  untrust: async (saved: Prefs) => {
+    const authority = await parts.certificates.existing();
+
+    if (!saved.macTrusted || !authority) return;
+
+    if (!(await untrustOnMac(authority.der, security)))
+      logger.warning("Visor's certificate authority couldn't be taken out of the keychain.");
+
+    await parts.prefs.save({ macTrusted: undefined });
+  },
+});
+
 /**
  * Sharing on the home network as the owner chooses it in Settings: on or off, under which
  * `visor-<name>.local`, and with which certificate. Visor's own authority issues the certificate
@@ -114,6 +220,16 @@ export const createSharingService = (options: SharingServiceOptions) => {
   const parts = createParts(options);
   const { prefs, serial, listener } = parts;
   const view = () => viewOf(options, parts);
+  const mac = createMacTrust(parts, options.security ?? runSecurity);
+  let watch: ReturnType<typeof setInterval> | undefined;
+
+  const watched = async <T>(work: Promise<T>) => {
+    const result = await work;
+
+    await sync(parts).catch(() => undefined);
+
+    return result;
+  };
 
   return {
     view,
@@ -123,11 +239,19 @@ export const createSharingService = (options: SharingServiceOptions) => {
       serial(async () => {
         const saved = await prefs.save({ enabled });
 
-        if (enabled) await parts.start(saved);
-        else await listener.unshare();
+        if (enabled) await watched(parts.start(saved));
+        else {
+          await watched(Promise.resolve(listener.unshare()));
+          await mac.untrust(saved);
+        }
 
         return view();
       }),
+    /**
+     * Asks macOS to trust Visor's authority in the owner's login keychain, so browsers on this Mac
+     * open its address without a warning. macOS asks the owner first.
+     */
+    trustOnThisMac: () => serial(() => mac.trust().then(view)),
     /** Changes the network name, once it's free, and shares under it if sharing is on. */
     setName: (short: string) =>
       serial(async () => {
@@ -139,7 +263,7 @@ export const createSharingService = (options: SharingServiceOptions) => {
 
         const saved = await prefs.save({ name: short });
 
-        if (listener.current()) await parts.start(saved);
+        if (listener.current()) await watched(parts.start(saved));
 
         return view();
       }),
@@ -150,25 +274,36 @@ export const createSharingService = (options: SharingServiceOptions) => {
           throw refuse("Leave the linked group before changing this instance's address.");
 
         await prefs.save({ ownAddress: address ?? undefined });
+        await sync(parts).catch(() => undefined);
 
         return view();
       }),
     fromControl: (requested: Partial<SharingOptions>, launch: boolean) =>
-      serial(() => fromControl(parts, requested, launch)),
-    /** Shares again after a restart when the owner left it on. */
+      serial(() => watched(fromControl(parts, requested, launch))),
+    /** Shares again after a restart when the owner left it on, and keeps watching. */
     resume: () =>
       serial(async () => {
         const saved = await prefs.read();
 
         if (saved.enabled === true && !listener.current())
           await parts.start(saved).catch(() => undefined);
+
+        await sync(parts).catch(() => undefined);
+        watch ??= setInterval(
+          () => void serial(() => sync(parts)).catch(() => undefined),
+          options.watchMs ?? WATCH_MS,
+        );
+        watch.unref?.();
       }),
     /** The certificate this server shares with, issued by Visor's own authority. */
     serverCertificate: async (hostname: string) => {
-      const label = `Visor on ${(await options.instanceName()) || machineName()}`;
-      const leaf = await parts.certificates.server(hostname, label);
+      const leaf = await parts.certificates.server(hostname, await parts.label());
 
       return { cert: leaf.certificate, key: leaf.privateKey };
+    },
+    close: () => {
+      clearInterval(watch);
+      parts.advertiser.close();
     },
   };
 };

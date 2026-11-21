@@ -44,6 +44,9 @@ const fixture = ({
   rows = createMemorySecretRows(),
 } = {}) => {
   const asked: string[][] = [];
+  const spawned: string[][] = [];
+  const killed: string[][] = [];
+  const security: string[][] = [];
 
   const tools: MdnsTools = {
     platform: 'darwin',
@@ -64,14 +67,24 @@ const fixture = ({
     certificates: rows('sharing-tls'),
     control: control.control,
     root: '/fixture/profile',
-    instanceName: async () => 'Mac M3',
+    own: async () => ({ name: 'Mac M3', icon: 'laptop' }),
+    spawn: (command) => {
+      spawned.push(command);
+
+      return { kill: () => killed.push(command) };
+    },
+    security: async (args) => {
+      security.push(args);
+
+      return true;
+    },
     linked: () => linked,
     tools,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => ownFiles,
   });
 
-  return { service, rows, asked, shared: control.shared };
+  return { service, rows, asked, spawned, killed, security, shared: control.shared };
 };
 
 test('sharing starts off, named for the instance, and turns on under visor-<name>.local', async () => {
@@ -198,7 +211,7 @@ test('without a backend, sharing is unavailable', async () => {
     row: rows('sharing'),
     certificates: rows('sharing-tls'),
     root: '/fixture/profile',
-    instanceName: async () => undefined,
+    own: async () => ({}),
     linked: () => false,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => false,
@@ -206,4 +219,76 @@ test('without a backend, sharing is unavailable', async () => {
 
   expect((await service.view()).available).toBe(false);
   await expect(service.setEnabled(true)).rejects.toThrow("can't share");
+});
+
+test('while sharing, the instance advertises itself as _visor._tcp with its badge and authority', async () => {
+  const { service, spawned, killed } = fixture();
+
+  await service.setEnabled(true);
+  await service.serverCertificate('visor-m3.local');
+  await service.resume();
+
+  const command = spawned.at(-1) ?? [];
+
+  expect(command.slice(0, 6)).toEqual([
+    '/usr/bin/dns-sd',
+    '-R',
+    'Mac M3',
+    '_visor._tcp',
+    'local.',
+    '3141',
+  ]);
+  expect(command).toContain('v=1');
+  expect(command).toContain('url=https://visor-m3.local:3141');
+  expect(command).toContain('icon=laptop');
+  expect(command.some((pair) => /^ca=[0-9a-f]{64}$/.test(pair))).toBe(true);
+  expect(command.some((pair) => /^id=[0-9a-f]{16}$/.test(pair))).toBe(true);
+
+  await service.setEnabled(false);
+  expect(killed.at(-1)).toEqual(command);
+  service.close();
+});
+
+test('a new LAN address shares again there', async () => {
+  let address = '10.0.1.20';
+  const rows = createMemorySecretRows();
+  const control = fakeControl();
+
+  const service = createSharingService({
+    row: rows('sharing'),
+    certificates: rows('sharing-tls'),
+    control: control.control,
+    root: '/fixture/profile',
+    own: async () => ({ name: 'Mac M3' }),
+    linked: () => false,
+    tools: { platform: 'linux', which: () => undefined, run: async () => '' },
+    discoverAddress: async () => address,
+    exists: async () => false,
+    watchMs: 10,
+  });
+
+  await service.setEnabled(true);
+  address = '192.168.4.7';
+  await service.resume();
+
+  expect(control.shared.at(-1)).toEqual({ address: '192.168.4.7', hostname: 'visor-m3.local' });
+  service.close();
+});
+
+test("this Mac trusts Visor's authority when asked, until sharing is turned off", async () => {
+  const { service, security } = fixture();
+
+  expect((await service.setEnabled(true)).macTrust).toBe('untrusted');
+  expect((await service.trustOnThisMac()).macTrust).toBe('trusted');
+  expect(security[0]?.slice(0, 4)).toEqual(['add-trusted-cert', '-r', 'trustRoot', '-k']);
+  expect(security[0]?.[4]).toEndWith('/Library/Keychains/login.keychain-db');
+
+  await service.setEnabled(false);
+
+  expect(security.map((args) => args[0])).toEqual([
+    'add-trusted-cert',
+    'remove-trusted-cert',
+    'delete-certificate',
+  ]);
+  expect((await service.view()).macTrust).toBe('untrusted');
 });

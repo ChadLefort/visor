@@ -64,6 +64,12 @@ export const createCertificates = (row: SecretRow, now: () => number = Date.now)
     });
 
   return {
+    /** The authority, if there is one yet. */
+    existing: async () => {
+      const stored = await read();
+
+      return stored ? publicAuthority(stored.authority.certificate) : undefined;
+    },
     /** The authority, made now, named for this instance, if there isn't one yet. */
     authority: async (label: string) => publicAuthority((await authority(label)).certificate),
     /** A certificate for `hostname`, issued now unless the one held still serves. */

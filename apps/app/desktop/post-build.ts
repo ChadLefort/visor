@@ -81,7 +81,7 @@ const finishMacBundle = async () => {
   // What Electrobun already wrote wins, so only what's missing is added; the version keys are ours.
   const finished = {
     ...USAGE_REASONS,
-    NSBonjourServices: ['_http._tcp'],
+    NSBonjourServices: ['_https._tcp', '_visor._tcp'],
     ...info,
     ...versionKeys(visorBuild),
   };
