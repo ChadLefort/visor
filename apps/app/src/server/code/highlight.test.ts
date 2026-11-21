@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import type { CodeFile } from '@visor/shared/code/code';
 import { type CodeHighlight, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
@@ -9,64 +10,117 @@ import { createHighlightRoutes, highlightCode } from './highlight';
 // A small TypeScript file, as the phone sends a pull request's lines.
 const SOURCE = "import { readCart } from './cart';\n\nexport const limit = 20;";
 
-const post = (
-  body: unknown,
-  syntax: () => Promise<'one-dark-pro' | 'github-light'> = async () => 'one-dark-pro',
-) =>
-  mountRoutes('/api/code', createHighlightRoutes(syntax)).request('/api/code/highlight', {
+const onDisk: CodeFile = { path: 'src/cart.ts', size: SOURCE.length, text: SOURCE, revision: 'r1' };
+
+const routes = () =>
+  mountRoutes(
+    '/api/code',
+    createHighlightRoutes(
+      async () => 'one-dark-pro',
+      async (_folder, path) =>
+        path === 'big.ts' ? { ...onDisk, text: 'a'.repeat(MAX_HIGHLIGHT_LENGTH + 1) } : onDisk,
+    ),
+  );
+
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+  routes().request('/api/code/highlight', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
 
-test("colors a file's lines by its path, in the owner's theme", async () => {
+// The runs laid back over the text, as a client draws them.
+const runsOver = (text: string, { lines, colors }: CodeHighlight) =>
+  text.split('\n').map((line, at) => {
+    let start = 0;
+
+    return (lines[at] ?? []).map(([length, color]) => {
+      const run = { text: line.slice(start, start + length), color: colors[color] };
+
+      start += length;
+
+      return run;
+    });
+  });
+
+test("colors a file's lines by its path, in the owner's theme, as compact runs", async () => {
   const response = await post({ text: SOURCE, path: 'src/cart/saved.ts' });
   const highlight = (await response.json()) as CodeHighlight;
+  const runs = runsOver(SOURCE, highlight);
 
   expect(response.status).toBe(200);
+  expect(response.headers.get('Cache-Control')).toBe('private, no-cache');
   expect(highlight).toMatchObject({
     language: 'typescript',
     theme: 'one-dark-pro',
     background: '#282c34',
   });
-  expect(highlight.lines).toHaveLength(3);
+  expect(highlight.colors[0]).toBe('#abb2bf');
   expect(highlight.lines[1]).toEqual([]);
-  expect(highlight.lines.map((line) => line.map(({ text }) => text).join(''))).toEqual(
-    SOURCE.split('\n'),
-  );
+  expect(runs.map((line) => line.map(({ text }) => text).join(''))).toEqual(SOURCE.split('\n'));
   // One Dark Pro's keyword purple, on `import` and `export`.
-  expect(highlight.lines[0]?.[0]).toEqual({ text: 'import', color: '#C678DD' });
-  expect(highlight.lines[2]?.[0]).toEqual({ text: 'export', color: '#C678DD' });
+  expect(runs[0]?.[0]).toEqual({ text: 'import', color: '#C678DD' });
+  expect(runs[2]?.[0]).toEqual({ text: 'export', color: '#C678DD' });
 });
 
-test('a named language and theme win, and anything unknown reads as plain text', async () => {
-  const named = await highlightCode({
+test('answers 304 when the client already has the same text in the same theme', async () => {
+  const first = await post({ text: SOURCE, path: 'a.ts' });
+  const etag = first.headers.get('ETag') ?? '';
+  const again = await post({ text: SOURCE, path: 'a.ts' }, { 'If-None-Match': etag });
+  const changed = await post({ text: `${SOURCE}\n`, path: 'a.ts' }, { 'If-None-Match': etag });
+
+  const relit = await post(
+    { text: SOURCE, path: 'a.ts', theme: 'github-light' },
+    { 'If-None-Match': etag },
+  );
+
+  expect(etag).toMatch(/^"[\w-]{43}"$/);
+  expect(again.status).toBe(304);
+  expect(await again.text()).toBe('');
+  expect(changed.status).toBe(200);
+  expect(relit.status).toBe(200);
+});
+
+test("colors a folder's file as it is on disk, naming the revision it read", async () => {
+  const response = await routes().request('/api/code/highlight?folder=/repo&path=src/cart.ts');
+  const highlight = (await response.json()) as CodeHighlight;
+
+  expect(response.status).toBe(200);
+  expect(highlight.revision).toBe('r1');
+  expect(highlight.language).toBe('typescript');
+  expect(response.headers.get('ETag')).toBe(
+    (await post({ text: SOURCE, path: 'src/cart.ts' })).headers.get('ETag'),
+  );
+});
+
+test('a named language wins, and anything unknown is plain text in the foreground', async () => {
+  const { highlight: named } = await highlightCode({
     text: 'SELECT 1;',
     path: 'notes.txt',
     language: 'sql',
     theme: 'github-light',
   });
 
-  const plain = await highlightCode({
+  const { highlight: plain } = await highlightCode({
     text: 'just words',
     path: 'README.unknown',
     theme: 'github-light',
   });
 
   expect(named.language).toBe('sql');
-  expect(named.lines[0]?.[0]?.text).toBe('SELECT');
   expect(plain.language).toBe('text');
-  // Plain text has no color of its own; it takes the theme's foreground.
-  expect(plain.lines).toEqual([[{ text: 'just words' }]]);
-  expect(plain.foreground).toBe('#24292e');
+  expect(plain.colors).toEqual(['#24292e']);
+  expect(plain.lines).toEqual([[[10, 0]]]);
 });
 
-test('refuses text past the limit and themes Visor has no grammar colors for', async () => {
+test('refuses text past the limit and themes Visor has no colors for', async () => {
   const long = await post({ text: 'a'.repeat(MAX_HIGHLIGHT_LENGTH + 1), path: 'a.ts' });
   const theme = await post({ text: SOURCE, path: 'a.ts', theme: 'neon' });
+  const big = await routes().request('/api/code/highlight?folder=/repo&path=big.ts');
 
   expect(long.status).toBe(400);
   expect(theme.status).toBe(400);
+  expect(big.status).toBe(400);
   // The answer names the problem, not the text it was sent.
   expect(await long.text()).not.toContain('aaaa');
 });

@@ -270,6 +270,8 @@ struct PullFilesView: View {
   @State private var threads: [GithubThread] = []
   @State private var problem: String?
   @State private var folded: Set<String> = []
+  /// Each file's diff lines in Visor's syntax colors, by path, as they're read.
+  @State private var colors: [String: CodeHighlight] = [:]
 
   var body: some View {
     ScrollView([.vertical, .horizontal]) {
@@ -284,7 +286,10 @@ struct PullFilesView: View {
                     .padding(.horizontal, 12).padding(.vertical, 4)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Palette.blue.opacity(0.08))
-                case .line(let line): CodeLine(number: line.number, text: line.text, kind: line.kind)
+                case .line(let line, let index):
+                  CodeLine(
+                    number: line.new, text: line.text, kind: Self.kind(line.kind),
+                    highlighted: colors[file.path]?.attributed(line: index, text: line.text))
                 case .thread(let thread): ThreadCard(thread: thread)
                 }
               }
@@ -324,14 +329,14 @@ struct PullFilesView: View {
         Image(systemName: folded.contains(file.path) ? "chevron.right" : "chevron.down").font(
           .caption.weight(.semibold))
         Image(systemName: FileIcon.symbol(file.path)).foregroundStyle(
-          FileIcon.tint(file.added ? "added" : file.deleted ? "deleted" : "modified"))
+          FileIcon.tint(file.change == .renamed ? "modified" : file.change.rawValue))
         VStack(alignment: .leading, spacing: 1) {
           Text(file.path).font(.mono(13, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
-          if let previous = file.previousPath { Text("from \(previous)").font(.caption).foregroundStyle(Palette.dim) }
+          if let previous = file.oldPath { Text("from \(previous)").font(.caption).foregroundStyle(Palette.dim) }
         }
         Spacer(minLength: 12)
-        Text("+\(file.additions)").foregroundStyle(Palette.green)
-        Text("−\(file.deletions)").foregroundStyle(Palette.red)
+        Text("+\(file.added)").foregroundStyle(Palette.green)
+        Text("−\(file.removed)").foregroundStyle(Palette.red)
       }
       .font(.mono(12))
       .padding(.horizontal, 12)
@@ -345,7 +350,8 @@ struct PullFilesView: View {
   private struct Row {
     enum Content {
       case hunk(String)
-      case line(DiffLine)
+      /// A line, and where it falls among the file's lines, which are colored together.
+      case line(PatchFile.Line, Int)
       case thread(GithubThread)
     }
 
@@ -356,19 +362,32 @@ struct PullFilesView: View {
   // One lazy stack holds every file, so each row's id names its file and hunk to stay unique.
   // Outdated threads point at lines that moved, so only current ones sit on the diff.
   private func rows(_ file: PatchFile) -> [Row] {
-    file.hunks.flatMap { hunk in
-      let prefix = "\(file.path):\(hunk.id)"
+    var index = 0
 
+    return file.hunks.enumerated().flatMap { number, hunk in
+      let prefix = "\(file.path):\(number)"
+
+      // Notes like "No newline at end of file" aren't code, so they're neither shown nor colored.
       return [Row(id: prefix, content: .hunk(hunk.header))]
-        + hunk.lines.flatMap { line in
+        + hunk.lines.filter { $0.kind != .note }.flatMap { line in
           let here = threads.filter { thread in
             line.kind != .removed && !thread.outdated && thread.side == "new" && thread.path == file.path
-              && thread.line == line.number
+              && thread.line == line.new
           }
 
-          return [Row(id: "\(prefix):\(line.id)", content: .line(line))]
+          defer { index += 1 }
+
+          return [Row(id: "\(prefix):\(index)", content: .line(line, index))]
             + here.map { Row(id: "\(prefix):thread:\($0.id)", content: .thread($0)) }
         }
+    }
+  }
+
+  private static func kind(_ kind: PatchFile.Line.Kind) -> DiffLine.Kind {
+    switch kind {
+    case .added: .added
+    case .removed: .removed
+    case .context, .note: .kept
     }
   }
 
@@ -381,10 +400,25 @@ struct PullFilesView: View {
       async let patch = client.get("\(PullView.path(repository, number))/diff", as: Patch.self)
       async let detail = client.get(PullView.path(repository, number), as: GithubPullDetail.self)
 
-      files = PatchFile.parse(try await patch.patch)
+      let parsed = PatchFile.parse(try await patch.patch)
+
+      files = parsed
       threads = (try? await detail)?.threads ?? []
+      await color(parsed)
     } catch {
       problem = error.localizedDescription
+    }
+  }
+
+  // Each file's lines, old and new as the diff lists them, colored as one text by its path's
+  // language, a file at a time so the first ones color first.
+  private func color(_ files: [PatchFile]) async {
+    for file in files where !file.hunks.isEmpty {
+      let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
+
+      if let highlight = await Highlighter.highlight(.init(text: text, path: file.path), client: app.client) {
+        colors[file.path] = highlight
+      }
     }
   }
 }

@@ -284,7 +284,10 @@ const codeRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createCodeChangeRoutes(app.code, hooks))
     .route(
       '/',
-      createHighlightRoutes(() => readSyntaxTheme(app.context)),
+      createHighlightRoutes(
+        () => readSyntaxTheme(app.context),
+        (folder, path) => app.code.file(folder, path),
+      ),
     )
     .route('/', createCodeRoutes(app.code));
 

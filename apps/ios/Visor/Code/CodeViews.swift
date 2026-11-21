@@ -308,17 +308,23 @@ struct FileView: View {
   }
 }
 
-/// One line of code: its number in the gutter, and a wash of green or red when the diff changed it.
+/// One line of code: its number in the gutter, its text in Visor's syntax colors once they're read,
+/// and a wash of green or red when the diff changed it.
 struct CodeLine: View {
   let number: Int?
   let text: String
   let kind: DiffLine.Kind
+  /// The text's runs from `Highlighter`; plain until then.
+  var highlighted: AttributedString?
 
   var body: some View {
     HStack(alignment: .top, spacing: 10) {
       Text(number.map(String.init) ?? "").frame(width: 38, alignment: .trailing).foregroundStyle(Palette.dim)
       Text(marker).frame(width: 10).foregroundStyle(tint)
-      Text(text.isEmpty ? " " : text).foregroundStyle(kind == .removed ? Palette.muted : Palette.text)
+      Text(highlighted.flatMap { $0.characters.isEmpty ? nil : $0 } ?? AttributedString(text.isEmpty ? " " : text))
+        .foregroundStyle(kind == .removed ? Palette.muted : Palette.text)
+        // A removed line keeps its colors, a little faded, so the line that replaced it leads.
+        .opacity(kind == .removed && highlighted != nil ? 0.7 : 1)
         .fixedSize(horizontal: true, vertical: false)
         .textSelection(.enabled)
     }

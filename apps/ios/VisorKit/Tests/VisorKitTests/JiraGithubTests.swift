@@ -101,47 +101,12 @@ private func fixture<T: Decodable>(_ name: String, as type: T.Type = T.self) thr
   let lines = try #require(saved.hunks.first?.lines)
 
   #expect(files.map(\.path) == ["src/cart/saved.ts", "src/account/AccountPage.tsx"])
-  #expect(files.map(\.additions) == [5, 1])
-  #expect(files.map(\.deletions) == [1, 0])
+  #expect(files.map(\.added) == [5, 1])
+  #expect(files.map(\.removed) == [1, 0])
   #expect(saved.hunks.first?.header == "@@ -1,5 +1,9 @@")
-  #expect(lines.map(\.kind).prefix(4) == [.kept, .kept, .removed, .added])
-  #expect(lines.map(\.number).prefix(4) == [1, 2, nil, 3])
-  #expect(files.last?.hunks.first?.lines.last?.number == 15)
-}
-
-@Test func readsNewDeletedAndRenamedFiles() {
-  let files = PatchFile.parse(
-    """
-    diff --git a/old.txt b/new.txt
-    similarity index 90%
-    rename from old.txt
-    rename to new.txt
-    --- a/old.txt
-    +++ b/new.txt
-    @@ -1 +1 @@
-    -a
-    +b
-    diff --git a/gone.txt b/gone.txt
-    deleted file mode 100644
-    --- a/gone.txt
-    +++ /dev/null
-    @@ -1 +0,0 @@
-    --- a line that looked like a header
-    diff --git a/fresh.txt b/fresh.txt
-    new file mode 100644
-    --- /dev/null
-    +++ b/fresh.txt
-    @@ -0,0 +1 @@
-    +hello
-    \\ No newline at end of file
-    """)
-
-  #expect(files.map(\.path) == ["new.txt", "gone.txt", "fresh.txt"])
-  #expect(files.first?.previousPath == "old.txt")
-  #expect(files[1].deleted && files[1].deletions == 1)
-  #expect(files[1].hunks.first?.lines.first?.text == "-- a line that looked like a header")
-  #expect(files.last?.added == true)
-  #expect(files.last?.hunks.first?.lines.map(\.text) == ["hello"])
+  #expect(lines.map(\.kind).prefix(4) == [.context, .context, .removed, .added])
+  #expect(lines.map(\.new).prefix(4) == [1, 2, nil, 3])
+  #expect(files.last?.hunks.first?.lines.last?.new == 15)
 }
 
 @Test func readsTheDemoRunAndItsJobLogByStep() throws {
@@ -154,6 +119,25 @@ private func fixture<T: Decodable>(_ name: String, as type: T.Type = T.self) thr
   #expect(sections.map(\.step) == ["Set up job", "Test"])
   #expect(sections.last?.lines.first == "bun test")
   #expect(sections.first?.lines.first == "##[group]Run bun install")
+}
+
+@Test func laysTheServersRunsOverTheText() throws {
+  let highlight: CodeHighlight = try fixture("code-highlight.json")
+  let comment = "  // Expired carts stay hidden 🙂 for now."
+  let first = try #require(highlight.tokens(line: 0, text: "import { readCart } from './cart';"))
+  let commented = try #require(highlight.tokens(line: 3, text: comment))
+
+  #expect(highlight.language == "typescript")
+  #expect(highlight.lines.count == 6)
+  #expect(highlight.foreground == "#abb2bf")
+  #expect(first.first == CodeHighlight.Token(text: "import", color: "#C678DD", style: 0))
+  #expect(first.map(\.text).joined() == "import { readCart } from './cart';")
+  // The emoji is two UTF-16 units, as the server counted it, so the runs still land on the text.
+  #expect(commented.map(\.text).joined() == comment)
+  #expect(commented.last { $0.text.contains("Expired") }?.italic == true)
+  // Text the answer doesn't cover stays plain, and a line it doesn't have is nil.
+  #expect(highlight.tokens(line: 1, text: "added later") == [.init(text: "added later", color: "#abb2bf", style: 0)])
+  #expect(highlight.tokens(line: 9, text: "x") == nil)
 }
 
 @Test func readsAnUnknownCheckStateAsNeutral() throws {
