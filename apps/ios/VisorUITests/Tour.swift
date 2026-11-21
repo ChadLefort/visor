@@ -278,31 +278,32 @@ final class Tour: XCTestCase {
   func testTerminalGlyphs() {
     app.launchArguments += ["-VisorOpen", "visor://terminal/sample"]
     app.launch()
-    sleep(4)
+    XCTAssertTrue(app.staticTexts["Sample"].waitForExistence(timeout: 10))
+    sleep(2)
     shot("terminal-sample")
 
     let snippets = app.buttons["Snippets"].firstMatch
 
-    if snippets.waitForExistence(timeout: 5) {
-      snippets.tap()
-      sleep(1)
-      shot("terminal-snippets")
-      app.buttons["Snippets"].firstMatch.tap()
-    }
+    XCTAssertTrue(snippets.waitForExistence(timeout: 5))
+    snippets.tap()
+    XCTAssertTrue(app.buttons["Shell"].waitForExistence(timeout: 5))
+    // The group shown last is kept, so another tour may have left Agents or Rex.
+    app.buttons["Shell"].tap()
+    XCTAssertTrue(app.buttons["status"].waitForExistence(timeout: 5))
+    sleep(1)
+    shot("terminal-snippets")
+    snippets.tap()
 
     let pad = app.buttons["Arrow pad"].firstMatch
 
-    if pad.waitForExistence(timeout: 5) {
-      pad.tap()
-      sleep(1)
-      shot("terminal-pad")
-      app.buttons["Close the pad"].firstMatch.tap()
-    }
+    XCTAssertTrue(pad.waitForExistence(timeout: 5))
+    pad.tap()
+    XCTAssertTrue(app.buttons["Close the pad"].waitForExistence(timeout: 5))
+    sleep(1)
+    shot("terminal-pad")
+    app.buttons["Close the pad"].firstMatch.tap()
   }
 
-  /// A Rex terminal's panes, tabs and sessions, against a Visor whose Rex holds a session to try
-  /// things on: `VISOR_REX` is a `visor://rex/<session>/<block>` link in it and `VISOR_SERVER` that
-  /// Visor, for a demo started with `REX_SERVER`. It splits a pane and closes it again.
   /// A chat with a picture and attached files, and a reply with headings, lists and a picture on the
   /// Mac: `VISOR_MEDIA_CHAT` and `VISOR_BRIEFING_CHAT` name them.
   func testMedia() throws {
@@ -346,7 +347,8 @@ final class Tour: XCTestCase {
     notes.tap()
     sleep(4)
     XCTAssertTrue(
-      app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Chamber 09'")).firstMatch.waitForExistence(timeout: 5))
+      app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Chamber 09'")).firstMatch.waitForExistence(
+        timeout: 5))
     shot("media-file-text")
     app.buttons["Close"].firstMatch.tap()
 
@@ -386,6 +388,9 @@ final class Tour: XCTestCase {
     shot("sign-in-nearby")
   }
 
+  /// A Rex terminal's panes, tabs and sessions, against a Visor whose Rex holds a session to try
+  /// things on: `VISOR_REX` is a `visor://rex/<session>/<block>` link in it and `VISOR_SERVER` that
+  /// Visor, for a demo started with `REX_SERVER`. It splits a pane and closes it again.
   func testRex() throws {
     let environment = ProcessInfo.processInfo.environment
 
@@ -393,40 +398,48 @@ final class Tour: XCTestCase {
 
     app.launchArguments = ["-VisorServer", environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142", "-VisorOpen", link]
     app.launch()
-    sleep(5)
-    shot("rex-terminal")
 
     let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
 
-    if title.waitForExistence(timeout: 5) {
-      title.tap()
-      sleep(1)
-      shot("rex-menu")
-      app.buttons["All sessions"].firstMatch.tap()
-      sleep(2)
-      shot("rex-switcher")
-      app.buttons["Done"].firstMatch.tap()
-      sleep(1)
-    }
+    XCTAssertTrue(title.waitForExistence(timeout: 15))
+    sleep(2)
+    shot("rex-terminal")
+    title.tap()
+    XCTAssertTrue(app.buttons["All sessions"].waitForExistence(timeout: 5))
+    shot("rex-menu")
+    app.buttons["All sessions"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+    sleep(1)
+    shot("rex-switcher")
+    app.buttons["Done"].firstMatch.tap()
 
-    if app.buttons["Next pane"].firstMatch.waitForExistence(timeout: 3) {
-      app.buttons["Next pane"].firstMatch.tap()
-      sleep(3)
-      shot("rex-next-pane")
+    // The session to try things on has two panes, so the strip moves between them.
+    let next = app.buttons["Next pane"].firstMatch
+
+    XCTAssertTrue(next.waitForExistence(timeout: 5))
+    next.tap()
+    sleep(2)
+    shot("rex-next-pane")
+
+    let panes = { (count: Int) in
+      self.app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", "of \(count)")).firstMatch
     }
 
     app.buttons["Snippets"].firstMatch.tap()
-    sleep(1)
     app.buttons["Rex"].firstMatch.tap()
-    sleep(1)
+    XCTAssertTrue(app.buttons["split down"].waitForExistence(timeout: 5))
     shot("rex-actions")
-
     app.buttons["split down"].firstMatch.tap()
-    sleep(4)
+    sleep(3)
     shot("rex-split")
+    app.buttons["Close"].firstMatch.tap()
+    XCTAssertTrue(panes(3).waitForExistence(timeout: 10))
+    app.buttons["Snippets"].firstMatch.tap()
     app.buttons["close pane"].firstMatch.tap()
-    sleep(4)
+    sleep(3)
     shot("rex-closed")
+    app.buttons["Close"].firstMatch.tap()
+    XCTAssertTrue(panes(2).waitForExistence(timeout: 10))
   }
 
   /// New agent terminals: the Agents group's tiles and the terminal list's +. It starts the first agent
@@ -453,25 +466,28 @@ final class Tour: XCTestCase {
       "-VisorServer", environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142", "-VisorOpen", "visor://terminal/home",
     ]
     app.launch()
-    sleep(4)
-    app.buttons["Snippets"].firstMatch.tap()
-    sleep(1)
+
+    let snippets = app.buttons["Snippets"].firstMatch
+
+    XCTAssertTrue(snippets.waitForExistence(timeout: 10))
+    sleep(2)
+    snippets.tap()
     app.buttons["Agents"].firstMatch.tap()
-    sleep(1)
-    shot("agents-tiles")
 
     let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New '")).firstMatch
 
-    guard first.waitForExistence(timeout: 5) else { return }
-
-    first.tap()
+    XCTAssertTrue(first.waitForExistence(timeout: 5))
     sleep(1)
+    shot("agents-tiles")
+    first.tap()
+    XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 5))
     shot("agents-place")
     app.buttons["Home"].firstMatch.tap()
     sleep(6)
     shot("agents-started")
     app.buttons["Terminal"].firstMatch.tap()
     app.buttons["End shell"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["The shell ended"].waitForExistence(timeout: 10))
   }
 
   func testChanges() {
@@ -1008,7 +1024,8 @@ final class Tour: XCTestCase {
 
     visit("visor://settings", "every-settings")
 
-    for row in ["Chell Johnson", "Action button", "Notifications", "Voice", "Models", "Workflow", "Projects", "Memory"] {
+    for row in ["Chell Johnson", "Action button", "Notifications", "Voice", "Models", "Workflow", "Projects", "Memory"]
+    {
       let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
 
       guard cell.waitForExistence(timeout: 3) else { continue }
