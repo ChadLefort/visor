@@ -48,6 +48,7 @@ const launch = (store: SecretStore | undefined, shell: ReturnType<typeof loginSh
     values,
     readShell: shell.read,
     onCopy: () => events.push('copy'),
+    onNoCopy: () => events.push('no copy'),
     onShell: () => events.push('shell'),
   });
 
@@ -66,11 +67,13 @@ test('a first launch waits for the login shell, then keeps a copy for the next',
   void first.environment.then(() => (started = true));
   await settle();
   expect(started).toBe(false);
+  // Said before the shell answers, so the launcher knows not to hold its window for the backend.
+  expect(first.events).toEqual(['no copy']);
 
   shell.answer();
   expect(await first.environment).toEqual({ ...base, TOKEN: 'one', STARSHIP_SESSION_KEY: 'run-1' });
   expect(await first.settled).toEqual({ from: 'login shell' });
-  expect(first.events).toEqual(['shell']);
+  expect(first.events).toEqual(['no copy', 'shell']);
   expect(writes()).toBe(1);
 });
 
