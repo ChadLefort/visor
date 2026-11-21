@@ -55,6 +55,13 @@ private func stubbed(_ origin: String) -> VisorClient {
     await #expect(throws: VisorError.self) {
       try await client.redeem(URL(string: "https://elsewhere.example/api/auth/linked?claim=x")!)
     }
+
+    // Another Visor on the same Mac would answer with its own session.
+    StubProtocol.answer = (303, ["Set-Cookie": "visor.session_token=other; Path=/"], "")
+
+    await #expect(throws: VisorError.self) {
+      try await client.redeem(URL(string: "https://glados.aperture.example:3143/api/auth/linked?claim=x")!)
+    }
   }
   @Test func keepsOnlyTheCertificateTheCodeNamed() async throws {
     let certificate = Data("fixture certificate".utf8)
