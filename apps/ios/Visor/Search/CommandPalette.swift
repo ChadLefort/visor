@@ -206,6 +206,9 @@ struct CommandPalette: View {
       Entry(id: "chats", label: "Chats", symbol: "bubble.left.and.bubble.right", tint: Palette.blue) {
         app.path = [.chats]
       },
+      Entry(id: "terminal", label: "Terminal", detail: "Shells and Rex", symbol: "apple.terminal", tint: Palette.cyan) {
+        app.path = [.terminals]
+      },
       Entry(id: "archived", label: "Archived", symbol: "archivebox", tint: Palette.dim) {
         app.path = [.chats, .archived]
       },

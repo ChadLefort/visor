@@ -117,12 +117,21 @@ Checked on 2026-11-20 against Rex 0.1.0-preview.19, API revision 14, with a thro
 
 Built on `ios-terminal`:
 
-- This doc, and `bun run ios:ghostty`, which builds the xcframework at a pinned commit.
+- `bun run ios:ghostty` builds the xcframework at a pinned commit, and `apps/ios/GhosttyVT` wraps it as `TerminalCore`, with its own tests that `bun run test:swift` runs.
+- **Terminal** in the sidebar and the palette lists a shell in Visor's home folder and every Rex terminal on Visor's machine. `visor://terminal/<id>`, `visor://terminals` and `visor://rex/<session>/<block>` open them.
+- A Visor shell resizes to the phone, reconnects with backoff and answers a program's queries. The keyboard row has Esc, Tab, held and locked Ctrl and Alt, the arrow pad, the symbols, snippets, paste, select, dictation and hide. Pinch changes the size, and colors follow the theme.
+- Rex goes through `/api/rex`: the session list, a terminal's stream restored from its snapshot, and typing. A Rex terminal keeps the Mac's size, and the phone shows its bottom rows and scrolls sideways.
 
-Next, in order: the renderer on a simulator screen, the connection to Visor's shells, the keyboard row, then the Rex bridge and its session list.
+Not yet:
+
+- **Fit to phone** for Rex, through `session.own_block`. It resizes the terminal on the Mac too, so it waits for the owner's call.
+- **IME and marked text.** Typing goes through `UIKeyInput`, so keyboards that compose characters don't work yet.
+- **Nerd Font glyphs.** Prompt icons draw as boxes until the app bundles a symbols font, as the web app does.
+- **Metal.** Core Text redraws the whole viewport on each change, which is fine at a phone's size.
+- **A conversation's terminal.** `visor://terminal/<key>` opens one, but nothing in a conversation links to it yet; the composer's `>_` stays shell mode for the agent.
 
 Things that need the owner:
 
-- **Building the framework.** Every Mac that builds the app runs `bun run ios:ghostty` once, with Zig 0.17.1 from Homebrew.
-- **Fit to phone.** Claiming a Rex block resizes it on the Mac too. Whether the phone should ever do that without asking is the owner's call.
+- **Building the framework.** Every Mac that builds the app runs `bun run ios:ghostty` once, with Zig 0.17.1 from Homebrew, or copies `ghostty-vt.xcframework` from a Mac that has.
+- **Rex in the demo.** `bun run dev:demo` gives Visor its own home folder, so it finds no Rex unless `REX_SERVER` names the socket.
 - **Rex on other Macs.** Through each Mac's Visor, or Rex's Tailscale node.

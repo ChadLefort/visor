@@ -74,7 +74,7 @@ struct TerminalKeyboardRow: View {
     }
     .padding(.horizontal, 8)
     .padding(.vertical, 7)
-    .glassEffect(.regular, in: .rect(cornerRadius: 24))
+    .glassEffect(Palette.glass, in: .rect(cornerRadius: 24))
     .padding(.horizontal, 6)
     .padding(.bottom, 4)
     .frame(height: Self.height, alignment: .bottom)

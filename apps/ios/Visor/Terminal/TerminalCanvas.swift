@@ -55,9 +55,19 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   // MARK: Layout
 
+  // JetBrains Mono, the face the web app's terminal draws with, once Fonts.register() has run.
   private func fontChanged() {
-    font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
-    boldFont = .monospacedSystemFont(ofSize: fontSize, weight: .bold)
+    let face = UIFont(name: "JetBrainsMono-Regular", size: fontSize)
+
+    font = face ?? .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+    boldFont =
+      face.map {
+        UIFont(
+          descriptor: $0.fontDescriptor.addingAttributes([
+            .traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.bold]
+          ]),
+          size: fontSize)
+      } ?? .monospacedSystemFont(ofSize: fontSize, weight: .bold)
 
     let width = ("M" as NSString).size(withAttributes: [.font: font]).width
 

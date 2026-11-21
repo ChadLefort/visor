@@ -138,6 +138,7 @@ struct Sidebar: View {
           ) { [.todos] }
           place("Calendar", "calendar", tint: Palette.red) { [.calendar] }
           place("Code", "chevron.left.forwardslash.chevron.right", tint: Palette.orange) { [.code] }
+          place("Terminal", "apple.terminal", tint: Palette.cyan) { [.terminals] }
           Button {
             withAnimation(.snappy) { app.sidebarOpen = false }
             app.paletteOpen = true

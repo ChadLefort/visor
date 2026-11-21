@@ -35,7 +35,6 @@ struct TerminalScreen: View {
           "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
       }
     }
-    .toolbar(.hidden, for: .tabBar)
     .task {
       guard session == nil else { return }
 
@@ -119,7 +118,7 @@ private struct TerminalContent: View {
         .foregroundStyle(Palette.text)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(Palette.glass, in: .capsule)
         .padding(.top, 8)
     }
   }
