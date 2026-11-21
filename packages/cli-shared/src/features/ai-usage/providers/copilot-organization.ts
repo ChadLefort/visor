@@ -2,9 +2,10 @@ import { readFileSync, statSync } from 'node:fs';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import {
+  copilotBillingPath,
+  parseUsageAccounts,
   type ProviderUsageErrorReason,
   USAGE_ACCOUNTS_FILE,
-  UsageAccountsSchema,
 } from '@visor/shared/models/provider-usage';
 import { z } from 'zod';
 
@@ -32,9 +33,10 @@ const readChoiceFile = (path: string) => {
 export const copilotOrganization = (path = sharedStatePath(USAGE_ACCOUNTS_FILE)) => {
   try {
     const text = readChoiceFile(path);
-    const parsed = text === null ? null : UsageAccountsSchema.safeParse(JSON.parse(text));
 
-    return parsed?.success ? (parsed.data['github-copilot']?.organization ?? null) : null;
+    return text === null
+      ? null
+      : (parseUsageAccounts(text)['github-copilot']?.organization ?? null);
   } catch {
     // No choice saved, or one this build can't read, is the owner's own seat.
     return null;
@@ -184,12 +186,7 @@ export const readCopilotOrganizationUsage = async (
 
   try {
     const [summary, seats] = await Promise.all([
-      githubGet(
-        fetcher,
-        login,
-        `organizations/${org}/settings/billing/usage/summary?product=Copilot`,
-        signal,
-      ),
+      githubGet(fetcher, login, copilotBillingPath(organization), signal),
       githubGet(fetcher, login, `orgs/${org}/copilot/billing`, signal),
     ]);
 

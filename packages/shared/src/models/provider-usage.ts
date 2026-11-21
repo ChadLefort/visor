@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { GITHUB_LOGIN } from '../github';
 import { isDateString } from '../wire';
 
 /**
@@ -226,8 +227,7 @@ export type ProviderUsageAccount = z.infer<typeof ProviderUsageAccountSchema>;
 /** The file in Visor's shared config folder that says whose pool an account's usage comes from. */
 export const USAGE_ACCOUNTS_FILE = 'usage-accounts.json';
 
-// A GitHub user or organization login.
-const GithubLoginSchema = z.string().check(z.regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/));
+const GithubLoginSchema = z.string().check(z.regex(GITHUB_LOGIN));
 
 /**
  * Whose usage an account shows when it can be another's: Copilot's own seat when unset, or the
@@ -236,6 +236,24 @@ const GithubLoginSchema = z.string().check(z.regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{
 export const UsageAccountsSchema = z.looseObject({
   'github-copilot': z.optional(z.object({ organization: GithubLoginSchema })),
 });
+
+export type UsageAccounts = z.infer<typeof UsageAccountsSchema>;
+
+/** A usage-accounts file's choices, or none when it's missing a part this build can read. */
+export const parseUsageAccounts = (text: string): UsageAccounts => {
+  try {
+    const parsed = UsageAccountsSchema.safeParse(JSON.parse(text));
+
+    return parsed.success ? parsed.data : {};
+  } catch {
+    // Not JSON is no choice saved: the owner's own seat.
+    return {};
+  }
+};
+
+/** GitHub's summary of an organization's Copilot billing, which only its owners and billing managers read. */
+export const copilotBillingPath = (organization: string) =>
+  `organizations/${encodeURIComponent(organization)}/settings/billing/usage/summary?product=Copilot`;
 
 /** Where Copilot's usage may come from: the owner's own seat, or an organization that gives it. */
 export const CopilotUsageSourcesSchema = z.object({

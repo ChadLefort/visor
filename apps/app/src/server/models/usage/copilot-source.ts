@@ -1,10 +1,12 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { GITHUB_LOGIN } from '@visor/shared/github';
 import {
+  copilotBillingPath,
   type CopilotUsageSources,
+  parseUsageAccounts,
   USAGE_ACCOUNTS_FILE,
-  UsageAccountsSchema,
 } from '@visor/shared/models/provider-usage';
 import * as z from 'zod/mini';
 
@@ -24,16 +26,8 @@ export const usageAccountsPath = () =>
     USAGE_ACCOUNTS_FILE,
   );
 
-const readAccounts = async (path: string) => {
-  try {
-    const parsed = UsageAccountsSchema.safeParse(JSON.parse(await readFile(path, 'utf8')));
-
-    return parsed.success ? parsed.data : {};
-  } catch {
-    // No choice saved yet is the owner's own seat.
-    return {};
-  }
-};
+const readAccounts = async (path: string) =>
+  parseUsageAccounts(await readFile(path, 'utf8').catch(() => ''));
 
 /** The organization Copilot's usage comes from, or null for the owner's own seat. */
 export const readCopilotOrganization = async (path: string) =>
@@ -47,8 +41,6 @@ export const saveCopilotOrganization = async (path: string, organization: string
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   await writeFileAtomic(path, `${JSON.stringify(next, null, 2)}\n`);
 };
-
-const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
 const CopilotUserSchema = z.object({
   organization_list: z.optional(z.array(z.object({ login: z.string() }))),
@@ -66,19 +58,14 @@ const seatOrganizations = async (github: GithubFetch, signal?: AbortSignal) => {
 
   return parsed.success
     ? (parsed.data.organization_list ?? []).flatMap(({ login }) =>
-        LOGIN.test(login) ? [login] : [],
+        GITHUB_LOGIN.test(login) ? [login] : [],
       )
     : [];
 };
 
 // Only an owner or billing manager's login reads an organization's billing.
 const billingReadable = async (github: GithubFetch, login: string, signal?: AbortSignal) =>
-  (
-    await github(
-      `organizations/${encodeURIComponent(login)}/settings/billing/usage/summary?product=Copilot`,
-      signal,
-    )
-  ).ok;
+  (await github(copilotBillingPath(login), signal)).ok;
 
 const listOrganizations = async (github: GithubFetch, signal?: AbortSignal) => {
   const logins = (await seatOrganizations(github, signal)).slice(0, 20);

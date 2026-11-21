@@ -398,8 +398,10 @@ export const GithubThreadResolveSchema = z.object({
     .check(z.regex(/^[\w-]{1,100}$/, { error: 'Pick a thread.' })),
 });
 
-// GitHub logins and team slugs, which go into the request as they are.
-const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+/** A GitHub user or organization login, which goes into a request as it is. */
+export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+
+// Team slugs, which go into the request as they are too.
 const TEAM = /^[A-Za-z0-9][\w.-]{0,99}$/;
 
 /** Asks a person or team to review, again if they already have, or takes back an open request. */
@@ -415,9 +417,12 @@ export const GithubReviewerChangeSchema = z
   })
   .check(
     // A team goes by its name, which needn't look like a login.
-    z.refine(({ login, team }) => LOGIN.test(login) || (team !== undefined && Boolean(login)), {
-      error: 'Pick someone to review.',
-    }),
+    z.refine(
+      ({ login, team }) => GITHUB_LOGIN.test(login) || (team !== undefined && Boolean(login)),
+      {
+        error: 'Pick someone to review.',
+      },
+    ),
   );
 
 export type GithubReviewerChange = z.infer<typeof GithubReviewerChangeSchema>;
