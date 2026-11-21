@@ -69,14 +69,17 @@ struct TerminalScreen: View {
       }
     }
     .task {
-      guard opened == nil else { return }
-
-      do {
-        opened = try open()
-        opened?.start()
-      } catch {
-        failure = String(describing: error)
+      if opened == nil {
+        do {
+          opened = try open()
+        } catch {
+          failure = String(describing: error)
+          return
+        }
       }
+
+      // Coming back, as from a terminal an agent opened, picks the stream up again.
+      opened?.start()
     }
     .onDisappear { opened?.stop() }
   }
