@@ -86,6 +86,14 @@ const seed = async (counted: CountedApplication) => {
   return { long, open, todo: todos[0] };
 };
 
+let highlights = 0;
+
+// A thousand lines of TypeScript, new each time so the server colors it rather than reusing it.
+const chamberFile = () => ({
+  path: 'src/chamber.ts',
+  text: `// Sample ${(highlights += 1)}\n${"export const chamber = async (subject: string) => ['Test', subject].join(' ');\n".repeat(1000)}`,
+});
+
 // Nothing running, as the dashboard reads it, so a message's reply is over before the next sample.
 const idle = async ({ app }: CountedApplication) => {
   for (;;) {
@@ -174,6 +182,7 @@ const endpoints = (
     { name: 'todo check off', run: checkOff },
     { name: 'todo list (300)', run: get('/api/todos') },
     { name: 'code folders', run: get('/api/code/folders') },
+    { name: 'code highlight (1,000 lines)', run: post('/api/code/highlight', chamberFile) },
     { name: 'model list', run: get('/api/models/available') },
     // Each sample finds the last check too old, so it checks again: the away one never answers.
     { name: 'instances (one away)', before: async () => age(), run: get('/api/instances/status') },

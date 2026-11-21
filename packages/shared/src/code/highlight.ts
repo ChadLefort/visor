@@ -29,6 +29,7 @@ export type CodeHighlightInput = z.infer<typeof CodeHighlightInputSchema>;
 export const CodeHighlightQuerySchema = z.object({
   folder: z.string().check(z.minLength(1), z.maxLength(4096)),
   path: z.string().check(z.minLength(1), z.maxLength(4096)),
+  language: z.optional(z.string().check(z.maxLength(40))),
   theme,
 });
 

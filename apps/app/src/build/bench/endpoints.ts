@@ -32,6 +32,7 @@ export const ENDPOINT_BUDGETS: Record<string, number> = {
   'todo check off': 3,
   'todo list (300)': 8,
   'code folders': 5,
+  'code highlight (1,000 lines)': 150,
   'model list': 3,
   'instances (one away)': 5,
   settings: 3,

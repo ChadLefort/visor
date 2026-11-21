@@ -5,7 +5,7 @@ import { type CodeHighlight, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/hig
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
 
-import { createHighlightRoutes, highlightCode } from './highlight';
+import { createHighlightRoutes, highlightCode, highlightTarget } from './highlight';
 
 // A small TypeScript file, as the phone sends a pull request's lines.
 const SOURCE = "import { readCart } from './cart';\n\nexport const limit = 20;";
@@ -94,18 +94,22 @@ test("colors a folder's file as it is on disk, naming the revision it read", asy
 });
 
 test('a named language wins, and anything unknown is plain text in the foreground', async () => {
-  const { highlight: named } = await highlightCode({
-    text: 'SELECT 1;',
-    path: 'notes.txt',
-    language: 'sql',
-    theme: 'github-light',
-  });
+  const named = await highlightCode(
+    highlightTarget({
+      text: 'SELECT 1;',
+      path: 'notes.txt',
+      language: 'sql',
+      theme: 'github-light',
+    }),
+  );
 
-  const { highlight: plain } = await highlightCode({
-    text: 'just words',
-    path: 'README.unknown',
-    theme: 'github-light',
-  });
+  const plain = await highlightCode(
+    highlightTarget({
+      text: 'just words',
+      path: 'README.unknown',
+      theme: 'github-light',
+    }),
+  );
 
   expect(named.language).toBe('sql');
   expect(plain.language).toBe('text');
@@ -123,4 +127,29 @@ test('refuses text past the limit and themes Visor has no colors for', async () 
   expect(big.status).toBe(400);
   // The answer names the problem, not the text it was sent.
   expect(await long.text()).not.toContain('aaaa');
+});
+
+test('colors a large file in slices, so other work goes on meanwhile', async () => {
+  const text = `${SOURCE}\n`.repeat(2500);
+  let ticks = 0;
+  const timer = setInterval(() => (ticks += 1), 1);
+
+  await highlightCode(highlightTarget({ text, path: 'big.ts', theme: 'dark-plus' }));
+  clearInterval(timer);
+
+  expect(ticks).toBeGreaterThan(5);
+});
+
+test('a string that runs across slices stays a string', async () => {
+  const text = `const page = \`\n${'still the template\n'.repeat(2000)}\`;`;
+
+  const { lines, colors } = await highlightCode(
+    highlightTarget({ text, path: 'page.ts', theme: 'one-dark-pro' }),
+  );
+
+  const colorOf = (line: number) => colors[lines[line]?.[0]?.[1] ?? 0];
+
+  // One Dark Pro's string green, at the start and long past the first slice.
+  expect(colorOf(1)).toBe('#98C379');
+  expect(colorOf(1999)).toBe('#98C379');
 });
