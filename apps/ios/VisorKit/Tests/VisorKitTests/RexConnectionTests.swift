@@ -41,15 +41,15 @@ import Testing
   #expect(rex.popups == ["lazygit"])
 }
 
-@Test func writesTheOwnersKeysShort() {
-  #expect(RexKeys.display(["ctrl+b", "shift+5"]) == "^b,%")
-  #expect(RexKeys.display(["ctrl+b", "shift+'"]) == "^b,\"")
-  #expect(RexKeys.display(["ctrl+b", "shift+tab"]) == "^b,⇤")
-  #expect(RexKeys.display(["ctrl+b", "tab"]) == "^b,⇥")
-  #expect(RexKeys.display(["ctrl+b", "shift+c"]) == "^b,C")
-  #expect(RexKeys.display(["cmd+g"]) == "⌘g")
-  #expect(RexKeys.display(["ctrl+b", "="]) == "^b,=")
-  #expect(RexKeys.display(["ctrl+b", "shift++"]) == "^b,+")
+@Test func writesTheOwnersKeysInWords() {
+  #expect(RexKeys.display(["ctrl+b", "shift+5"]) == "ctrl b, %")
+  #expect(RexKeys.display(["ctrl+b", "shift+'"]) == "ctrl b, \"")
+  #expect(RexKeys.display(["ctrl+b", "shift+tab"]) == "ctrl b, shift tab")
+  #expect(RexKeys.display(["ctrl+b", "tab"]) == "ctrl b, tab")
+  #expect(RexKeys.display(["ctrl+b", "shift+c"]) == "ctrl b, C")
+  #expect(RexKeys.display(["cmd+g"]) == "cmd g")
+  #expect(RexKeys.display(["ctrl+b", "="]) == "ctrl b, =")
+  #expect(RexKeys.display(["ctrl+b", "shift++"]) == "ctrl b, +")
 }
 
 private func sent(_ action: RexAction) throws -> [String: Any] {

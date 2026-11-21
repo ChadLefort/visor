@@ -38,11 +38,16 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
     static var editable: [Group] { allCases.filter { $0 != .rex } }
   }
 
-  /// What its tile shows on top: the keys, a comma between them, or the command.
+  /// What its tile shows on top: the keys in words, a comma between them, or the command.
   var shown: String {
     guard let keys, !keys.isEmpty else { return text }
 
-    return keys.split(separator: " ").map { Self.named[$0.lowercased()]?.shown ?? String($0) }.joined(separator: ",")
+    return keys.split(separator: " ").map { token in
+      if token.count == 2, token.hasPrefix("^"), let character = token.last { return "ctrl \(character)" }
+
+      return Self.named[token.lowercased()]?.shown ?? String(token)
+    }
+    .joined(separator: ", ")
   }
 
   /// The keys as presses and text, for the terminal to encode.
@@ -62,9 +67,10 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
 
   /// The keys a snippet names, as it writes them, and as its tile shows them.
   private static let named: [String: (key: TerminalKey, modifiers: TerminalModifiers, shown: String)] = [
-    "<esc>": (.escape, [], "esc"), "<tab>": (.tab, [], "tab"), "<s-tab>": (.tab, [.shift], "⇧tab"),
-    "<enter>": (.enter, [], "⏎"), "<cr>": (.enter, [], "⏎"), "<up>": (.up, [], "↑"), "<down>": (.down, [], "↓"),
-    "<left>": (.left, [], "←"), "<right>": (.right, [], "→"), "<bs>": (.backspace, [], "⌫"),
+    "<esc>": (.escape, [], "esc"), "<tab>": (.tab, [], "tab"), "<s-tab>": (.tab, [.shift], "shift tab"),
+    "<enter>": (.enter, [], "return"), "<cr>": (.enter, [], "return"), "<up>": (.up, [], "up"),
+    "<down>": (.down, [], "down"), "<left>": (.left, [], "left"), "<right>": (.right, [], "right"),
+    "<bs>": (.backspace, [], "backspace"),
   ]
 
   enum Press {

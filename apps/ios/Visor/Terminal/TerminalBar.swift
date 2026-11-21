@@ -32,7 +32,7 @@ struct TerminalBar: View {
           StickyKey(title: "alt", label: "Alt", state: $keyboard.alt)
           KeyCap(title: "esc", label: "Escape") { keyboard.press(.escape) }
           KeyCap(title: "tab", label: "Tab") { keyboard.press(.tab) }
-          KeyCap(title: "⇤", label: "Shift Tab") { keyboard.press(.tab, [.shift]) }
+          KeyCap(title: "shift tab", label: "Shift Tab") { keyboard.press(.tab, [.shift]) }
 
           if session.selecting {
             ActionKey(title: "Copy", symbol: "doc.on.doc", active: true) { session.copySelection() }
@@ -105,6 +105,7 @@ private struct KeyCap: View {
       Text(title)
         .font(.mono(13, weight: .medium))
         .foregroundStyle(Palette.text)
+        .padding(.horizontal, 6)
         .frame(minWidth: 42, minHeight: 38)
         .background(Palette.panelLight, in: .rect(cornerRadius: 9))
     }

@@ -61,24 +61,23 @@ public struct RexSessions: Decodable, Sendable, Equatable {
   }
 }
 
-/// Keys as the owner's Rex config names them, written short: `["ctrl+b", "shift+5"]` is `^b,%`.
+/// Keys as the owner's Rex config names them, in words: `["ctrl+b", "shift+5"]` is `ctrl b, %`.
 public enum RexKeys {
   private static let shifted: [String: String] = [
     "1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")",
     "-": "_", "=": "+", "[": "{", "]": "}", "\\": "|", ";": ":", "'": "\"", ",": "<", ".": ">", "/": "?",
-    "`": "~", "tab": "⇤",
+    "`": "~",
   ]
 
   private static let named: [String: String] = [
-    "tab": "⇥", "enter": "⏎", "escape": "⎋", "esc": "⎋", "space": "␣", "backspace": "⌫", "up": "↑",
-    "down": "↓", "left": "←", "right": "→",
+    "enter": "return", "escape": "esc",
   ]
 
   public static func display(_ keys: [String]) -> String {
-    keys.map(press).joined(separator: ",")
+    keys.map(press).joined(separator: ", ")
   }
 
-  // One press: its modifiers as ^, ⌥ and ⌘, and Shift folded into the character it types.
+  // One press: its modifiers as words, and Shift folded into the character it types.
   private static func press(_ key: String) -> String {
     var parts = key.split(separator: "+", omittingEmptySubsequences: false).map(String.init)
 
@@ -90,11 +89,11 @@ public enum RexKeys {
 
     for modifier in parts.dropLast() {
       switch modifier {
-      case "ctrl": prefix += "^"
-      case "alt", "opt": prefix += "⌥"
-      case "cmd", "super": prefix += "⌘"
-      case "shift": base = shifted[base] ?? (base.count == 1 ? base.uppercased() : "⇧" + base)
-      default: prefix += modifier + "+"
+      case "ctrl": prefix += "ctrl "
+      case "alt", "opt": prefix += "alt "
+      case "cmd", "super": prefix += "cmd "
+      case "shift": base = shifted[base] ?? (base.count == 1 ? base.uppercased() : "shift " + (named[base] ?? base))
+      default: prefix += modifier + " "
       }
     }
 
