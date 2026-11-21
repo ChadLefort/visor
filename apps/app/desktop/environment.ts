@@ -26,6 +26,8 @@ type LaunchEnvironmentOptions = {
   readShell: () => Promise<Environment>;
   /** When the backend's environment comes from the copy, and when the login shell has answered. */
   onCopy?: () => void;
+  /** When there's no copy to start from, so the backend waits for the login shell. */
+  onNoCopy?: () => void;
   onShell?: (ms: number) => void;
 };
 
@@ -121,7 +123,11 @@ export const launchEnvironment = (options: LaunchEnvironmentOptions) => {
     : Promise.resolve({ text: undefined });
 
   const environment = read.then(({ result }) => {
-    if (!result || !('environment' in result)) return shell;
+    if (!result || !('environment' in result)) {
+      options.onNoCopy?.();
+
+      return shell;
+    }
 
     options.onCopy?.();
 

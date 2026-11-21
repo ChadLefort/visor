@@ -4,7 +4,6 @@ import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
 import { demoHome } from '../src/demo/desktop-home';
 import { readKeepEnvironment } from '../src/desktop/environment-setting';
-import type { DesktopWindowSetup } from '../src/desktop/host';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
 import { keychain } from '../src/server/local-backend/environment-copy';
 import { ensureBackend, readBackendEnvironment } from '../src/server/local-backend/launch';
@@ -33,23 +32,28 @@ void root.catch(() => {});
 
 const resourcesPath = desktopResourcesPath(import.meta.dir);
 
+// Checked while the window's setup is read, since the backend's spawn waits on it.
+const runtimeChecked = verifyBundledRuntime(resourcesPath).then(() => clock.mark('runtime check'));
+
+// Awaited before the backend starts; a failure is reported there.
+void runtimeChecked.catch(() => {});
+
 // No Keychain for a demo's throwaway profile, or when the owner turned the copy off in Settings.
 const store = launcherStore(
   async () => Boolean(await demoHome()) || !(await readKeepEnvironment(await root)),
   keychain,
 );
 
-// Awaited when the backend starts; one that fails leaves the login shell to its first process.
-let environment: Promise<NodeJS.ProcessEnv | undefined> | undefined;
 // Once the login shell, read behind the backend, has answered and the copy is kept: how it went.
 let environmentSettled: Promise<LaunchEnvironment | undefined> = Promise.resolve(undefined);
 
 /**
  * The backend's environment, only when no backend is running already: the copy the last launch
  * kept, with the login shell read behind it, or the login shell itself, which can take a second or
- * two and then runs while the window opens rather than in the backend's first process.
+ * two and then runs while the window opens rather than in the backend's first process. Without a
+ * copy the window has nothing to wait for, so it's told it can open.
  */
-const readEnvironment = async (running: boolean) => {
+const readEnvironment = async (running: boolean, launching: () => void) => {
   // Without --no-env-file the start is refused below, so there's nothing to read it for.
   if (running || !process.execArgv.includes('--no-env-file')) return undefined;
 
@@ -61,6 +65,7 @@ const readEnvironment = async (running: boolean) => {
     values: bundleEnvironment(appBundle(resourcesPath)),
     readShell: () => readBackendEnvironment({ resourcesPath }, async () => account),
     onCopy: () => clock.mark('environment from the last launch'),
+    onNoCopy: launching,
     onShell: (ms) => {
       clock.loginShell(ms);
       clock.mark('login shell');
@@ -87,14 +92,24 @@ const backendKeeper = async () => {
   return process.platform === 'darwin' && (await Bun.file(keeper).exists()) ? { keeper } : {};
 };
 
-// The window opens first; the runtime check and the backend run behind its launch page.
-const startApplication = async (setup: DesktopWindowSetup) => {
+// The backend starts before the window is built, which holds until its process is spawned, or
+// opens at once when one is running already; the rest runs behind the window's launch page.
+const startApplication = async (
+  setup: Awaited<ReturnType<typeof prepareDesktopWindow>>,
+  launching: () => void,
+) => {
+  if (setup.running) launching();
+
+  // Awaited when the backend spawns; one that fails leaves the login shell to its first process.
+  const environment = readEnvironment(setup.running, launching);
+
+  void environment.catch(() => {});
+
   if (!process.execArgv.includes('--no-env-file')) {
     throw new Error('Native entry requires --no-env-file.');
   }
 
-  await verifyBundledRuntime(resourcesPath);
-  clock.mark('runtime check');
+  await runtimeChecked;
 
   const application = await startDesktopClient(
     {
@@ -106,7 +121,10 @@ const startApplication = async (setup: DesktopWindowSetup) => {
       ensureBackend(options, {
         environment,
         ...(await backendKeeper()),
-        onSpawned: () => clock.mark('backend spawned'),
+        onSpawned: () => {
+          clock.mark('backend spawned');
+          launching();
+        },
       }),
   );
 
@@ -122,15 +140,7 @@ const startApplication = async (setup: DesktopWindowSetup) => {
 };
 
 const started = await startDesktop({
-  prepareWindow: async () => {
-    const setup = await prepareDesktopWindow(await root);
-
-    // Read beside the window opening, once it's known that no backend is running.
-    environment = readEnvironment(setup.running);
-    void environment.catch(() => {});
-
-    return setup;
-  },
+  prepareWindow: async () => prepareDesktopWindow(await root),
   startApplication,
   loadNative: () => import('./electrobun-host'),
   onWindowSetup: () => clock.mark('window setup'),
