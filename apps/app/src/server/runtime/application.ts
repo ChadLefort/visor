@@ -738,6 +738,11 @@ const createSharingParts = (
 
       return view.linked ? view.members.map((member) => member.url) : [];
     },
+    linkedAddress: () => {
+      const view = link.view();
+
+      return view.linked ? view.self : undefined;
+    },
     ask: link.askCertificate,
   });
 

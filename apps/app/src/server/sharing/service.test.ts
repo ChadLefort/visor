@@ -40,6 +40,7 @@ const fixture = ({
   answers = {} as Record<string, string[]>,
   ownFiles = false,
   linked = false,
+  linkedAddress = undefined as string | undefined,
   control = fakeControl(),
   rows = createMemorySecretRows(),
 } = {}) => {
@@ -80,6 +81,7 @@ const fixture = ({
     },
     linked: () => linked,
     members: () => ['https://visor-studio.local:3141'],
+    linkedAddress: () => linkedAddress,
     tools,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => ownFiles,
@@ -216,12 +218,23 @@ test('without a backend, sharing is unavailable', async () => {
     own: async () => ({}),
     linked: () => false,
     members: () => [],
+    linkedAddress: () => undefined,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => false,
   });
 
   expect((await service.view()).available).toBe(false);
   await expect(service.setEnabled(true)).rejects.toThrow("can't share");
+});
+
+test('a linked instance advertises the address its group knows it by, so Nearby marks it linked', async () => {
+  const { service, spawned } = fixture({ linked: true, linkedAddress: 'https://m3.home.example' });
+
+  await service.setEnabled(true);
+  await service.serverCertificate('visor-m3.local');
+  await service.resume();
+
+  expect(spawned.at(-1)).toContain('url=https://m3.home.example');
 });
 
 test('while sharing, the instance advertises itself as _visor._tcp with its badge and authority', async () => {
@@ -265,6 +278,7 @@ test('a new LAN address shares again there', async () => {
     own: async () => ({ name: 'Mac M3' }),
     linked: () => false,
     members: () => [],
+    linkedAddress: () => undefined,
     tools: { platform: 'linux', which: () => undefined, run: async () => '' },
     discoverAddress: async () => address,
     exists: async () => false,

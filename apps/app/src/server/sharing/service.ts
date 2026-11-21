@@ -32,6 +32,8 @@ export type SharingServiceOptions = ListenerOptions & {
   linked: () => boolean;
   /** The linked group's addresses, which Nearby marks as linked. */
   members: () => string[];
+  /** The address the linked group knows this instance by, which it advertises so others match it. */
+  linkedAddress: () => string | undefined;
   tools?: MdnsTools;
   security?: Security;
   /** Starts a long-running mDNS publisher; tests pass a fake. */
@@ -84,6 +86,7 @@ const createParts = (options: SharingServiceOptions) => {
     certificates,
     group: createGroupCertificates({ certificates, listener, ask: options.ask }),
     linked: options.linked,
+    linkedAddress: options.linkedAddress,
     checkName: createNameCheck(tools, () => listener.current()?.address),
     start: async (saved: Prefs, at?: string) =>
       listener.share(await listener.optionsFor(networkHostname(await shortName(saved)), at)),
@@ -180,7 +183,7 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
     port: Number(port || 443),
     txt: {
       v: ADVERT_VERSION,
-      url: saved.ownAddress ?? status.url,
+      url: saved.ownAddress ?? parts.linkedAddress() ?? status.url,
       ...(own.name ? { name: own.name } : {}),
       ...(own.color ? { color: own.color } : {}),
       ...(own.icon ? { icon: own.icon } : {}),
