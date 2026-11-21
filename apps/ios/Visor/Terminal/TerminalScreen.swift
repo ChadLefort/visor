@@ -56,20 +56,6 @@ struct RexTerminalScreen: View {
 
         workspace.start()
         self.workspace = workspace
-
-        #if DEBUG
-          // Screenshots open Rex's panel or switcher without tapping: `-VisorShow rex-panel`.
-          switch UserDefaults.standard.string(forKey: "VisorShow") {
-          case "rex-panel":
-            UserDefaults.standard.set(TerminalSnippet.Group.rex.rawValue, forKey: "terminalSnippetGroup")
-            workspace.keyboard.panelOpen = true
-          case "rex-switcher": workspace.switching = true
-          case "agents-panel":
-            UserDefaults.standard.set(TerminalSnippet.Group.agents.rawValue, forKey: "terminalSnippetGroup")
-            workspace.keyboard.panelOpen = true
-          default: break
-          }
-        #endif
       } catch {
         failure = String(describing: error)
       }
