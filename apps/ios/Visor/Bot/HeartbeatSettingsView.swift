@@ -15,12 +15,14 @@ struct HeartbeatSettingsView: View {
         HeartbeatWatchSection(store: store)
         HeartbeatInstructionsSection(store: store)
         HeartbeatChecksSection(beats: store.saved?.beats ?? [])
+      } else if store.loadFailure == nil {
+        GhostSections(label: "Loading the heartbeat", rows: [2, 3, 2])
       }
     }
     .scrollContentBackground(.hidden)
     .screenBackground()
     .navigationTitle("Heartbeat")
-    .overlay { if store.saved == nil { BotLoading(failure: store.loadFailure) } }
+    .overlay { if store.saved == nil { BotFailure(failure: store.loadFailure) } }
     .disabled(store.busy)
     .safeAreaInset(edge: .bottom) {
       if store.dirty {

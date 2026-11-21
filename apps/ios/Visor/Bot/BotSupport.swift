@@ -27,14 +27,13 @@ enum WallClock {
   }
 }
 
-struct BotLoading: View {
+/// Why a Bot page couldn't be read, over the ghost it shows until it is.
+struct BotFailure: View {
   let failure: String?
 
   var body: some View {
     if let failure {
       ContentUnavailableView("Couldn't load", systemImage: "exclamationmark.triangle", description: Text(failure))
-    } else {
-      ProgressView()
     }
   }
 }

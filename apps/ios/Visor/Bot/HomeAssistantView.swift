@@ -19,12 +19,14 @@ struct HomeAssistantView: View {
         connection(saved)
         HomeAssistantVoiceSection(
           saved: saved, setupCode: setupCode, busy: busy, create: createVoiceKey, remove: removeVoiceKey)
+      } else if failure == nil {
+        GhostSections(label: "Loading Home Assistant", rows: [1, 2, 2])
       }
     }
     .scrollContentBackground(.hidden)
     .screenBackground()
     .navigationTitle("Home Assistant")
-    .overlay { if saved == nil { BotLoading(failure: failure) } }
+    .overlay { if saved == nil { BotFailure(failure: failure) } }
     .disabled(busy)
     .safeAreaInset(edge: .bottom) {
       if dirty {

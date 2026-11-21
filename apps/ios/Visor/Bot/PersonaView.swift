@@ -19,6 +19,8 @@ struct PersonaView: View {
               row(file, files: files)
             }
           }
+        } else if failure == nil {
+          GhostRows(label: "Loading the persona", count: MemoryFiles.File.allCases.count)
         }
       } footer: {
         Text(
@@ -30,7 +32,7 @@ struct PersonaView: View {
     .scrollContentBackground(.hidden)
     .screenBackground()
     .navigationTitle("Persona")
-    .overlay { if files == nil { BotLoading(failure: failure) } }
+    .overlay { if files == nil { BotFailure(failure: failure) } }
     .task { await load() }
     .refreshable { await load() }
   }

@@ -266,6 +266,8 @@ struct VoiceView: View {
   var body: some View {
     List {
       Section {
+        if voices.loading { GhostRows(label: "Loading voices", count: 5) }
+
         ForEach(voices.value ?? []) { voice in
           Button {
             chosen = voice.id
@@ -289,7 +291,7 @@ struct VoiceView: View {
     .scrollContentBackground(.hidden)
     .screenBackground()
     .navigationTitle("Voice")
-    .overlay { ResourceStatus(resource: voices, failure: "Can't read the voices") }
+    .overlay { ResourceStatus(resource: voices, failure: "Can't read the voices", ghosted: true) }
     .task { await voices.load(app.client) { try await $0.get("/api/speech", as: Status.self).voices } }
   }
 }
