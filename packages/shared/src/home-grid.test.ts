@@ -13,6 +13,7 @@ import {
   type PlacedHomeCard,
   placeHomeCards,
 } from './home-grid';
+import fixtures from './home-grid.fixtures.json';
 
 const boxes = (cards: readonly PlacedHomeCard[]) =>
   cards.map(({ id, x, y, w, h }) => ({ id, x, y, w, h }));
@@ -290,5 +291,27 @@ describe('moving in reading order', () => {
       { id: 'needs', x: 4, y: 0, w: 4, h: 6 },
       { id: 'today', x: 8, y: 0, w: 4, h: 6 },
     ]);
+  });
+});
+
+// The iPhone app lays out the same cards from this file, so its copy of the grid can't drift.
+describe('the layouts the phone shares', () => {
+  const stored = (cards: readonly object[]) => cards as StoredHomeCard[];
+
+  test('place the same here', () => {
+    for (const { cards, placed } of fixtures.places)
+      expect(boxes(phoneOrder(stored(cards)))).toEqual(placed);
+  });
+
+  test('move the same here', () => {
+    for (const { cards, id, to, placed } of fixtures.moves) {
+      expect(boxes(moveInReadingOrder(stored(cards), id, to))).toEqual(placed);
+    }
+  });
+
+  test('snap to the same sizes here', () => {
+    for (const { kind, shows, sizes } of fixtures.presets) {
+      expect(homeCardPresets({ kind, shows } as StoredHomeCard)).toEqual(sizes);
+    }
   });
 });

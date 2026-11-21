@@ -26,38 +26,6 @@ struct HomeGridTests {
     cards.map { "\($0.id) \($0.box!.x),\($0.box!.y) \($0.box!.w)x\($0.box!.h)" }
   }
 
-  @Test func listSavedBeforeTheGridFlowsAsHomeShowedIt() {
-    let placed = HomeGrid.place([
-      card("clock", .clock, width: 3), card("needs", .needs), card("today", .today, width: 2),
-      card("weather", .weather), card("todos", .todos, width: 2),
-    ])
-
-    #expect(
-      boxes(placed) == [
-        "clock 0,0 12x3", "needs 0,3 4x6", "today 4,3 8x6", "weather 0,9 4x3", "todos 4,9 8x6",
-      ])
-  }
-
-  @Test func aPhoneStacksInReadingOrder() {
-    let cards = [
-      card("todos", .todos, (4, 0, 6, 9)), card("clock", .clock, (0, 0, 4, 2)), card("weather", .weather, (0, 2, 4, 6)),
-    ]
-
-    #expect(HomeGrid.phoneOrder(cards).map(\.id) == ["clock", "todos", "weather"])
-  }
-
-  @Test func movingACardUpRepacksFromThere() {
-    let layout = [
-      card("clock", .clock, (0, 0, 4, 3)), card("weather", .weather, (4, 0, 4, 3)),
-      card("needs", .needs, (0, 3, 5, 6)), card("today", .today, (7, 3, 5, 6)), card("todos", .todos, (0, 9, 12, 4)),
-    ]
-
-    let moved = HomeGrid.move(layout, id: "today", to: 1)
-
-    #expect(moved.map(\.id) == ["clock", "today", "weather", "needs", "todos"])
-    #expect(boxes(moved).prefix(4) == ["clock 0,0 4x3", "today 4,0 5x6", "weather 0,3 4x3", "needs 0,6 5x6"])
-  }
-
   @Test func addingTakesTheFirstFreeSpotWithAFreshID() throws {
     let added = try #require(HomeGrid.add([card("server", .server, (0, 0, 5, 4))], kind: .server, system: "pbody"))
 

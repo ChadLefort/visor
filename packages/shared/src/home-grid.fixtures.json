@@ -1,0 +1,646 @@
+{
+  "places": [
+    {
+      "name": "a list saved before the grid flows as Home showed it",
+      "cards": [
+        {
+          "id": "clock",
+          "kind": "clock",
+          "width": 3
+        },
+        {
+          "id": "needs",
+          "kind": "needs"
+        },
+        {
+          "id": "today",
+          "kind": "today",
+          "width": 2
+        },
+        {
+          "id": "weather",
+          "kind": "weather"
+        },
+        {
+          "id": "todos",
+          "kind": "todos",
+          "width": 2
+        }
+      ],
+      "placed": [
+        {
+          "id": "clock",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3
+        },
+        {
+          "id": "needs",
+          "x": 0,
+          "y": 3,
+          "w": 4,
+          "h": 6
+        },
+        {
+          "id": "today",
+          "x": 4,
+          "y": 3,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "id": "weather",
+          "x": 0,
+          "y": 9,
+          "w": 4,
+          "h": 3
+        },
+        {
+          "id": "todos",
+          "x": 4,
+          "y": 9,
+          "w": 8,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "name": "unboxed cards flow around boxed ones",
+      "cards": [
+        {
+          "id": "needs",
+          "kind": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "today",
+          "kind": "today"
+        },
+        {
+          "id": "todos",
+          "kind": "todos",
+          "width": 3
+        },
+        {
+          "id": "clock",
+          "kind": "clock",
+          "x": 4,
+          "y": 6,
+          "w": 4,
+          "h": 3
+        }
+      ],
+      "placed": [
+        {
+          "id": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "today",
+          "x": 6,
+          "y": 0,
+          "w": 4,
+          "h": 6
+        },
+        {
+          "id": "clock",
+          "x": 4,
+          "y": 6,
+          "w": 4,
+          "h": 3
+        },
+        {
+          "id": "todos",
+          "x": 0,
+          "y": 9,
+          "w": 12,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "name": "boxes outside the grid move inside it",
+      "cards": [
+        {
+          "id": "server",
+          "kind": "server",
+          "x": 11,
+          "y": 400,
+          "w": 4,
+          "h": 20
+        },
+        {
+          "id": "weather",
+          "kind": "weather",
+          "shows": "daily",
+          "x": -2,
+          "y": 0,
+          "w": 0,
+          "h": 5
+        }
+      ],
+      "placed": [
+        {
+          "id": "weather",
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 5
+        },
+        {
+          "id": "server",
+          "x": 8,
+          "y": 276,
+          "w": 4,
+          "h": 12
+        }
+      ]
+    },
+    {
+      "name": "overlapping boxes keep their places",
+      "cards": [
+        {
+          "id": "a",
+          "kind": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "b",
+          "kind": "today",
+          "x": 3,
+          "y": 2,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "c",
+          "kind": "clock",
+          "x": 0,
+          "y": 2,
+          "w": 3,
+          "h": 2
+        }
+      ],
+      "placed": [
+        {
+          "id": "a",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "c",
+          "x": 0,
+          "y": 2,
+          "w": 3,
+          "h": 2
+        },
+        {
+          "id": "b",
+          "x": 3,
+          "y": 2,
+          "w": 6,
+          "h": 6
+        }
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "name": "the first card to the end",
+      "cards": [
+        {
+          "id": "clock",
+          "kind": "clock",
+          "width": 3
+        },
+        {
+          "id": "needs",
+          "kind": "needs"
+        },
+        {
+          "id": "today",
+          "kind": "today",
+          "width": 2
+        },
+        {
+          "id": "weather",
+          "kind": "weather"
+        },
+        {
+          "id": "todos",
+          "kind": "todos",
+          "width": 2
+        }
+      ],
+      "id": "clock",
+      "to": 4,
+      "placed": [
+        {
+          "id": "needs",
+          "x": 0,
+          "y": 3,
+          "w": 4,
+          "h": 6
+        },
+        {
+          "id": "today",
+          "x": 4,
+          "y": 3,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "id": "weather",
+          "x": 0,
+          "y": 9,
+          "w": 4,
+          "h": 3
+        },
+        {
+          "id": "todos",
+          "x": 4,
+          "y": 9,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "id": "clock",
+          "x": 0,
+          "y": 15,
+          "w": 12,
+          "h": 3
+        }
+      ]
+    },
+    {
+      "name": "the last card to the top",
+      "cards": [
+        {
+          "id": "needs",
+          "kind": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "today",
+          "kind": "today"
+        },
+        {
+          "id": "todos",
+          "kind": "todos",
+          "width": 3
+        },
+        {
+          "id": "clock",
+          "kind": "clock",
+          "x": 4,
+          "y": 6,
+          "w": 4,
+          "h": 3
+        }
+      ],
+      "id": "clock",
+      "to": 0,
+      "placed": [
+        {
+          "id": "clock",
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 3
+        },
+        {
+          "id": "needs",
+          "x": 4,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "today",
+          "x": 0,
+          "y": 3,
+          "w": 4,
+          "h": 6
+        },
+        {
+          "id": "todos",
+          "x": 0,
+          "y": 9,
+          "w": 12,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "name": "in place mends overlaps",
+      "cards": [
+        {
+          "id": "a",
+          "kind": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "b",
+          "kind": "today",
+          "x": 3,
+          "y": 2,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "c",
+          "kind": "clock",
+          "x": 0,
+          "y": 2,
+          "w": 3,
+          "h": 2
+        }
+      ],
+      "id": "a",
+      "to": 0,
+      "placed": [
+        {
+          "id": "a",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "c",
+          "x": 6,
+          "y": 0,
+          "w": 3,
+          "h": 2
+        },
+        {
+          "id": "b",
+          "x": 6,
+          "y": 2,
+          "w": 6,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "name": "past the end lands last",
+      "cards": [
+        {
+          "id": "clock",
+          "kind": "clock",
+          "width": 3
+        },
+        {
+          "id": "needs",
+          "kind": "needs"
+        },
+        {
+          "id": "today",
+          "kind": "today",
+          "width": 2
+        },
+        {
+          "id": "weather",
+          "kind": "weather"
+        },
+        {
+          "id": "todos",
+          "kind": "todos",
+          "width": 2
+        }
+      ],
+      "id": "needs",
+      "to": 99,
+      "placed": [
+        {
+          "id": "clock",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3
+        },
+        {
+          "id": "today",
+          "x": 4,
+          "y": 3,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "id": "weather",
+          "x": 0,
+          "y": 9,
+          "w": 4,
+          "h": 3
+        },
+        {
+          "id": "todos",
+          "x": 4,
+          "y": 9,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "id": "needs",
+          "x": 0,
+          "y": 12,
+          "w": 4,
+          "h": 6
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "kind": "needs",
+      "sizes": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 6
+        },
+        "large": {
+          "w": 6,
+          "h": 9
+        }
+      }
+    },
+    {
+      "kind": "today",
+      "sizes": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 6
+        },
+        "large": {
+          "w": 6,
+          "h": 9
+        }
+      }
+    },
+    {
+      "kind": "todos",
+      "sizes": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 6
+        },
+        "large": {
+          "w": 6,
+          "h": 9
+        }
+      }
+    },
+    {
+      "kind": "working",
+      "sizes": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 6
+        },
+        "large": {
+          "w": 6,
+          "h": 9
+        }
+      }
+    },
+    {
+      "kind": "weather",
+      "shows": "now",
+      "sizes": {
+        "small": {
+          "w": 3,
+          "h": 2
+        },
+        "medium": {
+          "w": 4,
+          "h": 3
+        },
+        "large": {
+          "w": 6,
+          "h": 6
+        }
+      }
+    },
+    {
+      "kind": "weather",
+      "shows": "hourly",
+      "sizes": {
+        "small": {
+          "w": 8,
+          "h": 3
+        },
+        "medium": {
+          "w": 10,
+          "h": 4
+        },
+        "large": {
+          "w": 12,
+          "h": 5
+        }
+      }
+    },
+    {
+      "kind": "weather",
+      "shows": "daily",
+      "sizes": {
+        "small": {
+          "w": 8,
+          "h": 3
+        },
+        "medium": {
+          "w": 10,
+          "h": 5
+        },
+        "large": {
+          "w": 12,
+          "h": 6
+        }
+      }
+    },
+    {
+      "kind": "clock",
+      "sizes": {
+        "small": {
+          "w": 3,
+          "h": 2
+        },
+        "medium": {
+          "w": 5,
+          "h": 3
+        },
+        "large": {
+          "w": 8,
+          "h": 4
+        }
+      }
+    },
+    {
+      "kind": "server",
+      "sizes": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 4
+        },
+        "large": {
+          "w": 6,
+          "h": 5
+        }
+      }
+    },
+    {
+      "kind": "containers",
+      "sizes": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 4
+        },
+        "large": {
+          "w": 6,
+          "h": 6
+        }
+      }
+    }
+  ]
+}

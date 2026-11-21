@@ -149,6 +149,7 @@ const SWIFT_SOURCES = new Set([
   'packages/shared/src/snapshot-patch.fixtures.json',
   'packages/shared/src/cron-schedule.fixtures.json',
   'packages/shared/src/uploads.fixtures.json',
+  'packages/shared/src/home-grid.fixtures.json',
   'apps/app/src/web/todos/todo-groups.fixtures.json',
 ]);
 
