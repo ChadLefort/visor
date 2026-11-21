@@ -10,12 +10,18 @@ import { projectFolders } from '@/server/chats/projects';
 import { cliExecutable } from '@/server/cli/executable';
 import { readTicketState } from '@/server/conversations/tickets';
 import { profilePaths } from '@/server/database/profile-paths';
+import { createGithubFetch } from '@/server/github/rest';
 import { createApplicationModelCatalog } from '@/server/models/application-model-catalog';
 import { type ApplicationModelState } from '@/server/models/application-models';
 import { type ModelAvailabilityStore } from '@/server/models/model-availability';
 import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
 import { updateTicketAgentSettings } from '@/server/models/ticket-agent-settings';
 import { requireRunnable } from '@/server/models/unattended-model';
+import {
+  copilotUsageSources,
+  saveCopilotOrganization,
+  usageAccountsPath,
+} from '@/server/models/usage/copilot-source';
 import {
   createProviderUsage,
   type ProviderUsageSelection,
@@ -75,6 +81,9 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
     },
   });
 
+  const accounts = modelOptions?.usageAccounts?.file ?? usageAccountsPath();
+  const github = modelOptions?.usageAccounts?.github ?? createGithubFetch();
+
   // Every provider read so far is read again every few minutes, whether or not a page is open, so
   // the usage shown is never older than that. Each provider's own wait between reads still applies.
   const timer = setInterval(providerUsage.readAgain, BACKGROUND_REFRESH_MS);
@@ -84,6 +93,12 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
   return {
     read: (selection?: ProviderUsageSelection) => providerUsage.readSnapshot(selection),
     refresh: () => providerUsage.refresh(),
+    copilotSources: (signal?: AbortSignal) => copilotUsageSources(accounts, github, signal),
+    /** Reads Copilot's usage from another pool from now on, in Visor and every visor. */
+    setCopilotOrganization: async (organization: string | null) => {
+      await saveCopilotOrganization(accounts, organization);
+      providerUsage.forget('github-copilot');
+    },
     close: () => {
       clearInterval(timer);
 
@@ -198,6 +213,8 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
 
       return readUsageView(usage, modelState);
     },
+    copilotUsageSources: usage.copilotSources,
+    setCopilotUsage: usage.setCopilotOrganization,
     setSettingsModelFavorite: models.setSettingsModelFavorite,
     setModelFavorite: models.setModelFavorite,
     modelVisibility: models.modelVisibility,

@@ -9,4 +9,9 @@ export type UsageRequestOptions = {
   /** Every request visor makes itself goes through it, so fixtures answer them all. */
   fetch?: UsageFetch;
   onSource?: (source: ProviderUsageCredentialSource) => void;
+  /**
+   * The GitHub CLI login's token, for an organization's Copilot pool, or null without a login. It
+   * throws when gh can't answer. Fixtures stand in for gh.
+   */
+  githubToken?: (signal: AbortSignal) => Promise<string | null>;
 };

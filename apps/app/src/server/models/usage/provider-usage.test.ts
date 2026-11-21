@@ -871,3 +871,37 @@ test('a refresh asks the provider again, but not for every press', async () => {
   expect(reads).toBe(2);
   await usage.close();
 });
+
+test('forgetting a provider drops its readings, saved ones too, and its next read starts afresh', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'visor-usage-forget-'));
+  const cacheFile = join(dir, 'provider-usage.json');
+  const copilot = { provider: 'github-copilot' };
+  let organization: string | undefined;
+
+  const usage = createProviderUsage({
+    cacheFile,
+    transport: async () => ({
+      ...account(),
+      label: 'GitHub Copilot',
+      ...(organization ? { accountName: organization } : {}),
+    }),
+  });
+
+  try {
+    usage.readSnapshot(copilot);
+    usage.readSnapshot(selection);
+    await tick();
+    expect(usage.readSnapshot(copilot).account?.accountName).toBeUndefined();
+
+    organization = 'acme';
+    usage.forget('github-copilot');
+
+    expect(Object.keys(JSON.parse(await readFile(cacheFile, 'utf8')))).toEqual(['openai-codex']);
+    expect(usage.readSnapshot(copilot)).toMatchObject({ state: 'loading', account: null });
+    await tick();
+    expect(usage.readSnapshot(copilot).account?.accountName).toBe('acme');
+  } finally {
+    await usage.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -11,8 +11,10 @@ import {
   Label,
   Menu,
   MenuItem,
+  MenuSection,
   MenuTrigger,
   ModalOverlay,
+  Separator,
   Text,
   TextField,
 } from 'react-aria-components';
@@ -25,6 +27,7 @@ import {
   useSignOutModelLogin,
   useStartModelLogin,
 } from './api';
+import { CopilotUsageSection } from './CopilotUsageSource';
 import { LoginPanel } from './ProviderLogin';
 import '@/web/shared/assets/setup-controls.css';
 
@@ -88,20 +91,28 @@ const RowMenu: FC<{ provider: ModelProvider } & Actions> = ({
     </IconButton>
     <ResponsivePopover title={provider.name} className="run-actions-popover" placement="bottom end">
       <Menu className="run-actions-menu" aria-label={provider.name}>
-        <MenuItem id="reconnect" textValue="Reconnect" onAction={() => onSignIn(provider)}>
-          <RotateCcw size={16} aria-hidden="true" />
-          <Text slot="label">Reconnect</Text>
-        </MenuItem>
-        {provider.signOut && (
-          <MenuItem
-            id="sign-out"
-            textValue="Sign out"
-            className="run-action-danger"
-            onAction={() => onSignOut(provider)}
-          >
-            <LogOut size={16} aria-hidden="true" />
-            <Text slot="label">Sign out</Text>
+        <MenuSection aria-label="Sign-in">
+          <MenuItem id="reconnect" textValue="Reconnect" onAction={() => onSignIn(provider)}>
+            <RotateCcw size={16} aria-hidden="true" />
+            <Text slot="label">Reconnect</Text>
           </MenuItem>
+          {provider.signOut && (
+            <MenuItem
+              id="sign-out"
+              textValue="Sign out"
+              className="run-action-danger"
+              onAction={() => onSignOut(provider)}
+            >
+              <LogOut size={16} aria-hidden="true" />
+              <Text slot="label">Sign out</Text>
+            </MenuItem>
+          )}
+        </MenuSection>
+        {provider.id === 'github-copilot' && (
+          <>
+            <Separator />
+            <CopilotUsageSection />
+          </>
         )}
       </Menu>
     </ResponsivePopover>

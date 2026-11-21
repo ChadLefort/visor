@@ -1,4 +1,5 @@
 import { ModelRetrySchema } from '@visor/shared/models/model-availability';
+import { CopilotUsageChoiceSchema } from '@visor/shared/models/provider-usage';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -28,7 +29,13 @@ export const createModelRoutes = (models: ReturnType<typeof createModelReads>) =
       return c.json(ok);
     })
     .get('/usage', async (c) => c.json(await models.usage()))
-    .post('/usage/refresh', async (c) => c.json(await models.refreshUsage()));
+    .post('/usage/refresh', async (c) => c.json(await models.refreshUsage()))
+    .get('/usage/copilot', async (c) => c.json(await models.copilotUsageSources(c.req.raw.signal)))
+    .put('/usage/copilot', jsonBody(CopilotUsageChoiceSchema), async (c) => {
+      await models.setCopilotUsage(c.req.valid('json').organization);
+
+      return c.json(ok);
+    });
 
 export type ModelsApp = ReturnType<typeof createModelRoutes>;
 
