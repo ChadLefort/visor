@@ -322,21 +322,19 @@ export const SharingSettings: FC = () => {
     >
       <div className="settings-share-head">
         <h3 id={title}>Share on this network</h3>
-        {view && (
-          <Switch
-            className="switch"
-            aria-label="Share on this network"
-            isSelected={turn.isPending ? Boolean(turn.variables.enabled) : view.enabled}
-            isDisabled={!view.available || turn.isPending}
-            onChange={(enabled) => {
-              if (enabled && askMac) setExplaining(true);
-              else if (enabled) turnOn(false);
-              else turn.mutate({ enabled }, failed(enabled));
-            }}
-          >
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
-        )}
+        <Switch
+          className="switch"
+          aria-label="Share on this network"
+          isSelected={turn.isPending ? Boolean(turn.variables.enabled) : Boolean(view?.enabled)}
+          isDisabled={!view?.available || turn.isPending}
+          onChange={(enabled) => {
+            if (enabled && askMac) setExplaining(true);
+            else if (enabled) turnOn(false);
+            else turn.mutate({ enabled }, failed(enabled));
+          }}
+        >
+          <span className="switch-track" aria-hidden="true" />
+        </Switch>
       </div>
       {/* One line either way, so the section keeps its height as it loads. */}
       <p className="settings-section-description">
