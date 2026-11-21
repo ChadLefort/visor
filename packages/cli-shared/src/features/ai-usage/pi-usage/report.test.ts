@@ -167,3 +167,22 @@ it("reads Claude extra usage's spend, limit and what's left in its currency", ()
   expect(toExtraUsage(ready('anthropic', { buckets: [], metrics: [], notes: ['off'] }))).toBeNull();
   expect(toExtraUsage({ status: 'unavailable', reason: 'unsupported' })).toBeNull();
 });
+
+it("shows an allowance with no limit, like Copilot's unlimited one, as unlimited, named by its login", () => {
+  const result = toProviderResult(
+    'github-copilot',
+    ready('github-copilot', {
+      accountLabel: 'octocat',
+      buckets: [{ id: 'ai-credits', label: 'AI credits', unit: 'count' }],
+      metrics: [],
+    }),
+    'oauth',
+  );
+
+  expect(result).toMatchObject({
+    status: 'success',
+    limits: [],
+    readings: [{ label: 'AI credits', value: 'Unlimited' }],
+    accountName: 'octocat',
+  });
+});

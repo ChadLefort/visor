@@ -40,6 +40,7 @@ const AnswerSchema = z.discriminatedUnion('status', [
     providerId: z.string(),
     report: z.object({
       providerId: z.string(),
+      accountLabel: z.string().optional(),
       buckets: z.array(BucketSchema),
       metrics: z.array(MetricSchema),
     }),
@@ -92,6 +93,9 @@ const percentage = ({ unit, used, remaining, limit }: Bucket) => {
     ? round(Math.max(0, (spent / limit) * 100))
     : null;
 };
+
+const isUnlimited = ({ unit, used, remaining, limit }: Bucket) =>
+  unit !== 'percent' && used === undefined && remaining === undefined && limit === undefined;
 
 const toLimit = (bucket: Bucket, mainGroup: string | undefined): UsageLimit => {
   const { unit, used, remaining, limit, resetsAt } = bucket;
@@ -173,15 +177,26 @@ export const toProviderResult = (
     if (data.providerId !== family || data.report.providerId !== family)
       return createProviderErrorResult(provider, 'Usage unavailable');
 
-    const { buckets, metrics } = data.report;
+    const { buckets, metrics, accountLabel } = data.report;
     const mainGroup = buckets[0]?.groupId;
-    const readings = metrics.filter((metric) => metric.id !== 'reset-credits').flatMap(toReading);
+    // An allowance with no amounts at all has no limit, like Copilot's unlimited plans.
+    const limited = buckets.filter((bucket) => !isUnlimited(bucket));
+
+    const readings = [
+      ...buckets
+        .filter(isUnlimited)
+        .map(({ label }) => ({ label: line(label), value: 'Unlimited' })),
+      ...metrics.filter((metric) => metric.id !== 'reset-credits').flatMap(toReading),
+    ];
+
+    const accountName = accountLabel === undefined ? '' : line(accountLabel);
 
     return {
       ...createNotConfiguredResult(provider),
       status: 'success',
-      limits: buckets.map((bucket) => toLimit(bucket, mainGroup)),
+      limits: limited.map((bucket) => toLimit(bucket, mainGroup)),
       ...(readings.length ? { readings } : {}),
+      ...(accountName ? { accountName } : {}),
       ...bankedDetail(metrics),
     };
   }
