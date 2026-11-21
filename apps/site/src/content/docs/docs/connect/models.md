@@ -137,6 +137,14 @@ Anthropic, through Pi's sign-in, and Claude Code, through Claude Code's own, are
 
 Visor reads the other providers through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension, for any you're signed in to in Pi: Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go and xAI. Each shows what its provider reports: windows as percentages, allowances with what's used and what's left, and balances or spend as amounts of their own. A balance is never shown as a share of a limit. The newer OpenAI sign-in reports no usage of its own; for ChatGPT plan usage, use the Codex sign-in.
 
+### Copilot through an organization
+
+When an organization pays for your Copilot seat, your own seat reports no limit: the organization's seats share one pool of included AI credits each month. To see that pool, open the menu on the GitHub Copilot row in Settings, Providers, and under **Usage from** pick the organization instead of **Personal**. The list shows the organizations that give you your Copilot seat.
+
+GitHub lets only an organization's owners and billing managers read its billing, and Pi's Copilot sign-in can't read it at all, so Visor reads it with your GitHub CLI login. Each organization says **Uses your GitHub CLI login**, or that it needs an owner or billing manager's login. Without a GitHub CLI login, run `gh auth login` first.
+
+The GitHub Copilot card then shows **Included credits**: what the organization's seats have used of the pool this month, with when it resets at midnight UTC on the first of the month, and **Additional usage**: what's been spent beyond the pool. GitHub doesn't report the pool's size, so Visor works it out from the seats: 1,900 credits for each Copilot Business seat and 3,900 for each Copilot Enterprise seat. For another plan it shows only what's used. `visor usage` and `visor --ai-usage-json` read the same pool.
+
 Visor turns on pi-usage's Claude extra usage the first time it reads usage, by setting `anthropicExtraUsage` in `~/.pi/agent/pi-usage.json`, unless you've already set it either way.
 
 A Claude subscription that limits Fable on its own shows Fable's weekly window beside the account's weekly one, and a Codex account with banked resets shows how many it has and when the next expires. Each appears only when the account has it.
