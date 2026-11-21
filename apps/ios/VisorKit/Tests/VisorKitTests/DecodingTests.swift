@@ -194,8 +194,16 @@ import Testing
   #expect(ISO8601.string(instant) == "2026-11-21T07:00:00.000Z")
 }
 
-@Test func readsAnInstantWrittenWithAnOffset() {
-  #expect(ISO8601.date("2026-11-21T08:00:00.000+01:00") == ISO8601.date("2026-11-21T07:00:00Z"))
+@Test func readsInstantsInEachShapeTheServerAndJiraWrite() {
+  let instant = ISO8601.date("2026-11-21T07:00:00Z")
+
+  #expect(instant != nil)
+
+  for text in [
+    "2026-11-21T07:00:00.000Z", "2026-11-21T08:00:00.000+01:00", "2026-11-21T01:00:00.000-0600", "2026-11-21T07:00:00",
+  ] {
+    #expect(ISO8601.date(text) == instant, "\(text)")
+  }
 }
 
 @Test func diffsAFileAgainstHead() {

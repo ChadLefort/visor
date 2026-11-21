@@ -6,6 +6,7 @@ public enum ISO8601 {
   // offset when parsing, so they're not used here.
   nonisolated(unsafe) private static let precise = formatter([.withInternetDateTime, .withFractionalSeconds])
   nonisolated(unsafe) private static let whole = formatter([.withInternetDateTime])
+  nonisolated(unsafe) private static let zoneless = formatter([.withFullDate, .withTime, .withColonSeparatorInTime])
 
   private static func formatter(_ options: ISO8601DateFormatter.Options) -> ISO8601DateFormatter {
     let formatter = ISO8601DateFormatter()
@@ -15,9 +16,10 @@ public enum ISO8601 {
     return formatter
   }
 
-  /// An instant with or without fractional seconds, in UTC or with an offset.
+  /// An instant with or without fractional seconds, in UTC or with an offset. One with no zone reads
+  /// as UTC.
   public static func date(_ text: String) -> Date? {
-    precise.date(from: text) ?? whole.date(from: text)
+    precise.date(from: text) ?? whole.date(from: text) ?? zoneless.date(from: text)
   }
 
   /// An instant as the server's schemas take it, in UTC with milliseconds: `2026-11-21T07:00:00.000Z`.
