@@ -1,5 +1,5 @@
 // Writes what the iPhone app shares with the web app, the tool catalog, the Sentinel mark and the
-// built-in themes with their terminal colors, and copies the app's JetBrains Mono from the design system:
+// built-in themes with their terminal colors, and copies the app's JetBrains Mono and Nerd Font glyphs from the design system:
 // `bun tooling/ios-contract.ts`. `ios-contract.test.ts` checks what's written is what this makes.
 import { join } from 'node:path';
 
@@ -15,6 +15,10 @@ export const IOS_CONTRACT = 'apps/ios/VisorKit/Sources/VisorKit/Resources/contra
 /** The design system's JetBrains Mono, which CoreText reads as it ships, and the copy the app bundles. */
 export const MONO_FONT = 'packages/ui/src/assets/fonts/jetbrains-mono.woff2';
 export const IOS_MONO_FONT = 'apps/ios/Shared/Fonts/jetbrains-mono.woff2';
+
+/** The web terminal's Nerd Font glyphs, prompt icons and powerline, and the copy the terminal falls back to. */
+export const GLYPH_FONT = 'packages/ui/src/assets/fonts/nerd-glyphs.woff2';
+export const IOS_GLYPH_FONT = 'apps/ios/Shared/Fonts/nerd-glyphs.woff2';
 
 // The mark's runs as [x, y, width] in its 64 pixel grid; the glow tones follow the accent.
 const sentinel = () =>
@@ -54,4 +58,9 @@ export const iosContract = () =>
 if (import.meta.main) {
   await Bun.write(join(ROOT, IOS_CONTRACT), iosContract());
   await Bun.write(join(ROOT, IOS_MONO_FONT), Bun.file(join(ROOT, MONO_FONT)));
+  await Bun.write(join(ROOT, IOS_GLYPH_FONT), Bun.file(join(ROOT, GLYPH_FONT)));
+  await Bun.write(
+    join(ROOT, 'apps/ios/Shared/Fonts/NerdFonts-LICENSE.txt'),
+    Bun.file(join(ROOT, 'packages/ui/src/assets/fonts/NerdFonts-LICENSE.txt')),
+  );
 }

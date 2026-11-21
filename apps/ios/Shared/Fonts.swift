@@ -2,15 +2,20 @@ import CoreText
 import SwiftUI
 import UIKit
 
-/// JetBrains Mono, the design system's mono face, which ships with the app as the web's woff2.
+/// JetBrains Mono, the design system's mono face, and the web terminal's Nerd Font glyphs, which ship
+/// with the app as the web's woff2 files.
 enum Fonts {
   static let mono = "JetBrains Mono"
+  /// Prompt icons and powerline symbols, which the terminal falls back to.
+  static let glyphs = "JetBrainsMono NFM"
 
-  /// Registers the face for this process; the app and the widgets each call it once at launch.
+  /// Registers the faces for this process; the app and the widgets each call it once at launch.
   static func register() {
-    guard let url = Bundle.main.url(forResource: "jetbrains-mono", withExtension: "woff2") else { return }
-
-    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    for name in ["jetbrains-mono", "nerd-glyphs"] {
+      if let url = Bundle.main.url(forResource: name, withExtension: "woff2") {
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+      }
+    }
   }
 
   /// Screen titles in JetBrains Mono, as the site sets its headings.

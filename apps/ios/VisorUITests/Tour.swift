@@ -273,6 +273,13 @@ final class Tour: XCTestCase {
     shot("island-speaking")
   }
 
+  func testTerminalGlyphs() {
+    app.launchArguments += ["-VisorOpen", "visor://terminal/sample"]
+    app.launch()
+    sleep(4)
+    shot("terminal-sample")
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 

@@ -55,9 +55,13 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   // MARK: Layout
 
-  // JetBrains Mono, the face the web app's terminal draws with, once Fonts.register() has run.
+  // JetBrains Mono, the face the web app's terminal draws with, once Fonts.register() has run, falling
+  // back to the Nerd Font glyphs for prompt icons and powerline symbols, as the web's terminal does.
   private func fontChanged() {
-    let face = UIFont(name: "JetBrainsMono-Regular", size: fontSize)
+    let glyphs = UIFontDescriptor(fontAttributes: [.family: Fonts.glyphs])
+    let face = UIFont(name: "JetBrainsMono-Regular", size: fontSize).map {
+      UIFont(descriptor: $0.fontDescriptor.addingAttributes([.cascadeList: [glyphs]]), size: fontSize)
+    }
 
     font = face ?? .monospacedSystemFont(ofSize: fontSize, weight: .regular)
     boldFont =

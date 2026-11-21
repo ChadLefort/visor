@@ -369,7 +369,8 @@ final class TerminalSession {
 
   #if DEBUG
     static let sampleOutput =
-      "\u{1B}[1;32m~/visor\u{1B}[0m on \u{1B}[35mios-terminal\u{1B}[0m\r\n$ ls\r\n"
+      "\u{1B}[44;30m \u{F07C} ~/visor \u{1B}[45;34m\u{E0B0}\u{1B}[30m \u{E725} ios-app \u{1B}[0;35m\u{E0B0}\u{1B}[0m \u{F00C}\r\n"
+      + "\u{1B}[1;32m~/visor\u{1B}[0m on \u{1B}[35mios-terminal\u{1B}[0m\r\n$ ls\r\n"
       + "\u{1B}[1;34mapps\u{1B}[0m  \u{1B}[1;34mdocs\u{1B}[0m  \u{1B}[1;34mpackages\u{1B}[0m  package.json  \u{1B}[33mREADME.md\u{1B}[0m\r\n"
       + "$ git log --oneline -3\r\n"
       + "\u{1B}[33m400f389\u{1B}[0m Plan the iPhone terminal\r\n"
