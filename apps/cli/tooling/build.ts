@@ -40,7 +40,7 @@ const sharedOptions = (entrypoint: string) =>
 
 export const cliBuildOptions = (entrypoint: string, outfile: string): Bun.BuildConfig => ({
   ...sharedOptions(entrypoint),
-  plugins: [noPhoton],
+  plugins: [standIns],
   compile: { outfile },
   // Precompiled bytecode spares each start parsing the whole bundle, most of visor's startup.
   bytecode: true,
@@ -62,20 +62,49 @@ const otherPlatforms: Bun.BunPlugin = {
   },
 };
 
-// Pi's image tools load photon from its own folder, which a bundle would bake in as the build
-// machine's path. visor never processes images, so a stand-in that refuses when called takes its place.
-const noPhoton: Bun.BunPlugin = {
-  name: 'no-photon',
+// What visor never runs, stood in for so the bundle doesn't carry it: Pi's image tools' photon,
+// which would also bake in the build machine's path; the model providers' SDKs, which only a chat
+// streams; jiti, which loads extensions from files, where usage passes its own; and the syntax and
+// diagram renderers behind Pi's terminal UI. Each refuses when called, except the renderers, which
+// quietly do nothing, since pi-usage's menus set them up as they load.
+const REFUSED = [
+  /^@silvia-odwyer\/photon-node$/,
+  /^jiti(\/|$)/,
+  /^openai(\/|$)/,
+  /^@anthropic-ai\/sdk(\/|$)/,
+  /^@google\/genai(\/|$)/,
+  /^google-auth-library(\/|$)/,
+  /^@aws-sdk\//,
+  /^@mistralai\//,
+];
+
+const INERT = [/^highlight\.js(\/|$)/, /^lovely-mermaid(\/|$)/, /^grok-mermaid(\/|$)/];
+
+const refusing = `const refuse = () => { throw new Error("visor doesn't run this."); };
+module.exports = new Proxy({}, { get: (_, key) => (key === '__esModule' || key === 'then' ? undefined : refuse) });`;
+
+const inert = `const inert = new Proxy(function () {}, {
+  get: (_, key) => (key === '__esModule' || key === 'then' ? undefined : inert),
+  apply: () => inert,
+  construct: () => inert,
+});
+module.exports = inert;`;
+
+const standIns: Bun.BunPlugin = {
+  name: 'stand-ins',
   setup(build) {
-    build.onResolve({ filter: /^@silvia-odwyer\/photon-node$/ }, ({ path }) => ({
-      path,
-      namespace: 'no-photon',
-    }));
-    build.onLoad({ filter: /.*/, namespace: 'no-photon' }, () => ({
+    for (const [patterns, namespace] of [
+      [REFUSED, 'refused'],
+      [INERT, 'inert'],
+    ] as const)
+      for (const filter of patterns)
+        build.onResolve({ filter }, ({ path }) => ({ path, namespace }));
+
+    build.onLoad({ filter: /.*/, namespace: 'refused' }, () => ({
       loader: 'js',
-      contents: `const refuse = () => { throw new Error("visor doesn't process images."); };
-module.exports = new Proxy({}, { get: (_, key) => (key === '__esModule' || key === 'then' ? undefined : refuse) });`,
+      contents: refusing,
     }));
+    build.onLoad({ filter: /.*/, namespace: 'inert' }, () => ({ loader: 'js', contents: inert }));
   },
 };
 
@@ -104,7 +133,7 @@ const cliBundleOptions = (entrypoint: string, outdir: string): Bun.BuildConfig =
   ...sharedOptions(entrypoint),
   outdir,
   naming: { entry: 'visor.js' },
-  plugins: [otherPlatforms, noPhoton, besideBundle(outdir)],
+  plugins: [otherPlatforms, standIns, besideBundle(outdir)],
 });
 
 // Packages whose module state visor's code and an entry's own have to share, so a second copy of one
