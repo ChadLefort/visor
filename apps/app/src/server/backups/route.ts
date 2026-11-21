@@ -34,3 +34,5 @@ export const createBackupRoutes = (backups: BackupService) =>
     .delete('/backups/:name', paramOf(BackupParam), async (c) =>
       c.json(await backups.remove(c.req.valid('param').name)),
     );
+
+export type BackupsApp = ReturnType<typeof createBackupRoutes>;

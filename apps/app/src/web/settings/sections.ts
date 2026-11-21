@@ -432,6 +432,19 @@ const SECTION_LIST = [
     terms: ['ios', 'android', 'xcode', 'emulator', 'device'],
   },
   {
+    id: 'backups',
+    group: 'Advanced',
+    title: 'Backups',
+    settings: [
+      { id: 'backups.beforeUpdates', label: 'Back up before each update' },
+      { id: 'backups.keep', label: 'Keep' },
+      { id: 'backups.now', label: 'Back up now' },
+      { id: 'backups.list', label: 'Backups' },
+    ],
+    terms: ['backup', 'restore', 'update', 'profile', 'snapshot', 'undo'],
+    ownForms: true,
+  },
+  {
     id: 'advanced',
     group: 'Advanced',
     title: 'Advanced',
