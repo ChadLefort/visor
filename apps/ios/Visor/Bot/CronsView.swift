@@ -42,7 +42,7 @@ struct CronsView: View {
 
   private func runNow(_ cron: Cron) -> some View {
     Button("Run now", systemImage: "play.fill") {
-      app.perform { try await $0.send(Self.path(cron.id, "run")) }
+      app.perform("Couldn't run the cron") { try await $0.send(Self.path(cron.id, "run")) }
     }
     .tint(Palette.accent)
   }

@@ -116,18 +116,16 @@ struct NewChatComposer: View {
     Task {
       defer { sending = false }
 
-      do {
-        let agent = current.map { AgentSettings(provider: $0.provider, modelId: $0.id, thinkingLevel: thinking) }
-        let key = try await app.newChat(NewChat(content: content, links: link, folder: folder?.path, agent: agent))
+      let agent = current.map { AgentSettings(provider: $0.provider, modelId: $0.id, thinkingLevel: thinking) }
+      let chat = NewChat(content: content, links: link, folder: folder?.path, agent: agent)
 
-        text = ""
-        link = nil
-        open = false
-        focused.wrappedValue = false
-        app.path.append(.conversation(key))
-      } catch {
-        app.failure = error.localizedDescription
-      }
+      guard let key = await app.attempt("Couldn't start the chat", { _ in try await app.newChat(chat) }) else { return }
+
+      text = ""
+      link = nil
+      open = false
+      focused.wrappedValue = false
+      app.path.append(.conversation(key))
     }
   }
 }

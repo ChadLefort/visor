@@ -190,24 +190,20 @@ struct RunView: View {
   }
 
   private func start(_ choice: Rerun) async {
-    guard let client = app.client else { return }
-
     rerun = nil
     rerunning = true
 
     defer { rerunning = false }
 
-    do {
+    let started: Void? = await app.attempt("Couldn't re-run") { client in
       switch choice {
       case .job(let job): try await client.send("/api/github/jobs/\(repository)/\(job.id)/rerun")
       case .failed: try await client.send("/api/github/runs/\(repository)/\(id)/rerun", ["mode": "failed"])
       case .all: try await client.send("/api/github/runs/\(repository)/\(id)/rerun", ["mode": "all"])
       }
-
-      await load()
-    } catch {
-      app.failure = "Couldn't re-run: \(error.localizedDescription)"
     }
+
+    if started != nil { await load() }
   }
 
   private func load() async {

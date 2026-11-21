@@ -132,13 +132,15 @@ final class AppModel {
       if let key = row.conversation { snooze(key, until: .now.addingTimeInterval(3600)) }
     case "dismiss":
       if let dismissal = action.dismissal {
-        perform { try await $0.send("/api/needs/dismissals", ["add": JSONValue.array([dismissal])]) }
+        perform("Couldn't dismiss") {
+          try await $0.send("/api/needs/dismissals", ["add": JSONValue.array([dismissal])])
+        }
       }
     default:
       if action.id.hasPrefix("reply:"), let key = row.conversation, let answer = action.answer {
         let body = OutgoingMessage(content: answer, images: nil, requestId: UUID().uuidString)
 
-        perform { try await $0.send(Self.path(key, "messages"), body) }
+        perform("Couldn't reply") { try await $0.send(Self.path(key, "messages"), body) }
       }
     }
 
@@ -477,50 +479,59 @@ final class AppModel {
 
   // MARK: Actions
 
-  /// Runs a write, showing what went wrong instead of throwing. A quiet one is something the app sends on
-  /// its own, like a push token, which an older server may not take and the owner can't act on.
-  func perform(
-    quietly: Bool = false, onHome: Bool = false, _ action: @escaping (VisorClient) async throws -> Void
-  ) {
-    guard let client = onHome ? homeClient : client else { return }
+  /// Runs a write the owner asked for and says what went wrong instead of throwing; nil when it failed.
+  @discardableResult
+  func attempt<T>(_ what: String, _ action: (VisorClient) async throws -> T) async -> T? {
+    guard let client else { return nil }
 
-    Task {
-      do {
-        try await action(client)
-      } catch {
-        if !quietly { failure = error.localizedDescription }
-      }
+    do {
+      return try await action(client)
+    } catch is CancellationError {
+      return nil
+    } catch {
+      failure = "\(what): \(error.localizedDescription)"
+
+      return nil
     }
+  }
+
+  /// The same, for a button that doesn't wait on it.
+  func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
+    Task { await attempt(what, action) }
   }
 
   /// Approves and waits, for an intent that must finish before it returns.
   func approveNow(_ key: String) async {
-    try? await client?.send(Self.path(key, "approve"))
+    await attempt("Couldn't approve") { try await $0.send(Self.path(key, "approve")) }
   }
 
   func stopNow(_ key: String) async {
-    try? await client?.send(Self.path(key, "stop"))
+    await attempt("Couldn't stop") { try await $0.send(Self.path(key, "stop")) }
   }
 
   func approve(_ key: String) {
-    perform { try await $0.send(Self.path(key, "approve")) }
+    perform("Couldn't approve") { try await $0.send(Self.path(key, "approve")) }
   }
 
   func stop(_ key: String) {
-    perform { try await $0.send(Self.path(key, "stop")) }
+    perform("Couldn't stop") { try await $0.send(Self.path(key, "stop")) }
   }
 
   func snooze(_ key: String, until: Date) {
-    perform { try await $0.send("/api/conversations/snooze", ["key": key, "until": ISO8601.string(until)]) }
+    perform("Couldn't snooze") {
+      try await $0.send("/api/conversations/snooze", ["key": key, "until": ISO8601.string(until)])
+    }
   }
 
   /// Wakes a snoozed conversation now.
   func unsnooze(_ key: String) {
-    perform { try await $0.send("/api/conversations/snooze", ["key": JSONValue.string(key), "seconds": .null]) }
+    perform("Couldn't wake the chat") {
+      try await $0.send("/api/conversations/snooze", ["key": JSONValue.string(key), "seconds": .null])
+    }
   }
 
   func pin(_ key: String, _ pinned: Bool) {
-    perform {
+    perform(pinned ? "Couldn't pin" : "Couldn't unpin") {
       try await $0.send(
         "/api/pins",
         ["pin": JSONValue.object(["kind": .string("item"), "key": .string(key)]), "pinned": .bool(pinned)])
@@ -528,16 +539,18 @@ final class AppModel {
   }
 
   func rename(_ key: String, to title: String) {
-    perform { try await $0.send(Self.path(key, "title"), ["title": title]) }
+    perform("Couldn't rename") { try await $0.send(Self.path(key, "title"), ["title": title]) }
   }
 
   /// Stops a conversation and takes it out of the lists, as the web's Remove chat does.
   func remove(_ key: String) {
-    perform { try await $0.send(Self.path(key, "remove")) }
+    perform("Couldn't remove the chat") { try await $0.send(Self.path(key, "remove")) }
   }
 
   func archive(_ key: String, _ archived: Bool = true) {
-    perform { try await $0.send("/api/conversations/archive", ArchiveRequest(key: key, archived: archived)) }
+    perform(archived ? "Couldn't archive" : "Couldn't unarchive") {
+      try await $0.send("/api/conversations/archive", ArchiveRequest(key: key, archived: archived))
+    }
   }
 
   /// Starts a chat and gives its key, to open it.
@@ -568,18 +581,20 @@ final class AppModel {
   // MARK: Todos
 
   func addTodo(_ title: String) {
-    perform { try await $0.send("/api/todos", ["title": title, "notes": ""]) }
+    perform("Couldn't add the todo") { try await $0.send("/api/todos", ["title": title, "notes": ""]) }
   }
 
   /// Completes an open todo or reopens a done one, at the revision the list shows.
   func toggle(_ todo: OwnerTodo) {
-    perform {
+    perform(todo.done ? "Couldn't reopen the todo" : "Couldn't complete the todo") {
       try await $0.send("/api/todos/\(todo.id)/\(todo.done ? "reopen" : "complete")", ["revision": todo.revision])
     }
   }
 
   func delete(_ todo: OwnerTodo) {
-    perform { try await $0.send("/api/todos/\(todo.id)/delete", ["revision": todo.revision]) }
+    perform("Couldn't delete the todo") {
+      try await $0.send("/api/todos/\(todo.id)/delete", ["revision": todo.revision])
+    }
   }
 
   /// Saves a todo's title, notes and due date, keeping what the phone doesn't edit as it was.
@@ -605,23 +620,20 @@ final class AppModel {
 
     if let project = todo.project { body["project"] = .string(project) }
 
-    perform { try await $0.send("/api/todos/\(todo.id)/edit", body) }
+    perform("Couldn't save the todo") { try await $0.send("/api/todos/\(todo.id)/edit", body) }
   }
 
   /// Starts Visor on a todo and answers the conversation its work is in.
   func start(_ todo: OwnerTodo) async -> String? {
     nonisolated struct Started: Decodable { let key: String? }
 
-    do {
-      let started: Started? = try await client?.post(
-        "/api/todos/\(todo.id)/start", ["revision": JSONValue.number(Double(todo.revision)), "action": .string("run")])
-
-      return started?.key
-    } catch {
-      failure = error.localizedDescription
-
-      return nil
+    let started = await attempt("Couldn't start the todo") {
+      try await $0.post(
+        "/api/todos/\(todo.id)/start", ["revision": JSONValue.number(Double(todo.revision)), "action": .string("run")],
+        as: Started?.self)
     }
+
+    return (started ?? nil)?.key
   }
 
   /// Starts Visor's staged workflow on an assigned Jira ticket, as the web's Start does, and answers
@@ -629,16 +641,11 @@ final class AppModel {
   func startJira(_ key: String, runtime: String) async -> String? {
     nonisolated struct Started: Decodable { let key: String }
 
-    do {
-      let started: Started? = try await client?.post(
-        "/api/jira/\(key)/start", ["workspaceRuntime": runtime])
-
-      return started?.key
-    } catch {
-      failure = error.localizedDescription
-
-      return nil
+    let started = await attempt("Couldn't start \(key)") {
+      try await $0.post("/api/jira/\(key)/start", ["workspaceRuntime": runtime], as: Started.self)
     }
+
+    return started?.key
   }
 
   // MARK: Linked instances

@@ -166,17 +166,17 @@ struct JiraView: View {
   private func search() async {
     let typed = filter.trimmingCharacters(in: .whitespaces)
 
-    guard !typed.isEmpty, let client = app.client else { return }
+    guard !typed.isEmpty else { return }
 
     searching = true
 
     defer { searching = false }
 
-    do {
-      results = try await client.get(VisorClient.path("/api/jira/issues/search", ["q": typed]), as: [JiraIssue].self)
-    } catch {
-      app.failure = error.localizedDescription
+    let found = await app.attempt("Couldn't search Jira") {
+      try await $0.get(VisorClient.path("/api/jira/issues/search", ["q": typed]), as: [JiraIssue].self)
     }
+
+    if let found { results = found }
   }
 
   // MARK: Loading
@@ -344,18 +344,17 @@ struct JiraMoveSheet: View {
   }
 
   private func take(_ move: JiraTransition) async {
-    guard let client = app.client else { return }
-
     moving = move.id
 
     defer { moving = nil }
 
-    do {
-      try await client.send("/api/jira/issues/\(key)/transitions", ["id": move.id])
-      await onMoved()
-      dismiss()
-    } catch {
-      app.failure = "Couldn't move \(key) to \(move.status): \(error.localizedDescription)"
+    let moved: Void? = await app.attempt("Couldn't move \(key) to \(move.status)") {
+      try await $0.send("/api/jira/issues/\(key)/transitions", ["id": move.id])
     }
+
+    guard moved != nil else { return }
+
+    await onMoved()
+    dismiss()
   }
 }

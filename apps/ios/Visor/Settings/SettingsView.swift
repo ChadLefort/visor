@@ -266,7 +266,7 @@ struct VoiceView: View {
         ForEach(voices) { voice in
           Button {
             chosen = voice.id
-            app.perform { try await $0.send("/api/speech/voice", ["voice": voice.id]) }
+            app.perform("Couldn't change the voice") { try await $0.send("/api/speech/voice", ["voice": voice.id]) }
           } label: {
             HStack {
               VStack(alignment: .leading, spacing: 2) {

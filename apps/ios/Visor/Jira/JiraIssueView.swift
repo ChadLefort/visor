@@ -283,20 +283,19 @@ struct JiraIssueView: View {
   }
 
   private func send() async {
-    guard let client = app.client else { return }
-
     sending = true
 
     defer { sending = false }
 
-    do {
-      try await client.send("/api/jira/issues/\(key)/comments", ["body": comment])
-      comment = ""
-      typing = false
-      await load()
-    } catch {
-      app.failure = "Couldn't comment on \(key): \(error.localizedDescription)"
+    let sent: Void? = await app.attempt("Couldn't comment on \(key)") {
+      try await $0.send("/api/jira/issues/\(key)/comments", ["body": comment])
     }
+
+    guard sent != nil else { return }
+
+    comment = ""
+    typing = false
+    await load()
   }
 }
 
@@ -373,18 +372,17 @@ struct JiraAssigneeSheet: View {
   }
 
   private func assign(_ account: String?) async {
-    guard let client = app.client else { return }
-
     saving = true
 
     defer { saving = false }
 
-    do {
-      try await client.send("/api/jira/issues/\(key)/assignee", ["accountId": account.map(JSONValue.string) ?? .null])
-      await onAssigned()
-      dismiss()
-    } catch {
-      app.failure = "Couldn't assign \(key): \(error.localizedDescription)"
+    let assigned: Void? = await app.attempt("Couldn't assign \(key)") {
+      try await $0.send("/api/jira/issues/\(key)/assignee", ["accountId": account.map(JSONValue.string) ?? .null])
     }
+
+    guard assigned != nil else { return }
+
+    await onAssigned()
+    dismiss()
   }
 }

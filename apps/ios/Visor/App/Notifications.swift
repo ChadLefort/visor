@@ -22,8 +22,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     Notifications.register(deviceToken)
   }
 
-  func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {}
-
   // A notice about something else shows even while the app is open.
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification
@@ -78,9 +76,15 @@ enum Notifications {
     device = hex
     UserDefaults.standard.set(hex, forKey: deviceKey)
 
-    AppModel.shared.perform(quietly: true, onHome: true) {
-      try await $0.send("/api/push/apns/register", ["token": hex, "environment": environment])
-    }
+    tell("/api/push/apns/register", ["token": hex, "environment": environment])
+  }
+
+  /// Sends what the app reports on its own to this phone's own Visor, whichever one is shown. It stays
+  /// quiet on failure: an older server may not take it, and the owner can't act on it.
+  static func tell(_ path: String, _ body: some Encodable & Sendable) {
+    guard let client = AppModel.shared.homeClient else { return }
+
+    Task { try? await client.send(path, body) }
   }
 
   static var environment: String {
@@ -98,14 +102,14 @@ enum Notifications {
 
     switch response.actionIdentifier {
     case approve:
-      if let key { await app.approveNow(key) }
+      if let key { await act("Couldn't approve", AppModel.path(key, "approve")) }
     case stop:
-      if let key { await app.stopNow(key) }
+      if let key { await act("Couldn't stop", AppModel.path(key, "stop")) }
     case reply:
       if let key, let text = (response as? UNTextInputNotificationResponse)?.userText, !text.isEmpty {
         let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
 
-        try? await app.client?.send(AppModel.path(key, "messages"), body)
+        await act("Couldn't reply", AppModel.path(key, "messages"), body)
       }
     default:
       if let key {
@@ -115,6 +119,18 @@ enum Notifications {
         // and that instance's page in the browser otherwise.
         if !app.openRelayed(link) { await UIApplication.shared.open(link) }
       }
+    }
+  }
+
+  // The notice came from this phone's own Visor, so its actions go there even while another is shown.
+  private static func act(_ what: String, _ path: String, _ body: some Encodable & Sendable = [String: String]()) async
+  {
+    guard let client = AppModel.shared.homeClient else { return }
+
+    do {
+      try await client.send(path, body)
+    } catch {
+      AppModel.shared.failure = "\(what): \(error.localizedDescription)"
     }
   }
 
@@ -138,10 +154,7 @@ enum Notifications {
 
         guard let device = await deviceToken() else { continue }
 
-        AppModel.shared.perform(quietly: true, onHome: true) {
-          try await $0.send(
-            "/api/push/apns/activity-start", ["token": hex, "device": device, "environment": environment])
-        }
+        tell("/api/push/apns/activity-start", ["token": hex, "device": device, "environment": environment])
       }
     }
 
@@ -155,11 +168,8 @@ enum Notifications {
 
             guard let device = await deviceToken() else { continue }
 
-            AppModel.shared.perform(quietly: true, onHome: true) {
-              try await $0.send(
-                "/api/push/apns/activity",
-                ["key": key, "token": hex, "device": device, "environment": environment])
-            }
+            tell(
+              "/api/push/apns/activity", ["key": key, "token": hex, "device": device, "environment": environment])
           }
         }
       }
@@ -177,6 +187,6 @@ enum Presence {
 
     if let key { body["conversation"] = .string(key) }
 
-    AppModel.shared.perform(quietly: true, onHome: true) { try await $0.send("/api/push/presence", body) }
+    Notifications.tell("/api/push/presence", body)
   }
 }

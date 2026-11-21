@@ -85,9 +85,9 @@ struct EventSheet: View {
       .confirmationDialog("Delete this event?", isPresented: $deleting, titleVisibility: .visible) {
         Button("Delete", role: .destructive) {
           if case .visor(let visor) = event.source {
-            app.perform {
+            app.perform("Couldn't delete the event") {
               try await $0.send("/api/calendar/\(visor.id)/delete", ["revision": visor.revision])
-              await MainActor.run { changed() }
+              changed()
             }
           }
 
@@ -196,9 +196,9 @@ struct EventEditor: View {
 
     let path = event.map { "/api/calendar/\($0.id)/edit" } ?? "/api/calendar"
 
-    app.perform {
+    app.perform("Couldn't save the event") {
       try await $0.send(path, body)
-      await MainActor.run { saved() }
+      saved()
     }
 
     dismiss()
