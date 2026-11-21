@@ -45,6 +45,8 @@ const PROVIDERS = [
     apiKey: true,
     models: [],
   }),
+  provider('deepseek', 'DeepSeek', { apiKey: true, models: ['deepseek-chat'] }),
+  // A provider Visor can't read usage for, offered only while it's signed in.
   provider('groq', 'Groq', { apiKey: true, models: ['openai/gpt-oss-120b'] }),
   // A custom provider from models.json, with an id setup's routes don't take.
   provider('LM_Studio', 'LM Studio', { apiKey: true, models: ['local'] }),
@@ -81,6 +83,9 @@ const fakeRuntime = () => {
 
       return { type: 'api_key', key: 'unused' };
     },
+    logout: async (id) => {
+      configured.delete(id);
+    },
   };
 
   return { runtime, keys, devices };
@@ -97,7 +102,7 @@ test('providers come from Pi with their own names and sign-ins', async () => {
     'openai',
     'openai-codex',
     'github-copilot',
-    'groq',
+    'deepseek',
   ]);
   expect(providers[0]).toEqual({
     id: 'anthropic',
@@ -106,7 +111,7 @@ test('providers come from Pi with their own names and sign-ins', async () => {
     apiKey: true,
     configured: false,
   });
-  expect(providers.find((item) => item.id === 'groq')?.signIn).toBeUndefined();
+  expect(providers.find((item) => item.id === 'deepseek')?.signIn).toBeUndefined();
   // Pi's older ChatGPT sign-in goes by what it signs in with, beside the newer one.
   expect(providers.find((item) => item.id === 'openai-codex')?.name).toBe(
     'ChatGPT (Codex sign-in)',
@@ -199,12 +204,12 @@ test('a second start while the first is still loading replaces it, and the answe
 
   const first = login.start('anthropic', 'oauth').catch((error: unknown) => error);
 
-  await login.start('groq', 'api_key');
+  await login.start('deepseek', 'api_key');
   expect(await first).toBeInstanceOf(Error);
   await settle();
 
   expect((await login.status()).login).toMatchObject({
-    provider: 'groq',
+    provider: 'deepseek',
     prompt: { type: 'secret', message: 'API key' },
   });
 
@@ -218,7 +223,7 @@ test('an API key is asked for step by step, like any other prompt', async () => 
   const { runtime, keys } = fakeRuntime();
   const login = createModelLogin(async () => runtime);
 
-  await login.start('groq', 'api_key');
+  await login.start('deepseek', 'api_key');
   await settle();
 
   expect((await login.status()).login?.prompt).toEqual({ type: 'secret', message: 'API key' });
@@ -227,9 +232,9 @@ test('an API key is asked for step by step, like any other prompt', async () => 
   await settle();
 
   expect(keys).toEqual(['gsk-fixture']);
-  expect((await login.status()).providers.find((item) => item.id === 'groq')).toMatchObject({
+  expect((await login.status()).providers.find((item) => item.id === 'deepseek')).toMatchObject({
     configured: true,
-    defaultModel: 'openai/gpt-oss-120b',
+    defaultModel: 'deepseek-chat',
   });
 });
 
@@ -260,11 +265,12 @@ test('a release signs in only to its own providers, and only the ways they suppo
     'github-copilot',
   ]);
   await expect(login.start('openai', 'oauth')).rejects.toThrow();
-  await expect(login.start('groq', 'api_key')).rejects.toThrow();
+  await expect(login.start('deepseek', 'api_key')).rejects.toThrow();
 
   const every = createModelLogin(async () => runtime);
 
-  await expect(every.start('groq', 'oauth')).rejects.toThrow("doesn't sign in that way");
+  await expect(every.start('deepseek', 'oauth')).rejects.toThrow("doesn't sign in that way");
+  await expect(every.start('groq', 'api_key')).rejects.toThrow('signs in elsewhere');
   await expect(every.start('openai-codex', 'oauth')).resolves.toMatchObject({ status: 'waiting' });
   every.cancel();
 });
@@ -316,4 +322,24 @@ test('a sign-in carries the installation’s device id, which Sign in with ChatG
   await settle();
 
   expect(devices).toEqual([device]);
+});
+
+test("a provider Visor can't read usage for shows only while signed in, so it can be signed out", async () => {
+  const { runtime } = fakeRuntime();
+  const login = createModelLogin(async () => runtime);
+  const ids = async () => (await login.status()).providers.map((item) => item.id);
+
+  expect(await ids()).not.toContain('groq');
+
+  await runtime.login('groq', 'api_key', { notify: () => {}, prompt: async () => 'key' });
+
+  expect((await login.status()).providers.find((item) => item.id === 'groq')).toMatchObject({
+    configured: true,
+    signOut: true,
+  });
+
+  await login.signOut('groq');
+
+  expect(await ids()).not.toContain('groq');
+  await expect(login.signOut('groq')).rejects.toThrow("isn't signed in");
 });

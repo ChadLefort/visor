@@ -36,10 +36,19 @@ export const createSetup = (
     { ttlMs: TOOLS_REUSE_MS },
   );
 
+  const models =
+    options.modelLogin ??
+    createModelLogin(undefined, manifest?.providers, undefined, undefined, signedIn);
+
   return {
-    models:
-      options.modelLogin ??
-      createModelLogin(undefined, manifest?.providers, undefined, undefined, signedIn),
+    models: {
+      ...models,
+      // Its models leave the pickers at once.
+      signOut: async (provider: string) => {
+        await models.signOut(provider);
+        await reloadModels?.();
+      },
+    },
     tools: () => tools(),
     linkTool: async (tool: SetupTool) => {
       try {

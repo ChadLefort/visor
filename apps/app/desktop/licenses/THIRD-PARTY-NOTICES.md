@@ -6,7 +6,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 373 |
+| MIT | 374 |
 | Apache-2.0 | 68 |
 | ISC | 30 |
 | BSD-3-Clause | 17 |
@@ -384,6 +384,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | jwa (copied whole) | 2.0.1 | MIT | Copyright (c) 2013 Brian J. Brennan |
 | jws (copied whole) | 4.0.1 | MIT | Copyright (c) 2013 Brian J. Brennan |
 | kysely (copied whole) | 0.29.9 | MIT | Copyright (c) 2022 Sami Koskimäki |
+| Lobe Icons provider marks | 1.104.0 | MIT | Copyright (c) 2023 LobeHub |
 | lodash (copied whole) | 4.18.1 | MIT | Copyright OpenJS Foundation and other contributors <https://openjsf.org/> |
 | lodash.snakecase (copied whole) | 4.1.1 | MIT | Copyright (c) John-David Dalton |
 | long (copied whole) | 5.3.2 | Apache-2.0 | Copyright (c) Daniel Wirtz |
@@ -550,6 +551,7 @@ These state a licence but ship no text of it, so none is reproduced here: @aws-s
 - Chromium Embedded Framework: The inline browser pane, bundled by Electrobun. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which Electrobun leaves out.
 - Electrobun: The launcher, libNativeWrapper, libElectrobunCore, libasar, process helpers, bspatch, zig-zstd, main.js and the preload scripts.
 - gh-stack skill: From , changed for Visor as its SKILL.md says.
+- Lobe Icons provider marks: packages/ui/src/BrandIcons.tsx: the DeepSeek, MiniMax, Fireworks, Vercel, Baseten, opencode, Command Code, Z.ai and Moonshot AI marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.
 - Working pets: packages/ui/src/pets/assets: animated Clawd (Anthropic), Codex (OpenAI) and Copilot (GitHub) characters. Clawd and Copilot are pixel art drawn for Visor. The Codex pet is OpenAI’s own Codex companion art, from the sprite sheet the Codex app downloads.
 
 ## Licence texts
@@ -10612,6 +10614,34 @@ LICENSE:
 The MIT License (MIT)
 
 Copyright (c) 2022 Sami Koskimäki
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+### Lobe Icons provider marks 1.104.0
+
+LobeIcons-MIT.txt:
+
+~~~~text
+MIT License
+
+Copyright (c) 2023 LobeHub
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -20,6 +20,7 @@ export type Fetched = { name: string; source: string; license: string; flags: Fl
 // Apache-2.0.txt   https://www.apache.org/licenses/LICENSE-2.0.txt
 // OkHttp-PublicSuffix-NOTICE.txt   okhttp3/internal/publicsuffix/NOTICE in okhttp-4.12.0.jar
 // Pi-MIT.txt       https://github.com/earendil-works/pi (its packages ship without it)
+// LobeIcons-MIT.txt   https://github.com/lobehub/lobe-icons/blob/master/LICENSE
 const TEXTS = 'tooling/notices/texts';
 
 /** Electrobun's release and the CEF it bundles, which its npm bootstrap doesn't record. */
@@ -239,6 +240,14 @@ const marks = (root: string) => [
         "The Immich flower comes from immich-app/immich (design/immich-logo.svg), whose repository is AGPL-3.0; its logo's terms aren't stated. Trademarks need no licence text but aren't granted by CC0.",
       ),
     ],
+  }),
+  declare(root, {
+    name: 'Lobe Icons provider marks',
+    version: '1.104.0',
+    license: 'MIT',
+    copyright: ['Copyright (c) 2023 LobeHub'],
+    texts: [`${TEXTS}/LobeIcons-MIT.txt`],
+    note: 'packages/ui/src/BrandIcons.tsx: the DeepSeek, MiniMax, Fireworks, Vercel, Baseten, opencode, Command Code, Z.ai and Moonshot AI marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.',
   }),
 ];
 

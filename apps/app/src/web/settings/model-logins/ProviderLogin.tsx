@@ -1,16 +1,6 @@
 import { IMAGE_LOGIN, type ModelLoginState, type ModelProvider } from '@visor/shared/setup';
 import { errorText } from '@visor/ui/api';
-import {
-  AnthropicIcon,
-  ClaudeCodeIcon,
-  GithubIcon,
-  type IconComponent,
-  KimiIcon,
-  MetaIcon,
-  OpenAIIcon,
-  OpenRouterIcon,
-  XaiIcon,
-} from '@visor/ui/BrandIcons';
+import { hasProviderMark, ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { SentinelMark } from '@visor/ui/SentinelMark';
@@ -174,7 +164,10 @@ export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
 
 // Pi calls Anthropic's sign-in "Claude Pro/Max", but Anthropic bills what runs on it at API prices,
 // not against the owner's Claude plan, which only Claude Code runs on.
-const PROVIDER_COPY: Record<string, { name?: string; label: string; note?: string }> = {
+const PROVIDER_COPY: Record<
+  string,
+  { name?: string; label: string; note?: string; hint?: string }
+> = {
   anthropic: {
     label: 'Your Claude account',
     note: 'Billed at API prices, not against your Claude plan.',
@@ -183,7 +176,7 @@ const PROVIDER_COPY: Record<string, { name?: string; label: string; note?: strin
   // Pi's older ChatGPT sign-in, through Codex's own login, which can read the plan's usage.
   'openai-codex': {
     label: 'Your ChatGPT plan',
-    note: 'The ChatGPT sign-in that shows your plan’s usage.',
+    hint: 'The ChatGPT sign-in that shows your plan’s usage.',
   },
 };
 
@@ -193,30 +186,24 @@ const signInLabel = ({ id, name, signIn }: ModelProvider) => {
 
   if (own) return own;
 
-  if (!signIn || signIn === name) return 'Your account';
+  if (!signIn) return 'API key';
+
+  if (signIn === name) return 'Your account';
 
   return /^.+ \((.+)\)$/.exec(signIn)?.[1] ?? signIn;
 };
 
-const PROVIDER_ICONS: Record<string, IconComponent> = {
-  anthropic: AnthropicIcon,
-  'claude-code': ClaudeCodeIcon,
-  'github-copilot': GithubIcon,
-  openai: OpenAIIcon,
-  'openai-codex': OpenAIIcon,
-  [IMAGE_LOGIN]: OpenAIIcon,
-  'kimi-coding': KimiIcon,
-  meta: MetaIcon,
-  openrouter: OpenRouterIcon,
-  xai: XaiIcon,
-};
-
 const ProviderMark: FC<{ provider: ModelProvider }> = ({ provider }) => {
-  const Icon = PROVIDER_ICONS[provider.id];
+  // The image sign-in is ChatGPT's, so it wears OpenAI's mark.
+  const mark = provider.id === IMAGE_LOGIN ? 'openai' : provider.id;
 
   return (
     <span className="setup-provider-mark" data-provider={provider.id} aria-hidden="true">
-      {Icon ? <Icon size={24} /> : provider.name.slice(0, 1)}
+      {hasProviderMark(mark) ? (
+        <ProviderIcon provider={mark} size={24} colored={false} />
+      ) : (
+        provider.name.slice(0, 1)
+      )}
     </span>
   );
 };
@@ -225,9 +212,22 @@ type ProviderCardProps = {
   provider: ModelProvider;
   busy: boolean;
   onSignIn: (provider: ModelProvider) => void;
+  /** Offered only where the card can sign out, and only for a sign-in saved in Pi. */
+  onSignOut?: (provider: ModelProvider) => void;
+  /** The account's usage at a glance, like its fullest window. */
+  usage?: string;
 };
 
-export const ProviderCard: FC<ProviderCardProps> = ({ provider, busy, onSignIn }) => (
+// A provider without an account sign-in takes an API key instead.
+const signInVerb = (provider: ModelProvider) => (provider.signIn ? 'Sign in' : 'Add key');
+
+export const ProviderCard: FC<ProviderCardProps> = ({
+  provider,
+  busy,
+  onSignIn,
+  onSignOut,
+  usage,
+}) => (
   <li className="setup-provider" data-signed-in={provider.configured || undefined}>
     <ProviderMark provider={provider} />
     <span className="setup-provider-text">
@@ -236,6 +236,10 @@ export const ProviderCard: FC<ProviderCardProps> = ({ provider, busy, onSignIn }
       {PROVIDER_COPY[provider.id]?.note && (
         <span className="setup-provider-note">{PROVIDER_COPY[provider.id]?.note}</span>
       )}
+      {PROVIDER_COPY[provider.id]?.hint && (
+        <span className="setup-provider-hint">{PROVIDER_COPY[provider.id]?.hint}</span>
+      )}
+      {usage && <span className="setup-provider-usage">{usage}</span>}
     </span>
     {/* A login whose refresh was revoked still counts as signed in, so it can reconnect. */}
     {provider.configured ? (
@@ -251,15 +255,27 @@ export const ProviderCard: FC<ProviderCardProps> = ({ provider, busy, onSignIn }
         >
           Reconnect
         </Button>
+        {onSignOut && provider.signOut && (
+          <Button
+            className="button button-quiet"
+            aria-label={`Sign out of ${provider.name}`}
+            isDisabled={busy}
+            onPress={() => onSignOut(provider)}
+          >
+            Sign out
+          </Button>
+        )}
       </span>
     ) : (
       <Button
         className="button"
-        aria-label={`Sign in to ${provider.name}`}
+        aria-label={
+          provider.signIn ? `Sign in to ${provider.name}` : `Add a key for ${provider.name}`
+        }
         isDisabled={busy}
         onPress={() => onSignIn(provider)}
       >
-        Sign in
+        {signInVerb(provider)}
       </Button>
     )}
   </li>

@@ -1,5 +1,5 @@
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { IMAGE_LOGIN, type ModelLoginStatus, type ModelProvider } from '@visor/shared/setup';
+import { type ModelLoginStatus, type ModelProvider } from '@visor/shared/setup';
 import { ClaudeIcon } from '@visor/ui/BrandIcons';
 import { Button, IconButton } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
@@ -12,7 +12,8 @@ import { Label, ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
 import type { SettingsGroupProps } from '@/web/settings/draft';
 import { useModelLogins, useStartModelLogin } from '@/web/settings/model-logins/api';
-import { LoginPanel, ProviderCard } from '@/web/settings/model-logins/ProviderLogin';
+import { ProviderList } from '@/web/settings/model-logins/ProviderList';
+import { LoginPanel } from '@/web/settings/model-logins/ProviderLogin';
 import { ThinkingSelect } from '@/web/settings/ModelSettings';
 import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
@@ -75,34 +76,6 @@ const ApiKeyStart: FC<ProvidersProps> = ({ providers, waiting }) => {
         Add a key
       </Button>
     </div>
-  );
-};
-
-const ProviderList: FC<ProvidersProps> = ({ providers, waiting }) => {
-  const start = useStartModelLogin();
-
-  return (
-    <ul className="setup-providers">
-      {providers
-        // Image generation runs no models, so it waits in Settings rather than here.
-        .filter((provider) => provider.signIn && provider.id !== IMAGE_LOGIN)
-        .map((provider) => (
-          <ProviderCard
-            key={provider.id}
-            provider={provider}
-            busy={start.isPending || waiting}
-            onSignIn={({ id, name }) =>
-              start.mutate(
-                { provider: id, method: 'oauth' },
-                {
-                  onError: (error) =>
-                    toast.error(`Couldn't start signing in to ${name}`, { error }),
-                },
-              )
-            }
-          />
-        ))}
-    </ul>
   );
 };
 
@@ -208,7 +181,7 @@ export const ModelsStep: FC<SettingsGroupProps> = (group) => {
   return (
     <>
       {logins.error && <QueryErrorNotice query={logins} />}
-      <ProviderList providers={providers} waiting={waiting} />
+      <ProviderList providers={providers} waiting={waiting} featured />
       {login && <LoginPanel login={login} name={name ?? login.provider} />}
       {models.length > 0 && (
         <DefaultModel

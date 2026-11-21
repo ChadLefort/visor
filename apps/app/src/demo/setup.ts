@@ -11,7 +11,15 @@ const FINISH_MS = 4000;
 const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
   { id: 'anthropic', name: 'Anthropic', signIn: 'Anthropic (Claude Pro/Max)', apiKey: true },
   { id: 'openai', name: 'OpenAI', signIn: 'Sign in with ChatGPT', apiKey: true },
+  {
+    id: 'openai-codex',
+    name: 'ChatGPT (Codex sign-in)',
+    signIn: 'OpenAI (ChatGPT Plus/Pro)',
+    apiKey: false,
+  },
   { id: 'github-copilot', name: 'GitHub Copilot', signIn: 'GitHub Copilot', apiKey: true },
+  { id: 'deepseek', name: 'DeepSeek', apiKey: true },
+  { id: 'openrouter', name: 'OpenRouter', signIn: 'OpenRouter', apiKey: true },
   { id: 'codex-images', name: 'ChatGPT images', signIn: 'Image generation', apiKey: false },
 ];
 
@@ -66,6 +74,7 @@ export const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
       providers: PROVIDERS.map((provider) => ({
         ...provider,
         configured: configured.has(provider.id),
+        ...(configured.has(provider.id) && provider.id !== 'claude-code' ? { signOut: true } : {}),
         // The demo's scripted model answers as Claude whichever provider signs in.
         ...(configured.has(provider.id) ? { defaultModel: DEMO_MODEL } : {}),
       })),
@@ -87,6 +96,9 @@ export const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
     cancel: () => {
       clearTimeout(timer);
       state = undefined;
+    },
+    signOut: async (provider) => {
+      configured.delete(provider);
     },
   };
 };

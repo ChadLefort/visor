@@ -58,6 +58,8 @@ export const ModelProviderSchema = z.object({
   apiKey: z.boolean(),
   /** Whether the owner signed in or saved a key, not just a key in the environment. */
   configured: z.boolean(),
+  /** Whether Visor can sign out of it: a sign-in or key saved in Pi, not Claude Code's own. */
+  signOut: z.optional(z.boolean()),
   /** The model new tasks use once its models run, from a sign-in or the environment. */
   defaultModel: z.optional(z.string()),
 });
@@ -91,6 +93,9 @@ export const ModelLoginStartSchema = z.object({
   method: z.enum(['oauth', 'api_key'], { error: 'Sign in, or use an API key.' }),
 });
 
+/** Signing out of a provider. */
+export const ModelLoginLogoutSchema = z.object({ provider: ProviderIdSchema });
+
 /** What the owner typed or picked; blank is an answer too. */
 export const ModelLoginAnswerSchema = z.object({ value: z.string().check(z.maxLength(4096)) });
 
@@ -99,6 +104,8 @@ export type ModelLogin = {
   start: (provider: ModelLoginProvider, method: LoginMethod) => Promise<ModelLoginState>;
   answer: (value: string) => void;
   cancel: () => void;
+  /** Removes the provider's saved sign-in or key from Pi. */
+  signOut: (provider: ModelLoginProvider) => Promise<void>;
 };
 
 // visor is Visor's own; setup lists it only where a release offers it for the terminal.

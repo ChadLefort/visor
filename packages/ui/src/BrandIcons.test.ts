@@ -17,6 +17,15 @@ it('gives each provider setup can sign in to its own mark, unless it has no logo
     'openrouter',
     'xai',
     'kimi-coding',
+    'moonshotai',
+    'deepseek',
+    'minimax',
+    'fireworks',
+    'vercel-ai-gateway',
+    'baseten',
+    'opencode-go',
+    'command-code',
+    'zai',
   ];
 
   for (const [index, first] of marked.entries())

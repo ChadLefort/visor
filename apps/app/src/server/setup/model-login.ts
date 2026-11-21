@@ -1,7 +1,9 @@
 import type { AuthEvent, AuthInteraction, AuthPrompt } from '@earendil-works/pi-ai';
 import { getAgentDir, ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent';
 import { providerLabel } from '@visor/shared/models/model-availability';
+import { PROVIDER_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 import {
+  IMAGE_LOGIN,
   type LoginMethod,
   type ModelLogin,
   type ModelLoginProvider,
@@ -22,7 +24,7 @@ import { homeDirectory } from '@/server/runtime/home';
 /** The parts of Pi's model runtime that sign in and report who is signed in. */
 export type LoginRuntime = Pick<
   ModelRuntime,
-  'login' | 'getProviderAuthStatus' | 'checkAuth' | 'listCredentials' | 'getProviders'
+  'login' | 'logout' | 'getProviderAuthStatus' | 'checkAuth' | 'listCredentials' | 'getProviders'
 >;
 
 type PiProvider = ReturnType<LoginRuntime['getProviders']>[number];
@@ -138,16 +140,25 @@ const readPiDefaults = (): PiDefaults => {
   }
 };
 
+const SUPPORTED: ReadonlySet<string> = new Set([...PROVIDER_USAGE_FAMILIES, IMAGE_LOGIN]);
+
 // Pi calls its older ChatGPT sign-in "OpenAI Codex"; here it goes by what it signs in with.
 const NAMES: Record<string, string> = { 'openai-codex': providerLabel('openai-codex') };
 
 // A provider as setup shows it: Pi's name and sign-in label, and the model it would start on.
-const describe = (provider: PiProvider, configured: boolean, usable: boolean): ModelProvider => {
+const describe = (
+  provider: PiProvider,
+  configured: boolean,
+  usable: boolean,
+  stored: boolean,
+): ModelProvider => {
   const account = provider.auth.oauth;
 
   return {
     id: provider.id,
     name: NAMES[provider.id] ?? provider.name,
+    // Claude Code keeps its own sign-in, which only Claude Code signs out of.
+    ...(stored && !isBundledProvider(provider.id) ? { signOut: true } : {}),
     ...(account ? { signIn: account.loginLabel ?? account.name } : {}),
     apiKey: methods(provider).apiKey,
     configured,
@@ -205,13 +216,14 @@ const start = async (
 // Each offered provider's card, the models the ready ones run, Pi's default and the sign-in going.
 const loginStatus = async (
   models: LoginRuntime,
-  offered: PiProvider[],
+  offered: (stored: Set<string>) => PiProvider[],
   defaults: () => PiDefaults,
   session: Session,
 ) => {
   // Stored sign-ins come from Pi's credentials and the auth status adds runtime keys. Without a
   // refresh that status misses keys from the environment, which Pi's own check reads.
   const stored = new Set((await models.listCredentials()).map((item) => item.providerId));
+  const listed = offered(stored);
 
   const signedIn = (provider: PiProvider) =>
     stored.has(provider.id) || models.getProviderAuthStatus(provider.id).configured;
@@ -230,14 +242,14 @@ const loginStatus = async (
     );
 
   const ready = (
-    await Promise.all(offered.map(async (provider) => ((await usable(provider)) ? [provider] : [])))
+    await Promise.all(listed.map(async (provider) => ((await usable(provider)) ? [provider] : [])))
   ).flat();
 
   const readyIds = new Set(ready.map((provider) => provider.id));
   const preferred = piDefault(defaults(), ready);
 
   return {
-    providers: offered.map((provider) => {
+    providers: listed.map((provider) => {
       const ready = readyIds.has(provider.id);
 
       // Claude Code keeps its own sign-in, so once its models run, it's signed in.
@@ -245,6 +257,7 @@ const loginStatus = async (
         provider,
         signedIn(provider) || (isBundledProvider(provider.id) && ready),
         ready,
+        stored.has(provider.id),
       );
     }),
     models: ready.flatMap((provider) => provider.getModels().map(modelOption)),
@@ -283,20 +296,23 @@ export const createModelLogin = (
   const session: Session = {};
   const offeredIds = allowed && new Set(allowed);
 
-  const offered = (models: LoginRuntime) =>
+  // Providers Visor can read usage for, and the image sign-in. Another one shows only while the
+  // owner is signed in to it, so they can sign out.
+  const offered = (models: LoginRuntime, stored: ReadonlySet<string> = new Set()) =>
     models
       .getProviders()
       // A custom provider from the owner's models.json can have any id; setup offers the ones its
       // routes accept, and the rest stay in Settings, Models.
       .filter((provider) => z.validate(ProviderIdSchema, provider.id))
       .filter((provider) => !offeredIds || offeredIds.has(provider.id))
-      .filter((provider) => methods(provider).oauth || methods(provider).apiKey);
+      .filter((provider) => methods(provider).oauth || methods(provider).apiKey)
+      .filter((provider) => SUPPORTED.has(provider.id) || stored.has(provider.id));
 
   return {
     status: async () => {
       const models = await runtime();
 
-      return loginStatus(models, offered(models), defaults, session);
+      return loginStatus(models, (stored) => offered(models, stored), defaults, session);
     },
     start: async (provider, method) => {
       // The last sign-in stops before anything waits, so two quick starts never share the panel.
@@ -324,6 +340,15 @@ export const createModelLogin = (
     cancel: () => {
       stop(session);
       session.state = undefined;
+    },
+    signOut: async (provider) => {
+      const models = await runtime();
+      const stored = (await models.listCredentials()).some((item) => item.providerId === provider);
+
+      if (!stored || isBundledProvider(provider))
+        throw new Error("Visor isn't signed in to that provider.");
+
+      await models.logout(provider);
     },
   };
 };

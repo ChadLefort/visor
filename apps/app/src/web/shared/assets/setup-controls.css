@@ -131,6 +131,20 @@ p.setup-muted {
   font-size: var(--text-xs);
 }
 
+.setup-provider-text > .setup-provider-hint,
+.setup-provider-text > .setup-provider-usage {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.setup-providers-more {
+  justify-self: start;
+}
+
+.setup-providers-more svg[data-open] {
+  transform: rotate(180deg);
+}
+
 .setup-login {
   display: grid;
   gap: var(--space-4);
