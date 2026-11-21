@@ -1,12 +1,10 @@
 import Foundation
 
 /// A check's or run's state; anything a newer server adds reads as neutral.
-public enum GithubCheckState: String, Codable, Sendable, CaseIterable {
+public enum GithubCheckState: String, OpenEnum, Encodable, Sendable, CaseIterable {
   case failed, running, none, neutral, passed
 
-  public init(from decoder: any Decoder) throws {
-    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .neutral
-  }
+  public init(unknown: String) { self = .neutral }
 
   /// Failing first, then running, so a summary never hides a problem.
   public var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
@@ -34,21 +32,17 @@ public enum GithubCheckState: String, Codable, Sendable, CaseIterable {
 }
 
 /// Open, closed or merged; anything else reads as open.
-public enum PullState: String, Codable, Sendable {
+public enum PullState: String, OpenEnum, Encodable, Sendable {
   case open, closed, merged
 
-  public init(from decoder: any Decoder) throws {
-    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .open
-  }
+  public init(unknown: String) { self = .open }
 }
 
 /// The review decision; anything else reads as not reviewed.
-public enum PullReview: String, Codable, Sendable {
+public enum PullReview: String, OpenEnum, Encodable, Sendable {
   case approved, changes, required, none
 
-  public init(from decoder: any Decoder) throws {
-    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .none
-  }
+  public init(unknown: String) { self = .none }
 }
 
 public struct GithubLabel: Codable, Sendable, Hashable {

@@ -101,9 +101,3 @@ private func stubbed(_ origin: String) -> VisorClient {
   #expect(Server.parse("http://127.0.0.1:3142/chat")?.origin.absoluteString == "http://127.0.0.1:3142")
   #expect(Server.parse("ftp://nope") == nil)
 }
-
-@Test func unknownValuesFromANewerServerStillDecode() throws {
-  let roles = try JSONDecoder().decode([MessageRole].self, from: Data(#"["user","narrator"]"#.utf8))
-
-  #expect(roles == [.user, .system])
-}

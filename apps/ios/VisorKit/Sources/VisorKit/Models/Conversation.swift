@@ -1,12 +1,10 @@
 import Foundation
 
 /// Who said it; an unknown role from a newer server shows as a system note rather than failing.
-public enum MessageRole: String, Codable, Sendable {
+public enum MessageRole: String, OpenEnum, Encodable, Sendable {
   case user, assistant, tool, system
 
-  public init(from decoder: any Decoder) throws {
-    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .system
-  }
+  public init(unknown: String) { self = .system }
 }
 
 public struct ImageAttachment: Codable, Sendable, Hashable {
@@ -130,12 +128,10 @@ public struct PendingMessage: Codable, Sendable, Hashable, Identifiable {
   public var steers: Bool { mode == "steer" }
 }
 
-public enum ThinkingLevel: String, Codable, Sendable, CaseIterable {
+public enum ThinkingLevel: String, OpenEnum, Encodable, Sendable, CaseIterable {
   case off, minimal, low, medium, high, xhigh, max
 
-  public init(from decoder: any Decoder) throws {
-    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .medium
-  }
+  public init(unknown: String) { self = .medium }
 }
 
 public struct ModelOption: Codable, Sendable, Hashable, Identifiable {

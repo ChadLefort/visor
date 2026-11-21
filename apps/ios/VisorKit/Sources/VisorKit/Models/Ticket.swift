@@ -1,25 +1,6 @@
 import Foundation
 
-/// A value the server may grow new cases for, kept rather than failing the whole decode.
-public protocol OpenEnum: RawRepresentable, Codable, Sendable, Hashable where RawValue == String {
-  init(unknown: String)
-}
-
-extension OpenEnum {
-  public init(from decoder: any Decoder) throws {
-    let raw = try decoder.singleValueContainer().decode(String.self)
-
-    self = Self(rawValue: raw) ?? Self(unknown: raw)
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    var container = encoder.singleValueContainer()
-
-    try container.encode(rawValue)
-  }
-}
-
-public enum TicketStatus: OpenEnum {
+public enum TicketStatus: OpenEnum, Encodable, Sendable, Hashable {
   case running, waiting, approval, blocked, stopped, completed
   case other(String)
 
@@ -51,21 +32,17 @@ public enum TicketStatus: OpenEnum {
 }
 
 /// A kind of work; an unknown one from a newer server reads as general, so it still lists.
-public enum TicketKind: String, Codable, Sendable {
+public enum TicketKind: String, OpenEnum, Encodable, Sendable {
   case coding, general, chat
 
-  public init(from decoder: any Decoder) throws {
-    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .general
-  }
+  public init(unknown: String) { self = .general }
 }
 
 /// How staged work moves on; an unknown mode reads as manual, which never skips a decision.
-public enum WorkflowMode: String, Codable, Sendable {
+public enum WorkflowMode: String, OpenEnum, Encodable, Sendable {
   case auto, manual
 
-  public init(from decoder: any Decoder) throws {
-    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .manual
-  }
+  public init(unknown: String) { self = .manual }
 }
 
 public struct TicketStage: Codable, Sendable, Hashable, Identifiable {
