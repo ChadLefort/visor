@@ -233,13 +233,14 @@ it('keeps account stale warnings and actual over-limit percentages visible', () 
   expect(html).not.toContain('width:125%');
 });
 
+// Near a limit it's marked as a warning, which keeps a phone's composer open to show it.
 it.each([
-  [25, 'var(--teal)'],
-  [60, 'var(--yellow)'],
-  [90, 'var(--red)'],
+  [25, 'var(--teal)', ''],
+  [60, 'var(--yellow)', ''],
+  [90, 'var(--red)', ' data-warning="true"'],
 ] as const)(
   'matches the provider icon and chevron to the usage at %s percent',
-  (percent, color) => {
+  (percent, color, warning) => {
     const [first] = account.limits;
 
     if (!first) throw new Error('Missing fixture limit.');
@@ -253,9 +254,6 @@ it.each([
         }}
       />,
     );
-
-    // Near a limit it's marked as a warning, which keeps a phone's composer open to show it.
-    const warning = percent > 75 ? ' data-warning="true"' : '';
 
     expect(html).toContain(
       `class="runtime-segment runtime-select runtime-quota"${warning} style="color:${color}"`,

@@ -87,7 +87,8 @@ test('Settings lists connected providers with their accounts, the rest as tiles,
   expect(screen.queryByRole('button', { name: /More providers/ })).toBeNull();
   expect(within(add).getByRole('button', { name: 'Add a key for Fireworks' })).toBeTruthy();
   // Usage lives on the Usage page, not here.
-  expect(screen.queryByText(/% used/)).toBeNull();
+  expect(screen.queryAllByRole('meter')).toHaveLength(0);
+  expect(screen.queryByText('42%')).toBeNull();
 
   await view.user.click(within(connected).getByRole('button', { name: 'More for Codex' }));
   await view.user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));

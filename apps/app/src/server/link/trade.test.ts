@@ -3,8 +3,9 @@ import { expect, test } from 'bun:test';
 import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 
 import { createSerial } from '@/server/runtime/serialize';
+import { createAuthority } from '@/server/sharing/authority';
 
-import { call, callToFile, type LinkOptions, type LinkState } from './trade';
+import { call, callToFile, type LinkOptions, type LinkState, pinnedTls } from './trade';
 
 // An unlinked state whose calls all get `status` back with a plain error.
 const answering = (status: number): LinkState => ({
@@ -121,9 +122,7 @@ test('signed calls send the link key and never follow a redirect; joining sends 
   expect(sent[2]?.redirect).toBeUndefined();
 });
 
-test('pinned authorities count only for .local names', async () => {
-  const { pinnedTls } = await import('./trade');
-  const { createAuthority } = await import('@/server/sharing/authority');
+test('pinned authorities count only for .local names', () => {
   const ca = createAuthority('Visor on Cake').certificate;
 
   const state = {

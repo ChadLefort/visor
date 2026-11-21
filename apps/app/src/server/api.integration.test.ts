@@ -29,6 +29,7 @@ import { sharingClientHeader } from '@/server/sharing/sharing';
 import { BoardDoc, TodosDoc } from '@/server/workflow/documents';
 
 import { createApiHandler } from './api';
+import { rejectUntrustedRequest } from './auth/request-policy';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -764,7 +765,6 @@ const originTests = () => {
       ).toBe(403);
 
     const headers = new Headers({ Host: new URL(config.origin).host });
-    const { rejectUntrustedRequest } = await import('./auth/request-policy');
 
     expect(
       rejectUntrustedRequest(new Request(config.origin, { method: 'POST', headers }), config)
@@ -1503,7 +1503,6 @@ describe('linked instances over HTTP', () => {
 });
 
 it('lets another site load only the public icon, to see whether this instance answers', async () => {
-  const { rejectUntrustedRequest } = await import('./auth/request-policy');
   const config = { origin: 'https://pi.example.com' };
 
   const load = (path: string, dest: string) =>

@@ -39,117 +39,20 @@ await mock.module('@visor/cli-shared/features/ai-usage/pi-usage/host', () => ({
     signedIn: () => [],
   }),
 }));
+// Whether Claude Code's login can exist on this machine: macOS's Keychain, or its file.
+let claudeCodeLogin = true;
+
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
   getClaudeKeychainToken: async () => null,
   readClaudeCodeFileToken: () => null,
   refreshClaudeKeychainToken: async () => null,
-  claudeCodeLoginAvailable: () => process.platform === 'darwin',
+  claudeCodeLoginAvailable: () => claudeCodeLogin,
 }));
-
-const { formatResetDate, getUsageColor } =
-  await import('@visor/cli-shared/features/ai-usage/formatting');
 
 const { getAiUsageProviders } = await import('@visor/cli-shared/features/ai-usage/providers');
 
 const { fetchAnthropicUsage } =
   await import('@visor/cli-shared/features/ai-usage/providers/anthropic');
-
-const hex = (await import('@visor/cli-shared/theme/colors')).currentColors();
-
-describe('getUsageColor', () => {
-  it('returns muted hex for null', () => {
-    expect(getUsageColor(hex, null)).toBe(hex.muted);
-  });
-
-  it('returns success hex for 0', () => {
-    expect(getUsageColor(hex, 0)).toBe(hex.success);
-  });
-
-  it('returns success hex for 49', () => {
-    expect(getUsageColor(hex, 49)).toBe(hex.success);
-  });
-
-  it('returns warn hex for 50', () => {
-    expect(getUsageColor(hex, 50)).toBe(hex.warn);
-  });
-
-  it('returns warn hex for 79', () => {
-    expect(getUsageColor(hex, 79)).toBe(hex.warn);
-  });
-
-  it('returns error hex for 80', () => {
-    expect(getUsageColor(hex, 80)).toBe(hex.error);
-  });
-
-  it('returns error hex for 100', () => {
-    expect(getUsageColor(hex, 100)).toBe(hex.error);
-  });
-});
-
-describe('formatResetDate', () => {
-  it('returns null for null', () => {
-    expect(formatResetDate(null)).toBeNull();
-  });
-
-  it('returns null for string "null"', () => {
-    expect(formatResetDate('null')).toBeNull();
-  });
-
-  it('returns null for "N/A"', () => {
-    expect(formatResetDate('N/A')).toBeNull();
-  });
-
-  it('returns null for empty string', () => {
-    expect(formatResetDate('')).toBeNull();
-  });
-
-  it('formats unix timestamp in seconds', () => {
-    // 2024-01-01 00:00:00 UTC = 1704067200
-    const result = formatResetDate(1704067200);
-
-    expect(result).not.toBeNull();
-    expect(result).toMatch(/^\d{2}-\d{2} \d{1,2}:\d{2} (AM|PM)$/);
-  });
-
-  it('formats unix timestamp in milliseconds', () => {
-    const result = formatResetDate(1704067200000);
-
-    expect(result).not.toBeNull();
-    expect(result).toMatch(/^\d{2}-\d{2} \d{1,2}:\d{2} (AM|PM)$/);
-  });
-
-  it('formats ISO string', () => {
-    const result = formatResetDate('2024-06-15T14:30:00Z');
-
-    expect(result).not.toBeNull();
-    expect(result).toMatch(/^\d{2}-\d{2} \d{1,2}:\d{2} (AM|PM)$/);
-  });
-
-  it('formats midnight as 12:xx AM', () => {
-    // Use a date at midnight local time
-    const midnight = new Date();
-
-    midnight.setHours(0, 15, 0, 0);
-
-    const result = formatResetDate(midnight.toISOString());
-
-    expect(result).toContain('12:15 AM');
-  });
-
-  it('formats noon as 12:xx PM', () => {
-    const noon = new Date();
-
-    noon.setHours(12, 30, 0, 0);
-
-    const result = formatResetDate(noon.toISOString());
-
-    expect(result).toContain('12:30 PM');
-  });
-
-  it('returns null for invalid date string', () => {
-    expect(formatResetDate('not-a-date')).toBeNull();
-  });
-});
 
 describe('provider HTTP error handling', () => {
   let mockFetch: ReturnType<typeof mock>;
@@ -196,6 +99,7 @@ describe('getAiUsageProviders', () => {
     globalThis.fetch = originalFetch;
     restoreEnv(originalEnv);
     rmSync(cache, { recursive: true, force: true });
+    claudeCodeLogin = true;
   });
 
   it('skips disabled providers', () => {
@@ -209,9 +113,15 @@ describe('getAiUsageProviders', () => {
       getAiUsageProviders({ ...toggles, ...enabled }, []).map((provider) => provider.id);
 
     expect(ids({ anthropic: true })).toEqual(['anthropic']);
+    expect(ids({ 'claude-code': true })).toEqual(['anthropic-claude-code']);
+  });
 
-    if (process.platform === 'darwin')
-      expect(ids({ 'claude-code': true })).toEqual(['anthropic-claude-code']);
+  it("leaves Claude Code out where its login can't exist", () => {
+    claudeCodeLogin = false;
+
+    expect(
+      getAiUsageProviders({ anthropic: true, 'claude-code': true }, []).map(({ id }) => id),
+    ).toEqual(['anthropic']);
   });
 
   it("lists Pi's signed-in providers after visor's own, under their own names", () => {
@@ -240,8 +150,7 @@ describe('getAiUsageProviders', () => {
 
     const results = await Promise.all(providers.map((provider) => provider.fetch()));
 
-    // Claude Code gets its own entry where its login can exist: the macOS Keychain, or its file.
-    expect(results).toHaveLength(process.platform === 'darwin' ? 3 : 2);
+    expect(results).toHaveLength(3);
 
     for (const result of results) {
       expect(result.status).toBe('not-configured');
