@@ -217,7 +217,7 @@ struct ConversationView: View {
     if !ticket.isChat { parts.append(ticket.stageName) }
 
     switch ticket.status {
-    case .approval: parts.append("Needs approval")
+    case .approval: parts.append("Approve")
     case .blocked: parts.append("Blocked")
     case .running: if ticket.isChat { parts.append("Working") }
     default: break
