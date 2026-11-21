@@ -33,11 +33,11 @@ The caller never sends credentials. The API never calls login or logout. It refr
 
 ### Pi's sign-ins and pi-usage
 
-visor starts one Pi session of its own for usage: Pi's model runtime over `~/.pi/agent`, or `PI_CODING_AGENT_DIR`, with only pi-usage and visor's listener loaded. It loads no tools, skills, context files or the owner's other extensions, never prompts, and selects a placeholder model so pi-usage reads only the provider it's asked about. visor asks pi-usage over its process-local `usage:query:v1` channel with `refresh: true`, as its [usage API](https://github.com/narumiruna/pi-extensions/blob/main/packages/pi-usage/docs/api/usage-v1.md) defines.
+visor starts one Pi session of its own for usage: Pi's model runtime over `~/.pi/agent`, or `PI_CODING_AGENT_DIR`, with only pi-usage and visor's listener loaded. It loads no tools, skills, context files, MCP servers or the owner's other extensions, starts no child processes, writes nothing to its working folder (one shared empty folder, `visor-usage` in the system temp folder, so none is left behind however the process ends), never prompts, and selects a placeholder model so pi-usage reads only the provider it's asked about. visor asks pi-usage over its process-local `usage:query:v1` channel with `refresh: true`, as its [usage API](https://github.com/narumiruna/pi-extensions/blob/main/packages/pi-usage/docs/api/usage-v1.md) defines.
 
-Pi resolves each provider's credential and refreshes an OAuth sign-in within five minutes of its expiry, under its own lock, writing `auth.json` as Pi in a terminal would. pi-usage sends a credential only to its provider's official usage endpoint and checks the provider's resolved origin first. visor turns redirects off for those endpoints. A credentials file that isn't a regular file fails the read rather than block.
+Pi resolves each provider's credential and refreshes an OAuth sign-in within five minutes of its expiry, under its own lock, writing `auth.json` as Pi in a terminal would. pi-usage sends a credential only to its provider's official usage endpoint and checks the provider's resolved origin first. visor turns redirects off for those endpoints, for the usage session's own requests only. A credentials file that isn't a regular file fails the read rather than block.
 
-For `anthropic`, visor reads the plan windows itself, with the access token Pi resolves, and adds pi-usage's Claude extra usage. pi-usage reads extra usage only when `anthropicExtraUsage` is on in `~/.pi/agent/pi-usage.json`; visor turns it on the first time, unless the file already sets it either way.
+For `anthropic`, visor reads the plan windows itself, with the access token Pi resolves, and adds pi-usage's Claude extra usage. pi-usage reads extra usage only when `anthropicExtraUsage` is on in `~/.pi/agent/pi-usage.json`; visor turns it on the first time, unless the file already sets it either way. Both come from one read of Anthropic's usage endpoint: visor's read runs first, and the session hands pi-usage the same answer for 30 seconds, matched by the token.
 
 | Family       | Credential                     | Reports                                                        |
 | ------------ | ------------------------------ | -------------------------------------------------------------- |
@@ -93,9 +93,10 @@ Stdout contains exactly one UTF-8 JSON object and a newline. A completed observa
 
 Each family has one account at most. `account` is `null` when the family has no sign-in, or its config switch is off.
 
-- `label` is the family's fixed name, such as `Anthropic`, `Claude Code` or `Codex`. It never carries raw metadata, emails, tokens, account identifiers or credential paths.
+- `label` is the family's fixed name, such as `Anthropic`, `Claude Code` or `Codex`. It never carries raw metadata, tokens, account identifiers or credential paths.
+- `accountName`, when present, says which account it is for the owner's own views: the email, or else the organization, from Anthropic's OAuth profile for `anthropic`, or from Claude Code's own `.claude.json` for `claude-code`.
 - `credentialSource` is `pi-oauth` (Pi's Anthropic sign-in), `claude-code`, `pi` (a pi-usage provider) or `unknown`.
-- `status` is `success`, `error` or `not-configured`. An error account has an empty `limits` array, no raw error text and `errorCode: "USAGE_UNAVAILABLE"`, or `"SIGN_IN_REQUIRED"` when the sign-in has to be renewed.
+- `status` is `success`, `error` or `not-configured`. An error account has an empty `limits` array, no raw error text and `errorCode: "USAGE_UNAVAILABLE"`, or `"SIGN_IN_REQUIRED"` when the sign-in has to be renewed. Only a definite refusal is `SIGN_IN_REQUIRED`: a token endpoint answering `invalid_grant`, 400, 401 or 403, or Anthropic refusing a token Pi had just refreshed. A failure a later read may get past keeps `USAGE_UNAVAILABLE` and says why in `errorReason`: `network`, `timeout`, `rate-limited` or `provider-error`. Caller caches keep their last good reading through those, marked stale, and drop it for `SIGN_IN_REQUIRED`.
 
 ### Limits, amounts and readings
 
