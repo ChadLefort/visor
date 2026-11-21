@@ -46,7 +46,7 @@ struct HomeView: View {
       await app.loadHomeSources()
     }
     // What the cards read beside the dashboard, again as Beszel and the weather move on.
-    .task(id: app.homeCards.map(\.id)) {
+    .task(id: [app.viewing?.url ?? ""] + app.homeCards.map(\.id)) {
       while !Task.isCancelled {
         await app.loadHomeSources()
         try? await Task.sleep(for: .seconds(60))
@@ -185,6 +185,7 @@ struct NeedRowView: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .accessibilityIdentifier("need-row")
 
       if let action = row.primary, action.id != "done" {
         Button(action.label) { app.act(action, on: row) }

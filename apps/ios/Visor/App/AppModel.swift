@@ -735,6 +735,16 @@ final class AppModel {
   func linkedClient(_ instance: LinkMember) async throws -> VisorClient {
     if let known = linkedClients[instance.url] { return known }
 
+    #if DEBUG
+      // Tours stand the demo in for its linked member, which has no server of its own:
+      // `-VisorFakeLinked YES`.
+      if UserDefaults.standard.bool(forKey: "VisorFakeLinked"), let client = homeClient {
+        linkedClients[instance.url] = client
+
+        return client
+      }
+    #endif
+
     // The instance on screen, or this phone's own while another is shown, needs no link sign-in.
     if let home, instance.url == homeURL { return home }
 

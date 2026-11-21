@@ -349,6 +349,42 @@ final class Tour: XCTestCase {
     app.switches["Show Terminal"].firstMatch.tap()
   }
 
+  func testLinkedSwitch() {
+    app.launchArguments += ["-VisorFakeLinked", "YES"]
+    app.launch()
+    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 15))
+    app.buttons["Sidebar"].firstMatch.tap()
+
+    let linked = app.buttons.matching(identifier: "linked-instance").firstMatch
+
+    XCTAssertTrue(linked.waitForExistence(timeout: 10))
+    linked.tap()
+    sleep(4)
+    shot("linked-home")
+
+    let row = app.buttons.matching(identifier: "need-row").firstMatch
+
+    XCTAssertTrue(row.waitForExistence(timeout: 10))
+    row.tap()
+    sleep(3)
+    shot("linked-opened")
+    XCTAssertTrue(
+      app.buttons["composer-field"].waitForExistence(timeout: 10) || app.navigationBars["Calendar"].exists
+        || app.navigationBars["Todos"].exists)
+    app.navigationBars.buttons.firstMatch.tap()
+    sleep(2)
+
+    // A conversation's row opens it on the instance shown.
+    let chat = app.buttons.matching(identifier: "need-row").matching(NSPredicate(format: "label CONTAINS 'TEST-'"))
+      .firstMatch
+
+    XCTAssertTrue(chat.waitForExistence(timeout: 10))
+    chat.tap()
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
+    sleep(2)
+    shot("linked-conversation")
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 
