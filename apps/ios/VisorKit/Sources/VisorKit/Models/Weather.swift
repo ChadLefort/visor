@@ -14,24 +14,19 @@ public struct HomeWeather: Decodable, Sendable, Hashable {
 
   public var words: String { Self.words(condition) }
 
-  /// A condition in words, like "partly cloudy".
   public static func words(_ condition: String) -> String {
     switch condition {
     case "partlycloudy": "partly cloudy"
     case "clear-night": "clear"
-    case "lightning-rainy": "stormy"
-    case "lightning": "stormy"
+    case "lightning", "lightning-rainy": "stormy"
     case "snowy-rainy": "sleety"
-    case "pouring": "pouring"
     case "exceptional": "unusual out"
     default: condition.replacingOccurrences(of: "-", with: " ")
     }
   }
 
-  /// An SF Symbol for the condition.
   public var symbol: String { Self.symbol(condition) }
 
-  /// An SF Symbol for a condition.
   public static func symbol(_ condition: String) -> String {
     switch condition {
     case "sunny": "sun.max"

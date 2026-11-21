@@ -116,7 +116,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     pins = nil
   }
 
-  /// Every conversation, tickets and chats.
   public var conversations: [Ticket] { tickets + (chats ?? []) }
 
   public func conversation(_ key: String) -> Ticket? {

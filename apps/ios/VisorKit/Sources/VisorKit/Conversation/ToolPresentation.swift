@@ -75,7 +75,6 @@ public struct ToolPresentation: Sendable, Hashable {
     return texts.isEmpty ? strip(text) : strip(texts.joined(separator: "\n"))
   }
 
-  // Terminal colours don't belong in a text view.
   private static func strip(_ text: String) -> String {
     text.replacing(/\u{1B}\[[0-9;]*m/, with: "")
   }

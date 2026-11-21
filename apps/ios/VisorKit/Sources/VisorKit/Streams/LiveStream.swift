@@ -119,7 +119,6 @@ public final class LiveStream: Sendable {
     case refused(VisorError)
   }
 
-  // Ends when the connection does, fails, or has been quiet too long.
   private static func read(
     _ events: AsyncThrowingStream<ServerSentEvent, any Error>, staleAfter: Duration, handlers: Handlers
   ) async -> Ending {
