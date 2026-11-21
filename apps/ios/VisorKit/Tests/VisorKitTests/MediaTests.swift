@@ -27,6 +27,13 @@ import Testing
   #expect(VoiceNote("Just words") == nil)
 }
 
+@Test func readsTheClipTheSpeakRouteAnswers() throws {
+  let clip = try JSONDecoder().decode(
+    VoiceClip.self, from: Data(#"{"id":"0123456789abcdef0123456789abcdef","seconds":2.4,"waveform":"AAo="}"#.utf8))
+
+  #expect(clip == VoiceClip(id: "0123456789abcdef0123456789abcdef", seconds: 2.4, waveform: "AAo="))
+}
+
 @Test func squeezesAWaveformIntoBarsTheLoudestFull() {
   let clip = VoiceClip(id: "a", seconds: 8, waveform: Data([0, 10, 20, 40]).base64EncodedString())
 
