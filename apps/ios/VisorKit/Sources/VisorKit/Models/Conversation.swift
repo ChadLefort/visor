@@ -18,11 +18,6 @@ public struct ImageAttachment: Codable, Sendable, Hashable {
 }
 
 public struct Message: Codable, Sendable, Hashable, Identifiable {
-  public struct ToolEdit: Codable, Sendable, Hashable {
-    public let patch: String
-    public let line: Int?
-  }
-
   public let id: String
   public let role: MessageRole
   public internal(set) var text: String
@@ -30,7 +25,6 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
   public let toolCallId: String?
   public let toolPhase: String?
   public let toolArguments: String?
-  public let toolEdit: ToolEdit?
   public let source: String?
   public let workflow: Workflow?
   public let agent: String?
@@ -59,7 +53,6 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
     self.toolCallId = toolCallId
     self.toolPhase = toolPhase
     self.toolArguments = toolArguments
-    toolEdit = nil
     source = nil
     workflow = nil
     agent = nil
@@ -138,7 +131,6 @@ public struct ModelOption: Codable, Sendable, Hashable, Identifiable {
   public let provider: String
   public let id: String
   public let name: String
-  public let contextWindow: Double?
   public let thinkingLevels: [ThinkingLevel]
   public let fast: Bool?
 
@@ -172,13 +164,6 @@ public struct AgentStatus: Codable, Sendable, Hashable {
     guard let tokens = context?.tokens, let window = context?.window, window > 0 else { return nil }
 
     return max(0, min(100, tokens / window * 100))
-  }
-
-  /// How full the context window is, from 0 to 1, when that's known.
-  public var contextUsed: Double? {
-    guard let tokens = context?.tokens, let window = context?.window, window > 0 else { return nil }
-
-    return min(1, tokens / window)
   }
 }
 
@@ -235,7 +220,6 @@ public struct Split: Codable, Sendable, Hashable {
 public struct ResponseActivity: Codable, Sendable, Hashable {
   public let id: String
   public let since: String?
-  public let retryAt: String?
 }
 
 /// A conversation as `GET /api/tickets/:key/events` streams it.

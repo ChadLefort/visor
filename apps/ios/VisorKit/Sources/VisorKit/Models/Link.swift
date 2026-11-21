@@ -21,11 +21,10 @@ public struct LinkMember: Codable, Sendable, Hashable, Identifiable {
 public struct LinkView: Decodable, Sendable, Hashable {
   public let linked: Bool
   public let selfURL: String?
-  public let master: String?
   public let members: [LinkMember]
 
   enum CodingKeys: String, CodingKey {
-    case linked, master, members
+    case linked, members
     case selfURL = "self"
   }
 
@@ -34,7 +33,6 @@ public struct LinkView: Decodable, Sendable, Hashable {
 
     linked = try container.decode(Bool.self, forKey: .linked)
     selfURL = try container.decodeIfPresent(String.self, forKey: .selfURL)
-    master = try container.decodeIfPresent(String.self, forKey: .master)
     members = try container.decodeIfPresent([LinkMember].self, forKey: .members) ?? []
   }
 

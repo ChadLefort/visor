@@ -22,7 +22,6 @@ public struct Todo: Codable, Sendable, Hashable, Identifiable {
 /// Open work and what the app needs around it, from `GET /api/events`.
 public struct Dashboard: Codable, Sendable, Hashable {
   public struct Speech: Codable, Sendable, Hashable {
-    public let hearing: Bool
     public let speaking: Bool
     public let listen: Bool
     public let voice: String
@@ -41,8 +40,6 @@ public struct Dashboard: Codable, Sendable, Hashable {
   public let discord: DiscordStatus?
   /// The owner's open todos in list order, and ones done in the last week.
   public let todos: [OwnerTodo]?
-  /// Every done todo, older ones included, which `/api/todos/done` pages through.
-  public let doneTodos: Int?
   /// Home's cards as Customize Home saved them; none until the owner arranges them.
   public let home: Home?
   /// The web rail's order and the views turned off in its Settings, Sidebar.
@@ -113,7 +110,6 @@ public struct Dashboard: Codable, Sendable, Hashable {
     crons = nil
     discord = nil
     todos = nil
-    doneTodos = nil
     home = nil
     jira = nil
     sidebar = nil

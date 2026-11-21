@@ -88,18 +88,6 @@ public struct RunPeer: Codable, Sendable, Hashable {
   public let key: String?
 }
 
-public struct RunWaiting: Codable, Sendable, Hashable {
-  public let key: String
-  public let summary: String
-  public let kind: String
-  public let since: String?
-}
-
-public struct RunOf: Codable, Sendable, Hashable {
-  public let key: String
-  public let summary: String
-}
-
 public struct RemoteWaiting: Codable, Sendable, Hashable {
   public struct Chat: Codable, Sendable, Hashable {
     public let key: String
@@ -134,7 +122,6 @@ public struct Ticket: Codable, Sendable, Hashable, Identifiable {
   public let kind: TicketKind
   public let summary: String
   public let description: String
-  public let conversationId: String
   public let mode: WorkflowMode
   public let status: TicketStatus
   public let stage: String
@@ -162,11 +149,7 @@ public struct Ticket: Codable, Sendable, Hashable, Identifiable {
   public let links: [ItemLink]?
   public let origin: String?
   public let provider: String?
-  public let linkedFrom: JSONValue?
   public let remoteWaiting: RemoteWaiting?
-  public let runOf: RunOf?
-  public let runsWaiting: [RunWaiting]?
-  public let repliedThere: Bool?
   public let lane: String?
 
   public struct Completion: Codable, Sendable, Hashable {
@@ -194,8 +177,6 @@ public struct Ticket: Codable, Sendable, Hashable, Identifiable {
 
   /// The key a person reads, which a chat's generated key isn't.
   public var shownKey: String? { isChat ? linkedTicket?.key : key }
-
-  public var needsDecision: Bool { status == .approval || status == .blocked }
 
   public var isArchived: Bool { archivedAt != nil }
 

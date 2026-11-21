@@ -78,7 +78,6 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
   public let viewer: String
   /// Markdown converted from the issue's Atlassian document.
   public let description: String
-  public let descriptionEditable: Bool
   public let reporter: JiraPerson?
   public let created: String?
   public let labels: [String]
@@ -86,7 +85,7 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
   public let comments: [JiraComment]
 
   private enum CodingKeys: String, CodingKey {
-    case viewer, description, descriptionEditable, reporter, created, labels, subtasks, comments
+    case viewer, description, reporter, created, labels, subtasks, comments
   }
 
   // The issue's own fields sit beside the rest, as the server spreads them.
@@ -96,7 +95,6 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
     issue = try JiraIssue(from: decoder)
     viewer = try container.decode(String.self, forKey: .viewer)
     description = try container.decode(String.self, forKey: .description)
-    descriptionEditable = try container.decode(Bool.self, forKey: .descriptionEditable)
     reporter = try container.decodeIfPresent(JiraPerson.self, forKey: .reporter)
     created = try container.decodeIfPresent(String.self, forKey: .created)
     labels = try container.decode([String].self, forKey: .labels)
@@ -137,7 +135,6 @@ public struct JiraBoard: Codable, Sendable, Hashable {
   /// Jira's id for the board; the built-in board has none.
   public let id: Int?
   public let name: String
-  public let projectKeys: [String]
   public let columns: [Column]
   public let stages: [String: String]
   /// The column Jira keeps as the board's backlog, when it says it has one.
