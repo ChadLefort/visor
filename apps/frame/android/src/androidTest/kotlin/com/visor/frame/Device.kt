@@ -89,7 +89,7 @@ object Fake {
 
   /** A setup code for the fake Visor, as Settings, Frame makes them. */
   fun setup(code: String = CODE): String {
-    val json = JSONObject().put("v", 1).put("url", ORIGIN).put("fingerprint", "0".repeat(64)).put("code", code).toString()
+    val json = JSONObject().put("v", 2).put("url", ORIGIN).put("fingerprint", "0".repeat(64)).put("code", code).toString()
     return android.util.Base64.encodeToString(json.toByteArray(), android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
   }
 }

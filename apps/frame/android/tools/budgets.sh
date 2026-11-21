@@ -32,7 +32,7 @@ adb uninstall "$APP" >/dev/null 2>&1 || true
 adb install -r "$APK" >/dev/null
 echo "APK: $(stat -f%z "$APK" 2>/dev/null || stat -c%s "$APK") bytes"
 
-setup=$(printf '{"v":1,"url":"http://127.0.0.1:5180","fingerprint":"%s","code":"fixture-setup-code-0001"}' \
+setup=$(printf '{"v":2,"url":"http://127.0.0.1:5180","fingerprint":"%s","code":"fixture-setup-code-0001"}' \
   "$(printf '0%.0s' $(seq 64))" | base64 | tr '+/' '-_' | tr -d '=\n')
 adb shell am start -n "$APP/.Setup" --es setup "$setup" >/dev/null
 sleep 8

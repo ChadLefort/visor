@@ -14,7 +14,7 @@ class FrameSetupTest {
   private val pairing = "pairing-code-0123456789"
 
   private fun json(url: String, fingerprint: String, code: String) =
-    "{\"v\":1,\"url\":\"$url\",\"fingerprint\":\"$fingerprint\",\"code\":\"$code\"}"
+    "{\"v\":2,\"url\":\"$url\",\"fingerprint\":\"$fingerprint\",\"code\":\"$code\"}"
 
   private fun code(json: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(json.toByteArray())
 
@@ -33,18 +33,28 @@ class FrameSetupTest {
     val setup = FrameSetup.parse(code(json("https://192.0.2.20:8443", pin, pairing)))
     assertEquals("https://192.0.2.20:8443", setup.origin)
     assertEquals(pin, setup.fingerprint)
+    assertNull(setup.ca)
     assertEquals(pairing, setup.code)
     assertEquals("https://192.0.2.20:8443/frame/#pair=$pairing", setup.pairUrl())
     assertEquals("https://192.0.2.20:8443/frame/", FrameSetup.pageUrl(setup.origin))
 
     // Padding, whitespace and escapes are all valid base64url JSON.
     val padded = Base64.getUrlEncoder().encodeToString(
-      "{ \"v\": 1, \"url\": \"https:\\/\\/192.0.2.2\", \"fingerprint\": \"$pin\", \"code\": \"a b\\u0063+0123456789abc\" }".toByteArray(),
+      "{ \"v\": 2, \"url\": \"https:\\/\\/192.0.2.2\", \"fingerprint\": \"$pin\", \"code\": \"a b\\u0063+0123456789abc\" }".toByteArray(),
     )
     val escaped = FrameSetup.parse(padded)
     assertEquals("https://192.0.2.2", escaped.origin)
     assertEquals("a bc+0123456789abc", escaped.code)
     assertEquals("https://192.0.2.2/frame/#pair=a%20bc%2B0123456789abc", escaped.pairUrl())
+  }
+
+  @Test
+  fun takesTheCertificateAuthorityItNames() {
+    val ca = "cd".repeat(32)
+    val named = json("https://192.0.2.20:8443", pin, pairing).replace(",\"code\"", ",\"ca\":\"$ca\",\"code\"")
+    assertEquals(ca, FrameSetup.parse(code(named)).ca)
+    rejects(code(named.replace(ca, ca.uppercase())), "ca isn't 64 lowercase hex")
+    rejects(code(named.replace("\"$ca\"", "1")), "ca isn't text")
   }
 
   @Test
@@ -78,18 +88,18 @@ class FrameSetupTest {
     rejects("not base64!", "isn't base64url")
     rejects("abcde", "isn't base64url")
     rejects(code("[1,2]"), "isn't Visor's setup JSON")
-    rejects(code("{\"v\":1"), "isn't Visor's setup JSON")
+    rejects(code("{\"v\":2"), "isn't Visor's setup JSON")
     rejects(code(json("https://192.0.2.2", pin, pairing) + "x"), "isn't Visor's setup JSON")
-    rejects(code("{\"v\":1.5,\"url\":\"https://192.0.2.2\",\"fingerprint\":\"$pin\",\"code\":\"$pairing\"}"), "isn't Visor's setup JSON")
-    rejects(code("{\"v\":2,\"url\":\"https://192.0.2.2\",\"fingerprint\":\"$pin\",\"code\":\"$pairing\"}"), "another version")
-    rejects(code("{\"v\":1,\"url\":\"https://192.0.2.2\",\"fingerprint\":\"$pin\"}"), "unexpected fields")
-    rejects(code("{\"v\":1,\"v\":1,\"url\":\"https://192.0.2.2\",\"fingerprint\":\"$pin\",\"code\":\"$pairing\"}"), "isn't Visor's setup JSON")
+    rejects(code("{\"v\":2.5,\"url\":\"https://192.0.2.2\",\"fingerprint\":\"$pin\",\"code\":\"$pairing\"}"), "isn't Visor's setup JSON")
+    rejects(code("{\"v\":1,\"url\":\"https://192.0.2.2\",\"fingerprint\":\"$pin\",\"code\":\"$pairing\"}"), "another version")
+    rejects(code("{\"v\":2,\"url\":\"https://192.0.2.2\",\"fingerprint\":\"$pin\"}"), "unexpected fields")
+    rejects(code("{\"v\":2,\"v\":2,\"url\":\"https://192.0.2.2\",\"fingerprint\":\"$pin\",\"code\":\"$pairing\"}"), "isn't Visor's setup JSON")
     rejects(code(json("https://192.0.2.2", pin, pairing).replace("}", ",\"extra\":\"x\"}")), "unexpected fields")
     rejects(code(json("https://192.0.2.2", pin.uppercase(), pairing)), "64 lowercase hex")
     rejects(code(json("https://192.0.2.2", pin.substring(1), pairing)), "64 lowercase hex")
     rejects(code(json("https://192.0.2.2", pin, "short")), "wrong length")
     rejects(code(json("https://192.0.2.2/frame/", pin, pairing)), "isn't an https origin")
-    rejects(code("{\"v\":1,\"url\":1,\"fingerprint\":\"$pin\",\"code\":\"$pairing\"}"), "isn't text")
+    rejects(code("{\"v\":2,\"url\":1,\"fingerprint\":\"$pin\",\"code\":\"$pairing\"}"), "isn't text")
   }
 
   @Test

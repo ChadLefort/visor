@@ -300,6 +300,43 @@ class NetTest {
     }
   }
 
+  @Test
+  fun trustsWhatVisorsAuthoritySignedForAnyName() {
+    val authority = HeldCertificate.Builder().certificateAuthority(0).build()
+    // Like Visor's, it names a .local name and not the address the frame reaches it by.
+    val visor = HeldCertificate.Builder().signedBy(authority).addSubjectAlternativeName("visor-cake.local").build()
+    server.useHttps(HandshakeCertificates.Builder().heldCertificate(visor).build().sslSocketFactory(), false)
+    server.enqueue(MockResponse().setBody("ok"))
+    val url = server.url("/api/frame/photos/a")
+    val origin = "https://${url.host}:${url.port}"
+    val trusted = VisorHttp.client(origin, "1".repeat(64), FrameCookies(MemoryText()), null) { listOf(authority.certificate) }
+    assertEquals("ok", trusted.newCall(Request.Builder().url(url).build()).execute().body?.string())
+    // Each request says which authorities the frame trusts, for Visor's Settings, Frame.
+    assertEquals(Pin.fingerprint(authority.certificate.encoded), server.takeRequest().getHeader("x-visor-frame-ca"))
+    val untrusted = VisorHttp.client(origin, "1".repeat(64), FrameCookies(MemoryText()), null)
+    try {
+      untrusted.newCall(Request.Builder().url(url).build()).execute()
+      fail("trusted a certificate with neither the pin nor an authority")
+    } catch (e: java.io.IOException) {
+      assertTrue(e.isPinMismatch())
+    }
+  }
+
+  @Test
+  fun readsVisorsAuthorities() {
+    server.enqueue(MockResponse().setBody("""{"authorities":["one","two"]}"""))
+    server.enqueue(MockResponse().setBody("""{"authorities":"one"}"""))
+    val api = VisorApi(origin(), client())
+    assertEquals(listOf("one", "two"), api.authorities())
+    assertEquals("/api/frame/authorities", server.takeRequest().path)
+    try {
+      api.authorities()
+      fail("read an answer that isn't a list")
+    } catch (e: VisorError) {
+      assertEquals(200, e.status)
+    }
+  }
+
   private fun sse(vararg events: Pair<String, String>) = MockResponse()
     .setHeader("Content-Type", "text/event-stream")
     .setBody(events.joinToString("") { (name, data) -> "event: $name\ndata: $data\n\n" })
