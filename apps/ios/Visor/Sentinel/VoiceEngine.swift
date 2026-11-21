@@ -1,4 +1,5 @@
 import AVFAudio
+import CoreMedia
 import Foundation
 import Speech
 
@@ -20,6 +21,9 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   private var finished = ""
   private var volatile = ""
   private var lastWords = Date.distantPast
+  /// How far into the audio the latest result reached, and how far `take()` has taken.
+  private var reached = CMTime.zero
+  private var taken = CMTime.zero
   private var transcribing: Error?
   private let lock = NSLock()
 
@@ -72,6 +76,12 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
           let text = String(result.text.characters)
 
           lock.withLock {
+            // A result for audio already taken, like the final version of words already sent,
+            // would hand them back as the next turn.
+            guard CMTimeCompare(result.range.end, taken) > 0 else { return }
+
+            let before = finished + volatile
+
             if result.isFinal {
               finished += text
               volatile = ""
@@ -79,7 +89,15 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
               volatile = text
             }
 
-            if !text.trimmingCharacters(in: .whitespaces).isEmpty { lastWords = Date() }
+            reached = CMTimeMaximum(reached, result.range.end)
+
+            // Only new words count as talking: the transcriber keeps revising and finalizing for a
+            // while after the owner stops, which would otherwise hold their pause open.
+            let after = finished + volatile
+
+            if after.trimmingCharacters(in: .whitespaces) != before.trimmingCharacters(in: .whitespaces) {
+              lastWords = Date()
+            }
           }
 
           update(Heard(text: heard, level: 0))
@@ -114,6 +132,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
       finished = ""
       volatile = ""
+      taken = reached
 
       return said
     }
