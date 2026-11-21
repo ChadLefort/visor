@@ -3,8 +3,9 @@ import { dirname, isAbsolute, resolve } from 'node:path';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 import { PortSchema } from '@visor/shared/network';
 
+import { parseSharingOverrides, type SharingOptions } from '@/server/sharing/sharing-runtime';
+
 import { strictArguments } from '../cli/arguments';
-import { parseSharingOverrides, type SharingOptions } from './sharing/sharing-runtime';
 
 // The backend's arguments, which its CLI, its daemon and the login agent that starts it all read.
 

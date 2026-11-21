@@ -4,14 +4,14 @@ How Visor shares itself on a home network without a reverse proxy: the network n
 
 ## Where it lives
 
-| Path                                                     | Holds                                                                                |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `apps/app/src/server/local-backend/sharing/`             | The LAN HTTPS proxy, its Host and Origin policy, the runtime and the certificate DER |
-| `apps/app/src/server/local-backend/sharing/authority.ts` | Making a certificate authority and the server certificates it issues, in plain DER   |
-| `apps/app/src/server/sharing/`                           | The service Settings talks to: name, certificates, advertising, Nearby, phone setup  |
-| `apps/app/src/server/link/pairing.ts`                    | Linking with a matching code                                                         |
-| `apps/app/src/web/settings/instances/`                   | Share on this network, Nearby, the code dialogs and Add a phone                      |
-| `packages/shared/src/sharing.ts`                         | The wire schemas and the network name's rules                                        |
+| Path                                       | Holds                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `apps/app/src/server/sharing/`             | The LAN HTTPS proxy, its Host and Origin policy, the runtime and the certificate DER |
+| `apps/app/src/server/sharing/authority.ts` | Making a certificate authority and the server certificates it issues, in plain DER   |
+| `apps/app/src/server/sharing/`             | The service Settings talks to: name, certificates, advertising, Nearby, phone setup  |
+| `apps/app/src/server/link/pairing.ts`      | Linking with a matching code                                                         |
+| `apps/app/src/web/settings/instances/`     | Share on this network, Nearby, the code dialogs and Add a phone                      |
+| `packages/shared/src/sharing.ts`           | The wire schemas and the network name's rules                                        |
 
 The backend owns the LAN listener (`createSharingRuntime`); `runtime.server.ts` hands the service a `SharingControl` over it. Development servers, tests and the demo have none, so Settings says sharing is unavailable there.
 

@@ -4,8 +4,8 @@ import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { newServerKey } from '@/server/local-backend/sharing/authority';
-import { LOCAL_HOSTNAME } from '@/server/local-backend/sharing/rules';
+import { newServerKey } from '@/server/sharing/authority';
+import { LOCAL_HOSTNAME } from '@/server/sharing/rules';
 
 import type { createCertificates } from './certificates';
 import type { createListener } from './listener';

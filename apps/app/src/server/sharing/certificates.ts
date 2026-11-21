@@ -9,7 +9,7 @@ import {
   issueOwnLeaf,
   leafServes,
   type ServerCertificate,
-} from '@/server/local-backend/sharing/authority';
+} from '@/server/sharing/authority';
 
 import { createSerial } from './prefs';
 

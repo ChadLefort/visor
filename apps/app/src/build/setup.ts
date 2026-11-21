@@ -5,8 +5,8 @@ import { dirname, join, resolve } from 'node:path';
 import { $ } from 'bun';
 
 import { sharedProfilePaths } from '../server/database/profile-paths';
-import { DEFAULT_HOSTNAME, LOCAL_HOSTNAME } from '../server/local-backend/sharing/rules';
 import { searchPath } from '../server/setup/search-path';
+import { DEFAULT_HOSTNAME, LOCAL_HOSTNAME } from '../server/sharing/rules';
 
 // The workspace installs and builds at the repository root; the backend runs from the app's folder.
 const REPO = resolve(import.meta.dir, '../../../..');

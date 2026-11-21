@@ -6,7 +6,7 @@ import { type Nearby, networkHostname, type SharingView, SHORT_NAME } from '@vis
 import { renderSVG } from 'uqr';
 
 import type { SecretRow } from '@/server/database/secret-rows';
-import type { SharingOptions } from '@/server/local-backend/sharing/sharing-runtime';
+import type { SharingOptions } from '@/server/sharing/sharing-runtime';
 
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
 import { createBootstrap } from './bootstrap';

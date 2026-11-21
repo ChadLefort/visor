@@ -17,7 +17,6 @@ import { session } from '@/server/database/schema';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { createInProgressReader, JiraDoc } from '@/server/jira/jira';
 import { JiraSourceLinkDoc, rememberJiraSource } from '@/server/jira/source-links';
-import { sharingClientHeader } from '@/server/local-backend/sharing/sharing';
 import { openApplication } from '@/server/runtime/application';
 import {
   createFixtureModels,
@@ -26,6 +25,7 @@ import {
 } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { sharingClientHeader } from '@/server/sharing/sharing';
 import { BoardDoc, TodosDoc } from '@/server/workflow/documents';
 
 import { createApiHandler } from './api';

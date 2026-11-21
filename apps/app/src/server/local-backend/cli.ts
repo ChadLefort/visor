@@ -7,13 +7,13 @@ import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime
 import { sharedProfilePaths } from '@/server/database/profile-paths';
 import { formatInstancesReport } from '@/server/instances/check-report';
 import { reportCommandFailure } from '@/server/logging/logging';
+import { discoverLanAddress } from '@/server/sharing/lan-address';
+import { LOCAL_HOSTNAME, sharingTlsFiles } from '@/server/sharing/rules';
+import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-runtime';
 
 import { defaultBackendResources, installed, parseBackendArguments } from './arguments';
 import { type BackendClient, connectBackend } from './control';
 import { ensureBackend } from './launch';
-import { discoverLanAddress } from './sharing/lan-address';
-import { LOCAL_HOSTNAME, sharingTlsFiles } from './sharing/rules';
-import type { SharingOptions, SharingStatus } from './sharing/sharing-runtime';
 
 export const backendHelp = `Visor backend
 

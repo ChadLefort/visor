@@ -9,6 +9,13 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { isLoopbackHost } from '@visor/shared/network';
 import * as z from 'zod';
 
+import {
+  parseSharingOptions,
+  parseSharingStatus,
+  type SharingOptions,
+  type SharingStatus,
+} from '@/server/sharing/sharing-runtime';
+
 import { type InstancesReport, InstancesReportSchema } from '../instances/check-report';
 import { type LaunchTiming, LaunchTimingSchema } from '../runtime/launch-timing';
 import {
@@ -21,12 +28,6 @@ import {
   safeStat,
   sameFile,
 } from './control-files';
-import {
-  parseSharingOptions,
-  parseSharingStatus,
-  type SharingOptions,
-  type SharingStatus,
-} from './sharing/sharing-runtime';
 
 /** The script a backend runs from, and that file's identity, which a reinstall replaces. */
 export type DaemonFile = { path: string; file: string };

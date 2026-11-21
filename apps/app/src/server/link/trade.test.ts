@@ -121,7 +121,7 @@ test('signed calls send the link key and never follow a redirect; joining sends 
 
 test('pinned authorities count only for .local names', async () => {
   const { pinnedTls } = await import('./trade');
-  const { createAuthority } = await import('@/server/local-backend/sharing/authority');
+  const { createAuthority } = await import('@/server/sharing/authority');
   const ca = createAuthority('Visor on Cake').certificate;
 
   const state = {

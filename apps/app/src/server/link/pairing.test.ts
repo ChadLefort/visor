@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { createAuthority } from '@/server/local-backend/sharing/authority';
+import { createAuthority } from '@/server/sharing/authority';
 
 import { inviteCode } from './config';
 import { createPairing, matchingCode, type PairingOptions } from './pairing';

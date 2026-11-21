@@ -23,10 +23,6 @@ import { refreshLoginAgent } from '@/server/local-backend/background-route';
 import { startBackendControl } from '@/server/local-backend/control';
 import { noteLaunchEnvironment } from '@/server/local-backend/environment-notice';
 import { createBackendRestart } from '@/server/local-backend/restart';
-import {
-  createSharingRuntime,
-  parseSharingOptions,
-} from '@/server/local-backend/sharing/sharing-runtime';
 import { configureLogging } from '@/server/logging/logging';
 import { openApplication } from '@/server/runtime/application';
 import type { Config } from '@/server/runtime/config';
@@ -39,6 +35,7 @@ import {
   timeStartup,
   timeStartupAsync,
 } from '@/server/runtime/startup-timing';
+import { createSharingRuntime, parseSharingOptions } from '@/server/sharing/sharing-runtime';
 
 const logger = getLogger(['visor', 'runtime']);
 const authLogger = getLogger(['visor', 'auth']);

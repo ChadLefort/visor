@@ -22,10 +22,10 @@ import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 import { createPairing } from '@/server/link/pairing';
 import { createLinkService } from '@/server/link/service';
-import { createAuthority, issueOwnLeaf } from '@/server/local-backend/sharing/authority';
-import type { SharingOptions, SharingStatus } from '@/server/local-backend/sharing/sharing-runtime';
+import { createAuthority, issueOwnLeaf } from '@/server/sharing/authority';
 import type { SharingControl } from '@/server/sharing/listener';
 import { createSharingService } from '@/server/sharing/service';
+import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-runtime';
 
 import { checkInstances } from './check';
 
