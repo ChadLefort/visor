@@ -222,7 +222,7 @@ const unknownRequest = (url: string, status: number, error: string | undefined) 
   (status === 404 && (error === undefined || error === 'Endpoint not found.')) ||
   (status === 401 && error === SIGN_IN_ERROR)
     ? new WorkflowControlError(
-        'unavailable',
+        'invalid-request',
         `${new URL(url).host} doesn't know this request, so it may run an older Visor. Update it.`,
       )
     : undefined;
