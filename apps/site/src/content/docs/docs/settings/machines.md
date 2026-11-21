@@ -16,9 +16,9 @@ On Linux, this creates a systemd user service with lingering, so it runs without
 
 The service runs the Bun that ran setup, by its full path, like `~/.bun/bin/bun`. `bun upgrade` replaces that file, so the service picks up an upgrade on its next start. If Bun moves, run setup again.
 
-The service starts the backend and shares it over LAN HTTPS at `--hostname`. Setup makes a self-signed certificate if there isn't one. That's enough behind a reverse proxy. Behind one, every visitor reaches Visor from the proxy's address, so they share its limit of ten sign-in attempts a minute. Limit attempts at the proxy too, or one stranger's wrong guesses can keep you waiting. Phones that connect directly need a certificate from a CA they trust. Follow [LAN sharing](/docs/settings/instances/#share-over-lan).
+The service starts the backend and shares it on your network at `--hostname`, like `visor-server.local`, with a certificate from Visor's own authority. Certificate files in the profile's `credentials/tls` folder win, as they do for the desktop app. Behind a reverse proxy, every visitor reaches Visor from the proxy's address, so they share its limit of ten sign-in attempts a minute. Limit attempts at the proxy too, or one stranger's wrong guesses can keep you waiting. To set up a phone, use **Add a phone**. See [Share on this network](/docs/settings/instances/#share-on-this-network).
 
-Linux doesn't advertise the hostname over mDNS. Give it a DNS name or put it behind a proxy.
+On Linux, Visor advertises the name with Avahi when `avahi-publish` is installed, from the `avahi-utils` package. Without it, give the machine a DNS name or put it behind a proxy.
 
 Without `--service`, start and stop the backend yourself:
 

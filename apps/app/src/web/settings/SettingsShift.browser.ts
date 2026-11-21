@@ -155,7 +155,20 @@ const SECTIONS: {
   },
   {
     section: 'instances',
-    answers: { '/api/link': { linked: false } },
+    answers: {
+      '/api/link': { linked: false },
+      '/api/sharing': {
+        available: false,
+        enabled: false,
+        state: 'off',
+        name: 'tower',
+        hostname: 'visor-tower.local',
+        certificate: 'visor',
+        phones: 0,
+        publishing: 'bonjour',
+        macTrust: 'unavailable',
+      },
+    },
     loaded: 'Or start a group here',
     widths: [1440],
   },

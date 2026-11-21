@@ -234,14 +234,20 @@ const startSession = async (folder: string): Promise<Session & { close: () => vo
   return { events, context, close: () => session.dispose() };
 };
 
-const createHost = async (): Promise<UsageHost> => {
+const isDefinite = (error: unknown) =>
+  DEFINITE.test(error instanceof Error ? error.message : String(error));
+
+/**
+ * Readies the process for the usage session: Pi's sign-in flows, the session's fetch and pi-usage's
+ * settings. The folder the session runs in.
+ */
+const prepare = async () => {
   // A standalone visor can't load Pi's sign-in flows from files, so they're bundled in.
   const { registerBunOAuthFlows } = await import('@earendil-works/pi-ai/bun-oauth');
-  const pi = await import('@earendil-works/pi-coding-agent');
-  const { readStoredCredential } = pi;
+  const { getAgentDir } = await import('@earendil-works/pi-coding-agent');
 
   // Pi reads its credentials file without checking it: a FIFO in its place would block for good.
-  const credentials = await stat(join(pi.getAgentDir(), 'auth.json')).catch(() => undefined);
+  const credentials = await stat(join(getAgentDir(), 'auth.json')).catch(() => undefined);
 
   if (credentials && !credentials.isFile()) throw new Error("Pi's credentials aren't a file.");
 
@@ -255,24 +261,49 @@ const createHost = async (): Promise<UsageHost> => {
 
   await mkdir(folder, { recursive: true });
 
-  const { events, context, close } = await startSession(folder);
+  return folder;
+};
 
-  process.once('exit', close);
-
-  const { sessionManager, modelRegistry } = context;
-
-  // Whether a provider's sign-in has to be renewed, or only couldn't be read just now.
-  const authProblem = async (family: string): Promise<AuthProblem | undefined> => {
+/** How Pi's sign-ins stand when a provider's usage can't be read with them. */
+const createSignIns = (
+  modelRegistry: ExtensionContext['modelRegistry'],
+  stored: (id: string) => { type?: string } | undefined,
+) => ({
+  /** Whether a provider's sign-in has to be renewed, or only couldn't be read just now. */
+  problem: async (family: string): Promise<AuthProblem | undefined> => {
     try {
       await reading.run(true, () => modelRegistry.getProviderAuth(family));
 
       return undefined;
     } catch (error) {
-      return DEFINITE.test(error instanceof Error ? error.message : String(error))
-        ? 'sign-in'
-        : 'transient';
+      return isDefinite(error) ? 'sign-in' : 'transient';
     }
-  };
+  },
+  anthropicToken: async (): ReturnType<UsageHost['anthropicToken']> => {
+    if (stored('anthropic')?.type !== 'oauth') return null;
+
+    try {
+      const result = await reading.run(true, () => modelRegistry.getProviderAuth('anthropic'));
+      const token = result && bearer(result.auth);
+
+      return token ? { token } : null;
+    } catch (error) {
+      // Pi keeps a sign-in whose refresh was turned down, so it has to be signed in again; one
+      // it couldn't refresh just now is only out of date.
+      return isDefinite(error) ? 'sign-in-required' : 'unreachable';
+    }
+  },
+});
+
+const createHost = async (): Promise<UsageHost> => {
+  const folder = await prepare();
+  const { readStoredCredential } = await import('@earendil-works/pi-coding-agent');
+  const { events, context, close } = await startSession(folder);
+
+  process.once('exit', close);
+
+  const { sessionManager, modelRegistry } = context;
+  const signIns = createSignIns(modelRegistry, readStoredCredential);
 
   const ask = (providerId: string, signal: AbortSignal) =>
     reading.run(true, () =>
@@ -297,7 +328,7 @@ const createHost = async (): Promise<UsageHost> => {
       // pi-usage says only that the sign-in couldn't be used; Pi says whether it has to be renewed.
       const problem =
         signIn === 'oauth' && isRecord(answer) && answer.reason === 'auth-unavailable'
-          ? await authProblem(family)
+          ? await signIns.problem(family)
           : undefined;
 
       return toProviderResult(family, answer, signIn, problem);
@@ -306,22 +337,7 @@ const createHost = async (): Promise<UsageHost> => {
     extraUsage: async (signal) => toExtraUsage(await ask('anthropic', signal)),
     signedIn: () =>
       PI_USAGE_FAMILIES.filter((family) => signInOf(context, family, readStoredCredential)),
-    anthropicToken: async () => {
-      if (readStoredCredential('anthropic')?.type !== 'oauth') return null;
-
-      try {
-        const result = await reading.run(true, () => modelRegistry.getProviderAuth('anthropic'));
-        const token = result && bearer(result.auth);
-
-        return token ? { token } : null;
-      } catch (error) {
-        // Pi keeps a sign-in whose refresh was turned down, so it has to be signed in again; one
-        // it couldn't refresh just now is only out of date.
-        return DEFINITE.test(error instanceof Error ? error.message : String(error))
-          ? 'sign-in-required'
-          : 'unreachable';
-      }
-    },
+    anthropicToken: signIns.anthropicToken,
     close: async () => {
       process.removeListener('exit', close);
       close();

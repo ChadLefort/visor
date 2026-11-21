@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { rename, rm } from 'node:fs/promises';
+import { rootCertificates } from 'node:tls';
 
 import { getLogger } from '@logtape/logtape';
 import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
@@ -45,6 +46,8 @@ export type LinkOptions = {
   fields: Partial<Record<Field, FieldStore>>;
   /** This instance's name and badge, from its settings. */
   own: () => Promise<Omit<LinkMember, 'url'>>;
+  /** The certificate authority this instance's own certificate is from, when it's Visor's. */
+  authority?: () => Promise<string | undefined>;
   setInstances: (members: LinkMember[]) => Promise<void>;
   /** A one-time sign-in for another linked instance to open this one with. */
   issueClaim?: () => string;
@@ -70,6 +73,8 @@ export type LinkState = {
   round?: Promise<void>;
   /** The config as last written, so a save that changes nothing writes nothing. */
   saved?: string;
+  /** An authority pinned for one call before this instance is linked, as joining is. */
+  pin?: string;
 };
 
 const CALL_MS = 10_000;
@@ -80,8 +85,29 @@ const CALL_MS = 10_000;
  */
 export const LINK_BODY_BYTES = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 65_536;
 
-export const publicMember = ({ keyHash: _hash, ...member }: Group['members'][number]): LinkMember =>
-  member;
+export const publicMember = ({
+  keyHash: _hash,
+  ca: _ca,
+  ...member
+}: Group['members'][number]): LinkMember => member;
+
+/**
+ * The authorities other instances' certificates may come from: those pinned when linking with a
+ * matching code and the ones members say they use, besides the usual public ones. They count only
+ * for `.local` names, which is all they may vouch for, so an instance at a public address, like
+ * behind a reverse proxy, is trusted only as the public authorities say.
+ */
+export const pinnedTls = ({ config, pin }: LinkState, url: string) => {
+  if (!URL.canParse(url) || !new URL(url).hostname.endsWith('.local')) return {};
+
+  const pins = [
+    ...(pin ? [pin] : []),
+    ...(config?.cas ?? []),
+    ...(config?.group.members.flatMap((member) => (member.ca ? [member.ca] : [])) ?? []),
+  ];
+
+  return pins.length ? { tls: { ca: [...new Set(pins), ...rootCertificates] } } : {};
+};
 
 export const others = (group: Group, self: string) =>
   group.members.filter((member) => member.url !== self).map(publicMember);
@@ -159,6 +185,7 @@ export const post = (
     headers: { 'Content-Type': 'application/json', ...(signedBy ? signature(signedBy) : {}) },
     body: JSON.stringify(body),
     ...(signedBy ? { redirect: 'error' as const } : {}),
+    ...pinnedTls(state, url),
     signal,
   });
 
@@ -233,10 +260,15 @@ const noticeFields = async (state: LinkState, current: LinkConfig) => {
 export const notice = async (state: LinkState, current: LinkConfig) => {
   await noticeFields(state, current);
 
-  const own = { url: current.self, ...(await state.options.own()) };
+  const ca = await state.options.authority?.();
+  const own = { url: current.self, ...(await state.options.own()), ...(ca ? { ca } : {}) };
   const entry = current.group.members.find((member) => member.url === current.self);
 
-  if (!entry || Bun.deepEquals(publicMember(entry), own)) return;
+  if (
+    !entry ||
+    Bun.deepEquals({ ...publicMember(entry), ...(entry.ca ? { ca: entry.ca } : {}) }, own)
+  )
+    return;
 
   current.group = {
     ...current.group,

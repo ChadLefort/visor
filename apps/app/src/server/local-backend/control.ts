@@ -49,7 +49,8 @@ export type BackendClient = {
   daemon?: DaemonFile;
   claimSession: () => Promise<SessionClaim>;
   shutdown: () => Promise<void>;
-  share: (options: SharingOptions) => Promise<SharingStatus>;
+  /** Shares on the LAN; at launch, only if the owner hasn't turned sharing off. */
+  share: (options: SharingOptions, atLaunch?: boolean) => Promise<SharingStatus>;
   unshare: () => Promise<SharingStatus>;
   sharingStatus: () => Promise<SharingStatus>;
   appearance: () => Promise<Appearance>;
@@ -68,7 +69,7 @@ type OwnerInput = {
   /** After a shutdown drained and this control has closed, so the process can end. */
   closed?: () => void;
   sharing?: {
-    share: (options: SharingOptions) => Promise<SharingStatus>;
+    share: (options: SharingOptions, atLaunch: boolean) => Promise<SharingStatus>;
     unshare: () => Promise<SharingStatus>;
     status: () => SharingStatus;
   };
@@ -210,7 +211,12 @@ const matches = (value: Record<string, unknown>, descriptor: Descriptor) =>
   value.origin === descriptor.origin;
 
 // What an action sends beside the identity: share's options, the theme to choose or launch times.
-type ControlExtra = { options?: SharingOptions; theme?: string; launch?: LaunchTiming };
+type ControlExtra = {
+  options?: SharingOptions;
+  atLaunch?: boolean;
+  theme?: string;
+  launch?: LaunchTiming;
+};
 
 const postControl = async (
   path: string,
@@ -364,7 +370,8 @@ const backendClient = (
     shutdown: async () => {
       await call('shutdown');
     },
-    share: async (options) => parseSharingStatus((await call('share', { options })).sharing),
+    share: async (options, atLaunch = false) =>
+      parseSharingStatus((await call('share', { options, atLaunch })).sharing),
     unshare: async () => parseSharingStatus((await call('unshare')).sharing),
     sharingStatus: async () => parseSharingStatus((await call('sharing-status')).sharing),
     appearance: async () => appearanceOf(await call('appearance')),
@@ -497,7 +504,7 @@ const authorized = (state: ControlState, request: Request) => {
 const allowedRequest = (value: Record<string, unknown>, action: string) => {
   const allowedKeys = ['version', 'instanceId', 'pid', 'database', 'origin', 'root', 'challenge'];
 
-  if (action === '/share') allowedKeys.push('options');
+  if (action === '/share') allowedKeys.push('options', 'atLaunch');
 
   if (action === '/choose-theme') allowedKeys.push('theme');
 
@@ -566,7 +573,7 @@ const runControlAction = async (
 
     const sharing =
       action === '/share'
-        ? await input.sharing.share(parseSharingOptions(value.options))
+        ? await input.sharing.share(parseSharingOptions(value.options), value.atLaunch === true)
         : await input.sharing.unshare();
 
     return Response.json({ ...response, sharing });

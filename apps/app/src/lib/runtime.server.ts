@@ -327,6 +327,20 @@ const openRuntimeApplication = async (
     modelsAfter: listening().promise,
     lanAddress: () => state.sharing?.address(),
     frameLan: () => state.sharing?.address(),
+    // Only a backend has a LAN listener, made once its control socket starts.
+    ...(state.backendRoot
+      ? {
+          sharing: {
+            share: (sharingOptions) =>
+              state.sharing
+                ? state.sharing.share(sharingOptions)
+                : Promise.reject(new Error('LAN sharing is unavailable.')),
+            unshare: () => state.sharing?.unshare() ?? Promise.resolve({ state: 'off' as const }),
+            status: () => state.sharing?.status() ?? { state: 'off' },
+            options: () => state.sharing?.options(),
+          },
+        }
+      : {}),
     ...options?.overrides,
   });
 
@@ -516,6 +530,7 @@ const startControl = async (runtime: Runtime, root: string) => {
       privateOrigin: getRuntimeConfig().origin,
       assertOwner: runtime.store.assertOwner,
       metadata: () => runtime.auth.metadata(),
+      issue: (hostname) => runtime.app.sharing.serverCertificate(hostname),
     }),
   );
   state.controlOpening = startBackendControl({
@@ -531,12 +546,10 @@ const startControl = async (runtime: Runtime, root: string) => {
       return runtime.auth.issuePrivateClaim();
     },
     sharing: {
-      share: (options) => {
+      share: (options, atLaunch) => {
         if (state.stopped) return Promise.reject(new Error('Backend is shutting down.'));
 
-        return state.sharing
-          ? state.sharing.share(options)
-          : Promise.reject(new Error('LAN sharing is unavailable.'));
+        return runtime.app.sharing.fromControl(options, atLaunch);
       },
       unshare: () => (state.sharing ? state.sharing.unshare() : Promise.resolve({ state: 'off' })),
       status: () => state.sharing?.status() ?? { state: 'off' },
@@ -570,6 +583,9 @@ const startControl = async (runtime: Runtime, root: string) => {
         reason: error instanceof Error ? error.message : 'unknown error',
       });
     });
+
+  // Sharing the owner turned on in Settings comes back with the backend.
+  void runtime.app.sharing.resume();
 };
 
 // Only bind after the real profile/auth is ready. A collision is terminal, never adoption.

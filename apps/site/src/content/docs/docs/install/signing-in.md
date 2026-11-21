@@ -50,12 +50,12 @@ It keeps your comment snippets, and how the app looks and is laid out: theme, la
 
 ## Reach Visor from your phone
 
-Visor listens only on 127.0.0.1 until you share it. Sharing needs a password and a certificate:
+Visor listens only on 127.0.0.1 until you share it. Sharing needs a password:
 
 1. Set a password in Settings, Account.
-2. Create a certificate for a name like `visor.local`, and trust its CA on the phone. [LAN sharing](/docs/settings/instances/#share-over-lan) has the commands.
-3. Restart the desktop app, which shares on every start once a password and certificate exist, or run `bun run backend:share` from a checkout.
-4. On the phone, open https://visor.local:3141 and sign in with your password.
+2. Turn on **Share on this network** in Settings, Instances.
+3. Choose **Add a phone** and scan the QR code with the phone's camera. The page it opens walks the phone through trusting Visor's certificate. See [Add a phone](/docs/settings/instances/#add-a-phone).
+4. Open Visor from the home screen and sign in with your password.
 
 On iPhone, add Visor to the Home Screen from Safari to get notifications. See [phone notifications](/docs/settings/instances/#phone-notifications).
 

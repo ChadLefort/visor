@@ -164,11 +164,14 @@ test('plain start stays local-only and start --share uses profile defaults after
     ['/private/profile/credentials/tls/visor.pem'],
     ['/private/profile/credentials/tls/visor-key.pem'],
   ]);
-  expect(client.share).toHaveBeenCalledWith({
-    address: '10.0.1.20',
-    certificateFile: '/private/profile/credentials/tls/visor.pem',
-    privateKeyFile: '/private/profile/credentials/tls/visor-key.pem',
-  });
+  expect(client.share).toHaveBeenCalledWith(
+    {
+      address: '10.0.1.20',
+      certificateFile: '/private/profile/credentials/tls/visor.pem',
+      privateKeyFile: '/private/profile/credentials/tls/visor-key.pem',
+    },
+    true,
+  );
   expect(dependencies.log).toHaveBeenLastCalledWith(
     'Visor LAN sharing: advertising at https://visor.local:3141.',
   );
@@ -213,12 +216,15 @@ test('share requires a running backend and accepts overrides without discovery',
 
   expect(dependencies.ensure).not.toHaveBeenCalled();
   expect(dependencies.discoverAddress).not.toHaveBeenCalled();
-  expect(client.share).toHaveBeenCalledWith({
-    address: '10.0.2.2',
-    hostname: 'custom.local',
-    certificateFile: '/private/cert.pem',
-    privateKeyFile: '/private/key.pem',
-  });
+  expect(client.share).toHaveBeenCalledWith(
+    {
+      address: '10.0.2.2',
+      hostname: 'custom.local',
+      certificateFile: '/private/cert.pem',
+      privateKeyFile: '/private/key.pem',
+    },
+    false,
+  );
 
   dependencies.connect.mockResolvedValue(undefined);
 
@@ -234,18 +240,46 @@ test('share uses defaults when no overrides are supplied', async () => {
   await runBackendCli(['share', '--root', '/private/other-profile'], dependencies);
 
   expect(dependencies.discoverAddress).toHaveBeenCalledTimes(1);
-  expect(client.share).toHaveBeenCalledWith({
-    address: '10.0.1.20',
-    certificateFile: '/private/other-profile/credentials/tls/visor.pem',
-    privateKeyFile: '/private/other-profile/credentials/tls/visor-key.pem',
-  });
+  expect(client.share).toHaveBeenCalledWith(
+    {
+      address: '10.0.1.20',
+      certificateFile: '/private/other-profile/credentials/tls/visor.pem',
+      privateKeyFile: '/private/other-profile/credentials/tls/visor-key.pem',
+    },
+    false,
+  );
+});
+
+test('certificate files named on the command line have to be there', async () => {
+  const { client, dependencies } = cliFixture();
+
+  dependencies.checkFile.mockRejectedValue(new Error('ENOENT'));
+
+  await expect(
+    runBackendCli(
+      ['share', '--certificate', '/private/c.pem', '--key', '/private/k.pem'],
+      dependencies,
+    ),
+  ).rejects.toThrow(/LAN sharing failed.*Supply readable TLS/);
+  expect(client.share).not.toHaveBeenCalled();
+});
+
+test("without the owner's own files, share asks the backend to use the certificate Visor makes", async () => {
+  const { client, dependencies } = cliFixture();
+
+  dependencies.checkFile.mockRejectedValue(new Error('ENOENT'));
+
+  await runBackendCli(['share', '--hostname', 'visor-cake.local'], dependencies);
+
+  expect(client.share).toHaveBeenCalledWith(
+    { address: '10.0.1.20', hostname: 'visor-cake.local' },
+    false,
+  );
 });
 
 test('sharing failures leave the backend running and report actionable recovery', async () => {
-  for (const failure of ['files', 'discovery', 'control']) {
+  for (const failure of ['discovery', 'control']) {
     const { client, dependencies } = cliFixture();
-
-    if (failure === 'files') dependencies.checkFile.mockRejectedValue(new Error('ENOENT'));
 
     if (failure === 'discovery')
       dependencies.discoverAddress.mockRejectedValue(new Error('offline'));
@@ -258,11 +292,9 @@ test('sharing failures leave the backend running and report actionable recovery'
     await expect(
       runBackendCli(['start', '--share', '--root', '/private/profile'], dependencies),
     ).rejects.toThrow(
-      failure === 'files'
-        ? /backend is running, but LAN sharing failed.*Supply readable TLS/
-        : failure === 'discovery'
-          ? /backend is running, but LAN sharing failed.*share --address/
-          : /LAN sharing failed\. Disable the current LAN sharing resource.*owner password/,
+      failure === 'discovery'
+        ? /backend is running, but LAN sharing failed.*share --address/
+        : /LAN sharing failed\. Disable the current LAN sharing resource.*owner password/,
     );
     expect(dependencies.ensure).toHaveBeenCalledTimes(1);
     expect(client.shutdown).not.toHaveBeenCalled();

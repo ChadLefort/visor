@@ -6,6 +6,7 @@ import type {
 import {
   isSafeNext,
   LINK_ACCEPT_PATH,
+  LINK_CERTIFICATE_PATH,
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_CLAIM_PATH,
@@ -37,6 +38,7 @@ import { extensionRequest } from './browser-extension';
 import {
   type Group,
   inviteCode,
+  isAuthority,
   linkOrigin,
   memberFrom,
   newKey,
@@ -58,6 +60,7 @@ import {
   notice,
   others,
   parseExchange,
+  pinnedTls,
   publicMember,
   save,
   serial,
@@ -151,13 +154,15 @@ const JoiningSchema = z
 const joiningMember = (input: unknown) => {
   const { token, member } = JoiningSchema.parse(input);
 
-  return { token, member: parseMember(member), key: member?.key };
+  const ca = typeof member?.ca === 'string' && isAuthority(member.ca) ? member.ca : undefined;
+
+  return { token, member: parseMember(member), key: member?.key, ca };
 };
 
 const accept = (state: LinkState, input: unknown) =>
   serial(state, async () => {
     const current = state.config;
-    const { token, member, key } = joiningMember(input);
+    const { token, member, key, ca } = joiningMember(input);
 
     // Checked first, so a bad address doesn't use up the invite.
     if (current && (!member || !key || member.url === current.self))
@@ -174,7 +179,7 @@ const accept = (state: LinkState, input: unknown) =>
       ...current.group,
       members: [
         ...current.group.members.filter((item) => item.url !== member.url),
-        { ...member, keyHash: hashKey(key) },
+        { ...member, keyHash: hashKey(key), ...(ca ? { ca } : {}) },
       ],
       at: state.now(),
     };
@@ -185,7 +190,13 @@ const accept = (state: LinkState, input: unknown) =>
   });
 
 // Joining takes the group's settings, and keeps this instance's own where the group has none.
-const join = (state: LinkState, code: string | undefined, address: string | undefined) =>
+// Linking with a matching code pins the other instance's authority for the call and after it.
+const join = (
+  state: LinkState,
+  code: string | undefined,
+  address: string | undefined,
+  pin?: string,
+) =>
   serial(state, async () => {
     if (state.config)
       throw new WorkflowControlError('invalid-request', 'Leave the current group first.');
@@ -193,22 +204,43 @@ const join = (state: LinkState, code: string | undefined, address: string | unde
     const self = httpsAddress(address, 'Open this instance at its HTTPS address to link it.');
     const { url, token } = parseInviteCode(code);
     const key = newKey();
-    const member = { url: self, ...(await state.options.own()), key };
+    const ca = await state.options.authority?.();
+    const member = { url: self, ...(await state.options.own()), ...(ca ? { ca } : {}), key };
 
-    const remote = parseExchange(
-      await call(state, url, LINK_ACCEPT_PATH, { token, member }, { signed: false }),
-    );
+    state.pin = pin;
+
+    const remote = await call(state, url, LINK_ACCEPT_PATH, { token, member }, { signed: false })
+      .then(parseExchange)
+      .finally(() => {
+        state.pin = undefined;
+      });
 
     const set = Object.fromEntries(
       Object.entries(remote.shared).filter(([, entry]) => entry?.value !== null),
     );
 
-    state.config = { self, key, group: remote.group, shared: {}, invites: [] };
+    state.config = {
+      self,
+      key,
+      group: remote.group,
+      shared: {},
+      invites: [],
+      ...(pin ? { cas: [pin] } : {}),
+    };
     await adopt(state, state.config, { group: remote.group, shared: set });
     await notice(state, state.config);
     await save(state);
 
     return view(state);
+  });
+
+// Pins another instance's authority, found when linking with a matching code.
+const pin = (state: LinkState, ca: string) =>
+  serial(state, async () => {
+    const current = linked(state);
+
+    current.cas = [...new Set([...(current.cas ?? []), ca])].slice(-16);
+    await save(state);
   });
 
 // Another linked instance trades with this one.
@@ -452,6 +484,59 @@ const peerCalls = (state: LinkState) => ({
     }),
 });
 
+/** Joining, leading and leaving the group, and trusting its members' authorities. */
+const membership = (state: LinkState) => ({
+  invite: ({ origin }: { origin?: string }) => invite(state, origin),
+  accept: (input: unknown) => accept(state, input),
+  join: ({ code, origin }: { code?: string; origin?: string }) => join(state, code, origin),
+  /** Joins with an invite another instance sent after its owner confirmed the matching code. */
+  joinPinned: (code: string, origin: string, ca: string) => join(state, code, origin, ca),
+  pin: (ca: string) => pin(state, ca),
+  /** Asks the instance holding the group's authority to issue this one's certificate. */
+  askCertificate: (holder: string, body: unknown) =>
+    call(state, member(state, holder).url, LINK_CERTIFICATE_PATH, body),
+  receive: (headers: Headers, input: unknown) => receive(state, headers, input),
+  setMaster: ({ url }: { url?: string }) => setMaster(state, url),
+  remove: ({ url }: { url?: string }) => remove(state, url),
+});
+
+/** Who the other linked instances are, as calls to and from them need to know. */
+const peerIdentity = (state: LinkState) => ({
+  /** Where this instance's notices go: the leader, unless this is it. */
+  forward: () => {
+    const { config } = state;
+
+    return config && config.group.master !== config.self
+      ? {
+          url: config.group.master,
+          headers: signature(config),
+          ...pinnedTls(state, config.group.master),
+        }
+      : undefined;
+  },
+  /** What a call to another linked instance trusts, with the authorities pinned on linking. */
+  peerTls: (url: string) => pinnedTls(state, url),
+  /** The linked instance sending a notice, if it is one. */
+  sender: (headers: Headers) => callerOf(state, headers)?.url,
+  /** The linked instance a call comes from, with its name. */
+  caller: (headers: Headers) => {
+    const found = callerOf(state, headers);
+
+    return found ? publicMember(found) : undefined;
+  },
+  /** Another linked instance, by its address or its name as the owner mentions it. */
+  other: (name: string) => {
+    const { config } = state;
+    const handle = instanceHandle(name.replace(/^@/, ''));
+
+    return config
+      ? others(config.group, config.self).find(
+          (item) => item.url === name || instanceHandle(item.name) === handle,
+        )
+      : undefined;
+  },
+});
+
 /**
  * Linked instances: one leads, and every one keeps a copy of what they share, so each works on its
  * own when the leader is away. Whichever side changed a value last wins.
@@ -490,16 +575,11 @@ export const createLinkService = (options: LinkOptions) => {
     ) => extensionRequest(state, url, path, body, signal),
     restartBackend: backends.restart,
     backendFor: backends.receive,
-    invite: ({ origin }: { origin?: string }) => invite(state, origin),
-    accept: (input: unknown) => accept(state, input),
-    join: ({ code, origin }: { code?: string; origin?: string }) => join(state, code, origin),
-    receive: (headers: Headers, input: unknown) => receive(state, headers, input),
-    setMaster: ({ url }: { url?: string }) => setMaster(state, url),
+    ...membership(state),
     /** Turns the group's todo or calendar sync on or off, and trades straight away. */
     setSync: (choice: Partial<LinkSync>) => records.setSwitches(choice).then(() => view(state)),
     records: records.receive,
     heldReminders: records.held,
-    remove: ({ url }: { url?: string }) => remove(state, url),
     /** A one-time sign-in here, for a linked instance the owner is switching from. */
     claim: (headers: Headers) =>
       options.issueClaim && callerOf(state, headers) ? { claim: options.issueClaim() } : undefined,
@@ -510,36 +590,7 @@ export const createLinkService = (options: LinkOptions) => {
     ...createLinkedFrameChats(state),
     /** The other linked instances' items on now, asked again every few seconds at most. */
     linkedNow: onNow.read,
-    /** Where this instance's notices go: the leader, unless this is it. */
-    forward: () => {
-      const { config } = state;
-
-      return config && config.group.master !== config.self
-        ? {
-            url: config.group.master,
-            headers: signature(config),
-          }
-        : undefined;
-    },
-    /** The linked instance sending a notice, if it is one. */
-    sender: (headers: Headers) => callerOf(state, headers)?.url,
-    /** The linked instance a call comes from, with its name. */
-    caller: (headers: Headers) => {
-      const found = callerOf(state, headers);
-
-      return found ? publicMember(found) : undefined;
-    },
-    /** Another linked instance, by its address or its name as the owner mentions it. */
-    other: (name: string) => {
-      const { config } = state;
-      const handle = instanceHandle(name.replace(/^@/, ''));
-
-      return config
-        ? others(config.group, config.self).find(
-            (item) => item.url === name || instanceHandle(item.name) === handle,
-          )
-        : undefined;
-    },
+    ...peerIdentity(state),
     ...peerCalls(state),
   };
 };

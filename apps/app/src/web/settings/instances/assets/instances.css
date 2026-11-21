@@ -113,3 +113,244 @@
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
 }
+
+/* Share on this network: its switch beside the heading, as the card's own. */
+.settings-share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  /* The switch arrives with the section's data, so its row is that tall from the start. */
+  min-height: 28px;
+}
+
+.settings-share-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* visor- and .local sit inside the field, so only the short name is typed. */
+.settings-share-affix {
+  display: flex;
+  align-items: center;
+  width: min(100%, var(--field-width-md));
+  min-height: var(--control-height);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: var(--text-md);
+}
+
+.settings-share-affix:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.settings-share-affix > span {
+  padding: 0 var(--space-1) 0 var(--space-3);
+  color: var(--muted);
+}
+
+.settings-share-affix > span:last-child {
+  padding: 0 var(--space-3) 0 var(--space-1);
+}
+
+.field .settings-share-affix input {
+  flex: 1;
+  min-width: 4ch;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+}
+
+.field .settings-share-affix input[data-focus-visible] {
+  outline: none;
+}
+
+.settings-share-check {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.settings-share-check[data-tone='ok'] {
+  color: var(--green);
+}
+
+.settings-share-check[data-tone='danger'] {
+  color: var(--danger);
+}
+
+.settings-share-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.settings-share-signal {
+  color: var(--teal);
+}
+
+.settings-share-url {
+  color: var(--text);
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.settings-share-disclosure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.settings-share-disclosure svg {
+  color: var(--muted);
+  transition: transform 120ms;
+}
+
+.settings-share-disclosure svg[data-open] {
+  transform: rotate(90deg);
+}
+
+.settings-share-own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@media (--wider-than-phone) {
+  .settings-share-own .field {
+    max-width: var(--field-width-lg);
+  }
+}
+
+.settings-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.settings-trust-dialog p {
+  color: var(--muted);
+}
+
+.settings-trust-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-trust-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.settings-trust-points svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--teal);
+}
+
+.settings-trust-points li > span {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-sm);
+}
+
+.settings-trust-points li > span > span {
+  color: var(--muted);
+}
+
+.settings-nearby-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.settings-nearby-empty span,
+.settings-nearby-linked {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.settings-nearby-linked {
+  padding: 0 var(--space-3);
+}
+
+.settings-pairing p {
+  color: var(--muted);
+}
+
+.settings-pairing-badge {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* The code both owners compare, large enough to read across a room. */
+.settings-pairing .settings-pairing-code {
+  margin: var(--space-3) 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.settings-phone .segmented {
+  margin: var(--space-3) 0;
+}
+
+.settings-phone-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+/* The code stays black on white whatever the theme, so every camera reads it. */
+.settings-phone-code img {
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: white;
+}
+
+.settings-phone-code figcaption {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.settings-phone-hints {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

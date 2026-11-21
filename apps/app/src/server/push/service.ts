@@ -41,7 +41,8 @@ type PushOptions = {
   instances: () => Promise<Instance[]>;
   /** Linked instances: where this one's notices go, and which one sent a notice here. */
   link?: {
-    forward: () => { url: string; headers: Record<string, string> } | undefined;
+    forward: () =>
+      { url: string; headers: Record<string, string>; tls?: { ca: string[] } } | undefined;
     sender: (headers: Headers) => string | undefined;
     /**
      * Synced reminders this instance leaves to the leader. The dashboard carries them; a change
@@ -148,6 +149,7 @@ const forward = async ({ options }: PushState, notice: PushNotice) => {
   const send = options.fetch ?? fetch;
 
   const sent = await send(`${target.url}${PUSH_RELAY_PATH}`, {
+    ...(target.tls ? { tls: target.tls } : {}),
     method: 'POST',
     headers: { ...target.headers, 'Content-Type': 'application/json' },
     body: JSON.stringify(notice),
@@ -336,6 +338,8 @@ export const createPushService = (options: PushOptions) => {
     unsubscribe: (input: { endpoint?: string }) => unsubscribe(state, input),
     /** What one open page is showing, which keeps notices about it, or all of them, off the phone. */
     presence: (report: PushPresence) => state.presence.report(report),
+    /** A notice of Visor's own, like another instance asking to link. */
+    announce: (notice: PushNotice) => void notify(state, notice),
     /** A notice from a linked instance, sent on with its name and a link back to it. */
     relay: (headers: Headers, input: unknown) => relay(state, headers, input),
   };

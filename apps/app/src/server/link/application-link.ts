@@ -44,6 +44,8 @@ type ApplicationLinkInput = FeatureContext & {
   frameChat?: (key: string) => Promise<FrameChat | undefined>;
   /** The todos and calendar events the group can sync. */
   records?: Parameters<typeof createLinkService>[0]['records'];
+  /** The certificate authority this instance's own certificate is from, when it's Visor's. */
+  authority?: () => Promise<string | undefined>;
   /** Hears whether this instance is linked to another, as it starts and each time the group changes. */
   onLinked?: (linked: boolean) => void;
 };
@@ -124,6 +126,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
       await instanceList(input.settings)(members);
     },
     nowItems: input.nowItems,
+    ...(input.authority ? { authority: input.authority } : {}),
     ...(input.frameChat ? { frameChat: input.frameChat } : {}),
     records: input.records,
     backendRestart: input.backendRestart,

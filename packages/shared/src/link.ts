@@ -70,6 +70,13 @@ export const LINK_RUN_BUNDLE_PATH = '/api/link/peer/run-bundle';
 export const LINK_REPOSITORY_PATH = '/api/link/peer/repository';
 /** A synced todo the owner pressed Start on elsewhere, started here, or how its work here stands. */
 export const LINK_TODO_PATH = '/api/link/peer/todo';
+/**
+ * Linking with a matching code, before the two are linked: the steps carry no keys or secrets
+ * until both owners confirm, so this one route takes no key and is rate limited instead.
+ */
+export const LINK_PAIR_PATH = '/api/link/peer/pair';
+/** A linked instance asks the one holding the group's authority to issue its certificate. */
+export const LINK_CERTIFICATE_PATH = '/api/link/peer/certificate';
 
 /** What a linked instance sends to `LINK_FRAME_CHAT_PATH`: the chat there it wants. */
 export const FrameChatAskSchema = z.object({
@@ -295,3 +302,33 @@ export const RemoteChatSchema = z.object({
 export type RemoteChat = z.infer<typeof RemoteChatSchema>;
 
 export const RemoteChatsSchema = z.array(RemoteChatSchema);
+
+/** Linking with a matching code, as both owners see it in any open Visor tab. */
+const PairingSideSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  url: z.string(),
+  color: z.optional(InstanceColorSchema),
+  icon: z.optional(InstanceIconSchema),
+  /** The six digits both sides show, once both have them. */
+  code: z.optional(z.string()),
+  state: z.enum(['confirm', 'waiting', 'linked', 'failed']),
+  error: z.optional(z.string()),
+});
+
+export type PairingSide = z.infer<typeof PairingSideSchema>;
+
+export const PairingViewSchema = z.object({
+  /** One this instance started, from Nearby. */
+  outgoing: z.optional(PairingSideSchema),
+  /** One another instance started with this one. */
+  incoming: z.optional(PairingSideSchema),
+});
+
+export type PairingView = z.infer<typeof PairingViewSchema>;
+
+export const PairingStartSchema = z.strictObject({
+  id: z.string().check(z.regex(/^[0-9a-f]{16}$/)),
+});
+
+export const PairingChoiceSchema = z.strictObject({ id: z.string().check(z.maxLength(64)) });

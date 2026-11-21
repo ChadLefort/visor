@@ -39,8 +39,10 @@ type SharingInput = {
   privateOrigin: string;
   hostname?: string;
   address: string;
-  certificateFile: string;
-  privateKeyFile: string;
+  /** The owner's own certificate files, or the certificate Visor issued itself as `tls`. */
+  certificateFile?: string;
+  privateKeyFile?: string;
+  tls?: { cert: string; key: string };
   passwordConfigured: boolean;
   assertOwner: () => Promise<void>;
 };
@@ -388,6 +390,16 @@ const validateSharingInput = (input: SharingInput, deps: SharingDependencies) =>
   return { uid, hostname, port };
 };
 
+const readTlsFiles = async (input: SharingInput, uid: number) => {
+  if (!input.certificateFile || !input.privateKeyFile)
+    throw new Error('TLS requires a certificate and key.');
+
+  return {
+    cert: await readPrivateFile(input.certificateFile, uid, 65536),
+    key: await readPrivateFile(input.privateKeyFile, uid, 65536),
+  };
+};
+
 const readSharingTls = async (
   input: SharingInput,
   uid: number,
@@ -396,8 +408,7 @@ const readSharingTls = async (
 ) => {
   await privateStat(input.root, 'directory', uid);
 
-  const cert = await readPrivateFile(input.certificateFile, uid, 65536);
-  const key = await readPrivateFile(input.privateKeyFile, uid, 65536);
+  const { cert, key } = input.tls ?? (await readTlsFiles(input, uid));
   const leaf = new X509Certificate(cert);
   const now = (deps.now ?? Date.now)();
 

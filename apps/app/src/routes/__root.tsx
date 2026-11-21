@@ -35,6 +35,7 @@ import { LaunchIntro } from '@/web/pwa/LaunchIntro';
 import { registerPwa } from '@/web/pwa/registration';
 import { splashLinks, splashStyle } from '@/web/pwa/splash';
 import { DesktopHistory } from '@/web/router/DesktopHistory';
+import { PairingPrompt } from '@/web/settings/instances/PairingPrompt';
 import { useDesktopBridge } from '@/web/shared/desktop-bridge';
 import { useScrollActivity } from '@/web/shared/layout/useScrollActivity';
 import { useToastInset } from '@/web/shared/layout/useToastInset';
@@ -101,6 +102,7 @@ const RootPage = () => {
               <AppKeys />
               <InstanceFrame />
               <NotificationListener />
+              <PairingPrompt />
               <Toasts />
               {Devtools && (
                 <ClientOnly>

@@ -22,6 +22,7 @@ import {
   useSetLinkMaster,
 } from './link-hooks';
 import { LinkBones } from './LinkSkeleton';
+import { useSharing } from './sharing-hooks';
 
 // The address other instances reach this one at; the Mac app's own page is only on this Mac.
 const pageAddress = () =>
@@ -352,7 +353,10 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
 };
 
 const Unlinked: FC = () => {
-  const [address, setAddress] = useState(pageAddress);
+  const shared = useSharing().data?.url;
+  const [typed, setAddress] = useState<string>();
+  // Where sharing on this network reaches this one, else the page's own HTTPS address.
+  const address = typed ?? shared ?? pageAddress();
 
   return (
     <>

@@ -5,11 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { $ } from 'bun';
 
 import { sharedProfilePaths } from '../server/database/profile-paths';
-import {
-  DEFAULT_HOSTNAME,
-  LOCAL_HOSTNAME,
-  sharingTlsFiles,
-} from '../server/local-backend/sharing/rules';
+import { DEFAULT_HOSTNAME, LOCAL_HOSTNAME } from '../server/local-backend/sharing/rules';
 import { searchPath } from '../server/setup/search-path';
 
 // The workspace installs and builds at the repository root; the backend runs from the app's folder.
@@ -17,7 +13,6 @@ const REPO = resolve(import.meta.dir, '../../../..');
 const APP = join(REPO, 'apps/app');
 const CLI = 'src/server/local-backend/cli.ts';
 const PROFILE = sharedProfilePaths();
-const TLS = sharingTlsFiles(PROFILE.root);
 const LAUNCH_AGENT = 'dev.visor.backend';
 
 export const setupHelp = `Sets up Visor on this Mac or Linux machine. Safe to run again.
@@ -26,7 +21,8 @@ Usage: bun run setup [--service] [--hostname NAME.local] [--no-start] [--no-voic
 
   --service    Run the backend in the background: a systemd user service on Linux, a
                LaunchAgent on macOS. It shares over LAN HTTPS for a reverse proxy or phones.
-  --hostname   The .local name sharing answers to (default visor.local).
+  --hostname   The .local name sharing answers to, like visor-server.local (default:
+               the network name in Settings, Instances). Visor issues its certificate.
   --no-start   Install the service without starting it.
   --no-voice   Skip ffmpeg, Piper and whisper.cpp.
 `;
@@ -228,19 +224,6 @@ const createProfile = async () => {
   await prompted(['run', 'owner:setup'], 'Owner setup did not finish.');
 };
 
-// A proxy like SWAG doesn't check the certificate; phones need one from a CA they trust instead.
-const ensureCertificate = async (hostname: string) => {
-  const cert = TLS.certificate;
-  const key = TLS.privateKey;
-
-  if ((await exists(cert)) && (await exists(key))) return;
-
-  step(`Creating a self-signed certificate for ${hostname}`);
-  await mkdir(TLS.folder, { recursive: true, mode: 0o700 });
-  await $`openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj /CN=${hostname} -addext subjectAltName=DNS:${hostname} -addext basicConstraints=critical,CA:FALSE -addext extendedKeyUsage=serverAuth -keyout ${key} -out ${cert}`.quiet();
-  await Promise.all([chmod(cert, 0o600), chmod(key, 0o600)]);
-};
-
 const installSystemdService = async ({ hostname, start }: SetupOptions) => {
   const unit = join(homedir(), '.config/systemd/user/visor.service');
   const user = userInfo().username;
@@ -298,7 +281,6 @@ const setup = async (options: SetupOptions) => {
     return;
   }
 
-  await ensureCertificate(options.hostname);
   step(platform === 'darwin' ? 'Installing the LaunchAgent' : 'Installing the systemd service');
   await (platform === 'darwin' ? installLaunchAgent(options) : installSystemdService(options));
   console.log('\nDone. Check it with bun run backend:status.');
