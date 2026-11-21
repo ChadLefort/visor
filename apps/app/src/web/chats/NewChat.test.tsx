@@ -168,7 +168,10 @@ it("opens the model picker rather than start on a model that can't run, without 
     (dialog.getAttribute('aria-describedby') ?? '')
       .split(' ')
       .map((id) => document.getElementById(id)?.textContent),
-  ).toEqual(['GPT-6 Luna is unavailable', "OpenAI isn't signed in here, or no longer offers it."]);
+  ).toEqual([
+    'GPT-6 Luna is unavailable',
+    "ChatGPT (Codex sign-in) isn't signed in here, or no longer offers it.",
+  ]);
   expect(page.text()).toBe('Force push now');
   expect(working()).toBeNull();
   expect(page.created).toEqual([]);
