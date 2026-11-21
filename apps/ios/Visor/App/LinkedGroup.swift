@@ -51,15 +51,6 @@ final class LinkedGroup {
   /// What a linked instance has on now, and whether it answered.
   func now(on instance: LinkMember) -> LinkedNow? { now.first { $0.instance.url == instance.url } }
 
-  /// The member a link from the group points at, by its host and port.
-  func member(at url: URL) -> LinkMember? {
-    let port = { (url: URL) in url.port ?? (url.scheme == "http" ? 80 : 443) }
-
-    return link?.others.first {
-      URL(string: $0.url).map { $0.host() == url.host() && port($0) == port(url) } ?? false
-    }
-  }
-
   /// A session on a linked instance: this phone's own Visor asks it for a one-time sign-in, which the
   /// phone redeems there for its own cookie, as the web does when it switches instance.
   func session(on instance: LinkMember, through home: VisorClient) async throws -> VisorClient {

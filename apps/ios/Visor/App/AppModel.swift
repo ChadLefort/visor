@@ -369,7 +369,7 @@ final class AppModel {
   func openRelayed(_ link: URL) -> Bool {
     let parts = link.pathComponents.filter { $0 != "/" }
 
-    guard parts.count == 2, parts[0] == "chat", let instance = group.member(at: link) else { return false }
+    guard parts.count == 2, parts[0] == "chat", let instance = group.link?.other(at: link) else { return false }
 
     path.append(.linked(parts[1], instance))
 
