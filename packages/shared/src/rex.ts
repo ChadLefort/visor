@@ -32,26 +32,6 @@ const RexWindowSchema = z.object({
   panes: z.array(RexPaneSchema),
 });
 
-/** What the phone can ask Rex to do, as the owner's key bindings do on the Mac. */
-export const REX_ACTIONS = [
-  'split-right',
-  'split-down',
-  'close',
-  'zoom',
-  'balance',
-  'next-pane',
-  'previous-pane',
-  'new-tab',
-  'next-tab',
-  'previous-tab',
-  'go-to-tab',
-  'new-session',
-  'popup',
-  'new-agent',
-] as const;
-
-export type RexActionName = (typeof REX_ACTIONS)[number];
-
 /**
  * The Rex sessions on Visor's own machine with their windows and panes, and the owner's keys for
  * each action, like `["ctrl+b", "shift+5"]` for split right, with the popups their config binds.
@@ -73,22 +53,44 @@ export const RexSessionsSchema = z.object({
 
 export type RexSessions = z.infer<typeof RexSessionsSchema>;
 
-const popupName = z.string().check(z.regex(/^[\w-]{1,40}$/));
+const block = z.optional(RexBlockIdSchema);
 
-/** One action on a session; a pane's actions act on `block`, the pane the phone shows. */
-export const RexActionSchema = z.object({
-  action: z.enum(REX_ACTIONS),
-  block: z.optional(RexBlockIdSchema),
+/**
+ * What the phone can ask Rex to do on a session, as the owner's key bindings do on the Mac. A pane's
+ * actions act on `block`, the pane the phone shows.
+ */
+export const RexActionSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.enum([
+      'split-right',
+      'split-down',
+      'close',
+      'zoom',
+      'balance',
+      'next-pane',
+      'previous-pane',
+      'new-tab',
+      'new-session',
+    ]),
+    block,
+  }),
+  z.object({ action: z.enum(['next-tab', 'previous-tab']) }),
   /** The tab to go to, from 1. */
-  index: z.optional(z.int().check(z.gte(1), z.lte(99))),
+  z.object({ action: z.literal('go-to-tab'), index: z.int().check(z.gte(1), z.lte(99)) }),
   /** The popup to open or close, by its name in the owner's config. */
-  name: z.optional(popupName),
+  z.object({ action: z.literal('popup'), block, name: z.string().check(z.regex(/^[\w-]{1,40}$/)) }),
   /** The agent a new tab runs, and where it starts; `here` is where the pane is working. */
-  agent: z.optional(AgentIdSchema),
-  place: z.optional(AgentPlaceSchema),
-});
+  z.object({
+    action: z.literal('new-agent'),
+    block,
+    agent: AgentIdSchema,
+    place: AgentPlaceSchema,
+  }),
+]);
 
 export type RexAction = z.infer<typeof RexActionSchema>;
+
+export type RexActionName = RexAction['action'];
 
 /** The pane to show once the action ran, or none when nothing is left to show. */
 export const RexActionResultSchema = z.object({

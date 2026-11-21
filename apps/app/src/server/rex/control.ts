@@ -14,6 +14,15 @@ export class RexError extends Error {
   }
 }
 
+/** What a failed use of Rex says: Rex's own code and message, or that it didn't answer. */
+export const rexFailure = (error: unknown) =>
+  error instanceof RexError
+    ? { code: error.code, message: error.message }
+    : { code: 'unreachable', message: "Rex didn't answer." };
+
+/** For a call whose answer doesn't matter, only that Rex took it. */
+export const AnySchema = z.unknown();
+
 const MessageSchema = z.object({
   type: z.string(),
   id: z.optional(z.string()),
@@ -46,7 +55,6 @@ const failAll = (pending: Map<string, Pending>, error: Error) => {
   pending.clear();
 };
 
-/** Opens Rex's control connection on its socket and waits for its welcome. */
 export const openControl = (socket: string) =>
   new Promise<RexControl>((resolve, reject) => {
     const ws = new WebSocket(`ws+unix://${socket}:/api/control`, ['rex.control.v1']);

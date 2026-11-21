@@ -6,7 +6,7 @@ import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
 
 import { type Launch, runAction } from './actions';
-import { openControl, type RexControl, RexError } from './control';
+import { AnySchema, openControl, type RexControl, RexError, rexFailure } from './control';
 import { openData } from './data';
 import { KeymapSchema, ownerKeys } from './keys';
 import { reachableSocket } from './socket';
@@ -20,7 +20,6 @@ const SessionListSchema = z.object({
 });
 
 const TicketSchema = z.object({ ticket: z.string() });
-const AnySchema = z.unknown();
 
 const UNAVAILABLE: RexSessions = { available: false, sessions: [], keys: {}, popups: [] };
 
@@ -30,15 +29,17 @@ export type RexListener = {
   ended: () => void;
 };
 
-const failure = (error: unknown) => (error instanceof RexError ? error.code : 'unreachable');
-
 /** Every session with its tabs and panes, and the owner's keys from their config. */
 const listSessions = async (control: RexControl) => {
   const { sessions } = await control.call('session.list', {}, SessionListSchema);
 
-  const keymap = await control
-    .call('client.keymap', {}, KeymapSchema)
-    .catch(() => ({ bindings: [] }));
+  const keymap = await control.call('client.keymap', {}, KeymapSchema).catch((error: unknown) => {
+    logger.warn("Rex's keymap couldn't be read, so its keys aren't shown: {code}", {
+      code: rexFailure(error).code,
+    });
+
+    return { bindings: [] };
+  });
 
   const read = await Promise.all(
     (sessions ?? []).map(async ({ session_id, label }) => {
@@ -90,7 +91,7 @@ const phoneSize = (session: string, block: string) => {
   const fitting = () =>
     fit().catch((error: unknown) => {
       logger.warn("A Rex terminal couldn't take the phone's size: {code}", {
-        code: failure(error),
+        code: rexFailure(error).code,
       });
     });
 
@@ -165,7 +166,7 @@ const followTerminal = (
   };
 
   start().catch((error: unknown) => {
-    logger.warn('A Rex terminal stream failed to start: {code}', { code: failure(error) });
+    logger.warn('A Rex terminal stream failed to start: {code}', { code: rexFailure(error).code });
     end();
   });
 
@@ -211,7 +212,7 @@ export const createRexBridge = (socket: string | undefined) => {
       try {
         return { available: true, ...(await withControl(listSessions)) };
       } catch (error) {
-        logger.warn("Rex's sessions couldn't be listed: {code}", { code: failure(error) });
+        logger.warn("Rex's sessions couldn't be listed: {code}", { code: rexFailure(error).code });
 
         return UNAVAILABLE;
       }

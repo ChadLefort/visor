@@ -1,12 +1,13 @@
+import { getLogger } from '@logtape/logtape';
 import type { RexAction, RexActionResult } from '@visor/shared/rex';
 import * as z from 'zod/mini';
 
-import type { RexControl } from './control';
+import { AnySchema, type RexControl, rexFailure } from './control';
 import { balanced, focusedOf, ViewSchema, windowOf } from './view';
 
-const SHELL = 'com.superlogical.terminal.shell';
+const logger = getLogger(['visor', 'rex']);
 
-const AnySchema = z.unknown();
+const SHELL = 'com.superlogical.terminal.shell';
 
 const ProcessSchema = z.object({
   foreground: z.optional(z.nullable(z.object({ cwd: z.optional(z.string()) }))),
@@ -33,7 +34,16 @@ const shellBeside = async (control: RexControl, session: string, block: string |
       { session_id: session, block_id: block, args: {} },
       ProcessSchema,
     )
-    .catch(() => undefined);
+    .catch((error: unknown) => {
+      logger.warn(
+        "A Rex pane's folder couldn't be read, so the new one opens in Rex's default: {code}",
+        {
+          code: rexFailure(error).code,
+        },
+      );
+
+      return undefined;
+    });
 
   const cwd = process?.foreground?.cwd;
 
@@ -183,48 +193,37 @@ const configAction = async (
   return focusedNow(control, target);
 };
 
-const tabs = async (
-  control: RexControl,
-  session: string,
-  block: string | undefined,
-  action: RexAction,
-) => {
-  switch (action.action) {
-    case 'new-tab': {
-      const { block_ids } = await control.call(
-        'session.new_window',
-        { session_id: session, layout: await shellBeside(control, session, block), focus: true },
-        CreatedSchema,
-      );
+const newTab = async (control: RexControl, session: string, block: string | undefined) => {
+  const { block_ids } = await control.call(
+    'session.new_window',
+    { session_id: session, layout: await shellBeside(control, session, block), focus: true },
+    CreatedSchema,
+  );
 
-      return focus(session, block_ids?.[0]);
-    }
-    case 'next-tab':
-    case 'previous-tab':
-      await control.call(
-        action.action === 'next-tab'
-          ? 'session.focus_next_window'
-          : 'session.focus_previous_window',
-        { session_id: session, wrap: true },
-        AnySchema,
-      );
-
-      return focusedNow(control, session);
-    default:
-      return goToTab(control, session, action.index ?? 1);
-  }
+  return focus(session, block_ids?.[0]);
 };
 
-/** Does what one of the owner's Rex keys does, on the phone's pane, and says which pane to show. */
-export const runAction = async (
+type TabAction = Extract<RexAction, { action: 'next-tab' | 'previous-tab' | 'go-to-tab' }>;
+
+const tabs = async (control: RexControl, session: string, action: TabAction) => {
+  if (action.action === 'go-to-tab') return goToTab(control, session, action.index);
+
+  await control.call(
+    action.action === 'next-tab' ? 'session.focus_next_window' : 'session.focus_previous_window',
+    { session_id: session, wrap: true },
+    AnySchema,
+  );
+
+  return focusedNow(control, session);
+};
+
+const onPane = async (
   control: RexControl,
   session: string,
-  action: RexAction,
+  action: Exclude<RexAction, TabAction>,
   launch?: Launch,
 ) => {
   const block = action.block;
-
-  await control.call('session.attach', { session_id: session }, AnySchema);
 
   switch (action.action) {
     case 'split-right':
@@ -252,13 +251,32 @@ export const runAction = async (
     case 'next-pane':
     case 'previous-pane':
       return cyclePane(control, session, block, action.action === 'next-pane');
+    case 'new-tab':
+      return newTab(control, session, block);
     case 'new-session':
       return configAction(control, session, block, 'session_new_numbered');
     case 'popup':
-      return configAction(control, session, block, 'popup', { name: action.name ?? '' });
+      return configAction(control, session, block, 'popup', { name: action.name });
     case 'new-agent':
       return launch ? newAgentTab(control, session, block, launch) : focus(session, block);
+  }
+};
+
+/** Does what one of the owner's Rex keys does, on the phone's pane, and says which pane to show. */
+export const runAction = async (
+  control: RexControl,
+  session: string,
+  action: RexAction,
+  launch?: Launch,
+) => {
+  await control.call('session.attach', { session_id: session }, AnySchema);
+
+  switch (action.action) {
+    case 'next-tab':
+    case 'previous-tab':
+    case 'go-to-tab':
+      return tabs(control, session, action);
     default:
-      return tabs(control, session, block, action);
+      return onPane(control, session, action, launch);
   }
 };

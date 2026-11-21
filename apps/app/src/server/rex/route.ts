@@ -14,7 +14,7 @@ import type { AgentLauncher } from '@/server/terminals/agents';
 
 import type { Launch } from './actions';
 import type { RexBridge } from './bridge';
-import { RexError } from './control';
+import { rexFailure } from './control';
 import type { RexPart } from './stream';
 
 /**
@@ -27,6 +27,11 @@ const BLOCK = '/blocks/:session/:block/*';
 
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
 
+const exited = (code: number | null): [string, string] => [
+  REX_EVENTS.exit,
+  JSON.stringify({ code }),
+];
+
 const event = (part: RexPart): [string, string] => {
   switch (part.type) {
     case 'snapshot':
@@ -36,7 +41,7 @@ const event = (part: RexPart): [string, string] => {
     case 'resize':
       return [REX_EVENTS.resize, JSON.stringify({ cols: part.cols, rows: part.rows })];
     case 'exit':
-      return [REX_EVENTS.exit, JSON.stringify({ code: part.code ?? null })];
+      return exited(part.code ?? null);
   }
 };
 
@@ -55,35 +60,40 @@ const rexEvents = (
         if (part.type === 'exit') close();
       },
       ended: () => {
-        send(REX_EVENTS.exit, '{}');
+        send(...exited(null));
         close();
       },
     }),
   );
 
-/** The Rex sessions on this machine and their terminals, for the phone. */
-/** Runs an action, a new agent's tab with its agent found first, and says what to answer. */
-const act = async (rex: RexBridge, agents: AgentLauncher, session: string, action: RexAction) => {
+const rexFailed = (c: Context<ApiEnv>, error: unknown) =>
+  c.json({ error: rexFailure(error).message }, 502);
+
+/** Runs an action, a new agent's tab with its agent found first. */
+const act = async (
+  c: Context<ApiEnv>,
+  { rex, agents }: { rex: RexBridge; agents: AgentLauncher },
+  session: string,
+  action: RexAction,
+) => {
   let launch: Launch | undefined;
 
   if (action.action === 'new-agent') {
     const read = await agents.launch(action.agent, action.place);
 
-    if ('error' in read) return { body: { error: read.error }, status: 400 as const };
+    if ('error' in read) return c.json({ error: read.error }, 400);
 
     launch = read.launch;
   }
 
   try {
-    return { body: await rex.act(session, action, launch), status: 200 as const };
+    return c.json(await rex.act(session, action, launch));
   } catch (error) {
-    return {
-      body: { error: error instanceof RexError ? error.message : "Rex didn't answer." },
-      status: 502 as const,
-    };
+    return rexFailed(c, error);
   }
 };
 
+/** The Rex sessions on this machine and their terminals, for the phone. */
 export const createRexRoutes = (
   rex: RexBridge,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
@@ -110,11 +120,7 @@ export const createRexRoutes = (
     .post(
       '/sessions/:session/actions',
       jsonBody(RexActionSchema, { message: "That isn't a Rex action." }),
-      async (c) => {
-        const done = await act(rex, agents, c.req.param('session'), c.req.valid('json'));
-
-        return c.json(done.body, done.status);
-      },
+      (c) => act(c, { rex, agents }, c.req.param('session'), c.req.valid('json')),
     )
     .get('/blocks/:session/:block/events', (c) =>
       rexEvents(
@@ -131,10 +137,7 @@ export const createRexRoutes = (
         try {
           await rex.write(c.req.param('session'), c.req.param('block'), c.req.valid('json').data);
         } catch (error) {
-          return c.json(
-            { error: error instanceof RexError ? error.message : "Rex didn't answer." },
-            502,
-          );
+          return rexFailed(c, error);
         }
 
         return c.json({ ok: true });

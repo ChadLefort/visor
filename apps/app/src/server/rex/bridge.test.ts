@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 
+import { eventually } from '@visor/testing/eventually.fixture';
+
 import { createRexBridge } from './bridge';
 import { rexFixture } from './bridge.fixture';
 import type { RexPart } from './stream';
@@ -90,20 +92,21 @@ test("takes the terminal at the phone's size once, then only resizes it, while i
   await started;
   bridge.fit(rex.session, rex.block, { cols: 44, rows: 30 });
   bridge.fit(rex.session, rex.block, { cols: 44, rows: 18 });
-  await Bun.sleep(50);
+
+  // The later size goes at once, and the take sends the latest when Rex answers it.
+  await eventually(() => rex.called('com.superlogical.terminal.resize').length === 2);
   stop();
-  // Nothing reads it now, so the Mac keeps it.
+  // Nothing reads it now, so the Mac keeps it: the fit finds no stream and asks Rex nothing.
   bridge.fit(rex.session, rex.block, { cols: 80, rows: 24 });
-  await Bun.sleep(50);
 
   expect(rex.called('session.own_block')).toEqual([
     { session_id: rex.session, block_ids: [rex.block], mode: 'take' },
   ]);
   // A size that comes while it's being taken is the one it takes.
-  expect(rex.called('com.superlogical.terminal.resize').at(-1)?.args).toEqual({
-    columns: 44,
-    rows: 18,
-  });
+  expect(rex.called('com.superlogical.terminal.resize').map(({ args }) => args)).toEqual([
+    { columns: 44, rows: 18 },
+    { columns: 44, rows: 18 },
+  ]);
 });
 
 test('a stream that cannot start ends', async () => {

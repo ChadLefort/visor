@@ -50,6 +50,14 @@ test("streams a terminal's snapshot and output as base64, and its size as JSON",
   expect(text).toContain(`event: data\ndata: ${btoa('hello')}`);
 });
 
+test('ends a stream Rex cannot start with the same exit as a program that exits', async () => {
+  const response = await routes('/nonexistent/rex.sock').request(
+    '/api/rex/blocks/session:00000000-0000-4000-8000-000000000001/block:00000000-0000-4000-8000-000000000002/events',
+  );
+
+  expect(await response.text()).toContain('event: exit\ndata: {"code":null}');
+});
+
 test('says when Rex cannot take what was typed', async () => {
   const response = await routes('/nonexistent/rex.sock').request(
     '/api/rex/blocks/session:00000000-0000-4000-8000-000000000001/block:00000000-0000-4000-8000-000000000002/input',
