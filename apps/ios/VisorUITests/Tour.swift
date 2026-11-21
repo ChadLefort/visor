@@ -195,6 +195,36 @@ final class Tour: XCTestCase {
     shot("palette-link")
   }
 
+  func testTodos() {
+    visit("visor://todos", "todos-list", wait: 8)
+
+    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Review the release notes'")).firstMatch
+
+    if row.waitForExistence(timeout: 5) {
+      row.tap()
+      sleep(1)
+      shot("todos-editor")
+      app.buttons["Close"].firstMatch.tap()
+      sleep(1)
+    }
+
+    let field = app.textFields["Add a todo"].firstMatch
+
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    field.tap()
+    app.typeText("Water the turret plants\n")
+    sleep(2)
+    shot("todos-added")
+
+    let done = app.buttons["Done"].firstMatch
+
+    if done.waitForExistence(timeout: 3) {
+      done.tap()
+      sleep(2)
+      shot("todos-completed")
+    }
+  }
+
   func testTitles() {
     visit("visor://needs", "titles-needs")
     visit("visor://chats", "titles-chats")

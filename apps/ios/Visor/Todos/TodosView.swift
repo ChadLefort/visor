@@ -1,0 +1,153 @@
+import SwiftUI
+import VisorKit
+
+/// The owner's todos, grouped as the web groups them: today with what's overdue, upcoming by day,
+/// someday, and what was done this week. A tap on the circle completes one; a tap on the row edits it.
+struct TodosView: View {
+  @Environment(AppModel.self) private var app
+  @State private var capture = ""
+  @State private var editing: OwnerTodo?
+  @State private var completed = 0
+  @FocusState private var capturing: Bool
+
+  var body: some View {
+    let groups = TodoGroups(app.dashboard?.todos ?? [])
+
+    List {
+      section("Today", groups.today, overdueTint: true)
+
+      ForEach(groups.upcoming, id: \.day) { day in
+        section(day.day.formatted(.dateTime.weekday(.wide).month().day()), day.todos)
+      }
+
+      section("Someday", groups.someday)
+      section("Done", groups.completed)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Todos")
+    .toolbarTitleDisplayMode(.large)
+    .paletteButton()
+    .scrollDismissesKeyboard(.immediately)
+    .refreshable { app.wake() }
+    .sensoryFeedback(.success, trigger: completed)
+    .overlay {
+      if app.dashboard?.todos?.isEmpty ?? false {
+        ContentUnavailableView(
+          "No todos", systemImage: "checkmark.circle", description: Text("Add one below, or ask Visor to."))
+      }
+    }
+    .safeAreaInset(edge: .bottom) { captureField.padding(.horizontal, 12).padding(.bottom, 6) }
+    .sheet(item: $editing) { TodoEditor(todo: $0).failureAlert() }
+  }
+
+  @ViewBuilder
+  private func section(_ title: String, _ todos: [OwnerTodo], overdueTint: Bool = false) -> some View {
+    if !todos.isEmpty {
+      Section(title) {
+        ForEach(todos) { todo in
+          TodoRow(todo: todo) {
+            completed += 1
+            app.toggle(todo)
+          } open: {
+            editing = todo
+          }
+          .swipeActions {
+            Button("Delete", systemImage: "trash", role: .destructive) { app.delete(todo) }
+          }
+          .swipeActions(edge: .leading) {
+            Button(todo.done ? "Reopen" : "Done", systemImage: todo.done ? "arrow.uturn.backward" : "checkmark") {
+              app.toggle(todo)
+            }
+            .tint(Palette.green)
+          }
+        }
+      }
+      .listRowBackground(Palette.panel)
+    }
+  }
+
+  // A slim glass field like the composers', that adds a todo with what's typed.
+  private var captureField: some View {
+    HStack(spacing: 8) {
+      Image(systemName: "plus.circle").foregroundStyle(Palette.green).font(.title3)
+
+      TextField("Add a todo", text: $capture, prompt: Text("Add a todo").foregroundStyle(Palette.dim))
+        .focused($capturing)
+        .submitLabel(.done)
+        .onSubmit(add)
+
+      if !capture.isEmpty {
+        SendButton(enabled: true, action: add)
+      }
+    }
+    .padding(.leading, 16)
+    .padding(.trailing, 6)
+    .frame(minHeight: 48)
+    .glassEffect(Palette.glass.interactive(), in: .capsule)
+  }
+
+  private func add() {
+    let title = capture.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    guard !title.isEmpty else { return }
+
+    app.addTodo(title)
+    capture = ""
+  }
+}
+
+/// A todo in the list: the circle that completes it, its title, and when it's due, red once late.
+struct TodoRow: View {
+  let todo: OwnerTodo
+  let toggle: () -> Void
+  let open: () -> Void
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 12) {
+      Button(action: toggle) {
+        Image(systemName: todo.done ? "checkmark.circle.fill" : "circle")
+          .font(.title3)
+          .foregroundStyle(todo.done ? Palette.green : Palette.dim)
+          .contentTransition(.symbolEffect(.replace))
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(todo.done ? "Reopen" : "Done")
+
+      Button(action: open) {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(todo.title)
+            .foregroundStyle(todo.done ? Palette.dim : Palette.text)
+            .strikethrough(todo.done, color: Palette.dim)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+          if !todo.notes.isEmpty {
+            Text(todo.notes).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(2)
+          }
+
+          if let detail {
+            Label(detail, systemImage: todo.repeats ? "repeat" : "clock")
+              .font(.caption)
+              .foregroundStyle(overdue ? Palette.red : Palette.dim)
+          }
+        }
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+    }
+    .padding(.vertical, 2)
+  }
+
+  private var overdue: Bool { !todo.done && (todo.due.map { $0 < .now } ?? false) }
+
+  private var detail: String? {
+    guard let due = todo.due else { return todo.repeats ? "Repeats" : nil }
+
+    let calendar = Calendar.current
+    let time = due.formatted(date: .omitted, time: .shortened)
+
+    if calendar.isDateInToday(due) { return overdue ? "Overdue · \(time)" : "Today · \(time)" }
+
+    return due.formatted(.dateTime.month(.abbreviated).day().hour().minute())
+  }
+}

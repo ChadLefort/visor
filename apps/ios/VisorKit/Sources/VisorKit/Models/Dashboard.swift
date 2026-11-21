@@ -39,6 +39,10 @@ public struct Dashboard: Codable, Sendable, Hashable {
   public let crons: [Cron]?
   /// Present once a Discord bot token is saved in Settings.
   public let discord: DiscordStatus?
+  /// The owner's open todos in list order, and ones done in the last week.
+  public let todos: [OwnerTodo]?
+  /// Every done todo, older ones included, which `/api/todos/done` pages through.
+  public let doneTodos: Int?
 
   public struct HomeAssistantStatus: Codable, Sendable, Hashable {
     public let connected: Bool
@@ -68,6 +72,8 @@ public struct Dashboard: Codable, Sendable, Hashable {
     homeAssistant = nil
     crons = nil
     discord = nil
+    todos = nil
+    doneTodos = nil
   }
 
   /// Every conversation, tickets and chats.

@@ -125,6 +125,10 @@ struct Sidebar: View {
           place("Home", "house", tint: Palette.accent) { [] }
           place("Needs you", "checkmark.shield", tint: Palette.yellow, count: app.needRows.count) { [.needsYou] }
           place("Chats", "bubble.left.and.bubble.right", tint: Palette.blue) { [.chats] }
+          place(
+            "Todos", "checklist", tint: Palette.green,
+            count: (app.dashboard?.todos ?? []).filter { !$0.done && ($0.due.map { $0 < .now } ?? false) }.count
+          ) { [.todos] }
           Button {
             withAnimation(.snappy) { app.sidebarOpen = false }
             app.paletteOpen = true
@@ -264,6 +268,7 @@ extension View {
       case .needsYou: NeedsYouView()
       case .archived: ArchivedView()
       case .chats: ChatsView()
+      case .todos: TodosView()
       case .settings: SettingsView()
       }
     }

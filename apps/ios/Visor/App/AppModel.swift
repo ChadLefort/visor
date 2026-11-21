@@ -26,6 +26,7 @@ enum Route: Hashable {
   case needsYou
   case archived
   case chats
+  case todos
   case settings
 }
 
@@ -431,9 +432,69 @@ final class AppModel {
 
       path = [.conversation(key)]
     case "settings": path = [.settings]
+    case "todos": path = [.todos]
     case "search": paletteOpen = true
     case "sentinel": sentinelOpen = true
     default: break
+    }
+  }
+
+  // MARK: Todos
+
+  func addTodo(_ title: String) {
+    perform { try await $0.send("/api/todos", ["title": title, "notes": ""]) }
+  }
+
+  /// Completes an open todo or reopens a done one, at the revision the list shows.
+  func toggle(_ todo: OwnerTodo) {
+    perform {
+      try await $0.send("/api/todos/\(todo.id)/\(todo.done ? "reopen" : "complete")", ["revision": todo.revision])
+    }
+  }
+
+  func delete(_ todo: OwnerTodo) {
+    perform { try await $0.send("/api/todos/\(todo.id)/delete", ["revision": todo.revision]) }
+  }
+
+  /// Saves a todo's title, notes and due date, keeping what the phone doesn't edit as it was.
+  func edit(_ todo: OwnerTodo, title: String, notes: String, due: Date?) {
+    var body: [String: JSONValue] = [
+      "title": .string(title.trimmingCharacters(in: .whitespacesAndNewlines)), "notes": .string(notes),
+      "revision": .number(Double(todo.revision)),
+    ]
+
+    if let due {
+      body["dueAt"] = .string(ISO8601.string(due))
+      body["timeZone"] = .string(todo.timeZone ?? TimeZone.current.identifier)
+    }
+
+    // A repeating todo needs its date, so it keeps its schedule only while it has one.
+    if let schedule = todo.schedule, due != nil { body["repeat"] = schedule }
+
+    if let keys = todo.conversationKeys { body["conversationKeys"] = .array(keys.map(JSONValue.string)) }
+
+    if let urls = todo.urls { body["urls"] = .array(urls.map(JSONValue.string)) }
+
+    if let ticket = todo.ticket { body["ticket"] = .string(ticket) }
+
+    if let project = todo.project { body["project"] = .string(project) }
+
+    perform { try await $0.send("/api/todos/\(todo.id)/edit", body) }
+  }
+
+  /// Starts Visor on a todo and answers the conversation its work is in.
+  func start(_ todo: OwnerTodo) async -> String? {
+    nonisolated struct Started: Decodable { let key: String? }
+
+    do {
+      let started: Started? = try await client?.post(
+        "/api/todos/\(todo.id)/start", ["revision": JSONValue.number(Double(todo.revision)), "action": .string("run")])
+
+      return started?.key
+    } catch {
+      failure = error.localizedDescription
+
+      return nil
     }
   }
 
