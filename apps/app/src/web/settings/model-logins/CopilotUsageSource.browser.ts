@@ -21,7 +21,11 @@ const copilot = {
 };
 
 // Copilot signed in, with an organization that gives the seat and one this login can't read.
-const openCopilotMenu = async (page: Page, openFixture: OpenFixture) => {
+const openCopilotMenu = async (
+  page: Page,
+  openFixture: OpenFixture,
+  viewport = { width: 1280, height: 900 },
+) => {
   const chosen: unknown[] = [];
 
   let sources: CopilotUsageSources = {
@@ -56,8 +60,11 @@ const openCopilotMenu = async (page: Page, openFixture: OpenFixture) => {
 
     return undefined;
   });
+  // Setup's steps show beside the page only on a wide screen, so Models opens there first.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await openFixture(new URL('../../setup/SetupPage.fixture.tsx', import.meta.url));
   await page.locator('.setup-steps button').filter({ hasText: 'Models' }).click();
+  await page.setViewportSize(viewport);
   await page.getByRole('button', { name: 'More for GitHub Copilot' }).click();
 
   return chosen;
@@ -77,8 +84,6 @@ test('Copilot’s menu picks an organization’s pool, and shows it chosen when 
   page,
   openFixture,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-
   const chosen = await openCopilotMenu(page, openFixture);
 
   await expect(page.getByText('Usage from')).toBeVisible();
@@ -107,7 +112,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('the choices fit on screen, each one tall enough to tap', async ({ page, openFixture }) => {
-    await openCopilotMenu(page, openFixture);
+    await openCopilotMenu(page, openFixture, { width: 390, height: 844 });
 
     for (const name of [/Personal/, /acme/, /other-org/]) {
       await inViewport(page, name);

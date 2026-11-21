@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CopilotUsageSources } from '@visor/shared/models/provider-usage';
 import type { LoginMethod, ModelLoginProvider, ModelLoginStatus } from '@visor/shared/setup';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -70,6 +71,11 @@ export const useChooseCopilotUsage = () => {
   return useMutation({
     mutationFn: (organization: string | null) =>
       call(copilotUsage.$put({ json: { organization } })),
+    onSuccess: (_answer, organization) =>
+      client.setQueryData<CopilotUsageSources>(
+        COPILOT_USAGE_KEY,
+        (sources) => sources && { ...sources, organization },
+      ),
     // Usage shares the key's start, so the readings refetch from the new pool too.
     onSettled: () => client.invalidateQueries({ queryKey: ['usage'] }),
   });
