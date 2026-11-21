@@ -12,9 +12,50 @@ extension TerminalScreen {
 
     return TerminalScreen(source: .shell(id), name: id == "home" ? "Home" : "Terminal")
   }
+}
 
-  static func rex(session: String, block: String, label: String) -> TerminalScreen {
-    TerminalScreen(source: .rex(session: session, block: block), name: label)
+/// A Rex terminal, moving between the session's panes, tabs and sessions as Rex does.
+struct RexTerminalScreen: View {
+  @Environment(AppModel.self) private var app
+  let session: String
+  let block: String
+  @State private var workspace: RexWorkspace?
+  @State private var failure: String?
+
+  var body: some View {
+    Group {
+      if let workspace {
+        // A new pane is a new terminal, with its own canvas.
+        TerminalContent(session: workspace.terminal, name: "Rex", rex: workspace).id(workspace.block)
+      } else {
+        ContentUnavailableView(
+          "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
+      }
+    }
+    .task {
+      guard workspace == nil else { return }
+
+      do {
+        let workspace = try RexWorkspace(session: session, block: block)
+
+        workspace.start(app)
+        self.workspace = workspace
+
+        #if DEBUG
+          // Screenshots open Rex's panel or switcher without tapping: `-VisorShow rex-panel`.
+          switch UserDefaults.standard.string(forKey: "VisorShow") {
+          case "rex-panel":
+            UserDefaults.standard.set(TerminalSnippet.Group.rex.rawValue, forKey: "terminalSnippetGroup")
+            workspace.terminal.panelOpen = true
+          case "rex-switcher": workspace.switching = true
+          default: break
+          }
+        #endif
+      } catch {
+        failure = String(describing: error)
+      }
+    }
+    .onDisappear { workspace?.stop() }
   }
 }
 
@@ -57,6 +98,7 @@ private struct TerminalContent: View {
   @Environment(\.scenePhase) private var phase
   @Bindable var session: TerminalSession
   let name: String
+  var rex: RexWorkspace?
   @AppStorage("terminalFontSize") private var fontSize = 13.0
   @AppStorage("terminalPad") private var showsPad = false
 
@@ -64,6 +106,8 @@ private struct TerminalContent: View {
     // The canvas's own color fills the inset, so the grid doesn't touch the screen's edge.
     TerminalSurface(session: session, fontSize: $fontSize)
       .padding(.horizontal, 6)
+      // A tab with more than one pane keeps its strip of panes above the terminal, not over it.
+      .padding(.top, (rex?.current?.window.panes.count ?? 0) > 1 ? 48 : 0)
       // The bar floats over the terminal's foot, which stays the terminal's own colour under its glass,
       // and rides up with the keyboard.
       .padding(.bottom, TerminalBar.height - 14)
@@ -71,7 +115,7 @@ private struct TerminalContent: View {
       .overlay(alignment: .bottom) {
         VStack(spacing: 8) {
           if session.panelOpen {
-            TerminalSnippetsPanel(session: session).transition(.move(edge: .bottom).combined(with: .opacity))
+            TerminalSnippetsPanel(session: session, rex: rex).transition(.move(edge: .bottom).combined(with: .opacity))
           }
 
           TerminalBar(session: session)
@@ -85,25 +129,42 @@ private struct TerminalContent: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .principal) {
-          VStack(spacing: 1) {
-            Text(session.title.isEmpty ? name : session.title)
-              .font(.subheadline.weight(.semibold))
-              .foregroundStyle(Palette.text)
-              .lineLimit(1)
-
-            if let folder = session.folder {
-              Text(folder).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.head)
-            }
-          }
+          if let rex { RexTitle(workspace: rex) } else { plainTitle }
         }
         ToolbarItem(placement: .topBarTrailing) { menu }
       }
-      .overlay(alignment: .top) { status }
+      .overlay(alignment: .top) {
+        VStack(spacing: 8) {
+          if let rex, !session.panelOpen { RexPaneStrip(workspace: rex) }
+
+          status
+        }
+        .padding(.top, 6)
+      }
       .sheet(isPresented: $session.editingSnippets) { SnippetsSheet() }
+      .sheet(isPresented: Binding(get: { rex?.switching ?? false }, set: { rex?.switching = $0 })) {
+        if let rex { RexSwitcherSheet(workspace: rex) }
+      }
+      .onChange(of: session.status) { _, status in
+        if status == .ended { rex?.paneEnded(app) }
+      }
       .onChange(of: ThemeStore.shared.theme) { _, theme in session.apply(theme) }
       .onChange(of: phase) { _, phase in
         if phase == .active, session.status == .reconnecting { session.reconnect(app) }
       }
+  }
+
+  private var plainTitle: some View {
+    VStack(spacing: 1) {
+      Text(session.title.isEmpty ? name : session.title)
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(Palette.text)
+        .lineLimit(1)
+
+      if let folder = session.folder {
+        Text(folder).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.head)
+      }
+    }
   }
 
   private var menu: some View {
@@ -119,6 +180,11 @@ private struct TerminalContent: View {
         session.redraw()
       }
 
+      if let rex {
+        Button("All sessions", systemImage: "square.grid.2x2") { rex.switching = true }
+        Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect(app) }
+      }
+
       if case .shell = session.source {
         Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect(app) }
         Button("End shell", systemImage: "power", role: .destructive) { session.end(app) }
@@ -132,9 +198,9 @@ private struct TerminalContent: View {
       switch session.status {
       case .connecting: "Connecting"
       case .reconnecting: "Reconnecting"
-      case .ended: "The shell ended"
+      case .ended: rex == nil ? "The shell ended" : "The pane closed"
       case .failed(let message): message
-      case .live: nil
+      case .live: rex?.failure
       }
 
     if let text {
@@ -163,6 +229,8 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.takeModifiers = { [weak session] in session?.takeModifiers() ?? [] }
     canvas.onFontSize = { size in fontSize = Double(size) }
     canvas.fixedGrid = session.fixedGrid
+    // A pane that opens under the snippets panel leaves the keyboard down, as the panel left it.
+    canvas.focusesOnAppear = !session.panelOpen
     canvas.terminal = session.terminal
     session.terminalReplaced = { [weak canvas] in canvas?.terminal = $0 }
     session.redraw = { [weak canvas] in canvas?.setNeedsDisplay() }

@@ -334,7 +334,7 @@ extension View {
       case .terminal(let id): TerminalScreen.shell(id)
       case .terminals: TerminalsView()
       case .rexTerminal(let session, let block, let label):
-        TerminalScreen.rex(session: session, block: block, label: label)
+        RexTerminalScreen(session: session, block: block)
       }
     }
   }

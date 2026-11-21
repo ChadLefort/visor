@@ -20,11 +20,11 @@ struct TerminalsView: View {
       if let rex, rex.available {
         ForEach(rex.sessions) { session in
           Section(session.label.isEmpty ? "Rex" : "Rex · \(session.label)") {
-            ForEach(session.terminals) { terminal in
-              NavigationLink(value: Route.rexTerminal(session: session.id, block: terminal.id, label: terminal.label)) {
-                row(
-                  terminal.label.isEmpty ? "Terminal" : terminal.label,
-                  detail: terminal.placed ? nil : "Detached", symbol: "rectangle.split.2x1")
+            ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
+              if let block = window.focused ?? window.panes.first?.id {
+                NavigationLink(value: Route.rexTerminal(session: session.id, block: block, label: session.name)) {
+                  tab(window, number: index + 1)
+                }
               }
             }
           }
@@ -59,6 +59,22 @@ struct TerminalsView: View {
         (error as? VisorError)?.status == 404
         ? "This Visor can't reach Rex yet. Update Visor on the Mac that runs Rex to open its terminals here."
         : error.localizedDescription
+    }
+  }
+
+  /// A Rex tab: its panes drawn small, its number and label, and how many panes it has.
+  private func tab(_ window: RexSessions.Window, number: Int) -> some View {
+    HStack(spacing: 12) {
+      RexLayoutPreview(window: window).frame(width: 44)
+
+      VStack(alignment: .leading, spacing: 2) {
+        Text(window.label.isEmpty ? "Tab \(number)" : "\(number) · \(window.label)")
+          .font(.body.weight(.medium))
+          .foregroundStyle(Palette.text)
+        Text(window.panes.count == 1 ? "1 pane" : "\(window.panes.count) panes")
+          .font(.caption)
+          .foregroundStyle(Palette.muted)
+      }
     }
   }
 

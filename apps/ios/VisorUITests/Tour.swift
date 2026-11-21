@@ -300,6 +300,52 @@ final class Tour: XCTestCase {
     }
   }
 
+  /// A Rex terminal's panes, tabs and sessions, against a Visor whose Rex holds a session to try
+  /// things on: `VISOR_REX` is a `visor://rex/<session>/<block>` link in it and `VISOR_SERVER` that
+  /// Visor, for a demo started with `REX_SERVER`. It splits a pane and closes it again.
+  func testRex() throws {
+    let environment = ProcessInfo.processInfo.environment
+
+    guard let link = environment["VISOR_REX"] else { throw XCTSkip("VISOR_REX names no Rex terminal to open.") }
+
+    app.launchArguments = ["-VisorServer", environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142", "-VisorOpen", link]
+    app.launch()
+    sleep(5)
+    shot("rex-terminal")
+
+    let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
+
+    if title.waitForExistence(timeout: 5) {
+      title.tap()
+      sleep(1)
+      shot("rex-menu")
+      app.buttons["All sessions"].firstMatch.tap()
+      sleep(2)
+      shot("rex-switcher")
+      app.buttons["Done"].firstMatch.tap()
+      sleep(1)
+    }
+
+    if app.buttons["Next pane"].firstMatch.waitForExistence(timeout: 3) {
+      app.buttons["Next pane"].firstMatch.tap()
+      sleep(3)
+      shot("rex-next-pane")
+    }
+
+    app.buttons["Snippets"].firstMatch.tap()
+    sleep(1)
+    app.buttons["Rex"].firstMatch.tap()
+    sleep(1)
+    shot("rex-actions")
+
+    app.buttons["split down"].firstMatch.tap()
+    sleep(4)
+    shot("rex-split")
+    app.buttons["close pane"].firstMatch.tap()
+    sleep(4)
+    shot("rex-closed")
+  }
+
   func testChanges() {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-428"]
     app.launch()

@@ -15,7 +15,8 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
   var keys: String?
 
   enum Group: String, Codable, CaseIterable, Identifiable {
-    case shell, agents
+    /// Rex's group holds no snippets of the owner's own: its tiles are Rex's actions, in a Rex terminal.
+    case shell, agents, rex
 
     var id: String { rawValue }
 
@@ -23,6 +24,7 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
       switch self {
       case .shell: "Shell"
       case .agents: "Agents"
+      case .rex: "Rex"
       }
     }
 
@@ -30,8 +32,12 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
       switch self {
       case .shell: "apple.terminal"
       case .agents: "sparkles"
+      case .rex: "rectangle.split.2x1"
       }
     }
+
+    /// The groups the owner keeps snippets in.
+    static var editable: [Group] { allCases.filter { $0 != .rex } }
   }
 
   /// What its tile shows on top: the keys, a comma between them, or the command.
@@ -144,7 +150,7 @@ struct SnippetsSheet: View {
       List {
         Section {
           Picker("Group", selection: $group) {
-            ForEach(TerminalSnippet.Group.allCases) { Text($0.title).tag($0) }
+            ForEach(TerminalSnippet.Group.editable) { Text($0.title).tag($0) }
           }
           .pickerStyle(.segmented)
           .listRowBackground(Color.clear)

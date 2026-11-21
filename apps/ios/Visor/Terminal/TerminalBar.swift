@@ -1,5 +1,6 @@
 import SwiftUI
 import TerminalCore
+import VisorKit
 
 /// The terminal's bar, on the keyboard while it's up and at the foot of the screen while it's down:
 /// the arrow pad and the snippets panel, the keys a phone keyboard hides with Control and Alt held
@@ -222,7 +223,10 @@ private struct PadKey: View {
 
 /// Snippets by group as a grid over the foot of the screen, with a number row, adding and editing.
 struct TerminalSnippetsPanel: View {
+  @Environment(AppModel.self) private var app
   @Bindable var session: TerminalSession
+  /// A Rex terminal's workspace, which adds the Rex group.
+  var rex: RexWorkspace?
   @State private var snippets = TerminalSnippets.shared
   @AppStorage("terminalSnippetGroup") private var group: TerminalSnippet.Group = .shell
   @State private var adding: TerminalSnippet.Group?
@@ -230,24 +234,26 @@ struct TerminalSnippetsPanel: View {
   var body: some View {
     VStack(spacing: 12) {
       HStack(spacing: 6) {
-        ForEach(TerminalSnippet.Group.allCases) { item in
+        ForEach(groups) { item in
           Button(item.title, systemImage: item.symbol) { group = item }
             .labelStyle(.iconOnly)
             .font(.system(size: 16, weight: .medium))
-            .foregroundStyle(group == item ? Palette.accent : Palette.muted)
+            .foregroundStyle(shown == item ? Palette.accent : Palette.muted)
             .frame(width: 44, height: 36)
-            .background(group == item ? Palette.accentSoft : .clear, in: .capsule)
+            .background(shown == item ? Palette.accentSoft : .clear, in: .capsule)
             .buttonStyle(.plain)
         }
 
-        Text(group.title).font(.mono(13, weight: .semibold)).foregroundStyle(Palette.muted).padding(.leading, 4)
+        Text(shown.title).font(.mono(13, weight: .semibold)).foregroundStyle(Palette.muted).padding(.leading, 4)
 
         Spacer()
 
         HStack(spacing: 4) {
-          Button("Add a snippet", systemImage: "plus") { adding = group }.frame(width: 40, height: 36)
-          Button("Edit snippets", systemImage: "slider.horizontal.3") { session.editingSnippets = true }
-            .frame(width: 40, height: 36)
+          if shown != .rex {
+            Button("Add a snippet", systemImage: "plus") { adding = group }.frame(width: 40, height: 36)
+            Button("Edit snippets", systemImage: "slider.horizontal.3") { session.editingSnippets = true }
+              .frame(width: 40, height: 36)
+          }
           Button("Close", systemImage: "xmark") { session.panelOpen = false }
             .frame(width: 36, height: 36)
             .background(Palette.panelLight.opacity(0.7), in: .circle)
@@ -261,9 +267,11 @@ struct TerminalSnippetsPanel: View {
       .padding(.horizontal, 6)
 
       // Up to four rows sit as they are; more scroll in four rows' room.
-      let members = snippets.members(of: group)
+      let members = snippets.members(of: shown)
 
-      if members.count > 16 {
+      if shown == .rex, let rex {
+        RexTiles(workspace: rex)
+      } else if members.count > 16 {
         ScrollView { grid(members) }.frame(height: 4 * 66)
       } else {
         grid(members)
@@ -272,12 +280,20 @@ struct TerminalSnippetsPanel: View {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 8) {
           ForEach(1...9, id: \.self) { number in
-            Button("\(number)") { session.send(Array("\(number)".utf8)) }
-              .font(.mono(17, weight: .medium))
-              .foregroundStyle(Palette.text)
-              .frame(width: 46, height: 44)
-              .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 12))
-              .buttonStyle(.plain)
+            // In Rex's group the numbers go to a tab, as the owner's prefix and a number do.
+            Button("\(number)") {
+              if shown == .rex, let rex {
+                rex.run(RexAction(.goToTab, index: number), app)
+              } else {
+                session.send(Array("\(number)".utf8))
+              }
+            }
+            .accessibilityLabel(shown == .rex ? "Tab \(number)" : "\(number)")
+            .font(.mono(17, weight: .medium))
+            .foregroundStyle(Palette.text)
+            .frame(width: 46, height: 44)
+            .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 12))
+            .buttonStyle(.plain)
           }
         }
       }
@@ -286,6 +302,13 @@ struct TerminalSnippetsPanel: View {
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 30))
     .padding(.horizontal, 8)
     .sheet(item: $adding) { group in SnippetsSheet(adding: group) }
+  }
+
+  /// The group on show: Rex's only in a Rex terminal.
+  private var shown: TerminalSnippet.Group { group == .rex && rex == nil ? .shell : group }
+
+  private var groups: [TerminalSnippet.Group] {
+    rex == nil ? TerminalSnippet.Group.editable : TerminalSnippet.Group.allCases
   }
 
   private func grid(_ members: [TerminalSnippet]) -> some View {

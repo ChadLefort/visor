@@ -100,6 +100,13 @@ const panesOf = (window: Window) =>
       );
     });
 
+// Rex names an unlabelled window from its ID, like "Window 89abcdef", which says nothing to read.
+const ownLabel = (window: Window) => {
+  const label = window.label ?? '';
+
+  return label === `Window ${window.window_id?.slice(-8)}` ? '' : label;
+};
+
 /** A session's windows as the phone draws them. */
 export const windowsOf = (view: View) =>
   (view.windows ?? []).flatMap((window) =>
@@ -107,7 +114,7 @@ export const windowsOf = (view: View) =>
       ? [
           {
             id: window.window_id,
-            label: window.label ?? '',
+            label: ownLabel(window),
             focused: window.focused_block_id ?? null,
             zoomed: window.zoomed_block_id ?? null,
             panes: panesOf(window),
