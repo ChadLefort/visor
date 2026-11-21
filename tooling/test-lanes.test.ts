@@ -173,6 +173,7 @@ it("runs the iPhone app's Swift tests only when the app or what it shares change
   expect(swiftLane(['packages/shared/src/snapshot-patch.fixtures.json'])).toHaveLength(1);
   expect(swiftLane(['apps/app/src/web/conversation/presentation.fixtures.json'])).toHaveLength(1);
   expect(swiftLane(['apps/app/src/web/jira/reachable.fixtures.json'])).toHaveLength(1);
+  expect(swiftLane(['apps/app/src/web/link-picker/link-picker.fixtures.json'])).toHaveLength(1);
   expect(swiftLane(['tooling/ios-contract.ts'])).toHaveLength(1);
   expect(swiftLane(['tooling/swift.ts'])).toHaveLength(1);
   expect(swiftLane(['tooling/xcode.ts'])).toHaveLength(1);

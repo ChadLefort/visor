@@ -1,5 +1,5 @@
 import type { PlanningEvent } from '@visor/shared/planning';
-import type { Project, Ticket } from '@visor/shared/types';
+import type { Project } from '@visor/shared/types';
 import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
 import { Input } from '@visor/ui/controls';
 import { displayDay, displayTime, relativeTime } from '@visor/ui/display-time';
@@ -23,14 +23,22 @@ import {
   SearchField,
   type Selection,
   Text,
-  useFilter,
 } from 'react-aria-components';
 
 import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
 import { PullStatus } from '@/web/github/parts';
 import { JiraStatus } from '@/web/jira/JiraStatus';
 
-import { type Linked, type LinkOffer, listed, offered, type TodoResult } from './offer';
+import { itemChoice, linkGroups, type LinkItem } from './link-groups';
+import {
+  type ChatResult,
+  type Linked,
+  linkedId,
+  type LinkOffer,
+  listed,
+  offered,
+  type TodoResult,
+} from './offer';
 import {
   type LinkChoice,
   type LinkKind,
@@ -38,8 +46,6 @@ import {
   type TicketResult,
   useLinkSearch,
 } from './useLinkSearch';
-
-const SUGGESTED = 8;
 
 const pullName = ({ repository, number }: PullResult) =>
   `${repository.split('/').at(-1) ?? repository}#${number}`;
@@ -59,23 +65,16 @@ type Group = { name: string; kind: LinkKind; rows: Row[] };
 
 const ICON = { size: 16, 'aria-hidden': true } as const;
 
-const chatDetail = (chat: Ticket) =>
+const chatDetail = (chat: ChatResult) =>
   `${chat.repository?.split('/').at(-1) ?? 'General chat'} · ${relativeTime(chat.updatedAt)}`;
 
-const todoRow = (todo: TodoResult): Row => ({
-  id: `todo:${todo.id}`,
-  choice: {
-    kind: 'todo',
-    item: { id: todo.id, title: todo.title, dueAt: todo.dueAt, completed: false },
-  },
+const todoRow = (todo: TodoResult): Omit<Row, 'id' | 'choice'> => ({
   icon: <ListTodo {...ICON} />,
   title: todo.title,
   aside: todo.dueAt && <span className="link-picker-aside">{displayTime(todo.dueAt)}</span>,
 });
 
-const eventRow = (event: PlanningEvent): Row => ({
-  id: `event:${event.id}`,
-  choice: { kind: 'event', item: event },
+const eventRow = (event: PlanningEvent): Omit<Row, 'id' | 'choice'> => ({
   icon: <CalendarDays {...ICON} />,
   title: event.title,
   aside: (
@@ -85,17 +84,13 @@ const eventRow = (event: PlanningEvent): Row => ({
   ),
 });
 
-const chatRow = (chat: Ticket): Row => ({
-  id: `chat:${chat.key}`,
-  choice: { kind: 'chat', key: chat.key, summary: chat.summary },
+const chatRow = (chat: ChatResult): Omit<Row, 'id' | 'choice'> => ({
   icon: <MessageSquare {...ICON} />,
   title: chat.summary,
   aside: <span className="link-picker-aside">{chatDetail(chat)}</span>,
 });
 
-const ticketRow = (ticket: TicketResult): Row => ({
-  id: `ticket:${ticket.key}`,
-  choice: { kind: 'ticket', key: ticket.key, summary: ticket.summary },
+const ticketRow = (ticket: TicketResult): Omit<Row, 'id' | 'choice'> => ({
   icon: <SquareKanban {...ICON} />,
   code: ticket.key,
   title: ticket.summary,
@@ -104,9 +99,7 @@ const ticketRow = (ticket: TicketResult): Row => ({
   ),
 });
 
-const pullRow = (pull: PullResult): Row => ({
-  id: `pull:${pull.url}`,
-  choice: { kind: 'pull', url: pull.url, number: pull.number },
+const pullRow = (pull: PullResult): Omit<Row, 'id' | 'choice'> => ({
   icon: <GitPullRequest {...ICON} />,
   code: pullName(pull),
   title: pull.title,
@@ -115,27 +108,39 @@ const pullRow = (pull: PullResult): Row => ({
   ),
 });
 
-const projectRow = (project: Project): Row => ({
-  id: `project:${project.path}`,
-  choice: { kind: 'project', path: project.path, name: project.name },
+const projectRow = (project: Project): Omit<Row, 'id' | 'choice'> => ({
   icon: <ProjectIcon project={project} />,
   title: project.name,
 });
 
-const urlRow = (url: string): Row => ({
-  id: `url:${url}`,
-  choice: { kind: 'url', url },
+const urlRow = (url: string): Omit<Row, 'id' | 'choice'> => ({
   icon: <Link2 {...ICON} />,
   title: `Link ${url}`,
 });
 
-// The groups with rows, a link pasted whole first, as it's what was meant: a pull request's own row
-// before the plain link to it.
-const leading = (groups: Group[], pulls: PullResult[], term: string) => {
-  const lead = pulls.some(({ url }) => url === term) ? ['Pull requests', 'Web link'] : ['Web link'];
-  const rank = ({ name }: Group) => (lead.includes(name) ? lead.indexOf(name) : lead.length);
+const itemRow = (item: LinkItem) => {
+  switch (item.kind) {
+    case 'todo':
+      return todoRow(item.todo);
+    case 'event':
+      return eventRow(item.event);
+    case 'chat':
+      return chatRow(item.chat);
+    case 'ticket':
+      return ticketRow(item.ticket);
+    case 'pull':
+      return pullRow(item.pull);
+    case 'project':
+      return projectRow(item.project);
+    case 'url':
+      return urlRow(item.url);
+  }
+};
 
-  return groups.filter((group) => group.rows.length).toSorted((a, b) => rank(a) - rank(b));
+const row = (item: LinkItem): Row => {
+  const choice = itemChoice(item);
+
+  return { id: linkedId(choice), choice, ...itemRow(item) };
 };
 
 // Every group the picker shows for what's typed: local lists filtered here, searches as found.
@@ -147,51 +152,15 @@ const useGroups = (offer: LinkOffer, query: string) => {
     pulls: kinds.has('pull'),
     events: kinds.has('event'),
     projects: kinds.has('project'),
-    web: kinds.has('url'),
   });
 
-  const { contains } = useFilter({ sensitivity: 'base' });
-  const term = query.trim();
-  const matching = (text: string) => !term || contains(text, term);
+  const groups: Group[] = linkGroups(offer, query, search).map(({ name, kind, items }) => ({
+    name,
+    kind,
+    rows: items.map(row),
+  }));
 
-  const groups: Group[] = [
-    {
-      name: 'Todos',
-      kind: 'todo',
-      rows: (offer.todos ?? [])
-        .filter((todo) => matching(todo.title))
-        .slice(0, SUGGESTED)
-        .map(todoRow),
-    },
-    {
-      name: 'Events',
-      kind: 'event',
-      rows: search.events
-        .filter((event) => matching(event.title))
-        .slice(0, SUGGESTED)
-        .map(eventRow),
-    },
-    {
-      name: 'Chats',
-      kind: 'chat',
-      rows: (offer.chats ?? [])
-        .filter((chat) => matching(`${chat.summary} ${chat.key} ${chat.repository ?? ''}`))
-        .map(chatRow),
-    },
-    { name: 'Tickets', kind: 'ticket', rows: search.tickets.map(ticketRow) },
-    { name: 'Pull requests', kind: 'pull', rows: search.pulls.map(pullRow) },
-    { name: 'Web link', kind: 'url', rows: search.urls.map(urlRow) },
-    {
-      name: 'Projects',
-      kind: 'project',
-      rows: search.projects
-        .filter((project) => matching(`${project.name} ${project.path}`))
-        .slice(0, SUGGESTED)
-        .map(projectRow),
-    },
-  ];
-
-  return { groups: leading(groups, search.pulls, term), searching: search.searching };
+  return { groups, searching: search.searching };
 };
 
 const ids = (kind: LinkKind, linked: Linked) => (linked[kind] ?? []).map((id) => `${kind}:${id}`);

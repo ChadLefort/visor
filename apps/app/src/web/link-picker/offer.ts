@@ -5,6 +5,9 @@ import type { LinkChoice, LinkKind } from './useLinkSearch';
 /** An open todo the picker can offer. */
 export type TodoResult = { id: string; title: string; dueAt?: string };
 
+/** A chat the picker can offer, with what its row and filter read. */
+export type ChatResult = Pick<Ticket, 'key' | 'summary' | 'repository' | 'updatedAt'>;
+
 /**
  * What a place lets you link. Tickets and pull requests (`work`, with `pulls: false` for tickets
  * alone), events, this instance's projects and a typed web link (`web`) the picker finds itself;
@@ -12,12 +15,12 @@ export type TodoResult = { id: string; title: string; dueAt?: string };
  */
 export type LinkOffer = {
   work?: boolean;
-  pulls?: false;
+  pulls?: boolean;
   events?: boolean;
   projects?: boolean;
   web?: boolean;
   todos?: TodoResult[];
-  chats?: Ticket[];
+  chats?: ChatResult[];
 };
 
 /**
@@ -72,3 +75,13 @@ export const offered = (offer: LinkOffer) => KINDS.filter(({ kind }) => OFFERS[k
 /** "a, b or c" and "a, b and c". */
 export const listed = (words: string[], last: string) =>
   words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} ${last} ${words.at(-1)}`;
+
+/** "Link a chat", "Link an event, ticket or project": what the "+ Link" button does. */
+export const linkTitle = (offer: LinkOffer) => {
+  const kinds = listed(
+    offered(offer).map(({ one }) => one),
+    'or',
+  );
+
+  return `Link ${/^[aeiou]/.test(kinds) ? 'an' : 'a'} ${kinds}`;
+};

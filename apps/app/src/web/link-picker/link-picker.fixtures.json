@@ -1,0 +1,615 @@
+{
+  "cases": [
+    {
+      "name": "a chat's suggestions before anything is typed",
+      "offer": {
+        "work": true,
+        "events": true,
+        "todos": [
+          {
+            "id": "todo-1",
+            "title": "Review the release notes",
+            "dueAt": "2030-04-15T19:00:00.000Z"
+          },
+          {
+            "id": "todo-2",
+            "title": "Water the plants"
+          }
+        ]
+      },
+      "query": "",
+      "found": {
+        "tickets": [
+          {
+            "key": "TEST-412",
+            "summary": "Show saved carts"
+          },
+          {
+            "key": "TEST-415",
+            "summary": "Wrong price at checkout"
+          }
+        ],
+        "pulls": [
+          {
+            "url": "https://github.com/acme/bookshop/pull/124",
+            "number": 124,
+            "repository": "acme/bookshop",
+            "title": "Show saved carts"
+          }
+        ],
+        "events": [
+          {
+            "id": "event-1",
+            "title": "Chamber review",
+            "start": "2030-04-15T20:00:00.000Z",
+            "end": "2030-04-15T20:00:00.000Z",
+            "allDay": false,
+            "timeZone": "America/Chicago"
+          },
+          {
+            "id": "event-2",
+            "title": "Offsite",
+            "start": "2030-04-16",
+            "end": "2030-04-16",
+            "allDay": true,
+            "timeZone": "UTC"
+          }
+        ],
+        "projects": []
+      },
+      "title": "Link a todo, event, ticket or pull request",
+      "groups": [
+        {
+          "name": "Todos",
+          "ids": ["todo:todo-1", "todo:todo-2"]
+        },
+        {
+          "name": "Events",
+          "ids": ["event:event-1", "event:event-2"]
+        },
+        {
+          "name": "Tickets",
+          "ids": ["ticket:TEST-412", "ticket:TEST-415"]
+        },
+        {
+          "name": "Pull requests",
+          "ids": ["pull:https://github.com/acme/bookshop/pull/124"]
+        }
+      ]
+    },
+    {
+      "name": "eight of a long todo list before typing",
+      "offer": {
+        "todos": [
+          {
+            "id": "todo-1",
+            "title": "Todo 1"
+          },
+          {
+            "id": "todo-2",
+            "title": "Todo 2"
+          },
+          {
+            "id": "todo-3",
+            "title": "Todo 3"
+          },
+          {
+            "id": "todo-4",
+            "title": "Todo 4"
+          },
+          {
+            "id": "todo-5",
+            "title": "Todo 5"
+          },
+          {
+            "id": "todo-6",
+            "title": "Todo 6"
+          },
+          {
+            "id": "todo-7",
+            "title": "Todo 7"
+          },
+          {
+            "id": "todo-8",
+            "title": "Todo 8"
+          },
+          {
+            "id": "todo-9",
+            "title": "Todo 9"
+          },
+          {
+            "id": "todo-10",
+            "title": "Todo 10"
+          }
+        ]
+      },
+      "query": "",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a todo",
+      "groups": [
+        {
+          "name": "Todos",
+          "ids": [
+            "todo:todo-1",
+            "todo:todo-2",
+            "todo:todo-3",
+            "todo:todo-4",
+            "todo:todo-5",
+            "todo:todo-6",
+            "todo:todo-7",
+            "todo:todo-8"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "todos and events filtered without case or accents",
+      "offer": {
+        "events": true,
+        "todos": [
+          {
+            "id": "todo-1",
+            "title": "Book the Café"
+          },
+          {
+            "id": "todo-2",
+            "title": "Call the bank"
+          }
+        ]
+      },
+      "query": " cafe ",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [
+          {
+            "id": "event-1",
+            "title": "CAFÉ tasting",
+            "start": "2030-04-15T20:00:00.000Z",
+            "end": "2030-04-15T20:00:00.000Z",
+            "allDay": false,
+            "timeZone": "America/Chicago"
+          },
+          {
+            "id": "event-2",
+            "title": "Standup",
+            "start": "2030-04-15T15:00:00.000Z",
+            "end": "2030-04-15T15:00:00.000Z",
+            "allDay": false,
+            "timeZone": "America/Chicago"
+          }
+        ],
+        "projects": []
+      },
+      "title": "Link a todo or event",
+      "groups": [
+        {
+          "name": "Todos",
+          "ids": ["todo:todo-1"]
+        },
+        {
+          "name": "Events",
+          "ids": ["event:event-1"]
+        }
+      ]
+    },
+    {
+      "name": "a typed key nothing found leads the tickets",
+      "offer": {
+        "work": true
+      },
+      "query": "TEST-9",
+      "found": {
+        "tickets": [
+          {
+            "key": "TEST-90",
+            "summary": "Ninety"
+          }
+        ],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a ticket or pull request",
+      "groups": [
+        {
+          "name": "Tickets",
+          "ids": ["ticket:TEST-9", "ticket:TEST-90"]
+        }
+      ]
+    },
+    {
+      "name": "a typed key a search found shows once",
+      "offer": {
+        "work": true
+      },
+      "query": "TEST-90",
+      "found": {
+        "tickets": [
+          {
+            "key": "TEST-90",
+            "summary": "Ninety"
+          }
+        ],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a ticket or pull request",
+      "groups": [
+        {
+          "name": "Tickets",
+          "ids": ["ticket:TEST-90"]
+        }
+      ]
+    },
+    {
+      "name": "a key typed in lower case is only searched",
+      "offer": {
+        "work": true
+      },
+      "query": "test-9",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a ticket or pull request",
+      "groups": []
+    },
+    {
+      "name": "a pasted pull request first, before its web link",
+      "offer": {
+        "work": true,
+        "web": true
+      },
+      "query": "https://github.com/acme/bookshop/pull/1335",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a ticket, pull request or web link",
+      "groups": [
+        {
+          "name": "Pull requests",
+          "ids": ["pull:https://github.com/acme/bookshop/pull/1335"]
+        },
+        {
+          "name": "Web link",
+          "ids": ["url:https://github.com/acme/bookshop/pull/1335"]
+        }
+      ]
+    },
+    {
+      "name": "a pull request a search found keeps its own row",
+      "offer": {
+        "work": true
+      },
+      "query": "https://github.com/acme/bookshop/pull/124",
+      "found": {
+        "tickets": [],
+        "pulls": [
+          {
+            "url": "https://github.com/acme/bookshop/pull/124",
+            "number": 124,
+            "repository": "acme/bookshop",
+            "title": "Show saved carts"
+          }
+        ],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a ticket or pull request",
+      "groups": [
+        {
+          "name": "Pull requests",
+          "ids": ["pull:https://github.com/acme/bookshop/pull/124"]
+        }
+      ]
+    },
+    {
+      "name": "no pull request where a place takes tickets alone",
+      "offer": {
+        "work": true,
+        "pulls": false,
+        "web": true
+      },
+      "query": "https://github.com/acme/bookshop/pull/1335",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a ticket or web link",
+      "groups": [
+        {
+          "name": "Web link",
+          "ids": ["url:https://github.com/acme/bookshop/pull/1335"]
+        }
+      ]
+    },
+    {
+      "name": "a web link the todo could keep, trimmed",
+      "offer": {
+        "web": true
+      },
+      "query": "  http://example.com/notes?page=2  ",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a web link",
+      "groups": [
+        {
+          "name": "Web link",
+          "ids": ["url:http://example.com/notes?page=2"]
+        }
+      ]
+    },
+    {
+      "name": "no web link without http or https",
+      "offer": {
+        "web": true
+      },
+      "query": "ftp://example.com/notes",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a web link",
+      "groups": []
+    },
+    {
+      "name": "no web link without a scheme",
+      "offer": {
+        "web": true
+      },
+      "query": "example.com/notes",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a web link",
+      "groups": []
+    },
+    {
+      "name": "no web link with credentials in it",
+      "offer": {
+        "web": true
+      },
+      "query": "https://user:secret@example.com/",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a web link",
+      "groups": []
+    },
+    {
+      "name": "no web link with a space in it",
+      "offer": {
+        "web": true
+      },
+      "query": "https://example.com/two words",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a web link",
+      "groups": []
+    },
+    {
+      "name": "a typed web link leads the kinds a search found",
+      "offer": {
+        "work": true,
+        "web": true
+      },
+      "query": "https://example.com/TEST-4",
+      "found": {
+        "tickets": [
+          {
+            "key": "TEST-4",
+            "summary": "Four"
+          }
+        ],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a ticket, pull request or web link",
+      "groups": [
+        {
+          "name": "Web link",
+          "ids": ["url:https://example.com/TEST-4"]
+        },
+        {
+          "name": "Tickets",
+          "ids": ["ticket:TEST-4"]
+        }
+      ]
+    },
+    {
+      "name": "chats match by summary, key or folder, every one of them",
+      "offer": {
+        "chats": [
+          {
+            "key": "chat-1",
+            "summary": "Fix the login redirect",
+            "repository": "/repos/visor",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-2",
+            "summary": "Plan the offsite",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "TEST-428",
+            "summary": "Pricing bug",
+            "repository": "/repos/shop",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-x0",
+            "summary": "Visor note 0",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-x1",
+            "summary": "Visor note 1",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-x2",
+            "summary": "Visor note 2",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-x3",
+            "summary": "Visor note 3",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-x4",
+            "summary": "Visor note 4",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-x5",
+            "summary": "Visor note 5",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-x6",
+            "summary": "Visor note 6",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-x7",
+            "summary": "Visor note 7",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          },
+          {
+            "key": "chat-x8",
+            "summary": "Visor note 8",
+            "updatedAt": "2030-04-15T12:00:00.000Z"
+          }
+        ]
+      },
+      "query": "visor",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": []
+      },
+      "title": "Link a chat",
+      "groups": [
+        {
+          "name": "Chats",
+          "ids": [
+            "chat:chat-1",
+            "chat:chat-x0",
+            "chat:chat-x1",
+            "chat:chat-x2",
+            "chat:chat-x3",
+            "chat:chat-x4",
+            "chat:chat-x5",
+            "chat:chat-x6",
+            "chat:chat-x7",
+            "chat:chat-x8"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "projects by name or folder",
+      "offer": {
+        "projects": true
+      },
+      "query": "repos/si",
+      "found": {
+        "tickets": [],
+        "pulls": [],
+        "events": [],
+        "projects": [
+          {
+            "path": "/repos/visor",
+            "name": "visor"
+          },
+          {
+            "path": "/repos/site",
+            "name": "site"
+          }
+        ]
+      },
+      "title": "Link a project",
+      "groups": [
+        {
+          "name": "Projects",
+          "ids": ["project:/repos/site"]
+        }
+      ]
+    },
+    {
+      "name": "nothing for a kind the place does not offer",
+      "offer": {
+        "chats": []
+      },
+      "query": "TEST-4",
+      "found": {
+        "tickets": [
+          {
+            "key": "TEST-4",
+            "summary": "Four"
+          }
+        ],
+        "pulls": [
+          {
+            "url": "https://github.com/acme/bookshop/pull/1",
+            "number": 1,
+            "repository": "acme/bookshop",
+            "title": "One"
+          }
+        ],
+        "events": [
+          {
+            "id": "event-1",
+            "title": "Standup",
+            "start": "2030-04-15T15:00:00.000Z",
+            "end": "2030-04-15T15:00:00.000Z",
+            "allDay": false,
+            "timeZone": "America/Chicago"
+          }
+        ],
+        "projects": [
+          {
+            "path": "/repos/visor",
+            "name": "visor"
+          }
+        ]
+      },
+      "title": "Link a chat",
+      "groups": []
+    }
+  ]
+}

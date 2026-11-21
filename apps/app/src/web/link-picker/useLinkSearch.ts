@@ -1,17 +1,17 @@
 import { getLocalTimeZone, today } from '@internationalized/date';
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { type GithubPull, PULL_REQUEST_URL } from '@visor/shared/github';
+import type { GithubPull } from '@visor/shared/github';
 import { JIRA_KEY, type JiraIssue } from '@visor/shared/jira-panel';
-import { WebUrlsSchema } from '@visor/shared/links';
 import { type PlanningEvent, planningEvent, type PlanningTodo } from '@visor/shared/planning';
-import * as z from 'zod/mini';
 
 import { calendarEventsOptions } from '@/web/calendar/hooks';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { pullsOptions, searchPullsOptions, ticketPullsOptions } from '@/web/github/queries';
 import { searchOptions } from '@/web/jira/queries';
 import { useBoardIssuesOptions } from '@/web/jira/useBoardIssues';
+
+import { SUGGESTED } from './link-groups';
 
 /**
  * What the link picker links: a Jira ticket, a pull request, a todo, an event, a chat, one of this
@@ -32,7 +32,6 @@ export type LinkKind = LinkChoice['kind'];
 // the palette's does.
 const SEARCH_WAIT = 300;
 const SEARCH_MIN = 2;
-const SUGGESTED = 8;
 // Events a link is likely to mean: the last month's and the next three months'.
 const EVENTS_BEFORE = 30;
 const EVENTS_AFTER = 90;
@@ -42,22 +41,6 @@ export type TicketResult = Pick<JiraIssue, 'key' | 'summary'> &
 
 export type PullResult = Pick<GithubPull, 'url' | 'number' | 'repository' | 'title'> &
   Partial<Pick<GithubPull, 'state' | 'draft' | 'review' | 'mergeable' | 'checks'>>;
-
-// A key or a pull request URL pasted whole links as it is, even when search can't find it.
-const typedTicket = (query: string, tickets: TicketResult[]): TicketResult[] =>
-  JIRA_KEY.test(query) && !tickets.some(({ key }) => key === query)
-    ? [{ key: query, summary: '' }]
-    : [];
-
-const typedPull = (query: string, pulls: PullResult[]): PullResult[] => {
-  const match = PULL_REQUEST_URL.exec(query);
-
-  if (!match || pulls.some(({ url }) => url === query)) return [];
-
-  return [
-    { url: query, number: Number(match[3]), repository: `${match[1]}/${match[2]}`, title: '' },
-  ];
-};
 
 const eventRange = () => {
   const day = today(getLocalTimeZone());
@@ -133,41 +116,19 @@ const useWorkSearch = (query: string, enabled: boolean, withPulls: boolean) => {
   const pulls: PullResult[] =
     (searched ? found.pulls : mine.data?.authored.slice(0, SUGGESTED)) ?? [];
 
-  const typed = query.trim();
-
   const working =
-    term !== typed || (searched ? issues.isFetching || found.fetching : board.isPending);
+    term !== query.trim() || (searched ? issues.isFetching || found.fetching : board.isPending);
 
-  return {
-    tickets: [...typedTicket(typed, tickets), ...tickets],
-    pulls: withPulls ? [...typedPull(typed, pulls), ...pulls] : [],
-    searching: working,
-  };
+  return { tickets, pulls: withPulls ? pulls : [], searching: working };
 };
 
 /** This instance's projects, from the dashboard, when the picker offers them. */
 const useProjects = (enabled: boolean) =>
   useDashboardPart((dashboard) => dashboard.projects, enabled).data ?? [];
 
-// What's typed, when it's a link a todo or event could keep, as their own lists check one.
-const typedUrl = (query: string) => {
-  const url = query.trim();
+type SearchOffer = { work: boolean; pulls: boolean; events: boolean; projects: boolean };
 
-  return z.safeParse(WebUrlsSchema, [url]).success ? [url] : [];
-};
-
-type SearchOffer = {
-  work: boolean;
-  pulls: boolean;
-  events: boolean;
-  projects: boolean;
-  web: boolean;
-};
-
-/**
- * What the link picker searches beyond its place's own lists: tickets, pull requests, events and
- * projects, and a web link when what's typed is one.
- */
+/** What the link picker searches beyond its place's own lists: tickets, pull requests, events and projects. */
 export const useLinkSearch = (query: string, offer: SearchOffer) => {
   const work = useWorkSearch(query, offer.work, offer.pulls);
   const events = useEvents(offer.events);
@@ -178,7 +139,6 @@ export const useLinkSearch = (query: string, offer: SearchOffer) => {
     pulls: offer.work ? work.pulls : [],
     events: events.events,
     projects: offer.projects ? projects : [],
-    urls: offer.web ? typedUrl(query) : [],
     searching: (offer.work && work.searching) || events.searching,
   };
 };

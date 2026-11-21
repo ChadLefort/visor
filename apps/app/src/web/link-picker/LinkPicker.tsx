@@ -5,7 +5,7 @@ import { type FC, lazy, Suspense, useState } from 'react';
 import { DialogTrigger, type PopoverProps } from 'react-aria-components';
 
 import type { LinkSearchProps } from './LinkSearch';
-import { type LinkOffer, listed, offered } from './offer';
+import { linkTitle } from './offer';
 import '@/web/runs/assets/toolbar.css';
 import './assets/link-picker.css';
 
@@ -18,16 +18,6 @@ const MENU_HEIGHT = 400;
 const LinkSearch = lazy(() =>
   import('./LinkSearch').then((module) => ({ default: module.LinkSearch })),
 );
-
-/** "Link a chat", "Link an event, ticket or project": what the "+ Link" button does. */
-const linkTitle = (offer: LinkOffer) => {
-  const kinds = listed(
-    offered(offer).map(({ one }) => one),
-    'or',
-  );
-
-  return `Link ${/^[aeiou]/.test(kinds) ? 'an' : 'a'} ${kinds}`;
-};
 
 type LinkPickerProps = LinkSearchProps & {
   isDisabled?: boolean;

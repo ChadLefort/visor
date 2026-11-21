@@ -155,6 +155,7 @@ const SWIFT_SOURCES = new Set([
   'apps/app/src/web/conversation/tools/tool-batches.fixtures.json',
   'apps/app/src/web/conversation/presentation.fixtures.json',
   'apps/app/src/web/jira/reachable.fixtures.json',
+  'apps/app/src/web/link-picker/link-picker.fixtures.json',
 ]);
 
 export const swiftLane = (files: readonly string[]): Lane[] =>
