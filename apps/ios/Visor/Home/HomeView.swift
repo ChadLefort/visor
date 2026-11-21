@@ -250,8 +250,13 @@ struct RunningAccessory: View {
 
         VStack(alignment: .leading, spacing: 0) {
           Text(item.summary).font(.subheadline.weight(.semibold)).lineLimit(1)
-          Text([item.shownKey, item.isChat ? nil : item.stageName].compactMap { $0 }.joined(separator: " · "))
-            .font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+
+          // A chat has no key or stage, and an empty line would push its title off centre.
+          let detail = [item.shownKey, item.isChat ? nil : item.stageName].compactMap { $0 }.joined(separator: " · ")
+
+          if !detail.isEmpty {
+            Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+          }
         }
 
         Spacer(minLength: 0)
