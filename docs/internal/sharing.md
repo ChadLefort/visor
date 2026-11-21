@@ -13,19 +13,19 @@ How Visor shares itself on a home network without a reverse proxy: the network n
 | `apps/app/src/web/settings/instances/`     | Share on this network, Nearby, the code dialogs and Add a phone                      |
 | `packages/shared/src/sharing.ts`           | The wire schemas and the network name's rules                                        |
 
-The backend owns the LAN listener (`createSharingRuntime`); `runtime.server.ts` hands the service a `SharingControl` over it. Development servers, tests and the demo have none, so Settings says sharing is unavailable there.
+The backend owns the LAN listener (`createSharingRuntime`). `runtime.server.ts` hands the service a `SharingControl` over it. Development servers, tests and the demo have none, so Settings says sharing is unavailable there.
 
 ## The network name
 
-A short name the owner picks, between `visor-` and `.local`, kept in the `sharing` secrets row with whether sharing is on, the owner's own address and the phone count. It starts from the instance name. Availability is a short mDNS lookup (`dns-sd -G v4` on macOS, `avahi-resolve` on Linux); an answer from this machine's own address doesn't count. A linked instance the group knows by its `.local` address can't change its name or own address, since members are known by their address. One the group knows by another address, like a reverse proxy's, can, and its advert and certificate follow.
+The network name is a short name the owner picks, between `visor-` and `.local`. The `sharing` secrets row keeps it, with whether sharing is on, the owner's own address and the phone count. It starts from the instance name. Availability is a short mDNS lookup (`dns-sd -G v4` on macOS, `avahi-resolve` on Linux). An answer from this machine's own address doesn't count. A linked instance the group knows by its `.local` address can't change its name or own address, since members are known by their address. One the group knows by another address, like a reverse proxy's, can, and its advert and certificate follow.
 
 ## Certificates
 
-`authority.ts` writes certificates itself, with node's crypto for keys and signatures; no library. The authority is ECDSA P-256, ten years, `CA:TRUE, pathlen:0`, `keyCertSign` and `cRLSign`, and critical name constraints permitting only `local`, `.local` and the 10/8, 172.16/12, 192.168/16, 127/8, fc00::/7, fe80::/10 and ::1 ranges. Server certificates last 397 days (Apple's limit for a user-added authority is 825), carry `serverAuth` and one DNS name, and are reissued when the name changes or a month before they end.
+`authority.ts` writes certificates itself, with node's crypto for keys and signatures and no library. The authority is ECDSA P-256, ten years, `CA:TRUE, pathlen:0`, `keyCertSign` and `cRLSign`, and critical name constraints permitting only `local`, `.local` and the 10/8, 172.16/12, 192.168/16, 127/8, fc00::/7, fe80::/10 and ::1 ranges. Server certificates last 397 days, under Apple's limit of 825 for a user-added authority. They carry `serverAuth` and one DNS name, and are reissued when the name changes or a month before they end.
 
-Server certificates name no IP addresses. Bun's TLS (BoringSSL) refuses a certificate naming an address under an authority with IP constraints ("unsupported name constraint type"), so what reaches Visor by address can't check the name. Home Assistant pins the certificate's fingerprint, which reissuing changes, so it needs setting up again once a year; the owner's own certificate files avoid this. The wall frame trusts the authority instead; see below.
+Server certificates name no IP addresses. Bun's TLS (BoringSSL) refuses a certificate naming an address under an authority with IP constraints ("unsupported name constraint type"), so what reaches Visor by address can't check the name. Home Assistant pins the certificate's fingerprint, which reissuing changes, so it needs setting up again once a year. The owner's own certificate files avoid this. The wall frame trusts the authority instead, as described below.
 
-The authority and certificates live in the `sharing-tls` secrets row and never leave the backend. The owner's files in `credentials/tls` win when present, which keeps reverse proxy and mkcert setups as they were.
+The authority and certificates live in the `sharing-tls` secrets row and never leave the backend. Visor never writes over a row it can't parse. Signing and serving fail with `UnreadableCertificatesError`, which Settings shows, and the view and frames read it as no authority. Making a new one would break every phone, keychain, frame and member that trusts the old one. A `sharing` row whose id doesn't parse gets a new id and keeps the owner's other choices. The owner's files in `credentials/tls` win when present, which keeps reverse proxy and mkcert setups as they were.
 
 On macOS, Settings can add the authority to the login keychain with `security add-trusted-cert -r trustRoot -k login.keychain-db`, never the system keychain, and turning sharing off removes it.
 
@@ -50,7 +50,7 @@ Nearby browses for a moment (`dns-sd -B` then `-L`, or `avahi-browse -rpt`), val
 
 ## Linking with a matching code
 
-`LINK_PAIR_PATH` takes no key, so it's rate limited (20 a minute), holds one pending request at a time for three minutes and refuses an instance that's already linked. The steps:
+`LINK_PAIR_PATH` takes no key, so it's rate limited to 20 a minute, holds one pending request at a time for three minutes and refuses an instance that's already linked. The steps:
 
 1. The initiator sends its address, name, issuing authority and `sha256(nonceI)`, over TLS it doesn't verify yet. Nothing in it is secret.
 2. The responder answers with its authority and `nonceR`. The initiator checks the authority against the advertised `ca` and pins it from here on.
@@ -60,19 +60,19 @@ Nearby browses for a moment (`dns-sd -B` then `-L`, or `avahi-browse -rpt`), val
 
 The commitment keeps a device in between from picking its own authority or nonce after seeing the other's. Keys, invites and the group move only after both owners confirm.
 
-Linked instances pin each other: the link config keeps `cas` pinned while linking, and each member's entry carries the authority its certificate is from, which the group trades like the rest of the membership. Calls to other instances trust those authorities and the public roots, so members behind a reverse proxy work as before.
+Linked instances pin each other. The link config keeps `cas` pinned while linking, and each member's entry carries the authority its certificate is from, which the group trades like the rest of the membership. Calls to other instances trust those authorities and the public roots, so members behind a reverse proxy work as before.
 
 ## One authority for a group
 
 The holder's member entry carries the group's authority as `holds`, which the group trades like `ca`. The leader claims it in `notice` while nobody holds it, as when it starts the group, making its own authority if it has none, and keeps it after handing the lead on. Should two claim it, the first by address keeps it. The holder signs even while it serves the owner's own certificate files.
 
-Every other member sharing with Visor's own certificate generates a key and asks the holder at `LINK_CERTIFICATE_PATH`, signed with its link key, whenever it has no certificate from the group's authority, one from another, or one nearing its end. That runs on the sharing watch, every 30 seconds, so a member that had its own authority moves over by itself; one the holder couldn't answer asks again two minutes later. The holder signs only the `.local` name in a member's `.local` address, or, for a member it reaches through a reverse proxy, any `.local` name that isn't another member's address or its own. The member checks the certificate is from the authority the group names, keeps it beside its own authority, shares with it and goes back to its own when it leaves, or when it holds the group's authority itself.
+Every other member sharing with Visor's own certificate generates a key and asks the holder at `LINK_CERTIFICATE_PATH`, signed with its link key, whenever it has no certificate from the group's authority, one from another, or one nearing its end. That runs on the sharing watch, every 30 seconds, so a member that had its own authority moves over by itself. One the holder couldn't answer asks again two minutes later. The holder signs only the `.local` name in a member's `.local` address, or, for a member it reaches through a reverse proxy, any `.local` name that isn't another member's address or its own. The member checks the certificate is from the authority the group names, keeps it beside its own authority. It shares with it, and goes back to its own when it leaves or when it holds the group's authority itself.
 
-Phone setup, the advert's `ca` and **Trust on this Mac** use the authority behind the certificate this instance serves: the group's once it has one.
+Phone setup, the advert's `ca` and **Trust on this Mac** use the authority behind the certificate this instance serves. That's the group's once it has one.
 
 ## Calls between instances
 
-Every call to another instance goes through one of four senders. `post` in `link/trade.ts` carries linking, chats, runs, todos, records, restarts and the browser extension's relay. The others are `pairing.ts`, push forwarding and the instance status check. Each goes to the member's address as the group knows it. A public address is trusted by the system's authorities; a `.local` one also by the group's authority, the authorities members say they use and those pinned on linking. Signed calls never follow a redirect. A certificate that doesn't check out says so. When the other instance answers a 404 or asks for the owner's sign-in, the caller says it may run an older Visor.
+Every call to another instance goes through one of four senders. `post` in `link/trade.ts` carries linking, chats, runs, todos, records, restarts and the browser extension's relay. The others are `pairing.ts`, push forwarding and the instance status check. Each goes to the member's address as the group knows it. For a public address the caller trusts the system's authorities. For a `.local` one it also trusts the group's authority, the authorities members say they use and those pinned on linking. Signed calls never follow a redirect. A certificate that doesn't check out says so. When the other instance answers a 404 or asks for the owner's sign-in, the caller says it may run an older Visor.
 
 `backend-cli instances` asks the running backend over its control socket to check each member the same way. From a checkout it's `bun run instances:check`, and with the Mac app `visor durable instances`. It sends a `HEAD /` with the system's authorities, then with the group's or the pinned ones, and asks for the keyed `LINK_BACKEND_PATH` status, whose `build` and `sharing` an older instance leaves out. It prints no keys.
 
@@ -87,7 +87,7 @@ The service runs a plain HTTP server on the LAN address, port 3140, while it sha
 | `/phone/ca.der`             | The authority's certificate, DER, saved as `visor-<name>.crt`     |
 | `/phone/ca.pem`             | The same certificate as PEM                                       |
 
-The iPhone page also offers `visor://pair?origin=<HTTPS origin>&ca=<SHA-256 of the DER, hex>&code=<code>` for the native app. The page checks trust by loading the app icon from the HTTPS address, which the LAN proxy already allows across sites. Phones still sign in with the owner password; the code unlocks only public material.
+The iPhone page also offers `visor://pair?origin=<HTTPS origin>&ca=<SHA-256 of the DER, hex>&code=<code>` for the native app. The page checks trust by loading the app icon from the HTTPS address, which the LAN proxy already allows across sites. Phones still sign in with the owner password. The code unlocks only public material.
 
 ## Known gaps
 

@@ -9,9 +9,9 @@ An instance is one Visor backend with its own profile. Each keeps its own chats,
 
 Settings, Instances has **Share on this network**. Turn it on and phones, browsers and other Visors on your home network can reach this machine at an address like `https://visor-m3.local:3141`. They still sign in with your password, so set one in Settings, Account first.
 
-The **Network name** starts from the instance's name: Mac M3 becomes `visor-m3.local`. Only the part between `visor-` and `.local` can change, in lower case letters, numbers and dashes. Visor checks the name as you type and offers the next free one, like `visor-m3-2`, when another device already answers to it. A linked instance that its group knows by this name keeps it; leave the group to change it. One the group knows by another address, like its reverse proxy's, can change the name and its own address, and what it advertises and its certificate follow.
+The **Network name** starts from the instance's name: Mac M3 becomes `visor-m3.local`. Only the part between `visor-` and `.local` can change. It takes up to 57 lower case letters, numbers and dashes. While you change it, Visor checks the network and shows the address the new name would give. When another device already answers to the name you typed, Visor offers the next free one, like `visor-m3-2`. A linked instance that its group knows by this name keeps it. Leave the group to change it. One the group knows by another address, like its reverse proxy's, can change the name and its own address. Its advert and certificate follow the new name.
 
-The line under the name shows the address phones and other Visors use, with a button to copy it. On a Mac, Bonjour advertises it. On Linux, Visor advertises with Avahi when `avahi-publish` is installed (`sudo apt install avahi-utils` on Debian and Ubuntu); without it, Settings says the name isn't advertised, and you'd give the machine a name in your local DNS instead. When the computer moves to another network, Visor shares again at its new address within half a minute.
+The line under the name shows the address phones and other Visors use, with a button to copy it. On a Mac, Bonjour advertises it. On Linux, Visor advertises with Avahi when `avahi-publish` is installed. On Debian and Ubuntu, `sudo apt install avahi-utils` installs it. Without it, Settings says the name isn't advertised, and you'd give the machine a name in your local DNS instead. When the computer moves to another network, Visor shares again at its new address within half a minute.
 
 Sharing stays on across restarts until you turn it off.
 
@@ -19,9 +19,9 @@ Sharing stays on across restarts until you turn it off.
 
 Visor makes its own certificate authority the first time you share, and issues this machine's certificate from it for the network name. The authority can only vouch for `.local` names and private network addresses, so even if its key leaked it couldn't vouch for any other website. Its private key stays in Visor's profile and never leaves it. Visor issues a new certificate when the name changes and a month before the old one ends. A [wall frame](/docs/frame/overview/) trusts the authority too, so it keeps working through both.
 
-The first time you turn sharing on in the Mac app, Visor explains what's next, then macOS asks for your password or Touch ID to add the authority to your login keychain, so Safari and Chrome on this Mac open the address without a warning. **Not now** shares without it, and a notice at the top of the section offers **Trust on this Mac** until this Mac trusts the authority. Turning sharing off takes it back out of the keychain. Firefox keeps its own certificates and still warns once.
+When you turn sharing on in the Mac app and this Mac doesn't trust Visor's authority yet, Visor explains what's next. Then macOS asks for your password or Touch ID to add the authority to your login keychain, so Safari and Chrome on this Mac open the address without a warning. **Not now** shares without it. Until this Mac trusts the authority, the Mac app shows a notice at the top of the section with **Trust on this Mac**. A browser that reaches this Mac by its network name doesn't show the notice, since only the Mac itself can ask its keychain. Turning sharing off takes the authority back out of the keychain. Firefox keeps its own certificates and still warns once.
 
-Certificate files you put in the profile win over Visor's own: `~/.config/visor/credentials/tls/visor.pem` and `visor-key.pem`, from mkcert or your own CA. Visor then shares under the name the certificate was made for, and the network name field shows it.
+Certificate files you put in the profile, from mkcert or your own CA, win over Visor's own. They go in `~/.config/visor/credentials/tls/visor.pem` and `visor-key.pem`. Visor then shares under the name the certificate was made for. The network name field shows that name and can't be changed, and there's no trust notice, since your files don't come from Visor's authority.
 
 ### Add a phone
 
@@ -35,13 +35,13 @@ On iPhone and iPad, open it in Safari, then:
 
 iOS doesn't let any page do steps 2 and 3 for you. The page tries Visor's HTTPS address quietly and turns on **Open Visor** once the phone trusts it.
 
-On Android, download the certificate and install it as a CA certificate, usually in Settings › Security › Install a certificate › CA certificate. Android then says your network may be monitored, as it does for any certificate you add. Chrome trusts it; Firefox for Android doesn't by default. Then use Chrome's **Add to home screen**.
+On Android, download the certificate and install it as a CA certificate, usually in Settings › Security › Install a certificate › CA certificate. Android then says your network may be monitored, as it does for any certificate you add. Chrome trusts it. Firefox for Android doesn't by default. Then use Chrome's **Add to home screen**.
 
 The phone signs in with your password when Visor opens. **Phones and browsers** counts the phones that downloaded the certificate. A phone that trusts a linked group's authority trusts every instance in the group.
 
 ### Use your own address
 
-**Use my own address instead** is for a reverse proxy, like nginx or SWAG. Enter its HTTPS address, and nearby Visors and new phones are sent there; the network name is still advertised, so others can find this machine. Point the proxy at port 3141 on this machine. **Go back to visor-m3.local** clears it.
+**Use my own address instead** is for a reverse proxy, like nginx or SWAG. Enter its HTTPS address, and Visor sends nearby Visors and new phones there. Visor still advertises the network name, so others can find this machine. Point the proxy at port 3141 on this machine. **Go back to visor-m3.local** clears it.
 
 ### From a checkout
 
@@ -72,7 +72,7 @@ Run a cron or Discord bot on only one instance. Two instances using the same bot
 
 ## Nearby
 
-**Nearby** lists the other Visors sharing on this network, with their badges and network names. One that's already in your group is in Linked instances instead, and when every Visor nearby is linked, Nearby says so. When none show, turn on Share on this network on the other one.
+**Nearby** lists the other Visors sharing on this network, with their badges and network names. One that's already in your group is in Linked instances instead. When every Visor nearby is linked, Nearby says so. When none show, turn on Share on this network on the other one.
 
 ## Link instances
 
@@ -80,15 +80,15 @@ Linking shares your name and photo, password, keys and Vim mode, theme, Mac wind
 
 ### With a matching code
 
-On the instance that should lead, choose **Link** beside a Visor under Nearby. Both instances show the same six-digit code: the one you linked from in a dialog, the other in any Visor window open on it and as a notification. Check the codes match, then confirm on both. The other one joins this one's group.
+On the instance that should lead, choose **Link** beside a Visor under Nearby. Both instances show the same six-digit code. The one you linked from shows it in a dialog. The other shows it in any Visor window open on it, and as a notification. Check the codes match, then confirm on both. The other one joins this one's group.
 
-The code comes from both instances' certificate authorities and a random number each side picks, so a device pretending to be the other instance can't show a matching one. Once linked, the instances trust each other's certificates without installing anything, and the one that joined takes its certificate from the group's authority, so a phone that trusts one instance trusts them all. An instance already in a group has to leave it before it can be linked this way.
+The code comes from both instances' certificate authorities and a random number each side picks, so a device pretending to be the other instance can't show a matching one. Once linked, the instances trust each other's certificates without installing anything. The one that joined takes its certificate from the group's authority, so a phone that trusts one instance trusts them all. An instance already in a group has to leave it before it can be linked this way.
 
 ### With an invite code
 
 For an instance on another network or behind a reverse proxy:
 
-1. Under Settings, Instances, fill in **This instance's address** on each instance: the HTTPS address the others can reach, such as its reverse proxy address. With sharing on, it starts as the shared address.
+1. Under Settings, Instances, fill in **This instance's address** on each instance. It's the HTTPS address the others can reach, such as its reverse proxy address. With sharing on, it starts as the shared address.
 2. On the instance that should lead, choose **Or start a group here** and copy its invite code.
 3. Paste the code on each joining instance and choose **Join**.
 
@@ -96,13 +96,13 @@ An invite works once and expires after ten minutes. A joining instance takes the
 
 ### The group's certificate authority
 
-The instance that starts a group holds its certificate authority, even when it shares with your own certificate files. Every other instance that shares with Visor's own certificates takes its certificate from that authority, however it joined, so a phone or Mac that trusts the group's authority trusts them all. An instance that had a certificate from its own authority moves over by itself within a few minutes of both running this version. A phone or Mac that trusted that instance's own authority then needs **Add a phone** or **Trust on this Mac** again, and so does Home Assistant's pairing.
+The instance that starts a group holds its certificate authority, even when it shares with your own certificate files. Every other instance that shares with Visor's own certificates takes its certificate from that authority, however it joined. A phone or Mac that trusts the group's authority trusts them all. An instance that had a certificate from its own authority moves over by itself within a few minutes of both running this version. A phone or Mac that trusted that instance's own authority then needs **Add a phone** or **Trust on this Mac** again, and so does Home Assistant's pairing.
 
 The holder keeps the authority when another instance takes the lead. If it leaves the group, the leader holds a new one and the others move to it.
 
 ### Check linked instances
 
-`bun run instances:check` from a checkout, or `visor durable instances` with the Mac app, checks every linked instance from this one: its address, whether it answers, what its certificate checks out against, whether it takes this instance's link key, its version and how it shares, then the Visors nearby. It changes nothing and prints no keys. Run it on each instance when one can't reach another. An instance that "may run an older Visor" needs updating.
+`bun run instances:check` from a checkout, or `visor durable instances` with the Mac app, checks every linked instance from this one. It reports each one's address, whether it answers, what its certificate checks out against, whether it takes this instance's link key, its version and how it shares, then the Visors nearby. It changes nothing and prints no keys. Run it on each instance when one can't reach another. An instance that "may run an older Visor" needs updating.
 
 Each instance keeps a copy and works on its own while the leader is away. Changes settle when it returns, with the latest change to each setting winning. Any instance can become leader with **Make it lead**. Other members can **Leave** or be removed with **Remove**.
 

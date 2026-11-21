@@ -32,7 +32,7 @@ If Settings, Background says Visor couldn't read your shell, fix your shell prof
 | Invalid username or password.                                 | Check both. If you forgot the password, [reset it](/docs/settings/machines/#change-or-recover-the-password). |
 | Too many attempts. Try again in a minute.                     | Wait a minute.                                                                                               |
 | Authentication is temporarily unavailable. Try again shortly. | Try again, then check `backend.log`.                                                                         |
-| Unexpected Host. Use PUBLIC_ORIGIN.                           | You opened Visor at an address it doesn't answer to. Use the address it shares under, like `visor.local`.    |
+| Unexpected Host. Use PUBLIC_ORIGIN.                           | You opened Visor at an address it doesn't answer to. Use the address it shares under, like `visor-m3.local`. |
 | Configure an owner password before enabling network access.   | Set a password in Settings, Account before sharing over your network.                                        |
 
 A phone that can't load Visor's address, like https://visor-m3.local:3141, usually doesn't trust the certificate yet, or can't resolve the name. On iPhone, check that full trust is on in Settings › General › About › Certificate Trust Settings. Some older Android phones don't resolve `.local` names at all. See [Share on this network](/docs/settings/instances/#share-on-this-network).
@@ -41,7 +41,7 @@ A phone that can't load Visor's address, like https://visor-m3.local:3141, usual
 
 **"Taken by another device" under Network name.** Another device on the network answers to that name. Choose the name Visor offers, or another one.
 
-**Settings says this machine can't advertise its name.** Linux needs Avahi: install `avahi-utils`, or give the machine a name in your local DNS.
+**Settings says this machine can't advertise its name.** Linux needs Avahi. Install `avahi-utils`, or give the machine a name in your local DNS.
 
 **Nearby shows nothing.** Turn on Share on this network on the other Visor too. A Wi-Fi network that keeps devices apart, as guest networks do, stops Bonjour and Avahi as well.
 
@@ -50,6 +50,8 @@ A phone that can't load Visor's address, like https://visor-m3.local:3141, usual
 **"It is linked to a group already."** The other Visor is in a group. Remove it from that group, or choose **Leave** on it, then link again.
 
 **"This setup link has ended."** The Add a phone code works once, for 10 minutes, on the first phone that opens it. Make a new one.
+
+**"Visor's certificates in this profile can't be read."** The certificates Visor keeps in its profile are damaged. Visor won't make new ones over them, because your phones, Macs, frames and linked Visors trust the old ones. Restore a backup of `~/.config/visor`, then turn sharing on again.
 
 **macOS asks for your password when sharing turns on or off.** Visor adds its certificate authority to your login keychain, and takes it back out, only with your permission. **Not now** shares without it.
 

@@ -7,17 +7,17 @@ Visor runs every conversation on a model from a provider you sign in to. The lis
 
 ## Sign in
 
-Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Another provider you signed in to with Pi still shows, so you can sign out of it, and its models keep working in the pickers and chats like any other.
+Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Another provider you signed in to with Pi still shows, so you can sign out of it. Its models keep working in the pickers and chats like any other.
 
-Both pages list what you're signed in to under **Connected**, with the account when Visor knows it, and a menu to **Reconnect** or **Sign out** of a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. The rest are under **Add a provider**, each with **Sign in**, or **Add key** for one that only takes an API key; either opens a sheet to finish in. A provider that takes both shows **Use an API key instead** in its sheet. Setup shows Claude Code, Codex and GitHub Copilot first, and **More providers** shows the rest. Settings, Models picks models but doesn't sign in.
+Both pages list what you're signed in to under **Connected**, with the account when Visor knows it, and a menu to **Reconnect** or **Sign out** of a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. The rest are under **Add a provider**, each with **Sign in**, or **Add key** for one that only takes an API key. Either opens a sheet to finish in. A provider that takes both shows **Use an API key instead** in its sheet. Setup shows Claude Code, Codex and GitHub Copilot first, and **More providers** shows the rest. Settings, Providers shows them all. Settings, Models picks models but doesn't sign in.
 
-You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copy of the [Claude Code](#claude-through-claude-code) provider. If you already use Pi, Visor picks up what it has set up, so there's less to do. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show under **Connected** straight away.
+You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copy of the [Claude Code](#claude-through-claude-code) provider. If you already use Pi, Visor picks up what it has set up. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show under **Connected** straight away.
 
 A Pi package that adds a provider works in Visor too. Install it with `pi install`, and its models show in Visor without a restart. Visor loads only the part of a package that adds a provider, not its commands or anything else it does in Pi's terminal app.
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
-**Sign in** opens a sheet, **Sign in to** the provider, that walks you through the provider's own method. While it waits, **Cancel** stops it. When it's done, the sheet closes and the provider moves up to **Connected**. If it fails, the sheet shows the provider's message, or "Sign-in failed.", with **Try again**.
+**Sign in** opens a sheet titled **Sign in to** and the provider's name. It walks you through the provider's own method. While it waits, **Cancel** stops it. When it's done, the sheet closes and the provider moves up to **Connected**. If it fails, the sheet shows the provider's message, or "Sign-in failed.", with **Try again**.
 
 ### Anthropic
 
