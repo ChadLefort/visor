@@ -29,6 +29,7 @@ Built in `apps/ios`:
 - One voice-processing audio engine listens and speaks, so its echo canceller keeps Visor from hearing itself. Some phones get no sound from the mic with it on, so with no sound in the first second the engine listens without it. Sentinel then ignores what it hears while it speaks, and hands-free it drops anything that repeats its reply or the owner's last words.
 - Ask Visor from the Action button (`QuickAsk.swift`): it listens without opening the app and answers out loud, with Sentinel's bars in the Dynamic Island. A tap on the island opens Sentinel. The Action button fires only on a press and hold, so Talk to Visor, which opens Sentinel, is a separate control.
 - Ticket details read Jira's rich text as Markdown, open the ticket in Jira and its pull request on GitHub, and list linked tickets, pull requests and pages. The context sheet shows what fills the window, as the web's context ring does.
+- Connection trouble in plain words (`VisorKit/Client/ConnectionFailure.swift`): the phone is offline, Visor can't be reached (with a reminder to check the VPN for a private address), its certificate isn't trusted, or Visor had a problem. Home and conversations keep what they last showed under a banner saying what's wrong, when they try again and how old it is, with Try now. The app watches the phone's network and retries at once when it comes back or a VPN connects.
 - Settings, the Live Activity, the Needs you and Working widgets, the controls, Siri phrases, and notifications with Approve, Reply and Stop.
 
 Where it differs from the plan below:
@@ -44,7 +45,7 @@ Where it differs from the plan below:
 
 Open `apps/ios/Visor.xcodeproj` in Xcode 27.2. Put your team in a git-ignored `apps/ios/Local.xcconfig` (`VISOR_DEVELOPMENT_TEAM = …`) before running on a phone. The project uses folders Xcode keeps in sync, so a new file in `Visor`, `VisorWidgets` or `Shared` joins its target without editing the project. `Shared` builds into both the app and the widget extension.
 
-A debug build started with `-VisorServer http://127.0.0.1:3142` signs in to `bun run dev:demo` on its own, and `-VisorOpen visor://chat/TEST-428` opens a screen, for screenshots without tapping. `apps/ios/VisorUITests/Tour.swift` walks every screen against the demo and saves a screenshot of each in `TEST_RUNNER_VISOR_SHOTS`. Keep Xcode's derived data outside the checkout while the demo runs, or its dev server reloads on every build.
+A debug build started with `-VisorServer http://127.0.0.1:3142` signs in to `bun run dev:demo` on its own, and `-VisorOpen visor://chat/TEST-428` opens a screen, for screenshots without tapping. `-VisorOffline YES` says the phone is offline, which the simulator can't be. `apps/ios/VisorUITests/Tour.swift` walks every screen against the demo and saves a screenshot of each in `TEST_RUNNER_VISOR_SHOTS`. Keep Xcode's derived data outside the checkout while the demo runs, or its dev server reloads on every build.
 
 | Command                | Does                                                                               |
 | ---------------------- | ---------------------------------------------------------------------------------- |
