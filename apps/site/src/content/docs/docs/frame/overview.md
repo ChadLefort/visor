@@ -31,7 +31,7 @@ In any browser where you're signed in to Visor, open `/frame/` on Visor's addres
 
 ## Before you start
 
-- **LAN sharing on.** The frame reaches Visor over your network by its IP address, since Android 6 can't look up `.local` names. Turn on [LAN sharing](/docs/settings/instances/#share-over-lan) first. The frame trusts only Visor's own certificate, so it doesn't need a certificate from a public CA.
+- **LAN sharing on.** The frame reaches Visor over your network by its IP address, since Android 6 can't look up `.local` names. Turn on [LAN sharing](/docs/settings/instances/#share-on-this-network) first. The frame trusts only Visor's own certificate, so it doesn't need a certificate from a public CA.
 - **adb** on a computer the frame is plugged into over USB, with USB debugging allowed on the frame, or reachable with `adb connect <frame-ip>:5555`.
 - Optional: [Home Assistant](/docs/connect/home-assistant/) connected for the Home tab, weather, cameras and voice, [Immich](/docs/connect/immich/) for photos, and [Beszel](/docs/connect/beszel/) for server cards. [Tokens and keys](/docs/connect/tokens/) lists what each one asks for.
 

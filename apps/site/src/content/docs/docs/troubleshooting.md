@@ -35,7 +35,23 @@ If Settings, Background says Visor couldn't read your shell, fix your shell prof
 | Unexpected Host. Use PUBLIC_ORIGIN.                           | You opened Visor at an address it doesn't answer to. Use the address it shares under, like `visor.local`.    |
 | Configure an owner password before enabling network access.   | Set a password in Settings, Account before sharing over your network.                                        |
 
-A phone that can't load https://visor.local:3141 usually doesn't trust the certificate, or can't resolve the name. See [LAN sharing](/docs/settings/instances/#share-over-lan).
+A phone that can't load Visor's address, like https://visor-m3.local:3141, usually doesn't trust the certificate yet, or can't resolve the name. On iPhone, check that full trust is on in Settings › General › About › Certificate Trust Settings. Some older Android phones don't resolve `.local` names at all. See [Share on this network](/docs/settings/instances/#share-on-this-network).
+
+## Sharing and linking
+
+**"Taken by another device" under Network name.** Another device on the network answers to that name. Choose the name Visor offers, or another one.
+
+**Settings says this machine can't advertise its name.** Linux needs Avahi: install `avahi-utils`, or give the machine a name in your local DNS.
+
+**Nearby shows nothing.** Turn on Share on this network on the other Visor too. A Wi-Fi network that keeps devices apart, as guest networks do, stops Bonjour and Avahi as well.
+
+**The codes don't match when linking.** Cancel on both. Something between the two may be answering for the other instance. Try again, and link with an invite code if it keeps happening.
+
+**"It is linked to a group already."** The other Visor is in a group. Remove it from that group, or choose **Leave** on it, then link again.
+
+**"This setup link has ended."** The Add a phone code works once, for 10 minutes, on the first phone that opens it. Make a new one.
+
+**macOS asks for your password when sharing turns on or off.** Visor adds its certificate authority to your login keychain, and takes it back out, only with your permission. **Not now** shares without it.
 
 ## Models
 

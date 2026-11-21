@@ -1,45 +1,58 @@
 ---
-title: Instances and LAN sharing
-description: Share Visor with your phone over the local network, switch between instances, link them and get notifications on an iPhone.
+title: Instances and sharing on your network
+description: Share Visor on your home network, set up a phone, find and link other Visors nearby, switch between instances and get notifications on an iPhone.
 ---
 
 An instance is one Visor backend with its own profile. Each keeps its own chats, crons, projects and connectors, even when linked to others. Linked instances can also [start chats for each other](/docs/using/agent-tools/#chats-on-other-instances), run the parts of a [split](/docs/using/orchestration/#runs-on-other-instances) and [share todos and the calendar](#sync-todos-and-the-calendar).
 
-## Share over LAN
+## Share on this network
 
-Set a password in Settings, Account before sharing. Other devices always sign in with it.
+Settings, Instances has **Share on this network**. Turn it on and phones, browsers and other Visors on your home network can reach this machine at an address like `https://visor-m3.local:3141`. They still sign in with your password, so set one in Settings, Account first.
 
-Create a certificate once with [mkcert](https://github.com/FiloSottile/mkcert). `mkcert -install` adds a local CA to your trust stores, so run it deliberately. Trust that CA on the phone too.
+The **Network name** starts from the instance's name: Mac M3 becomes `visor-m3.local`. Only the part between `visor-` and `.local` can change, in lower case letters, numbers and dashes. Visor checks the name as you type and offers the next free one, like `visor-m3-2`, when another device already answers to it. A linked instance keeps its name; leave the group to change it.
+
+**Advertising at** shows the address phones and other Visors use. On a Mac, Bonjour advertises it. On Linux, Visor advertises with Avahi when `avahi-publish` is installed (`sudo apt install avahi-utils` on Debian and Ubuntu); without it, Settings says the name isn't advertised, and you'd give the machine a name in your local DNS instead. When the computer moves to another network, Visor shares again at its new address within half a minute.
+
+Sharing stays on across restarts until you turn it off.
+
+### Certificates
+
+Visor makes its own certificate authority the first time you share, and issues this machine's certificate from it for the network name. The authority can only vouch for `.local` names and private network addresses, so even if its key leaked it couldn't vouch for any other website. Its private key stays in Visor's profile and never leaves it. Visor issues a new certificate when the name changes and a month before the old one ends.
+
+The first time you turn sharing on in the Mac app, Visor explains what's next, then macOS asks for your password or Touch ID to add the authority to your login keychain, so Safari and Chrome on this Mac open the address without a warning. **Not now** shares without it; **Trust on this Mac** asks again later. Turning sharing off takes it back out of the keychain. Firefox keeps its own certificates and still warns once.
+
+Certificate files you put in the profile win over Visor's own: `~/.config/visor/credentials/tls/visor.pem` and `visor-key.pem`, from mkcert or your own CA. Visor then shares under the name the certificate was made for, and the network name field shows it.
+
+### Add a phone
+
+With sharing on and Visor's own certificates, **Add a phone** shows a QR code. Scan it with the phone's camera. It opens a setup page over plain HTTP on port 3140, since the phone can't trust HTTPS yet. The page hands out only Visor's public certificate, and the code works once, for 10 minutes, on the first phone that opens it.
+
+On iPhone and iPad, open it in Safari, then:
+
+1. **Download the profile.** It also adds Visor to the home screen.
+2. **Install it** in Settings › General › VPN & Device Management.
+3. **Turn on full trust** in Settings › General › About › Certificate Trust Settings.
+
+iOS doesn't let any page do steps 2 and 3 for you. The page tries Visor's HTTPS address quietly and turns on **Open Visor** once the phone trusts it.
+
+On Android, download the certificate and install it as a CA certificate, usually in Settings › Security › Install a certificate › CA certificate. Android then says your network may be monitored, as it does for any certificate you add. Chrome trusts it; Firefox for Android doesn't by default. Then use Chrome's **Add to home screen**.
+
+The phone signs in with your password when Visor opens. **Phones and browsers** counts the phones that downloaded the certificate. A phone that trusts a linked group's authority trusts every instance in the group.
+
+### Use your own address
+
+**Use my own address instead** is for a reverse proxy, like nginx or SWAG. Enter its HTTPS address, and nearby Visors and new phones are sent there; the network name is still advertised, so others can find this machine. Point the proxy at port 3141 on this machine. **Go back to visor-m3.local** clears it.
+
+### From a checkout
+
+`bun run backend:share` turns sharing on with Visor's own certificate, and `bun run backend:unshare` turns it off. Without `--address`, it uses the computer's LAN address. `--hostname visor-server.local` sets the network name. `--certificate FILE --key FILE` shares with your own certificate instead.
 
 ```sh
-mkdir -m 700 ~/.config/visor/credentials/tls
-mkcert -install
-(umask 077; mkcert \
-  -cert-file ~/.config/visor/credentials/tls/visor.pem \
-  -key-file ~/.config/visor/credentials/tls/visor-key.pem \
-  visor.local 10.0.1.20)
-```
-
-From a checkout, share with the computer's LAN address and certificate, and stop sharing with `backend:unshare`:
-
-```sh
-bun run backend:share \
-  --address 10.0.1.20 \
-  --certificate ~/.config/visor/credentials/tls/visor.pem \
-  --key ~/.config/visor/credentials/tls/visor-key.pem \
-  --hostname visor.local
+bun run backend:share --hostname visor-server.local
 bun run backend:unshare
 ```
 
-The desktop app shares on every start, using those default certificate files and the computer's LAN address. Without a password or certificate it stays local and logs why.
-
-On macOS, other devices can open `https://visor.local:3141` while Visor runs. Linux doesn't advertise the name, and sharing only answers to that hostname, not the IP address. Publish it with Avahi and leave the command running:
-
-```sh
-avahi-publish -a -R visor.local 10.0.1.20
-```
-
-Or map the name to the address in each device's hosts file or your local DNS, then open the same address.
+The desktop app shares on start when sharing was on, or when the profile has its own certificate files and you haven't turned sharing off.
 
 ## Name and switch instances
 
@@ -57,11 +70,25 @@ A phone's installed app shows the selected instance full screen. Each instance o
 
 Run a cron or Discord bot on only one instance. Two instances using the same bot answer each message twice.
 
+## Nearby
+
+**Nearby** lists the other Visors sharing on this network, with their badges and network names. One that's in your group says **Linked**. When none show, turn on Share on this network on the other one.
+
 ## Link instances
 
 Linking shares your name and photo, password, keys and Vim mode, theme, Mac window appearance and instance list. Chats, crons, projects, workflows, models and connectors stay on each instance. So does the [clone folder](/docs/using/orchestration/#the-clone-folder), which only that instance's owner sets. Another instance only ever makes Visor clone a repository into it, for a run it sends.
 
-1. Under Settings, Instances, fill in **This instance's address** on each instance: the HTTPS address the others can reach, such as its reverse proxy address.
+### With a matching code
+
+On the instance that should lead, choose **Link** beside a Visor under Nearby. Both instances show the same six-digit code: the one you linked from in a dialog, the other in any Visor window open on it and as a notification. Check the codes match, then confirm on both. The other one joins this one's group.
+
+The code comes from both instances' certificate authorities and a random number each side picks, so a device pretending to be the other instance can't show a matching one. Once linked, the instances trust each other's certificates without installing anything, and the one that joined takes its certificate from the group's authority, so a phone that trusts one instance trusts them all. An instance already in a group has to leave it before it can be linked this way.
+
+### With an invite code
+
+For an instance on another network or behind a reverse proxy:
+
+1. Under Settings, Instances, fill in **This instance's address** on each instance: the HTTPS address the others can reach, such as its reverse proxy address. With sharing on, it starts as the shared address.
 2. On the instance that should lead, choose **Or start a group here** and copy its invite code.
 3. Paste the code on each joining instance and choose **Join**.
 

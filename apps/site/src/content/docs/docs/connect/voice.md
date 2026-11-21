@@ -30,7 +30,7 @@ Bot, Voice, **Listen on Visor's replies** gives every reply a Listen button, and
 
 ## Connect Home Assistant voice
 
-This lets Home Assistant's voice assistants send speech or typed Assist requests to Visor and speak its replies. It needs [Home Assistant connected](/docs/connect/home-assistant/) and [LAN sharing](/docs/settings/instances/#share-over-lan) on, so Home Assistant can reach Visor at `visor.local`. Without sharing, the card says "Voice needs LAN sharing on, so Home Assistant can reach Visor."
+This lets Home Assistant's voice assistants send speech or typed Assist requests to Visor and speak its replies. It needs [Home Assistant connected](/docs/connect/home-assistant/) and [LAN sharing](/docs/settings/instances/#share-on-this-network) on, so Home Assistant can reach Visor at `visor.local`. Without sharing, the card says "Voice needs LAN sharing on, so Home Assistant can reach Visor."
 
 Anyone who can speak or type to that assistant reaches an ordinary, unsandboxed Visor chat, with a shell on this machine and your connected accounts. Pair it only with assistants that only people you trust can use.
 

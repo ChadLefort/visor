@@ -21,6 +21,7 @@ The user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site/src/c
 | [Browser extension](browser-extension.md) | Building, testing and validating the Chrome extension                 |
 | [Third-party notices](notices.md)         | The licences each download carries and how they're generated          |
 | [Pane popups](pane-popups.md)             | How the browser pane stands in for popups and their frames            |
+| [Sharing](sharing.md)                     | Sharing on the network, Visor's certificates, Nearby and code linking |
 | [iOS app plan](ios-app.md)                | The native iPhone app's first release, backend changes and order      |
 | [Improvements](improvements.md)           | Planned improvements                                                  |
 | [Experiments](experiments/)               | Notes from past experiments                                           |
