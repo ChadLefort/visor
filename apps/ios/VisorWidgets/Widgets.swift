@@ -185,3 +185,17 @@ struct WorkingWidgetView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
+
+extension WidgetSnapshot {
+  /// A few rows for the widget gallery and previews.
+  static let preview = WidgetSnapshot(
+    needs: [
+      Item(key: "TEST-428", title: "Fix the login redirect loop", detail: "TEST-428 · Research done", kind: "approval"),
+      Item(key: "TEST-431", title: "Add a greeting banner", detail: "TEST-431 · Blocked in Validate", kind: "blocked"),
+      Item(key: "chat", title: "Draft a short changelog entry", detail: "Asked a question", kind: "question"),
+    ],
+    needCount: 3,
+    running: [Item(key: "TEST-430", title: "Cake dispenser timeout", detail: "TEST-430 · Implement", kind: "running")],
+    updated: .now
+  )
+}

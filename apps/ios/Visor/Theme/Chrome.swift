@@ -1,0 +1,61 @@
+import SwiftUI
+
+extension Font {
+  /// Keys, model names, code and headings, in JetBrains Mono, scaling with Dynamic Type.
+  static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+    .custom(Fonts.mono, size: size).weight(weight)
+  }
+}
+
+extension Palette {
+  /// Glass tinted with the theme's panel colour, so chrome keeps the theme's identity through it.
+  static var glass: Glass { .regular.tint(panel.opacity(0.45)) }
+}
+
+extension View {
+  /// A composer's card: the theme's glass, like the dock around it.
+  func composerSurface() -> some View {
+    glassEffect(Palette.glass.interactive(), in: .rect(cornerRadius: 26))
+  }
+
+  /// A card on Visor's flat panel surface, which content sits on under the glass chrome.
+  func panel(radius: CGFloat = 16) -> some View {
+    background(Palette.panel, in: .rect(cornerRadius: radius))
+  }
+}
+
+/// An icon in its own theme colour on a soft tile of it, so places and settings tell apart at a glance,
+/// as the desktop app colours its sidebar's icons.
+struct TintedIcon: View {
+  let symbol: String
+  let tint: Color
+  var size: CGFloat = 28
+  /// A brand's template mark from the asset catalog, like GitHub's, in place of the symbol.
+  var mark: String?
+
+  var body: some View {
+    Group {
+      if let mark {
+        Image(mark).resizable().scaledToFit().frame(width: size * 0.56, height: size * 0.56)
+      } else {
+        Image(systemName: symbol).font(.system(size: size * 0.5, weight: .medium))
+      }
+    }
+    .foregroundStyle(tint)
+    .frame(width: size, height: size)
+    .background(tint.opacity(0.16), in: .rect(cornerRadius: size * 0.28))
+  }
+}
+
+/// Visor's name as the brand sets it: capitals in a light JetBrains Mono, tracked wide.
+struct Wordmark: View {
+  var size: CGFloat = 22
+
+  var body: some View {
+    Text("VISOR")
+      .font(.mono(size, weight: .thin))
+      .tracking(size * 0.14)
+      .foregroundStyle(Palette.text)
+      .accessibilityLabel("Visor")
+  }
+}
