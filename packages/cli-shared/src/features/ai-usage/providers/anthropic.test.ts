@@ -17,7 +17,11 @@ await mock.module('node:os', async () => {
 let piToken: { token: string } | null = null;
 
 await mock.module('../pi-usage/host', () => ({
-  usageHost: async () => ({ anthropicToken: async () => piToken, extraUsage: async () => null }),
+  usageHost: async () => ({
+    anthropicToken: async () => piToken,
+    extraUsage: async () => null,
+    run: <T>(read: () => Promise<T>) => read(),
+  }),
 }));
 
 const fs = await import('node:fs');

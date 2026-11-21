@@ -96,7 +96,7 @@ const ProviderState = ({ result, noted }: { result: ProviderResult; noted: boole
       <text fg={hex.error}>
         {result.signInRequired
           ? `Sign in again to read this account's usage. ${result.errorMessage ?? ''}`
-          : `Usage unavailable: ${result.errorMessage ?? 'unknown error'}`}
+          : `Usage unavailable${result.errorReason ? ' for now' : ''}: ${result.errorMessage ?? 'unknown error'}`}
       </text>
     );
 
@@ -131,6 +131,7 @@ export const ProviderUsage = ({ result, columns, showMore, updated }: ProviderUs
           </text>
           <text fg={style.color} attributes={TextAttributes.BOLD} wrapMode="none" truncate>
             {result.name}
+            {result.accountName && <span fg={hex.muted}>{`  ${result.accountName}`}</span>}
           </text>
         </box>
         <text flexShrink={0} fg={hex.muted}>

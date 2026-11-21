@@ -2,6 +2,7 @@ import {
   formatLimitAmount,
   formatUsageAmount,
   type ProviderUsageAccount,
+  type ProviderUsageErrorReason,
   type ProviderUsageSnapshot,
   usageAccountLabel,
   usageWindowKind,
@@ -98,16 +99,33 @@ const Readings: React.FC<ReadingsProps> = ({ readings }) => (
   </dl>
 );
 
+const REASONS: Record<ProviderUsageErrorReason, string> = {
+  network: 'the provider couldn’t be reached',
+  timeout: 'the provider took too long to answer',
+  'rate-limited': 'the provider is limiting reads for now',
+  'provider-error': 'the provider answered with an error',
+};
+
+// Why the reading shown is old, when the last read said.
+const staleText = (reason?: ProviderUsageErrorReason) =>
+  reason ? `Usage may be out of date: ${REASONS[reason]}.` : 'Usage may be out of date.';
+
 type AccountLimitProps = { account: ProviderUsageAccount; globalStale: boolean };
 
 const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale }) => (
   <section className="limits-account" aria-label="Usage windows">
-    {account.stale && !globalStale && <p className="limits-stale">Usage may be out of date.</p>}
+    {account.stale && !globalStale && (
+      <p className="limits-stale">{staleText(account.errorReason)}</p>
+    )}
     {account.errorCode === 'SIGN_IN_REQUIRED' && (
       <p className="runtime-feedback-error">Sign in again to read this account’s usage.</p>
     )}
     {account.status === 'error' && account.errorCode !== 'SIGN_IN_REQUIRED' && (
-      <p className="runtime-feedback-error">Usage unavailable for this account.</p>
+      <p className="runtime-feedback-error">
+        {account.errorReason
+          ? `Usage unavailable for now: ${REASONS[account.errorReason]}.`
+          : 'Usage unavailable for this account.'}
+      </p>
     )}
     {account.status === 'not-configured' && <p className="limits-state">No account configured.</p>}
     <div className="limits-windows">
@@ -141,14 +159,14 @@ const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
         Loading usage…
       </p>
     )}
-    {usage?.state === 'error' && usage.account?.errorCode !== 'SIGN_IN_REQUIRED' && (
+    {usage?.state === 'error' && !usage.account && (
       <p className="runtime-feedback-error">
         Couldn’t refresh usage. Check the adapter in Settings.
       </p>
     )}
     {stale && (
       <p className="limits-stale" role="status">
-        Usage may be out of date.
+        {staleText(usage?.account?.errorReason)}
       </p>
     )}
   </>
@@ -169,6 +187,9 @@ export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usag
       <Heading slot="title">
         {usage?.providerId && <ProviderIcon provider={usage.providerId} size={18} />}
         {provider}
+        {usage?.account?.accountName && (
+          <span className="limits-account-name">{usage.account.accountName}</span>
+        )}
       </Heading>
       <UsageNotices usage={usage} stale={stale} />
 

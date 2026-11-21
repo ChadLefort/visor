@@ -471,3 +471,14 @@ it('lists balances and spend apart from the limits, and says plainly when to sig
   expect(expired).not.toContain('out of date');
   expect(expired).not.toContain('Check the adapter');
 });
+
+it("says why a reading is old, and names the account it's for", () => {
+  const html = content({
+    ...usage,
+    stale: false,
+    account: { ...account, stale: true, errorReason: 'network', accountName: 'work@example.com' },
+  });
+
+  expect(html).toContain('Usage may be out of date: the provider couldn’t be reached.');
+  expect(html).toContain('<span class="limits-account-name">work@example.com</span>');
+});

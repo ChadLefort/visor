@@ -209,6 +209,16 @@ export const formatLimitAmount = (amount?: ProviderUsageLimitAmount) => {
   return used === undefined ? '' : `${shown(used)} used`;
 };
 
+/** Why a read failed for now: the provider couldn't be reached, took too long, limited reads or answered with an error. */
+export const PROVIDER_USAGE_ERROR_REASONS = [
+  'network',
+  'timeout',
+  'rate-limited',
+  'provider-error',
+] as const;
+
+export type ProviderUsageErrorReason = (typeof PROVIDER_USAGE_ERROR_REASONS)[number];
+
 /** The most readings one account reports. */
 export const PROVIDER_USAGE_MAX_READINGS = 16;
 
@@ -217,6 +227,10 @@ export const ProviderUsageAccountSchema = z.object({
   credentialSource: z.enum(PROVIDER_USAGE_CREDENTIAL_SOURCES),
   status: z.enum(['success', 'error', 'not-configured']),
   errorCode: z.optional(z.enum(['USAGE_UNAVAILABLE', 'SIGN_IN_REQUIRED'])),
+  /** Why the last read failed, for one that may work next time; a renewed sign-in has none. */
+  errorReason: z.optional(z.enum(PROVIDER_USAGE_ERROR_REASONS)),
+  /** Which account it is, like its email, when the provider says; for the owner's own views. */
+  accountName: z.optional(TextSchema),
   observedAt: TimestampSchema,
   cacheAgeMs: AgeSchema,
   stale: z.boolean(),

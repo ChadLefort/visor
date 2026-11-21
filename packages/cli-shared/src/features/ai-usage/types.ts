@@ -1,4 +1,5 @@
 import type {
+  ProviderUsageErrorReason,
   ProviderUsageFamily,
   ProviderUsageLimitAmount,
   ProviderUsageReading,
@@ -32,6 +33,10 @@ export type ProviderResult = {
   retryAfterSeconds?: number;
   /** Set when the login can't be refreshed and has to be signed in again. */
   signInRequired?: boolean;
+  /** Why a read failed for now, so the last good one shows as out of date. */
+  errorReason?: ProviderUsageErrorReason;
+  /** Which account it is, like its email, when the provider says. */
+  accountName?: string;
 };
 
 export type KeychainCredentials = {

@@ -452,6 +452,7 @@ describe('Provider usage observations', () => {
 
   codexProtocolTests();
   olderInstanceTests();
+  transientTests();
   readAgainTests();
   singleflightTests();
   restartTests();
@@ -533,6 +534,49 @@ const expectCodexOnlyForOpenAi = (codex: ProviderUsageSnapshot) => {
     { ...codex, providerId: 'openai', family: 'openai' },
   ])
     expect(validSnapshot(invalid)).toBe(false);
+};
+
+const transientTests = () => {
+  test('keeps the last good limits through a failure that may pass, saying why', async () => {
+    let now = 0;
+    let failing = false;
+
+    const usage = createProviderUsage({
+      ttlMs: 60000,
+      now: () => now,
+      transport: async () =>
+        failing
+          ? {
+              ...account(),
+              status: 'error',
+              errorCode: 'USAGE_UNAVAILABLE',
+              errorReason: 'network',
+              limits: [],
+            }
+          : account(),
+    });
+
+    usage.readSnapshot(selection);
+    await tick();
+    failing = true;
+    now = 60000;
+    usage.readSnapshot(selection);
+    await tick();
+
+    const snapshot = usage.readSnapshot(selection);
+
+    expect(snapshot).toMatchObject({
+      state: 'ready',
+      account: {
+        status: 'success',
+        stale: true,
+        errorReason: 'network',
+        limits: [{ percentage: 45 }],
+      },
+    });
+    expect(validSnapshot(snapshot)).toBe(true);
+    await usage.close();
+  });
 };
 
 const olderInstanceTests = () => {

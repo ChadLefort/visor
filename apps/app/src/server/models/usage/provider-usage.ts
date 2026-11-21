@@ -168,6 +168,7 @@ const keepLastGood = (current: Entry, account: ProviderUsageAccount | null, elap
         ...previous,
         cacheAgeMs: previous.cacheAgeMs + elapsed,
         stale: true,
+        ...(account.errorReason ? { errorReason: account.errorReason } : {}),
       }
     : account;
 };

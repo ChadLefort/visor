@@ -32,11 +32,14 @@ const auth = {
 
 // Pi's usage session: its Anthropic sign-in, which Pi refreshes, and pi-usage's providers.
 const pi = {
-  anthropicToken: mock(async (): Promise<{ token: string } | 'sign-in-required' | null> => null),
+  anthropicToken: mock(
+    async (): Promise<{ token: string } | 'sign-in-required' | 'unreachable' | null> => null,
+  ),
   query: mock(
     async (_family: PiUsageFamily, _signal: AbortSignal): Promise<ProviderResult | null> => null,
   ),
   signedIn: mock((): PiUsageFamily[] => []),
+  run: <T>(read: () => Promise<T>) => read(),
   extraUsage: mock(async (_signal: AbortSignal): Promise<ProviderUsageLimitAmount | null> => null),
   close: mock(async () => undefined),
 };
@@ -275,6 +278,38 @@ describe('read-only usage JSON', () => {
     ]);
   });
 
+  it('names the work account by its profile, and keeps a transient failure apart from a sign-in', async () => {
+    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
+
+    const fetch = mock(async (url: string | URL | Request) =>
+      String(url).endsWith('/profile')
+        ? Response.json({ account: { email: 'work@example.com' } })
+        : new Response(null, { status: 503, statusText: 'Unavailable' }),
+    );
+
+    const failed = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+
+    if (!failed.ok) throw new Error('Expected result');
+
+    expect(failed.account).toMatchObject({
+      status: 'error',
+      errorCode: 'USAGE_UNAVAILABLE',
+      errorReason: 'provider-error',
+      accountName: 'work@example.com',
+    });
+
+    pi.anthropicToken.mockResolvedValue('unreachable');
+
+    const unreachable = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+
+    if (!unreachable.ok) throw new Error('Expected result');
+
+    expect(unreachable.account).toMatchObject({
+      errorCode: 'USAGE_UNAVAILABLE',
+      errorReason: 'network',
+    });
+  });
+
   it('reads each Anthropic login as its own family, and never the other', async () => {
     pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
     auth.readClaudeCodeFileToken.mockReturnValue({
@@ -295,7 +330,9 @@ describe('read-only usage JSON', () => {
       credentialSource: 'claude-code',
     });
     expect(
-      fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get('Authorization')),
+      fetch.mock.calls
+        .filter(([url]) => String(url).endsWith('/api/oauth/usage'))
+        .map(([, init]) => new Headers(init?.headers).get('Authorization')),
     ).toEqual(['Bearer secret-access', 'Bearer claude-token']);
     expect(auth.getClaudeKeychainToken).not.toHaveBeenCalled();
   });

@@ -13,7 +13,11 @@ await mock.module('@visor/cli-shared/utils/shell', () => ({
 const piAnthropic = mock(async (): Promise<{ token: string } | 'sign-in-required' | null> => null);
 
 await mock.module('@visor/cli-shared/features/ai-usage/pi-usage/host', () => ({
-  usageHost: async () => ({ anthropicToken: piAnthropic, extraUsage: async () => null }),
+  usageHost: async () => ({
+    anthropicToken: piAnthropic,
+    extraUsage: async () => null,
+    run: <T>(read: () => Promise<T>) => read(),
+  }),
 }));
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
   getClaudeKeychainToken: mock(),

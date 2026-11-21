@@ -34,6 +34,7 @@ await mock.module('@visor/cli-shared/features/ai-usage/pi-usage/host', () => ({
   usageHost: async () => ({
     anthropicToken: async () => null,
     extraUsage: async () => null,
+    run: <T>(read: () => Promise<T>) => read(),
     query: async () => null,
     signedIn: () => [],
   }),

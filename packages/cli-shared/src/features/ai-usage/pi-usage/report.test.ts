@@ -100,9 +100,20 @@ it('has no account without a credential, and asks to sign in again for one Pi ca
   expect(
     toProviderResult('openai', { status: 'unavailable', reason: 'unsupported' }, 'key'),
   ).toBeNull();
-  expect(toProviderResult('xai', missing, 'oauth')).toMatchObject({
+  expect(toProviderResult('xai', missing, 'oauth', 'sign-in')).toMatchObject({
     status: 'error',
     signInRequired: true,
+  });
+
+  // A refresh that failed just now keeps the account, with why.
+  const later = toProviderResult('xai', missing, 'oauth', 'transient');
+
+  expect(later).toMatchObject({ status: 'error', errorReason: 'network' });
+  expect(later?.signInRequired).toBeUndefined();
+  expect(
+    toProviderResult('xai', { status: 'unavailable', reason: 'timeout' }, 'oauth'),
+  ).toMatchObject({
+    errorReason: 'timeout',
   });
   // An API key can't read an OAuth-only provider's usage, so it has none to show.
   expect(toProviderResult('xai', missing, 'key')).toBeNull();

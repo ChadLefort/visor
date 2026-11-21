@@ -1,6 +1,7 @@
 import { isRecord } from '@visor/shared/json-shape';
 import type { ProviderUsageLimitAmount } from '@visor/shared/models/provider-usage';
 
+import { accountNameOf, claudeCodeAccountName } from '../auth/account-name';
 import {
   getClaudeKeychainToken,
   readClaudeCodeFileToken,
@@ -173,6 +174,7 @@ const failedAnthropicResponse = (response: Response): ProviderResult => {
     return {
       ...createAnthropicError(`Rate limited (HTTP 429).${retryHint}`),
       retryAfterSeconds,
+      errorReason: 'rate-limited',
     };
   }
 
@@ -180,7 +182,10 @@ const failedAnthropicResponse = (response: Response): ProviderResult => {
 
   if (response.status === 403) return createAnthropicError('Token is missing required usage scope');
 
-  return createAnthropicError(`HTTP ${response.status}: ${response.statusText}`);
+  return {
+    ...createAnthropicError(`HTTP ${response.status}: ${response.statusText}`),
+    ...(response.status >= 500 ? { errorReason: 'provider-error' as const } : {}),
+  };
 };
 
 export const fetchAnthropicUsage = async (
@@ -231,7 +236,13 @@ export const fetchAnthropicUsage = async (
       limits,
     };
   } catch (error) {
-    return createAnthropicError(error instanceof Error ? error.message : 'Unknown error');
+    // Nothing came back: the provider wasn't reached, or didn't answer in time.
+    const timedOut = error instanceof Error && /timeout|abort/i.test(error.name);
+
+    return {
+      ...createAnthropicError(error instanceof Error ? error.message : 'Unknown error'),
+      errorReason: timedOut ? 'timeout' : 'network',
+    };
   }
 };
 
@@ -243,6 +254,23 @@ type AuthenticatedUsage = {
 };
 
 const isExpired = (credentials: { expiresAt: number }) => Date.now() >= credentials.expiresAt;
+
+// Which Anthropic account a sign-in is, by its email or else its organization, as Claude Code's
+// profile endpoint gives them. Nothing when it can't say.
+const anthropicAccountName = async (token: string, options: UsageRequestOptions = {}) => {
+  try {
+    const response = await (options.fetch ?? fetch)('https://api.anthropic.com/api/oauth/profile', {
+      headers: { Authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20' },
+    });
+
+    if (!response.ok) return undefined;
+
+    return accountNameOf(await response.json());
+  } catch {
+    // A profile that can't be read leaves the account named by its provider alone.
+    return undefined;
+  }
+};
 
 const piSignInRequired = (): ProviderResult => ({
   ...createProviderErrorResult(
@@ -294,16 +322,33 @@ const fetchPiUsage = async (
 
   if (pi === 'sign-in-required') return piSignInRequired();
 
+  if (pi === 'unreachable')
+    return {
+      ...createProviderErrorResult(
+        STATIC_USAGE_PROVIDERS.anthropic,
+        "Pi couldn't refresh the sign-in.",
+      ),
+      errorReason: 'network',
+    };
+
   if (!pi) return null;
 
   options.onSource?.('pi-oauth');
 
-  const [result, extra] = await Promise.all([
-    fetchAnthropicUsage(pi.token, options),
-    host.extraUsage(options.signal ?? AbortSignal.timeout(15_000)).catch(() => null),
-  ]);
+  // One read of Anthropic's usage serves both: the windows first, then pi-usage's extra usage,
+  // which gets the same answer back.
+  const [result, accountName] = await host.run(() =>
+    Promise.all([fetchAnthropicUsage(pi.token, options), anthropicAccountName(pi.token, options)]),
+  );
 
-  return withExtraUsage(result, extra);
+  // Pi had just refreshed the token, so a refusal means the sign-in itself is gone.
+  if (result.errorMessage === INVALID_OAUTH_TOKEN_ERROR) return piSignInRequired();
+
+  const extra = await host
+    .extraUsage(options.signal ?? AbortSignal.timeout(15_000))
+    .catch(() => null);
+
+  return { ...withExtraUsage(result, extra), ...(accountName ? { accountName } : {}) };
 };
 
 const fetchClaudeKeychainUsage = async (): Promise<AuthenticatedUsage | null> => {
@@ -373,6 +418,13 @@ const fetchClaudeCodeFileUsage = async (
 
 type ReadOnlyOptions = UsageRequestOptions & { signal: AbortSignal };
 
+// Claude Code's reading, named by the account Claude Code says it's signed in to.
+const named = (result: ProviderResult): ProviderResult => {
+  const accountName = claudeCodeAccountName();
+
+  return accountName ? { ...result, accountName } : result;
+};
+
 /** Anthropic through Pi's own sign-in, refreshed by Pi as it would be for a chat. */
 export const fetchReadOnlyAnthropicUsage = async (
   options: ReadOnlyOptions,
@@ -396,7 +448,7 @@ export const fetchReadOnlyClaudeCodeUsage = async (
   if (file) {
     options.onSource?.('claude-code');
 
-    return fetchClaudeCodeFileUsage(file, options);
+    return named(await fetchClaudeCodeFileUsage(file, options));
   }
 
   const keychain = process.platform === 'darwin' ? await getClaudeKeychainToken() : null;
@@ -405,7 +457,7 @@ export const fetchReadOnlyClaudeCodeUsage = async (
 
   options.onSource?.('claude-code');
 
-  return fetchAnthropicUsage(keychain.accessToken, options);
+  return named(await fetchAnthropicUsage(keychain.accessToken, options));
 };
 
 // Claude Code signs in with a file on Linux and the Keychain on macOS; its usage is its own account.
@@ -417,7 +469,7 @@ const fetchClaudeCodeUsage = async (): Promise<ProviderResult> => {
     ? { result: await fetchClaudeCodeFileUsage(file) }
     : await fetchClaudeKeychainUsage();
 
-  return usage ? { ...usage.result, ...claudeCode } : createNotConfiguredResult(claudeCode);
+  return usage ? named({ ...usage.result, ...claudeCode }) : createNotConfiguredResult(claudeCode);
 };
 
 const fetchPiOnlyUsage = async (): Promise<ProviderResult> =>

@@ -1,6 +1,7 @@
 import {
   type PiUsageFamily,
   PROVIDER_USAGE_UNITS,
+  type ProviderUsageErrorReason,
   type ProviderUsageLimitAmount,
   type ProviderUsageReading,
 } from '@visor/shared/models/provider-usage';
@@ -49,6 +50,9 @@ const AnswerSchema = z.discriminatedUnion('status', [
 type Bucket = z.infer<typeof BucketSchema>;
 
 type Metric = z.infer<typeof MetricSchema>;
+
+/** Why a sign-in couldn't be used: it has to be renewed, or it couldn't be refreshed just now. */
+export type AuthProblem = 'sign-in' | 'transient';
 
 /** How Pi holds a provider's credential: a sign-in that can expire, a key, or none at all. */
 export type PiSignIn = 'oauth' | 'key' | null;
@@ -140,6 +144,14 @@ const UNAVAILABLE: Record<string, string> = {
   timeout: 'The provider took too long to answer.',
 };
 
+// Failures a later read may get past, by why they happened.
+const REASONS: Record<string, ProviderUsageErrorReason> = {
+  timeout: 'timeout',
+  'query-failed': 'provider-error',
+  'no-service': 'provider-error',
+  'protocol-error': 'provider-error',
+};
+
 /**
  * One provider's account from pi-usage's answer. A provider pi-usage can't read, or one with no
  * credential in Pi, has none. A sign-in pi-usage can't use any more has to be signed in again.
@@ -148,6 +160,7 @@ export const toProviderResult = (
   family: PiUsageFamily,
   answer: unknown,
   signIn: PiSignIn,
+  problem?: AuthProblem,
 ): ProviderResult | null => {
   const provider = piUsageProvider(family);
   const parsed = AnswerSchema.safeParse(answer);
@@ -179,10 +192,20 @@ export const toProviderResult = (
   if (data.reason === 'unsupported' || (data.reason === 'auth-unavailable' && (!signIn || keyOnly)))
     return null;
 
-  if (data.reason === 'auth-unavailable' && signIn === 'oauth')
+  // Only a sign-in Pi's provider turned down has to be renewed; one Pi couldn't refresh just now
+  // keeps its last reading.
+  if (data.reason === 'auth-unavailable' && signIn === 'oauth' && problem === 'sign-in')
     return { ...createProviderErrorResult(provider, 'Sign in again'), signInRequired: true };
 
-  return createProviderErrorResult(provider, UNAVAILABLE[data.reason] ?? 'Usage unavailable');
+  const reason =
+    data.reason === 'auth-unavailable' && problem === 'transient'
+      ? 'network'
+      : REASONS[data.reason];
+
+  return {
+    ...createProviderErrorResult(provider, UNAVAILABLE[data.reason] ?? 'Usage unavailable'),
+    ...(reason ? { errorReason: reason } : {}),
+  };
 };
 
 const amountOf = (metrics: Metric[], id: string) => {
