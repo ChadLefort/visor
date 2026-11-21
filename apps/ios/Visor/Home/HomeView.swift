@@ -42,8 +42,10 @@ struct HomeView: View {
     }
     .scrollDismissesKeyboard(.immediately)
     .refreshable {
-      app.wake()
-      await app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
+      async let shown: Void = app.refresh()
+      async let cards: Void = app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
+
+      _ = await (shown, cards)
     }
     // What the cards read beside the dashboard, again as Beszel and the weather move on.
     .task(id: [app.viewing?.url ?? ""] + app.homeCards.map(\.id)) {

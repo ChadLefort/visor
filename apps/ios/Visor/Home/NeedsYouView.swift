@@ -29,7 +29,7 @@ struct NeedsYouView: View {
     .navigationTitle("Needs you")
     .paletteButton()
     .toolbarTitleDisplayMode(.large)
-    .refreshable { app.live.refreshNeeds(after: .zero) }
+    .refreshable { await app.refresh() }
     .overlay {
       if app.needRows.isEmpty && !app.needs.loading {
         ContentUnavailableView(

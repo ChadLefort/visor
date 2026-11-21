@@ -55,7 +55,7 @@ struct WorkView: View {
     .navigationTitle("Work")
     .toolbarTitleDisplayMode(.large)
     .paletteButton()
-    .refreshable { app.wake() }
+    .refreshable { await app.refresh() }
     .overlay {
       if tickets.isEmpty, app.dashboard != nil {
         ContentUnavailableView(

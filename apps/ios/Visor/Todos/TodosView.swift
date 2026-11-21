@@ -29,7 +29,7 @@ struct TodosView: View {
     .toolbarTitleDisplayMode(.large)
     .paletteButton()
     .scrollDismissesKeyboard(.immediately)
-    .refreshable { app.wake() }
+    .refreshable { await app.refresh() }
     .sensoryFeedback(.success, trigger: completed)
     .overlay {
       if app.dashboard?.todos?.isEmpty ?? false {

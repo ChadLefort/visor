@@ -90,7 +90,7 @@ struct ChatsView: View {
     .navigationLinkIndicatorVisibility(.hidden)
     .scrollContentBackground(.hidden)
     .background(Palette.bg)
-    .refreshable { app.wake() }
+    .refreshable { await app.refresh() }
     .navigationTitle("Chats")
     .paletteButton()
     .toolbarTitleDisplayMode(.large)
