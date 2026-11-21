@@ -1,15 +1,19 @@
+import { join } from 'node:path';
+
 import {
+  backupFolder,
   createBackup,
   pruneBackups,
   readBackups,
   refuseDuringTrial,
-  restoreFromBackup,
 } from '../../apps/app/src/server/backups/backups';
-import { backupsFolder, PI_AGENT, VISOR_PROFILE } from '../../apps/app/src/server/backups/folders';
+import { backupsFolder, PI_AGENT } from '../../apps/app/src/server/backups/folders';
+import { restoreFromBackup } from '../../apps/app/src/server/backups/restore';
 import type { Profile } from './files';
 
 const place = (profile: Profile) => ({
   home: profile.home,
+  agent: join(profile.home, PI_AGENT),
   platform: profile.platform,
   now: profile.now,
 });
@@ -22,13 +26,13 @@ export const backup = async (profile: Profile) => {
   let made: Awaited<ReturnType<typeof createBackup>>;
 
   try {
-    made = await createBackup(place(profile), build);
+    made = await createBackup(place(profile), 'manual', build);
   } finally {
     await profile.visor.start(stopped);
   }
 
   profile.say(
-    `== backed up ${made.parts.map((part) => `~/${part}`).join(' and ')} to ${made.folder}`,
+    `== backed up ~/.config/visor and what Visor uses of ~/${PI_AGENT} to ${made.folder}`,
   );
 
   return made.name;
@@ -63,8 +67,7 @@ export const listBackups = async (profile: Profile) => {
  */
 export const restoreBackup = async (profile: Profile, name: string) => {
   // Checked before Visor stops, so a wrong name or a trial changes nothing.
-  if (!(await readBackups(profile.home)).some((item) => item.name === name))
-    throw new Error(`There is no backup named ${name}.`);
+  await backupFolder(profile.home, name);
 
   await refuseDuringTrial(profile.home);
 
@@ -75,7 +78,7 @@ export const restoreBackup = async (profile: Profile, name: string) => {
     restored = await restoreFromBackup(place(profile), name);
   } catch (error) {
     throw new Error(
-      `${error instanceof Error ? error.message : String(error)} Visor was left stopped; remove ~/${VISOR_PROFILE}.restoring or ~/${PI_AGENT}.restoring if either is there before trying again.`,
+      `${error instanceof Error ? error.message : String(error)} Visor was left stopped; start it again once you've looked.`,
       { cause: error },
     );
   }

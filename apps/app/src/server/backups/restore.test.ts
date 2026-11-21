@@ -1,0 +1,121 @@
+import { expect, test } from 'bun:test';
+import { chmod, mkdir, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { createBackup } from './backups';
+import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
+import { backupsFolder, exists } from './folders';
+import { restoreFromBackup } from './restore';
+
+const replacedFolder = async (home: string) =>
+  join(
+    backupsFolder(home),
+    (await readdir(backupsFolder(home))).find((entry) => entry.startsWith('replaced-')) ?? '',
+  );
+
+test('restore swaps each entry, keeping what was there in replaced-, and leaves the rest alone', async () => {
+  await using home = await temporaryHome();
+
+  const profile = join(home.path, '.config/visor');
+  const agent = join(home.path, '.pi/agent');
+
+  await put(join(profile, 'state.sqlite'), 'before');
+  await put(join(agent, 'auth.json'), 'signed in then');
+
+  const place = pretendPlace(home.path);
+  const { name, folder } = await createBackup(place, 'manual');
+
+  await put(join(profile, 'state.sqlite'), 'after');
+  // A write-ahead log from now must never sit beside the older database.
+  await put(join(profile, 'state.sqlite-wal'), 'newer pages');
+  await put(join(profile, 'backend.log'), 'log');
+  await put(join(agent, 'auth.json'), 'signed in now');
+  await put(join(agent, 'sessions/one.jsonl'), 'terminal session');
+
+  const { replaced } = await restoreFromBackup(place, name);
+
+  expect(await read(join(profile, 'state.sqlite'))).toBe('before');
+  expect(await exists(join(profile, 'state.sqlite-wal'))).toBe(false);
+  expect(await read(join(agent, 'auth.json'))).toBe('signed in then');
+  // What the backup leaves out stays where it is.
+  expect(await read(join(profile, 'backend.log'))).toBe('log');
+  expect(await read(join(agent, 'sessions/one.jsonl'))).toBe('terminal session');
+
+  expect(await read(join(replaced, '.config/visor/state.sqlite'))).toBe('after');
+  expect(await read(join(replaced, '.config/visor/state.sqlite-wal'))).toBe('newer pages');
+  expect(await read(join(replaced, '.pi/agent/auth.json'))).toBe('signed in now');
+  expect(await read(join(folder, '.config/visor/state.sqlite'))).toBe('before');
+  expect(await exists(`${profile}.restoring`)).toBe(false);
+});
+
+test("a backup without Pi's folder leaves sign-ins alone, and an old whole one gives back only what Visor uses", async () => {
+  await using home = await temporaryHome();
+
+  const agent = join(home.path, '.pi/agent');
+  const old = join(backupsFolder(home.path), '20261101-080000');
+
+  await put(join(old, '.config/visor/config.json'), 'old');
+  await put(join(home.path, '.pi/agent/auth.json'), 'mine');
+
+  const place = pretendPlace(home.path);
+
+  await restoreFromBackup(place, '20261101-080000');
+
+  expect(await read(join(agent, 'auth.json'))).toBe('mine');
+
+  const whole = join(backupsFolder(home.path), '20261102-080000');
+
+  await put(join(whole, '.pi/agent/auth.json'), 'whole');
+  await put(join(whole, '.pi/agent/sessions/old.jsonl'), 'old session');
+  await put(join(agent, 'sessions/new.jsonl'), 'new session');
+
+  await restoreFromBackup(place, '20261102-080000');
+
+  expect(await read(join(agent, 'auth.json'))).toBe('whole');
+  expect(await readdir(join(agent, 'sessions'))).toEqual(['new.jsonl']);
+});
+
+test('a restore that fails part way puts back everything it moved', async () => {
+  await using home = await temporaryHome();
+
+  const profile = join(home.path, '.config/visor');
+  const place = pretendPlace(home.path);
+
+  await put(join(profile, 'config.json'), 'then');
+  await put(join(home.path, '.pi/agent/auth.json'), 'then');
+
+  const { name } = await createBackup(place, 'manual');
+
+  await put(join(profile, 'config.json'), 'now');
+  await put(join(home.path, '.pi/agent/auth.json'), 'now');
+  // Pi's folder can't take a new entry, so the second part fails after the first moved.
+  await chmod(join(home.path, '.pi/agent'), 0o500);
+
+  try {
+    await expect(restoreFromBackup(place, name)).rejects.toThrow('put back as it was');
+  } finally {
+    await chmod(join(home.path, '.pi/agent'), 0o700);
+  }
+
+  expect(await read(join(profile, 'config.json'))).toBe('now');
+  expect(await read(join(home.path, '.pi/agent/auth.json'))).toBe('now');
+  expect(await exists(`${profile}.restoring`)).toBe(false);
+  // The copies it had made are kept with the rest, never deleted.
+  expect(await exists(join(await replacedFolder(home.path), 'unfinished'))).toBe(true);
+});
+
+test('restore takes only a backup by its name, and waits out a fresh-user trial', async () => {
+  await using home = await temporaryHome();
+
+  const place = pretendPlace(home.path);
+
+  await mkdir(join(home.path, 'elsewhere/.config/visor'), { recursive: true });
+  await expect(restoreFromBackup(place, '../elsewhere')).rejects.toThrow('no backup named');
+
+  await put(join(home.path, '.config/visor/config.json'), '{}');
+
+  const { name } = await createBackup(place, 'manual');
+
+  await mkdir(join(home.path, '.visor-fresh-user/stash-20261120-080000'), { recursive: true });
+  await expect(restoreFromBackup(place, name)).rejects.toThrow('fresh-user trial');
+});

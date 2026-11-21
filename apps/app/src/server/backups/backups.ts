@@ -1,42 +1,35 @@
-import { lstat, readdir, rm } from 'node:fs/promises';
+import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { BACKUP_NAME } from '@visor/shared/backups';
+import {
+  BACKUP_NAME,
+  type BackupMade,
+  type BackupRecord,
+  BackupRecordSchema,
+} from '@visor/shared/backups';
+import { BUILD_COMMIT } from '@visor/shared/build-version';
 
+import { backupParts, type BackupSources, entriesOf, sizeOf } from './contents';
 import {
   backupsFolder,
   checkInside,
   cloneCopy,
   currentStash,
-  exists,
-  inside,
   isFolder,
   makePrivateFolder,
   moveEntry,
-  PI_AGENT,
   type Platform,
   stamp,
-  VISOR_PROFILE,
 } from './folders';
+import { readRecord, writeRecord } from './records';
 
 /** Whose files a backup or restore works on, and the clock that names what it makes. */
-export type BackupPlace = { home: string; platform: Platform; now: () => Date };
-
-/** What a backup holds, as paths from home. */
-const BACKUP_PARTS = [VISOR_PROFILE, PI_AGENT];
+export type BackupPlace = BackupSources & { platform: Platform; now: () => Date };
 
 /** Backups and restores wait while a fresh-user trial has the real files set aside. */
 export const refuseDuringTrial = async (home: string) => {
   if (await currentStash(home))
     throw new Error('A fresh-user trial is stashed. Run bun run profile fresh restore first.');
-};
-
-const presentParts = async (folder: string) => {
-  const present: string[] = [];
-
-  for (const part of BACKUP_PARTS) if (await exists(join(folder, part))) present.push(part);
-
-  return present;
 };
 
 /** The finished backups, oldest first. Unfinished ones and replaced folders aren't listed. */
@@ -53,105 +46,122 @@ export const backupNames = async (home: string) => {
   return folders;
 };
 
-/** Copies what there is of the profile and Pi's folder into a new backup, named for now and `build`. */
-export const createBackup = async ({ home, platform, now }: BackupPlace, build?: string) => {
-  await refuseDuringTrial(home);
-
-  const parts = await presentParts(home);
-
-  if (!parts.length) throw new Error(`There is no ~/${VISOR_PROFILE} or ~/${PI_AGENT} to back up.`);
-
-  const name = [stamp(now()), build].filter(Boolean).join('-');
-  const folder = join(backupsFolder(home), name);
-  const partial = `${folder}.partial`;
-
-  checkInside(home, partial);
-  await makePrivateFolder(partial);
-
-  for (const part of parts) await cloneCopy(home, platform, join(home, part), join(partial, part));
-
-  checkInside(home, folder);
-  await moveEntry(partial, folder);
-
-  return { name, folder, parts };
-};
-
-const size = async (path: string): Promise<number> => {
-  const info = await lstat(path);
-
-  if (!info.isDirectory()) return info.size;
-
-  const entries = await readdir(path);
-  const sizes = await Promise.all(entries.map((entry) => size(join(path, entry))));
-
-  return info.size + sizes.reduce((total, next) => total + next, 0);
-};
-
-/** Each backup with the bytes it holds, oldest first. */
-export const readBackups = async (home: string) =>
-  Promise.all(
-    (await backupNames(home)).map(async (name) => ({
-      name,
-      size: await size(join(backupsFolder(home), name)),
-    })),
-  );
-
-const putInPlace = async (home: string, staged: string[], replaced: string) => {
-  for (const part of staged) {
-    const current = join(home, part);
-
-    if (await exists(current)) await moveEntry(current, join(replaced, part));
-
-    await moveEntry(`${current}.restoring`, current);
-  }
-};
-
-/**
- * Puts a backup in place. What it replaces is moved aside into `replaced-<time>`, never deleted,
- * and the backup stays as it was. Returns that folder and the parts put back.
- */
-export const restoreFromBackup = async ({ home, platform, now }: BackupPlace, name: string) => {
+/** A backup's folder, once its name is one and it's there. */
+export const backupFolder = async (home: string, name: string) => {
   const folder = join(backupsFolder(home), name);
 
   if (!BACKUP_NAME.test(name) || !(await isFolder(folder)))
     throw new Error(`There is no backup named ${name}.`);
 
-  await refuseDuringTrial(home);
+  checkInside(home, folder);
 
-  const parts = await presentParts(folder);
-
-  if (!parts.length) throw new Error(`${name} holds nothing to restore.`);
-
-  const replaced = join(backupsFolder(home), `replaced-${stamp(now())}`);
-
-  checkInside(home, replaced);
-  await makePrivateFolder(replaced);
-
-  // Copied beside its place first, so a failed copy leaves the profile as it was.
-  for (const part of parts)
-    await cloneCopy(home, platform, join(folder, part), join(home, `${part}.restoring`));
-
-  await putInPlace(home, parts, replaced);
-
-  return { replaced, parts };
+  return folder;
 };
 
-/** Deletes all but the newest `keep` backups. Replaced folders are kept. */
-export const pruneBackups = async (home: string, keep: number) => {
+// The commit in `0.1.0 (abc123def)`, or a bare commit as the profile tool reads one.
+const commitOf = (build: string | undefined) => {
+  const commit = build && (/\(([^()]+)\)$/.exec(build)?.[1] ?? build);
+
+  return commit && BUILD_COMMIT.test(commit) ? commit : undefined;
+};
+
+const copyParts = async (place: BackupPlace, into: string) => {
+  let copied = 0;
+
+  for (const part of backupParts(place))
+    for (const entry of await entriesOf(part.live, part)) {
+      await cloneCopy(
+        place.home,
+        place.platform,
+        join(part.live, entry),
+        join(into, part.at, entry),
+      );
+      copied += 1;
+    }
+
+  return copied;
+};
+
+/**
+ * Copies the profile, less its log, locks and sockets, and what Visor needs from Pi's folder into
+ * a new backup named for now and the build. Nothing is left behind when it fails.
+ */
+export const createBackup = async (place: BackupPlace, made: BackupMade, build?: string) => {
+  await refuseDuringTrial(place.home);
+
+  const at = place.now();
+  const name = [stamp(at), commitOf(build)].filter(Boolean).join('-');
+  const folder = join(backupsFolder(place.home), name);
+  const partial = `${folder}.partial`;
+
+  checkInside(place.home, partial);
+  await makePrivateFolder(partial);
+
+  try {
+    if (!(await copyParts(place, partial))) throw new Error('There is nothing to back up yet.');
+
+    const record: BackupRecord = { made, at: at.toISOString(), ...(build ? { build } : {}) };
+
+    await writeRecord(join(partial, 'backup.json'), record);
+    await moveEntry(partial, folder);
+  } catch (error) {
+    // Only the unfinished copy this call made.
+    await rm(partial, { recursive: true, force: true });
+    throw error;
+  }
+
+  return { name, folder };
+};
+
+const STAMP = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/;
+
+// A backup the profile tool made before backups said who made them: its name has the rest.
+const recordFromName = (name: string): BackupRecord => {
+  const [, ...parts] = STAMP.exec(name) ?? [];
+  const [year = 0, month = 1, day = 1, hours = 0, minutes = 0, seconds = 0] = parts.map(Number);
+  const commit = name.slice(16);
+
+  return {
+    made: 'manual',
+    at: new Date(year, month - 1, day, hours, minutes, seconds).toISOString(),
+    ...(commit ? { build: commit } : {}),
+  };
+};
+
+/** Each backup with who made it, from which build, when, and the bytes it holds, oldest first. */
+export const readBackups = async (home: string) =>
+  Promise.all(
+    (await backupNames(home)).map(async (name) => {
+      const folder = join(backupsFolder(home), name);
+
+      return {
+        name,
+        ...(readRecord(join(folder, 'backup.json'), BackupRecordSchema) ?? recordFromName(name)),
+        size: await sizeOf(folder),
+      };
+    }),
+  );
+
+/** Deletes one backup the owner chose. */
+export const deleteBackup = async (home: string, name: string) => {
+  await rm(await backupFolder(home, name), { recursive: true });
+};
+
+/**
+ * Deletes all but the newest `keep` backups, or only of those made one way when `made` says.
+ * Replaced folders are kept.
+ */
+export const pruneBackups = async (home: string, keep: number, made?: BackupMade) => {
   if (!Number.isInteger(keep) || keep < 1)
     throw new Error('Say how many to keep: prune --keep N, with N at least 1.');
 
-  const names = await backupNames(home);
+  const names = made
+    ? (await readBackups(home)).filter((item) => item.made === made).map((item) => item.name)
+    : await backupNames(home);
+
   const doomed = names.slice(0, Math.max(0, names.length - keep));
 
-  for (const name of doomed) {
-    const folder = join(backupsFolder(home), name);
-
-    if (!inside(backupsFolder(home), folder)) throw new Error(`${folder} isn't a backup.`);
-
-    checkInside(home, folder);
-    await rm(folder, { recursive: true });
-  }
+  for (const name of doomed) await deleteBackup(home, name);
 
   return { doomed, total: names.length };
 };
