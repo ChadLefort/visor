@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { builtFrom, checkoutCommit } from './build-version';
+import { builtFrom, checkoutCommit, FROM_SOURCE, UNRECORDED } from './build-version';
 
 const roots: string[] = [];
 
@@ -37,11 +37,11 @@ test('the backend says which build it runs, from source when there is no app aro
   expect(
     await builtFrom(await resources({ visorBuild: { version: '0.1.0', commit: 'no-commit' } })),
   ).toBe('0.1.0 (no-commit)');
-  expect(await builtFrom(await resources())).toBe('from source');
-  expect(await builtFrom(await resources({ mainProcess: 'bun' }))).toBe('unrecorded');
+  expect(await builtFrom(await resources())).toBe(FROM_SOURCE);
+  expect(await builtFrom(await resources({ mainProcess: 'bun' }))).toBe(UNRECORDED);
   expect(
     await builtFrom(await resources({ visorBuild: { version: '0.1.0', commit: '$(evil)' } })),
-  ).toBe('unrecorded');
+  ).toBe(UNRECORDED);
 });
 
 test("a checkout's commit is its short HEAD, and a folder outside git has none", async () => {

@@ -54,7 +54,7 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     { prepareSharedProfile },
     { startDesktopApplication },
     { keepBackendLogRotated },
-    { builtFrom, checkoutCommit },
+    { builtFrom, checkoutCommit, FROM_SOURCE },
     { backUpAtStart },
     { isSharedProfile },
     { homeDirectory },
@@ -85,7 +85,7 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
       home,
       platform: hostPlatform(),
       now: () => new Date(),
-      build: (build === 'from source' && (await checkoutCommit(resourcesPath))) || build,
+      build: (build === FROM_SOURCE && (await checkoutCommit(resourcesPath))) || build,
     });
 
   keepBackendLogRotated(profilePath);

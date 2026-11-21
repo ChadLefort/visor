@@ -5,6 +5,12 @@ import * as z from 'zod/mini';
 
 const RecordSchema = z.object({ visorBuild: BuildVersionSchema });
 
+/** What `builtFrom` says of a backend run from a checkout, which has no build record. */
+export const FROM_SOURCE = 'from source';
+
+/** What `builtFrom` says of a build record it can't read. */
+export const UNRECORDED = 'unrecorded';
+
 /** The short commit of the checkout holding `folder`, or undefined when git can't say. */
 export const checkoutCommit = async (folder: string) => {
   try {
@@ -31,9 +37,9 @@ export const checkoutCommit = async (folder: string) => {
 export const builtFrom = async (resourcesPath: string) => {
   const file = Bun.file(join(resourcesPath, '..', 'build.json'));
 
-  if (!(await file.exists())) return 'from source';
+  if (!(await file.exists())) return FROM_SOURCE;
 
   const record = RecordSchema.safeParse(await file.json().catch(() => undefined));
 
-  return record.success ? describeBuild(record.data.visorBuild) : 'unrecorded';
+  return record.success ? describeBuild(record.data.visorBuild) : UNRECORDED;
 };
