@@ -338,16 +338,13 @@ export const SharingSettings: FC = () => {
           </Switch>
         )}
       </div>
+      {/* One line either way, so the section keeps its height as it loads. */}
       <p className="settings-section-description">
-        Phones, browsers and other Visors on your home network can reach{' '}
-        {view ? machine(view) : 'this machine'}. They still sign in.
+        {view?.available === false
+          ? 'Only the Visor app and a backend started with backend:start can share.'
+          : `Phones, browsers and other Visors on your home network can reach ${view ? machine(view) : 'this machine'}. They still sign in.`}
       </p>
       {sharing.error && <ErrorNotice>{errorText(sharing.error)}</ErrorNotice>}
-      {view && !view.available && (
-        <p className="settings-section-description">
-          Only the Visor app and a backend started with backend:start can share.
-        </p>
-      )}
       {view?.available && view.enabled && <Shared view={view} />}
       {view?.enabled && askMac && !trust.isPending && <TrustRow />}
       <TrustMacDialog

@@ -120,6 +120,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  /* The switch arrives with the section's data, so its row is that tall from the start. */
+  min-height: 28px;
 }
 
 .settings-share-name {
