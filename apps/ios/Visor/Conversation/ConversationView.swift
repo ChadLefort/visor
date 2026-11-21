@@ -140,7 +140,11 @@ struct ConversationView: View {
     .navigationDestination(isPresented: $showsDetails) {
       if let ticket = model.ticket { TicketDetailsView(ticket: ticket).environment(model) }
     }
-    .sheet(item: Binding(get: { sideChat.map(SideQuestion.init) }, set: { sideChat = $0?.text })) { question in
+    // The side chat said it was on screen while it was open, so this one says so again once it's gone.
+    .sheet(
+      item: Binding(get: { sideChat.map(SideQuestion.init) }, set: { sideChat = $0?.text }),
+      onDismiss: { if model.instance == nil { Presence.show(model.key) } }
+    ) { question in
       SideChatSheet(question: question.text, parent: model.ticket)
     }
     .environment(model)
@@ -236,11 +240,11 @@ struct ConversationView: View {
     return parts.isEmpty ? "Chat" : parts.joined(separator: " · ")
   }
 
+  // The batch Visor is working in is the transcript's last entry.
   private func isLast(_ item: TimelineItem) -> Bool {
     guard case .batch = item else { return false }
 
-    return item.id == model.items.last(where: { if case .batch = $0 { true } else { false } })?.id
-      && model.items.last?.id == item.id
+    return model.items.last?.id == item.id
   }
 }
 
