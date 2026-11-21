@@ -103,30 +103,89 @@ public struct ToolPresentation: Sendable, Hashable {
   }
 }
 
-extension Message {
-  /// Replies the agent offered, from its last `suggest_replies` call, until the owner answers.
-  public static func suggestedReplies(_ messages: [Message]) -> [String] {
-    guard
-      let last = messages.last(where: { ($0.role == .user && $0.source != "agent") || $0.toolName == "suggest_replies" }
-      ),
-      last.toolName == "suggest_replies", last.toolPhase == "call",
-      let replies = JSONValue.parse(last.toolArguments ?? "")?["replies"]?.array
-    else { return [] }
-
-    return replies.compactMap { $0.string?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+/// What the agent asked with `ask_question`, while the owner hasn't answered.
+public struct Question: Codable, Sendable, Hashable {
+  public struct Option: Codable, Sendable, Hashable {
+    public let label: String
+    public let description: String?
   }
 
-  /// The agent's open `ask_question`, with its options, while the owner hasn't answered.
-  public static func openQuestion(_ messages: [Message]) -> (question: String, options: [String])? {
+  /// The call's message, which a new question replaces.
+  public let id: String
+  public let question: String
+  public let options: [Option]
+}
+
+/// The replies the agent offered with `suggest_replies`, and the question they answer when it gave one.
+public struct SuggestedReplies: Codable, Sendable, Hashable {
+  /// The call's message, which a new offer replaces.
+  public let id: String
+  public let question: String?
+  public let replies: [String]
+}
+
+extension Message {
+  /// The agent's last `ask_question`, while the owner hasn't answered it. A background subagent's
+  /// report doesn't answer it.
+  public static func openQuestion(_ messages: [Message]) -> Question? {
     guard
-      let last = messages.last(where: {
-        ($0.role == .user && $0.source != "agent") || ($0.toolName == "ask_question" && !$0.failed)
-      }),
-      last.role == .tool,
-      let input = JSONValue.parse(last.toolArguments ?? ""),
-      let question = input["question"]?.string
+      let (id, input) = lastCall("ask_question", in: messages, until: { $0.role == .user && !$0.isReport }),
+      let question = input["question"]?.string,
+      let options = input["options"]?.array
     else { return nil }
 
-    return (question, input["options"]?.array?.compactMap { $0["label"]?.string } ?? [])
+    return Question(
+      id: id, question: question,
+      options: options.compactMap { option in
+        option["label"]?.string.map { .init(label: $0, description: option["description"]?.string) }
+      })
+  }
+
+  /// The replies the agent offered at the end of its turn, until anyone sends another message, as
+  /// `readSuggestedReplies` reads them.
+  public static func suggestedReplies(_ messages: [Message]) -> SuggestedReplies? {
+    guard
+      let (id, input) = lastCall("suggest_replies", in: messages, until: { $0.role == .user }),
+      let offered = input["replies"]?.array
+    else { return nil }
+
+    // A question that isn't text makes the whole offer unreadable, as the web's schema has it.
+    if let question = input["question"], question.string == nil { return nil }
+
+    let replies = offered.compactMap { $0.string?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter {
+      !$0.isEmpty
+    }
+    let question = input["question"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    guard !replies.isEmpty else { return nil }
+
+    return SuggestedReplies(id: id, question: question?.isEmpty == false ? question : nil, replies: replies)
+  }
+
+  /// The agent's last call to `tool` that didn't fail, with what it was called with, unless a message
+  /// `answers` came after it. The stream sends a call's result as its own message without the
+  /// arguments, so a result is read with its call, as `conversationMessages` folds them on the web.
+  private static func lastCall(
+    _ tool: String, in messages: [Message], until answers: (Message) -> Bool
+  ) -> (
+    id: String, input: JSONValue
+  )? {
+    let pair = { (message: Message) in message.toolCallId.map { [$0, message.toolName ?? ""] } }
+    let called = Set(messages.filter { $0.toolPhase == "call" }.compactMap(pair))
+    let refused = Set(messages.filter { $0.toolPhase == "result" && $0.failed }.compactMap(pair))
+    let last = messages.last { message in
+      if answers(message) { return true }
+
+      guard message.toolName == tool, !message.failed else { return false }
+
+      guard let key = pair(message) else { return true }
+
+      // A result stands for its call, unless its call is gone from what's loaded.
+      return message.toolPhase == "result" ? !called.contains(key) : !refused.contains(key)
+    }
+
+    guard let last, last.role == .tool, let input = JSONValue.parse(last.toolArguments ?? "") else { return nil }
+
+    return (last.id, input)
   }
 }

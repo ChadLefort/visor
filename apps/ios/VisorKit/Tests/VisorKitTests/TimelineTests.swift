@@ -36,7 +36,7 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
   let items = Timeline.items(messages, tools: [])
 
   #expect(items.count == 1)
-  #expect(Message.suggestedReplies(messages) == ["Yes", "No"])
+  #expect(Message.suggestedReplies(messages)?.replies == ["Yes", "No"])
 }
 
 @Test func showsLiveToolsBeforeTheyReachTheTranscript() {

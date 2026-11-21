@@ -31,11 +31,19 @@ struct ConversationView: View {
               ApprovalBar(ticket: ticket) { model.approve() }
             }
 
-            Composer(
-              text: $draft, focused: $composing, open: $composerOpen, images: $draftImages, atLatest: atLatest,
-              toLatest: { withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) } }
-            ) { sideChat = $0 }
-            .environment(model)
+            // An open question takes the composer's place, as on the web; the draft waits for it.
+            if let question = model.question {
+              QuestionPrompt(question: question, sending: model.answering == question.id) {
+                model.answer($0, to: question.id)
+              }
+              .id(question.id)
+            } else {
+              Composer(
+                text: $draft, focused: $composing, open: $composerOpen, images: $draftImages, atLatest: atLatest,
+                toLatest: { withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) } }
+              ) { sideChat = $0 }
+              .environment(model)
+            }
           }
         }
     }
@@ -85,10 +93,6 @@ struct ConversationView: View {
               .foregroundStyle(Palette.muted)
               .labelStyle(WorkingLabel())
               .padding(.leading, 38)
-          }
-
-          if let question = model.question {
-            QuestionCard(question: question.question, options: question.options) { model.send($0) }
           }
         }
       }

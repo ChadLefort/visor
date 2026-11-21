@@ -37,9 +37,10 @@ struct Composer: View {
         above
         card
       } else {
-        if !model.suggestedReplies.isEmpty {
-          SuggestedReplies(replies: model.suggestedReplies) { model.send($0) }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        if let offer = model.suggestedReplies, model.answering != offer.id {
+          ReplyChips(offer: offer) { model.answer($0, to: offer.id) }
+            .id(offer.id)
+            .transition(.opacity)
         }
 
         HStack(spacing: 10) {

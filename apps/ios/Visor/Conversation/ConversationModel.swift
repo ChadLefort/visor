@@ -41,10 +41,14 @@ final class ConversationModel {
   var ticket: Ticket? { snapshot?.ticket }
   var agent: AgentStatus? { snapshot?.agent }
   var working: Bool { snapshot.map { $0.responding || $0.ticket.status == .running } ?? false }
-  var suggestedReplies: [String] { working ? [] : Message.suggestedReplies(snapshot?.messages ?? []) }
-  var question: (question: String, options: [String])? {
-    working ? nil : Message.openQuestion(snapshot?.messages ?? [])
+  /// The agent's open question, which takes the composer's place until the owner answers it.
+  var question: Question? { Message.openQuestion(snapshot?.messages ?? []) }
+  /// The replies the agent offered, which wait while it works or asks.
+  var suggestedReplies: SuggestedReplies? {
+    working || question != nil ? nil : Message.suggestedReplies(snapshot?.messages ?? [])
   }
+  /// The question or offer whose answer is on its way, so a second tap can't send twice.
+  private(set) var answering: String?
 
   func start(_ app: AppModel) async {
     guard stream == nil else { return }
@@ -195,6 +199,23 @@ final class ConversationModel {
     let body = OutgoingMessage(content: content, images: images.isEmpty ? nil : images, requestId: UUID().uuidString)
 
     perform("Couldn't send") { [key] in try await $0.send(AppModel.path(key, "messages"), body) }
+  }
+
+  /// Answers the open question or picks a suggested reply, which come back only if it fails to send.
+  func answer(_ text: String, to id: String) {
+    guard answering != id, let client, let app else { return }
+
+    let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
+
+    answering = id
+
+    Task {
+      let sent: Void? = await app.attempt("Couldn't send") { [key] _ in
+        try await client.send(AppModel.path(key, "messages"), body)
+      }
+
+      if sent == nil && answering == id { answering = nil }
+    }
   }
 
   func approve() { perform("Couldn't approve") { [key] in try await $0.send(AppModel.path(key, "approve")) } }

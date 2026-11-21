@@ -1,0 +1,679 @@
+[
+  {
+    "name": "the demo asks how to group the changelog",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      }
+    ],
+    "question": {
+      "id": "451:0:1",
+      "question": "How should I group the changelog entries?",
+      "options": [
+        {
+          "label": "By area",
+          "description": "Checkout, Account, Pricing and so on"
+        },
+        {
+          "label": "By impact",
+          "description": "Biggest changes first"
+        },
+        {
+          "label": "One flat list"
+        }
+      ]
+    },
+    "replies": null
+  },
+  {
+    "name": "the owner answers the question",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "481:0",
+        "role": "user",
+        "text": "By area",
+        "sendOutcome": {
+          "ids": []
+        }
+      }
+    ],
+    "question": null,
+    "replies": null
+  },
+  {
+    "name": "a subagent's report doesn't answer the question",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "490:0",
+        "role": "user",
+        "text": "The tests pass.",
+        "source": "agent",
+        "agent": "Tester"
+      }
+    ],
+    "question": {
+      "id": "451:0:1",
+      "question": "How should I group the changelog entries?",
+      "options": [
+        {
+          "label": "By area",
+          "description": "Checkout, Account, Pricing and so on"
+        },
+        {
+          "label": "By impact",
+          "description": "Biggest changes first"
+        },
+        {
+          "label": "One flat list"
+        }
+      ]
+    },
+    "replies": null
+  },
+  {
+    "name": "a refused question stays closed",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Options need labels.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": true
+      }
+    ],
+    "question": null,
+    "replies": null
+  },
+  {
+    "name": "a result whose call is out of the window asks nothing",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      }
+    ],
+    "question": null,
+    "replies": null
+  },
+  {
+    "name": "the demo offers replies with its draft",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "481:0",
+        "role": "user",
+        "text": "By area",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "484:0:0",
+        "role": "assistant",
+        "text": "Here is a first draft, going with \"By area\":\n\n### This week\n\n- **Saved carts**: shoppers find carts they saved on their account page.\n- **Checkout**: pressing Pay twice no longer charges twice.\n- **Chambers**: the chamber board fits on phones.\n\nWant it shorter?"
+      },
+      {
+        "id": "484:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:1795292872791:tui5vgy7sk9",
+        "toolPhase": "call",
+        "toolArguments": "{\"replies\":[\"Make it shorter\",\"Add a Fixes section\",\"Looks good, ship it\"]}"
+      },
+      {
+        "id": "486:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Shown under your answer. Stop here; the owner's reply is the next message.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:1795292872791:tui5vgy7sk9",
+        "toolPhase": "result",
+        "error": false
+      }
+    ],
+    "question": null,
+    "replies": {
+      "id": "484:0:1",
+      "replies": ["Make it shorter", "Add a Fixes section", "Looks good, ship it"]
+    }
+  },
+  {
+    "name": "the owner picks a reply",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "481:0",
+        "role": "user",
+        "text": "By area",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "484:0:0",
+        "role": "assistant",
+        "text": "Here is a first draft, going with \"By area\":\n\n### This week\n\n- **Saved carts**: shoppers find carts they saved on their account page.\n- **Checkout**: pressing Pay twice no longer charges twice.\n- **Chambers**: the chamber board fits on phones.\n\nWant it shorter?"
+      },
+      {
+        "id": "484:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:1795292872791:tui5vgy7sk9",
+        "toolPhase": "call",
+        "toolArguments": "{\"replies\":[\"Make it shorter\",\"Add a Fixes section\",\"Looks good, ship it\"]}"
+      },
+      {
+        "id": "486:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Shown under your answer. Stop here; the owner's reply is the next message.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:1795292872791:tui5vgy7sk9",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "492:0",
+        "role": "user",
+        "text": "Make it shorter"
+      }
+    ],
+    "question": null,
+    "replies": null
+  },
+  {
+    "name": "a subagent's report makes the offer stale",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "481:0",
+        "role": "user",
+        "text": "By area",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "484:0:0",
+        "role": "assistant",
+        "text": "Here is a first draft, going with \"By area\":\n\n### This week\n\n- **Saved carts**: shoppers find carts they saved on their account page.\n- **Checkout**: pressing Pay twice no longer charges twice.\n- **Chambers**: the chamber board fits on phones.\n\nWant it shorter?"
+      },
+      {
+        "id": "484:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:1795292872791:tui5vgy7sk9",
+        "toolPhase": "call",
+        "toolArguments": "{\"replies\":[\"Make it shorter\",\"Add a Fixes section\",\"Looks good, ship it\"]}"
+      },
+      {
+        "id": "486:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Shown under your answer. Stop here; the owner's reply is the next message.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:1795292872791:tui5vgy7sk9",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "490:0",
+        "role": "user",
+        "text": "The tests pass.",
+        "source": "agent",
+        "agent": "Tester"
+      }
+    ],
+    "question": null,
+    "replies": null
+  },
+  {
+    "name": "a failed offer leaves the one before it",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "481:0",
+        "role": "user",
+        "text": "By area",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "484:0:0",
+        "role": "assistant",
+        "text": "Here is a first draft, going with \"By area\":\n\n### This week\n\n- **Saved carts**: shoppers find carts they saved on their account page.\n- **Checkout**: pressing Pay twice no longer charges twice.\n- **Chambers**: the chamber board fits on phones.\n\nWant it shorter?"
+      },
+      {
+        "id": "484:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:1795292872791:tui5vgy7sk9",
+        "toolPhase": "call",
+        "toolArguments": "{\"replies\":[\"Make it shorter\",\"Add a Fixes section\",\"Looks good, ship it\"]}"
+      },
+      {
+        "id": "486:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Shown under your answer. Stop here; the owner's reply is the next message.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:1795292872791:tui5vgy7sk9",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "o2:call",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "offer-2",
+        "toolPhase": "call",
+        "toolArguments": "{\"replies\":[\"Ship it\"]}"
+      },
+      {
+        "id": "o2:result",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Shown under your answer.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "offer-2",
+        "toolPhase": "result",
+        "error": true
+      }
+    ],
+    "question": null,
+    "replies": {
+      "id": "484:0:1",
+      "replies": ["Make it shorter", "Add a Fixes section", "Looks good, ship it"]
+    }
+  },
+  {
+    "name": "an offer is headed by its question, trimmed",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "481:0",
+        "role": "user",
+        "text": "By area",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "484:0:0",
+        "role": "assistant",
+        "text": "Here is a first draft, going with \"By area\":\n\n### This week\n\n- **Saved carts**: shoppers find carts they saved on their account page.\n- **Checkout**: pressing Pay twice no longer charges twice.\n- **Chambers**: the chamber board fits on phones.\n\nWant it shorter?"
+      },
+      {
+        "id": "o3:call",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "offer-3",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\" Ship now? \",\"replies\":[\"Ship it\",\" Add tests first \",\"\",4]}"
+      },
+      {
+        "id": "o3:result",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Shown under your answer.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "offer-3",
+        "toolPhase": "result",
+        "error": false
+      }
+    ],
+    "question": null,
+    "replies": {
+      "id": "o3:call",
+      "question": "Ship now?",
+      "replies": ["Ship it", "Add tests first"]
+    }
+  },
+  {
+    "name": "an offer with nothing to pick shows nothing",
+    "messages": [
+      {
+        "id": "447:0",
+        "role": "user",
+        "text": "Draft a changelog for this week",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "451:0:0",
+        "role": "assistant",
+        "text": "One question first."
+      },
+      {
+        "id": "451:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"How should I group the changelog entries?\",\"options\":[{\"label\":\"By area\",\"description\":\"Checkout, Account, Pricing and so on\"},{\"label\":\"By impact\",\"description\":\"Biggest changes first\"},{\"label\":\"One flat list\"}]}"
+      },
+      {
+        "id": "453:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1795292849317:k52yv27rfm",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "481:0",
+        "role": "user",
+        "text": "By area",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "484:0:0",
+        "role": "assistant",
+        "text": "Here is a first draft, going with \"By area\":\n\n### This week\n\n- **Saved carts**: shoppers find carts they saved on their account page.\n- **Checkout**: pressing Pay twice no longer charges twice.\n- **Chambers**: the chamber board fits on phones.\n\nWant it shorter?"
+      },
+      {
+        "id": "o4:call",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "offer-4",
+        "toolPhase": "call",
+        "toolArguments": "{\"replies\":[\" \"]}"
+      },
+      {
+        "id": "o4:result",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Shown under your answer.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "offer-4",
+        "toolPhase": "result",
+        "error": false
+      }
+    ],
+    "question": null,
+    "replies": null
+  }
+]

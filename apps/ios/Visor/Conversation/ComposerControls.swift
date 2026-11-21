@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 
 /// The resting composer every screen shares: a slim glass field with the mic, which opens into the
 /// card when touched, and beside it Ask Visor, which brings up Sentinel to talk.
@@ -187,20 +188,102 @@ struct ChipLabel: View {
   }
 }
 
-struct SuggestedReplies: View {
-  let replies: [String]
+/// The replies the agent offered, above the resting composer: headed by the question they answer, or
+/// plainly for an offer from before it gave one, as the web's card shows them. Dismissed, they stay
+/// gone for this offer only.
+struct ReplyChips: View {
+  let offer: SuggestedReplies
   let pick: (String) -> Void
+  @State private var dismissed = false
 
   var body: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: 8) {
-        ForEach(replies, id: \.self) { reply in
-          Button(reply) { pick(reply) }
-            .font(.subheadline.weight(.medium))
-            .buttonStyle(.glass)
+    if !dismissed {
+      VStack(alignment: .leading, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Image(systemName: "arrowshape.turn.up.left").font(.subheadline).foregroundStyle(Palette.accent)
+          Text(offer.question ?? "Suggested replies")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Palette.text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+          Button("Dismiss suggested replies", systemImage: "xmark") {
+            withAnimation(.snappy) { dismissed = true }
+          }
+          .labelStyle(.iconOnly)
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(Palette.dim)
+          .frame(width: 44, height: 44)
+          .contentShape(.rect)
+          .padding(.vertical, -14)
+          .padding(.trailing, -10)
+        }
+
+        WrappingRow(spacing: 6) {
+          ForEach(offer.replies, id: \.self) { reply in
+            Button {
+              pick(reply)
+            } label: {
+              Text(reply)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Palette.text)
+                .multilineTextAlignment(.leading)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(Palette.panelDark, in: .rect(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+          }
         }
       }
-      .padding(.horizontal, 4)
+      .padding(12)
+      .panel(radius: 18)
+      .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.border))
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Suggested replies")
     }
+  }
+}
+
+/// Lays its views out in rows, wrapping to the next row when one won't fit.
+private struct WrappingRow: Layout {
+  var spacing: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let frames = place(subviews, width: proposal.width ?? .infinity)
+
+    return CGSize(
+      width: frames.map(\.maxX).max() ?? 0,
+      height: frames.map(\.maxY).max() ?? 0)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for (subview, frame) in zip(subviews, place(subviews, width: bounds.width)) {
+      subview.place(
+        at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+        proposal: ProposedViewSize(frame.size))
+    }
+  }
+
+  private func place(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
+    var frames: [CGRect] = []
+    var origin = CGPoint.zero
+    var rowHeight: CGFloat = 0
+
+    for subview in subviews {
+      let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+
+      if origin.x > 0 && origin.x + size.width > width {
+        origin = CGPoint(x: 0, y: origin.y + rowHeight + spacing)
+        rowHeight = 0
+      }
+
+      frames.append(CGRect(origin: origin, size: size))
+      origin.x += size.width + spacing
+      rowHeight = max(rowHeight, size.height)
+    }
+
+    return frames
   }
 }

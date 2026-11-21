@@ -426,27 +426,6 @@ struct WorkingLabel: LabelStyle {
   }
 }
 
-/// What the agent asked, with its answers as buttons.
-struct QuestionCard: View {
-  let question: String
-  let options: [String]
-  let answer: (String) -> Void
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Label(question, systemImage: "questionmark.bubble").font(.body.weight(.medium)).foregroundStyle(Palette.text)
-
-      ForEach(options, id: \.self) { option in
-        Button(option) { answer(option) }
-          .buttonStyle(.glass)
-      }
-    }
-    .padding(14)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .panel(radius: 14)
-  }
-}
-
 /// The stage's instructions Visor sent the agent, folded to one line as the web app shows them.
 struct InstructionsRow: View {
   let message: Message

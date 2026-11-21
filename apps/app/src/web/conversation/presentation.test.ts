@@ -15,6 +15,7 @@ import {
   withEmptyTurnNotice,
   withLiveShells,
 } from './presentation';
+import fixtures from './presentation.fixtures.json';
 import { batchSummary } from './tools/tool-batches';
 import { readableOutput } from './tools/tool-output';
 
@@ -402,6 +403,17 @@ it('offers only the latest turn’s suggested replies, until anyone sends a mess
     ]),
   ).toEqual({ id: 'second', question: 'Ship now?', replies: ['Ship it', 'Wait'] });
 });
+
+// The iPhone app reads the same transcripts, as the stream sends them, in its own port.
+it.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
+  'reads the open question and suggested replies when %s',
+  (_name, fixture) => {
+    const activity = conversationMessages(fixture.messages as Message[]);
+
+    expect(openQuestion(activity) ?? null).toEqual(fixture.question);
+    expect(suggestedReplies(activity) ?? null).toEqual(fixture.replies);
+  },
+);
 
 it("says so under the owner's message when a finished or stopped turn wrote nothing back", () => {
   const asked: Message = { id: 'ask', role: 'user', text: 'Which way?' };

@@ -152,6 +152,7 @@ const SWIFT_SOURCES = new Set([
   'packages/shared/src/home-grid.fixtures.json',
   'apps/app/src/web/todos/todo-groups.fixtures.json',
   'apps/app/src/web/conversation/tools/tool-batches.fixtures.json',
+  'apps/app/src/web/conversation/presentation.fixtures.json',
 ]);
 
 export const swiftLane = (files: readonly string[]): Lane[] =>
