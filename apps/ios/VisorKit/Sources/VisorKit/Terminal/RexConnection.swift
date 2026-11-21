@@ -196,19 +196,7 @@ public struct RexAction: Encodable, Sendable, Equatable {
 }
 
 /// A terminal in a Rex session, through the Visor backend that runs beside it.
-public struct RexConnection: Sendable {
-  /// What a Rex terminal's stream says.
-  public enum Output: Sendable, Equatable {
-    /// The whole terminal as it is, in libghostty-vt's snapshot format. It comes first.
-    case snapshot(Data)
-    /// What the program printed since.
-    case data(Data)
-    /// The terminal's size on the Mac changed.
-    case resize(columns: Int, rows: Int)
-    /// The program exited or the terminal closed.
-    case exit
-  }
-
+public struct RexConnection: TerminalTransport {
   public let client: VisorClient
   public let session: String
   public let block: String
@@ -218,6 +206,8 @@ public struct RexConnection: Sendable {
     self.session = session
     self.block = block
   }
+
+  public var mirrored: Bool { true }
 
   public static func sessions(_ client: VisorClient) async throws -> RexSessions {
     try await client.get("/api/rex/sessions")
@@ -245,39 +235,19 @@ public struct RexConnection: Sendable {
 
   private func path(_ action: String) -> String { "/api/rex/blocks/\(session)/\(block)/\(action)" }
 
-  public func output() -> AsyncThrowingStream<Output, any Error> {
-    let events = client.events(path("events"))
-
-    return AsyncThrowingStream { continuation in
-      let task = Task {
-        do {
-          for try await event in events {
-            guard let output = Self.output(from: event) else { continue }
-
-            continuation.yield(output)
-
-            if output == .exit { break }
-          }
-
-          continuation.finish()
-        } catch {
-          continuation.finish(throwing: error)
-        }
-      }
-
-      continuation.onTermination = { _ in task.cancel() }
-    }
+  public func connect(_ size: TerminalSize) async throws -> AsyncThrowingStream<TerminalOutput, any Error> {
+    client.terminalOutput(path("events")) { event, _ in Self.output(from: event) }
   }
 
-  static func output(from event: ServerSentEvent) -> Output? {
+  static func output(from event: ServerSentEvent) -> TerminalOutput? {
     nonisolated struct Size: Decodable {
       let cols: Int
       let rows: Int
     }
 
     switch event.kind {
-    case .snapshot: return Data(base64Encoded: event.data).map(Output.snapshot)
-    case .data: return Data(base64Encoded: event.data).map(Output.data)
+    case .snapshot: return Data(base64Encoded: event.data).map(TerminalOutput.snapshot)
+    case .data: return Data(base64Encoded: event.data).map(TerminalOutput.data)
     case .resize:
       return (try? JSONDecoder().decode(Size.self, from: Data(event.data.utf8))).map {
         .resize(columns: $0.cols, rows: $0.rows)
@@ -293,7 +263,8 @@ public struct RexConnection: Sendable {
   }
 
   /// Asks for the terminal at the phone's size while the phone reads it; the Mac gets it back after.
-  public func fit(columns: Int, rows: Int) async throws {
-    try await client.send(path("fit"), TerminalSize(columns: columns, rows: rows))
+  /// Visor fits the stream the phone has open, so this comes after `connect`.
+  public func resize(_ size: TerminalSize) async throws {
+    try await client.send(path("fit"), size)
   }
 }

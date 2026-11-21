@@ -63,7 +63,7 @@ struct TerminalSnippetsPanel: View {
             // In Rex's group the numbers go to a tab, as the owner's prefix and a number do.
             Button("\(number)") {
               if shown == .rex, let rex {
-                rex.run(RexAction(.goToTab, index: number), app)
+                rex.run(RexAction(.goToTab, index: number))
               } else {
                 session.send(Array("\(number)".utf8))
               }

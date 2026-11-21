@@ -4,20 +4,8 @@ import TerminalCore
 import UIKit
 import VisorKit
 
-/// Where a terminal's program runs.
-enum TerminalSource: Hashable {
-  /// A login shell Visor runs, by its terminal id: a conversation's key, or `home`.
-  case shell(String)
-  /// A terminal in a Rex session on Visor's machine.
-  case rex(session: String, block: String)
-  #if DEBUG
-    /// Canned output and a local echo, for screenshots of the drawing without a server.
-    case sample
-  #endif
-}
-
-/// One terminal on screen: the emulator, the program it's connected to, and the keyboard row's
-/// state. The canvas draws it and sends what's typed through it.
+/// One terminal on screen: the emulator, kept connected through its transport, and the keyboard
+/// row's state. The canvas draws it and sends what's typed through it.
 @Observable
 final class TerminalSession {
   enum Status: Equatable {
@@ -34,13 +22,14 @@ final class TerminalSession {
 
   /// A Rex terminal arrives whole in a snapshot, which replaces this one.
   private(set) var terminal: Terminal
-  let source: TerminalSource
+  let transport: any TerminalTransport
   private(set) var status: Status = .connecting
   /// Where the shell runs, once the server says.
   private(set) var folder: String?
   private(set) var title = ""
-  /// The theme's terminal background, which the screen fills around the grid.
-  private(set) var background = TerminalColor(red: 0x28, green: 0x2C, blue: 0x34)
+  private(set) var palette: TerminalPalette
+  /// Something that went wrong while the terminal stays up, like typing that didn't arrive.
+  var problem: String?
   var control: Sticky = .off
   var alt: Sticky = .off
   var selecting = false
@@ -51,46 +40,38 @@ final class TerminalSession {
   var keyboardShown = false
   private(set) var listening = false
 
-  /// Redraws the canvas; the canvas sets it.
-  @ObservationIgnored var redraw: () -> Void = {}
-  @ObservationIgnored var hideKeyboard: () -> Void = {}
-  @ObservationIgnored var showKeyboard: () -> Void = {}
-  @ObservationIgnored var pressKey: (TerminalKey, TerminalModifiers) -> Void = { _, _ in }
-  /// The canvas draws a new terminal from now on.
-  @ObservationIgnored var terminalReplaced: (Terminal) -> Void = { _ in }
+  /// The canvas drawing this terminal, once it's on screen.
+  @ObservationIgnored weak var canvas: TerminalCanvas? {
+    didSet { canvas?.terminal = terminal }
+  }
 
   @ObservationIgnored private var task: Task<Void, Never>?
-  @ObservationIgnored private var input: InputQueue?
+  @ObservationIgnored private lazy var input = InputQueue(
+    send: { [transport] in try await transport.input($0) },
+    failed: { [weak self] error in
+      Task { @MainActor in self?.problem = "What you typed didn't arrive: \(error.localizedDescription)" }
+    })
   @ObservationIgnored private var size = (columns: 80, rows: 24)
   @ObservationIgnored private var replaying = false
   @ObservationIgnored private var voice: VoiceEngine?
   @ObservationIgnored private var resizing: Task<Void, Never>?
-  /// The canvas has said what fits it, so there's a size worth asking Rex for.
+  /// The canvas has said what fits it, so there's a size worth asking for.
   @ObservationIgnored private var measured = false
 
-  @ObservationIgnored private var palette: TerminalPalette?
-
-  /// A Rex terminal's size is Rex's: the phone asks for its own and shows whatever Rex gives it.
-  var fixedGrid: Bool {
-    if case .rex = source { return true }
-
-    return false
-  }
-
-  init(source: TerminalSource) throws {
+  init(transport: any TerminalTransport, theme: VisorTheme) throws {
     terminal = try Terminal(columns: 80, rows: 24)
-    self.source = source
+    palette = .visor(theme)
+    self.transport = transport
     adopt(terminal)
   }
 
   private func adopt(_ terminal: Terminal) {
     terminal.titleChanged = { [weak self] title in self?.title = title }
+    terminal.setPalette(palette)
 
-    if let palette { terminal.setPalette(palette) }
-
-    // Rex's own terminal answers a program's questions. A Visor shell's get answers here, except
-    // while the server replays what the shell printed before, which asked its questions long ago.
-    guard !fixedGrid else { return }
+    // A mirrored terminal answers a program's questions on the Mac. A Visor shell's get answers here,
+    // except while the server replays what the shell printed before, which asked its questions long ago.
+    guard !transport.mirrored else { return }
 
     terminal.reply = { [weak self] bytes in
       guard let self, !replaying else { return }
@@ -100,48 +81,21 @@ final class TerminalSession {
   }
 
   func apply(_ theme: VisorTheme) {
-    let palette = TerminalPalette.visor(theme)
-
-    self.palette = palette
+    palette = .visor(theme)
     terminal.setPalette(palette)
-    background = palette.background
-    redraw()
+    canvas?.setNeedsDisplay()
   }
 
   // MARK: The connection
 
-  func start(_ app: AppModel) {
+  func start() {
     guard task == nil else { return }
 
-    switch source {
-    case .shell(let id):
-      guard let client = app.client else {
-        status = .failed("Not connected to Visor.")
+    task = Task { [weak self] in
+      guard let self else { return }
 
-        return
-      }
-
-      let shell = ShellConnection(client: client, id: id)
-
-      input = InputQueue(send: { try await shell.input($0) })
-      task = Task { [weak self] in await self?.follow(shell) }
-    case .rex(let session, let block):
-      guard let client = app.client else {
-        status = .failed("Not connected to Visor.")
-
-        return
-      }
-
-      let rex = RexConnection(client: client, session: session, block: block)
-
-      input = InputQueue(send: { try await rex.input($0) })
-      task = Task { [weak self] in await self?.follow(rex) }
-    #if DEBUG
-      case .sample:
-        status = .live
-        terminal.write(Self.sampleOutput)
-        redraw()
-    #endif
+      await TerminalLink.follow(
+        transport, size: { TerminalSize(columns: self.size.columns, rows: self.size.rows) }, receive: self.receive)
     }
   }
 
@@ -158,106 +112,38 @@ final class TerminalSession {
     status = .reconnecting
   }
 
-  /// Reopens the stream now, as after the app comes back to the front.
-  func reconnect(_ app: AppModel) {
+  func reconnect() {
     stop()
-    start(app)
+    start()
   }
 
-  private func follow(_ shell: ShellConnection) async {
-    var backoff: Duration = .seconds(1)
-
-    while !Task.isCancelled {
-      do {
-        folder = try await shell.open(columns: size.columns, rows: size.rows)
-
-        var first = true
-
-        for try await output in shell.output() {
-          switch output {
-          case .data(let text):
-            // Each connection starts with the shell's recent output, so the screen starts over.
-            if first {
-              replaying = true
-              terminal.reset()
-              terminal.write(text)
-              replaying = false
-              first = false
-              status = .live
-              backoff = .seconds(1)
-              // The keyboard may have changed the grid since the shell opened.
-              resized(columns: size.columns, rows: size.rows)
-              #if DEBUG
-                // Screenshots type a command without tapping: `-VisorTerminalInput 'ls\r'`.
-                if let typed = UserDefaults.standard.string(forKey: "VisorTerminalInput") {
-                  send(Array(typed.replacingOccurrences(of: "\\r", with: "\r").utf8))
-                }
-              #endif
-            } else {
-              terminal.write(text)
-            }
-
-            redraw()
-          case .exit:
-            status = .ended
-
-            return
-          }
-        }
-      } catch let error as VisorError where error.status == 400 || error.signedOut {
-        status = .failed(error.message)
-
-        return
-      } catch {
-        if Task.isCancelled { return }
-      }
-
-      status = .reconnecting
-      try? await Task.sleep(for: backoff)
-      backoff = min(backoff * 2, .seconds(30))
+  private func receive(_ event: TerminalLinkEvent) {
+    switch event {
+    case .output(let output): show(output)
+    case .reconnecting: status = .reconnecting
+    case .failed(let message): status = .failed(message)
     }
   }
 
-  private func follow(_ rex: RexConnection) async {
-    var backoff: Duration = .seconds(1)
-
-    while !Task.isCancelled {
-      do {
-        for try await output in rex.output() {
-          switch output {
-          case .snapshot(let bytes):
-            restore(Array(bytes))
-            backoff = .seconds(1)
-            // Each stream is a new reader, which takes the pane at the phone's size.
-            fit(rex)
-          case .data(let bytes): terminal.write(bytes)
-          case .resize(let columns, let rows):
-            terminal.resize(columns: columns, rows: rows, cellWidth: 8, cellHeight: 16)
-          case .exit:
-            status = .ended
-            redraw()
-
-            return
-          }
-
-          redraw()
-        }
-      } catch let error as VisorError where error.status == 400 || error.signedOut {
-        status = .failed(error.message)
-
-        return
-      } catch {
-        if Task.isCancelled { return }
-      }
-
-      status = .reconnecting
-      try? await Task.sleep(for: backoff)
-      backoff = min(backoff * 2, .seconds(30))
+  private func show(_ output: TerminalOutput) {
+    switch output {
+    case .opened(let folder): self.folder = folder
+    case .replay(let bytes):
+      replaying = true
+      terminal.reset()
+      terminal.write(bytes)
+      replaying = false
+      opened()
+    case .snapshot(let bytes): restore(Array(bytes))
+    case .data(let bytes): terminal.write(bytes)
+    case .resize(let columns, let rows): terminal.resize(columns: columns, rows: rows, cellWidth: 8, cellHeight: 16)
+    case .exit: status = .ended
     }
+
+    canvas?.setNeedsDisplay()
   }
 
-  // Each connection starts with the whole terminal; a snapshot this version can't read leaves the
-  // screen as it was and says so.
+  // A snapshot this version can't read leaves the screen as it was and says so.
   private func restore(_ bytes: [UInt8]) {
     guard let restored = try? Terminal.restore(snapshot: bytes) else {
       status = .failed("This version of the app can't read Rex's terminal.")
@@ -270,15 +156,16 @@ final class TerminalSession {
 
     if restored.length < bytes.count { terminal.write(bytes[restored.length...]) }
 
-    terminalReplaced(restored.terminal)
-    status = .live
+    canvas?.terminal = restored.terminal
+    opened()
   }
 
-  /// Hangs up the shell.
-  func end(_ app: AppModel) {
-    guard case .shell(let id) = source, let client = app.client else { return }
-
-    Task { try? await ShellConnection(client: client, id: id).close() }
+  // A connection's first screen is up. The grid may have changed since it opened, and a Rex pane
+  // takes the phone's size only once its stream is open.
+  private func opened() {
+    status = .live
+    problem = nil
+    askForSize()
   }
 
   // MARK: Typing
@@ -286,14 +173,7 @@ final class TerminalSession {
   func send(_ bytes: [UInt8]) {
     let text = String(decoding: bytes, as: UTF8.self)
 
-    switch source {
-    case .shell, .rex: if let input { Task { await input.type(text) } }
-    #if DEBUG
-      case .sample:
-        terminal.write(text == "\r" ? "\r\n" : text)
-        redraw()
-    #endif
-    }
+    Task { await input.type(text) }
   }
 
   /// The grid changed size; the program hears once it settles.
@@ -301,36 +181,29 @@ final class TerminalSession {
     size = (columns, rows)
     measured = true
 
-    guard status == .live, let client = AppModel.shared.client else { return }
+    guard status == .live else { return }
 
-    switch source {
-    case .shell(let id):
-      settle { try await ShellConnection(client: client, id: id).resize(columns: columns, rows: rows) }
-    case .rex(let session, let block):
-      fit(RexConnection(client: client, session: session, block: block))
-    #if DEBUG
-      case .sample: break
-    #endif
-    }
-  }
-
-  private func fit(_ rex: RexConnection) {
-    guard measured else { return }
-
-    let size = size
-
-    settle { try await rex.fit(columns: size.columns, rows: size.rows) }
+    askForSize()
   }
 
   // A drag of the keyboard or a pinch changes the size many times; only where it stops is sent.
-  private func settle(_ send: @escaping @Sendable () async throws -> Void) {
+  private func askForSize() {
+    guard measured else { return }
+
+    let size = TerminalSize(columns: size.columns, rows: size.rows)
+    let transport = transport
+
     resizing?.cancel()
     resizing = Task {
-      try? await Task.sleep(for: .milliseconds(150))
+      do {
+        try await Task.sleep(for: .milliseconds(150))
+        try await transport.resize(size)
+      } catch {
+        // A newer size, or leaving the screen, cancels the request on its way.
+        guard !Task.isCancelled else { return }
 
-      guard !Task.isCancelled else { return }
-
-      try? await send()
+        problem = "The terminal didn't take the new size: \(error.localizedDescription)"
+      }
     }
   }
 
@@ -352,8 +225,12 @@ final class TerminalSession {
     send(terminal.paste(text))
   }
 
+  func hideKeyboard() { _ = canvas?.resignFirstResponder() }
+
+  func showKeyboard() { _ = canvas?.becomeFirstResponder() }
+
   /// A key from the bar or the pad, with the bar's held modifiers added.
-  func press(_ key: TerminalKey, _ modifiers: TerminalModifiers = []) { pressKey(key, modifiers) }
+  func press(_ key: TerminalKey, _ modifiers: TerminalModifiers = []) { canvas?.press(key, modifiers: modifiers) }
 
   func run(_ snippet: TerminalSnippet) {
     guard snippet.keys == nil else {
@@ -377,7 +254,7 @@ final class TerminalSession {
 
     terminal.clearSelection()
     selecting = false
-    redraw()
+    canvas?.setNeedsDisplay()
   }
 
   /// Dictates into the terminal: what's heard is typed once it's done, without pressing Return.
@@ -418,18 +295,4 @@ final class TerminalSession {
 
     if !heard.isEmpty { send(terminal.paste(heard)) }
   }
-
-  #if DEBUG
-    static let sampleOutput =
-      "\u{1B}[44;30m \u{F07C} ~/visor \u{1B}[45;34m\u{E0B0}\u{1B}[30m \u{E725} ios-app \u{1B}[0;35m\u{E0B0}\u{1B}[0m \u{F00C}\r\n"
-      + "\u{1B}[1;32m~/visor\u{1B}[0m on \u{1B}[35mios-terminal\u{1B}[0m\r\n$ ls\r\n"
-      + "\u{1B}[1;34mapps\u{1B}[0m  \u{1B}[1;34mdocs\u{1B}[0m  \u{1B}[1;34mpackages\u{1B}[0m  package.json  \u{1B}[33mREADME.md\u{1B}[0m\r\n"
-      + "$ git log --oneline -3\r\n"
-      + "\u{1B}[33m400f389\u{1B}[0m Plan the iPhone terminal\r\n"
-      + "\u{1B}[33m8441c03\u{1B}[0m Copilot usage from an org pool\r\n"
-      + "\u{1B}[33m29f0fa0\u{1B}[0m Keep a broken gh apart\r\n"
-      + "$ colors\r\n"
-      + (1...6).map { "\u{1B}[4\($0)m   \u{1B}[0m" }.joined() + "\r\n"
-      + "\u{1B}[1mbold\u{1B}[0m \u{1B}[3mitalic\u{1B}[0m \u{1B}[4munderline\u{1B}[0m \u{1B}[7minverse\u{1B}[0m\r\n$ "
-  #endif
 }

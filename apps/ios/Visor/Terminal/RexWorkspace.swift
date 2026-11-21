@@ -17,11 +17,14 @@ final class RexWorkspace {
   var switching = false
   /// An action on its way, so its tile shows it's working.
   private(set) var acting: RexAction.Name?
+  private let client: VisorClient
 
-  init(session: String, block: String) throws {
+  init(client: VisorClient, session: String, block: String) throws {
+    self.client = client
     self.session = session
     self.block = block
-    terminal = try TerminalSession(source: .rex(session: session, block: block))
+    terminal = try TerminalSession(
+      transport: RexConnection(client: client, session: session, block: block), theme: ThemeStore.shared.theme)
   }
 
   // MARK: Where the phone is
@@ -51,17 +54,14 @@ final class RexWorkspace {
 
   // MARK: Moving
 
-  func start(_ app: AppModel) {
-    terminal.apply(ThemeStore.shared.theme)
-    terminal.start(app)
-    Task { await load(app) }
+  func start() {
+    terminal.start()
+    Task { await load() }
   }
 
   func stop() { terminal.stop() }
 
-  func load(_ app: AppModel) async {
-    guard let client = app.client else { return }
-
+  func load() async {
     do {
       rex = try await RexConnection.sessions(client)
     } catch {
@@ -70,50 +70,55 @@ final class RexWorkspace {
   }
 
   /// Puts a pane on screen, keeping the bar as it was.
-  func show(session: String, block: String, _ app: AppModel) {
+  func show(session: String, block: String) {
     switching = false
 
-    guard block != self.block || session != self.session,
-      let next = try? TerminalSession(source: .rex(session: session, block: block))
-    else { return }
+    guard block != self.block || session != self.session else { return }
+
+    let next: TerminalSession
+
+    do {
+      next = try TerminalSession(
+        transport: RexConnection(client: client, session: session, block: block), theme: ThemeStore.shared.theme)
+    } catch {
+      failure = error.localizedDescription
+      return
+    }
 
     let panelOpen = terminal.panelOpen
 
     terminal.stop()
     next.panelOpen = panelOpen
-    next.apply(ThemeStore.shared.theme)
-    next.start(app)
+    next.start()
     self.session = session
     self.block = block
     terminal = next
   }
 
   /// The pane beside this one in the tab's layout order, wrapping round, for a swipe or the strip.
-  func step(_ by: Int, _ app: AppModel) {
+  func step(_ by: Int) {
     guard let current, current.window.panes.count > 1 else { return }
 
     let panes = current.window.panes
     let next = panes[(current.index + by + panes.count) % panes.count]
 
-    show(session: current.session.id, block: next.id, app)
+    show(session: current.session.id, block: next.id)
   }
 
   /// The pane on screen ended, as when it was closed on the Mac: the phone goes to what Rex shows.
-  func paneEnded(_ app: AppModel) {
+  func paneEnded() {
     Task {
-      await load(app)
+      await load()
 
       if rex?.locate(block) == nil, let focused = rex?.focused(in: session) {
-        show(session: session, block: focused, app)
+        show(session: session, block: focused)
       }
     }
   }
 
   // MARK: Acting
 
-  func run(_ action: RexAction, _ app: AppModel) {
-    guard let client = app.client else { return }
-
+  func run(_ action: RexAction) {
     var action = action
 
     action.block = action.block ?? block
@@ -126,9 +131,9 @@ final class RexWorkspace {
       do {
         let focus = try await RexConnection.act(client, session: session, action)
 
-        await load(app)
+        await load()
 
-        if let focus { show(session: focus.session, block: focus.block, app) }
+        if let focus { show(session: focus.session, block: focus.block) }
       } catch {
         failure = error.localizedDescription
       }

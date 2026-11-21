@@ -1,0 +1,142 @@
+import Foundation
+
+/// What a terminal's connection says. Each connection starts with the whole screen, a replay or a
+/// snapshot, and then what the program prints.
+public enum TerminalOutput: Sendable, Equatable {
+  /// A Visor shell opened, in this folder.
+  case opened(folder: String)
+  /// A Visor shell's recent output, which a new connection draws again from a blank screen.
+  case replay(Data)
+  /// The whole terminal in libghostty-vt's snapshot format, as a Rex pane's connection starts.
+  case snapshot(Data)
+  case data(Data)
+  /// The terminal's size on the Mac changed.
+  case resize(columns: Int, rows: Int)
+  /// The program exited or the terminal closed.
+  case exit
+}
+
+/// A way to a terminal on Visor's machine: a Visor shell, or a pane in a Rex session.
+public protocol TerminalTransport: Sendable {
+  /// The terminal runs in an emulator on the Mac, as a Rex pane does: it keeps its own size and
+  /// answers programs' questions itself, and the phone draws a copy.
+  var mirrored: Bool { get }
+
+  /// Opens one connection, until the program exits or the connection drops.
+  func connect(_ size: TerminalSize) async throws -> AsyncThrowingStream<TerminalOutput, any Error>
+
+  func input(_ text: String) async throws
+
+  /// Asks for the terminal at the phone's size.
+  func resize(_ size: TerminalSize) async throws
+}
+
+/// A terminal's size in cells, kept within what the server takes.
+public struct TerminalSize: Encodable, Equatable, Sendable {
+  public let cols: Int
+  public let rows: Int
+
+  public init(columns: Int, rows: Int) {
+    cols = TerminalContract.clamp(columns, "cols")
+    self.rows = TerminalContract.clamp(rows, "rows")
+  }
+}
+
+extension VisorClient {
+  /// A terminal's events as outputs, after `first`, until the program exits. `read` also hears
+  /// whether nothing has been read from this connection yet.
+  func terminalOutput(
+    _ path: String, first: TerminalOutput? = nil,
+    read: @escaping @Sendable (_ event: ServerSentEvent, _ opening: Bool) -> TerminalOutput?
+  ) -> AsyncThrowingStream<TerminalOutput, any Error> {
+    let events = events(path)
+
+    return AsyncThrowingStream { continuation in
+      if let first { continuation.yield(first) }
+
+      let task = Task {
+        do {
+          var opening = true
+
+          for try await event in events {
+            guard let output = read(event, opening) else { continue }
+
+            opening = false
+            continuation.yield(output)
+
+            if output == .exit { break }
+          }
+
+          continuation.finish()
+        } catch {
+          continuation.finish(throwing: error)
+        }
+      }
+
+      continuation.onTermination = { _ in task.cancel() }
+    }
+  }
+}
+
+/// What happens to a terminal's connection, for its screen to show.
+public enum TerminalLinkEvent: Sendable, Equatable {
+  case output(TerminalOutput)
+  case reconnecting
+  case failed(String)
+}
+
+/// Keeps a terminal connected. A dropped connection is opened again, a second later and then twice
+/// as long each time up to half a minute, starting over once one works. It stops when the program
+/// exits or Visor refuses the terminal.
+public enum TerminalLink {
+  static let firstWait: Duration = .seconds(1)
+  static let longestWait: Duration = .seconds(30)
+
+  public static func follow(
+    _ transport: some TerminalTransport,
+    size: () -> TerminalSize,
+    wait: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+    receive: (TerminalLinkEvent) -> Void,
+    isolation: isolated (any Actor)? = #isolation
+  ) async {
+    var backoff = firstWait
+
+    while !Task.isCancelled {
+      do {
+        for try await output in try await transport.connect(size()) {
+          guard !Task.isCancelled else { return }
+
+          backoff = firstWait
+          receive(.output(output))
+
+          if output == .exit { return }
+        }
+      } catch {
+        if Task.isCancelled { return }
+
+        if let refused = refusal(error) { return receive(.failed(refused)) }
+      }
+
+      guard !Task.isCancelled else { return }
+
+      receive(.reconnecting)
+
+      do {
+        try await wait(backoff)
+      } catch {
+        return
+      }
+
+      backoff = min(backoff * 2, longestWait)
+    }
+  }
+
+  /// What Visor said when it won't take the terminal, as when it doesn't know it or the owner signed
+  /// out, or nil when trying again may work.
+  static func refusal(_ error: any Error) -> String? {
+    guard let error = error as? VisorError, (400..<500).contains(error.status), ![408, 429].contains(error.status)
+    else { return nil }
+
+    return error.message
+  }
+}

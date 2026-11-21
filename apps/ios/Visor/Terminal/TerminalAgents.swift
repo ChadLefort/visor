@@ -119,13 +119,9 @@ struct AgentTiles: View {
     session.panelOpen = false
 
     if let rex {
-      rex.run(RexAction(.newAgent, agent: agent.id, place: place), app)
+      rex.run(RexAction(.newAgent, agent: agent.id, place: place))
     } else {
-      var from: String?
-
-      if case .shell(let id) = session.source { from = id }
-
-      agents.start(agent, in: place, from: from, app)
+      agents.start(agent, in: place, from: (session.transport as? ShellConnection)?.id, app)
     }
   }
 }

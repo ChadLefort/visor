@@ -3,6 +3,16 @@ import TerminalCore
 import UIKit
 import VisorKit
 
+/// Where a terminal's program runs.
+enum TerminalSource: Hashable {
+  /// A login shell Visor runs, by its terminal id: a conversation's key, or `home`.
+  case shell(String)
+  #if DEBUG
+    /// Canned output and a local echo, for screenshots of the drawing without a server.
+    case sample
+  #endif
+}
+
 extension TerminalScreen {
   /// A shell by its terminal id; a debug build's `sample` draws canned output instead.
   static func shell(_ id: String) -> TerminalScreen {
@@ -35,10 +45,15 @@ struct RexTerminalScreen: View {
     .task {
       guard workspace == nil else { return }
 
-      do {
-        let workspace = try RexWorkspace(session: session, block: block)
+      guard let client = app.client else {
+        failure = "Not connected to Visor."
+        return
+      }
 
-        workspace.start(app)
+      do {
+        let workspace = try RexWorkspace(client: client, session: session, block: block)
+
+        workspace.start()
         self.workspace = workspace
 
         #if DEBUG
@@ -83,16 +98,27 @@ struct TerminalScreen: View {
       guard session == nil else { return }
 
       do {
-        let session = try TerminalSession(source: source)
+        let session = try TerminalSession(transport: transport(), theme: ThemeStore.shared.theme)
 
-        session.apply(ThemeStore.shared.theme)
-        session.start(app)
+        session.start()
         self.session = session
       } catch {
         failure = String(describing: error)
       }
     }
     .onDisappear { session?.stop() }
+  }
+
+  private func transport() throws -> any TerminalTransport {
+    switch source {
+    case .shell(let id):
+      guard let client = app.client else { throw VisorError(status: 401, message: "Not connected to Visor.") }
+
+      return ShellConnection(client: client, id: id)
+    #if DEBUG
+      case .sample: return SampleTransport()
+    #endif
+    }
   }
 }
 
@@ -114,7 +140,7 @@ private struct TerminalContent: View {
       // The bar floats over the terminal's foot, which stays the terminal's own colour under its glass,
       // and rides up with the keyboard.
       .padding(.bottom, TerminalBar.height - 14)
-      .background(Color(uiColor: session.background.uiColor))
+      .background(Color(uiColor: session.palette.background.uiColor))
       .overlay(alignment: .bottom) {
         VStack(spacing: 8) {
           if session.panelOpen {
@@ -149,11 +175,11 @@ private struct TerminalContent: View {
         if let rex { RexSwitcherSheet(workspace: rex) }
       }
       .onChange(of: session.status) { _, status in
-        if status == .ended { rex?.paneEnded(app) }
+        if status == .ended { rex?.paneEnded() }
       }
       .onChange(of: ThemeStore.shared.theme) { _, theme in session.apply(theme) }
       .onChange(of: phase) { _, phase in
-        if phase == .active, session.status == .reconnecting { session.reconnect(app) }
+        if phase == .active, session.status == .reconnecting { session.reconnect() }
         // A Rex pane goes back to the Mac's size while the phone's away.
         if phase == .background, rex != nil { session.pause() }
       }
@@ -182,17 +208,25 @@ private struct TerminalContent: View {
 
         if !session.selecting { session.terminal.clearSelection() }
 
-        session.redraw()
+        session.canvas?.setNeedsDisplay()
       }
 
       if let rex {
         Button("All sessions", systemImage: "square.grid.2x2") { rex.switching = true }
-        Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect(app) }
+        Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect() }
       }
 
-      if case .shell = session.source {
-        Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect(app) }
-        Button("End shell", systemImage: "power", role: .destructive) { session.end(app) }
+      if let shell = session.transport as? ShellConnection {
+        Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect() }
+        Button("End shell", systemImage: "power", role: .destructive) {
+          Task {
+            do {
+              try await shell.close()
+            } catch {
+              session.problem = "The shell didn't end: \(error.localizedDescription)"
+            }
+          }
+        }
       }
     }
   }
@@ -205,7 +239,7 @@ private struct TerminalContent: View {
       case .reconnecting: "Reconnecting"
       case .ended: rex == nil ? "The shell ended" : "The pane closed"
       case .failed(let message): message
-      case .live: rex?.failure
+      case .live: session.problem ?? rex?.failure
       }
 
     if let text {
@@ -233,16 +267,11 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.onResize = { [weak session] in session?.resized(columns: $0, rows: $1) }
     canvas.takeModifiers = { [weak session] in session?.takeModifiers() ?? [] }
     canvas.onFontSize = { size in fontSize = Double(size) }
-    canvas.fixedGrid = session.fixedGrid
+    canvas.fixedGrid = session.transport.mirrored
     // A pane that opens under the snippets panel leaves the keyboard down, as the panel left it.
     canvas.focusesOnAppear = !session.panelOpen
-    canvas.terminal = session.terminal
-    session.terminalReplaced = { [weak canvas] in canvas?.terminal = $0 }
-    session.redraw = { [weak canvas] in canvas?.setNeedsDisplay() }
-    session.hideKeyboard = { [weak canvas] in _ = canvas?.resignFirstResponder() }
-    session.showKeyboard = { [weak canvas] in _ = canvas?.becomeFirstResponder() }
-    session.pressKey = { [weak canvas] in canvas?.press($0, modifiers: $1) }
     canvas.onKeyboard = { [weak session] in session?.keyboardShown = $0 }
+    session.canvas = canvas
 
     return canvas
   }

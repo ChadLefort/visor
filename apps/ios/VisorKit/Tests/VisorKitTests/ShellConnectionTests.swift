@@ -9,12 +9,22 @@ import Testing
   let events = parser.feed(
     Array("event: data\ndata: \"\\u001b[32mok\\u001b[0m\\r\\n\"\n\n: ping\n\nevent: exit\ndata: {}\n\n".utf8))
 
-  #expect(events.compactMap(ShellConnection.output(from:)) == [.data("\u{1B}[32mok\u{1B}[0m\r\n"), .exit])
+  #expect(
+    events.compactMap { ShellConnection.output(from: $0, opening: false) } == [
+      .data(Data("\u{1B}[32mok\u{1B}[0m\r\n".utf8)), .exit,
+    ])
+}
+
+@Test func aConnectionOpensWithTheShellsRecentOutput() {
+  let event = ServerSentEvent(event: "data", data: #""$ ls""#)
+
+  #expect(ShellConnection.output(from: event, opening: true) == .replay(Data("$ ls".utf8)))
+  #expect(ShellConnection.output(from: event, opening: false) == .data(Data("$ ls".utf8)))
 }
 
 @Test func skipsWhatItDoesntKnow() {
-  #expect(ShellConnection.output(from: ServerSentEvent(event: "message", data: "x")) == nil)
-  #expect(ShellConnection.output(from: ServerSentEvent(event: "data", data: "not json")) == nil)
+  #expect(ShellConnection.output(from: ServerSentEvent(event: "message", data: "x"), opening: true) == nil)
+  #expect(ShellConnection.output(from: ServerSentEvent(event: "data", data: "not json"), opening: true) == nil)
 }
 
 @Test func keepsTheSizeWithinWhatTheServerTakes() {

@@ -60,7 +60,6 @@ struct RexLayoutPreview: View {
 /// The terminal's title: where it is in Rex, opening a menu of the session's tabs and their panes,
 /// the other sessions, and the switcher with every session drawn out.
 struct RexTitle: View {
-  @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
 
   var body: some View {
@@ -86,7 +85,7 @@ struct RexTitle: View {
 
       Section {
         Button("All sessions", systemImage: "square.grid.2x2") { workspace.switching = true }
-        Button("New session", systemImage: "plus.rectangle.on.rectangle") { workspace.run(RexAction(.newSession), app) }
+        Button("New session", systemImage: "plus.rectangle.on.rectangle") { workspace.run(RexAction(.newSession)) }
       }
     } label: {
       HStack(spacing: 5) {
@@ -108,7 +107,7 @@ struct RexTitle: View {
       Menu {
         ForEach(Array(window.panes.enumerated()), id: \.element.id) { number, pane in
           Button {
-            workspace.show(session: session.id, block: pane.id, app)
+            workspace.show(session: session.id, block: pane.id)
           } label: {
             Label(
               pane.label.isEmpty ? "Pane \(number + 1)" : pane.label,
@@ -129,7 +128,6 @@ struct RexTitle: View {
 
 /// Every session and its tabs drawn out; tapping a pane in a picture puts it on screen.
 struct RexSwitcherSheet: View {
-  @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let workspace: RexWorkspace
 
@@ -157,11 +155,11 @@ struct RexSwitcherSheet: View {
       .background(Palette.bg)
       .navigationTitle("Rex")
       .navigationBarTitleDisplayMode(.inline)
-      .refreshable { await workspace.load(app) }
+      .refreshable { await workspace.load() }
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button("New session", systemImage: "plus") {
-            workspace.run(RexAction(.newSession), app)
+            workspace.run(RexAction(.newSession))
             dismiss()
           }
         }
@@ -176,7 +174,7 @@ struct RexSwitcherSheet: View {
 
     return HStack(spacing: 14) {
       RexLayoutPreview(window: window, current: workspace.block) { pane in
-        workspace.show(session: session.id, block: pane.id, app)
+        workspace.show(session: session.id, block: pane.id)
         dismiss()
       }
       .frame(width: 112)
@@ -198,7 +196,7 @@ struct RexSwitcherSheet: View {
     .contentShape(.rect)
     .onTapGesture {
       if let block = window.focused ?? window.panes.first?.id {
-        workspace.show(session: session.id, block: block, app)
+        workspace.show(session: session.id, block: block)
         dismiss()
       }
     }
@@ -207,16 +205,15 @@ struct RexSwitcherSheet: View {
 
 /// The tab's panes as a strip under the title: tap a pane, or swipe the strip, to move between them.
 struct RexPaneStrip: View {
-  @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
 
   var body: some View {
     if let current = workspace.current, current.window.panes.count > 1 {
       HStack(spacing: 8) {
-        Button("Previous pane", systemImage: "chevron.left") { workspace.step(-1, app) }
+        Button("Previous pane", systemImage: "chevron.left") { workspace.step(-1) }
 
         RexLayoutPreview(window: current.window, current: workspace.block) { pane in
-          workspace.show(session: current.session.id, block: pane.id, app)
+          workspace.show(session: current.session.id, block: pane.id)
         }
         .frame(width: 46)
 
@@ -225,7 +222,7 @@ struct RexPaneStrip: View {
           .foregroundStyle(Palette.muted)
           .contentTransition(.numericText())
 
-        Button("Next pane", systemImage: "chevron.right") { workspace.step(1, app) }
+        Button("Next pane", systemImage: "chevron.right") { workspace.step(1) }
       }
       .labelStyle(.iconOnly)
       .font(.footnote.weight(.bold))
@@ -236,8 +233,8 @@ struct RexPaneStrip: View {
       .glassEffect(Palette.glass.interactive(), in: .capsule)
       .gesture(
         DragGesture(minimumDistance: 20).onEnded { drag in
-          if drag.translation.width < -30 { workspace.step(1, app) }
-          if drag.translation.width > 30 { workspace.step(-1, app) }
+          if drag.translation.width < -30 { workspace.step(1) }
+          if drag.translation.width > 30 { workspace.step(-1) }
         }
       )
       .sensoryFeedback(.selection, trigger: workspace.block)
@@ -250,7 +247,6 @@ struct RexPaneStrip: View {
 
 /// The snippets panel's Rex group: tiles that do what the owner's Rex keys do, with those keys.
 struct RexTiles: View {
-  @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
 
   private struct Tile: Identifiable {
@@ -290,7 +286,7 @@ struct RexTiles: View {
     let acting = workspace.acting == tile.action.action && tile.action.action != .popup
 
     return Button {
-      workspace.run(tile.action, app)
+      workspace.run(tile.action)
     } label: {
       PanelTile(
         title: tile.title,
