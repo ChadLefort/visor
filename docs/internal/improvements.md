@@ -62,3 +62,11 @@ Todos don't start themselves: that would break the [product contract](north-star
 Research notes, not plans: [Agent VMs with Boxery](experiments/boxery.md), [HeroUI instead of Visor's own controls](experiments/heroui.md) and [rebuilding the app in Rust with GPUI](experiments/rust-gpui.md).
 
 **Bun AOT.** Announced in October 2026 and not in Bun 1.4.5: `bun build --compile --aot` compiles TypeScript to machine code. Typed objects become fixed structs, references take 4 bytes instead of 8, and closures keep only what they use; the TypeScript compiler's peak memory fell 21%. Code without types gets no faster, and most of the backend's heap is untyped library code. It also builds a standalone executable with its own runtime, so it only helps the download if that executable becomes the app's one Bun: the Electrobun host and `bin/visor` would run on it with `BUN_BE_BUN=1`, which needs Electrobun to accept a custom runtime. Revisit once AOT is stable.
+
+### iPhone widgets, controls and Shortcuts
+
+Drawn on the [Visor iOS canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf#artboard-Widgets). The owner rarely uses these, but many owners will.
+
+- **Interactive widgets.** Needs you with Approve and Answer buttons (Face ID before Approve), a run with its stage ring, and Ask Visor. Built on WidgetKit with App Intent buttons, beside the Needs you and Working widgets the app already has.
+- **More controls.** A Needs you count and New chat, beside Ask Visor and Talk to Visor.
+- **Shortcuts.** App Intents the Shortcuts app can chain: what needs me, start a chat, approve, and check a run. The Siri work adds most of these intents, so this is mostly exposing them as App Shortcuts with their phrases.
