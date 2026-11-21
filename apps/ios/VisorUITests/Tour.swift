@@ -346,6 +346,51 @@ final class Tour: XCTestCase {
     shot("rex-closed")
   }
 
+  /// New agent terminals: the Agents group's tiles and the terminal list's +. It starts the first agent
+  /// at home, without typing to it, and ends that shell after its screenshot.
+  func testAgents() throws {
+    let environment = ProcessInfo.processInfo.environment
+
+    app.launchArguments = [
+      "-VisorServer", environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142", "-VisorOpen", "visor://terminals",
+    ]
+    app.launch()
+    sleep(3)
+
+    let new = app.buttons["New"].firstMatch
+
+    guard new.waitForExistence(timeout: 5) else { throw XCTSkip("Visor has no agent CLIs to start.") }
+
+    new.tap()
+    sleep(1)
+    shot("agents-new-menu")
+
+    app.terminate()
+    app.launchArguments = [
+      "-VisorServer", environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142", "-VisorOpen", "visor://terminal/home",
+    ]
+    app.launch()
+    sleep(4)
+    app.buttons["Snippets"].firstMatch.tap()
+    sleep(1)
+    app.buttons["Agents"].firstMatch.tap()
+    sleep(1)
+    shot("agents-tiles")
+
+    let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New '")).firstMatch
+
+    guard first.waitForExistence(timeout: 5) else { return }
+
+    first.tap()
+    sleep(1)
+    shot("agents-place")
+    app.buttons["Home"].firstMatch.tap()
+    sleep(6)
+    shot("agents-started")
+    app.buttons["Terminal"].firstMatch.tap()
+    app.buttons["End shell"].firstMatch.tap()
+  }
+
   func testChanges() {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-428"]
     app.launch()

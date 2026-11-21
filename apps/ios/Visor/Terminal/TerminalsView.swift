@@ -40,6 +40,7 @@ struct TerminalsView: View {
     .scrollContentBackground(.hidden)
     .background(Palette.bg)
     .navigationTitle("Terminals")
+    .toolbar { ToolbarItem(placement: .topBarTrailing) { NewAgentMenu() } }
     .overlay {
       if rex == nil && failure == nil { ProgressView() }
     }

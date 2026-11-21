@@ -48,6 +48,9 @@ struct RexTerminalScreen: View {
             UserDefaults.standard.set(TerminalSnippet.Group.rex.rawValue, forKey: "terminalSnippetGroup")
             workspace.terminal.panelOpen = true
           case "rex-switcher": workspace.switching = true
+          case "agents-panel":
+            UserDefaults.standard.set(TerminalSnippet.Group.agents.rawValue, forKey: "terminalSnippetGroup")
+            workspace.terminal.panelOpen = true
           default: break
           }
         #endif

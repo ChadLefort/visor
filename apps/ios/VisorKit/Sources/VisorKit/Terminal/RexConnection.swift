@@ -167,6 +167,7 @@ public struct RexAction: Encodable, Sendable, Equatable {
     case goToTab = "go-to-tab"
     case newSession = "new-session"
     case popup
+    case newAgent = "new-agent"
   }
 
   public let action: Name
@@ -174,12 +175,20 @@ public struct RexAction: Encodable, Sendable, Equatable {
   public var block: String?
   public var index: Int?
   public var name: String?
+  /// The agent a new tab runs, and where it starts.
+  public var agent: String?
+  public var place: AgentPlace?
 
-  public init(_ action: Name, block: String? = nil, index: Int? = nil, name: String? = nil) {
+  public init(
+    _ action: Name, block: String? = nil, index: Int? = nil, name: String? = nil, agent: String? = nil,
+    place: AgentPlace? = nil
+  ) {
     self.action = action
     self.block = block
     self.index = index
     self.name = name
+    self.agent = agent
+    self.place = place
   }
 
   /// Its key in the owner's keys: the action, or `popup:<name>`.

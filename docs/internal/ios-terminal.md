@@ -121,12 +121,16 @@ Built on `ios-terminal`:
 - **Terminal** in the sidebar and the palette lists a shell in Visor's home folder and every Rex terminal on Visor's machine. `visor://terminal/<id>`, `visor://terminals` and `visor://rex/<session>/<block>` open them.
 - A Visor shell resizes to the phone, reconnects with backoff and answers a program's queries. The keyboard row has Esc, Tab, held and locked Ctrl and Alt, the arrow pad, the symbols, snippets, paste, select, dictation and hide. Pinch changes the size, and colors follow the theme.
 - Rex goes through `/api/rex`: the session list, a terminal's stream restored from its snapshot, and typing. A Rex terminal keeps the Mac's size, and the phone shows its bottom rows and scrolls sideways.
+- Rex works as it does on the Mac. The title is a menu of the session's tabs, each drawn as a small picture of its panes, then its panes, then the other sessions. **All sessions** draws every tab, and tapping a pane in a picture puts it on screen. A strip under the title moves between the tab's panes by tap or swipe.
+- The snippets panel's **Rex** group does what the owner's keys do, and shows those keys, like `^b,%` for split right. `client.keymap` reads them from their config, so the tiles follow it. Split, close, zoom, balance, next and previous pane, new, next and previous tab, a numbered session, and the config's popups. The number row goes to a tab.
+- Pane and tab keys are the Rex app's own actions, so the server can't run them for the phone. `POST /api/rex/sessions/:session/actions` does each one with Rex's server methods instead: `session.new_split`, `block.close`, `session.zoom_block`, `session.resize_pane` for balance, `session.focus_*` and `session.new_window`. Config actions, like the popups and `session_new_numbered`, run on the Rex server through `client.action` for whichever client asks, so they work from the phone as they are.
+- **New Pi**, **New Claude Code** and **New Codex**, and any other agent CLI on Visor's machine, start in a new terminal from the Agents group or the terminal list's +. `GET /api/terminals/agents` lists the ones `which` finds on the owner's PATH, Pi first. The owner picks where it starts: here, home or a project, never a folder the phone names itself. A Visor shell starts through `POST /api/terminals/agents`, and a Rex terminal opens a new tab running it.
 
 Not yet:
 
 - **Fit to phone** for Rex, through `session.own_block`. It resizes the terminal on the Mac too, so it waits for the owner's call.
 - **IME and marked text.** Typing goes through `UIKeyInput`, so keyboards that compose characters don't work yet.
-- **Nerd Font glyphs.** Prompt icons draw as boxes until the app bundles a symbols font, as the web app does.
+- **A mark for Pi.** The app draws π until there's one in the brand's provider marks.
 - **Metal.** Core Text redraws the whole viewport on each change, which is fine at a phone's size.
 - **A conversation's terminal.** `visor://terminal/<key>` opens one, but nothing in a conversation links to it yet; the composer's `>_` stays shell mode for the agent.
 

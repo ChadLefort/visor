@@ -269,6 +269,8 @@ struct TerminalSnippetsPanel: View {
       // Up to four rows sit as they are; more scroll in four rows' room.
       let members = snippets.members(of: shown)
 
+      if shown == .agents { AgentTiles(session: session, rex: rex) }
+
       if shown == .rex, let rex {
         RexTiles(workspace: rex)
       } else if members.count > 16 {
@@ -302,6 +304,7 @@ struct TerminalSnippetsPanel: View {
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 30))
     .padding(.horizontal, 8)
     .sheet(item: $adding) { group in SnippetsSheet(adding: group) }
+    .task { await TerminalAgents.shared.load(app) }
   }
 
   /// The group on show: Rex's only in a Rex terminal.
