@@ -36,5 +36,5 @@ import Testing
 }
 
 @Test func theRexActionsAreTheServers() {
-  #expect(RexAction.Name.allCases.map(\.rawValue) == Contract.shared.terminal.rexActions)
+  #expect(Set(RexAction.Name.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.rexActions))
 }

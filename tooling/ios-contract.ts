@@ -17,7 +17,7 @@ import { INSTANCE_COLORS } from '@visor/shared/instances';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { NEED_ROW_KINDS } from '@visor/shared/needs-you-rows';
-import { REX_ACTIONS, REX_EVENTS } from '@visor/shared/rex';
+import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import { SSE_EVENTS } from '@visor/shared/transport';
@@ -61,7 +61,10 @@ export const iosContract = () =>
       providerMarks: PROVIDER_MARKS,
       media: MEDIA_EXTENSIONS,
       events: [...new Set([...Object.values(SSE_EVENTS), ...Object.values(REX_EVENTS)])],
-      terminal: { limits: TERMINAL_LIMITS, rexActions: REX_ACTIONS },
+      terminal: {
+        limits: TERMINAL_LIMITS,
+        rexActions: [...RexActionSchema._zod.propValues.action],
+      },
       needKinds: NEED_ROW_KINDS,
       serverRanges: SERVER_RANGES,
       jiraKey: JIRA_KEY.source,

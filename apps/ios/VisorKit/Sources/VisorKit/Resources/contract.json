@@ -4865,10 +4865,10 @@
       "next-pane",
       "previous-pane",
       "new-tab",
+      "new-session",
       "next-tab",
       "previous-tab",
       "go-to-tab",
-      "new-session",
       "popup",
       "new-agent"
     ]
