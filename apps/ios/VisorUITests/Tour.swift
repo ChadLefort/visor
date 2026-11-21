@@ -1186,6 +1186,42 @@ final class Tour: XCTestCase {
     visit("visor://settings", "titles-settings")
   }
 
+  private func loading(_ prefix: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+  }
+
+  /// Each screen's ghost while its first load is held back, and Sentinel while the app connects.
+  func testLoadingGhosts() {
+    app.launchArguments += ["-VisorHold", "600", "-VisorHoldLaunch", "YES"]
+    app.launch()
+    XCTAssertTrue(loading("Connecting to").waitForExistence(timeout: 15))
+    shot("loading-launch")
+
+    for screen in ["home", "chats", "needs", "todos", "calendar", "work", "servers", "terminals", "chat/TEST-428"] {
+      app.terminate()
+      app.launchArguments = ["-VisorServer", server, "-VisorHold", "600", "-VisorOpen", "visor://\(screen)"]
+      app.launch()
+
+      XCTAssertTrue(loading("Loading").waitForExistence(timeout: 15), "\(screen) shows no ghost")
+      sleep(1)
+      shot("loading-\(screen.replacingOccurrences(of: "/", with: "-"))")
+    }
+
+    app.terminate()
+    app.launchArguments = ["-VisorServer", server, "-VisorHold", "600", "-VisorOpen", "visor://settings"]
+    app.launch()
+
+    let persona = app.staticTexts["Persona"].firstMatch
+
+    for _ in 0..<3 where !(persona.exists && persona.isHittable) { app.swipeUp() }
+
+    if persona.waitForExistence(timeout: 5) {
+      persona.tap()
+      sleep(2)
+      shot("loading-persona")
+    }
+  }
+
   func testEveryScreen() {
     visit("visor://needs", "every-needs")
     visit("visor://home", "every-home")
