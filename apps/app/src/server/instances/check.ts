@@ -39,22 +39,28 @@ const probe = (options: InstancesCheckOptions, url: string, trust: Trust = {}) =
     (error: unknown) => error ?? new Error('No answer.'),
   );
 
+const SKIPPED = new Error('Not tried.');
+
 /**
  * What another instance's certificate checks out against, the way calls to it trust it: the
- * system's authorities first, then, for a `.local` name, the group's or another one pinned.
+ * system's authorities, or, for a `.local` name, the group's or another one pinned. All three are
+ * tried at once, so one that doesn't answer costs a single wait.
  */
 const trustOf = async (options: InstancesCheckOptions, url: string) => {
-  const system = await probe(options, url);
-
-  if (!system) return { reachable: true, trust: "the system's certificate authorities" };
-
   const pinned = options.link.peerTls(url);
   const group = options.link.groupAuthority()?.certificate;
 
-  if (pinned.tls && group && !(await probe(options, url, { tls: { ca: [group] } })))
-    return { reachable: true, trust: "the group's certificate authority" };
+  const [system, byGroup, byPins] = await Promise.all([
+    probe(options, url),
+    pinned.tls && group ? probe(options, url, { tls: { ca: [group] } }) : SKIPPED,
+    pinned.tls ? probe(options, url, pinned) : SKIPPED,
+  ]);
 
-  if (pinned.tls && !(await probe(options, url, pinned)))
+  if (!system) return { reachable: true, trust: "the system's certificate authorities" };
+
+  if (!byGroup) return { reachable: true, trust: "the group's certificate authority" };
+
+  if (!byPins)
     return { reachable: true, trust: 'a certificate authority a member or linking pinned' };
 
   const code = certificateError(system);
@@ -89,13 +95,20 @@ const checkMember = async (
   options: InstancesCheckOptions,
   view: Extract<LinkView, { linked: true }>,
   member: LinkMember,
-): Promise<MemberCheck> => ({
-  name: member.name,
-  url: member.url,
-  roles: rolesOf(view, member.url, options.link.groupAuthority()?.holder),
-  ...(await trustOf(options, member.url)),
-  ...(await linkOf(options, member.url)),
-});
+): Promise<MemberCheck> => {
+  const [trust, link] = await Promise.all([
+    trustOf(options, member.url),
+    linkOf(options, member.url),
+  ]);
+
+  return {
+    name: member.name,
+    url: member.url,
+    roles: rolesOf(view, member.url, options.link.groupAuthority()?.holder),
+    ...trust,
+    ...link,
+  };
+};
 
 const groupLine = (options: InstancesCheckOptions, view: LinkView) => {
   if (!view.linked) return 'not linked';
@@ -128,17 +141,23 @@ export const checkInstances = async (options: InstancesCheckOptions): Promise<In
   const build = options.build();
   const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;
 
+  const [sharing, members, nearby] = await Promise.all([
+    options.sharing.describe(),
+    view.linked
+      ? Promise.all(view.members.map((member) => checkMember(options, view, member)))
+      : [],
+    nearbyOf(options),
+  ]);
+
   return {
     self: {
       name: self?.name ?? 'This instance',
       ...(view.linked ? { url: view.self } : {}),
       ...(build ? { build } : {}),
-      sharing: await options.sharing.describe(),
+      sharing,
       group: groupLine(options, view),
     },
-    members: view.linked
-      ? await Promise.all(view.members.map((member) => checkMember(options, view, member)))
-      : [],
-    ...(await nearbyOf(options)),
+    members,
+    ...nearby,
   };
 };

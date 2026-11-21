@@ -82,5 +82,6 @@ The iPhone page also offers `visor://pair?origin=<HTTPS origin>&ca=<SHA-256 of t
 - A `_visor._tcp` or Avahi publisher left by a backend that died keeps advertising until that process ends, so Nearby can list an instance that isn't there. Visor only cleans up stale `dns-sd -P` publishers.
 - If the holder leaves, the leader holds a new authority and every member moves to it, so phones and Macs need setting up again.
 - A member the group reaches at a `.local` name with the owner's own certificate files is trusted by the others only when the system's authorities vouch for it, which Bun's built-in ones don't for mkcert or a hand-made authority. Link such a member at its reverse proxy's address.
+- The holder can't tell which `.local` name a member reached through a reverse proxy really uses, so such a member can get a certificate for another member's network name, unless that member is linked at it. Only a linked instance, which already holds the group's keys, can ask.
 - An invite code to a `.local` leader works only when the joining instance already trusts its certificate. Link a `.local` instance by code instead.
 - Linked instances' frames and Home Assistant pin a fingerprint that changes when the certificate is reissued.

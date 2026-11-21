@@ -231,7 +231,13 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
   }
 
   if (parsed.command === 'instances') {
-    log(formatInstancesReport(await client.instances()));
+    const report = await client.instances().catch((error: unknown) => {
+      throw new BackendCliError(
+        `The instances check failed. ${error instanceof Error ? error.message : ''} A backend started before this version doesn't have it: restart the backend.`,
+      );
+    });
+
+    log(formatInstancesReport(report));
 
     return;
   }

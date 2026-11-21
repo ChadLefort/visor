@@ -57,8 +57,8 @@ const world = {
   dir: '',
   /** Where each host name answers: its socket. */
   sockets: new Map<string, string>(),
-  /** The stand-in for the public authorities a reverse proxy's certificate is from. */
-  publicRoot: '',
+  /** Stand-ins for the public authorities reverse proxies' certificates are from. */
+  publicRoots: [] as string[],
   nodes: new Map<string, Node>(),
 };
 
@@ -102,7 +102,7 @@ const transport = (async (input: string | URL | Request, init?: BunFetchRequestI
 
   if (!unix) throw new TypeError('fetch failed');
 
-  return fetch(url, { ...init, unix, tls: init?.tls ?? { ca: [world.publicRoot] } });
+  return fetch(url, { ...init, unix, tls: init?.tls ?? { ca: world.publicRoots } });
 }) as typeof fetch;
 
 const answer = async (route: Route | undefined, request: Request) => {
@@ -318,25 +318,38 @@ const instance = async (name: string, url: string, hostname: string) => {
   return node;
 };
 
-// Cake: its own certificate files on the LAN, and its proxy's public certificate for the group.
+// A reverse proxy's public address for an instance, with a certificate the system trusts.
+const publicAddress = async (node: Node, host: string) => {
+  const folder = join(world.dir, host);
+
+  await mkdir(folder, { recursive: true });
+
+  const made = selfSigned(folder, host);
+  const cert = await Bun.file(made.certificate).text();
+
+  world.publicRoots.push(cert);
+  await serve(node, host, { cert, key: await Bun.file(made.key).text() });
+};
+
+// Cake: its own certificate files on the LAN, and its proxy's public address for the group.
 const cakeInstance = async () => {
   const cake = await instance('Cake', 'https://cake.example.test', 'visor-cake.local');
   const tls = join(cake.root, 'credentials', 'tls');
-  const proxy = join(world.dir, 'proxy');
 
   await mkdir(tls, { recursive: true });
-  await mkdir(proxy, { recursive: true });
   selfSigned(tls, 'visor-cake.local');
-
-  const publicCertificate = selfSigned(proxy, 'cake.example.test');
-
-  world.publicRoot = await Bun.file(publicCertificate.certificate).text();
-  await serve(cake, 'cake.example.test', {
-    cert: world.publicRoot,
-    key: await Bun.file(publicCertificate.key).text(),
-  });
+  await publicAddress(cake, 'cake.example.test');
 
   return cake;
+};
+
+// Mac M3: linked at its proxy's public address, sharing as visor-m3.local with Visor's certificate.
+const m3Instance = async () => {
+  const m3 = await instance('Mac M3', 'https://m3.example.test', 'visor-m3.local');
+
+  await publicAddress(m3, 'm3.example.test');
+
+  return m3;
 };
 
 const nodes = {
@@ -348,7 +361,7 @@ const nodes = {
 beforeAll(async () => {
   world.dir = await mkdtemp(join(tmpdir(), 'visor-together-'));
   nodes.cake = await cakeInstance();
-  nodes.m3 = await instance('Mac M3', 'https://visor-m3.local:3141', 'visor-m3.local');
+  nodes.m3 = await m3Instance();
   nodes.m1 = await instance('Mac Mini', 'https://visor-mini.local:3141', 'visor-mini.local');
 
   for (const node of Object.values(nodes)) await node.sharing.setEnabled(true);
@@ -474,7 +487,7 @@ test('the check says how each instance is reached and trusted, and prints no sec
     report.members.map(({ name, trust, link, reachable }) => [name, reachable, trust, link]),
   ).toEqual([
     ['Cake', true, "the system's certificate authorities", 'accepted'],
-    ['Mac M3', true, "the group's certificate authority", 'accepted'],
+    ['Mac M3', true, "the system's certificate authorities", 'accepted'],
     ['Mac Mini', true, "the group's certificate authority", 'accepted'],
   ]);
   expect(report.self.group).toContain('held by this instance');
@@ -482,13 +495,13 @@ test('the check says how each instance is reached and trusted, and prints no sec
 });
 
 test("a .local server with a certificate from outside the group isn't trusted", async () => {
-  const { cake, m3 } = nodes;
+  const { cake, m1 } = nodes;
   const stranger = createAuthority('Visor on Mallory');
-  const leaf = issueOwnLeaf(stranger, { hostname: 'visor-m3.local', now: Date.now() });
+  const leaf = issueOwnLeaf(stranger, { hostname: 'visor-mini.local', now: Date.now() });
 
-  await serve(m3, 'visor-m3.local', { cert: leaf.certificate, key: leaf.privateKey });
+  await serve(m1, 'visor-mini.local', { cert: leaf.certificate, key: leaf.privateKey });
 
-  await expect(cake.link.ask(m3.url, LINK_CHAT_PATH, {})).rejects.toThrow(
-    "visor-m3.local:3141's certificate isn't one this instance trusts",
+  await expect(cake.link.ask(m1.url, LINK_CHAT_PATH, {})).rejects.toThrow(
+    "visor-mini.local:3141's certificate isn't one this instance trusts",
   );
 });

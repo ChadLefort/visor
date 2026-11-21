@@ -216,10 +216,12 @@ const SIGN_IN_ERROR = 'Sign in to control agents.';
 
 /**
  * A request another instance doesn't know, as an older Visor answers one: it finds no such route,
- * or asks for the owner's sign-in, which a linked call never needs.
+ * asks for the owner's sign-in, which a linked call never needs, or its LAN listener turns away a
+ * path it doesn't know as a keyed one, with no error of Visor's own.
  */
 const unknownRequest = (url: string, status: number, error: string | undefined) =>
-  (status === 404 && (error === undefined || error === 'Endpoint not found.')) ||
+  ((status === 404 || status === 403) &&
+    (error === undefined || error === 'Endpoint not found.')) ||
   (status === 401 && error === SIGN_IN_ERROR)
     ? new WorkflowControlError(
         'invalid-request',

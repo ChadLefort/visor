@@ -50,6 +50,9 @@ test('an older Visor that lacks a request says to update it, as a certificate pr
   expect(
     await failure(() => Response.json({ error: 'Sign in to control agents.' }, { status: 401 })),
   ).toBe(older);
+  expect(await failure(() => new Response('LAN sharing request rejected.', { status: 403 }))).toBe(
+    older,
+  );
 
   // Its own refusals stay as they are.
   expect(
