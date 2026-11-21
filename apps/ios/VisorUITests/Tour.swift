@@ -895,8 +895,8 @@ final class Tour: XCTestCase {
     shot("file-tree-search")
   }
 
-  // The board, its filters, an issue and its status and assignee pickers, opened without writing to
-  // the shared demo.
+  // The board, a card's Move to, its filters, an issue and its status and assignee pickers. Dragging
+  // cards between columns writes, so only against a demo of this test's own.
   func testJira() {
     visit("visor://home", "jira-home", wait: 6)
     app.buttons["Sidebar"].firstMatch.tap()
@@ -910,6 +910,26 @@ final class Tour: XCTestCase {
     XCTAssertTrue(app.navigationBars["Jira"].waitForExistence(timeout: 10))
     sleep(3)
     shot("jira-board")
+    XCTAssertTrue(column("To Do").exists)
+    XCTAssertTrue(column("Ready to Release").exists)
+
+    let welcome = card("TEST-421")
+
+    XCTAssertTrue(welcome.waitForExistence(timeout: 5))
+    welcome.press(forDuration: 1)
+
+    let moveTo = app.buttons["Move to…"].firstMatch
+
+    XCTAssertTrue(moveTo.waitForExistence(timeout: 5))
+    shot("jira-card-menu")
+    moveTo.tap()
+    XCTAssertTrue(app.navigationBars["Move TEST-421"].waitForExistence(timeout: 5))
+    sleep(1)
+    shot("jira-card-move")
+    app.buttons["Close"].firstMatch.tap()
+    sleep(1)
+
+    if !server.hasSuffix(":3142") { dragBetweenColumns() }
 
     app.buttons["jira-filters"].firstMatch.tap()
     sleep(1)
@@ -921,6 +941,10 @@ final class Tour: XCTestCase {
     let issue = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Companion cube'")).firstMatch
 
     XCTAssertTrue(issue.waitForExistence(timeout: 5))
+
+    // It's in the second column, so the board swipes along to it.
+    for _ in 0..<3 where !issue.isHittable { app.scrollViews.firstMatch.swipeLeft() }
+
     issue.tap()
     XCTAssertTrue(app.buttons["jira-status"].waitForExistence(timeout: 10))
     sleep(1)
@@ -941,6 +965,51 @@ final class Tour: XCTestCase {
     app.swipeUp()
     sleep(1)
     shot("jira-comments")
+  }
+
+  private func column(_ name: String) -> XCUIElement { app.descendants(matching: .any)["jira-column-\(name)"] }
+
+  private func card(_ key: String) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", key)).firstMatch
+  }
+
+  // A card dragged onto the next column, which peeks at the board's edge, moves there. One dragged to
+  // a column off screen goes by the strip of columns a lift shows, and QA's two statuses ask which.
+  private func dragBetweenColumns() {
+    let cake = card("TEST-426")
+
+    XCTAssertTrue(cake.waitForExistence(timeout: 5))
+    // Dropped at once: held at the edge, the board scrolls on under the card.
+    cake.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      .press(
+        forDuration: 1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)),
+        withVelocity: .slow, thenHoldForDuration: 0.1)
+    sleep(3)
+    shot("jira-dropped")
+    XCTAssertGreaterThan(cake.frame.minX, app.frame.midX)
+
+    // The strip lays its five columns out three to a row just above the search field, so QA starts
+    // the second row.
+    let search = app.searchFields.firstMatch
+
+    XCTAssertTrue(search.exists)
+
+    let cell = (app.frame.width - 32 - 20 - 16) / 3
+    let qa = CGVector(dx: (26 + cell / 2) / app.frame.width, dy: (search.frame.minY - 52) / app.frame.height)
+
+    card("TEST-421").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      .press(
+        forDuration: 1, thenDragTo: app.coordinate(withNormalizedOffset: qa), withVelocity: .slow,
+        thenHoldForDuration: 2)
+
+    let passed = app.buttons["QA Passed"].firstMatch
+
+    XCTAssertTrue(passed.waitForExistence(timeout: 5))
+    shot("jira-drop-choose")
+    passed.tap()
+    sleep(3)
+    shot("jira-dropped-off-screen")
+    XCTAssertTrue(column("QA").label.hasSuffix("3 issues"))
   }
 
   // Start, which writes, so only against a demo of this test's own.
