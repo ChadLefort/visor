@@ -1,13 +1,12 @@
 import ActivityKit
 import Foundation
 import VisorKit
-import WidgetKit
 
 /// Keeps what Visor shows outside the app in step with the dashboard: the widgets and the running
 /// item's Live Activity.
 enum Surfaces {
   static func update(needs: Needs, dashboard: Dashboard?) {
-    if WidgetStore.write(snapshot(needs, dashboard)) { WidgetCenter.shared.reloadAllTimelines() }
+    AppGroup.save(snapshot(needs, dashboard))
 
     if let dashboard { Task { await LiveActivities.sync(dashboard) } }
   }
@@ -21,8 +20,7 @@ enum Surfaces {
           kind: $0.kind)
       },
       needCount: needs.rows.count,
-      running: (dashboard?.running ?? []).prefix(3).map(item),
-      updated: .now
+      running: (dashboard?.running ?? []).prefix(3).map(item)
     )
   }
 

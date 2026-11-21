@@ -3,24 +3,12 @@ import SwiftUI
 import VisorKit
 
 /// The theme the app draws with. The app sets it, following Visor's theme or the phone's own pick,
-/// and keeps it in the app group so the widgets and Live Activity draw in it too.
+/// and keeps it in the app group so the widgets draw in it too.
 @Observable
 final class ThemeStore {
   static let shared = ThemeStore()
 
-  private(set) var theme: VisorTheme
-
-  private static let key = "theme"
-
-  private static var defaults: UserDefaults? {
-    (Bundle.main.object(forInfoDictionaryKey: "VisorAppGroup") as? String).flatMap(UserDefaults.init(suiteName:))
-  }
-
-  init() {
-    theme =
-      Self.defaults?.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(VisorTheme.self, from: $0) }
-      ?? .oneDark
-  }
+  private(set) var theme = AppGroup.theme ?? .oneDark
 
   /// Draws with a theme from now on, and says whether it changed.
   @discardableResult
@@ -28,7 +16,7 @@ final class ThemeStore {
     guard next != theme else { return false }
 
     theme = next
-    Self.defaults?.set(try? JSONEncoder().encode(next), forKey: Self.key)
+    AppGroup.save(next)
 
     return true
   }

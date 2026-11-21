@@ -12,13 +12,13 @@ struct SnapshotProvider: TimelineProvider {
   func placeholder(in context: Context) -> SnapshotEntry { SnapshotEntry(date: .now, snapshot: .preview) }
 
   func getSnapshot(in context: Context, completion: @escaping (SnapshotEntry) -> Void) {
-    completion(SnapshotEntry(date: .now, snapshot: context.isPreview ? .preview : WidgetStore.read()))
+    completion(SnapshotEntry(date: .now, snapshot: context.isPreview ? .preview : AppGroup.snapshot))
   }
 
   func getTimeline(in context: Context, completion: @escaping (WidgetKit.Timeline<SnapshotEntry>) -> Void) {
     completion(
       WidgetKit.Timeline(
-        entries: [SnapshotEntry(date: .now, snapshot: WidgetStore.read())],
+        entries: [SnapshotEntry(date: .now, snapshot: AppGroup.snapshot)],
         policy: .after(.now.addingTimeInterval(15 * 60))))
   }
 }
@@ -195,7 +195,6 @@ extension WidgetSnapshot {
       Item(key: "chat", title: "Draft a short changelog entry", detail: "Asked a question", kind: "question"),
     ],
     needCount: 3,
-    running: [Item(key: "TEST-430", title: "Cake dispenser timeout", detail: "TEST-430 · Implement", kind: "running")],
-    updated: .now
+    running: [Item(key: "TEST-430", title: "Cake dispenser timeout", detail: "TEST-430 · Implement", kind: "running")]
   )
 }
