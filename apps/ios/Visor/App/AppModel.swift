@@ -25,6 +25,8 @@ final class AppModel {
   /// Whether the GitHub CLI is installed where Visor runs, which GitHub's pages read through. The
   /// dashboard doesn't carry it, so it's read from `/api/tools`; nil until it answers.
   private(set) var githubInstalled: Bool?
+  /// Set while the app first reaches Visor, at launch or after signing in, until its session answers.
+  private(set) var connecting = false
   /// Set when the session ended and the owner needs to sign in again.
   private(set) var signedOut = false
   /// Why the owner is back at sign-in, when it wasn't their choice.
@@ -59,7 +61,7 @@ final class AppModel {
 
     #if DEBUG
       if let server = DemoMode.server {
-        show(VisorClient(server: server, cookie: nil))
+        connect(VisorClient(server: server, cookie: nil, configuration: DemoMode.configuration))
 
         if let link = DemoMode.link { open(link) }
 
@@ -70,7 +72,7 @@ final class AppModel {
     #endif
 
     if let server = SavedSession.server {
-      show(VisorClient(server: server, cookie: SavedSession.cookie))
+      connect(VisorClient(server: server, cookie: SavedSession.cookie))
     } else {
       signedOut = true
     }
@@ -79,6 +81,7 @@ final class AppModel {
   var dashboard: Dashboard? { live.dashboard }
   var needs: Needs { live.needs }
   var needRows: [NeedRow] { live.needs.rows }
+  var needsLoaded: Bool { live.needsLoaded }
   var link: LinkView? { group.link }
   var linkedNow: [LinkedNow] { group.now }
   var models: [ModelOption] { catalog.models }
@@ -112,7 +115,7 @@ final class AppModel {
     let cookie = try await SavedSession.signIn(server: server, username: username, password: password)
 
     signedOutReason = nil
-    show(VisorClient(server: server, cookie: cookie))
+    connect(VisorClient(server: server, cookie: cookie))
   }
 
   func signOut(reason: String? = nil) {
@@ -141,6 +144,18 @@ final class AppModel {
     }
   }
 
+  /// Reaches Visor at launch or after signing in. Sentinel shows until the session answers or the
+  /// dashboard lands, for a few seconds at most, so a Visor out of reach still opens on Home with
+  /// what's wrong.
+  private func connect(_ client: VisorClient) {
+    connecting = true
+    show(client)
+    Task {
+      try? await Task.sleep(for: .seconds(6))
+      connecting = false
+    }
+  }
+
   /// Draws everything from one Visor: the one signed in to, a linked one switched to, or none.
   private func show(_ client: VisorClient?) {
     self.client = client
@@ -165,6 +180,7 @@ final class AppModel {
     group.follow(client)
     loading = Task {
       await loadSession()
+      connecting = false
       await loadPhoto()
       await loadTools()
       await catalog.load()
@@ -174,6 +190,7 @@ final class AppModel {
   }
 
   private func dashboardArrived() {
+    connecting = false
     homeSources.dashboardArrived()
 
     // A list that failed to load, while the server restarted say, is read again once it answers.

@@ -11,6 +11,10 @@ struct RootView: View {
     Group {
       if app.signedOut {
         SignInView()
+      } else if app.connecting {
+        // Where the launch screen draws the mark, so it carries on into the scan.
+        SentinelLoading(caption: "Connecting to \(app.server?.origin.host() ?? "Visor")", size: 120)
+          .ignoresSafeArea()
       } else {
         AppStack()
       }

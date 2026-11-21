@@ -17,7 +17,7 @@ struct SignInView: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 28) {
-        SentinelMark().frame(width: 96).padding(.top, 48)
+        ScanningSentinel(scanning: working).frame(width: 96).padding(.top, 48)
 
         VStack(spacing: 6) {
           Wordmark(size: 30)
@@ -46,7 +46,7 @@ struct SignInView: View {
           Task { await submit() }
         } label: {
           Group {
-            if working { ProgressView() } else { Text("Sign in").fontWeight(.semibold) }
+            if working { SentinelDashes() } else { Text("Sign in").fontWeight(.semibold) }
           }
           .frame(maxWidth: .infinity, minHeight: 30)
         }
