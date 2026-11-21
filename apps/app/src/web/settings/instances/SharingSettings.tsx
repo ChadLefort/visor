@@ -5,10 +5,11 @@ import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { useCopy } from '@visor/ui/useCopy';
-import { Check, ChevronRight, CircleCheck, Copy, Radio } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, Copy, Radio, Smartphone } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
 import { Label, Switch, Text, TextField } from 'react-aria-components';
 
+import { AddPhoneDialog } from './AddPhoneDialog';
 import {
   useNameCheck,
   useSetNetworkName,
@@ -212,10 +213,33 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
   );
 };
 
+const Phones: FC<{ view: SharingView }> = ({ view }) => {
+  const [adding, setAdding] = useState(false);
+
+  return (
+    <div className="settings-share-row">
+      <span className="settings-switch-label">
+        <strong>Phones and browsers</strong>
+        <span>
+          {view.phones === 0
+            ? 'No trusted devices yet'
+            : `${view.phones} trusted ${view.phones === 1 ? 'device' : 'devices'}`}
+        </span>
+      </span>
+      <Button className="button" onPress={() => setAdding(true)}>
+        <Smartphone size={16} aria-hidden="true" />
+        Add a phone
+      </Button>
+      {adding && <AddPhoneDialog onClose={() => setAdding(false)} />}
+    </div>
+  );
+};
+
 const Shared: FC<{ view: SharingView }> = ({ view }) => (
   <>
     <NetworkName view={view} />
     <Advertising view={view} />
+    {view.certificate === 'visor' && view.state === 'advertising' && <Phones view={view} />}
     {view.problem && view.state !== 'advertising' && <ErrorNotice>{view.problem}</ErrorNotice>}
     {view.publishing === 'none' && (
       <p className="settings-section-description">

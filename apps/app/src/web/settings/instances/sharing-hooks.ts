@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import {
   NameCheckSchema,
   NearbyListSchema,
+  PhoneSetupSchema,
   type SharingView,
   SharingViewSchema,
   SHORT_NAME,
@@ -68,5 +69,15 @@ export const useNearby = (enabled: boolean) =>
     queryFn: ({ signal }) => request('/api/sharing/nearby', NearbyListSchema, { signal }),
     enabled,
     refetchInterval: 15_000,
+    retry: false,
+  });
+
+/** A new one-time setup address and QR code for a phone, made as the dialog opens. */
+export const useAddPhone = () =>
+  useQuery({
+    queryKey: [...SHARING_KEY, 'phone'],
+    queryFn: () => post('/api/sharing/phone', PhoneSetupSchema, {}),
+    gcTime: 0,
+    staleTime: 9 * 60_000,
     retry: false,
   });

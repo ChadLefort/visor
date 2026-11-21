@@ -83,6 +83,7 @@ const fixture = ({
     tools,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => ownFiles,
+    listenBootstrap: () => ({ stop: () => undefined }),
   });
 
   return { service, rows, asked, spawned, killed, security, shared: control.shared };
@@ -267,6 +268,7 @@ test('a new LAN address shares again there', async () => {
     tools: { platform: 'linux', which: () => undefined, run: async () => '' },
     discoverAddress: async () => address,
     exists: async () => false,
+    listenBootstrap: () => ({ stop: () => undefined }),
     watchMs: 10,
   });
 
@@ -294,4 +296,19 @@ test("this Mac trusts Visor's authority when asked, until sharing is turned off"
     'delete-certificate',
   ]);
   expect((await service.view()).macTrust).toBe('untrusted');
+});
+
+test('Add a phone makes a QR code for a one-time setup address once sharing is on', async () => {
+  const { service } = fixture();
+
+  await expect(service.addPhone()).rejects.toThrow('Turn on');
+  await service.setEnabled(true);
+  await service.serverCertificate('visor-m3.local');
+  await service.resume();
+
+  const phone = await service.addPhone();
+
+  expect(phone.url).toMatch(/^http:\/\/visor-m3\.local:3140\/phone\?code=/);
+  expect(phone.svg).toStartWith('<svg');
+  service.close();
 });

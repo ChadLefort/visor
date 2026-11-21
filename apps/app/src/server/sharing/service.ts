@@ -3,13 +3,15 @@ import { hostname as machineName } from 'node:os';
 import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type Nearby, networkHostname, type SharingView, SHORT_NAME } from '@visor/shared/sharing';
+import { renderSVG } from 'uqr';
 
 import type { SecretRow } from '@/server/database/secret-rows';
 import type { SharingOptions } from '@/server/local-backend/sharing/sharing-runtime';
 
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
+import { createBootstrap } from './bootstrap';
 import { browseVisors, type Found } from './browse';
-import { createCertificates } from './certificates';
+import { createCertificates, publicAuthority } from './certificates';
 import { createGroupCertificates } from './group';
 import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain';
 import { createListener, type ListenerOptions } from './listener';
@@ -36,6 +38,8 @@ export type SharingServiceOptions = ListenerOptions & {
   spawn?: Parameters<typeof createAdvertiser>[1];
   /** Calls the instance holding the linked group's authority, signed with this one's link key. */
   ask?: (holder: string, body: unknown) => Promise<unknown>;
+  /** Starts the phone setup server; tests pass a fake. */
+  listenBootstrap?: Parameters<typeof createBootstrap>[0]['listen'];
   /** How often to check the LAN address and what's advertised. */
   watchMs?: number;
   now?: () => number;
@@ -62,6 +66,16 @@ const createParts = (options: SharingServiceOptions) => {
     tools,
     own: options.own,
     advertiser: createAdvertiser(tools, options.spawn),
+    bootstrap: createBootstrap({
+      listen: options.listenBootstrap,
+      now: options.now,
+      onSetUp: () => {
+        void prefs
+          .read()
+          .then((saved) => prefs.save({ phones: saved.phones + 1 }))
+          .catch(() => undefined);
+      },
+    }),
     label: async () => `Visor on ${(await options.own()).name || machineName()}`,
     listener,
     prefs,
@@ -175,6 +189,25 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
   };
 };
 
+// What a phone gets: the authority behind this server's certificate, when it's Visor's.
+const phoneMaterial = async (
+  parts: Parts,
+  advert: NonNullable<Awaited<ReturnType<typeof advertFor>>>,
+) => {
+  const issuing = await parts.group.issuing();
+
+  if (!issuing) return undefined;
+
+  return {
+    name: (await parts.own()).name || advert.hostname,
+    label: await parts.label(),
+    url: advert.txt.url,
+    hostname: advert.hostname,
+    address: advert.address,
+    authority: publicAuthority(issuing.certificate),
+  };
+};
+
 // A linked instance renews the group's certificate before it ends; one that left goes back to its own.
 const keepGroupCertificate = async (parts: Parts) => {
   const holder = await parts.certificates.holder();
@@ -207,7 +240,10 @@ const sync = async (parts: Parts) => {
     }
   }
 
-  parts.advertiser.update(await advertFor(parts, saved));
+  const advert = await advertFor(parts, saved);
+
+  parts.advertiser.update(advert);
+  parts.bootstrap.update(advert ? await phoneMaterial(parts, advert) : undefined);
   await keepGroupCertificate(parts);
 };
 
@@ -365,9 +401,19 @@ export const createSharingService = (options: SharingServiceOptions) => {
 
       return { cert: leaf.certificate, key: leaf.privateKey };
     },
+    /** A QR code and one-time address for a phone to set itself up with. */
+    addPhone: async () => {
+      const issued = parts.bootstrap.issue();
+
+      if (!issued)
+        throw refuse("Turn on Share on this network with Visor's own certificates first.");
+
+      return { ...issued, svg: renderSVG(issued.url, { border: 2 }) };
+    },
     close: () => {
       clearInterval(watch);
       parts.advertiser.close();
+      parts.bootstrap.close();
     },
   };
 };

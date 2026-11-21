@@ -88,3 +88,12 @@ export const NearbySchema = z.object({
 export type Nearby = z.infer<typeof NearbySchema>;
 
 export const NearbyListSchema = z.array(NearbySchema);
+
+/** A one-time address for a phone to set itself up with, and its QR code as SVG. */
+export const PhoneSetupSchema = z.object({
+  url: z.string(),
+  until: z.number(),
+  svg: z.string(),
+});
+
+export type PhoneSetup = z.infer<typeof PhoneSetupSchema>;
