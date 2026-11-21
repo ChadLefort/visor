@@ -85,5 +85,5 @@ test("leaving goes back to the instance's own authority", async () => {
   await cake.certificates.leave();
 
   expect((await cake.group.issuing())?.holder).toBeUndefined();
-  expect(await cake.certificates.holder()).toBeUndefined();
+  expect(await cake.certificates.group()).toBeUndefined();
 });

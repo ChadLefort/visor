@@ -129,8 +129,8 @@ export const createCertificates = (row: SecretRow, now: () => number = Date.now)
 
       return stored ? { certificate: stored.authority.certificate } : undefined;
     },
-    /** The instance holding the group's authority, while this one has its certificate. */
-    holder: async () => (await read())?.group?.holder,
+    /** The group's authority and the instance holding it, while this one has its certificate. */
+    group: async () => (await read())?.group,
     /** Whether the group's certificate for `hostname` is missing or nearing its end. */
     groupDue: async (hostname: string) => !groupServes(await read(), hostname, now()),
     /** A certificate for `hostname`, the group's if it serves, else issued here as needed. */
