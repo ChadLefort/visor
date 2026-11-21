@@ -1,0 +1,99 @@
+import SwiftUI
+import VisorKit
+
+/// The work board, as the web's: tickets by the stage they're in, what needs the owner first in each,
+/// with a filter for what's working, waiting or done.
+struct WorkView: View {
+  @Environment(AppModel.self) private var app
+  @State private var filter = Filter.open
+
+  enum Filter: String, CaseIterable {
+    case open = "Open"
+    case needsYou = "Needs you"
+    case working = "Working"
+    case done = "Done"
+  }
+
+  var body: some View {
+    let tickets = (app.dashboard?.tickets ?? []).filter { !$0.isArchived && matches($0) }
+    let stages = Dictionary(grouping: tickets, by: \.stageName)
+    let order = stageOrder(tickets)
+
+    List {
+      Section {
+        Picker("Show", selection: $filter) {
+          ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+      }
+      .listRowBackground(Color.clear)
+      .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+
+      ForEach(order, id: \.self) { stage in
+        Section {
+          ForEach((stages[stage] ?? []).sorted(by: Self.first)) { ticket in
+            NavigationLink(value: Route.conversation(ticket.key)) {
+              VStack(alignment: .leading, spacing: 3) {
+                ConversationRow(item: ticket)
+                Text(ticket.statusLine).font(.caption).foregroundStyle(Palette.dim).padding(.leading, 30)
+              }
+            }
+          }
+        } header: {
+          HStack {
+            Text(stage)
+            Text("\((stages[stage] ?? []).count)").font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
+          }
+        }
+        .listRowBackground(Palette.panel)
+      }
+    }
+    .navigationLinkIndicatorVisibility(.hidden)
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Work")
+    .toolbarTitleDisplayMode(.large)
+    .paletteButton()
+    .refreshable { app.wake() }
+    .overlay {
+      if tickets.isEmpty, app.dashboard != nil {
+        ContentUnavailableView(
+          "No tickets", systemImage: "square.grid.2x2", description: Text("Tickets Visor works on show here by stage."))
+      }
+    }
+  }
+
+  private func matches(_ ticket: Ticket) -> Bool {
+    switch filter {
+    case .open: ticket.status != .completed
+    case .needsYou: ticket.status == .approval || ticket.status == .blocked || ticket.question != nil
+    case .working: ticket.status == .running
+    case .done: ticket.status == .completed
+    }
+  }
+
+  // Stages in the order the tickets' own workflows list them, so the board reads left to right.
+  private func stageOrder(_ tickets: [Ticket]) -> [String] {
+    var seen: [String] = []
+
+    for ticket in tickets.sorted(by: { ($0.stageIndex ?? 0) < ($1.stageIndex ?? 0) })
+    where !seen.contains(ticket.stageName) {
+      seen.append(ticket.stageName)
+    }
+
+    return seen
+  }
+
+  // What needs the owner first, then what's working, then the most recent.
+  private static func first(_ a: Ticket, _ b: Ticket) -> Bool {
+    let rank = { (ticket: Ticket) -> Int in
+      switch ticket.status {
+      case .approval, .blocked: 0
+      case .running: 1
+      default: ticket.question != nil ? 0 : 2
+      }
+    }
+
+    return rank(a) == rank(b) ? a.updated > b.updated : rank(a) < rank(b)
+  }
+}

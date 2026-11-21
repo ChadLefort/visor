@@ -178,6 +178,9 @@ public struct Ticket: Codable, Sendable, Hashable, Identifiable {
 
   public var stageName: String { stageName(stage) }
 
+  /// Where the current stage comes in its workflow, for ordering a board by stage.
+  public var stageIndex: Int? { stages.firstIndex { $0.id == stage } }
+
   /// The key a person reads, which a chat's generated key isn't.
   public var shownKey: String? { isChat ? linkedTicket?.key : key }
 

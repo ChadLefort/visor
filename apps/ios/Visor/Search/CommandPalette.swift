@@ -202,6 +202,7 @@ struct CommandPalette: View {
       ) {
         app.path = [.needsYou]
       },
+      Entry(id: "work", label: "Work", symbol: "square.grid.2x2", tint: Palette.purple) { app.path = [.work] },
       Entry(id: "chats", label: "Chats", symbol: "bubble.left.and.bubble.right", tint: Palette.blue) {
         app.path = [.chats]
       },

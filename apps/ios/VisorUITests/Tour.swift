@@ -273,6 +273,13 @@ final class Tour: XCTestCase {
     shot("code-file")
   }
 
+  func testWork() {
+    visit("visor://work", "work-open", wait: 8)
+    app.buttons["Needs you"].firstMatch.tap()
+    sleep(1)
+    shot("work-needs")
+  }
+
   func testTitles() {
     visit("visor://needs", "titles-needs")
     visit("visor://chats", "titles-chats")

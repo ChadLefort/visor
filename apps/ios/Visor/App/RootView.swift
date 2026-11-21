@@ -38,6 +38,8 @@ struct AppStack: View {
 
       ZStack(alignment: .leading) {
         Sidebar()
+          .padding(.top, Self.windowInsets.top)
+          .padding(.bottom, Self.windowInsets.bottom)
           .frame(width: width)
           .offset(x: (shown - width) * 0.25)
 
@@ -59,8 +61,9 @@ struct AppStack: View {
         .gesture(pull(width: width), including: app.path.isEmpty ? .all : .subviews)
       }
     }
-    // The stack is clipped for the sidebar's slide, so it has to reach under the status bar and the
-    // home indicator itself, or those strips show the sidebar's colour.
+    // The stack is clipped for the sidebar's slide, so all of this reaches under the status bar and
+    // the home indicator, or those strips would show the sidebar's colour; the sidebar keeps clear of
+    // them by the window's own insets.
     .ignoresSafeArea()
     .background(Palette.panelDark.ignoresSafeArea())
     .fullScreenCover(isPresented: $app.sentinelOpen) {
@@ -81,6 +84,10 @@ struct AppStack: View {
         .keyboardShortcut("k", modifiers: .command)
         .hidden()
     }
+  }
+
+  private static var windowInsets: UIEdgeInsets {
+    UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets ?? .zero
   }
 
   // From the left edge while closed, from anywhere while open.
@@ -123,6 +130,7 @@ struct Sidebar: View {
         Section {
           place("Home", "house", tint: Palette.accent) { [] }
           place("Needs you", "checkmark.shield", tint: Palette.yellow, count: app.needRows.count) { [.needsYou] }
+          place("Work", "square.grid.2x2", tint: Palette.purple) { [.work] }
           place("Chats", "bubble.left.and.bubble.right", tint: Palette.blue) { [.chats] }
           place(
             "Todos", "checklist", tint: Palette.green,
@@ -272,6 +280,7 @@ extension View {
       case .todos: TodosView()
       case .calendar: CalendarView()
       case .code: CodeView()
+      case .work: WorkView()
       case .folder(let folder): FolderView(folder: folder)
       case .file(let folder, let path, let status): FileView(folder: folder, path: path, status: status)
       case .settings: SettingsView()
