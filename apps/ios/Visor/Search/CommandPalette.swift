@@ -24,6 +24,8 @@ struct CommandPalette: View {
     var detail: String?
     let symbol: String
     let tint: Color
+    /// A brand's mark from the asset catalog in place of the symbol.
+    var mark: String?
     let run: () -> Void
   }
 
@@ -84,7 +86,7 @@ struct CommandPalette: View {
 
   private func row(_ entry: Entry) -> some View {
     HStack(spacing: 12) {
-      TintedIcon(symbol: entry.symbol, tint: entry.tint)
+      TintedIcon(symbol: entry.symbol, tint: entry.tint, mark: entry.mark)
 
       Text(lit(entry.label)).foregroundStyle(Palette.text).lineLimit(1)
 
@@ -214,6 +216,23 @@ struct CommandPalette: View {
       },
       Entry(id: "settings", label: "Settings", symbol: "gearshape", tint: Palette.muted) { app.path = [.settings] },
     ]
+
+    if app.githubShown {
+      entries.insert(
+        Entry(
+          id: "github", label: "GitHub", detail: "Pull requests and checks", symbol: "", tint: Palette.text,
+          mark: "Provider-Github"
+        ) {
+          app.path = [.github]
+        }, at: 5)
+    }
+
+    if app.jiraShown {
+      entries.insert(
+        Entry(id: "jira", label: "Jira", detail: "The team board", symbol: "rectangle.split.3x1", tint: Palette.blue) {
+          app.path = [.jira]
+        }, at: 5)
+    }
 
     for instance in app.link?.others ?? [] {
       entries.append(

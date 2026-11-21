@@ -4,11 +4,13 @@ import XCTest
 /// each screen in `VISOR_SHOTS` when it's set, to compare with the design canvas.
 final class Tour: XCTestCase {
   private var app: XCUIApplication!
+  /// The demo to walk: the shared one, or `TEST_RUNNER_VISOR_SERVER` for one that may take writes.
+  private let server = ProcessInfo.processInfo.environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142"
 
   override func setUp() {
     continueAfterFailure = true
     app = XCUIApplication()
-    app.launchArguments = ["-VisorServer", "http://127.0.0.1:3142"]
+    app.launchArguments = ["-VisorServer", server]
     addUIInterruptionMonitor(withDescription: "Permissions") { alert in
       alert.buttons["Allow"].firstMatch.tap()
 
@@ -122,7 +124,7 @@ final class Tour: XCTestCase {
     app.swipeDown(velocity: .fast)
 
     app.terminate()
-    app.launchArguments = ["-VisorServer", "http://127.0.0.1:3142"]
+    app.launchArguments = ["-VisorServer", server]
     app.launch()
 
     let goTo = app.buttons["palette"].firstMatch
@@ -175,7 +177,7 @@ final class Tour: XCTestCase {
   // Every other screen, each opened straight from a link, for the polish pass.
   private func visit(_ url: String, show: String? = nil, _ name: String, wait: TimeInterval = 3) {
     app.terminate()
-    app.launchArguments = ["-VisorServer", "http://127.0.0.1:3142", "-VisorOpen", url] + (show.map { ["-VisorShow", $0] } ?? [])
+    app.launchArguments = ["-VisorServer", server, "-VisorOpen", url] + (show.map { ["-VisorShow", $0] } ?? [])
     app.launch()
     sleep(UInt32(wait))
     shot(name)
@@ -630,6 +632,149 @@ final class Tour: XCTestCase {
     app.buttons["Save"].firstMatch.tap()
     sleep(3)
     shot("code-saved")
+  }
+
+  // The board, its filters, an issue and its status and assignee pickers, opened without writing to
+  // the shared demo.
+  func testJira() {
+    visit("visor://home", "jira-home", wait: 6)
+    app.buttons["Sidebar"].firstMatch.tap()
+    sleep(1)
+    shot("jira-sidebar")
+
+    let place = app.buttons["Jira"].firstMatch
+
+    XCTAssertTrue(place.waitForExistence(timeout: 5))
+    place.tap()
+    XCTAssertTrue(app.navigationBars["Jira"].waitForExistence(timeout: 10))
+    sleep(3)
+    shot("jira-board")
+
+    app.buttons["jira-filters"].firstMatch.tap()
+    sleep(1)
+    shot("jira-filters")
+    app.buttons["Assigned to me"].firstMatch.tap()
+    sleep(1)
+    shot("jira-mine")
+
+    let issue = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Companion cube'")).firstMatch
+
+    XCTAssertTrue(issue.waitForExistence(timeout: 5))
+    issue.tap()
+    XCTAssertTrue(app.buttons["jira-status"].waitForExistence(timeout: 10))
+    sleep(1)
+    shot("jira-issue")
+
+    app.buttons["jira-status"].tap()
+    sleep(2)
+    shot("jira-move")
+    app.buttons["Close"].firstMatch.tap()
+    sleep(1)
+
+    app.buttons["jira-assignee"].firstMatch.tap()
+    sleep(2)
+    shot("jira-assignee")
+    app.buttons["Close"].firstMatch.tap()
+    sleep(1)
+
+    app.swipeUp()
+    sleep(1)
+    shot("jira-comments")
+  }
+
+  // Start, which writes, so only against a demo of this test's own.
+  func testJiraStart() throws {
+    try XCTSkipIf(server.hasSuffix(":3142"), "Writes go only to a demo of this test's own.")
+
+    visit("visor://jira/TEST-415", "jira-write-start", wait: 8)
+
+    let start = app.buttons["jira-start"].firstMatch
+
+    XCTAssertTrue(start.waitForExistence(timeout: 5))
+    start.tap()
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
+    sleep(2)
+    shot("jira-write-started")
+  }
+
+  // A move and a comment, which write, so only against a demo of this test's own.
+  func testJiraMoveAndComment() throws {
+    try XCTSkipIf(server.hasSuffix(":3142"), "Writes go only to a demo of this test's own.")
+
+    visit("visor://jira/TEST-417", "jira-write-issue", wait: 8)
+    app.buttons["jira-status"].tap()
+
+    let passed = app.buttons.matching(NSPredicate(format: "label CONTAINS 'QA Passed'")).firstMatch
+
+    XCTAssertTrue(passed.waitForExistence(timeout: 5))
+    passed.tap()
+    sleep(3)
+    XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Status: QA Passed'")).firstMatch.exists)
+    shot("jira-write-moved")
+
+    app.swipeUp()
+
+    let field = app.textFields["Comment, in Markdown"].firstMatch
+
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    field.tap()
+    app.typeText("Checked on the phone.")
+    app.buttons["Send"].firstMatch.tap()
+    // The demo takes a comment without keeping it, so a send that worked leaves no error behind.
+    XCTAssertFalse(app.alerts["Something went wrong"].waitForExistence(timeout: 4))
+    shot("jira-write-commented")
+  }
+
+  func testGithub() {
+    visit("visor://github", "github-pulls", wait: 8)
+    XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 5))
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reviews'")).firstMatch.tap()
+    sleep(1)
+    shot("github-reviews")
+    app.buttons["Actions"].firstMatch.tap()
+    sleep(3)
+    shot("github-actions")
+
+    visit("visor://github/aperture/test-chambers/pull/121", "github-pull", wait: 8)
+    app.swipeUp()
+    sleep(1)
+    shot("github-pull-checks")
+
+    let files = app.buttons["pull-files"].firstMatch
+
+    if !files.isHittable { app.swipeDown() }
+
+    XCTAssertTrue(files.waitForExistence(timeout: 5))
+    files.tap()
+    sleep(3)
+    shot("github-files")
+
+    visit("visor://github/aperture/test-chambers/runs/9001", "github-run", wait: 8)
+
+    let log = app.buttons["Show the log"].firstMatch
+
+    XCTAssertTrue(log.waitForExistence(timeout: 5))
+    log.tap()
+    sleep(3)
+    shot("github-log")
+    app.buttons["Close"].firstMatch.tap()
+    sleep(1)
+
+    app.buttons["rerun"].firstMatch.tap()
+    sleep(1)
+    shot("github-rerun-menu")
+    app.buttons["Re-run failed jobs"].firstMatch.tap()
+    sleep(1)
+    shot("github-rerun-confirm")
+
+    // The question shows as a popover without Cancel on a phone; a tap beside it puts it away.
+    if app.buttons["Cancel"].exists {
+      app.buttons["Cancel"].tap()
+    } else {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.97)).tap()
+    }
+
+    XCTAssertTrue(app.buttons["rerun"].waitForExistence(timeout: 5))
   }
 
   func testWork() {

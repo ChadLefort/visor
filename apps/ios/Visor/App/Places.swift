@@ -4,7 +4,7 @@ import VisorKit
 
 /// The sidebar's places, which the owner orders and hides in Settings, Sidebar, as the web's rail.
 enum Place: String, CaseIterable, Codable, Identifiable {
-  case home, needs, work, chats, todos, calendar, code, terminal, servers
+  case home, needs, work, chats, todos, calendar, code, terminal, jira, github, servers
 
   var id: String { rawValue }
 
@@ -18,6 +18,8 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: "Calendar"
     case .code: "Code"
     case .terminal: "Terminal"
+    case .github: "GitHub"
+    case .jira: "Jira"
     case .servers: "Servers"
     }
   }
@@ -32,6 +34,8 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: "calendar"
     case .code: "chevron.left.forwardslash.chevron.right"
     case .terminal: "apple.terminal"
+    case .github: "arrow.triangle.pull"
+    case .jira: "rectangle.split.3x1"
     case .servers: "server.rack"
     }
   }
@@ -46,6 +50,8 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: Palette.red
     case .code: Palette.orange
     case .terminal: Palette.cyan
+    case .github: Palette.text
+    case .jira: Palette.blue
     case .servers: Palette.blue
     }
   }
@@ -60,9 +66,14 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: [.calendar]
     case .code: [.code]
     case .terminal: [.terminals]
+    case .github: [.github]
+    case .jira: [.jira]
     case .servers: [.servers]
     }
   }
+
+  /// A brand's mark from the asset catalog, drawn in place of the symbol.
+  var mark: String? { self == .github ? "Provider-Github" : nil }
 
   /// The web's view this place shows, so one turned off in Visor's settings stays off here too.
   var view: String? {
@@ -72,6 +83,8 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .todos: "todos"
     case .calendar: "calendar"
     case .code: "code"
+    case .github: "github"
+    case .jira: "jira"
     case .servers: "servers"
     default: nil
     }
@@ -139,7 +152,7 @@ struct SidebarSettingsView: View {
           let offOnWeb = place.view.map(off.contains) ?? false
 
           HStack(spacing: 12) {
-            TintedIcon(symbol: place.symbol, tint: offOnWeb ? Palette.dim : place.tint)
+            TintedIcon(symbol: place.symbol, tint: offOnWeb ? Palette.dim : place.tint, mark: place.mark)
 
             VStack(alignment: .leading, spacing: 1) {
               Text(place.title).foregroundStyle(offOnWeb ? Palette.dim : Palette.text)

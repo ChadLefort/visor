@@ -128,8 +128,8 @@ struct Sidebar: View {
 
       List {
         Section {
-          ForEach(PlaceStore.shared.shown(off: app.dashboard?.sidebar?.off ?? [])) { item in
-            place(item.title, item.symbol, tint: item.tint, count: count(item)) { item.path }
+          ForEach(PlaceStore.shared.shown(off: app.dashboard?.sidebar?.off ?? []).filter(app.available)) { item in
+            place(item.title, item.symbol, mark: item.mark, tint: item.tint, count: count(item)) { item.path }
           }
           Button {
             withAnimation(.snappy) { app.sidebarOpen = false }
@@ -238,13 +238,14 @@ struct Sidebar: View {
   }
 
   private func place(
-    _ title: String, _ symbol: String, tint: Color, count: Int = 0, to path: @escaping () -> [Route]
+    _ title: String, _ symbol: String, mark: String? = nil, tint: Color, count: Int = 0,
+    to path: @escaping () -> [Route]
   ) -> some View {
     Button {
       go(path())
     } label: {
       HStack(spacing: 12) {
-        TintedIcon(symbol: symbol, tint: tint)
+        TintedIcon(symbol: symbol, tint: tint, mark: mark)
         Text(title)
         Spacer()
         if count > 0 { Text("\(count)").font(.subheadline.monospacedDigit()).foregroundStyle(Palette.yellow) }
@@ -318,6 +319,12 @@ extension View {
       case .work: WorkView()
       case .folder(let folder): FolderView(folder: folder)
       case .file(let folder, let path, let status): FileView(folder: folder, path: path, status: status)
+      case .jira: JiraView()
+      case .jiraIssue(let key): JiraIssueView(key: key)
+      case .github: GithubView()
+      case .pull(let repository, let number): PullView(repository: repository, number: number)
+      case .pullFiles(let repository, let number): PullFilesView(repository: repository, number: number)
+      case .run(let repository, let id): RunView(repository: repository, id: id)
       case .settings: SettingsView()
       case .customizeHome: CustomizeHomeView()
       case .servers: ServersView()

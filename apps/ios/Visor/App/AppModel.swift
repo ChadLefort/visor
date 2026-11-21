@@ -37,6 +37,14 @@ enum Route: Hashable {
   /// A folder's files, and one file in it with its git state.
   case folder(CodeFolder)
   case file(CodeFolder, String, String?)
+  /// The Jira board, and an issue on it by its key.
+  case jira
+  case jiraIssue(String)
+  /// The owner's pull requests and runs, a pull request, its files, and an Actions run, by repository.
+  case github
+  case pull(String, Int)
+  case pullFiles(String, Int)
+  case run(String, Int)
   case settings
   case customizeHome
   case servers
@@ -75,6 +83,9 @@ final class AppModel {
 
   /// Home Assistant's weather now, while it's set up.
   private(set) var weather: HomeWeather?
+  /// Whether the GitHub CLI is installed where Visor runs, which GitHub's pages read through. The
+  /// dashboard doesn't carry it, so it's read from `/api/tools`; nil until it answers.
+  private(set) var githubInstalled: Bool?
   private(set) var streamStatus: StreamStatus = .connecting
   /// Set when the session ended and the owner needs to sign in again.
   private(set) var signedOut = false
@@ -238,11 +249,13 @@ final class AppModel {
     savedHome = nil
     models = []
     linkedNow = []
+    githubInstalled = nil
     signedOut = false
 
     Task {
       await loadSession()
       await loadPhoto()
+      await loadTools()
       await loadModels()
       await loadWeather()
       await loadUsage()
@@ -377,6 +390,26 @@ final class AppModel {
   /// The owner's photo from `/api/profile/photo`, which answers 404 until one's set.
   func loadPhoto() async {
     ownerPhoto = (try? await client?.download("/api/profile/photo")).flatMap(UIImage.init(data:))
+  }
+  func loadTools() async {
+    nonisolated struct Tools: Decodable { let gh: Bool }
+
+    if let tools = try? await client?.get("/api/tools", as: Tools.self) { githubInstalled = tools.gh }
+  }
+
+  /// Jira shows once its API token is set, as the web's rail has it, unless Settings turned it off.
+  var jiraShown: Bool { dashboard?.jira?.panel == true && !(dashboard?.sidebar?.off ?? []).contains("jira") }
+
+  /// GitHub shows where gh is installed, unless Settings turned it off.
+  var githubShown: Bool { githubInstalled == true && !(dashboard?.sidebar?.off ?? []).contains("github") }
+
+  /// Whether a place has what it reads here: Jira its API token, GitHub the GitHub CLI.
+  func available(_ place: Place) -> Bool {
+    switch place {
+    case .jira: jiraShown
+    case .github: githubShown
+    default: true
+    }
   }
 
   func loadUsage() async {
@@ -604,6 +637,16 @@ final class AppModel {
     case "calendar": path = [.calendar]
     case "code": path = [.code]
     case "work": path = [.work]
+    case "jira": path = [.jira] + (parts.first.map { [.jiraIssue($0)] } ?? [])
+    case "github":
+      // visor://github/<owner>/<repo>/pull/<number> or …/runs/<id>, as the web's paths name them.
+      if parts.count == 4, let number = Int(parts[3]) {
+        let repository = "\(parts[0])/\(parts[1])"
+
+        path = [.github, parts[2] == "runs" ? .run(repository, number) : .pull(repository, number)]
+      } else {
+        path = [.github]
+      }
     case "search": paletteOpen = true
     case "editor":
       // `visor://editor?folder=<path>&file=<path>`: a file in the editor.
@@ -672,6 +715,23 @@ final class AppModel {
     do {
       let started: Started? = try await client?.post(
         "/api/todos/\(todo.id)/start", ["revision": JSONValue.number(Double(todo.revision)), "action": .string("run")])
+
+      return started?.key
+    } catch {
+      failure = error.localizedDescription
+
+      return nil
+    }
+  }
+
+  /// Starts Visor's staged workflow on an assigned Jira ticket, as the web's Start does, and answers
+  /// the ticket's key to open.
+  func startJira(_ key: String, runtime: String) async -> String? {
+    nonisolated struct Started: Decodable { let key: String }
+
+    do {
+      let started: Started? = try await client?.post(
+        "/api/jira/\(key)/start", ["workspaceRuntime": runtime])
 
       return started?.key
     } catch {
