@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BACKEND_PORT } from '../../apps/app/src/lib/ports.server';
-import type { Platform } from '../../apps/app/src/server/backups/folders';
-import { BUILD_COMMIT } from '../../packages/shared/src/build-version';
+import type { Platform } from '../../apps/app/src/server/files/entries';
+import { knownCommit } from '../../packages/shared/src/build-version';
 import {
   BUNDLE_ID,
   DEFAULT_APPLICATIONS,
@@ -102,9 +102,6 @@ const serviceFolder = async (home: string) =>
       ),
     )?.[1]
     ?.trim();
-
-const knownCommit = (commit: string | undefined) =>
-  commit && commit !== 'no-commit' && BUILD_COMMIT.test(commit) ? commit : undefined;
 
 const runningBuild = async ({ platform, home, run, app = APP }: Options) => {
   if (platform === 'darwin')
