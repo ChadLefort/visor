@@ -6,6 +6,7 @@ import VisorKit
 /// widget extension, which builds the same intents for its buttons, has none.
 @MainActor
 protocol VisorIntentHandler {
+  func talk()
   func ask() async throws
   func stop(_ key: String) async throws
   func approve(_ key: String) async throws
@@ -17,18 +18,25 @@ enum VisorIntents {
 }
 
 /// Opens Sentinel and starts listening: the Action button, Control Center, the Lock Screen and Siri.
+/// A control's intent runs in the widget extension unless it opens the app, so this one does.
 struct TalkToVisorIntent: AppIntent {
   static let title: LocalizedStringResource = "Talk to Visor"
   static let description = IntentDescription("Opens Sentinel and starts listening.")
+  static let openAppWhenRun = true
 
-  func perform() async throws -> some IntentResult & OpensIntent {
-    .result(opensIntent: OpenURLIntent(DeepLink.sentinel.url))
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    VisorIntents.handler?.talk()
+
+    return .result()
   }
 }
 
 /// Asks Visor without opening the app: it listens until the owner pauses, then answers out loud, with
 /// Sentinel's bars in the Dynamic Island. Pressing it again while it runs stops it.
-struct AskVisorIntent: AudioRecordingIntent {
+// A control's intent runs in the widget extension unless it's a Live Activity's, which runs in the
+// app, where the mic and the voice are.
+struct AskVisorIntent: AudioRecordingIntent, LiveActivityIntent {
   static let title: LocalizedStringResource = "Ask Visor"
   static let description = IntentDescription("Listens and answers out loud, with Sentinel in the Dynamic Island.")
 
