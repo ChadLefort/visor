@@ -37,30 +37,33 @@ import Testing
 
 @Test func sendsTypingInOrderOneRequestAtATime() async {
   let sent = Mutex<[String]>([])
-  let busy = Mutex(false)
-  let overlapped = Mutex(false)
+  let (started, start) = AsyncStream<Void>.makeStream()
+  let (held, hold) = AsyncStream<Void>.makeStream()
   let queue = InputQueue { text in
-    if busy.withLock({
-      let was = $0
-      $0 = true
-      return was
-    }) {
-      overlapped.withLock { $0 = true }
+    let first = sent.withLock {
+      $0.append(text)
+
+      return $0.count == 1
     }
 
-    try await Task.sleep(for: .milliseconds(20))
-    sent.withLock { $0.append(text) }
-    busy.withLock { $0 = false }
+    // The first request stays out until everything else is typed, which then goes as one.
+    if first {
+      start.yield()
+
+      for await _ in held {}
+    }
   }
 
   await queue.type("l")
+
+  for await _ in started { break }
+
   await queue.type("s")
   await queue.type("\r")
+  hold.finish()
   await queue.flushed()
 
-  #expect(sent.withLock { $0.joined() } == "ls\r")
-  #expect(sent.withLock { $0.first } == "l")
-  #expect(!overlapped.withLock { $0 })
+  #expect(sent.withLock { $0 } == ["l", "s\r"])
 }
 
 @Test func keepsGoingAfterAFailedSend() async {
