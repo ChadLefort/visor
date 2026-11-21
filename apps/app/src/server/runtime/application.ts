@@ -12,6 +12,7 @@ import { createArchive } from '@/server/archive/archive';
 import { readArchivedPage } from '@/server/archive/page';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { createAutomaticRunGate } from '@/server/automation/gate';
+import { createBackupService } from '@/server/backups/service';
 import { openBeszel } from '@/server/beszel/service';
 import { createBrowserExtension } from '@/server/browser-extension/service';
 import { type ConnectedTabControl } from '@/server/browser-extension/tools';
@@ -972,6 +973,15 @@ const councilFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
     projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
   });
 
+// Settings, Backups, which back up and restore through a restart of this backend.
+const backupsOf = (core: ApplicationCore) =>
+  createBackupService({
+    home: core.options.home ?? homeDirectory(),
+    profile: profilePaths(core.config.database).root,
+    restart: core.options.backendRestart,
+    build: startupBuild,
+  });
+
 const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) => {
   const { harness, root } = core;
   const { usage } = parts;
@@ -1023,6 +1033,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     push: parts.push,
     link: parts.link,
     sharing: parts.sharing,
+    backups: backupsOf(core),
     pairing: parts.pairing,
     linkedChats: core.linkedChats,
     remoteChats: core.remoteChats,

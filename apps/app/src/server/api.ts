@@ -17,6 +17,7 @@ import type { OwnerSession } from '@/server/auth/principal';
 import { isApiPath, requestPolicy } from '@/server/auth/request-policy';
 import { createAuthRoutes } from '@/server/auth/route';
 import type { ProfileAuthentication } from '@/server/auth/service';
+import { createBackupRoutes } from '@/server/backups/route';
 import { createBeszelRoutes } from '@/server/beszel/route';
 import {
   createExtensionClientRoutes,
@@ -236,7 +237,8 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
     .route('/', createFrameOwnerRoutes(app.frame))
     .route('/', createHomepageRoutes(app.homepage))
     .route('/', createLinkRoutes(app.link, app.instances, app.pairing))
-    .route('/', createSharingRoutes(app.sharing));
+    .route('/', createSharingRoutes(app.sharing))
+    .route('/', createBackupRoutes(app.backups));
 
 // The owner's own work: Code, terminals, the browser, devices, tasks, the calendar and panels.
 const workRoutes = (app: Application, hooks: Hooks) =>

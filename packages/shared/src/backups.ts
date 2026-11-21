@@ -42,3 +42,29 @@ export const BackupResultSchema = z.object({
 });
 
 export type BackupResult = z.infer<typeof BackupResultSchema>;
+
+export const BackupSchema = z.extend(BackupRecordSchema, {
+  name: z.string().check(z.regex(BACKUP_NAME)),
+  /** Bytes it holds; cloned files share space on disk, so the disk spends less. */
+  size: z.number(),
+});
+
+export type Backup = z.infer<typeof BackupSchema>;
+
+/** Settings, Backups: what there is, the owner's choices, and how the last start's try went. */
+export const BackupsViewSchema = z.extend(BackupSettingsSchema, {
+  /** Only a backend that can restart itself makes and restores backups. */
+  available: z.boolean(),
+  backups: z.array(BackupSchema),
+  last: z.optional(BackupResultSchema),
+  /** The build running now, like `0.1.0 (abc123def)`. */
+  build: z.optional(z.string()),
+  /** This backend's start, so a page can tell when the one after a restart answers. */
+  bootId: z.string(),
+  restarting: z.boolean(),
+});
+
+export type BackupsView = z.infer<typeof BackupsViewSchema>;
+
+/** A backup or restore names the backend the owner saw, so a stale page can't restart another. */
+export const BackupRequestSchema = z.object({ bootId: z.string().check(z.maxLength(100)) });
