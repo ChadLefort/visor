@@ -45,7 +45,7 @@ struct JiraView: View {
         presenting: drag.choice
       ) { choice in
         ForEach(choice.moves) { move in
-          Button(move.status) { Task { await take(move, for: choice.issue, into: choice.column) } }
+          Button(move.status) { Task { await take(move, for: choice.issue, noting: choice.column) } }
         }
       }
       .sensoryFeedback(.impact(weight: .medium), trigger: drag.lifted) { _, lifted in lifted != nil }
@@ -252,7 +252,17 @@ struct JiraView: View {
       return
     }
 
-    let index = shownColumns(board, cards: cards).firstIndex { $0.name == column }
+    let names = shownColumns(board, cards: cards).map(\.name)
+    let index = names.firstIndex(of: column)
+    // The board rests on the dropped-on column when the strip revealed it, else on the nearest one,
+    // and what the drop has to say goes there, where it can be read.
+    let settle = { (revealed: Bool) -> String in
+      let at = revealed ? index : names.indices.contains(scrolled.nearestIndex) ? scrolled.nearestIndex : nil
+
+      withAnimation(.snappy) { place.scrollTo(x: at.map(scrolled.start) ?? scrolled.nearest) }
+
+      return at.map { names[$0] } ?? column
+    }
 
     drag.landing = true
     // The card's own view may leave its column before its drag says it ended.
@@ -266,32 +276,30 @@ struct JiraView: View {
       do {
         transitions = try await drag.read(issue, client)
       } catch {
-        drag.refuse(column, "Couldn't read where \(issue.key) can move: \(error.localizedDescription)")
+        drag.refuse(settle(false), "Couldn't read where \(issue.key) can move: \(error.localizedDescription)")
 
         return
       }
 
       let outcome = board.drop(issue, on: column, transitions: transitions)
-      let settle = reveal && outcome != .stays ? index.map(scrolled.start) : nil
-
-      withAnimation(.snappy) { place.scrollTo(x: settle ?? scrolled.nearest) }
+      let noted = settle(reveal && outcome != .stays)
 
       switch outcome {
       case .stays: break
-      case .unreachable: drag.refuse(column, "Jira has no move from \(issue.status) to \(column).")
-      case .move(let move): await take(move, for: issue, into: column)
+      case .unreachable: drag.refuse(noted, "Jira has no move from \(issue.status) to \(column).")
+      case .move(let move): await take(move, for: issue, noting: noted)
       case .choose(let moves):
         // A dialog doesn't open while the drop is still settling.
         for _ in 0..<10 where drag.carrying { try? await Task.sleep(for: .milliseconds(100)) }
 
-        drag.choice = .init(issue: issue, column: column, moves: moves)
+        drag.choice = .init(issue: issue, column: noted, moves: moves)
       }
     }
   }
 
   /// Moves the issue with the transition, showing it in its new column straight away. A move Jira
-  /// refuses puts the card back where it was and says why on the column it was dropped on.
-  private func take(_ move: JiraTransition, for issue: JiraIssue, into column: String) async {
+  /// refuses puts the card back where it was and says why on `column`.
+  private func take(_ move: JiraTransition, for issue: JiraIssue, noting column: String) async {
     guard let client = app.client else { return }
 
     drag.notices[column] = nil
@@ -364,8 +372,9 @@ private struct BoardScroll: Equatable {
   /// The offset that puts a column's start where a swipe would have left it.
   func start(of column: Int) -> CGFloat { CGFloat(column) * pitch - inset }
 
-  /// The start of the column nearest where the board is.
-  var nearest: CGFloat { start(of: Int(((offset + inset) / pitch).rounded())) }
+  /// The column nearest where the board is, and its start.
+  var nearestIndex: Int { max(0, Int(((offset + inset) / pitch).rounded())) }
+  var nearest: CGFloat { start(of: nearestIndex) }
 }
 
 /// A drag across the board: the card being carried, where each card can move, the moves on their way
