@@ -3,6 +3,7 @@ import { X509Certificate } from 'node:crypto';
 import * as z from 'zod';
 
 import type { SecretRow } from '@/server/database/secret-rows';
+import { createSerial } from '@/server/runtime/serialize';
 
 import {
   createAuthority,
@@ -11,7 +12,6 @@ import {
   leafServes,
   type ServerCertificate,
 } from './authority';
-import { createSerial } from './prefs';
 
 const KeyedSchema = z.object({ certificate: z.string(), privateKey: z.string() });
 const LeafSchema = KeyedSchema.extend({ hostname: z.string() });

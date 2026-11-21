@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { PEM_MAX } from './certificates';
 import { FrameCamerasSchema } from './frame-camera';
 import { FRAME_ICON_NAMES } from './frame-icon-names';
 import { FrameAppSchema, FrameUpdateStatusSchema } from './frame-update';
@@ -1133,7 +1134,7 @@ export const FRAME_CA_HEADER = 'x-visor-frame-ca';
  * trusts, and they're public anyway.
  */
 export const FrameAuthoritiesSchema = z.object({
-  authorities: z.array(z.string().check(z.maxLength(8192))).check(z.maxLength(4)),
+  authorities: z.array(z.string().check(z.maxLength(PEM_MAX))).check(z.maxLength(4)),
 });
 
 export type FrameAuthorities = z.infer<typeof FrameAuthoritiesSchema>;

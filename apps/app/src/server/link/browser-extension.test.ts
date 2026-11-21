@@ -14,6 +14,7 @@ import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 
 import { hashKey } from '@/server/auth/key-hash';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createSerial } from '@/server/runtime/serialize';
 
 import { extensionRequest } from './browser-extension';
 import { newKey } from './config';
@@ -61,7 +62,7 @@ const fixture = () => {
   const state: LinkState = {
     now: Date.now,
     rejected: new Map(),
-    running: Promise.resolve(),
+    serial: createSerial(),
     options: {
       row: createMemorySecretRows()('link'),
       fields: {},

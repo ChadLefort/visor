@@ -1,6 +1,7 @@
 import { X509Certificate } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
+import { PEM_MAX } from '@visor/shared/certificates';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -29,8 +30,8 @@ const RequestSchema = z.object({
 });
 
 const IssuedSchema = z.object({
-  certificate: z.string().max(8192),
-  authority: z.string().max(8192),
+  certificate: z.string().max(PEM_MAX),
+  authority: z.string().max(PEM_MAX),
 });
 
 export type GroupAuthority = { holder: string; certificate: string };

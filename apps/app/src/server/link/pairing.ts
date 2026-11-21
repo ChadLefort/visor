@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual, X509Certificate } from 'node:
 
 import { getLogger } from '@logtape/logtape';
 import { readBoundedJson } from '@visor/shared/bounded-body';
-import { plainFingerprint } from '@visor/shared/fingerprint';
+import { plainFingerprint } from '@visor/shared/certificates';
 import {
   InstanceColorSchema,
   InstanceIconSchema,
@@ -13,7 +13,9 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { isOwnAddress } from '@visor/shared/sharing';
 import * as z from 'zod';
 
-import { isAuthority, parseInviteCode } from './config';
+import { createRateLimit } from '@/server/runtime/rate-limit';
+
+import { AuthoritySchema, parseInviteCode } from './config';
 import { unreachable } from './trade';
 
 const logger = getLogger(['visor', 'link', 'pairing']);
@@ -74,7 +76,6 @@ export const matchingCode = (
   ).padStart(6, '0');
 
 const NonceSchema = z.string().regex(/^[0-9a-f]{32}$/);
-const AuthoritySchema = z.string().max(8192).refine(isAuthority);
 
 const FromSchema = z.object({
   url: z.string().max(2048).refine(isOwnAddress),
@@ -127,7 +128,7 @@ type PairingState = {
   now: () => number;
   incoming?: Incoming;
   outgoing?: Outgoing;
-  requests: number[];
+  allow: () => boolean;
 };
 
 const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
@@ -283,18 +284,6 @@ const view = (state: PairingState): PairingView => {
   };
 };
 
-const tooMany = (state: PairingState) => {
-  const now = state.now();
-
-  state.requests = state.requests.filter((at) => at > now - 60_000);
-
-  if (state.requests.length >= REQUESTS_PER_MINUTE) return true;
-
-  state.requests.push(now);
-
-  return false;
-};
-
 const requested = async (
   state: PairingState,
   step: Extract<z.infer<typeof StepSchema>, { step: 'request' }>,
@@ -364,7 +353,7 @@ const revealed = async (
 
 /** Another instance's step, unauthenticated, so it's limited and checked before anything else. */
 const receive = async (state: PairingState, input: unknown): Promise<Answer> => {
-  if (tooMany(state))
+  if (!state.allow())
     return { status: 429, body: { error: 'Too many link requests. Try again in a minute.' } };
 
   const parsed = StepSchema.safeParse(input);
@@ -405,7 +394,8 @@ const receive = async (state: PairingState, input: unknown): Promise<Answer> => 
  * with each side's certificate authority pinned rather than installed.
  */
 export const createPairing = (options: PairingOptions) => {
-  const state: PairingState = { options, now: options.now ?? Date.now, requests: [] };
+  const now = options.now ?? Date.now;
+  const state: PairingState = { options, now, allow: createRateLimit(REQUESTS_PER_MINUTE, now) };
 
   return {
     view: () => view(state),

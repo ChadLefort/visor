@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { plainFingerprint } from '@visor/shared/fingerprint';
+import { plainFingerprint } from '@visor/shared/certificates';
 
 const xml = (text: string) =>
   text

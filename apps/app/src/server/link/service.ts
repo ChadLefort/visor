@@ -32,6 +32,7 @@ import * as z from 'zod';
 import { hashKey } from '@/server/auth/key-hash';
 import { createAwayWatch } from '@/server/cache/away';
 import { createPromiseCache } from '@/server/cache/promises';
+import { createSerial } from '@/server/runtime/serialize';
 
 import { createLinkedBackends } from './backends';
 import { extensionRequest } from './browser-extension';
@@ -41,6 +42,7 @@ import {
   inviteCode,
   isAuthority,
   linkOrigin,
+  MAX_PINNED,
   memberFrom,
   newKey,
   parseInviteCode,
@@ -64,7 +66,6 @@ import {
   pinnedTls,
   publicMember,
   save,
-  serial,
   signature,
   tick,
   trade,
@@ -127,7 +128,7 @@ const startGroup = async (state: LinkState, address: string | undefined) => {
 };
 
 const invite = (state: LinkState, address: string | undefined) =>
-  serial(state, async () => {
+  state.serial(async () => {
     const config = state.config ?? (await startGroup(state, address));
     const token = newKey();
 
@@ -161,7 +162,7 @@ const joiningMember = (input: unknown) => {
 };
 
 const accept = (state: LinkState, input: unknown) =>
-  serial(state, async () => {
+  state.serial(async () => {
     const current = state.config;
     const { token, member, key, ca } = joiningMember(input);
 
@@ -198,7 +199,7 @@ const join = (
   address: string | undefined,
   pin?: string,
 ) =>
-  serial(state, async () => {
+  state.serial(async () => {
     if (state.config)
       throw new WorkflowControlError('invalid-request', 'Leave the current group first.');
 
@@ -237,16 +238,16 @@ const join = (
 
 // Pins another instance's authority, found when linking with a matching code.
 const pin = (state: LinkState, ca: string) =>
-  serial(state, async () => {
+  state.serial(async () => {
     const current = linked(state);
 
-    current.cas = [...new Set([...(current.cas ?? []), ca])].slice(-16);
+    current.cas = [...new Set([...(current.cas ?? []), ca])].slice(-MAX_PINNED);
     await save(state);
   });
 
 // Another linked instance trades with this one.
 const receive = (state: LinkState, headers: Headers, input: unknown) =>
-  serial(state, async () => {
+  state.serial(async () => {
     const current = state.config;
 
     if (!current || !memberFrom(current.group, headers)) return undefined;
@@ -279,7 +280,7 @@ const member = (state: LinkState, url: string | undefined) => {
 };
 
 const setMaster = async (state: LinkState, url: string | undefined) => {
-  await serial(state, async () => {
+  await state.serial(async () => {
     const next = member(state, url).url;
     const previous = linked(state).group.master;
     const current = await changeGroup(state, (group) => ({ ...group, master: next }));
@@ -297,7 +298,7 @@ const setMaster = async (state: LinkState, url: string | undefined) => {
 
 // Takes an instance out of the group, this one included; the leader has to hand over first.
 const remove = (state: LinkState, url: string | undefined) =>
-  serial(state, async () => {
+  state.serial(async () => {
     const removed = member(state, url).url;
 
     if (removed === linked(state).group.master)
@@ -549,7 +550,7 @@ export const createLinkService = (options: LinkOptions) => {
     options,
     now: options.now ?? Date.now,
     rejected: new Map(),
-    running: Promise.resolve(),
+    serial: createSerial(),
   };
 
   let timer: ReturnType<typeof setInterval> | undefined;

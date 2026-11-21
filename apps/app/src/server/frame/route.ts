@@ -3,6 +3,7 @@ import {
   FRAME_APP_HEADER,
   FRAME_CA_HEADER,
   FRAME_COOKIE,
+  FRAME_ROUTES,
   FrameBrightnessSchema,
   FrameHomeCallSchema,
   FrameNeedDoSchema,
@@ -221,7 +222,7 @@ const pairedOnly = (frame: Frame, ownerSession: FrameOwnerSession) =>
  */
 const createFramePublicRoutes = (frame: Frame) =>
   new Hono<FrameEnv>()
-    .post('/pair', jsonBody(FramePairSchema, { limit: 1024 }), async (c) => {
+    .post(FRAME_ROUTES.pair, jsonBody(FramePairSchema, { limit: 1024 }), async (c) => {
       const { code, ...as } = c.req.valid('json');
       const paired = await frame.pairings.redeem(code, as);
 
@@ -229,7 +230,7 @@ const createFramePublicRoutes = (frame: Frame) =>
         'Set-Cookie': frameCookie(paired.token),
       });
     })
-    .get('/authorities', async (c) => c.json({ authorities: await frame.authorities() }));
+    .get(FRAME_ROUTES.authorities, async (c) => c.json({ authorities: await frame.authorities() }));
 
 /**
  * The frame's own API at `/api/frame`, for a paired frame's cookie or the signed-in owner's

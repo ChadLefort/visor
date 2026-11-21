@@ -1,6 +1,6 @@
 import { X509Certificate } from 'node:crypto';
 
-import { plainFingerprint } from '@visor/shared/fingerprint';
+import { plainFingerprint } from '@visor/shared/certificates';
 import type { FrameDevice } from '@visor/shared/frame';
 
 import type { FrameAppReport } from './presence';

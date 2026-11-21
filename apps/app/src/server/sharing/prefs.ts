@@ -19,19 +19,6 @@ const PrefsSchema = z.object({
 
 export type Prefs = z.infer<typeof PrefsSchema>;
 
-/** Runs one piece of work at a time, in the order asked, whether the last one failed or not. */
-export const createSerial = () => {
-  let running: Promise<unknown> = Promise.resolve();
-
-  return <T>(work: () => Promise<T>) => {
-    const next = running.then(work);
-
-    running = next.catch(() => undefined);
-
-    return next;
-  };
-};
-
 /** How the owner set up sharing, kept in the profile's secrets beside Visor's certificates. */
 export const createPrefs = (row: SecretRow) => {
   const read = async (): Promise<Prefs> => {

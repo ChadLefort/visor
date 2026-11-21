@@ -8,7 +8,7 @@ import * as z from 'zod';
 
 import { type LinkConfig, memberFrom } from './config';
 import { RECORD_KINDS, type RecordKind, type RecordStore, type SyncRecord } from './record-store';
-import { call, type LinkState, save, serial } from './trade';
+import { call, type LinkState, save } from './trade';
 
 const logger = getLogger(['visor', 'link', 'records']);
 
@@ -363,7 +363,7 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
 
   // The switches change like any shared setting, newest winning; one left out stays as it is.
   const setSwitches = (choice: Partial<LinkSync>) =>
-    serial(state, async () => {
+    state.serial(async () => {
       const current = state.config;
 
       if (!current)

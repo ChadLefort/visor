@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 
+import { createSerial } from '@/server/runtime/serialize';
+
 import { call, callToFile, type LinkOptions, type LinkState } from './trade';
 
 // An unlinked state whose calls all get `status` back with a plain error.
@@ -11,7 +13,7 @@ const answering = (status: number): LinkState => ({
   } as LinkOptions,
   now: Date.now,
   rejected: new Map(),
-  running: Promise.resolve(),
+  serial: createSerial(),
 });
 
 const refusal = (status: number) =>

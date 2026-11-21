@@ -1,13 +1,14 @@
 import { hostname as machineName } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
-import { plainFingerprint } from '@visor/shared/fingerprint';
+import { plainFingerprint } from '@visor/shared/certificates';
 import { networkHostname, shortNameOf } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type Nearby, type SharingView } from '@visor/shared/sharing';
 import { renderSVG } from 'uqr';
 
 import type { SecretRow } from '@/server/database/secret-rows';
+import { createSerial } from '@/server/runtime/serialize';
 
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
 import { createBootstrap } from './bootstrap';
@@ -18,7 +19,7 @@ import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain
 import { createListener, type ListenerOptions } from './listener';
 import { type MdnsTools, publishing, systemTools } from './mdns';
 import { createNameCheck, defaultShortName } from './names';
-import { createPrefs, createSerial, type Prefs } from './prefs';
+import { createPrefs, type Prefs } from './prefs';
 import type { SharingOptions } from './sharing-runtime';
 
 const logger = getLogger(['visor', 'sharing', 'service']);

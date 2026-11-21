@@ -3,6 +3,8 @@ import { isAbsolute } from 'node:path';
 import { SHARING_STATES } from '@visor/shared/sharing';
 import * as z from 'zod';
 
+import { createSerial } from '@/server/runtime/serialize';
+
 import { DEFAULT_HOSTNAME, isLanAddress, LOCAL_HOSTNAME } from './rules';
 import { LanSharingCleanupError, startLanSharing } from './sharing';
 
@@ -109,18 +111,7 @@ type RuntimeState = {
   resource?: SharingResource;
   options?: SharingOptions;
   stopping: boolean;
-  pending: Promise<void>;
-};
-
-const serialize = <T>(state: RuntimeState, operation: () => Promise<T>): Promise<T> => {
-  const result = state.pending.then(operation);
-
-  state.pending = result.then(
-    () => {},
-    () => {},
-  );
-
-  return result;
+  serial: ReturnType<typeof createSerial>;
 };
 
 const runtimeStatus = (state: RuntimeState): SharingStatus =>
@@ -183,7 +174,7 @@ const stopSharing = async (state: RuntimeState) => {
 };
 
 export const createSharingRuntime = (input: RuntimeInput) => {
-  const state: RuntimeState = { stopping: false, pending: Promise.resolve() };
+  const state: RuntimeState = { stopping: false, serial: createSerial() };
   const status = () => runtimeStatus(state);
 
   // The control socket validated the options; only the default name is filled in here.
@@ -192,10 +183,10 @@ export const createSharingRuntime = (input: RuntimeInput) => {
 
     if (state.stopping) return Promise.reject(new Error('Backend is shutting down.'));
 
-    return serialize(state, () => startSharing(input, state, validated));
+    return state.serial(() => startSharing(input, state, validated));
   };
 
-  const unshare = () => serialize(state, () => stopSharing(state));
+  const unshare = () => state.serial(() => stopSharing(state));
 
   const close = () => {
     state.stopping = true;

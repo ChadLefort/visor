@@ -1,6 +1,7 @@
 import { randomBytes, X509Certificate } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
+import { PEM_MAX } from '@visor/shared/certificates';
 import {
   InstanceColorSchema,
   InstanceIconSchema,
@@ -65,7 +66,10 @@ export const isAuthority = (pem: string) => {
   }
 };
 
-const AuthoritySchema = z.string().max(8192).refine(isAuthority);
+export const AuthoritySchema = z.string().max(PEM_MAX).refine(isAuthority);
+
+/** How many authorities pinned by linking with a code an instance keeps, newest last. */
+export const MAX_PINNED = 16;
 
 const KEY = /^pil_[\w-]{43}$/;
 
@@ -156,7 +160,7 @@ const LinkConfigSchema = z.object({
   group: z.unknown(),
   shared: z.unknown(),
   invites: z.unknown(),
-  cas: z.array(AuthoritySchema).max(16).optional().catch(undefined),
+  cas: z.array(AuthoritySchema).max(MAX_PINNED).optional().catch(undefined),
 });
 
 const SavedGroupSchema = z.looseObject({ members: z.array(z.unknown()) });

@@ -18,6 +18,7 @@ import * as z from 'zod';
 import { MAX_PHOTO_BYTES } from '@/server/auth/owner-photo';
 import type { SecretRow } from '@/server/database/secret-rows';
 import type { BackendRestart } from '@/server/local-backend/restart';
+import type { createSerial } from '@/server/runtime/serialize';
 
 import {
   type Field,
@@ -75,7 +76,7 @@ export type LinkState = {
   config?: LinkConfig;
   /** When each field's value was turned down here as invalid, so the same one isn't tried again. */
   rejected: Map<Field, number>;
-  running: Promise<void>;
+  serial: ReturnType<typeof createSerial>;
   round?: Promise<void>;
   /** The config as last written, so a save that changes nothing writes nothing. */
   saved?: string;
@@ -144,18 +145,6 @@ export const parseExchange = (value: unknown) => {
     throw new WorkflowControlError('unavailable', 'A linked instance is newer. Update this one.');
 
   return { group, shared: parseShared(parsed.data.shared) };
-};
-
-// One change at a time, so a trade and an owner's action never write over each other.
-export const serial = <T>(state: LinkState, work: () => Promise<T>) => {
-  const next = state.running.then(work);
-
-  state.running = next.then(
-    () => {},
-    () => {},
-  );
-
-  return next;
 };
 
 // Each round saves what it traded, which is mostly what was already there.
@@ -412,7 +401,7 @@ const tradeWith = async (state: LinkState, current: LinkConfig, url: string) => 
   // or another instance joining.
   const remote = parseExchange(await call(state, url, LINK_SYNC_PATH, exchangeBody(current)));
 
-  await serial(state, async () => {
+  await state.serial(async () => {
     if (state.config === current) await adopt(state, current, remote);
   });
 };
@@ -422,7 +411,7 @@ const tradeRound = async (state: LinkState) => {
 
   if (!current) return;
 
-  await serial(state, () => notice(state, current));
+  await state.serial(() => notice(state, current));
 
   const targets =
     current.group.master === current.self
@@ -437,7 +426,7 @@ const tradeRound = async (state: LinkState) => {
     });
   }
 
-  await serial(state, async () => {
+  await state.serial(async () => {
     if (state.config) await save(state);
   });
 };

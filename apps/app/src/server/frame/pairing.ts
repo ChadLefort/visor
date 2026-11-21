@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { plainFingerprint } from '@visor/shared/fingerprint';
+import { plainFingerprint } from '@visor/shared/certificates';
 import {
   FRAME_LIMITS,
   type FrameDevice,

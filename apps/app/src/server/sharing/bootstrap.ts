@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 
-import { plainFingerprint } from '@visor/shared/fingerprint';
+import { plainFingerprint } from '@visor/shared/certificates';
+
+import { createRateLimit } from '@/server/runtime/rate-limit';
 
 import { mobileconfig } from './mobileconfig';
 import { phonePage } from './phone-page';
@@ -125,7 +127,7 @@ const DOWNLOADS = new Set(['/phone/visor.mobileconfig', '/phone/ca.der', '/phone
 
 type BootstrapState = {
   codes: Map<string, Code>;
-  requests: number[];
+  allow: () => boolean;
   now: () => number;
   onSetUp: () => void;
   running?: { key: string; listener: Listener; material: PhoneMaterial };
@@ -144,19 +146,13 @@ const take = (state: BootstrapState, code: string | null, client: string | undef
   return entry;
 };
 
-const flooded = (state: BootstrapState) => {
-  state.requests = state.requests.filter((at) => at > state.now() - 60_000);
-
-  return state.requests.push(state.now()) > REQUESTS_PER_MINUTE;
-};
-
 const handle = (state: BootstrapState, request: Request, client: string | undefined) => {
   const material = state.running?.material;
   const url = new URL(request.url);
   const route = ROUTES[url.pathname];
   const host = request.headers.get('host');
 
-  if (flooded(state))
+  if (!state.allow())
     return new Response('Too many requests.', { status: 429, headers: SECURITY_HEADERS });
 
   if (!material || !route || (request.method !== 'GET' && request.method !== 'HEAD'))
@@ -187,7 +183,12 @@ const handle = (state: BootstrapState, request: Request, client: string | undefi
  * that used the code first.
  */
 export const createBootstrap = ({ listen, now = Date.now, onSetUp }: BootstrapOptions) => {
-  const state: BootstrapState = { codes: new Map(), requests: [], now, onSetUp };
+  const state: BootstrapState = {
+    codes: new Map(),
+    allow: createRateLimit(REQUESTS_PER_MINUTE, now),
+    now,
+    onSetUp,
+  };
 
   const stop = () => {
     void state.running?.listener.stop(true);
