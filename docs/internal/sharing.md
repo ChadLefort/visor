@@ -39,7 +39,8 @@ To switch an instance from the owner's files to its own certificate without losi
 
 1. Update the frame to an app that trusts the authority, through Settings, Frame.
 2. Wait until Settings, Frame shows it **trusts Visor's authority**.
-3. Move the files aside and restart sharing.
+3. If the instance is linked, it will adopt the group's certificate instead, which the frame doesn't trust yet. Pair the frame again after the switch, or switch before linking.
+4. Move the files aside, keeping them, and restart sharing. Putting them back recovers the frame, which keeps its pin.
 
 ## Advertising and Nearby
 
@@ -84,4 +85,4 @@ The iPhone page also offers `visor://pair?origin=<HTTPS origin>&ca=<SHA-256 of t
 - A `_visor._tcp` or Avahi publisher left by a backend that died keeps advertising until that process ends, so Nearby can list an instance that isn't there. Visor only cleans up stale `dns-sd -P` publishers.
 - A linked group's authority stays with its holder. If the holder leaves, members keep their certificates until they end, then fall back to their own authorities.
 - Home Assistant pins a fingerprint that changes when the certificate is reissued.
-- A frame trusts the authorities it fetched last. An instance that joins a group switches to the group's certificate at once, before its frames have fetched the group's authority, so those frames need pairing again. Leaving is fine: they still hold the instance's own.
+- A frame trusts the authorities it fetched last. An instance that joins a group switches to the group's certificate at once, before its frames have fetched the group's authority, so those frames need pairing again. Leaving is fine: they still hold the instance's own. The same goes for a linked instance whose owner's files served: it takes no group certificate until the files go, so its frames hold only its own authority, and moving the files aside makes it adopt the group's and drop them.
