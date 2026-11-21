@@ -283,6 +283,7 @@ extension View {
       case .folder(let folder): FolderView(folder: folder)
       case .file(let folder, let path, let status): FileView(folder: folder, path: path, status: status)
       case .settings: SettingsView()
+      case .terminal(let id): TerminalScreen.shell(id)
       }
     }
   }

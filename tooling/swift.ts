@@ -8,7 +8,17 @@ import { SKIPPED } from './check-output';
 import { git, ROOT } from './repo';
 
 const IOS = 'apps/ios';
-const FOLDERS = [`${IOS}/Visor`, `${IOS}/VisorWidgets`, `${IOS}/Shared`, `${IOS}/VisorKit`];
+
+const FOLDERS = [
+  `${IOS}/Visor`,
+  `${IOS}/VisorWidgets`,
+  `${IOS}/Shared`,
+  `${IOS}/VisorKit`,
+  `${IOS}/GhosttyVT`,
+];
+
+// The terminal's package links libghostty-vt, which `bun run ios:ghostty` builds and git ignores.
+const GHOSTTY = `${IOS}/GhosttyVT`;
 
 // xcode-select often points at the Command Line Tools, which have no swift-format; Xcode does.
 const XCODE = '/Applications/Xcode.app/Contents/Developer';
@@ -82,8 +92,18 @@ const format = async (mode: string | undefined) => {
 const lint = async () =>
   run(['xcrun', 'swift-format', 'lint', '--strict', '--parallel', ...(await swiftFiles())]);
 
-// VisorKit's tests run on this Mac; the app's own build is Xcode's.
-const test = () => run(['xcrun', 'swift', 'test', '--package-path', `${IOS}/VisorKit`]);
+// VisorKit's and the terminal's tests run on this Mac; the app's own build is Xcode's.
+const test = () => {
+  const kit = run(['xcrun', 'swift', 'test', '--package-path', `${IOS}/VisorKit`]);
+
+  if (!existsSync(`${ROOT}/${GHOSTTY}/ghostty-vt.xcframework`)) {
+    console.log(`${GHOSTTY} ${SKIPPED} run bun run ios:ghostty to build libghostty-vt first.`);
+
+    return kit;
+  }
+
+  return kit || run(['xcrun', 'swift', 'test', '--package-path', GHOSTTY]);
+};
 
 const [command, mode] = process.argv.slice(2);
 

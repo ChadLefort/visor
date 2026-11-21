@@ -1,0 +1,137 @@
+import GhosttyVt
+import Testing
+
+@testable import TerminalCore
+
+private let escape: UInt8 = 0x1B
+
+@Test func readsWhatAProgramPrints() throws {
+  let terminal = try Terminal(columns: 20, rows: 4)
+
+  terminal.write("hello\r\n\u{1B}[1;32mgreen\u{1B}[0m")
+
+  #expect(terminal.text() == "hello\ngreen")
+
+  let frame = terminal.frame()
+
+  #expect(frame.columns == 20)
+  #expect(frame.rows.count == 4)
+  #expect(frame.rows[1][0].text == "g")
+  #expect(frame.rows[1][0].bold)
+  #expect(frame.rows[1][0].foreground != nil)
+  #expect(frame.rows[0][0].foreground == nil)
+  #expect(frame.cursor?.row == 1)
+  #expect(frame.cursor?.column == 5)
+}
+
+@Test func encodesKeysInTheProgramsModes() throws {
+  let terminal = try Terminal(columns: 20, rows: 4)
+
+  #expect(terminal.encode(.character("c"), modifiers: .control) == [0x03])
+  #expect(terminal.encode(.enter) == [0x0D])
+  #expect(terminal.encode(.tab) == [0x09])
+  #expect(terminal.encode(.escape) == [escape])
+  #expect(terminal.encode(.up) == [escape] + Array("[A".utf8))
+  #expect(terminal.encode(.character("b"), modifiers: .alt) == [escape] + Array("b".utf8))
+  #expect(terminal.encode(.character("|")) == Array("|".utf8))
+
+  // Programs like vim turn on application cursor keys.
+  terminal.write("\u{1B}[?1h")
+
+  #expect(terminal.encode(.up) == [escape] + Array("OA".utf8))
+}
+
+@Test func pastesBracketedWhenTheProgramAsks() throws {
+  let terminal = try Terminal(columns: 20, rows: 4)
+
+  #expect(terminal.paste("ls\nexit") == Array("ls\rexit".utf8))
+
+  terminal.write("\u{1B}[?2004h")
+
+  #expect(terminal.paste("ls\n") == Array("\u{1B}[200~ls\n\u{1B}[201~".utf8))
+}
+
+@Test func answersQueriesThroughReply() throws {
+  let terminal = try Terminal(columns: 20, rows: 4)
+  var replies: [[UInt8]] = []
+
+  terminal.reply = { replies.append($0) }
+  terminal.write("ab\u{1B}[6n")
+
+  #expect(replies == [Array("\u{1B}[1;3R".utf8)])
+}
+
+@Test func restoresASnapshotAndFindsItsEnd() throws {
+  let original = try Terminal(columns: 30, rows: 5)
+
+  original.write("restored line\r\n")
+
+  var pointer: UnsafeMutablePointer<UInt8>?
+  var length = 0
+
+  try #require(ghostty_snapshot_encode_alloc(original.handle, nil, &pointer, &length) == GHOSTTY_SUCCESS)
+
+  let snapshot = Array(UnsafeBufferPointer(start: try #require(pointer), count: length))
+
+  ghostty_free(nil, pointer, length)
+
+  let stream = snapshot + Array("after".utf8)
+  let (terminal, end) = try Terminal.restore(snapshot: stream)
+
+  #expect(end == snapshot.count)
+
+  terminal.write(stream[end...])
+
+  #expect(terminal.text() == "restored line\nafter")
+  #expect(terminal.columns == 30)
+}
+
+@Test func refusesBytesThatArentASnapshot() {
+  #expect(throws: TerminalError.self) { try Terminal.restore(snapshot: Array("plain text".utf8)) }
+}
+
+@Test func copiesTheSelection() throws {
+  let terminal = try Terminal(columns: 20, rows: 4)
+
+  terminal.write("first\r\nsecond line")
+  terminal.select(from: (0, 1), to: (5, 1))
+
+  #expect(terminal.selectedText() == "second")
+  #expect(terminal.frame().rows[1][0].selected)
+
+  terminal.clearSelection()
+
+  #expect(terminal.selectedText() == nil)
+}
+
+@Test func drawsWithThePaletteItWasGiven() throws {
+  let terminal = try Terminal(columns: 10, rows: 2)
+  let red = try #require(TerminalColor(hex: "#ff0000"))
+  let ansi = (0..<16).map { _ in TerminalColor(red: 1, green: 2, blue: 3) }
+
+  terminal.setPalette(
+    TerminalPalette(
+      foreground: try #require(TerminalColor(hex: "ececec")), background: red, cursor: red, ansi: ansi))
+  terminal.write("\u{1B}[31mx")
+
+  let frame = terminal.frame()
+
+  #expect(frame.background == red)
+  #expect(frame.rows[0][0].foreground == TerminalColor(red: 1, green: 2, blue: 3))
+}
+
+@Test func scrollsBackAndReturns() throws {
+  let terminal = try Terminal(columns: 10, rows: 2)
+
+  for line in 0..<10 { terminal.write("line \(line)\r\n") }
+
+  #expect(terminal.atBottom)
+
+  terminal.scroll(by: -3)
+
+  #expect(!terminal.atBottom)
+
+  terminal.scrollToBottom()
+
+  #expect(terminal.atBottom)
+}

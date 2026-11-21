@@ -1,0 +1,71 @@
+import Foundation
+import Synchronization
+import Testing
+
+@testable import VisorKit
+
+@Test func readsAShellsStream() {
+  var parser = ServerSentEventParser()
+  let events = parser.feed(
+    Array("event: data\ndata: \"\\u001b[32mok\\u001b[0m\\r\\n\"\n\n: ping\n\nevent: exit\ndata: {}\n\n".utf8))
+
+  #expect(events.compactMap(ShellConnection.output(from:)) == [.data("\u{1B}[32mok\u{1B}[0m\r\n"), .exit])
+}
+
+@Test func skipsWhatItDoesntKnow() {
+  #expect(ShellConnection.output(from: ServerSentEvent(event: "message", data: "x")) == nil)
+  #expect(ShellConnection.output(from: ServerSentEvent(event: "data", data: "not json")) == nil)
+}
+
+@Test func keepsTheSizeWithinWhatTheServerTakes() {
+  #expect(ShellSize(columns: 1, rows: 9000) == ShellSize(columns: 2, rows: 500))
+  #expect(ShellSize(columns: 48, rows: 30).cols == 48)
+}
+
+@Test func sendsTypingInOrderOneRequestAtATime() async {
+  let sent = Mutex<[String]>([])
+  let busy = Mutex(false)
+  let overlapped = Mutex(false)
+  let queue = InputQueue { text in
+    if busy.withLock({
+      let was = $0
+      $0 = true
+      return was
+    }) {
+      overlapped.withLock { $0 = true }
+    }
+
+    try await Task.sleep(for: .milliseconds(20))
+    sent.withLock { $0.append(text) }
+    busy.withLock { $0 = false }
+  }
+
+  await queue.type("l")
+  await queue.type("s")
+  await queue.type("\r")
+  await queue.flushed()
+
+  #expect(sent.withLock { $0.joined() } == "ls\r")
+  #expect(sent.withLock { $0.first } == "l")
+  #expect(!overlapped.withLock { $0 })
+}
+
+@Test func keepsGoingAfterAFailedSend() async {
+  let sent = Mutex<[String]>([])
+  let failures = Mutex(0)
+  let queue = InputQueue(
+    send: { text in
+      if text == "bad" { throw VisorError(status: 500, message: "no") }
+
+      sent.withLock { $0.append(text) }
+    },
+    failed: { _ in failures.withLock { $0 += 1 } })
+
+  await queue.type("bad")
+  await queue.flushed()
+  await queue.type("good")
+  await queue.flushed()
+
+  #expect(sent.withLock { $0 } == ["good"])
+  #expect(failures.withLock { $0 } == 1)
+}

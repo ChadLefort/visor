@@ -21,6 +21,8 @@ enum Route: Hashable {
   case conversation(String)
   /// A conversation on another Visor in the owner's linked group.
   case linked(String, LinkMember)
+  /// A shell Visor runs, by its terminal id: a conversation's key, or `home`.
+  case terminal(String)
   case needsYou
   case archived
   case chats
@@ -468,6 +470,7 @@ final class AppModel {
       guard let key = parts.first else { return }
 
       path = [.conversation(key)]
+    case "terminal": path = [.terminal(parts.first ?? "home")]
     case "settings": path = [.settings]
     case "todos": path = [.todos]
     case "calendar": path = [.calendar]

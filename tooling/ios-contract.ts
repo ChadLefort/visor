@@ -1,10 +1,10 @@
 // Writes what the iPhone app shares with the web app, the tool catalog, the Sentinel mark and the
-// built-in themes, and copies the app's JetBrains Mono from the design system:
+// built-in themes with their terminal colors, and copies the app's JetBrains Mono from the design system:
 // `bun tooling/ios-contract.ts`. `ios-contract.test.ts` checks what's written is what this makes.
 import { join } from 'node:path';
 
 import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
-import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, readablePalette, terminalPalette } from '@visor/shared/appearance/themes';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
 
@@ -39,11 +39,12 @@ export const iosContract = () =>
       renamed: Object.fromEntries(SAVED_TOOL_NAMES),
       sentinel: sentinel(),
       providerMarks: PROVIDER_MARKS,
-      themes: BUILT_IN_THEMES.map(({ id, name, scheme, palette }) => ({
-        id,
-        name,
-        scheme,
-        palette,
+      themes: BUILT_IN_THEMES.map((theme) => ({
+        id: theme.id,
+        name: theme.name,
+        scheme: theme.scheme,
+        palette: theme.palette,
+        terminal: terminalPalette(theme, readablePalette(theme)),
       })),
     },
     null,

@@ -38,6 +38,9 @@ public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
   public let scheme: String
   /// `#rrggbb` colors by palette key, like `bg`, `panel` and `accent`.
   public let palette: [String: String]
+  /// `#rrggbb` terminal colors by key, like `background` and `brightRed`: every one for a built-in
+  /// theme, and only those it sets for one the owner made.
+  public let terminal: [String: String]?
 
   public var light: Bool { scheme == "light" }
 
@@ -48,11 +51,12 @@ public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
     builtIn.first ?? VisorTheme(id: "one-dark", name: "One Dark", scheme: "dark", palette: [:])
   }
 
-  public init(id: String, name: String, scheme: String, palette: [String: String]) {
+  public init(id: String, name: String, scheme: String, palette: [String: String], terminal: [String: String]? = nil) {
     self.id = id
     self.name = name
     self.scheme = scheme
     self.palette = palette
+    self.terminal = terminal
   }
 }
 

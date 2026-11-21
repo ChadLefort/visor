@@ -1,0 +1,379 @@
+import TerminalCore
+import UIKit
+
+/// Draws a terminal with Core Text and takes its typing: the software keyboard, a hardware one, the
+/// keyboard row above it, and dictation. A drag scrolls the scrollback, or selects in select mode,
+/// and a pinch changes the font size.
+final class TerminalCanvas: UIView, UIKeyInput {
+  var terminal: Terminal? { didSet { resized(force: true) } }
+  /// The bytes to send the program.
+  var send: ([UInt8]) -> Void = { _ in }
+  /// The grid fits the view; this hears each new size.
+  var onResize: (_ columns: Int, _ rows: Int) -> Void = { _, _ in }
+  /// Modifiers the keyboard row holds for the next key; reading them lets go of a one-shot one.
+  var takeModifiers: () -> TerminalModifiers = { [] }
+  var onFontSize: (CGFloat) -> Void = { _ in }
+  var selecting = false {
+    didSet { if !selecting { selectionStart = nil } }
+  }
+  var selectionColor = TerminalColor(red: 0x3A, green: 0x40, blue: 0x4A)
+  var fontSize: CGFloat = 13 { didSet { if fontSize != oldValue { fontChanged() } } }
+
+  private var accessory: UIView?
+  private var font = UIFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+  private var boldFont = UIFont.monospacedSystemFont(ofSize: 13, weight: .bold)
+  private(set) var cell = CGSize(width: 8, height: 16)
+  private var grid = (columns: 0, rows: 0)
+  private var scrollRemainder: CGFloat = 0
+  private var pinchStart: CGFloat = 13
+  private var selectionStart: (column: Int, row: Int)?
+  /// Takes the keyboard once it's on screen, as a terminal opened to type in should.
+  var focusesOnAppear = true
+
+  static let fontRange: ClosedRange<CGFloat> = 9...24
+
+  init() {
+    super.init(frame: .zero)
+    isOpaque = true
+    contentMode = .redraw
+    isAccessibilityElement = true
+    accessibilityLabel = "Terminal"
+    accessibilityTraits = .allowsDirectInteraction
+    addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+    addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragged)))
+    addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched)))
+    fontChanged()
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  // MARK: Layout
+
+  private func fontChanged() {
+    font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+    boldFont = .monospacedSystemFont(ofSize: fontSize, weight: .bold)
+
+    let width = ("M" as NSString).size(withAttributes: [.font: font]).width
+
+    cell = CGSize(width: ceil(width * 100) / 100, height: ceil(font.lineHeight))
+    resized(force: true)
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+
+    guard window != nil, focusesOnAppear else { return }
+
+    focusesOnAppear = false
+    Task { _ = becomeFirstResponder() }
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    resized(force: false)
+  }
+
+  private func resized(force: Bool) {
+    guard bounds.width > 0, bounds.height > 0 else { return }
+
+    let columns = max(Int(bounds.width / cell.width), 2)
+    let rows = max(Int(bounds.height / cell.height), 2)
+
+    guard force || columns != grid.columns || rows != grid.rows else { return }
+
+    grid = (columns, rows)
+    terminal?.resize(columns: columns, rows: rows, cellWidth: Int(cell.width), cellHeight: Int(cell.height))
+    onResize(columns, rows)
+    setNeedsDisplay()
+  }
+
+  // MARK: Drawing
+
+  override func draw(_ rect: CGRect) {
+    guard let terminal, let context = UIGraphicsGetCurrentContext() else { return }
+
+    let frame = terminal.frame()
+
+    context.setFillColor(frame.background.cgColor)
+    context.fill(bounds)
+
+    for (row, cells) in frame.rows.enumerated() {
+      let y = CGFloat(row) * cell.height
+
+      guard y < rect.maxY, y + cell.height > rect.minY else { continue }
+
+      drawBackgrounds(cells, y: y, frame: frame, in: context)
+      drawText(cells, y: y, frame: frame)
+    }
+
+    if let cursor = frame.cursor { drawCursor(cursor, frame: frame, in: context) }
+  }
+
+  private func colors(
+    of cell: TerminalCell, in frame: TerminalFrame
+  ) -> (foreground: TerminalColor, background: TerminalColor?) {
+    var foreground = cell.foreground ?? frame.foreground
+    var background = cell.background
+
+    if cell.inverse {
+      (foreground, background) = (background ?? frame.background, foreground)
+    }
+
+    if cell.selected { background = selectionColor }
+
+    return (foreground, background)
+  }
+
+  private func drawBackgrounds(_ cells: [TerminalCell], y: CGFloat, frame: TerminalFrame, in context: CGContext) {
+    for (column, item) in cells.enumerated() {
+      guard let background = colors(of: item, in: frame).background else { continue }
+
+      context.setFillColor(background.cgColor)
+      context.fill(CGRect(x: CGFloat(column) * cell.width, y: y, width: cell.width + 0.5, height: cell.height))
+    }
+  }
+
+  // Runs of plain ASCII cells in one style draw as one string; anything wider draws in its own
+  // cell, so a wide character or a symbol from a fallback font can't push the grid out of line.
+  private func drawText(_ cells: [TerminalCell], y: CGFloat, frame: TerminalFrame) {
+    var column = 0
+
+    while column < cells.count {
+      let first = cells[column]
+
+      if first.text.isEmpty || first.invisible {
+        column += 1
+
+        continue
+      }
+
+      var text = first.text
+      var end = column + 1
+
+      if first.text.allSatisfy(\.isASCII) {
+        while end < cells.count, Self.sameRun(first, cells[end]) {
+          text += cells[end].text.isEmpty ? " " : cells[end].text
+          end += 1
+        }
+      }
+
+      NSAttributedString(string: text, attributes: attributes(for: first, frame: frame))
+        .draw(at: CGPoint(x: CGFloat(column) * cell.width, y: y))
+      column = end
+    }
+  }
+
+  private static func sameRun(_ first: TerminalCell, _ next: TerminalCell) -> Bool {
+    (next.text.isEmpty || next.text.allSatisfy(\.isASCII)) && next.foreground == first.foreground
+      && next.background == first.background && next.bold == first.bold && next.italic == first.italic
+      && next.underline == first.underline && next.strikethrough == first.strikethrough
+      && next.inverse == first.inverse && next.faint == first.faint && next.selected == first.selected
+      && !next.invisible
+  }
+
+  private func attributes(for item: TerminalCell, frame: TerminalFrame) -> [NSAttributedString.Key: Any] {
+    let color = colors(of: item, in: frame).foreground.uiColor.withAlphaComponent(item.faint ? 0.6 : 1)
+    var face = item.bold ? boldFont : font
+
+    if item.italic, let italic = face.fontDescriptor.withSymbolicTraits(.traitItalic) {
+      face = UIFont(descriptor: italic, size: fontSize)
+    }
+
+    var attributes: [NSAttributedString.Key: Any] = [.font: face, .foregroundColor: color]
+
+    if item.underline { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+    if item.strikethrough { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+
+    return attributes
+  }
+
+  private func drawCursor(_ cursor: TerminalCursor, frame: TerminalFrame, in context: CGContext) {
+    let box = CGRect(
+      x: CGFloat(cursor.column) * cell.width, y: CGFloat(cursor.row) * cell.height, width: cell.width,
+      height: cell.height)
+    let color = (frame.cursorColor ?? frame.foreground).cgColor
+
+    context.setFillColor(color)
+    context.setStrokeColor(color)
+
+    switch isFirstResponder ? cursor.shape : .hollow {
+    case .bar: context.fill(CGRect(x: box.minX, y: box.minY, width: 2, height: box.height))
+    case .underline: context.fill(CGRect(x: box.minX, y: box.maxY - 2, width: box.width, height: 2))
+    case .hollow: context.stroke(box.insetBy(dx: 0.5, dy: 0.5), width: 1)
+    case .block:
+      context.fill(box)
+
+      let row = frame.rows.indices.contains(cursor.row) ? frame.rows[cursor.row] : []
+
+      if row.indices.contains(cursor.column), !row[cursor.column].text.isEmpty {
+        NSAttributedString(
+          string: row[cursor.column].text, attributes: [.font: font, .foregroundColor: frame.background.uiColor]
+        )
+        .draw(at: box.origin)
+      }
+    }
+  }
+
+  // MARK: Gestures
+
+  @objc private func tapped() {
+    if !isFirstResponder { becomeFirstResponder() }
+  }
+
+  @objc private func dragged(_ pan: UIPanGestureRecognizer) {
+    guard let terminal else { return }
+
+    if selecting {
+      let point = pan.location(in: self)
+      let at = (column: Int(point.x / cell.width), row: Int(point.y / cell.height))
+
+      if pan.state == .began { selectionStart = at }
+      if let start = selectionStart { terminal.select(from: start, to: at) }
+
+      setNeedsDisplay()
+
+      return
+    }
+
+    // Up the screen is newer output, as in any scroll view.
+    scrollRemainder += pan.translation(in: self).y
+    pan.setTranslation(.zero, in: self)
+
+    let rows = Int(scrollRemainder / cell.height)
+
+    guard rows != 0 else { return }
+
+    scrollRemainder -= CGFloat(rows) * cell.height
+    terminal.scroll(by: -rows)
+    setNeedsDisplay()
+  }
+
+  @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
+    if pinch.state == .began { pinchStart = fontSize }
+
+    let size = min(max((pinchStart * pinch.scale).rounded(), Self.fontRange.lowerBound), Self.fontRange.upperBound)
+
+    if size != fontSize {
+      fontSize = size
+      onFontSize(size)
+    }
+  }
+
+  // MARK: Typing
+
+  override var canBecomeFirstResponder: Bool { true }
+
+  override var inputAccessoryView: UIView? { accessory }
+
+  func setAccessory(_ view: UIView) { accessory = view }
+
+  override func becomeFirstResponder() -> Bool {
+    defer { setNeedsDisplay() }
+
+    return super.becomeFirstResponder()
+  }
+
+  override func resignFirstResponder() -> Bool {
+    defer { setNeedsDisplay() }
+
+    return super.resignFirstResponder()
+  }
+
+  var hasText: Bool { true }
+
+  var autocorrectionType: UITextAutocorrectionType = .no
+  var autocapitalizationType: UITextAutocapitalizationType = .none
+  var spellCheckingType: UITextSpellCheckingType = .no
+  var smartQuotesType: UITextSmartQuotesType = .no
+  var smartDashesType: UITextSmartDashesType = .no
+  var smartInsertDeleteType: UITextSmartInsertDeleteType = .no
+  var keyboardAppearance: UIKeyboardAppearance = .dark
+  var returnKeyType: UIReturnKeyType = .default
+  var inlinePredictionType: UITextInlinePredictionType = .no
+
+  func insertText(_ text: String) {
+    guard let terminal else { return }
+
+    let modifiers = takeModifiers()
+
+    for character in text {
+      if character == "\n" || character == "\r" {
+        send(terminal.encode(.enter, modifiers: modifiers))
+      } else if modifiers.isEmpty {
+        send(Array(String(character).utf8))
+      } else {
+        send(terminal.encode(.character(character), modifiers: modifiers))
+      }
+    }
+
+    followOutput()
+  }
+
+  func deleteBackward() {
+    guard let terminal else { return }
+
+    send(terminal.encode(.backspace, modifiers: takeModifiers()))
+    followOutput()
+  }
+
+  /// A key from the row or a hardware keyboard, with the row's held modifiers added.
+  func press(_ key: TerminalKey, modifiers: TerminalModifiers = []) {
+    guard let terminal else { return }
+
+    send(terminal.encode(key, modifiers: modifiers.union(takeModifiers())))
+    followOutput()
+  }
+
+  private func followOutput() {
+    guard let terminal, !terminal.atBottom else { return }
+
+    terminal.scrollToBottom()
+    setNeedsDisplay()
+  }
+
+  // A hardware keyboard's keys that aren't text: arrows, Escape, Tab, and Control or Option with a key.
+  override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+    var handled = false
+
+    for press in presses {
+      guard let key = press.key, let mapped = Self.hardware(key) else { continue }
+
+      self.press(mapped.key, modifiers: mapped.modifiers)
+      handled = true
+    }
+
+    if !handled { super.pressesBegan(presses, with: event) }
+  }
+
+  private static func hardware(_ key: UIKey) -> (key: TerminalKey, modifiers: TerminalModifiers)? {
+    var modifiers: TerminalModifiers = []
+
+    if key.modifierFlags.contains(.control) { modifiers.insert(.control) }
+    if key.modifierFlags.contains(.alternate) { modifiers.insert(.alt) }
+    if key.modifierFlags.contains(.shift) { modifiers.insert(.shift) }
+
+    let named: [UIKeyboardHIDUsage: TerminalKey] = [
+      .keyboardEscape: .escape, .keyboardTab: .tab, .keyboardUpArrow: .up, .keyboardDownArrow: .down,
+      .keyboardLeftArrow: .left, .keyboardRightArrow: .right, .keyboardHome: .home, .keyboardEnd: .end,
+      .keyboardPageUp: .pageUp, .keyboardPageDown: .pageDown, .keyboardDeleteForward: .delete,
+    ]
+
+    if let named = named[key.keyCode] { return (named, modifiers) }
+
+    // Text keys type through insertText, unless Control or Option needs the key itself.
+    guard modifiers.contains(.control) || modifiers.contains(.alt),
+      let character = key.charactersIgnoringModifiers.first
+    else { return nil }
+
+    return (.character(character), modifiers)
+  }
+}
+
+extension TerminalColor {
+  var uiColor: UIColor {
+    UIColor(red: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
+  }
+
+  var cgColor: CGColor { uiColor.cgColor }
+}

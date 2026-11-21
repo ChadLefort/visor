@@ -10,6 +10,7 @@
 		5A1E0000000000000000000E /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000012 /* VisorKit */; };
 		5A1E0000000000000000000F /* VisorWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A1E00000000000000000007 /* VisorWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A1E00000000000000000016 /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000017 /* VisorKit */; };
+		5A1E00000000000000000040 /* TerminalCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000041 /* TerminalCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -102,6 +103,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5A1E0000000000000000000E /* VisorKit in Frameworks */,
+				5A1E00000000000000000040 /* TerminalCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -169,6 +171,7 @@
 			name = Visor;
 			packageProductDependencies = (
 				5A1E00000000000000000012 /* VisorKit */,
+				5A1E00000000000000000041 /* TerminalCore */,
 			);
 			productName = Visor;
 			productReference = 5A1E00000000000000000006 /* Visor.app */;
@@ -252,6 +255,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				5A1E00000000000000000023 /* XCLocalSwiftPackageReference "VisorKit" */,
+				5A1E00000000000000000042 /* XCLocalSwiftPackageReference "GhosttyVT" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5A1E00000000000000000005 /* Products */;
@@ -578,6 +582,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = VisorKit;
 		};
+		5A1E00000000000000000042 /* XCLocalSwiftPackageReference "GhosttyVT" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = GhosttyVT;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -588,6 +596,11 @@
 		5A1E00000000000000000017 /* VisorKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = VisorKit;
+		};
+		5A1E00000000000000000041 /* TerminalCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A1E00000000000000000042 /* XCLocalSwiftPackageReference "GhosttyVT" */;
+			productName = TerminalCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
