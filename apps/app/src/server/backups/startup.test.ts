@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import lockfile from 'proper-lockfile';
+
 import { backupNames, createBackup, readBackups } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
 import { backupsFolder, exists } from './folders';
@@ -161,4 +163,39 @@ test('damaged backup files are ignored rather than stopping the start', async ()
 
   expect(await exists(pendingFile(home.path))).toBe(false);
   expect(readState(home.path)).toEqual({ build: '0.2.0 (bbbbbbb)' });
+});
+
+test('the real lock and disk checks run: a held profile waits, a free one is restored', async () => {
+  await using home = await temporaryHome();
+
+  const database = join(home.path, '.config/visor/state.sqlite');
+
+  await put(database, 'then');
+
+  const { name } = await createBackup(pretendPlace(home.path), 'manual');
+  const real = { profileHeld: undefined, freeBytes: undefined };
+
+  await put(database, 'now');
+
+  const release = await lockfile.lock(database, { realpath: false, stale: 10_000 });
+
+  try {
+    await writePending(home.path, { action: 'restore', name, at: minutesBefore(1) });
+    await backUpAtStart(starting(home.path, real));
+  } finally {
+    await release();
+  }
+
+  expect(await read(database)).toBe('now');
+  expect(readState(home.path).last?.message).toContain('another Visor');
+
+  await writePending(home.path, { action: 'restore', name, at: minutesBefore(1) });
+  await backUpAtStart(starting(home.path, real));
+
+  expect(await read(database)).toBe('then');
+
+  await writePending(home.path, { action: 'backup', at: minutesBefore(1) });
+  await backUpAtStart(starting(home.path, real));
+
+  expect(readState(home.path).last?.message).toMatch(/^(Backed up|Skipped: under)/);
 });
