@@ -49,6 +49,25 @@ private func fixture(_ name: String) throws -> Data {
   #expect(feed.receive(.init(event: "patch", data: #"{"revision":9,"set":{}}"#)) == .restart)
 }
 
+@Test func saysWhereAConversationItCantReadWentWrongRatherThanStartingAgain() throws {
+  var feed = ConversationFeed()
+  let snapshot = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
+    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }!.dropFirst(6)
+
+  #expect(feed.receive(.init(event: "snapshot", data: String(snapshot))) == .updated)
+
+  let appended =
+    #"{"revision":1,"append":{"from":\#(feed.snapshot!.messages.count),"items":[{"id":"x","text":"Hello"}]}}"#
+
+  guard case .unreadable(let summary) = feed.receive(.init(event: "patch", data: appended)) else {
+    Issue.record("A message without a role read as something else")
+
+    return
+  }
+
+  #expect(summary.contains("role"))
+}
+
 @Test func decodesTheDemoNeeds() throws {
   let needs = try JSONDecoder().decode(Needs.self, from: fixture("needs.json"))
 

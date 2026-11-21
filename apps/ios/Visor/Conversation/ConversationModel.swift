@@ -71,6 +71,7 @@ final class ConversationModel {
     stream.start(
       onOpen: { [weak self] in await MainActor.run { self?.feed.reset() } },
       status: { [weak self] status in await MainActor.run { self?.status = status } },
+      refused: { [weak self] error in await MainActor.run { self?.app?.failure = error.message } },
       handle: { [weak self] event in await MainActor.run { self?.receive(event) } })
     self.stream = stream
   }
@@ -97,6 +98,9 @@ final class ConversationModel {
       markSeen(next.ticket)
     case .restart:
       stream?.restart()
+    case .unreadable(let summary):
+      stop()
+      app?.failure = "This version of the app can't read this conversation (\(summary))."
     case .ignored:
       break
     }

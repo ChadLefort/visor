@@ -2,13 +2,16 @@ import Foundation
 
 /// Rebuilds a conversation from its stream: a whole snapshot, then patches in revision order.
 /// A patch that doesn't follow or doesn't fit asks for a fresh start, which the server answers
-/// with a new snapshot.
+/// with a new snapshot. A conversation this build's models can't read says where instead, since
+/// starting again would only read the same thing.
 public struct ConversationFeed: Sendable {
   public enum Outcome: Sendable, Equatable {
     case updated
     case ignored
     /// Start again: drop the state and reconnect.
     case restart
+    /// What the server sent doesn't match this build's models, at this point, like "messages.3.role: …".
+    case unreadable(String)
   }
 
   public static let split = "messages"
@@ -26,19 +29,28 @@ public struct ConversationFeed: Sendable {
   }
 
   public mutating func receive(_ event: ServerSentEvent) -> Outcome {
-    switch event.kind {
-    case .snapshot: whole(event.data)
-    case .patch: patch(event.data)
-    default: .ignored
+    do {
+      switch event.kind {
+      case .snapshot: return try whole(event.data)
+      case .patch: return try patch(event.data)
+      default: return .ignored
+      }
+    } catch let error as DecodingError {
+      reset()
+
+      return .unreadable(error.summary)
+    } catch {
+      return restart()
     }
   }
 
-  private mutating func whole(_ data: String) -> Outcome {
+  private mutating func whole(_ data: String) throws -> Outcome {
     guard
       let whole = try? JSONDecoder().decode(StreamSnapshot.self, from: Data(data.utf8)),
-      whole.revision == revision + 1,
-      let typed = try? JSONValue.object(whole.value).decode(ConversationSnapshot.self)
+      whole.revision == revision + 1
     else { return restart() }
+
+    let typed = try JSONValue.object(whole.value).decode(ConversationSnapshot.self)
 
     raw = whole.value
     revision = whole.revision
@@ -47,7 +59,7 @@ public struct ConversationFeed: Sendable {
     return .updated
   }
 
-  private mutating func patch(_ data: String) -> Outcome {
+  private mutating func patch(_ data: String) throws -> Outcome {
     guard
       let raw, var typed = snapshot,
       let patch = try? JSONDecoder().decode(SnapshotPatch.self, from: Data(data.utf8)),
@@ -63,9 +75,7 @@ public struct ConversationFeed: Sendable {
     if onlyText {
       typed.partial = next["partial"]?.string ?? typed.partial
     } else {
-      guard let rebuilt = Self.rebuild(typed, next, patch) else { return restart() }
-
-      typed = rebuilt
+      typed = try Self.rebuild(typed, next, patch)
     }
 
     self.raw = next
@@ -78,20 +88,18 @@ public struct ConversationFeed: Sendable {
   // Decodes only the new messages, and the rest without the transcript, which is the long part.
   private static func rebuild(
     _ typed: ConversationSnapshot, _ next: [String: JSONValue], _ patch: SnapshotPatch
-  ) -> ConversationSnapshot? {
+  ) throws -> ConversationSnapshot {
     var messages = typed.messages
 
     if let append = patch.append {
-      guard let added = try? JSONValue.array(append.items).decode([Message].self) else { return nil }
-
-      messages = Array(messages.prefix(append.from)) + added
+      messages = Array(messages.prefix(append.from)) + (try JSONValue.array(append.items).decode([Message].self))
     }
 
     var head = next
 
     head[split] = .array([])
 
-    guard var rebuilt = try? JSONValue.object(head).decode(ConversationSnapshot.self) else { return nil }
+    var rebuilt = try JSONValue.object(head).decode(ConversationSnapshot.self)
 
     rebuilt.messages = messages
 
