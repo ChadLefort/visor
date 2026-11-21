@@ -213,7 +213,7 @@ const phoneMaterial = async (
 
 // A linked instance renews the group's certificate before it ends; one that left goes back to its own.
 const keepGroupCertificate = async (parts: Parts) => {
-  const holder = await parts.certificates.holder();
+  const holder = (await parts.certificates.group())?.holder;
 
   if (!holder) return;
 
@@ -372,6 +372,18 @@ const createIssuing = (parts: Parts) => ({
   issuingAuthority: async () => (await parts.group.issuing())?.certificate,
   /** Who holds the authority behind this server's certificate, when it's not this instance. */
   issuingHolder: async () => (await parts.group.issuing())?.holder,
+  /**
+   * The authorities a wall frame trusts beside the certificate it pinned: the group's while
+   * linked, and this instance's own, made now if there's none yet. Unlike `issuingAuthority`
+   * they come while the owner's own certificate files serve, so a frame paired to those keeps
+   * working once Visor issues the certificate.
+   */
+  frameAuthorities: async () => {
+    const own = await parts.certificates.authority(await parts.label());
+    const group = (await parts.certificates.group())?.authority;
+
+    return group && group !== own.certificate ? [group, own.certificate] : [own.certificate];
+  },
   /** Signs a linked member's certificate with this instance's authority. */
   signForMember: parts.group.sign,
   /** Takes a certificate from the group's authority, after linking. */

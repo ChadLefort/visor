@@ -23,11 +23,24 @@ A short name the owner picks, between `visor-` and `.local`, kept in the `sharin
 
 `authority.ts` writes certificates itself, with node's crypto for keys and signatures; no library. The authority is ECDSA P-256, ten years, `CA:TRUE, pathlen:0`, `keyCertSign` and `cRLSign`, and critical name constraints permitting only `local`, `.local` and the 10/8, 172.16/12, 192.168/16, 127/8, fc00::/7, fe80::/10 and ::1 ranges. Server certificates last 397 days (Apple's limit for a user-added authority is 825), carry `serverAuth` and one DNS name, and are reissued when the name changes or a month before they end.
 
-Server certificates name no IP addresses. Bun's TLS (BoringSSL) refuses a certificate naming an address under an authority with IP constraints ("unsupported name constraint type"), and what reaches Visor by address, the wall frame and Home Assistant, pins the certificate's fingerprint instead. Reissuing changes that fingerprint, so those pins need pairing again once a year; the owner's own certificate files avoid this.
+Server certificates name no IP addresses. Bun's TLS (BoringSSL) refuses a certificate naming an address under an authority with IP constraints ("unsupported name constraint type"), so what reaches Visor by address can't check the name. Home Assistant pins the certificate's fingerprint, which reissuing changes, so it needs setting up again once a year; the owner's own certificate files avoid this. The wall frame trusts the authority instead; see below.
 
 The authority and certificates live in the `sharing-tls` secrets row and never leave the backend. The owner's files in `credentials/tls` win when present, which keeps reverse proxy and mkcert setups as they were.
 
 On macOS, Settings can add the authority to the login keychain with `security add-trusted-cert -r trustRoot -k login.keychain-db`, never the system keychain, and turning sharing off removes it.
+
+## Wall frames
+
+A frame's setup code carries the server certificate's SHA-256 and `ca`, the authority's SHA-256. While the instance is linked that's the group's authority (`frame/pairing.ts`). `GET /api/frame/authorities` is public and needs no cookie. It answers `frameAuthorities()`, which lists the group's authority while this instance holds a certificate from it, then its own, made if there's none yet. Unlike `issuingAuthority`, it answers while the owner's certificate files serve, so a frame paired to those files learns the authority before Visor issues its own certificate.
+
+The app (`apps/frame/android`, `Trust.kt`) fetches the list over a connection its pin or kept authorities already trust, at each start and every six hours. It keeps the list when the code's `ca` is in it, or any list for a frame paired before codes carried `ca`. It then trusts the pin, or any server certificate one of them signed. The check is the issuer's name and the signature, with no dates and no names, since the frame reaches Visor by address. So any certificate from the authority passes for Visor, a group member's included. Each native request names the authorities the app holds in `x-visor-frame-ca`, and Settings, Frame shows whether a frame trusts an authority Visor hands out or only its pin. The web version sends no build, so Settings shows nothing for it.
+
+To switch an instance from the owner's files to its own certificate without losing a frame paired to those files:
+
+1. Update the frame to an app that trusts the authority, through Settings, Frame.
+2. Wait until Settings, Frame shows it **trusts Visor's authority**.
+3. If the instance is linked, it will adopt the group's certificate instead, which the frame doesn't trust yet. Pair the frame again after the switch, or switch before linking.
+4. Move the files aside, keeping them, and restart sharing. Putting them back recovers the frame, which keeps its pin.
 
 ## Advertising and Nearby
 
@@ -71,4 +84,5 @@ The iPhone page also offers `visor://pair?origin=<HTTPS origin>&ca=<SHA-256 of t
 - Anyone who can tamper with traffic on the home network can swap the certificate the setup page hands out, since it's plain HTTP. The owner sees the instance's name on the profile, but nothing proves it.
 - A `_visor._tcp` or Avahi publisher left by a backend that died keeps advertising until that process ends, so Nearby can list an instance that isn't there. Visor only cleans up stale `dns-sd -P` publishers.
 - A linked group's authority stays with its holder. If the holder leaves, members keep their certificates until they end, then fall back to their own authorities.
-- Linked instances' frames and Home Assistant pin a fingerprint that changes when the certificate is reissued.
+- Home Assistant pins a fingerprint that changes when the certificate is reissued.
+- A frame trusts the authorities it fetched last. An instance that joins a group switches to the group's certificate at once, before its frames have fetched the group's authority, so those frames need pairing again. Leaving is fine: they still hold the instance's own. The same goes for a linked instance whose owner's files served: it takes no group certificate until the files go, so its frames hold only its own authority, and moving the files aside makes it adopt the group's and drop them.

@@ -58,6 +58,16 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     post(FramePaths.pair(), body)
   }
 
+  /** Visor's certificate authorities, PEM, as Visor answers them; see [com.visor.frame.Trust]. */
+  fun authorities(): List<String> {
+    val list = try {
+      JSONObject(get(FramePaths.authorities())).getJSONArray("authorities")
+    } catch (e: org.json.JSONException) {
+      throw VisorError(200)
+    }
+    return (0 until list.length()).map { list.optString(it) }
+  }
+
   /** Tells Visor what the frame shows now: `idle`, `night`, a tab's id or `voice`. */
   fun showing(screen: String) {
     post(FramePaths.showing(), JSONObject().put("screen", screen))

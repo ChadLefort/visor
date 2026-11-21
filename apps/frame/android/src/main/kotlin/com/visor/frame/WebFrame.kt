@@ -27,12 +27,13 @@ import com.visor.frame.ui.MessageView
 import com.visor.frame.ui.Ui
 import java.io.ByteArrayInputStream
 import java.security.cert.CertificateEncodingException
+import java.security.cert.X509Certificate
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * The web version: one full-screen WebView on Visor's frame page, `<origin>/frame/`, as the Java
- * kiosk was, trusting only the pinned certificate and only Visor's origin. The owner menu switches
+ * kiosk was, trusting only Visor's certificates (see [Trust]) and only Visor's origin. The owner menu switches
  * to it; the native screens are the default. Nothing here runs while the page is idle: the only
  * timer is the retry after a failed load.
  */
@@ -41,6 +42,7 @@ class WebFrame(
   private val cookies: FrameCookies,
   private val origin: () -> String?,
   private val fingerprint: () -> String?,
+  private val authorities: () -> List<X509Certificate>,
 ) {
   private val handler = Handler(Looper.getMainLooper())
   private val ui = Ui(activity)
@@ -205,7 +207,7 @@ class WebFrame(
     handler.removeCallbacks(retry)
     message.show(
       "Visor's certificate changed",
-      "This frame trusts only the certificate it was paired with. Pair it again from Visor, Settings, Frame, or try again if Visor's certificate is back.",
+      "This frame doesn't trust the certificate Visor presented. Pair it again from Visor, Settings, Frame, or try again if Visor's certificate is back.",
       currentPage(),
       canRetry = true,
     )
@@ -267,10 +269,10 @@ class WebFrame(
 
     @SuppressLint("WebViewClientOnReceivedSslError")
     override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
-      // Visor's LAN certificate is self-signed, so every load lands here: proceed only for the
-      // pinned certificate on Visor's origin. The pin is exact, so a frame whose clock is wrong
-      // after a power cut still reaches Visor.
-      if (onOrigin(error.url) && Pin.matches(fingerprint(), der(error.certificate))) {
+      // Visor's LAN certificate is its own, so every load lands here: proceed only for the pinned
+      // certificate, or one Visor's authorities signed, on Visor's origin. Neither checks dates, so
+      // a frame whose clock is wrong after a power cut still reaches Visor.
+      if (onOrigin(error.url) && Trust(fingerprint(), authorities()).accepts(der(error.certificate))) {
         handler.proceed()
         return
       }

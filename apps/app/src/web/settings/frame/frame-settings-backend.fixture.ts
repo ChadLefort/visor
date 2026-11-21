@@ -305,7 +305,12 @@ export const frameApp: FrameApp = {
 export const frameUpdatable: FrameSettingsView = {
   ...frameView,
   app: frameApp,
-  devices: frameView.devices.map((device) => ({ ...device, build: 20_002, signer: frameSigner })),
+  devices: frameView.devices.map((device) => ({
+    ...device,
+    build: 20_002,
+    signer: frameSigner,
+    trust: 'certificate' as const,
+  })),
 };
 
 export type FrameRefusals = { saves?: string };
@@ -315,6 +320,7 @@ export const frameSetup = {
   setup: 'eyJ2IjoxfQ',
   expiresAt: Date.now() + 60 * 60 * 1000,
   command: 'adb shell am start -d visor-frame://setup/eyJ2IjoxfQ',
+  ca: `9a5083f2${'0'.repeat(52)}59fb`,
 };
 
 export const frameBackend = (saved: unknown[], start = frameView, refusals: FrameRefusals = {}) => {

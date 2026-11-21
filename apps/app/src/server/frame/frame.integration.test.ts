@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { X509Certificate } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,9 +9,13 @@ import {
   DEFAULT_FRAME_LAYOUT,
   FRAME_API_PATH,
   FRAME_APP_HEADER,
+  FRAME_CA_HEADER,
   FRAME_COOKIE,
   FRAME_ROUTES,
+  FrameAuthoritiesSchema,
   FrameEventNames,
+  FrameSettingsViewSchema,
+  FrameSetupCreatedSchema,
   FrameSetupSchema,
   type FrameToday,
 } from '@visor/shared/frame';
@@ -29,6 +34,7 @@ import { encodePng } from '@/server/home-assistant/png.fixture';
 import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 
+import { authorityFingerprint } from './authorities';
 import { createFrameClientRoutes } from './route';
 import { linkedChatKey } from './today';
 
@@ -110,7 +116,7 @@ const json = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
-const setupCode = async (f: Started, owner: string) => {
+const newSetup = async (f: Started, owner: string) => {
   const response = await f.request('/api/frame-settings/setup', {
     method: 'POST',
     headers: { cookie: owner },
@@ -118,12 +124,18 @@ const setupCode = async (f: Started, owner: string) => {
 
   expect(response.status).toBe(200);
 
-  const { setup, command } = (await response.json()) as { setup: string; command: string };
+  const created = FrameSetupCreatedSchema.parse(await response.json());
 
-  expect(command).toEndWith(`--es setup ${setup}`);
+  expect(created.command).toEndWith(`--es setup ${created.setup}`);
 
-  return FrameSetupSchema.parse(JSON.parse(Buffer.from(setup, 'base64url').toString())).code;
+  const setup = FrameSetupSchema.parse(
+    JSON.parse(Buffer.from(created.setup, 'base64url').toString()),
+  );
+
+  return { created, setup };
 };
+
+const setupCode = async (f: Started, owner: string) => (await newSetup(f, owner)).setup.code;
 
 const pair = async (f: Started, owner: string) => {
   const response = await f.request('/api/frame/pair', json({ code: await setupCode(f, owner) }));
@@ -138,6 +150,24 @@ const pair = async (f: Started, owner: string) => {
   expect(cookie).toContain('Path=/api/frame');
 
   return { cookie: cookie.split(';')[0] ?? '', device: (await response.json()) as { id: string } };
+};
+
+// What Settings says the frame trusts while its native app streams, saying the authorities `ca`.
+const shownTrust = async (f: Started, owner: string, cookie: string, ca?: string) => {
+  const stream = await f.request('/api/frame/stream', {
+    headers: {
+      cookie,
+      [FRAME_APP_HEADER]: '2.1.0',
+      [FRAME_BUILD_HEADER]: '21000',
+      ...(ca ? { [FRAME_CA_HEADER]: ca } : {}),
+    },
+  });
+
+  const view = await f.request('/api/frame-settings', { headers: { cookie: owner } });
+
+  await stream.body?.cancel();
+
+  return FrameSettingsViewSchema.parse(await view.json()).devices[0]?.trust;
 };
 
 // The stream's events until every section has come, as `section -> data`.
@@ -242,6 +272,38 @@ describe('the frame API', () => {
     );
 
     expect(await devices()).toMatchObject([{ online: false, app: '2.0.2' }]);
+  });
+
+  test('the setup code names the certificate authority, which any frame may fetch', async () => {
+    const f = await start();
+    const { created, setup } = await newSetup(f, await f.signIn());
+    const answer = await f.request('/api/frame/authorities');
+    const [authority = '', ...rest] = FrameAuthoritiesSchema.parse(await answer.json()).authorities;
+
+    expect(rest).toEqual([]);
+    expect(new X509Certificate(authority).ca).toBe(true);
+    expect(setup.ca).toBe(authorityFingerprint(authority));
+    expect(created.ca).toBe(setup.ca);
+  });
+
+  test('Settings sees whether a native frame trusts the authority or one certificate', async () => {
+    const f = await start();
+    const owner = await f.signIn();
+    const { cookie } = await pair(f, owner);
+    const [authority = ''] = await f.app.frame.authorities();
+    const trust = (ca?: string) => shownTrust(f, owner, cookie, ca);
+
+    expect(await trust()).toBe('certificate');
+    expect(await trust(`${'0'.repeat(64)},${authorityFingerprint(authority)}`)).toBe('authority');
+    // A list that isn't fingerprints says nothing.
+    expect(await trust('not-a-fingerprint')).toBe('certificate');
+  });
+
+  test('hands out no certificate authority without LAN sharing', async () => {
+    const f = await start({ lan: false });
+    const answer = await f.request('/api/frame/authorities');
+
+    expect(await answer.json()).toEqual({ authorities: [] });
   });
 
   test("a frame's quick controls set the brightness Settings shows, and every frame hears it", async () => {

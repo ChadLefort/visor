@@ -31,7 +31,7 @@ In any browser where you're signed in to Visor, open `/frame/` on Visor's addres
 
 ## Before you start
 
-- **LAN sharing on.** The frame reaches Visor over your network by its IP address, since Android 6 can't look up `.local` names. Turn on [LAN sharing](/docs/settings/instances/#share-on-this-network) first. The frame trusts only Visor's own certificate, so it doesn't need a certificate from a public CA.
+- **LAN sharing on.** The frame reaches Visor over your network by its IP address, since Android 6 can't look up `.local` names. Turn on [LAN sharing](/docs/settings/instances/#share-on-this-network) first. The frame trusts only Visor's own certificates, so it doesn't need one from a public CA.
 - **adb** on a computer the frame is plugged into over USB, with USB debugging allowed on the frame, or reachable with `adb connect <frame-ip>:5555`.
 - Optional: [Home Assistant](/docs/connect/home-assistant/) connected for the Home tab, weather, cameras and voice, [Immich](/docs/connect/immich/) for photos, and [Beszel](/docs/connect/beszel/) for server cards. [Tokens and keys](/docs/connect/tokens/) lists what each one asks for.
 
@@ -59,7 +59,7 @@ From a checkout, `bun run --cwd apps/frame build:apk` builds it instead as `apps
 
 3. The app opens Visor's frame and pairs. The frame shows up under **Where it shows** as **Wall frame**, or **Wall frame 2** and on when that's taken, with its maker and model beside the date it paired.
 
-The setup code works once and expires after ten minutes. Make another if it lapses. It holds Visor's address and its certificate's fingerprint, and the one-time code the frame trades for its own key. The frame keeps that key in a cookie that only reaches the frame's part of Visor. The key can't open the app, change settings or read anything else. Visor keeps only a hash of it. Visor pairs up to eight frames.
+The setup code works once and expires after ten minutes. Make another if it lapses. It holds Visor's address, the fingerprints of its certificate and of Visor's [certificate authority](/docs/settings/instances/#certificates), and the one-time code the frame trades for its own key. The frame then fetches the authority and trusts any certificate it signs, so it keeps working when Visor renews its certificate or issues one for a new network name. **Where it shows** says whether each frame **trusts Visor's authority** or **trusts one certificate**. A frame paired before setup codes named the authority picks it up by itself the next time it connects, once it runs an app version that knows how. The frame keeps that key in a cookie that only reaches the frame's part of Visor. The key can't open the app, change settings or read anything else. Visor keeps only a hash of it. Visor pairs up to eight frames.
 
 ## Settings, Frame
 

@@ -88,6 +88,10 @@ test('Settings, Frame sends one frame the update and shows where it stands', asy
   const card = await openCard(page, openFixture, saved, frameUpdatable);
 
   await expect(card.getByText('Runs 2.0.2 · build 20002 · signed 430F70E2…050B')).toBeVisible();
+  // Until it runs an app that trusts Visor's authority, it trusts only its pinned certificate.
+  await expect(
+    page.locator('[data-setting-id="frame.devices"]').getByText(/ · trusts one certificate · /),
+  ).toBeVisible();
   await expect(statusOf(card)).toHaveText('Ready to update to 2.1.0.');
   await card.getByRole('button', { name: `Update ${name}` }).click();
   await expect.poll(() => saved.at(-1)).toEqual({ update: device?.id });

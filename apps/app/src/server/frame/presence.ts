@@ -1,12 +1,21 @@
-/** What a frame says of its app on its stream: the version, and its build and signer. */
-export type FrameAppReport = { app?: string; build?: number; signer?: string };
+/**
+ * What a frame says of its app on its stream: the version, its build and signer, and the SHA-256 of
+ * the certificate authorities it trusts.
+ */
+export type FrameAppReport = {
+  app?: string;
+  build?: number;
+  signer?: string;
+  authorities?: string[];
+};
 
 type Presence = FrameAppReport & { streams: number; showing?: string };
 
-const appOf = ({ app, build, signer }: FrameAppReport): FrameAppReport => ({
+const appOf = ({ app, build, signer, authorities }: FrameAppReport): FrameAppReport => ({
   ...(app ? { app } : {}),
   ...(build !== undefined ? { build } : {}),
   ...(signer ? { signer } : {}),
+  ...(authorities ? { authorities } : {}),
 });
 
 /**
@@ -20,7 +29,7 @@ export const createFramePresence = () => {
     /**
      * A stream opened, with what the frame said of its app; the returned function closes it. A
      * stream that doesn't say its version (the web version, or an older app) keeps the one known,
-     * but its build and signer are only ever this stream's: only the native app can take an update.
+     * but its build, signer and authorities are only ever this stream's: only the native app can take an update.
      */
     open: (id: string, report: FrameAppReport = {}) => {
       const current = frames.get(id);
