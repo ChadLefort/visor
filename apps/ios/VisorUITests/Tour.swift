@@ -921,6 +921,37 @@ final class Tour: XCTestCase {
     shot("jira-write-commented")
   }
 
+  // The changelog chat asks how to group it, and the answer brings a draft with suggested replies.
+  // It starts a chat, so only against a demo of this test's own.
+  func testQuestionAndReplies() throws {
+    try XCTSkipIf(server.hasSuffix(":3142"), "Writes go only to a demo of this test's own.")
+
+    app.launch()
+
+    let compose = app.buttons["composer-field"].firstMatch
+
+    XCTAssertTrue(compose.waitForExistence(timeout: 15))
+    compose.tap()
+    app.typeText("Draft this week's changelog")
+    app.buttons["Send"].firstMatch.tap()
+
+    let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'By area'")).firstMatch
+
+    XCTAssertTrue(option.waitForExistence(timeout: 20))
+    sleep(1)
+    shot("question-open")
+    option.tap()
+
+    let reply = app.buttons["Make it shorter"].firstMatch
+
+    XCTAssertTrue(reply.waitForExistence(timeout: 20))
+    XCTAssertFalse(option.exists)
+    sleep(1)
+    shot("question-replies")
+    reply.tap()
+    XCTAssertTrue(reply.waitForNonExistence(timeout: 10))
+  }
+
   func testGithub() {
     visit("visor://github", "github-pulls", wait: 8)
     XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 5))
