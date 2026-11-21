@@ -13,7 +13,7 @@ import { pretendPlace, put, temporaryHome } from './backups.fixture';
 import { backupsFolder } from './place';
 import { createBackupRoutes } from './route';
 import { createBackupService } from './service';
-import { readPending, readSettings, writePending } from './state';
+import { readPending, readSettings, writePending, writeState } from './state';
 
 const countingRestart = (available = true) => {
   const restarts: string[] = [];
@@ -173,4 +173,88 @@ test('names, settings and a trial are checked before anything changes', async ()
 
   expect((await send(`/backups/${name}`, 'DELETE')).status).toBe(200);
   expect(await exists(join(backupsFolder(home.path), name))).toBe(false);
+});
+
+test('a restart that could not drain shows its error and drops the request it was for', async () => {
+  await using home = await temporaryHome();
+
+  await withBackup(home.path);
+  await writePending(home.path, { action: 'backup', at: new Date().toISOString() });
+
+  const service = createBackupService({
+    home: home.path,
+    profile: join(home.path, '.config/visor'),
+    restart: {
+      status: () => ({
+        bootId: 'boot',
+        available: true,
+        restarting: true,
+        error: 'Backend could not restart safely. Check its logs before trying again.',
+      }),
+      request: () => ({ bootId: 'boot', available: true, restarting: true }),
+    },
+    build: () => undefined,
+  });
+
+  expect(await service.view()).toMatchObject({
+    error: expect.stringContaining('could not restart'),
+  });
+  expect(readPending(home.path, new Date())).toBeUndefined();
+});
+
+test('the last result shows only while nothing newer happened, and for 3 days', async () => {
+  await using home = await temporaryHome();
+
+  const at = (day: number) => new Date(2026, 10, day, 9, 0, 0);
+
+  const viewOn = (day: number) =>
+    createBackupService({
+      home: home.path,
+      profile: join(home.path, '.config/visor'),
+      restart: countingRestart().restart,
+      build: () => undefined,
+      now: () => at(day),
+    }).view();
+
+  const skipped = {
+    action: 'backup',
+    outcome: 'skipped',
+    message: 'Under 1 GB of disk is free.',
+  } as const;
+
+  await writeState(home.path, { last: { ...skipped, at: at(20).toISOString() } });
+
+  expect((await viewOn(21)).last).toMatchObject(skipped);
+  expect((await viewOn(24)).last).toBeUndefined();
+
+  await put(join(home.path, '.config/visor/config.json'), '{}');
+  await createBackup({ ...pretendPlace(home.path), now: () => at(21) }, 'manual');
+
+  expect((await viewOn(21)).last).toBeUndefined();
+});
+
+test("an older backup's size is measured once; a new one's comes from its record", async () => {
+  await using home = await temporaryHome();
+
+  const name = '20261101-080000';
+
+  const service = createBackupService({
+    home: home.path,
+    profile: join(home.path, '.config/visor'),
+    restart: countingRestart().restart,
+    build: () => undefined,
+  });
+
+  await put(join(backupsFolder(home.path), name, '.config/visor/a'), 'a');
+
+  const [first] = (await service.view()).backups;
+
+  await put(join(backupsFolder(home.path), name, '.config/visor/b'), 'b'.repeat(5000));
+  expect((await service.view()).backups[0]?.size).toBe(first?.size);
+
+  const made = await withBackup(home.path);
+
+  expect(
+    (await service.view()).backups.find((backup) => backup.name === made)?.size,
+  ).toBeGreaterThan(0);
 });

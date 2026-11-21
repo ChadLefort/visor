@@ -1,4 +1,4 @@
-import type { BackupSettings, BackupsView } from '@visor/shared/backups';
+import type { BackupResult, BackupSettings, BackupsView } from '@visor/shared/backups';
 import type { BackendStatus } from '@visor/shared/link';
 import { RequestError } from '@visor/shared/responses';
 
@@ -46,6 +46,40 @@ const refuseRestart = async (home: string, status: BackendStatus, bootId: string
     throw new RequestError('stale', 'This backend has changed. Refresh before trying again.');
 };
 
+const SHOW_LAST_MS = 3 * 24 * 60 * 60 * 1000;
+
+// How the last start's try went, while nothing newer has happened and it's from the last 3 days.
+const lastWorthShowing = (last: BackupResult | undefined, backups: { at: string }[], now: Date) => {
+  if (!last) return undefined;
+
+  const at = Date.parse(last.at);
+  const newer = backups.some((backup) => Date.parse(backup.at) > at);
+
+  return newer || now.getTime() - at > SHOW_LAST_MS ? undefined : last;
+};
+
+// Newest first, with sizes. Backups from before backup.json held a size are measured once.
+const backupLister = (home: string) => {
+  const measured = new Map<string, number>();
+
+  const sizeOf = async (name: string, recorded: number | undefined) => {
+    if (recorded !== undefined) return recorded;
+
+    const size = measured.get(name) ?? (await backupSize(home, name));
+
+    measured.set(name, size);
+
+    return size;
+  };
+
+  return async () =>
+    Promise.all(
+      (await readBackups(home))
+        .toReversed()
+        .map(async (backup) => ({ ...backup, size: await sizeOf(backup.name, backup.size) })),
+    );
+};
+
 /**
  * Settings, Backups. A backup or restore happens only while nothing has the profile open, so
  * asking for one leaves a note for the next start and restarts the backend to make it.
@@ -60,23 +94,25 @@ export const createBackupService = ({
   const status = () => restart?.status() ?? { bootId: '', available: false, restarting: false };
   const available = () => isSharedProfile(profile, home) && status().available;
 
-  const withSizes = async () =>
-    Promise.all(
-      (await readBackups(home))
-        .toReversed()
-        .map(async (backup) => ({ ...backup, size: await backupSize(home, backup.name) })),
-    );
+  const listed = backupLister(home);
 
   const view = async (): Promise<BackupsView> => {
     const running = build();
-    const { last } = readState(home);
+    const { error } = status();
+    const backups = available() ? await listed() : [];
+
+    // A restart that couldn't drain never comes, so its request mustn't run at a later one.
+    if (error) await clearPending(home);
+
+    const last = lastWorthShowing(readState(home).last, backups, now());
 
     return {
       ...readSettings(home),
       available: available(),
-      backups: available() ? await withSizes() : [],
+      backups,
       ...(last ? { last } : {}),
       ...(running ? { build: running } : {}),
+      ...(error ? { error } : {}),
       bootId: status().bootId,
       restarting: status().restarting,
     };
