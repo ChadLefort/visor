@@ -51,3 +51,5 @@ Settings, Advanced also has the **Listen address**, **Port** and **Browser addre
 ## Back up and move
 
 Stop the backend before copying the profile, so the database isn't mid-write. On the new machine, run `bun run setup` from a checkout. It backs up the copied database and asks you to trust the machine as the owner's device. Copy `~/.pi/agent/auth.json` too if you want your model sign-ins.
+
+From a checkout, `bun run profile backup` stops Visor, copies the profile and `~/.pi/agent` into `~/.visor-backups`, and starts Visor again. `bun run profile restore <name>` puts one back and keeps the folders it replaced.
