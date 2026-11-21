@@ -22,8 +22,10 @@ const INFO = { author: 'xcode', version: 1 };
 export const iconName = (id: string) => (id === 'one-dark' ? 'AppIcon' : `AppIcon-${id}`);
 
 // The mark fills most of the tile, as iPhone icons do; iOS rounds the corners.
+// Sentinel large on the theme's panel, in the brand's accent glow: two soft halos a share of its size,
+// a touch stronger than on screen so they still read at icon size.
 const iconSvg = (panel: string, accent: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024"><rect width="64" height="64" fill="${panel}"/><svg x="9" y="9" width="46" height="46" viewBox="0 0 64 64" shape-rendering="crispEdges">${sentinelPaths(accent)}</svg></svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024"><defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2.4" flood-color="${accent}" flood-opacity="0.32"/><feDropShadow dx="0" dy="0" stdDeviation="0.7" flood-color="${accent}" flood-opacity="0.22"/></filter></defs><rect width="64" height="64" fill="${panel}"/><svg x="5" y="5" width="54" height="54" viewBox="0 0 64 64" shape-rendering="crispEdges" filter="url(#glow)">${sentinelPaths(accent)}</svg></svg>`;
 
 const markSvg = (accent: string, size: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" shape-rendering="crispEdges">${sentinelPaths(accent)}</svg>`;
