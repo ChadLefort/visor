@@ -66,6 +66,10 @@ const toAccount = (
     ...(result.status === 'error'
       ? { errorCode: result.signInRequired ? 'SIGN_IN_REQUIRED' : 'USAGE_UNAVAILABLE' }
       : {}),
+    ...(result.status === 'error' && !result.signInRequired && result.errorReason
+      ? { errorReason: result.errorReason }
+      : {}),
+    ...(result.accountName ? { accountName: result.accountName } : {}),
     observedAt: new Date().toISOString(),
     cacheAgeMs: 0,
     stale: false,
@@ -112,7 +116,8 @@ export const queryUsageJson = async (
 
 export const createBoundedUsageFetch = (
   signal: AbortSignal,
-  transport: UsageFetch = fetch,
+  // Found on each call, so a fetch the usage session wraps later still applies.
+  transport: UsageFetch = (input, init) => fetch(input, init),
 ): UsageFetch => {
   const bounded: UsageFetch = async (input, init) => {
     signal.throwIfAborted();

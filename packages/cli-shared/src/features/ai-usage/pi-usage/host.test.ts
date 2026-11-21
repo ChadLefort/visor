@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'bun:test';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -38,8 +39,17 @@ const answer = (url: string) => {
       },
     });
 
-  if (url.includes('/oauth/token'))
+  if (url === 'https://api.anthropic.com/api/oauth/profile')
+    return Response.json({
+      account: { email: 'work@example.com' },
+      organization: { name: 'Work' },
+    });
+
+  // xAI turns its refresh down for good; GitHub can't be reached just now.
+  if (url.includes('/oauth/token') || url.includes('/oauth2/token'))
     return Response.json({ error: 'invalid_grant' }, { status: 400 });
+
+  if (url.includes('copilot_internal/v2/token')) throw new TypeError('fetch failed');
 
   return new Response('{}', { status: 404 });
 };
@@ -64,8 +74,36 @@ beforeAll(async () => {
         refresh: 'anthropic-refresh',
         expires: Date.now() + hour,
       },
+      xai: { type: 'oauth', access: 'xai-old', refresh: 'xai-refresh', expires: 1 },
+      'github-copilot': { type: 'oauth', access: 'gh-old', refresh: 'gh-refresh', expires: 1 },
     }),
     { mode: 0o600 },
+  );
+
+  // The owner's own Pi setup, none of which the usage session may start: an extension, a listed
+  // one and an MCP server, each leaving a mark if it runs.
+  const mark = (name: string) => join(folder, `ran-${name}`);
+
+  const extension = (name: string) =>
+    `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(mark(name))}, 'x'); export default () => {};`;
+
+  await mkdir(join(folder, 'extensions'));
+  await writeFile(join(folder, 'extensions', 'found.ts'), extension('found'));
+  await writeFile(join(folder, 'listed.ts'), extension('listed'));
+  await writeFile(
+    join(folder, 'settings.json'),
+    JSON.stringify({ extensions: [join(folder, 'listed.ts')] }),
+  );
+  await writeFile(
+    join(folder, 'mcp.json'),
+    JSON.stringify({
+      mcpServers: {
+        fixture: {
+          command: process.execPath,
+          args: ['-e', `require('fs').writeFileSync(${JSON.stringify(mark('mcp'))}, 'x')`],
+        },
+      },
+    }),
   );
 
   globalThis.fetch = Object.assign(
@@ -93,7 +131,7 @@ it('reads a provider through pi-usage in a session of its own, never following a
   const { usageHost } = await import('./host');
   const host = await usageHost();
 
-  expect(host.signedIn()).toEqual(['openai-codex']);
+  expect(host.signedIn()).toEqual(['openai-codex', 'github-copilot', 'xai']);
   // Claude extra usage is on for an owner who hasn't chosen, as a work account is billed by it.
   expect(JSON.parse(await readFile(join(folder, 'pi-usage.json'), 'utf8'))).toMatchObject({
     anthropicExtraUsage: true,
@@ -125,12 +163,54 @@ it('has no account for a provider without a credential', async () => {
   expect(await (await usageHost()).query('deepseek', AbortSignal.timeout(5000))).toBeNull();
 });
 
-it("reads Claude extra usage through pi-usage, and Pi's Anthropic token for the plan windows", async () => {
+it("starts none of the owner's extensions or MCP servers, and leaves nothing in its folder", async () => {
+  const { usageHost } = await import('./host');
+
+  await usageHost();
+  await Bun.sleep(200);
+
+  for (const name of ['found', 'listed', 'mcp'])
+    expect(existsSync(join(folder, `ran-${name}`))).toBe(false);
+
+  expect(await readdir(join(tmpdir(), 'visor-usage'))).toEqual([]);
+});
+
+it('leaves fetches outside the usage session as they were', async () => {
+  const { usageHost } = await import('./host');
+
+  await usageHost();
+  await fetch('https://chatgpt.com/backend-api/wham/usage');
+
+  expect(requests.at(-1)?.init?.redirect).toBeUndefined();
+});
+
+it('asks to sign in again only for a refresh turned down for good', async () => {
   const { usageHost } = await import('./host');
   const host = await usageHost();
-  const before = requests.filter(({ url }) => url.endsWith('/api/oauth/usage')).length;
+
+  expect(await host.query('xai', AbortSignal.timeout(5000))).toMatchObject({
+    status: 'error',
+    signInRequired: true,
+  });
+
+  const unreachable = await host.query('github-copilot', AbortSignal.timeout(5000));
+
+  expect(unreachable).toMatchObject({ status: 'error', errorReason: 'network' });
+  expect(unreachable?.signInRequired).toBeUndefined();
+});
+
+it("reads Anthropic's usage once for the plan windows and Claude extra usage both", async () => {
+  const { usageHost } = await import('./host');
+  const host = await usageHost();
+  const reads = () => requests.filter(({ url }) => url.endsWith('/api/oauth/usage')).length;
+  const before = reads();
 
   expect(await host.anthropicToken()).toEqual({ token: 'sk-ant-oat-fixture' });
+  await host.run(() =>
+    fetch('https://api.anthropic.com/api/oauth/usage', {
+      headers: { Authorization: 'Bearer sk-ant-oat-fixture' },
+    }),
+  );
   expect(await host.extraUsage(AbortSignal.timeout(5000))).toEqual({
     used: 120,
     remaining: 380,
@@ -138,6 +218,5 @@ it("reads Claude extra usage through pi-usage, and Pi's Anthropic token for the 
     unit: 'currency',
     currency: 'USD',
   });
-  // pi-usage reads the usage endpoint once for extra usage; visor reads it once more for the windows.
-  expect(requests.filter(({ url }) => url.endsWith('/api/oauth/usage')).length - before).toBe(1);
+  expect(reads() - before).toBe(1);
 });

@@ -1,4 +1,5 @@
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { mkdir, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,7 +11,7 @@ import { PI_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 
 import type { ProviderResult } from '../types';
 import { requestUsage } from './client';
-import { type PiSignIn, toExtraUsage, toProviderResult } from './report';
+import { type AuthProblem, type PiSignIn, toExtraUsage, toProviderResult } from './report';
 
 /**
  * The model the usage session reports as selected, from a provider no usage reader knows, so
@@ -61,18 +62,75 @@ const hostOf = (input: Parameters<typeof fetch>[0]) => {
   }
 };
 
-// pi-usage refuses a redirected answer only after following it, so a usage request never follows one.
-const refuseRedirects = () => {
-  const original = globalThis.fetch;
+// The usage session's own requests, pi-usage's and Pi's token refreshes for it, run inside this;
+// nothing else in the process does.
+const reading = new AsyncLocalStorage<true>();
 
-  globalThis.fetch = Object.assign(
-    (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
-      original(
-        input,
-        USAGE_HOSTS.has(hostOf(input)) && !init?.redirect ? { ...init, redirect: 'error' } : init,
-      ),
-    original,
-  );
+const ANTHROPIC_USAGE = 'https://api.anthropic.com/api/oauth/usage';
+
+// How long Anthropic's usage answer serves both the plan windows and extra usage. The endpoint is
+// rate limited, so one refresh reads it once.
+const SHARE_MS = 30_000;
+
+type Shared = { at: number; status: number; statusText: string; headers: Headers; body: string };
+
+const urlOf = (input: Parameters<typeof fetch>[0]) =>
+  input instanceof Request ? input.url : String(input);
+
+const authorizationOf = (init?: Parameters<typeof fetch>[1]) =>
+  new Headers(init?.headers).get('authorization') ?? '';
+
+const replay = ({ status, statusText, headers, body }: Shared) =>
+  new Response(body, { status, statusText, headers });
+
+/**
+ * Wraps fetch for the usage session alone: its requests never follow a redirect, since pi-usage
+ * refuses one only after following it, and Anthropic's usage answer is shared for a moment.
+ */
+const sessionFetch = (original: typeof fetch) => {
+  const shared = new Map<string, Shared>();
+
+  return async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+    if (!reading.getStore()) return original(input, init);
+
+    const url = urlOf(input);
+
+    const request =
+      USAGE_HOSTS.has(hostOf(input)) && !init?.redirect
+        ? { ...init, redirect: 'error' as const }
+        : init;
+
+    const key = url === ANTHROPIC_USAGE ? authorizationOf(init) : '';
+    const kept = key ? shared.get(key) : undefined;
+
+    if (kept && Date.now() - kept.at < SHARE_MS) return replay(kept);
+
+    const response = await original(input, request);
+
+    if (!key || !response.ok) return response;
+
+    const answer = {
+      at: Date.now(),
+      status: response.status,
+      statusText: response.statusText,
+      headers: new Headers(response.headers),
+      body: await response.text(),
+    };
+
+    shared.clear();
+    shared.set(key, answer);
+
+    return replay(answer);
+  };
+};
+
+let patched = false;
+
+const patchFetch = () => {
+  if (patched) return;
+
+  patched = true;
+  globalThis.fetch = Object.assign(sessionFetch(globalThis.fetch), globalThis.fetch);
 };
 
 type Session = { events: EventBus; context: ExtensionContext };
@@ -87,7 +145,9 @@ type UsageHost = {
    * Pi's Anthropic sign-in, refreshed by Pi when it's about to expire, or what's wrong with it.
    * An API key has no plan usage, so it reads as none.
    */
-  anthropicToken: () => Promise<{ token: string } | 'sign-in-required' | null>;
+  anthropicToken: () => Promise<{ token: string } | 'sign-in-required' | 'unreachable' | null>;
+  /** Runs a read as one of the session's own, so it shares Anthropic's usage answer. */
+  run: <T>(read: () => Promise<T>) => Promise<T>;
   /** Claude extra usage on Pi's Anthropic sign-in, as pi-usage reads it, or null without it. */
   extraUsage: (signal: AbortSignal) => Promise<ProviderUsageLimitAmount | null>;
   close: () => Promise<void>;
@@ -102,6 +162,9 @@ const signInOf = (
 
   return context.modelRegistry.getProviderAuthStatus(family).configured ? 'key' : null;
 };
+
+// What a token endpoint says when it turns a sign-in down for good, rather than failing for now.
+const DEFINITE = /invalid_grant|invalid_client|unauthori[sz]ed|revoked|\b40[013]\b/i;
 
 const bearer = (auth: { apiKey?: string; headers?: Record<string, string | null> }) =>
   /^Bearer (.+)$/.exec(auth.headers?.Authorization ?? '')?.[1] ?? auth.apiKey;
@@ -183,39 +246,63 @@ const createHost = async (): Promise<UsageHost> => {
   if (credentials && !credentials.isFile()) throw new Error("Pi's credentials aren't a file.");
 
   registerBunOAuthFlows();
-  refuseRedirects();
+  patchFetch();
   await enableExtraUsage();
 
-  const folder = await mkdtemp(join(tmpdir(), 'visor-usage-'));
+  // The in-memory session writes nothing, so every visor shares one empty folder and none is left
+  // behind, however the process ends.
+  const folder = join(tmpdir(), 'visor-usage');
 
-  const { events, context, close } = await startSession(folder).catch(async (error: unknown) => {
-    await rm(folder, { recursive: true, force: true });
+  await mkdir(folder, { recursive: true });
 
-    throw error;
-  });
+  const { events, context, close } = await startSession(folder);
+
+  process.once('exit', close);
 
   const { sessionManager, modelRegistry } = context;
 
+  // Whether a provider's sign-in has to be renewed, or only couldn't be read just now.
+  const authProblem = async (family: string): Promise<AuthProblem | undefined> => {
+    try {
+      await reading.run(true, () => modelRegistry.getProviderAuth(family));
+
+      return undefined;
+    } catch (error) {
+      return DEFINITE.test(error instanceof Error ? error.message : String(error))
+        ? 'sign-in'
+        : 'transient';
+    }
+  };
+
   const ask = (providerId: string, signal: AbortSignal) =>
-    requestUsage(
-      events,
-      'usage:query:v1',
-      {
-        session: sessionManager,
-        sessionId: sessionManager.getSessionId(),
-        providerId,
-        refresh: true,
-      },
-      signal,
+    reading.run(true, () =>
+      requestUsage(
+        events,
+        'usage:query:v1',
+        {
+          session: sessionManager,
+          sessionId: sessionManager.getSessionId(),
+          providerId,
+          refresh: true,
+        },
+        signal,
+      ),
     );
 
   return {
-    query: async (family, signal) =>
-      toProviderResult(
-        family,
-        await ask(family, signal),
-        signInOf(context, family, readStoredCredential),
-      ),
+    query: async (family, signal) => {
+      const answer = await ask(family, signal);
+      const signIn = signInOf(context, family, readStoredCredential);
+
+      // pi-usage says only that the sign-in couldn't be used; Pi says whether it has to be renewed.
+      const problem =
+        signIn === 'oauth' && isRecord(answer) && answer.reason === 'auth-unavailable'
+          ? await authProblem(family)
+          : undefined;
+
+      return toProviderResult(family, answer, signIn, problem);
+    },
+    run: (read) => reading.run(true, read),
     extraUsage: async (signal) => toExtraUsage(await ask('anthropic', signal)),
     signedIn: () =>
       PI_USAGE_FAMILIES.filter((family) => signInOf(context, family, readStoredCredential)),
@@ -223,25 +310,28 @@ const createHost = async (): Promise<UsageHost> => {
       if (readStoredCredential('anthropic')?.type !== 'oauth') return null;
 
       try {
-        const result = await modelRegistry.getProviderAuth('anthropic');
+        const result = await reading.run(true, () => modelRegistry.getProviderAuth('anthropic'));
         const token = result && bearer(result.auth);
 
         return token ? { token } : null;
-      } catch {
-        // Pi keeps a sign-in whose refresh was turned down, so it has to be signed in again.
-        return 'sign-in-required';
+      } catch (error) {
+        // Pi keeps a sign-in whose refresh was turned down, so it has to be signed in again; one
+        // it couldn't refresh just now is only out of date.
+        return DEFINITE.test(error instanceof Error ? error.message : String(error))
+          ? 'sign-in-required'
+          : 'unreachable';
       }
     },
     close: async () => {
+      process.removeListener('exit', close);
       close();
-      await rm(folder, { recursive: true, force: true });
     },
   };
 };
 
 let host: Promise<UsageHost> | undefined;
 
-/** Ends the usage session, if one started, and removes its folder. */
+/** Ends the usage session, if one started. */
 export const closeUsageHost = async () => {
   const started = host;
 
