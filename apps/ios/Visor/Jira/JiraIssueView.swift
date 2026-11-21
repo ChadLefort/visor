@@ -29,7 +29,7 @@ struct JiraIssueView: View {
           if detail.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text("No description.").foregroundStyle(Palette.dim)
           } else {
-            MarkdownText(text: detail.description)
+            MarkdownText(text: detail.description, images: .jira)
           }
         }
         .listRowBackground(Palette.panel)
@@ -204,7 +204,7 @@ struct JiraIssueView: View {
             Text(ISO8601.date(item.created)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
           }
 
-          MarkdownText(text: item.body)
+          MarkdownText(text: item.body, images: .jira)
         }
         .padding(.vertical, 4)
         .swipeActions(edge: .leading) {

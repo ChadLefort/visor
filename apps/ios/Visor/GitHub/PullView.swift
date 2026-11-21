@@ -40,7 +40,8 @@ struct PullView: View {
           if detail.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text("No description.").foregroundStyle(Palette.dim)
           } else {
-            MarkdownText(text: GitHubHTML.markdown(detail.body))
+            MarkdownText(
+              text: GitHubHTML.markdown(detail.body), images: .github(repository: repository, number: number))
           }
         }
         .listRowBackground(Palette.panel)
@@ -231,7 +232,7 @@ struct PullView: View {
             Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
           }
 
-          MarkdownText(text: GitHubHTML.markdown(comment.body))
+          MarkdownText(text: GitHubHTML.markdown(comment.body), images: .github(repository: repository, number: number))
         }
         .padding(.vertical, 4)
       }

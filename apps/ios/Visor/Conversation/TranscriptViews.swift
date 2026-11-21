@@ -72,7 +72,7 @@ struct MessageWithFiles: View {
     let read = UploadedFile.messageFiles(text)
 
     VStack(alignment: .leading, spacing: 10) {
-      if !read.text.isEmpty { MarkdownText(text: read.text, pictures: true, hugs: true) }
+      if !read.text.isEmpty { MarkdownText(text: read.text, images: .local, hugs: true) }
 
       if !read.files.isEmpty { AttachedFiles(files: read.files) }
     }
@@ -90,7 +90,7 @@ struct AssistantMessage: View {
       SentinelMark().frame(width: 26).padding(.top, 1)
 
       VStack(alignment: .leading, spacing: 12) {
-        if !text.isEmpty || streaming { MarkdownText(text: text, streaming: streaming, pictures: true) }
+        if !text.isEmpty || streaming { MarkdownText(text: text, streaming: streaming, images: .local) }
 
         if !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
       }
@@ -141,7 +141,7 @@ struct NoteMessage: View {
       )
       .font(.footnote.weight(.semibold))
       .foregroundStyle(Palette.muted)
-      MarkdownText(text: message.text, pictures: true)
+      MarkdownText(text: message.text, images: .local)
 
       if let images = message.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
     }

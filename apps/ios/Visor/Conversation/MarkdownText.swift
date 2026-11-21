@@ -7,9 +7,8 @@ import VisorKit
 struct MarkdownText: View {
   let text: String
   var streaming = false
-  /// Pictures on this Mac a reply points at load; elsewhere, as in a pull request's text, a picture
-  /// shows as its description, as the web keeps other sites' pictures from loading.
-  var pictures = false
+  /// Which pictures load; the rest show as their description.
+  var images = ImagePolicy.none
   /// Sized to the text rather than the row, for a bubble as wide as what's in it.
   var hugs = false
 
@@ -69,7 +68,7 @@ struct MarkdownText: View {
     case .rule:
       Rectangle().fill(Palette.border).frame(height: 1).padding(.vertical, 4)
     case .picture(let alt, let source):
-      if pictures, let served = LocalImage.source(source) {
+      if let served = images.source(source) {
         Pictures(pictures: [.served(served)])
       } else {
         Text("[Image not loaded\(alt.isEmpty ? "" : ": \(alt)")]").font(.subheadline).foregroundStyle(Palette.muted)
