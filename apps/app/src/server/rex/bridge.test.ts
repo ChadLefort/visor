@@ -4,27 +4,58 @@ import { createRexBridge } from './bridge';
 import { rexFixture } from './bridge.fixture';
 import type { RexPart } from './stream';
 
-test('lists the terminals in each session, leaving out other blocks', async () => {
+test("lists each session's tabs and their panes with where they sit, leaving out other blocks", async () => {
   await using rex = await rexFixture();
 
-  expect(await createRexBridge(rex.socket).sessions()).toEqual({
-    available: true,
-    sessions: [
-      {
-        id: rex.session,
-        label: 'fixture',
-        terminals: [{ id: rex.block, label: 'shell', placed: true }],
-      },
-    ],
-  });
+  const { available, sessions } = await createRexBridge(rex.socket).sessions();
+
+  expect(available).toBe(true);
+  expect(sessions).toEqual([
+    {
+      id: rex.session,
+      label: 'fixture',
+      active: 'window:1',
+      windows: [
+        {
+          id: 'window:1',
+          label: 'code',
+          focused: rex.block,
+          zoomed: null,
+          panes: [
+            { id: rex.block, label: 'shell', rect: [0, 0, 0.7, 1], floating: false },
+            { id: rex.beside, label: 'logs', rect: [0.7, 0, 0.3, 1], floating: false },
+          ],
+        },
+        {
+          id: 'window:2',
+          label: '',
+          focused: rex.tab,
+          zoomed: null,
+          panes: [{ id: rex.tab, label: 'shell', rect: [0, 0, 1, 1], floating: false }],
+        },
+      ],
+    },
+  ]);
+});
+
+test("gives the owner's keys behind the prefix, the config's last, and the popups they bind", async () => {
+  await using rex = await rexFixture();
+
+  const { keys, popups } = await createRexBridge(rex.socket).sessions();
+
+  expect(keys['split-right']).toEqual(['ctrl+b', 'shift+5']);
+  expect(keys.close).toEqual(['ctrl+b', 'x']);
+  expect(keys['popup:lazygit']).toEqual(['cmd+g']);
+  // Resize mode's = isn't a key the owner presses for balance outside that mode.
+  expect(keys.balance).toBeUndefined();
+  expect(popups).toEqual(['lazygit']);
 });
 
 test('says Rex is unavailable when nothing listens', async () => {
-  expect(await createRexBridge('/nonexistent/rex.sock').sessions()).toEqual({
-    available: false,
-    sessions: [],
-  });
-  expect(await createRexBridge(undefined).sessions()).toEqual({ available: false, sessions: [] });
+  const unavailable = { available: false, sessions: [], keys: {}, popups: [] };
+
+  expect(await createRexBridge('/nonexistent/rex.sock').sessions()).toEqual(unavailable);
+  expect(await createRexBridge(undefined).sessions()).toEqual(unavailable);
 });
 
 test("follows a terminal: its snapshot, its size, then the program's output", async () => {

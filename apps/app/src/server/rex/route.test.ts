@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { Hono } from 'hono';
-
-import type { ApiEnv } from '@/lib/http/middleware.server';
+import { mountRoutes } from '@/lib/http/routes.fixture';
 
 import { createRexBridge } from './bridge';
 import { rexFixture } from './bridge.fixture';
@@ -11,7 +9,7 @@ import { createRexRoutes } from './route';
 const hooks = () => ({ streams: new Set<() => void>(), authorized: async () => true });
 
 const routes = (socket: string | undefined) =>
-  new Hono<ApiEnv>().route('/api', createRexRoutes(createRexBridge(socket), hooks));
+  mountRoutes('/api', createRexRoutes(createRexBridge(socket), hooks));
 
 test('refuses a terminal that is not a Rex id', async () => {
   const response = await routes(undefined).request('/api/rex/blocks/home/block:x/events');
@@ -55,4 +53,22 @@ test('says when Rex cannot take what was typed', async () => {
   );
 
   expect(response.status).toBe(502);
+});
+
+test('runs an action on a session and refuses one that isn’t', async () => {
+  await using rex = await rexFixture();
+  const app = routes(rex.socket);
+
+  const post = (session: string, body: object) =>
+    app.request(`/api/rex/sessions/${session}/actions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  const done = await post(rex.session, { action: 'zoom', block: rex.block });
+
+  expect(await done.json()).toEqual({ focus: { session: rex.session, block: rex.block } });
+  expect((await post(rex.session, { action: 'format-disk' })).status).toBe(400);
+  expect((await post('home', { action: 'zoom' })).status).toBe(400);
 });

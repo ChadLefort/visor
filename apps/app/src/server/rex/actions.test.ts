@@ -1,0 +1,101 @@
+import { expect, test } from 'bun:test';
+
+import { createRexBridge } from './bridge';
+import { rexFixture } from './bridge.fixture';
+
+test('splits the phone’s pane where it works, and shows the new one', async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  expect(await bridge.act(rex.session, { action: 'split-right', block: rex.block })).toEqual({
+    focus: { session: rex.session, block: rex.created },
+  });
+  await bridge.act(rex.session, { action: 'split-down', block: rex.block });
+
+  expect(rex.called('session.new_split')).toEqual([
+    expect.objectContaining({
+      anchor_id: rex.block,
+      direction: 'horizontal',
+      side: 'after',
+      focus: true,
+      layout: {
+        block: { flavor: 'com.superlogical.terminal.shell', options: { cwd: '/work/visor' } },
+      },
+    }),
+    expect.objectContaining({ direction: 'vertical' }),
+  ]);
+});
+
+test('closes a pane and shows what Rex focuses next; zooms the one shown', async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  expect(await bridge.act(rex.session, { action: 'close', block: rex.beside })).toEqual({
+    focus: { session: rex.session, block: rex.block },
+  });
+  await bridge.act(rex.session, { action: 'zoom', block: rex.beside });
+
+  expect(rex.called('block.close')).toEqual([{ session_id: rex.session, block_id: rex.beside }]);
+  expect(rex.called('session.zoom_block')).toEqual([
+    { session_id: rex.session, block_id: rex.beside },
+  ]);
+});
+
+test('balance evens out the window’s splits', async () => {
+  await using rex = await rexFixture();
+
+  await createRexBridge(rex.socket).act(rex.session, { action: 'balance', block: rex.block });
+
+  expect(rex.called('session.resize_pane')).toEqual([
+    {
+      session_id: rex.session,
+      direction: 'horizontal',
+      before_block_id: rex.block,
+      after_block_id: rex.beside,
+      ratio: 0.5,
+    },
+  ]);
+});
+
+test('moves to the next pane from the one the phone shows', async () => {
+  await using rex = await rexFixture();
+
+  await createRexBridge(rex.socket).act(rex.session, { action: 'next-pane', block: rex.beside });
+
+  expect(rex.calls.map((call) => call.method)).toEqual(
+    expect.arrayContaining(['session.focus_block', 'session.focus_next_pane']),
+  );
+  expect(rex.called('session.focus_block')).toEqual([
+    { session_id: rex.session, block_id: rex.beside },
+  ]);
+});
+
+test('goes to a tab by number and opens a new one beside the pane', async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  await bridge.act(rex.session, { action: 'go-to-tab', index: 2 });
+
+  expect(rex.called('session.focus_window')).toEqual([
+    { session_id: rex.session, window_id: 'window:2' },
+  ]);
+  expect(await bridge.act(rex.session, { action: 'new-tab', block: rex.block })).toEqual({
+    focus: { session: rex.session, block: rex.created },
+  });
+});
+
+test("runs the owner's config actions, and follows a new session to it", async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  const created = await bridge.act(rex.session, { action: 'new-session' });
+
+  expect(created.focus?.session).toBe(rex.otherSession);
+
+  await bridge.act(rex.session, { action: 'popup', name: 'lazygit', block: rex.block });
+
+  expect(rex.called('client.action')).toEqual([
+    { action: 'session_new_numbered', session_id: rex.session },
+    { action: 'popup', session_id: rex.session, block_id: rex.block, args: { name: 'lazygit' } },
+  ]);
+});

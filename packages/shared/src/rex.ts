@@ -9,23 +9,87 @@ export const RexSessionIdSchema = rexId('session');
 /** A Rex block's id, like `block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c`. */
 export const RexBlockIdSchema = rexId('block');
 
-const RexTerminalSchema = z.object({
+const fraction = z.number().check(z.gte(0), z.lte(1));
+
+/** A terminal in a window, and where it sits as [x, y, width, height] fractions of the window. */
+const RexPaneSchema = z.object({
   id: RexBlockIdSchema,
   label: z.string(),
-  /** In a window, rather than detached and running out of sight. */
-  placed: z.boolean(),
+  rect: z.tuple([fraction, fraction, fraction, fraction]),
+  /** Over the layout in a floating layer, like a popup. */
+  floating: z.boolean(),
 });
 
-/** The Rex sessions on Visor's own machine, and their terminals. */
+/** A window, which Rex shows as a tab, with its panes in layout order. */
+const RexWindowSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  focused: z.nullable(RexBlockIdSchema),
+  /** A pane zoomed to fill the window. */
+  zoomed: z.nullable(RexBlockIdSchema),
+  panes: z.array(RexPaneSchema),
+});
+
+/** What the phone can ask Rex to do, as the owner's key bindings do on the Mac. */
+export const REX_ACTIONS = [
+  'split-right',
+  'split-down',
+  'close',
+  'zoom',
+  'balance',
+  'next-pane',
+  'previous-pane',
+  'new-tab',
+  'next-tab',
+  'previous-tab',
+  'go-to-tab',
+  'new-session',
+  'popup',
+] as const;
+
+export type RexActionName = (typeof REX_ACTIONS)[number];
+
+/**
+ * The Rex sessions on Visor's own machine with their windows and panes, and the owner's keys for
+ * each action, like `["ctrl+b", "shift+5"]` for split right, with the popups their config binds.
+ */
 export const RexSessionsSchema = z.object({
   /** Whether a Rex server answered at all. */
   available: z.boolean(),
   sessions: z.array(
-    z.object({ id: RexSessionIdSchema, label: z.string(), terminals: z.array(RexTerminalSchema) }),
+    z.object({
+      id: RexSessionIdSchema,
+      label: z.string(),
+      active: z.nullable(z.string()),
+      windows: z.array(RexWindowSchema),
+    }),
   ),
+  keys: z.record(z.string(), z.array(z.string())),
+  popups: z.array(z.string()),
 });
 
 export type RexSessions = z.infer<typeof RexSessionsSchema>;
+
+const popupName = z.string().check(z.regex(/^[\w-]{1,40}$/));
+
+/** One action on a session; a pane's actions act on `block`, the pane the phone shows. */
+export const RexActionSchema = z.object({
+  action: z.enum(REX_ACTIONS),
+  block: z.optional(RexBlockIdSchema),
+  /** The tab to go to, from 1. */
+  index: z.optional(z.int().check(z.gte(1), z.lte(99))),
+  /** The popup to open or close, by its name in the owner's config. */
+  name: z.optional(popupName),
+});
+
+export type RexAction = z.infer<typeof RexActionSchema>;
+
+/** The pane to show once the action ran, or none when nothing is left to show. */
+export const RexActionResultSchema = z.object({
+  focus: z.nullable(z.object({ session: RexSessionIdSchema, block: RexBlockIdSchema })),
+});
+
+export type RexActionResult = z.infer<typeof RexActionResultSchema>;
 
 /**
  * What a Rex terminal's stream sends: the terminal's snapshot once, then the program's bytes, both

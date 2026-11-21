@@ -1,56 +1,32 @@
 import { existsSync } from 'node:fs';
 
 import { getLogger } from '@logtape/logtape';
-import type { RexSessions } from '@visor/shared/rex';
+import type { RexAction, RexActionResult, RexSessions } from '@visor/shared/rex';
 import * as z from 'zod/mini';
 
+import { runAction } from './actions';
 import { openControl, type RexControl, RexError } from './control';
 import { openData } from './data';
+import { KeymapSchema, ownerKeys } from './keys';
 import { reachableSocket } from './socket';
 import { type RexPart, rexStreamParser } from './stream';
+import { ViewSchema, windowsOf } from './view';
 
 const logger = getLogger(['visor', 'rex']);
-
-const TERMINAL_CREATOR = 'com.superlogical.terminal';
 
 const SessionListSchema = z.object({
   sessions: z.nullable(z.array(z.object({ session_id: z.string(), label: z.string() }))),
 });
 
-const BlockListSchema = z.object({
-  blocks: z.nullable(
-    z.array(
-      z.object({
-        block_id: z.nullable(z.string()),
-        label: z.string(),
-        creator_name: z.optional(z.string()),
-        placement: z.string(),
-      }),
-    ),
-  ),
-});
-
 const TicketSchema = z.object({ ticket: z.string() });
 const AnySchema = z.unknown();
+
+const UNAVAILABLE: RexSessions = { available: false, sessions: [], keys: {}, popups: [] };
 
 export type RexListener = {
   part: (part: RexPart) => void;
   /** The stream is over: the block closed, Rex went away, or it couldn't start. */
   ended: () => void;
-};
-
-const terminalsOf = async (control: RexControl, session: string) => {
-  const { blocks } = await control.call(
-    'session.list_blocks',
-    { session_id: session },
-    BlockListSchema,
-  );
-
-  return (blocks ?? []).flatMap(({ block_id, label, creator_name, placement }) =>
-    block_id && creator_name === TERMINAL_CREATOR
-      ? [{ id: block_id, label, placed: placement === 'placed' }]
-      : [],
-  );
 };
 
 const failure = (error: unknown) => (error instanceof RexError ? error.code : 'unreachable');
@@ -145,31 +121,48 @@ export const createRexBridge = (socket: string | undefined) => {
     }
   };
 
-  const listed = (control: RexControl) =>
-    control.call('session.list', {}, SessionListSchema).then(({ sessions }) =>
-      Promise.all(
-        (sessions ?? []).map(async ({ session_id, label }) => {
-          await control.call('session.attach', { session_id }, AnySchema);
+  const listed = async (control: RexControl) => {
+    const { sessions } = await control.call('session.list', {}, SessionListSchema);
 
-          return { id: session_id, label, terminals: await terminalsOf(control, session_id) };
-        }),
-      ),
+    const keymap = await control
+      .call('client.keymap', {}, KeymapSchema)
+      .catch(() => ({ bindings: [] }));
+
+    const read = await Promise.all(
+      (sessions ?? []).map(async ({ session_id, label }) => {
+        await control.call('session.attach', { session_id }, AnySchema);
+
+        const view = await control.call('session.view', { session_id }, ViewSchema);
+
+        return {
+          id: session_id,
+          label,
+          active: view.active_window_id ?? null,
+          windows: windowsOf(view),
+        };
+      }),
     );
+
+    return { sessions: read, ...ownerKeys(keymap) };
+  };
 
   return {
     sessions: async (): Promise<RexSessions> => {
-      if (!socket || !existsSync(socket)) return { available: false, sessions: [] };
+      if (!socket || !existsSync(socket)) return UNAVAILABLE;
 
       try {
-        return { available: true, sessions: await withControl(listed) };
+        return { available: true, ...(await withControl(listed)) };
       } catch (error) {
         logger.warn("Rex's sessions couldn't be listed: {code}", { code: failure(error) });
 
-        return { available: false, sessions: [] };
+        return UNAVAILABLE;
       }
     },
     follow: (session: string, block: string, listener: RexListener) =>
       followTerminal(path, session, block, listener),
+    /** Does what one of the owner's Rex keys does, and says which pane to show after. */
+    act: (session: string, action: RexAction): Promise<RexActionResult> =>
+      withControl((control) => runAction(control, session, action)),
     /** Types into a terminal as if on its keyboard. */
     write: (session: string, block: string, data: string) =>
       withControl(async (control) => {

@@ -1,4 +1,9 @@
-import { REX_EVENTS, RexBlockIdSchema, RexSessionIdSchema } from '@visor/shared/rex';
+import {
+  REX_EVENTS,
+  RexActionSchema,
+  RexBlockIdSchema,
+  RexSessionIdSchema,
+} from '@visor/shared/rex';
 import { TerminalInputSchema } from '@visor/shared/terminals';
 import { type Context, Hono } from 'hono';
 
@@ -66,7 +71,27 @@ export const createRexRoutes = (rex: RexBridge, hooks: (c: Context<ApiEnv>) => S
 
       await next();
     })
+    .use('/sessions/:session/*', async (c, next) => {
+      if (!RexSessionIdSchema.safeParse(c.req.param('session')).success)
+        return c.json({ error: 'Unknown Rex session.' }, 400);
+
+      await next();
+    })
     .get('/sessions', async (c) => c.json(await rex.sessions()))
+    .post(
+      '/sessions/:session/actions',
+      jsonBody(RexActionSchema, { message: "That isn't a Rex action." }),
+      async (c) => {
+        try {
+          return c.json(await rex.act(c.req.param('session'), c.req.valid('json')));
+        } catch (error) {
+          return c.json(
+            { error: error instanceof RexError ? error.message : "Rex didn't answer." },
+            502,
+          );
+        }
+      },
+    )
     .get('/blocks/:session/:block/events', (c) =>
       rexEvents(
         rex,
