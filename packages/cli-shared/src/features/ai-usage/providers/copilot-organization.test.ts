@@ -1,0 +1,265 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { queryUsageJson } from '../json';
+import type { UsageFetch } from '../request';
+import { copilotOrganization, readCopilotOrganizationUsage } from './copilot-organization';
+
+const SUMMARY =
+  'https://api.github.com/organizations/acme/settings/billing/usage/summary?product=Copilot';
+
+const SEATS = 'https://api.github.com/orgs/acme/copilot/billing';
+
+const summary = {
+  timePeriod: { year: 2026, month: 11 },
+  organization: 'acme',
+  product: 'Copilot',
+  usageItems: [
+    { sku: 'copilot_ai_unit', grossQuantity: 6533.25, netAmount: 1.239, unitType: 'ai-units' },
+    { sku: 'copilot_for_business', grossQuantity: 2.67, netAmount: 50.67, unitType: 'user-months' },
+  ],
+};
+
+const seats = { plan_type: 'business', seat_breakdown: { total: 4, active_this_cycle: 3 } };
+
+type Answers = Record<string, () => Response>;
+
+// GitHub's billing API as fixtures; anything else is a request the reader shouldn't make.
+const github = (answers: Answers) => {
+  const requests: { url: string; authorization: string | null; version: string | null }[] = [];
+
+  const fetcher: UsageFetch = async (input, init) => {
+    const url = String(input);
+    const headers = new Headers(init?.headers);
+
+    requests.push({
+      url,
+      authorization: headers.get('Authorization'),
+      version: headers.get('X-GitHub-Api-Version'),
+    });
+
+    const answer = answers[url];
+
+    if (!answer) throw new Error(`Unexpected request to ${url}`);
+
+    return answer();
+  };
+
+  return { fetcher, requests };
+};
+
+const read = (answers: Answers, token: string | null = 'fake-gh-token') => {
+  const { fetcher, requests } = github(answers);
+
+  return {
+    requests,
+    result: readCopilotOrganizationUsage('acme', {
+      signal: AbortSignal.timeout(5000),
+      fetch: fetcher,
+      githubToken: async () => token,
+    }),
+  };
+};
+
+describe('readCopilotOrganizationUsage', () => {
+  it('reads the pool as each seat’s credits, used against it, with the spend beyond it apart', async () => {
+    const { result, requests } = read({
+      [SUMMARY]: () => Response.json(summary),
+      [SEATS]: () => Response.json(seats),
+    });
+
+    expect(await result).toEqual({
+      id: 'github-copilot',
+      family: 'github-copilot',
+      name: 'GitHub Copilot',
+      status: 'success',
+      accountName: 'acme',
+      limits: [
+        {
+          label: 'Included credits',
+          percentage: 86,
+          resetAt: expect.stringMatching(/^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/),
+          resetTime: Date.UTC(2026, 11, 1),
+          amount: { used: 6533, limit: 7600, unit: 'count' },
+        },
+      ],
+      readings: [{ label: 'Additional usage', value: 1.24, unit: 'usd' }],
+    });
+    expect(requests).toEqual([
+      { url: SUMMARY, authorization: 'Bearer fake-gh-token', version: '2026-03-10' },
+      { url: SEATS, authorization: 'Bearer fake-gh-token', version: '2026-03-10' },
+    ]);
+  });
+
+  it('counts Enterprise seats at their own credits, and resets in January after December', async () => {
+    const { result } = read({
+      [SUMMARY]: () => Response.json({ ...summary, timePeriod: { year: 2026, month: 12 } }),
+      [SEATS]: () => Response.json({ plan_type: 'enterprise', seat_breakdown: { total: 2 } }),
+    });
+
+    const [limit] = (await result).limits;
+
+    expect(limit?.amount).toEqual({ used: 6533, limit: 7800, unit: 'count' });
+    expect(limit?.resetTime).toBe(Date.UTC(2027, 0, 1));
+  });
+
+  it.each([
+    [
+      'a plan it doesn’t know',
+      () => Response.json({ plan_type: 'pro', seat_breakdown: { total: 4 } }),
+    ],
+    ['no seat details for this login', () => new Response('{}', { status: 403 })],
+  ])('reports what’s used with no limit for %s', async (_case, answer) => {
+    const { result } = read({ [SUMMARY]: () => Response.json(summary), [SEATS]: answer });
+    const [limit] = (await result).limits;
+
+    expect(limit?.percentage).toBeNull();
+    expect(limit?.amount).toEqual({ used: 6533, unit: 'count' });
+  });
+
+  it('counts an organization with no credits used yet as nothing used', async () => {
+    const { result } = read({
+      [SUMMARY]: () => Response.json({ ...summary, usageItems: [] }),
+      [SEATS]: () => Response.json(seats),
+    });
+
+    expect((await result).limits[0]).toMatchObject({
+      percentage: 0,
+      amount: { used: 0, limit: 7600 },
+    });
+  });
+
+  it('asks for a GitHub CLI sign-in without reading anything when there is none', async () => {
+    const { result, requests } = read({}, null);
+
+    expect(await result).toMatchObject({ status: 'error', signInRequired: true });
+    expect(requests).toEqual([]);
+  });
+
+  it.each([
+    [401, { signInRequired: true }],
+    [
+      403,
+      {
+        errorReason: 'provider-error',
+        errorMessage: expect.stringContaining('owner or billing manager'),
+      },
+    ],
+    [
+      404,
+      {
+        errorReason: 'provider-error',
+        errorMessage: expect.stringContaining("can't read acme's billing"),
+      },
+    ],
+    [429, { errorReason: 'rate-limited' }],
+    [500, { errorReason: 'provider-error' }],
+  ])('turns a %i from GitHub into an error the owner can act on', async (status, expected) => {
+    const { result } = read({
+      [SUMMARY]: () => new Response('{"message":"no"}', { status }),
+      [SEATS]: () => Response.json(seats),
+    });
+
+    expect(await result).toMatchObject({ status: 'error', limits: [], ...expected });
+  });
+
+  it('turns a malformed answer or an unreachable GitHub into a failure a later read may get past', async () => {
+    const malformed = read({
+      [SUMMARY]: () => Response.json({ usageItems: 'nope' }),
+      [SEATS]: () => Response.json(seats),
+    });
+
+    const offline = read({
+      [SUMMARY]: () => {
+        throw new TypeError('fetch failed');
+      },
+      [SEATS]: () => Response.json(seats),
+    });
+
+    expect(await malformed.result).toMatchObject({
+      status: 'error',
+      errorReason: 'provider-error',
+    });
+    expect(await offline.result).toMatchObject({ status: 'error', errorReason: 'network' });
+  });
+});
+
+describe('the chosen Copilot pool', () => {
+  const originalConfigHome = process.env.XDG_CONFIG_HOME;
+  let home: string;
+  let file: string;
+
+  beforeEach(() => {
+    home = mkdtempSync(join(tmpdir(), 'visor-copilot-org-'));
+    file = join(home, 'visor', 'usage-accounts.json');
+    mkdirSync(join(home, 'visor'));
+    process.env.XDG_CONFIG_HOME = home;
+  });
+
+  afterEach(() => {
+    if (originalConfigHome === undefined) delete process.env.XDG_CONFIG_HOME;
+    else process.env.XDG_CONFIG_HOME = originalConfigHome;
+
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  it('is the owner’s own seat unless the shared file names an organization it can read', () => {
+    expect(copilotOrganization()).toBeNull();
+
+    writeFileSync(file, JSON.stringify({ 'github-copilot': { organization: 'acme' }, later: 1 }));
+    expect(copilotOrganization()).toBe('acme');
+
+    for (const broken of [
+      '{',
+      '[]',
+      JSON.stringify({ 'github-copilot': { organization: '../x' } }),
+    ]) {
+      writeFileSync(file, broken);
+      expect(copilotOrganization()).toBeNull();
+    }
+
+    rmSync(file);
+    mkdirSync(file);
+    expect(copilotOrganization()).toBeNull();
+  });
+
+  it('answers JSON mode from the organization’s pool, with its name and no credential named', async () => {
+    writeFileSync(file, JSON.stringify({ 'github-copilot': { organization: 'acme' } }));
+
+    const { fetcher } = github({
+      [SUMMARY]: () => Response.json(summary),
+      [SEATS]: () => Response.json(seats),
+    });
+
+    const response = await queryUsageJson(
+      { protocolVersion: 3, family: 'github-copilot' },
+      {
+        signal: AbortSignal.timeout(5000),
+        fetch: fetcher,
+        githubToken: async () => 'fake-gh-token',
+      },
+    );
+
+    expect(response).toMatchObject({
+      ok: true,
+      family: 'github-copilot',
+      account: {
+        label: 'GitHub Copilot',
+        accountName: 'acme',
+        credentialSource: 'unknown',
+        status: 'success',
+        limits: [
+          {
+            label: 'Included credits',
+            percentage: 86,
+            resetAt: new Date(Date.UTC(2026, 11, 1)).toISOString(),
+            amount: { used: 6533, limit: 7600, unit: 'count' },
+          },
+        ],
+        readings: [{ label: 'Additional usage', value: 1.24, unit: 'usd' }],
+      },
+    });
+  });
+});

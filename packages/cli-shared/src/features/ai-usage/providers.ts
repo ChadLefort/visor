@@ -14,6 +14,10 @@ import {
   fetchReadOnlyAnthropicUsage,
   fetchReadOnlyClaudeCodeUsage,
 } from './providers/anthropic';
+import {
+  copilotOrganization,
+  readCopilotOrganizationUsage,
+} from './providers/copilot-organization';
 import type { UsageRequestOptions } from './request';
 import { createNotConfiguredResult, piUsageProvider, STATIC_USAGE_PROVIDERS } from './results';
 
@@ -63,12 +67,38 @@ const piUsageReader = (family: PiUsageFamily): UsageReader => ({
   read: ({ signal }) => readPiUsage(family, signal),
 });
 
+// Copilot's own seat through pi-usage, or the organization pool the owner chose in Visor, which
+// only the GitHub CLI's login can read.
+const copilotReader = (): UsageReader => {
+  const own = piUsageReader('github-copilot');
+
+  return {
+    load: () => {
+      const organization = copilotOrganization();
+
+      return organization
+        ? readCopilotOrganizationUsage(organization, { signal: AbortSignal.timeout(20_000) })
+        : own.load();
+    },
+    read: (options) => {
+      const organization = copilotOrganization();
+
+      if (!organization) return own.read(options);
+
+      options.onSource?.('unknown');
+
+      return readCopilotOrganizationUsage(organization, options);
+    },
+  };
+};
+
 /** Each account family visor reads, in the order the TUI lists them. */
 export const USAGE_READERS: Record<ProviderUsageFamily, UsageReader> = {
   ...OWN_READERS,
   ...(Object.fromEntries(
     PI_USAGE_FAMILIES.map((family) => [family, piUsageReader(family)]),
   ) as Record<PiUsageFamily, UsageReader>),
+  'github-copilot': copilotReader(),
 };
 
 /** Whether config.json switches off one of the accounts visor reads itself. */

@@ -29,7 +29,7 @@ Source installs can run `bin/visor.ts` with Bun; its shebang uses `bun --no-env-
 
 ## Read existing credentials safely
 
-The caller never sends credentials. The API never calls login or logout. It refreshes and writes only Pi's own sign-ins, through Pi, and [Claude Code's credentials file](#refresh-claude-codes-credentials-file). Claude Code on macOS may run `security find-generic-password` to read its Keychain entry; macOS may ask for access once, and **Always Allow** keeps later reads quiet. No other helper runs.
+The caller never sends credentials. The API never calls login or logout. It refreshes and writes only Pi's own sign-ins, through Pi, and [Claude Code's credentials file](#refresh-claude-codes-credentials-file). Claude Code on macOS may run `security find-generic-password` to read its Keychain entry; macOS may ask for access once, and **Always Allow** keeps later reads quiet. `github-copilot` read from an organization's pool runs `gh auth token`, [below](#github-copilot-from-an-organizations-pool). No other helper runs.
 
 ### Pi's sign-ins and pi-usage
 
@@ -44,8 +44,26 @@ For `anthropic`, visor reads the plan windows itself, with the access token Pi r
 | Anthropic    | Pi's `anthropic` OAuth sign-in | Plan windows, and extra usage spend against its monthly limit  |
 | Claude Code  | File, or macOS Keychain        | Plan windows                                                   |
 | Pi providers | Pi's sign-in or key            | What pi-usage reports: windows, allowances, balances and spend |
+| Copilot pool | The GitHub CLI login           | An organization's included credits, and additional usage spend |
 
 An API key in place of an OAuth sign-in for `anthropic`, `openai-codex`, `github-copilot` or `xai` has no usage to read, and returns no account. The newer `openai` sign-in reports a plan status reading and no windows unless pi-usage's own Codex companion setting is on.
+
+### GitHub Copilot from an organization's pool
+
+When an organization pays for the owner's Copilot seat, the seat itself reports no limit; the organization's seats share one pool of included AI credits. Visor's Settings, Providers saves which organization to read in `usage-accounts.json` in Visor's shared config folder, `$XDG_CONFIG_HOME/visor` or `~/.config/visor`, which every visor build reads:
+
+```json
+{ "github-copilot": { "organization": "acme" } }
+```
+
+No file, no `github-copilot` key, or a file that isn't a small regular file of this shape reads the owner's own seat through pi-usage. The request doesn't change, so protocol v3 stays as it was.
+
+Pi's Copilot sign-in can't read an organization's billing, so visor reads it with the GitHub CLI's login, from `gh auth token`, which needs an owner or billing manager of the organization. It asks GitHub, with API version `2026-03-10`:
+
+- `/organizations/{org}/settings/billing/usage/summary?product=Copilot`, for the month's `copilot_ai_unit` credits: `grossQuantity` is what's used, `netAmount` the dollars spent beyond the pool.
+- `/orgs/{org}/copilot/billing`, for the plan and the seats. GitHub doesn't report the pool's size, so visor counts 1,900 credits for each Copilot Business seat and 3,900 for each Enterprise seat. Without seats, or for another plan, the limit has no `limit` amount and a null percentage.
+
+The account has `accountName` set to the organization and `credentialSource` `unknown`. Its one limit is `Included credits`, with `amount` `{used, limit, unit: "count"}` and `resetAt` at midnight UTC on the first of next month, and its one reading is `Additional usage` in `usd`. No GitHub CLI login, or one GitHub rejects, is `SIGN_IN_REQUIRED`; a login that can't read the organization's billing is `USAGE_UNAVAILABLE` with `provider-error`.
 
 ### Refresh Claude Code's credentials file
 
@@ -94,8 +112,8 @@ Stdout contains exactly one UTF-8 JSON object and a newline. A completed observa
 Each family has one account at most. `account` is `null` when the family has no sign-in, or its config switch is off.
 
 - `label` is the family's fixed name, such as `Anthropic`, `Claude Code` or `Codex`. It never carries raw metadata, tokens, account identifiers or credential paths.
-- `accountName`, when present, says which account it is for the owner's own views: the email, or else the organization, from Anthropic's OAuth profile for `anthropic`, or from Claude Code's own `.claude.json` for `claude-code`.
-- `credentialSource` is `pi-oauth` (Pi's Anthropic sign-in), `claude-code`, `pi` (a pi-usage provider) or `unknown`.
+- `accountName`, when present, says which account it is for the owner's own views: the email, or else the organization, from Anthropic's OAuth profile for `anthropic`, or from Claude Code's own `.claude.json` for `claude-code`, or the organization whose Copilot pool `github-copilot` reads.
+- `credentialSource` is `pi-oauth` (Pi's Anthropic sign-in), `claude-code`, `pi` (a pi-usage provider) or `unknown`, which an organization's Copilot pool reports.
 - `status` is `success`, `error` or `not-configured`. An error account has an empty `limits` array, no raw error text and `errorCode: "USAGE_UNAVAILABLE"`, or `"SIGN_IN_REQUIRED"` when the sign-in has to be renewed. Only a definite refusal is `SIGN_IN_REQUIRED`: a token endpoint answering `invalid_grant`, 400, 401 or 403, or Anthropic refusing a token Pi had just refreshed. A failure a later read may get past keeps `USAGE_UNAVAILABLE` and says why in `errorReason`: `network`, `timeout`, `rate-limited` or `provider-error`. Caller caches keep their last good reading through those, marked stale, and drop it for `SIGN_IN_REQUIRED`.
 
 ### Limits, amounts and readings
@@ -149,7 +167,8 @@ bun --no-env-file test --isolate \
   ./packages/cli-shared/src/features/ai-usage/json.test.ts \
   ./packages/cli-shared/src/features/ai-usage/pi-usage \
   ./apps/cli/src/index.usage.test.ts \
-  ./packages/cli-shared/src/features/ai-usage/auth/claude-code-refresh.test.ts
+  ./packages/cli-shared/src/features/ai-usage/auth/claude-code-refresh.test.ts \
+  ./packages/cli-shared/src/features/ai-usage/providers/copilot-organization.test.ts
 ```
 
 The smoke tests create a temporary HOME with fake Pi sign-ins, preload a fake fetch, and invoke the source entry point. They check bounded invalid requests, a Codex account read through pi-usage, Pi renewing an expired Anthropic sign-in and saving it, malformed, oversize, symlinked and FIFO credentials, and pre-aborted queries. No real credentials or providers are needed.
