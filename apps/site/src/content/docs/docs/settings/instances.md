@@ -17,7 +17,7 @@ Sharing stays on across restarts until you turn it off.
 
 ### Certificates
 
-Visor makes its own certificate authority the first time you share, and issues this machine's certificate from it for the network name. The authority can only vouch for `.local` names and private network addresses, so even if its key leaked it couldn't vouch for any other website. Its private key stays in Visor's profile and never leaves it. Visor issues a new certificate when the name changes and a month before the old one ends.
+Visor makes its own certificate authority the first time you share, and issues this machine's certificate from it for the network name. The authority can only vouch for `.local` names and private network addresses, so even if its key leaked it couldn't vouch for any other website. Its private key stays in Visor's profile and never leaves it. Visor issues a new certificate when the name changes and a month before the old one ends. A [wall frame](/docs/frame/overview/) trusts the authority too, so it keeps working through both.
 
 The first time you turn sharing on in the Mac app, Visor explains what's next, then macOS asks for your password or Touch ID to add the authority to your login keychain, so Safari and Chrome on this Mac open the address without a warning. **Not now** shares without it; **Trust on this Mac** asks again later. Turning sharing off takes it back out of the keychain. Firefox keeps its own certificates and still warns once.
 
