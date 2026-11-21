@@ -26,7 +26,7 @@ struct VisorApp: App {
 
           #if DEBUG
             // Screenshot runs sign in by themselves and don't stop for the permission prompt.
-            if UserDefaults.standard.string(forKey: "VisorServer") != nil { return }
+            if DemoMode.server != nil { return }
           #endif
 
           await Notifications.requestPermission()

@@ -50,13 +50,12 @@ final class AppModel {
 
   init() {
     #if DEBUG
-      // Screenshots and UI checks start signed in to the demo: `-VisorServer http://127.0.0.1:3142`.
-      if let address = UserDefaults.standard.string(forKey: "VisorServer"), let server = Server.parse(address) {
+      if let server = DemoMode.server {
         show(VisorClient(server: server, cookie: nil))
 
-        if let link = UserDefaults.standard.string(forKey: "VisorOpen"), let url = URL(string: link) { open(url) }
+        if let link = DemoMode.link { open(link) }
 
-        if UserDefaults.standard.bool(forKey: "VisorQuickAskDemo") { QuickAsk.shared.demo() }
+        if DemoMode.quickAsk { QuickAsk.shared.demo() }
 
         return
       }
@@ -322,9 +321,7 @@ final class AppModel {
     guard let home = homeClient else { throw VisorError(status: 401, message: "Sign in to Visor first.") }
 
     #if DEBUG
-      // Tours stand the demo in for its linked member, which has no server of its own:
-      // `-VisorFakeLinked YES`.
-      if UserDefaults.standard.bool(forKey: "VisorFakeLinked") {
+      if DemoMode.fakeLinked {
         group.keep(home, for: instance)
 
         return home
