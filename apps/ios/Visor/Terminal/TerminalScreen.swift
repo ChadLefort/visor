@@ -124,6 +124,7 @@ struct TerminalScreen: View {
 }
 
 private struct TerminalContent<Chrome: TerminalChrome>: View {
+  @Environment(AppModel.self) private var app
   @Environment(\.scenePhase) private var phase
   @Bindable var session: TerminalSession
   @Bindable var keyboard: TerminalKeyboard
@@ -176,6 +177,9 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
         if status == .ended { chrome.terminalEnded() }
       }
       .onChange(of: ThemeStore.shared.theme) { _, theme in session.apply(theme) }
+      .onChange(of: app.connectivity.changes) {
+        if session.status == .reconnecting { session.reconnect() }
+      }
       .onChange(of: phase) { _, phase in
         if phase == .active, session.status == .reconnecting { session.reconnect() }
         if phase == .background, chrome.pausesInBackground { session.pause() }
@@ -208,7 +212,8 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
     let text: String? =
       switch session.status {
       case .connecting: "Connecting"
-      case .reconnecting: "Reconnecting"
+      case .reconnecting:
+        app.connectivity.offline ? VisorError.offline.message : session.dropped ?? "Reconnecting"
       case .ended: chrome.ended
       case .failed(let message): message
       case .live: session.problem ?? chrome.note
@@ -218,6 +223,7 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
       Label(text, systemImage: session.status == .ended ? "power" : "antenna.radiowaves.left.and.right")
         .font(.footnote.weight(.medium))
         .foregroundStyle(Palette.text)
+        .multilineTextAlignment(.center)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .glassEffect(Palette.glass, in: .capsule)

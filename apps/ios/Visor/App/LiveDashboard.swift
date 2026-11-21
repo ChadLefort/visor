@@ -11,6 +11,7 @@ final class LiveDashboard {
   private(set) var needs = Needs()
   /// What this version couldn't read from the server, shown rather than leaving Home blank.
   private(set) var problem: String?
+  private(set) var status: StreamStatus = .connecting
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var needsRefresh: Task<Void, Never>?
@@ -29,12 +30,14 @@ final class LiveDashboard {
     dashboard = nil
     needs = Needs()
     problem = nil
+    status = .connecting
 
     guard let client else { return }
 
     let stream = LiveStream(client: client, path: "/api/events")
 
     stream.start(
+      status: { [weak self] status in await MainActor.run { self?.status = status } },
       refused: { [weak self] error in
         if error.signedOut { return await signedOut() }
 
@@ -57,6 +60,13 @@ final class LiveDashboard {
         }
       })
     self.stream = stream
+  }
+
+  /// Why the stream can't connect, while it can't.
+  var trouble: StreamTrouble? {
+    guard case .failing(let trouble) = status else { return nil }
+
+    return trouble
   }
 
   /// Back in front, or the network changed: a stream waiting to retry, or one Visor refused, tries

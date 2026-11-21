@@ -15,6 +15,7 @@ final class AppModel {
   let group = LinkedGroup()
   let homeSources = HomeSources()
   let catalog = ModelCatalog()
+  let connectivity = Connectivity()
 
   private(set) var server: Server?
   private(set) var client: VisorClient?
@@ -38,6 +39,9 @@ final class AppModel {
   var compose: NewChatRequest?
   var sentinelOpen = false
   var failure: String?
+  /// Counts the times the app came to the front or the network changed, for screens with streams of
+  /// their own to reconnect.
+  private(set) var wakes = 0
 
   /// The linked instance the whole app shows, as the web switches to one; nil for this phone's own Visor.
   private(set) var viewing: LinkMember?
@@ -49,6 +53,8 @@ final class AppModel {
   @ObservationIgnored private var loading: Task<Void, Never>?
 
   init() {
+    connectivity.start { [weak self] in self?.wake() }
+
     #if DEBUG
       if let server = DemoMode.server {
         show(VisorClient(server: server, cookie: nil))
@@ -241,6 +247,8 @@ final class AppModel {
 
   /// Back in front, or the network changed: a quiet stream reopens at once and the rest reads again.
   func wake() {
+    wakes += 1
+
     Task { await refresh() }
   }
 
@@ -264,12 +272,8 @@ final class AppModel {
 
     do {
       return try await action(client)
-    } catch is CancellationError {
-      return nil
-    } catch let error as URLError where error.code == .cancelled {
-      return nil
     } catch {
-      failure = "\(what): \(error.localizedDescription)"
+      if let problem = VisorError.reaching(client.host, failed: error) { failure = "\(what): \(problem.message)" }
 
       return nil
     }

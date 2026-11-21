@@ -25,6 +25,8 @@ final class TerminalSession {
   private(set) var selection: TerminalColor
   /// Something that went wrong while the terminal stays up, like typing that didn't arrive.
   var problem: String?
+  /// Why the last connection dropped or didn't open, while it reconnects.
+  private(set) var dropped: String?
   var selecting = false
 
   /// The canvas drawing this terminal, once it's on screen.
@@ -107,7 +109,9 @@ final class TerminalSession {
   private func receive(_ event: TerminalLinkEvent) {
     switch event {
     case .output(let output): show(output)
-    case .reconnecting: status = .reconnecting
+    case .reconnecting(let problem):
+      status = .reconnecting
+      dropped = problem?.message
     case .failed(let message): status = .failed(message)
     }
   }
@@ -152,6 +156,7 @@ final class TerminalSession {
   private func opened() {
     status = .live
     problem = nil
+    dropped = nil
     askForSize()
   }
 

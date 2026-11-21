@@ -16,6 +16,9 @@
     /// Walks Ask Visor's island through a question: `-VisorQuickAskDemo YES`.
     static var quickAsk: Bool { defaults.bool(forKey: "VisorQuickAskDemo") }
 
+    /// Says the phone is offline, which the simulator can't be: `-VisorOffline YES`.
+    static var offline: Bool { defaults.bool(forKey: "VisorOffline") }
+
     /// Stands the demo in for its linked member, which has no server of its own: `-VisorFakeLinked YES`.
     static var fakeLinked: Bool { defaults.bool(forKey: "VisorFakeLinked") }
 

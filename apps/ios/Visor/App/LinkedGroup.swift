@@ -80,16 +80,9 @@ final class LinkedGroup {
 
   /// Why a linked instance didn't open, in words the owner can act on.
   static func problem(_ error: any Error, instance: LinkMember) -> String {
-    if let error = error as? URLError {
-      switch error.code {
-      case .serverCertificateUntrusted, .serverCertificateHasUnknownRoot, .serverCertificateHasBadDate,
-        .secureConnectionFailed:
-        return "This iPhone doesn't trust \(instance.name)'s certificate yet. On \(instance.name), open Settings, "
-          + "Sharing, Add a phone, and install Visor's certificate."
-      case .cannotFindHost, .cannotConnectToHost, .timedOut, .networkConnectionLost, .notConnectedToInternet:
-        return "\(instance.name) didn't answer. It may be asleep or on another network."
-      default: break
-      }
+    if (error as? VisorError)?.kind == .untrusted {
+      return "This iPhone doesn't trust \(instance.name)'s certificate yet. On \(instance.name), open Settings, "
+        + "Sharing, Add a phone, and install Visor's certificate."
     }
 
     return error.localizedDescription
