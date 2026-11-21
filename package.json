@@ -43,6 +43,7 @@
     "test:timings": "bun tooling/test-lanes.ts --parallel=4 --update-timings",
     "typecheck": "bun --check --tsconfig-override tsconfig.json && bun run --cwd apps/app typecheck && bun apps/cli/tooling/typecheck.ts && bun run extension:typecheck && bun run frame:typecheck && bun run home-assistant:typecheck",
     "check": "bun tooling/check.ts",
+    "profile": "bun tooling/profile/profile.ts",
     "check:types": "bun run typecheck && bun run site:typecheck && bun apps/app/desktop/prepare-devkit.ts --check-if-prepared && bun run home-assistant:check",
     "check:format": "bun run format:check && bun run format:spacing:check",
     "check:generated": "bun run brand:check && bun run notices:check && bun test --isolate apps/frame/android/tools/sections.test.ts packages/design-system/tooling/generate.test.ts tooling/frame-icons.test.ts apps/app/src/server/database/migrate.test.ts",
