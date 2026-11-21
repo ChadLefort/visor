@@ -197,10 +197,12 @@ struct CommandPalette: View {
     ]
   }
 
-  // The sidebar's places in its order, then the ones it keeps elsewhere.
+  // Every place in the sidebar's order, the ones the owner hid there too, then the ones it keeps
+  // elsewhere. A place turned off on the web or not set up isn't there to go to.
   private var places: [Entry] {
-    let sidebar = PlaceStore.shared.shown(off: app.dashboard?.sidebar?.off ?? []).filter(app.available)
-    var entries = sidebar.map { place in
+    let off = app.dashboard?.sidebar?.off ?? []
+    let reachable = PlaceStore.shared.order.filter { !($0.view.map(off.contains) ?? false) && app.available($0) }
+    var entries = reachable.map { place in
       Entry(
         id: place.rawValue, label: place.title, detail: detail(place), symbol: place.symbol, tint: place.tint,
         mark: place.mark
