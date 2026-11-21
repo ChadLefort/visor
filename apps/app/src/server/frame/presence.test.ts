@@ -28,8 +28,16 @@ describe('frame presence', () => {
     const presence = createFramePresence();
     const signer = 'a'.repeat(64);
 
-    presence.open('a', { app: '2.0.2', build: 20002, signer })();
-    expect(presence.of('a')).toEqual({ online: false, app: '2.0.2', build: 20002, signer });
+    const authorities = ['b'.repeat(64)];
+
+    presence.open('a', { app: '2.0.2', build: 20002, signer, authorities })();
+    expect(presence.of('a')).toEqual({
+      online: false,
+      app: '2.0.2',
+      build: 20002,
+      signer,
+      authorities,
+    });
 
     // The web version says nothing of its app: its version stays, but it can't take an update.
     const web = presence.open('a');

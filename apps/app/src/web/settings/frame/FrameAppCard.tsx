@@ -12,14 +12,14 @@ import { Check, Smartphone, Upload } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
 import { Checkbox, FileTrigger } from 'react-aria-components';
 
-import { FRAME_APP_INTRO, heldText, shortSigner } from './frame-app-text';
+import { FRAME_APP_INTRO, heldText, shortFingerprint } from './frame-app-text';
 import { useSendFrameUpdate, useUploadFrameApp } from './frame-hooks';
 
 // What the frame said of its app on its stream.
 const runsText = ({ app, build, signer }: FrameDevice) =>
   build === undefined
     ? `Runs ${app ? `app ${app}` : 'an app'} that doesn’t say its build`
-    : `Runs ${app ?? 'app'} · build ${build}${signer ? ` · signed ${shortSigner(signer)}` : ''}`;
+    : `Runs ${app ?? 'app'} · build ${build}${signer ? ` · signed ${shortFingerprint(signer)}` : ''}`;
 
 const progressText = ({ state, versionName, reason, at }: FrameUpdateStatus) => {
   switch (state) {

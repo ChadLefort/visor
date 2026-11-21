@@ -28,6 +28,7 @@ import {
 
 import { CopyCode } from '@/web/shared/CopyCode';
 
+import { shortFingerprint } from './frame-app-text';
 import { useCreateFrameSetup, useRenameFrame, useRevokeFrame } from './frame-hooks';
 import { shortDay, showingText } from './layout-editor';
 
@@ -99,10 +100,15 @@ const status = (device: FrameDevice, layout: FrameLayout) =>
     ? `Online, showing ${showingText(layout, device.showing)}`
     : `Offline${device.seenAt ? `, last seen ${displayTime(device.seenAt)}` : ''}`;
 
-// Like "YHK AEEZO · app 2.0.2 · paired Nov 12".
-const details = ({ model, app, pairedAt }: FrameDevice) =>
-  [model, app && `app ${app}`, `paired ${shortDay(pairedAt)}`].filter((part): part is string =>
-    Boolean(part),
+const TRUST = {
+  authority: "trusts Visor's authority",
+  certificate: 'trusts one certificate',
+} as const;
+
+// Like "YHK AEEZO · app 2.0.2 · trusts Visor's authority · paired Nov 12".
+const details = ({ model, app, trust, pairedAt }: FrameDevice) =>
+  [model, app && `app ${app}`, trust && TRUST[trust], `paired ${shortDay(pairedAt)}`].filter(
+    (part): part is string => Boolean(part),
   );
 
 const PairedFrame: FC<{ device: FrameDevice; layout: FrameLayout }> = ({ device, layout }) => {
@@ -225,7 +231,7 @@ export const WhereItShows: FC<{ view: FrameSettingsView }> = ({ view }) => (
   </div>
 );
 
-const SetupCode: FC<FrameSetupCreated> = ({ setup, expiresAt, command }) => {
+const SetupCode: FC<FrameSetupCreated> = ({ setup, expiresAt, command, ca }) => {
   const [expired, setExpired] = useState(() => expiresAt <= Date.now());
 
   useEffect(() => {
@@ -247,7 +253,11 @@ const SetupCode: FC<FrameSetupCreated> = ({ setup, expiresAt, command }) => {
       <CopyCode
         label="Setup code"
         code={setup}
-        description={`Works once. Expires ${displayTime(new Date(expiresAt).toISOString())}.`}
+        description={`Works once. Expires ${displayTime(new Date(expiresAt).toISOString())}.${
+          ca
+            ? ` The frame trusts Visor's certificate authority ${shortFingerprint(ca)}, so a renewed certificate needs no new code.`
+            : ''
+        }`}
       />
     </div>
   );

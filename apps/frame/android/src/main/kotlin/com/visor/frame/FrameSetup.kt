@@ -8,14 +8,16 @@ import java.util.Locale
 
 /**
  * The setup code Visor's Settings, Frame makes: base64url JSON matching `FrameSetupSchema` in
- * packages/shared/src/frame.ts, `{ v: 1, url, fingerprint, code }`. Plain Kotlin with no Android
- * classes, so the JVM tests check it.
+ * packages/shared/src/frame.ts, `{ v: 2, url, fingerprint, ca?, code }`. Plain Kotlin with no
+ * Android classes, so the JVM tests check it.
  */
 class FrameSetup private constructor(
   /** Visor's origin, normalized: lowercase scheme and host, no default port, no trailing slash. */
   val origin: String,
   /** SHA-256 of Visor's LAN certificate DER, 64 lowercase hex characters. */
   val fingerprint: String,
+  /** SHA-256 of Visor's certificate authority's DER, the same form, which the frame then fetches. */
+  val ca: String?,
   val code: String,
 ) {
   /** The page's address with the one-time pairing code in its fragment, which never reaches a server log. */
@@ -26,6 +28,7 @@ class FrameSetup private constructor(
     private const val MAX_CODE_CHARS = 4096
     private const val MAX_URL_CHARS = 200
     private val FIELDS = setOf("v", "url", "fingerprint", "code")
+    private const val CA = "ca"
 
     fun pageUrl(origin: String) = origin + PAGE_PATH
 
@@ -35,14 +38,16 @@ class FrameSetup private constructor(
       if (encoded.length > MAX_CODE_CHARS) throw invalid("the setup code is too long")
       val json = String(base64Url(encoded.trim()), Charsets.UTF_8)
       val fields = SetupJson(json).obj()
-      if (fields.keys != FIELDS) throw invalid("the setup code has unexpected fields")
-      if (fields["v"] != 1L) throw invalid("the setup code is from another version of Visor")
+      if (fields.keys - CA != FIELDS) throw invalid("the setup code has unexpected fields")
+      if (fields["v"] != 2L) throw invalid("the setup code is from another version of Visor")
       val origin = origin(text(fields, "url")) ?: throw invalid("the setup code's address isn't an https origin")
       val fingerprint = text(fields, "fingerprint")
       if (!isFingerprint(fingerprint)) throw invalid("the setup code's fingerprint isn't 64 lowercase hex characters")
+      val ca = if (CA in fields) text(fields, CA) else null
+      if (ca != null && !isFingerprint(ca)) throw invalid("the setup code's ca isn't 64 lowercase hex characters")
       val code = text(fields, "code")
       if (code.length < 16 || code.length > 128) throw invalid("the pairing code has the wrong length")
-      return FrameSetup(origin, fingerprint, code)
+      return FrameSetup(origin, fingerprint, ca, code)
     }
 
     fun isFingerprint(value: String?) = value != null && value.matches(Regex("[0-9a-f]{64}"))

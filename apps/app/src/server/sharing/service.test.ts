@@ -2,8 +2,10 @@ import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 
 import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createAuthority, issueOwnLeaf } from '@/server/local-backend/sharing/authority';
 import type { SharingOptions, SharingStatus } from '@/server/local-backend/sharing/sharing-runtime';
 
+import { createCertificates } from './certificates';
 import type { GroupAuthority } from './group';
 import type { SharingControl } from './listener';
 import type { MdnsTools } from './mdns';
@@ -144,6 +146,35 @@ test("the owner's own certificate files win", async () => {
     privateKeyFile: '/fixture/profile/credentials/tls/visor-key.pem',
   });
   expect((await service.view()).certificate).toBe('own');
+});
+
+test("a frame trusts Visor's own authority even while the owner's own files serve, and a group's too", async () => {
+  const { service, rows } = fixture({ ownFiles: true });
+
+  await service.setEnabled(true);
+
+  const [own, ...rest] = await service.frameAuthorities();
+  const stored = (await rows('sharing-tls').read()) as { authority: { certificate: string } };
+
+  expect(rest).toEqual([]);
+  expect(own).toBe(stored.authority.certificate);
+  expect(new X509Certificate(own ?? '').ca).toBe(true);
+  expect(await service.frameAuthorities()).toEqual([own ?? '']);
+
+  // A certificate from the group's authority puts that one first; this one's own stays trusted.
+  const group = createAuthority('Visor on Studio');
+
+  const leaf = {
+    ...issueOwnLeaf(group, { hostname: 'visor-m3.local' }),
+    hostname: 'visor-m3.local',
+  };
+
+  await createCertificates(rows('sharing-tls')).adopt({
+    authority: group.certificate,
+    holder: 'https://visor-studio.local:3141',
+    leaf,
+  });
+  expect(await service.frameAuthorities()).toEqual([group.certificate, own ?? '']);
 });
 
 test('a name another device answers for is taken, and the next free one is offered', async () => {

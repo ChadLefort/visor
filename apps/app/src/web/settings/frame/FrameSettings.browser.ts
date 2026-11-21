@@ -260,6 +260,9 @@ test('Pair a frame shows a setup code and its command, or why it has none', asyn
     frameSetup.command,
   );
   await expect(dialog.getByRole('textbox', { name: 'Setup code' })).toHaveValue(frameSetup.setup);
+  await expect(
+    dialog.getByText("The frame trusts Visor's certificate authority 9A5083F2…59FB"),
+  ).toBeVisible();
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 

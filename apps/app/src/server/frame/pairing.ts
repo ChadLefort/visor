@@ -130,6 +130,7 @@ type PairAs = { name?: string | undefined; device?: string | undefined };
 const createSetup = async (
   { read, write }: Store,
   lan: FrameLan,
+  ca: string | undefined,
   time: number,
 ): Promise<FrameSetupCreated> => {
   const state = await read();
@@ -141,10 +142,13 @@ const createSetup = async (
   const code = randomBytes(24).toString('base64url');
   const expiresAt = time + FRAME_LIMITS.setupMs;
 
+  const authority = ca === undefined ? undefined : plainFingerprint(ca);
+
   const setup = encodeFrameSetup({
-    v: 1,
+    v: 2,
     url: lan.url,
     fingerprint: plainFingerprint(lan.fingerprint),
+    ...(authority ? { ca: authority } : {}),
     code,
   });
 
@@ -155,6 +159,7 @@ const createSetup = async (
     setup,
     expiresAt,
     command: `adb shell am start -n ${FRAME_KIOSK_ACTIVITY} --es setup ${setup}`,
+    ...(authority ? { ca: authority } : {}),
   };
 };
 
@@ -255,8 +260,11 @@ export const createFramePairings = (row: SecretRow, now = Date.now) => {
   };
 
   return {
-    /** A new one-time setup code for a frame to reach Visor at `lan`. */
-    create: (lan: FrameLan) => serial(() => createSetup(store, lan, now())),
+    /**
+     * A new one-time setup code for a frame to reach Visor at `lan`, trusting the certificate
+     * authority whose SHA-256 is `ca` once it has fetched it.
+     */
+    create: (lan: FrameLan, ca?: string) => serial(() => createSetup(store, lan, ca, now())),
     /** Exchanges a setup code for a device and its token, which only the frame's cookie keeps. */
     redeem: (code: string, as: PairAs = {}) => serial(() => redeem(code, as)),
     list: () => serial(async () => (await read()).devices.map(deviceView)),

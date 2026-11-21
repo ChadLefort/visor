@@ -114,7 +114,7 @@
   min-height: 36px;
 }
 .usage-card .limits-window-row {
-  grid-template-columns: 7rem minmax(80px, 1fr) 3.75rem;
+  grid-template-columns: 9rem minmax(80px, 1fr) 3.75rem;
   column-gap: var(--space-4);
 }
 .usage-card .limits-window-row strong {
@@ -126,6 +126,13 @@
   color: var(--muted);
   font: var(--text-sm) var(--mono);
   white-space: nowrap;
+}
+/* What a limit counts, under its bar and in line with it: used of the limit, in its own unit. */
+.usage-card .limits-amount {
+  grid-column: 1;
+  margin: 0 0 var(--space-2) calc(9rem + var(--space-4));
+  color: var(--muted);
+  font: var(--text-xs) var(--mono);
 }
 .usage-card .limits-window-unknown {
   display: flex;

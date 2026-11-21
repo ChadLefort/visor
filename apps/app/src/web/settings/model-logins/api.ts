@@ -1,8 +1,10 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CopilotUsageSources } from '@visor/shared/models/provider-usage';
 import type { LoginMethod, ModelLoginProvider, ModelLoginStatus } from '@visor/shared/setup';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
+import type { ModelsApp } from '@/server/models/route';
 import type { SetupApp } from '@/server/setup/route';
 
 const MODELS_KEY = ['setup', 'models'] as const;
@@ -49,6 +51,35 @@ export const useSignOutModelLogin = () =>
   useModelAction((provider: ModelLoginProvider) =>
     call(setup.models.logout.$post({ json: { provider } })),
   );
+
+const copilotUsage = hc<ModelsApp>('/api').usage.copilot;
+
+const COPILOT_USAGE_KEY = ['usage', 'copilot'] as const;
+
+/** Where Copilot's usage can come from, read live each time the menu opens. */
+export const useCopilotUsageSources = () =>
+  useQuery({
+    queryKey: COPILOT_USAGE_KEY,
+    queryFn: ({ signal }) => call(copilotUsage.$get(undefined, { init: { signal } })),
+    staleTime: 0,
+  });
+
+/** Reads Copilot's usage from the owner's own seat, or an organization's pool, from now on. */
+export const useChooseCopilotUsage = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (organization: string | null) =>
+      call(copilotUsage.$put({ json: { organization } })),
+    onSuccess: (_answer, organization) =>
+      client.setQueryData<CopilotUsageSources>(
+        COPILOT_USAGE_KEY,
+        (sources) => sources && { ...sources, organization },
+      ),
+    // Usage shares the key's start, so the readings refetch from the new pool too.
+    onSettled: () => client.invalidateQueries({ queryKey: ['usage'] }),
+  });
+};
 
 export const useCancelModelLogin = () =>
   useModelAction((_: undefined) => call(setup.models.cancel.$post()));

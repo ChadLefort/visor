@@ -374,6 +374,13 @@ const refreshUsage = ({ cache, now }: UsageContext) => {
   }
 };
 
+// A provider's readings go, saved ones too, so the next read starts afresh: its source changed.
+const forgetUsage = (context: UsageContext, provider: string) => {
+  context.cache.get(provider)?.controller.abort();
+  context.cache.delete(provider);
+  persistCache(context);
+};
+
 const closeUsage = async (context: UsageContext) => {
   context.closed = true;
 
@@ -408,6 +415,8 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
       for (const provider of [...context.cache.keys()]) readSnapshot(context, { provider });
     },
     refresh: () => refreshUsage(context),
+    /** Drops a provider's readings, when what it reads has changed. */
+    forget: (provider: string) => forgetUsage(context, provider),
     close: () => {
       context.closing ??= closeUsage(context);
 

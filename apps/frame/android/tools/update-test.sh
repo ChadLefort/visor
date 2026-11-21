@@ -51,7 +51,7 @@ focused() { adb shell dumpsys activity activities | grep -m1 -E 'mFocusedActivit
 adb uninstall com.visor.frame >/dev/null 2>&1 || true
 adb install "$out/v1.apk" >/dev/null
 adb shell settings put secure install_non_market_apps 1
-setup="$(bun -e 'console.log(Buffer.from(JSON.stringify({ v: 1, url: "http://127.0.0.1:5180", fingerprint: "0".repeat(64), code: "fixture-setup-code-0001" })).toString("base64url"))')"
+setup="$(bun -e 'console.log(Buffer.from(JSON.stringify({ v: 2, url: "http://127.0.0.1:5180", fingerprint: "0".repeat(64), code: "fixture-setup-code-0001" })).toString("base64url"))')"
 adb shell am start -n com.visor.frame/.Setup --es setup "$setup" >/dev/null
 until_true 30 test "$(build)" = 1 || { echo "FAIL: the old version never said its build"; exit 1; }
 echo "ok: version code 1 paired and streaming, signer $(curl -s "$CONTROL/app" | bun -e 'console.log((await Bun.stdin.json()).signer)')"

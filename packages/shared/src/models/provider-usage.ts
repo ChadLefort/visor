@@ -223,6 +223,38 @@ export const ProviderUsageAccountSchema = z.object({
 
 export type ProviderUsageAccount = z.infer<typeof ProviderUsageAccountSchema>;
 
+/** The file in Visor's shared config folder that says whose pool an account's usage comes from. */
+export const USAGE_ACCOUNTS_FILE = 'usage-accounts.json';
+
+// A GitHub user or organization login.
+const GithubLoginSchema = z.string().check(z.regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/));
+
+/**
+ * Whose usage an account shows when it can be another's: Copilot's own seat when unset, or the
+ * included credits an organization pools for its seats. Keys a build doesn't know stay unread.
+ */
+export const UsageAccountsSchema = z.looseObject({
+  'github-copilot': z.optional(z.object({ organization: GithubLoginSchema })),
+});
+
+/** Where Copilot's usage may come from: the owner's own seat, or an organization that gives it. */
+export const CopilotUsageSourcesSchema = z.object({
+  /** The organization chosen, or null for the owner's own seat. */
+  organization: z.nullable(GithubLoginSchema),
+  /** Whether the GitHub CLI login that reads an organization's billing could list them. */
+  github: z.enum(['ready', 'signed-out', 'unavailable']),
+  /** The organizations that give the owner's Copilot seat, and whether that login reads their billing. */
+  organizations: z
+    .array(z.object({ login: GithubLoginSchema, readable: z.boolean() }))
+    .check(z.maxLength(20)),
+});
+
+export type CopilotUsageSources = z.infer<typeof CopilotUsageSourcesSchema>;
+
+export const CopilotUsageChoiceSchema = z.strictObject({
+  organization: z.nullable(GithubLoginSchema),
+});
+
 /** The version of visor's usage JSON API, which a change in its shape bumps. */
 export const PROVIDER_USAGE_PROTOCOL_VERSION = 3;
 

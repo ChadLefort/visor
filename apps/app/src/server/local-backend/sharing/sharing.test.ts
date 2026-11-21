@@ -15,7 +15,7 @@ import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser-extension-control';
-import { FRAME_APP_HEADER } from '@visor/shared/frame';
+import { FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
 import { LINK_BACKEND_PATH, LINK_INSTANCE_HEADER } from '@visor/shared/link';
 import { Hono } from 'hono';
@@ -519,6 +519,7 @@ it("lets a wall frame reach only the frame's page and API by the LAN address", a
     [FRAME_APP_HEADER]: '0.1.0',
     [FRAME_BUILD_HEADER]: '1',
     [FRAME_SIGNER_HEADER]: 'a'.repeat(64),
+    [FRAME_CA_HEADER]: 'b'.repeat(64),
   };
 
   await byAddress('/api/frame/stream', { headers: { ...own, ...build } });
@@ -529,7 +530,16 @@ it("lets a wall frame reach only the frame's page and API by the LAN address", a
   await f.request('/api/dashboard', { headers: build });
 
   for (const request of f.requests.slice(-2))
-    expect(Object.keys(build).map((name) => request.headers.get(name))).toEqual([null, null, null]);
+    expect(Object.keys(build).map((name) => request.headers.get(name))).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+
+  // The frame fetches the authorities it trusts by address, before it has a cookie.
+  await byAddress('/api/frame/authorities', { headers: own });
+  expect(new URL(f.requests.at(-1)?.url ?? '').pathname).toBe('/api/frame/authorities');
 
   expect(sharing.url).toBe('https://visor.local:3141');
 });

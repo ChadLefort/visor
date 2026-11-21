@@ -44,6 +44,7 @@ export const FRAME_ROUTES = {
   cameraCandidates: '/camera/sessions/:session/candidates',
   update: '/update',
   updateApk: '/update/apk',
+  authorities: '/authorities',
 } as const;
 
 export type FrameRoute = keyof typeof FRAME_ROUTES;
@@ -99,14 +100,18 @@ const instant = z.string().check(z.maxLength(40));
 /**
  * What the owner gives a frame once, from Settings, Frame: base64url JSON the kiosk APK takes as
  * `--es setup <code>`. The fingerprint pins Visor's LAN certificate, since Android 6 trusts neither
- * Let's Encrypt nor a self-signed certificate.
+ * Let's Encrypt nor a self-signed certificate, and `ca` names the certificate authority the frame
+ * fetches at `FRAME_ROUTES.authorities` and trusts from then on, so a renewed certificate needs no
+ * new code.
  */
 export const FrameSetupSchema = z.strictObject({
-  v: z.literal(1),
+  v: z.literal(2),
   /** Visor's LAN origin, by IP address: Android 6 resolves no `.local` names. */
   url: z.string().check(z.maxLength(200)),
   /** SHA-256 of the certificate's DER bytes, lowercase hex without separators. */
   fingerprint: z.string().check(z.regex(/^[0-9a-f]{64}$/)),
+  /** SHA-256 of Visor's certificate authority's DER bytes, the same form. */
+  ca: z.optional(z.string().check(z.regex(/^[0-9a-f]{64}$/))),
   /** One-time pairing code, exchanged at `POST /api/frame/pair` for the frame's cookie. */
   code: z.string().check(z.minLength(16), z.maxLength(128)),
 });
@@ -1015,6 +1020,8 @@ export const FrameSetupCreatedSchema = z.object({
   setup: z.string(),
   expiresAt: z.number(),
   command: z.string(),
+  /** The certificate authority the code trusts, as in the code. */
+  ca: z.optional(z.string()),
 });
 
 export type FrameSetupCreated = z.infer<typeof FrameSetupCreatedSchema>;
@@ -1117,6 +1124,20 @@ export type FrameEntityCatalog = z.infer<typeof FrameEntityCatalogSchema>;
 /** A frame's app version, sent on its stream request, like `2.0.2`. */
 export const FRAME_APP_HEADER = 'x-visor-frame-app';
 
+/** The SHA-256 of each certificate authority the native app trusts, comma separated. */
+export const FRAME_CA_HEADER = 'x-visor-frame-ca';
+
+/**
+ * The certificate authorities a frame trusts beside its pinned certificate, PEM, the one behind
+ * Visor's certificate first. Public: the frame fetches them over the connection its pin already
+ * trusts, and they're public anyway.
+ */
+export const FrameAuthoritiesSchema = z.object({
+  authorities: z.array(z.string().check(z.maxLength(8192))).check(z.maxLength(4)),
+});
+
+export type FrameAuthorities = z.infer<typeof FrameAuthoritiesSchema>;
+
 /** What a frame tells Visor it shows, at `POST /api/frame/showing`, each time that changes. */
 export const FrameShowingSchema = z.strictObject({
   /** `idle`, `night` or a tab's id. */
@@ -1138,6 +1159,11 @@ export const FrameDeviceSchema = z.object({
   /** Its app's version code and signing certificate, from `FRAME_BUILD_HEADER` and `FRAME_SIGNER_HEADER`. */
   build: z.optional(z.int()),
   signer: z.optional(text),
+  /**
+   * What the native app trusts, from `FRAME_CA_HEADER`: Visor's certificate authority, so a new
+   * certificate from it keeps working, or only the certificate it was paired with.
+   */
+  trust: z.optional(z.enum(['authority', 'certificate'])),
   /** The last update Visor sent it, and where that stands. */
   update: z.optional(FrameUpdateStatusSchema),
   /** Whether it has a stream open now. */

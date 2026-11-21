@@ -3,7 +3,7 @@ import { networkInterfaces } from 'node:os';
 import { isAbsolute } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { FRAME_API_PATH, FRAME_APP_HEADER } from '@visor/shared/frame';
+import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_INSTANCE_HEADER, LINKED_SIGN_IN_PATH } from '@visor/shared/link';
@@ -142,9 +142,10 @@ const requestHeaders = [
   'range',
 ];
 
-// What a frame's native app says of itself on its own API: its version, which Settings shows, and
-// its build and signer, without which Visor offers it no update. The frame's routes check each.
-const frameHeaders = [FRAME_APP_HEADER, FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER];
+// What a frame's native app says of itself on its own API: its version and the authorities it
+// trusts, which Settings shows, and its build and signer, without which Visor offers it no update.
+// The frame's routes check each.
+const frameHeaders = [FRAME_APP_HEADER, FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER, FRAME_CA_HEADER];
 
 const responseHeaders = (source: Headers, privateOrigin: string, publicOrigin: string) => {
   const headers = new Headers(source);

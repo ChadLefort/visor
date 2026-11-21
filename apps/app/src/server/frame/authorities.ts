@@ -1,0 +1,31 @@
+import { X509Certificate } from 'node:crypto';
+
+import type { FrameDevice } from '@visor/shared/frame';
+
+import type { FrameAppReport } from './presence';
+
+/**
+ * The certificate authorities a frame trusts beside its pinned certificate, PEM, the one behind
+ * Visor's certificate first (sharing/service.ts).
+ */
+export type FrameAuthoritiesSource = () => Promise<string[]>;
+
+/** SHA-256 of a certificate's DER bytes, lowercase hex without separators, as the frame has it. */
+export const authorityFingerprint = (pem: string) =>
+  new X509Certificate(pem).fingerprint256.replaceAll(':', '').toLowerCase();
+
+/**
+ * What a frame's native app trusts, by what it said on its stream: one of `current`, the
+ * authorities Visor hands out now, or only its pinned certificate. Unknown for the web version and
+ * an app that hasn't connected, which say no build.
+ */
+export const frameTrust = (
+  { build, authorities }: FrameAppReport,
+  current: readonly string[],
+): FrameDevice['trust'] => {
+  if (build === undefined || current.length === 0) return undefined;
+
+  return authorities?.some((fingerprint) => current.includes(fingerprint))
+    ? 'authority'
+    : 'certificate';
+};

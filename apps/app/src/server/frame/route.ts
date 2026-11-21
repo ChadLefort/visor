@@ -1,6 +1,7 @@
 import {
   FRAME_API_PATH,
   FRAME_APP_HEADER,
+  FRAME_CA_HEADER,
   FRAME_COOKIE,
   FrameBrightnessSchema,
   FrameHomeCallSchema,
@@ -94,7 +95,19 @@ type Streams = Map<string, Set<() => void>>;
 const appVersion = (header: string | undefined) =>
   header && /^[0-9A-Za-z.+-]{1,20}$/.test(header) ? header : undefined;
 
-// What the native app says of its build: its version code and its signing certificate's SHA-256.
+const SHA256 = /^[0-9a-f]{64}$/;
+
+// The certificate authorities the app trusts, by SHA-256; a list with anything else isn't kept.
+const authoritiesReport = (header: string | undefined) => {
+  const authorities = header?.split(',');
+
+  return authorities && authorities.length <= 4 && authorities.every((item) => SHA256.test(item))
+    ? { authorities }
+    : {};
+};
+
+// What the native app says of its build: its version code, its signing certificate's SHA-256 and
+// the certificate authorities it trusts.
 const appReport = (c: Context<FrameEnv>) => {
   const app = appVersion(c.req.header(FRAME_APP_HEADER));
   const build = c.req.header(FRAME_BUILD_HEADER);
@@ -105,7 +118,8 @@ const appReport = (c: Context<FrameEnv>) => {
     ...(build && /^[1-9]\d{0,9}$/.test(build) && Number(build) <= 2_100_000_000
       ? { build: Number(build) }
       : {}),
-    ...(signer && /^[0-9a-f]{64}$/.test(signer) ? { signer } : {}),
+    ...(signer && SHA256.test(signer) ? { signer } : {}),
+    ...authoritiesReport(c.req.header(FRAME_CA_HEADER)),
   };
 };
 
@@ -201,6 +215,23 @@ const pairedOnly = (frame: Frame, ownerSession: FrameOwnerSession) =>
   });
 
 /**
+ * What a frame reaches before it has a cookie: pairing, which trades a setup code for it, and the
+ * certificate authorities it trusts, public material it fetches over the connection its pin
+ * already trusts.
+ */
+const createFramePublicRoutes = (frame: Frame) =>
+  new Hono<FrameEnv>()
+    .post('/pair', jsonBody(FramePairSchema, { limit: 1024 }), async (c) => {
+      const { code, ...as } = c.req.valid('json');
+      const paired = await frame.pairings.redeem(code, as);
+
+      return c.json({ id: paired.id, name: paired.name }, 200, {
+        'Set-Cookie': frameCookie(paired.token),
+      });
+    })
+    .get('/authorities', async (c) => c.json({ authorities: await frame.authorities() }));
+
+/**
  * The frame's own API at `/api/frame`, for a paired frame's cookie or the signed-in owner's
  * browser. Pairing trades a setup code for the cookie. Neither reaches anything outside these
  * routes: the cookie's path is `/api/frame`, and the owner's session only opens what it already
@@ -230,14 +261,7 @@ export const createFrameClientRoutes = (
     .basePath(FRAME_API_PATH)
     .use('*', noQuery('Frame requests take no URL parameters.'))
     .use('*', admitted)
-    .post('/pair', jsonBody(FramePairSchema, { limit: 1024 }), async (c) => {
-      const { code, ...as } = c.req.valid('json');
-      const paired = await frame.pairings.redeem(code, as);
-
-      return c.json({ id: paired.id, name: paired.name }, 200, {
-        'Set-Cookie': frameCookie(paired.token),
-      });
-    })
+    .route('/', createFramePublicRoutes(frame))
     .get('/stream', paired, stream)
     .post(
       '/todos/:id',

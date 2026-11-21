@@ -46,6 +46,7 @@ import { createFrameActions, type FrameOperations } from './actions';
 import { offeredAnswers } from './answers';
 import { createFrameAppFile } from './app-file';
 import { createFrameAppUpdates, type FrameAppUpdates } from './app-update';
+import { authorityFingerprint, type FrameAuthoritiesSource, frameTrust } from './authorities';
 import { badgeOf } from './badge';
 import {
   type CameraCard,
@@ -133,6 +134,8 @@ export type FrameDependencies = {
   secrets: SecretRows;
   /** Where frames reach Visor, while LAN sharing is on. */
   lan: () => FrameLan | undefined;
+  /** The certificate authorities frames trust, while LAN sharing is on. */
+  authorities?: FrameAuthoritiesSource;
   dashboard: () => Promise<Dashboard>;
   /** How many commits the Harness has settled, which changes whenever the dashboard may. */
   commits: () => number;
@@ -486,26 +489,35 @@ const createSources = (parts: Parts): FrameSources => {
   };
 };
 
+/** The certificate authorities frames trust, while LAN sharing is on to reach them. */
+const frameAuthorities = async ({ lan, authorities }: FrameDependencies) =>
+  lan() && authorities ? authorities() : [];
+
 const settingsView = async (
   parts: Parts,
   pairings: ReturnType<typeof createFramePairings>,
   presence: FramePresence,
   appUpdates: FrameAppUpdates,
 ): Promise<FrameSettingsView> => {
-  const [current, devices, configured, app] = await Promise.all([
+  const [current, devices, configured, app, authorities] = await Promise.all([
     parts.settings.read(),
     pairings.list(),
     parts.dependencies.photos?.configured().catch(() => false) ?? false,
     appUpdates.held(),
+    frameAuthorities(parts.dependencies).catch(() => []),
   ]);
 
   const { photos } = parts.dependencies;
+  const trusted = authorities.map(authorityFingerprint);
 
   return {
     devices: devices.map((device) => {
       const update = appUpdates.updates.of(device.id);
+      const reported = presence.of(device.id);
+      const { authorities: _held, ...seen } = reported;
+      const trust = frameTrust(reported, trusted);
 
-      return { ...device, ...presence.of(device.id), ...(update ? { update } : {}) };
+      return { ...device, ...seen, ...(trust ? { trust } : {}), ...(update ? { update } : {}) };
     }),
     photoSeconds: current.photoSeconds,
     photoOrder: current.photoOrder,
@@ -542,12 +554,14 @@ const ownerActions = (
 
       return settingsView(parts, pairings, presence, appUpdates);
     },
-    setup: () => {
+    setup: async () => {
       const lan = dependencies.lan();
 
       if (!lan) throw unavailable('Turn on LAN sharing first, so the frame can reach Visor.');
 
-      return pairings.create(lan);
+      const [authority] = await frameAuthorities(dependencies);
+
+      return pairings.create(lan, authority && authorityFingerprint(authority));
     },
     rename: (id: string, name: string) => pairings.rename(id, name),
     revoke: (id: string) => pairings.revoke(id),
@@ -821,6 +835,8 @@ export const createFrame = (dependencies: FrameDependencies) => {
     ...photoActions(dependencies.photos, settings, photos),
     owner: ownerActions(parts, pairings, presence, appUpdates),
     appUpdates,
+    /** The certificate authorities a frame fetches to trust beside its pinned certificate. */
+    authorities: () => frameAuthorities(dependencies),
     close: () => {
       hub.close();
       home?.close?.();

@@ -20,17 +20,18 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import com.visor.frame.FrameSetup
 import com.visor.frame.MainActivity
-import com.visor.frame.Pin
+import com.visor.frame.Trust
 import com.visor.frame.WebFrame
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.net.Scheduler
 import com.visor.frame.ui.CameraHost
 import java.io.ByteArrayInputStream
+import java.security.cert.X509Certificate
 
 /**
  * Plays cameras for the native frame: one WebView on Visor's camera page, made only while a camera
- * is on screen and destroyed 10 seconds after the last one goes. It trusts only the pinned
- * certificate and only Visor's origin, as the web version does, and carries the frame's cookie.
+ * is on screen and destroyed 10 seconds after the last one goes. It trusts only Visor's
+ * certificates (see [Trust]) and only Visor's origin, as the web version does, and carries the frame's cookie.
  * Cards get it while their tab shows; the doorbell's full-screen view, [ringSlot], comes first.
  */
 class CameraWebHost(
@@ -38,6 +39,7 @@ class CameraWebHost(
   private val origin: String,
   private val pin: String,
   private val cookies: FrameCookies,
+  private val authorities: () -> List<X509Certificate>,
 ) : CameraHost {
   private val handler = Handler(Looper.getMainLooper())
   private var web: WebView? = null
@@ -199,8 +201,9 @@ class CameraWebHost(
 
     @SuppressLint("WebViewClientOnReceivedSslError")
     override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
-      // Visor's LAN certificate is self-signed: only the pinned one on Visor's origin passes.
-      if (onOrigin(error.url) && Pin.matches(pin, WebFrame.der(error.certificate))) handler.proceed()
+      // Visor's LAN certificate is its own: only the pinned one, or one its authorities signed, on
+      // Visor's origin passes.
+      if (onOrigin(error.url) && Trust(pin, authorities()).accepts(WebFrame.der(error.certificate))) handler.proceed()
       else {
         handler.cancel()
         Log.w(MainActivity.TAG, "Camera view refused a certificate that doesn't match the pairing")

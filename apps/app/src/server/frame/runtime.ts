@@ -15,6 +15,7 @@ import { updateNeedDismissals } from '@/server/notices/need-dismissals';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import type { TodoActions } from '@/server/todos/actions';
 
+import type { FrameAuthoritiesSource } from './authorities';
 import type { FrameLan } from './pairing';
 import {
   createFrame,
@@ -66,12 +67,19 @@ export const openFrame = (
   {
     secrets,
     lan,
+    authorities,
     appFolder,
-  }: { secrets: SecretRows; lan: () => FrameLan | undefined; appFolder: string },
+  }: {
+    secrets: SecretRows;
+    lan: () => FrameLan | undefined;
+    authorities: FrameAuthoritiesSource;
+    appFolder: string;
+  },
 ) => {
   return createFrame({
     secrets,
     lan,
+    authorities,
     appFolder,
     dashboard: app.dashboard,
     commits: () => app.commits.settled,

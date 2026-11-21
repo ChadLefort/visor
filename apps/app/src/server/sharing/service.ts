@@ -431,6 +431,20 @@ const createIssuing = (parts: Parts) => ({
   issuingAuthority: async () => (await parts.group.issuing())?.certificate,
   /** This instance's own authority, made now if there isn't one, for holding the group's. */
   holdAuthority: async () => (await parts.certificates.authority(await parts.label())).certificate,
+  /**
+   * The authorities a wall frame trusts beside the certificate it pinned, the one behind Visor's
+   * certificate first: the group's while linked, which the holder makes even while the owner's
+   * own certificate files serve, and this instance's own, made now if there's none yet. A frame
+   * paired to the owner's files keeps working once Visor issues the certificate.
+   */
+  frameAuthorities: async () => {
+    const own = await parts.certificates.authority(await parts.label());
+
+    const group =
+      parts.groupAuthority()?.certificate ?? (await parts.certificates.held())?.authority;
+
+    return group && group !== own.certificate ? [group, own.certificate] : [own.certificate];
+  },
   /** Signs a linked member's certificate with this instance's authority. */
   signForMember: parts.group.sign,
   /** Takes a certificate from the group's authority, after linking. */

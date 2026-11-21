@@ -87,7 +87,7 @@ class NativeFrame(
   private val formats = Formats(is24 = android.text.format.DateFormat.is24HourFormat(activity))
   private val build = appBuild(activity)
   private val api: VisorApi? = if (origin != null && pin != null) {
-    VisorApi(origin, VisorHttp.shared(origin, pin, cookies, File(activity.cacheDir, "visor"), build))
+    VisorApi(origin, VisorHttp.shared(origin, pin, cookies, File(activity.cacheDir, "visor"), build, prefs::authorities))
   } else null
   private val actions: Actions? = api?.let { Actions(it, store, io) }
   private val gate = VoiceGate()
@@ -112,7 +112,7 @@ class NativeFrame(
 
   /** Plays cameras in their cards and the doorbell's view, only while one is on screen. */
   private val cameras: CameraWebHost? =
-    if (origin != null && pin != null) CameraWebHost(activity, origin, pin, cookies) else null
+    if (origin != null && pin != null) CameraWebHost(activity, origin, pin, cookies, prefs::authorities) else null
   private var showingActive = false
   private var started = false
   private var pairCode: String? = null
@@ -823,7 +823,7 @@ class NativeFrame(
       )
       connection is Connection.CertificateChanged -> message.show(
         "Visor's certificate changed",
-        "This frame trusts only the certificate it was paired with. Pair it again from Visor, Settings, Frame, or try again if Visor's certificate is back.",
+        "This frame doesn't trust the certificate Visor presented. Pair it again from Visor, Settings, Frame, or try again if Visor's certificate is back.",
         FrameSetup.pageUrl(origin),
         canRetry = true,
       )

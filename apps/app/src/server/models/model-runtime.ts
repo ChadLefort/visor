@@ -18,6 +18,7 @@ import { isIdentifier } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { modelReference, THINKING_LEVELS } from '@visor/shared/types';
 
+import type { GithubFetch } from '@/server/github/rest';
 import type { Config } from '@/server/runtime/config';
 
 import { createDiscoveryRuntime } from './discovery-runtime';
@@ -48,6 +49,8 @@ export type ApplicationModelsOptions = {
   /** Pi's packages as its settings list them; a change loads the models again. */
   readPiPackages?: () => string | undefined;
   providerUsage?: Omit<ProviderUsageOptions, 'enabled' | 'executable'>;
+  /** Where Copilot's chosen pool is saved, and the GitHub login that lists the choices. */
+  usageAccounts?: { file: string; github?: GithubFetch };
 };
 
 export type ApplicationModels = {

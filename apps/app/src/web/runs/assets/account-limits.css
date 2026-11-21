@@ -111,6 +111,11 @@
   color: var(--muted);
   font-size: 13px;
 }
+.limits-dialog .limits-amount {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font: 13px var(--mono);
+}
 .limits-banked {
   color: var(--muted);
   font: 13px var(--mono);

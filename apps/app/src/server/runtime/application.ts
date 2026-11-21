@@ -1307,6 +1307,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     const frame = openFrame(opened, {
       secrets: core.secrets,
       lan: () => options.frameLan?.(),
+      authorities: () => parts.sharing.frameAuthorities(),
       appFolder: profilePaths(options.config.database).frameApp,
     });
 

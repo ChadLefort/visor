@@ -41,6 +41,15 @@ describe('frame pairing', () => {
     );
   });
 
+  test('a setup code names the certificate authority the frame fetches and trusts', async () => {
+    const { pairings } = fixture();
+    const created = await pairings.create(LAN, `12:${'34:'.repeat(30)}56`);
+
+    expect(decode(created.setup).ca).toBe(`12${'34'.repeat(30)}56`);
+    expect(created.ca).toBe(`12${'34'.repeat(30)}56`);
+    expect(decode((await pairings.create(LAN)).setup).ca).toBeUndefined();
+  });
+
   test('a code pairs one frame once, and keeps only the token hash', async () => {
     const { pairings, rows } = fixture();
     const { code } = decode((await pairings.create(LAN)).setup);

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -504,4 +504,33 @@ test("a .local server with a certificate from outside the group isn't trusted", 
   await expect(cake.link.ask(m1.url, LINK_CHAT_PATH, {})).rejects.toThrow(
     "visor-mini.local:3141's certificate isn't one this instance trusts",
   );
+});
+
+// The frame checks only who issued the certificate and its signature, since it reaches Visor by address.
+const frameAccepts = (certificate: string, authority: string) => {
+  const leaf = new X509Certificate(certificate);
+  const issuer = new X509Certificate(authority);
+
+  return leaf.checkIssued(issuer) && leaf.verify(issuer.publicKey);
+};
+
+test("a frame pinned to the group's authority accepts Cake's certificate once its files move aside", async () => {
+  const { cake } = nodes;
+  const group = cake.link.groupAuthority()?.certificate ?? '';
+  const [handedOut] = await cake.sharing.frameAuthorities();
+
+  // While the owner's files serve, Cake already hands its frame the group's authority.
+  expect((await cake.sharing.view()).certificate).toBe('own');
+  expect(handedOut).toBe(group);
+
+  const tls = join(cake.root, 'credentials', 'tls');
+
+  await rename(tls, `${tls}-aside`);
+  await cake.sharing.setEnabled(true);
+
+  const served = await cake.sharing.serverCertificate('visor-cake.local');
+
+  expect((await cake.sharing.view()).certificate).toBe('visor');
+  expect(frameAccepts(served.cert, group)).toBe(true);
+  expect(await servedCertificate('visor-cake.local', group)).toBe(true);
 });
