@@ -12,6 +12,10 @@ extension TerminalScreen {
 
     return TerminalScreen(source: .shell(id), name: id == "home" ? "Home" : "Terminal")
   }
+
+  static func rex(session: String, block: String, label: String) -> TerminalScreen {
+    TerminalScreen(source: .rex(session: session, block: block), name: label)
+  }
 }
 
 /// A terminal filling the screen, with the keyboard row on the keyboard.
@@ -153,7 +157,9 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.onResize = { [weak session] in session?.resized(columns: $0, rows: $1) }
     canvas.takeModifiers = { [weak session] in session?.takeModifiers() ?? [] }
     canvas.onFontSize = { size in fontSize = Double(size) }
+    canvas.fixedGrid = session.fixedGrid
     canvas.terminal = session.terminal
+    session.terminalReplaced = { [weak canvas] in canvas?.terminal = $0 }
     session.redraw = { [weak canvas] in canvas?.setNeedsDisplay() }
     session.hideKeyboard = { [weak canvas] in _ = canvas?.resignFirstResponder() }
     session.press = { [weak canvas] in canvas?.press($0) }

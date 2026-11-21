@@ -18,6 +18,11 @@ final class TerminalCanvas: UIView, UIKeyInput {
   }
   var selectionColor = TerminalColor(red: 0x3A, green: 0x40, blue: 0x4A)
   var fontSize: CGFloat = 13 { didSet { if fontSize != oldValue { fontChanged() } } }
+  /// Keeps the terminal's own size, a Rex terminal's on the Mac, and shows the part around the
+  /// cursor: the bottom rows, and sideways by dragging.
+  var fixedGrid = false
+  private var offsetX: CGFloat = 0
+  private var offsetY: CGFloat = 0
 
   private var accessory: UIView?
   private var font = UIFont.monospacedSystemFont(ofSize: 13, weight: .regular)
@@ -77,6 +82,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private func resized(force: Bool) {
     guard bounds.width > 0, bounds.height > 0 else { return }
 
+    if fixedGrid { return setNeedsDisplay() }
+
     let columns = max(Int(bounds.width / cell.width), 2)
     let rows = max(Int(bounds.height / cell.height), 2)
 
@@ -97,6 +104,14 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
     context.setFillColor(frame.background.cgColor)
     context.fill(bounds)
+
+    if fixedGrid {
+      let height = CGFloat(frame.rows.count) * cell.height
+
+      offsetX = min(offsetX, max(CGFloat(frame.columns) * cell.width - bounds.width, 0))
+      offsetY = max(height - bounds.height, 0)
+      context.translateBy(x: -offsetX, y: -offsetY)
+    }
 
     for (row, cells) in frame.rows.enumerated() {
       let y = CGFloat(row) * cell.height
@@ -226,7 +241,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
     if selecting {
       let point = pan.location(in: self)
-      let at = (column: Int(point.x / cell.width), row: Int(point.y / cell.height))
+      let at = (column: Int((point.x + offsetX) / cell.width), row: Int((point.y + offsetY) / cell.height))
 
       if pan.state == .began { selectionStart = at }
       if let start = selectionStart { terminal.select(from: start, to: at) }
@@ -234,6 +249,11 @@ final class TerminalCanvas: UIView, UIKeyInput {
       setNeedsDisplay()
 
       return
+    }
+
+    if fixedGrid {
+      offsetX = max(offsetX - pan.translation(in: self).x, 0)
+      setNeedsDisplay()
     }
 
     // Up the screen is newer output, as in any scroll view.

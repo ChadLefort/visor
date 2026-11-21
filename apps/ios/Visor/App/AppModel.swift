@@ -23,6 +23,9 @@ enum Route: Hashable {
   case linked(String, LinkMember)
   /// A shell Visor runs, by its terminal id: a conversation's key, or `home`.
   case terminal(String)
+  /// The terminals the phone can open.
+  case terminals
+  case rexTerminal(session: String, block: String, label: String)
   case needsYou
   case archived
   case chats
@@ -471,6 +474,11 @@ final class AppModel {
 
       path = [.conversation(key)]
     case "terminal": path = [.terminal(parts.first ?? "home")]
+    case "terminals": path = [.terminals]
+    case "rex":
+      guard parts.count == 2 else { return }
+
+      path = [.terminals, .rexTerminal(session: parts[0], block: parts[1], label: "Rex")]
     case "settings": path = [.settings]
     case "todos": path = [.todos]
     case "calendar": path = [.calendar]

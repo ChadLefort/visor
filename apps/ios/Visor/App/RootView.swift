@@ -284,6 +284,9 @@ extension View {
       case .file(let folder, let path, let status): FileView(folder: folder, path: path, status: status)
       case .settings: SettingsView()
       case .terminal(let id): TerminalScreen.shell(id)
+      case .terminals: TerminalsView()
+      case .rexTerminal(let session, let block, let label):
+        TerminalScreen.rex(session: session, block: block, label: label)
       }
     }
   }

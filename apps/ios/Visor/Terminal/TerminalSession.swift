@@ -6,8 +6,10 @@ import VisorKit
 
 /// Where a terminal's program runs.
 enum TerminalSource: Hashable {
-  /// A login shell Visor runs, by its terminal id: a conversation's key, or \`home\`.
+  /// A login shell Visor runs, by its terminal id: a conversation's key, or `home`.
   case shell(String)
+  /// A terminal in a Rex session on Visor's machine.
+  case rex(session: String, block: String)
   #if DEBUG
     /// Canned output and a local echo, for screenshots of the drawing without a server.
     case sample
@@ -30,7 +32,8 @@ final class TerminalSession {
     var on: Bool { self != .off }
   }
 
-  let terminal: Terminal
+  /// A Rex terminal arrives whole in a snapshot, which replaces this one.
+  private(set) var terminal: Terminal
   let source: TerminalSource
   private(set) var status: Status = .connecting
   /// Where the shell runs, once the server says.
@@ -48,6 +51,8 @@ final class TerminalSession {
   @ObservationIgnored var redraw: () -> Void = {}
   @ObservationIgnored var hideKeyboard: () -> Void = {}
   @ObservationIgnored var press: (TerminalKey) -> Void = { _ in }
+  /// The canvas draws a new terminal from now on.
+  @ObservationIgnored var terminalReplaced: (Terminal) -> Void = { _ in }
 
   @ObservationIgnored private var task: Task<Void, Never>?
   @ObservationIgnored private var input: InputQueue?
@@ -56,12 +61,30 @@ final class TerminalSession {
   @ObservationIgnored private var listener: Listener?
   @ObservationIgnored private var resizing: Task<Void, Never>?
 
+  @ObservationIgnored private var palette: TerminalPalette?
+
+  /// A Rex terminal keeps the size it has on the Mac, which owns it; the phone shows part of it.
+  var fixedGrid: Bool {
+    if case .rex = source { return true }
+
+    return false
+  }
+
   init(source: TerminalSource) throws {
     terminal = try Terminal(columns: 80, rows: 24)
     self.source = source
+    adopt(terminal)
+  }
+
+  private func adopt(_ terminal: Terminal) {
     terminal.titleChanged = { [weak self] title in self?.title = title }
-    // A program's question, like where the cursor is, gets its answer, except while the server
-    // replays what the shell printed before, which asked its questions long ago.
+
+    if let palette { terminal.setPalette(palette) }
+
+    // Rex's own terminal answers a program's questions. A Visor shell's get answers here, except
+    // while the server replays what the shell printed before, which asked its questions long ago.
+    guard !fixedGrid else { return }
+
     terminal.reply = { [weak self] bytes in
       guard let self, !replaying else { return }
 
@@ -72,6 +95,7 @@ final class TerminalSession {
   func apply(_ theme: VisorTheme) {
     let palette = TerminalPalette.visor(theme)
 
+    self.palette = palette
     terminal.setPalette(palette)
     background = palette.background
     redraw()
@@ -94,6 +118,17 @@ final class TerminalSession {
 
       input = InputQueue(send: { try await shell.input($0) })
       task = Task { [weak self] in await self?.follow(shell) }
+    case .rex(let session, let block):
+      guard let client = app.client else {
+        status = .failed("Not connected to Visor.")
+
+        return
+      }
+
+      let rex = RexConnection(client: client, session: session, block: block)
+
+      input = InputQueue(send: { try await rex.input($0) })
+      task = Task { [weak self] in await self?.follow(rex) }
     #if DEBUG
       case .sample:
         status = .live
@@ -169,6 +204,60 @@ final class TerminalSession {
     }
   }
 
+  private func follow(_ rex: RexConnection) async {
+    var backoff: Duration = .seconds(1)
+
+    while !Task.isCancelled {
+      do {
+        for try await output in rex.output() {
+          switch output {
+          case .snapshot(let bytes):
+            restore(Array(bytes))
+            backoff = .seconds(1)
+          case .data(let bytes): terminal.write(bytes)
+          case .resize(let columns, let rows):
+            terminal.resize(columns: columns, rows: rows, cellWidth: 8, cellHeight: 16)
+          case .exit:
+            status = .ended
+            redraw()
+
+            return
+          }
+
+          redraw()
+        }
+      } catch let error as VisorError where error.status == 400 || error.signedOut {
+        status = .failed(error.message)
+
+        return
+      } catch {
+        if Task.isCancelled { return }
+      }
+
+      status = .reconnecting
+      try? await Task.sleep(for: backoff)
+      backoff = min(backoff * 2, .seconds(30))
+    }
+  }
+
+  // Each connection starts with the whole terminal; a snapshot this version can't read leaves the
+  // screen as it was and says so.
+  private func restore(_ bytes: [UInt8]) {
+    guard let restored = try? Terminal.restore(snapshot: bytes) else {
+      status = .failed("This version of the app can't read Rex's terminal.")
+
+      return
+    }
+
+    terminal = restored.terminal
+    adopt(restored.terminal)
+
+    if restored.length < bytes.count { terminal.write(bytes[restored.length...]) }
+
+    terminalReplaced(restored.terminal)
+    status = .live
+  }
+
   /// Hangs up the shell.
   func end(_ app: AppModel) {
     guard case .shell(let id) = source, let client = app.client else { return }
@@ -182,7 +271,7 @@ final class TerminalSession {
     let text = String(decoding: bytes, as: UTF8.self)
 
     switch source {
-    case .shell: if let input { Task { await input.type(text) } }
+    case .shell, .rex: if let input { Task { await input.type(text) } }
     #if DEBUG
       case .sample:
         terminal.write(text == "\r" ? "\r\n" : text)

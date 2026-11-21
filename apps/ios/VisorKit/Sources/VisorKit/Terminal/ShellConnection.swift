@@ -1,7 +1,7 @@
 import Foundation
 
 /// A login shell Visor runs on its own machine, in a conversation's folder or the home folder,
-/// through the routes the web app's terminal panel uses: \`/api/terminals/:id\`.
+/// through the routes the web app's terminal panel uses: `/api/terminals/:id`.
 public struct ShellConnection: Sendable {
   /// What the shell's stream says.
   public enum Output: Sendable, Equatable {
@@ -12,7 +12,7 @@ public struct ShellConnection: Sendable {
   }
 
   public let client: VisorClient
-  /// A conversation's key, or \`home\`.
+  /// A conversation's key, or `home`.
   public let id: String
 
   public init(client: VisorClient, id: String) {
@@ -55,7 +55,7 @@ public struct ShellConnection: Sendable {
     }
   }
 
-  /// Reads one event of the stream: \`data\` carries the text as a JSON string.
+  /// Reads one event of the stream: `data` carries the text as a JSON string.
   static func output(from event: ServerSentEvent) -> Output? {
     switch event.event {
     case "data": (try? JSONDecoder().decode(String.self, from: Data(event.data.utf8))).map(Output.data)
