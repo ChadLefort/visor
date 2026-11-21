@@ -28,6 +28,8 @@ struct CommandPalette: View {
     var mark: String?
     /// Already matched on the server, by more than its label.
     var matched = false
+    /// A linked instance, drawn with its own icon and color.
+    var instance: LinkMember?
     let run: () -> Void
   }
 
@@ -49,7 +51,7 @@ struct CommandPalette: View {
         }
       }
       .scrollContentBackground(.hidden)
-      .background(Palette.bg)
+      .screenBackground()
       .navigationTitle("Go to")
       .navigationBarTitleDisplayMode(.inline)
       .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search or jump to")
@@ -88,7 +90,11 @@ struct CommandPalette: View {
 
   private func row(_ entry: Entry) -> some View {
     HStack(spacing: 12) {
-      TintedIcon(symbol: entry.symbol, tint: entry.tint, mark: entry.mark)
+      if let instance = entry.instance {
+        InstanceBadge(instance: instance)
+      } else {
+        TintedIcon(symbol: entry.symbol, tint: entry.tint, mark: entry.mark)
+      }
 
       Text(lit(entry.label)).foregroundStyle(Palette.text).lineLimit(1)
 
@@ -153,7 +159,7 @@ struct CommandPalette: View {
       now.items.map { item in
         Entry(
           id: "linked:\(now.instance.url):\(item.key)", label: item.summary, detail: now.instance.name,
-          symbol: "desktopcomputer", tint: Palette.cyan
+          symbol: "desktopcomputer", tint: Palette.cyan, instance: now.instance
         ) {
           app.path = []
           app.openLinked(item, on: now.instance)
@@ -222,7 +228,7 @@ struct CommandPalette: View {
       entries.append(
         Entry(
           id: "instance:\(instance.url)", label: instance.name, detail: "Linked", symbol: "desktopcomputer",
-          tint: Palette.cyan
+          tint: Palette.cyan, instance: instance
         ) {
           Task { await app.switchTo(instance) }
         })
