@@ -15,7 +15,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     xvfb xauth x11-apps imagemagick dbus-x11 bubblewrap \
   && rm -rf /var/lib/apt/lists/*
 
-# Bun's canary, like the owner's machines and CI; switch back to a stable release once 1.4.4 ships.
+# Bun's canary, like the owner's machines and CI; switch to a stable release once one has Bun's
+# built-in linter.
 # The app bundles this Bun. It answers to `node` too, for the Electrobun scripts that ask for it.
 ARG BUN_ZIP=https://github.com/oven-sh/bun/releases/download/canary/bun-linux-x64.zip
 RUN curl -fsSL "$BUN_ZIP" -o /tmp/bun.zip \
