@@ -63,9 +63,14 @@ public struct SharedContent: Sendable, Hashable {
   /// composer does.
   public var itemLinks: ItemLinks? {
     for link in links {
-      if let item = ItemLinks(link.url.absoluteString) { return item }
-
       let parts = link.url.pathComponents
+
+      // The server takes a pull request's own address, so a tab of it, like /files, links the pull request.
+      if link.url.host() == "github.com", parts.count >= 5, parts[3] == "pull",
+        let item = ItemLinks("https://github.com/\(parts[1])/\(parts[2])/pull/\(parts[4])")
+      {
+        return item
+      }
 
       if let browse = parts.firstIndex(of: "browse"), browse + 1 < parts.count, let item = ItemLinks(parts[browse + 1])
       {

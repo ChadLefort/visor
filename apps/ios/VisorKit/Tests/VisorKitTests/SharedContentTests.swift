@@ -58,6 +58,12 @@ import UniformTypeIdentifiers
 
   #expect(pull.itemLinks?.label == "PR #12")
 
+  var tab = SharedContent()
+
+  tab.add(link: URL(string: "https://github.com/acme/app/pull/12/files?diff=split#top")!)
+
+  #expect(tab.itemLinks == ItemLinks("https://github.com/acme/app/pull/12"))
+
   var issue = SharedContent()
 
   issue.add(link: URL(string: "https://acme.atlassian.net/browse/TEST-428")!)
