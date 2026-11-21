@@ -1,10 +1,12 @@
 import { expect, test } from 'bun:test';
-import { chmod, mkdir, readdir } from 'node:fs/promises';
+import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { exists, moveEntry } from '@/server/files/entries';
 
 import { createBackup } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
-import { backupsFolder, exists } from './folders';
+import { backupsFolder } from './place';
 import { restoreFromBackup } from './restore';
 
 const replacedFolder = async (home: string) =>
@@ -75,33 +77,62 @@ test("a backup without Pi's folder leaves sign-ins alone, and an old whole one g
   expect(await readdir(join(agent, 'sessions'))).toEqual(['new.jsonl']);
 });
 
-test('a restore that fails part way puts back everything it moved', async () => {
-  await using home = await temporaryHome();
+// A profile and a Pi folder backed up as "then" and changed to "now", with the backup's name.
+const changedSinceBackup = async (home: string) => {
+  const place = pretendPlace(home);
 
-  const profile = join(home.path, '.config/visor');
-  const place = pretendPlace(home.path);
-
-  await put(join(profile, 'config.json'), 'then');
-  await put(join(home.path, '.pi/agent/auth.json'), 'then');
+  await put(join(home, '.config/visor/config.json'), 'then');
+  await put(join(home, '.pi/agent/auth.json'), 'then');
 
   const { name } = await createBackup(place, 'manual');
 
-  await put(join(profile, 'config.json'), 'now');
-  await put(join(home.path, '.pi/agent/auth.json'), 'now');
-  // Pi's folder can't take a new entry, so the second part fails after the first moved.
-  await chmod(join(home.path, '.pi/agent'), 0o500);
+  await put(join(home, '.config/visor/config.json'), 'now');
+  await put(join(home, '.pi/agent/auth.json'), 'now');
 
-  try {
-    await expect(restoreFromBackup(place, name)).rejects.toThrow('put back as it was');
-  } finally {
-    await chmod(join(home.path, '.pi/agent'), 0o700);
-  }
+  return { place, name };
+};
 
-  expect(await read(join(profile, 'config.json'))).toBe('now');
-  expect(await read(join(home.path, '.pi/agent/auth.json'))).toBe('now');
-  expect(await exists(`${profile}.restoring`)).toBe(false);
+// Moves as usual, except into `target`: the first `times` tries there fail.
+const failingInto = (target: string, times: number) => {
+  let left = times;
+
+  return async (from: string, to: string) => {
+    if (to === target && left-- > 0) throw new Error('The disk said no.');
+
+    await moveEntry(from, to);
+  };
+};
+
+test('a restore that fails part way puts back everything it moved', async () => {
+  await using home = await temporaryHome();
+
+  const { place, name } = await changedSinceBackup(home.path);
+  const auth = join(home.path, '.pi/agent/auth.json');
+
+  // The profile goes in, then the backup's sign-ins can't land, after the current ones moved aside.
+  await expect(restoreFromBackup(place, name, failingInto(auth, 1))).rejects.toThrow(
+    'put back as it was',
+  );
+
+  expect(await read(join(home.path, '.config/visor/config.json'))).toBe('now');
+  expect(await read(auth)).toBe('now');
+  expect(await exists(join(home.path, '.config/visor.restoring'))).toBe(false);
   // The copies it had made are kept with the rest, never deleted.
   expect(await exists(join(await replacedFolder(home.path), 'unfinished'))).toBe(true);
+});
+
+test('a restore that cannot move something back says where it is', async () => {
+  await using home = await temporaryHome();
+
+  const { place, name } = await changedSinceBackup(home.path);
+  const auth = join(home.path, '.pi/agent/auth.json');
+
+  await expect(restoreFromBackup(place, name, failingInto(auth, 2))).rejects.toThrow(
+    "couldn't be moved back",
+  );
+
+  expect(await read(join(await replacedFolder(home.path), '.pi/agent/auth.json'))).toBe('now');
+  expect(await read(join(home.path, '.config/visor/config.json'))).toBe('now');
 });
 
 test('restore takes only a backup by its name, and waits out a fresh-user trial', async () => {

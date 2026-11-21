@@ -1,51 +1,61 @@
-import { rm, statfs } from 'node:fs/promises';
-import { join } from 'node:path';
+import { statfs } from 'node:fs/promises';
 
 import { getLogger } from '@logtape/logtape';
 import type { BackupMade, BackupResult } from '@visor/shared/backups';
-import lockfile from 'proper-lockfile';
+import { knownCommit } from '@visor/shared/build-version';
 
+import { PROFILE_LOCK_STALE_MS, profileHeld } from '@/server/database/owned-store';
+import { sharedProfilePaths } from '@/server/database/profile-paths';
+import type { Platform } from '@/server/files/entries';
 import { configureLogging } from '@/server/logging/logging';
 
-import { type BackupPlace, createBackup, pruneBackups } from './backups';
-import { backupEstimate } from './contents';
-import { VISOR_PROFILE } from './folders';
-import { restoreFromBackup } from './restore';
+import { type BackupPlace, createBackup, pruneAutomatic } from './backups';
+import { backupParts, copySize, piLeftOutNote } from './contents';
+import { backupsFolder, piAgentFolder } from './place';
+import { restoreFromBackup, restoreSize } from './restore';
 import {
+  clearPending,
+  ensureBackupsFolder,
   type Pending,
-  pendingFile,
   readPending,
   readSettings,
   readState,
+  writePending,
   writeState,
 } from './state';
 
 const logger = getLogger(['visor', 'backend', 'backups']);
 
-/** A request older than this was for a start that never came, so it's dropped. */
+/** A request older than this was for a restart that never came, so it's dropped. */
 const PENDING_MS = 10 * 60 * 1000;
+
+/** A backend restarting into this one may still be letting go of the lock for this long. */
+const LOCK_WAIT_MS = PROFILE_LOCK_STALE_MS + 2000;
+
+const LOCK_CHECK_MS = 500;
 
 const GB = 1024 ** 3;
 
-export type StartupBackups = Omit<BackupPlace, 'agent'> & {
-  /** Pi's agent folder, looked up only when there's something to do. */
-  agent: () => Promise<string>;
-  /** The build starting, like `0.1.0 (abc123def)`, or 'from source' or 'unrecorded'. */
+export type StartupBackups = {
+  home: string;
+  platform: Platform;
+  now: () => Date;
+  /** The build starting, like `0.1.0 (abc123def)` or a checkout's commit. */
   build: string;
+  /** Pi's agent folder, looked up only when there's something to do. */
+  agent?: () => Promise<string>;
   /** Whether a live backend holds the profile, so nothing here may touch it. */
   profileHeld?: () => Promise<boolean>;
-  /** Free bytes on the backups folder's volume. */
+  /** Free bytes on the volume that holds `folder`. */
   freeBytes?: (folder: string) => Promise<number>;
+  sleep?: (ms: number) => Promise<void>;
 };
 
 type Work = { place: BackupPlace; options: StartupBackups };
 
-const knownBuild = (build: string | undefined) =>
-  build && build !== 'from source' && build !== 'unrecorded' ? build : undefined;
+type Outcome = Pick<BackupResult, 'outcome' | 'message'>;
 
-// The owned store's lock, as a live backend keeps it fresh: the narrowest check that it's open.
-const profileHeldByLock = (home: string) => () =>
-  lockfile.check(join(home, VISOR_PROFILE, 'state.sqlite'), { realpath: false, stale: 10_000 });
+const knownBuild = (build: string | undefined) => (knownCommit(build) ? build : undefined);
 
 const volumeFree = async (folder: string) => {
   const { bavail, bsize } = await statfs(folder);
@@ -54,60 +64,71 @@ const volumeFree = async (folder: string) => {
 };
 
 /**
- * Why a backup made now would leave too little disk, if it would. Clones on a Mac cost almost
- * nothing until files change; elsewhere a copy may be whole.
+ * Why copying `bytes` into the backups folder's volume would leave too little disk, if it would.
+ * Clones on a Mac cost almost nothing until files change; elsewhere a copy may be whole.
  */
-const tooLittleRoom = async ({ place, options }: Work) => {
-  const free = await (options.freeBytes ?? volumeFree)(place.home);
+const tooLittleRoom = async ({ place, options }: Work, bytes: () => Promise<number>) => {
+  await ensureBackupsFolder(place.home);
 
-  if (place.platform === 'darwin')
-    return free < GB ? 'Skipped: under 1 GB of disk is free.' : undefined;
+  const free = await (options.freeBytes ?? volumeFree)(backupsFolder(place.home));
 
-  const left = free - (await backupEstimate(place));
+  if (place.platform === 'darwin') return free < GB ? 'Under 1 GB of disk is free.' : undefined;
 
-  return left < 2 * GB ? 'Skipped: a backup would leave under 2 GB of disk free.' : undefined;
+  return free - (await bytes()) < 2 * GB ? 'It would leave under 2 GB of disk free.' : undefined;
 };
 
-const backUp = async (work: Work, made: BackupMade) => {
-  const short = await tooLittleRoom(work);
+const withPiNote = (message: string, place: BackupPlace, left: boolean) =>
+  left ? `${message} ${piLeftOutNote(place)}` : message;
 
-  if (short) return short;
+const backUp = async (work: Work, made: BackupMade): Promise<Outcome> => {
+  const { place } = work;
+  const short = await tooLittleRoom(work, () => copySize(backupParts(place), (part) => part.live));
 
-  const { home } = work.place;
-  const { name } = await createBackup(work.place, made, knownBuild(work.options.build));
+  if (short) return { outcome: 'skipped', message: short };
 
-  // Only automatic ones are pruned; the owner's own stay until the owner deletes them.
-  if (made === 'update') await pruneBackups(home, readSettings(home).keep, 'update');
+  const backup = await createBackup(place, made, knownBuild(work.options.build));
 
-  return `Backed up as ${name}.`;
+  if (made === 'update') await pruneAutomatic(place.home, readSettings(place.home).keep);
+
+  return {
+    outcome: 'done',
+    message: withPiNote(`Backed up as ${backup.name}.`, place, backup.piLeftOut),
+  };
 };
 
-const restore = async ({ place }: Work, name: string) => {
-  const { replaced } = await restoreFromBackup(place, name);
+const restore = async (work: Work, name: string): Promise<Outcome> => {
+  const { place } = work;
+  const short = await tooLittleRoom(work, () => restoreSize(place, name));
 
-  return `Restored ${name}. What it replaced is in ${replaced}.`;
+  if (short) return { outcome: 'skipped', message: short };
+
+  const restored = await restoreFromBackup(place, name);
+
+  return {
+    outcome: 'done',
+    message: withPiNote(
+      `Restored ${name}. What it replaced is in ${restored.replaced}.`,
+      place,
+      restored.piLeftOut,
+    ),
+  };
 };
 
-/** Runs one action, never throwing: what happened, or why it didn't, as a result to record. */
+/** Runs one action, never throwing: what happened, or why it didn't. */
 const attempt = async (
-  { place, options }: Work,
+  { place }: Work,
   action: BackupResult['action'],
-  run: () => Promise<string>,
+  run: () => Promise<Outcome>,
 ): Promise<BackupResult> => {
   const at = place.now().toISOString();
 
   try {
-    if (await (options.profileHeld ?? profileHeldByLock(place.home))())
-      return { action, ok: false, at, message: 'Skipped: another Visor has the profile open.' };
-
-    const message = await run();
-
-    return { action, ok: !message.startsWith('Skipped'), at, message };
+    return { action, at, ...(await run()) };
   } catch (error) {
     return {
       action,
-      ok: false,
       at,
+      outcome: 'failed',
       message: error instanceof Error ? error.message : String(error),
     };
   }
@@ -117,7 +138,7 @@ const attempt = async (
 const takePending = async ({ home, now }: StartupBackups) => {
   const pending = readPending(home);
 
-  await rm(pendingFile(home), { force: true });
+  await clearPending(home);
 
   if (!pending) return undefined;
 
@@ -126,38 +147,61 @@ const takePending = async ({ home, now }: StartupBackups) => {
   return age >= 0 && age <= PENDING_MS ? pending : undefined;
 };
 
-const runPending = (work: Work, pending: Pending) =>
-  pending.action === 'restore'
-    ? attempt(work, 'restore', () => restore(work, pending.name))
-    : attempt(work, 'backup', () => backUp(work, 'manual'));
-
-/** Whether this start runs a new build the owner wants a backup before: both known, and differ. */
 const isUpdate = ({ build, home }: StartupBackups, last: string | undefined) => {
   const now = knownBuild(build);
 
   return Boolean(now && knownBuild(last) && now !== last && readSettings(home).beforeUpdates);
 };
 
+/** Waits out a backend that's still letting go of the profile, as one restarting into this does. */
+const profileFree = async ({ home, profileHeld: held, sleep = Bun.sleep }: StartupBackups) => {
+  const check = held ?? (() => profileHeld(sharedProfilePaths(home).database));
+
+  for (let waited = 0; waited < LOCK_WAIT_MS; waited += LOCK_CHECK_MS) {
+    if (!(await check())) return true;
+
+    await sleep(LOCK_CHECK_MS);
+  }
+
+  return !(await check());
+};
+
 const report = async (result: BackupResult) => {
   await configureLogging();
 
-  if (result.ok) logger.info('Visor {action}: {message}', { ...result });
-  else logger.warning('Visor {action} did not happen: {message}', { ...result });
+  if (result.outcome === 'done') logger.info('Visor {action}: {message}', { ...result });
+  else logger.warning('Visor {action} {outcome}: {message}', { ...result });
 };
 
-const run = async (options: StartupBackups, pending: Pending | undefined, update: boolean) => {
-  if (!pending && !update) return [];
-
-  const work = { options, place: { ...options, agent: await options.agent() } };
+const runAll = async (work: Work, pending: Pending | undefined, update: boolean) => {
   const results: BackupResult[] = [];
 
-  if (pending) results.push(await runPending(work, pending));
+  if (pending?.action === 'restore')
+    results.push(await attempt(work, 'restore', () => restore(work, pending.name)));
 
-  if (update) results.push(await attempt(work, 'backup', () => backUp(work, 'update')));
+  if (pending?.action === 'backup')
+    results.push(await attempt(work, 'backup', () => backUp(work, 'manual')));
 
-  for (const result of results) await report(result);
+  // A backup the owner asked for stands in for the one before an update.
+  const backedUp = pending?.action === 'backup' && results[0]?.outcome === 'done';
+
+  if (update && !backedUp)
+    results.push(await attempt(work, 'backup', () => backUp(work, 'update')));
 
   return results;
+};
+
+// Another backend still holds the profile: the request waits for the next start, and so does the
+// build, so the backup before this update is tried again then.
+const putOff = async (options: StartupBackups, pending: Pending | undefined) => {
+  if (pending) await writePending(options.home, pending);
+
+  return {
+    action: pending?.action ?? 'backup',
+    outcome: 'skipped',
+    at: options.now().toISOString(),
+    message: 'Another Visor still has the profile open.',
+  } satisfies BackupResult;
 };
 
 /**
@@ -168,12 +212,33 @@ const run = async (options: StartupBackups, pending: Pending | undefined, update
 export const backUpAtStart = async (options: StartupBackups) => {
   try {
     const state = readState(options.home);
-    const results = await run(options, await takePending(options), isUpdate(options, state.build));
-    const last = results.findLast((result) => !result.ok) ?? results.at(-1) ?? state.last;
+    const pending = await takePending(options);
+    const update = isUpdate(options, state.build);
     const build = knownBuild(options.build) ?? state.build;
 
-    if (results.length || build !== state.build)
-      await writeState(options.home, { ...(build ? { build } : {}), ...(last ? { last } : {}) });
+    if (!pending && !update) {
+      if (build !== state.build) await writeState(options.home, { ...state, build });
+
+      return;
+    }
+
+    if (!(await profileFree(options))) {
+      const last = await putOff(options, pending);
+
+      await report(last);
+      await writeState(options.home, { ...state, last });
+
+      return;
+    }
+
+    const agent = await (options.agent ?? piAgentFolder)();
+    const results = await runAll({ options, place: { ...options, agent } }, pending, update);
+
+    for (const result of results) await report(result);
+
+    const last = results.findLast((result) => result.outcome !== 'done') ?? results.at(-1);
+
+    await writeState(options.home, { ...(build ? { build } : {}), ...(last ? { last } : {}) });
   } catch (error) {
     await configureLogging();
     logger.error('Visor could not check its backups: {reason}', {

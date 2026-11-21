@@ -5,17 +5,17 @@ import { join } from 'node:path';
 import { Hono } from 'hono';
 
 import { type ApiEnv, failure } from '@/lib/http/middleware.server';
-import { createBackendRestart } from '@/server/local-backend/restart';
+import { exists } from '@/server/files/entries';
+import { type BackendRestart, createBackendRestart } from '@/server/local-backend/restart';
 
 import { createBackup } from './backups';
 import { pretendPlace, put, temporaryHome } from './backups.fixture';
-import { backupsFolder, exists } from './folders';
+import { backupsFolder } from './place';
 import { createBackupRoutes } from './route';
 import { createBackupService } from './service';
 import { readPending, readSettings } from './state';
 
-// Backups on `home` behind a backend whose restarts are only counted.
-const backupsApi = (home: string, available = true) => {
+const countingRestart = (available = true) => {
   const restarts: string[] = [];
 
   const restart = createBackendRestart({
@@ -25,57 +25,74 @@ const backupsApi = (home: string, available = true) => {
     schedule: () => restarts.push('restart'),
   });
 
+  return { restart, restarts };
+};
+
+// Backups on `home` behind `restart`, for its profile unless the test names another.
+const backupsApi = (home: string, restart: BackendRestart, profile = '.config/visor') => {
   const app = new Hono<ApiEnv>().onError(failure).route(
     '/api',
     createBackupRoutes(
       createBackupService({
         home,
-        profile: join(home, '.config/visor'),
+        profile: join(home, profile),
         restart,
         build: () => '0.2.0 (bbbbbbb)',
       }),
     ),
   );
 
-  const send = (path: string, method = 'GET', body?: unknown) =>
+  return (path: string, method = 'GET', body?: unknown) =>
     app.request(`/api${path}`, {
       method,
       ...(body === undefined
         ? {}
         : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     });
-
-  return { send, restarts, bootId: restart.status().bootId };
 };
 
-test('a backend that cannot restart lists nothing and refuses every change', async () => {
+const withBackup = async (home: string) => {
+  await put(join(home, '.config/visor/config.json'), '{}');
+
+  return (await createBackup(pretendPlace(home), 'manual')).name;
+};
+
+test('a backend that cannot restart, or another profile, lists nothing and refuses changes', async () => {
   await using home = await temporaryHome();
 
-  const { send, bootId } = backupsApi(home.path, false);
-  const view = await (await send('/backups')).json();
+  for (const [restart, profile] of [
+    [countingRestart(false).restart, undefined],
+    [countingRestart().restart, 'elsewhere'],
+  ] as const) {
+    const send = backupsApi(home.path, restart, profile);
+    const bootId = restart.status().bootId;
 
-  expect(view).toMatchObject({ available: false, backups: [], beforeUpdates: true, keep: 3 });
-  expect((await send('/backups', 'POST', { bootId })).status).toBe(503);
-  expect((await send('/backups/settings', 'PUT', { beforeUpdates: false, keep: 2 })).status).toBe(
-    503,
-  );
+    expect(await (await send('/backups')).json()).toMatchObject({
+      available: false,
+      backups: [],
+    });
+    expect((await send('/backups', 'POST', { bootId })).status).toBe(503);
+    expect((await send('/backups/settings', 'PUT', { beforeUpdates: false, keep: 2 })).status).toBe(
+      503,
+    );
+  }
+
   expect(readPending(home.path)).toBeUndefined();
 });
 
-test('back up now and restore leave a note for the next start and restart once', async () => {
+test('back up now leaves a note and restarts once; a second request waits its turn', async () => {
   await using home = await temporaryHome();
 
-  await put(join(home.path, '.config/visor/config.json'), '{}');
+  const name = await withBackup(home.path);
+  const { restart, restarts } = countingRestart();
+  const send = backupsApi(home.path, restart);
+  const bootId = restart.status().bootId;
 
-  const { name } = await createBackup(pretendPlace(home.path), 'manual');
-  const { send, restarts, bootId } = backupsApi(home.path);
-  const view = await (await send('/backups')).json();
-
-  expect(view).toMatchObject({
+  expect(await (await send('/backups')).json()).toMatchObject({
     available: true,
     build: '0.2.0 (bbbbbbb)',
     bootId,
-    backups: [{ name, made: 'manual' }],
+    backups: [{ name, made: 'manual', size: expect.any(Number) }],
   });
 
   // A page from an earlier start can't restart this one.
@@ -84,21 +101,42 @@ test('back up now and restore leave a note for the next start and restart once',
 
   expect((await send('/backups', 'POST', { bootId })).status).toBe(200);
   expect(readPending(home.path)).toMatchObject({ action: 'backup' });
-  expect(restarts).toEqual(['restart']);
 
-  expect((await send(`/backups/${name}/restore`, 'POST', { bootId })).status).toBe(200);
-  expect(readPending(home.path)).toMatchObject({ action: 'restore', name });
-  // Already restarting, so it isn't asked twice.
+  const again = await send(`/backups/${name}/restore`, 'POST', { bootId });
+
+  expect(again.status).toBe(409);
+  expect(await again.json()).toMatchObject({
+    error: expect.stringContaining('already restarting'),
+  });
+  expect(readPending(home.path)).toMatchObject({ action: 'backup' });
   expect(restarts).toEqual(['restart']);
+});
+
+test('a restart that refuses takes its note back', async () => {
+  await using home = await temporaryHome();
+
+  const name = await withBackup(home.path);
+
+  const send = backupsApi(home.path, {
+    status: () => ({ bootId: 'boot', available: true, restarting: false }),
+    request: () => {
+      throw new Error('Restart is unavailable in this build.');
+    },
+  });
+
+  const response = await send(`/backups/${name}/restore`, 'POST', { bootId: 'boot' });
+
+  expect(response.status).toBe(503);
+  expect(readPending(home.path)).toBeUndefined();
 });
 
 test('names, settings and a trial are checked before anything changes', async () => {
   await using home = await temporaryHome();
 
-  await put(join(home.path, '.config/visor/config.json'), '{}');
-
-  const { name } = await createBackup(pretendPlace(home.path), 'manual');
-  const { send, restarts, bootId } = backupsApi(home.path);
+  const name = await withBackup(home.path);
+  const { restart, restarts } = countingRestart();
+  const send = backupsApi(home.path, restart);
+  const bootId = restart.status().bootId;
 
   expect((await send('/backups/..%2Felsewhere/restore', 'POST', { bootId })).status).toBe(404);
   expect((await send('/backups/20261101-080000/restore', 'POST', { bootId })).status).toBe(404);

@@ -1,9 +1,10 @@
 import * as z from 'zod/mini';
 
-import { BUILD_COMMIT } from './build-version';
+import { BUILD_COMMIT_PATTERN } from './build-version';
+import { BackendStatusSchema } from './link';
 
 /** A backup's name: when it was made, then the build that made it when there is one. */
-export const BACKUP_NAME = new RegExp(`^\\d{8}-\\d{6}(?:-${BUILD_COMMIT.source.slice(1, -1)})?$`);
+export const BACKUP_NAME = new RegExp(`^\\d{8}-\\d{6}(?:-${BUILD_COMMIT_PATTERN})?$`);
 
 /** Whether the owner asked for a backup, or Visor made one before an update. */
 export const BackupMadeSchema = z.enum(['manual', 'update']);
@@ -36,7 +37,7 @@ export const DEFAULT_BACKUP_SETTINGS: BackupSettings = { beforeUpdates: true, ke
 /** How the last backup or restore Visor tried as it started went, or why it skipped it. */
 export const BackupResultSchema = z.object({
   action: z.enum(['backup', 'restore']),
-  ok: z.boolean(),
+  outcome: z.enum(['done', 'skipped', 'failed']),
   at: z.iso.datetime({ offset: true }),
   message: z.string().check(z.maxLength(2000)),
 });
@@ -52,17 +53,20 @@ export const BackupSchema = z.extend(BackupRecordSchema, {
 export type Backup = z.infer<typeof BackupSchema>;
 
 /** Settings, Backups: what there is, the owner's choices, and how the last start's try went. */
-export const BackupsViewSchema = z.extend(BackupSettingsSchema, {
-  /** Only a backend that can restart itself makes and restores backups. */
-  available: z.boolean(),
-  backups: z.array(BackupSchema),
-  last: z.optional(BackupResultSchema),
-  /** The build running now, like `0.1.0 (abc123def)`. */
-  build: z.optional(z.string()),
-  /** This backend's start, so a page can tell when the one after a restart answers. */
-  bootId: z.string(),
-  restarting: z.boolean(),
-});
+export const BackupsViewSchema = z.extend(
+  z.extend(
+    BackupSettingsSchema,
+    z.pick(BackendStatusSchema, { bootId: true, restarting: true }).shape,
+  ),
+  {
+    /** Only a backend that can restart itself makes and restores backups. */
+    available: z.boolean(),
+    backups: z.array(BackupSchema),
+    last: z.optional(BackupResultSchema),
+    /** The build running now, like `0.1.0 (abc123def)`. */
+    build: z.optional(z.string()),
+  },
+);
 
 export type BackupsView = z.infer<typeof BackupsViewSchema>;
 

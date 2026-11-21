@@ -1,7 +1,9 @@
 import { lstat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { checkInside, PI_AGENT, VISOR_PROFILE } from './folders';
+import { checkInside } from '../files/entries';
+import { contains } from '../files/paths';
+import { PI_AGENT, VISOR_PROFILE } from './place';
 
 /** Where a backup's two parts live now: Visor's profile, and Pi's agent folder. */
 export type BackupSources = { home: string; agent: string };
@@ -27,13 +29,23 @@ const PROFILE_SKIPS = (entry: string) =>
   entry.endsWith('.lock') ||
   entry === 'runtime';
 
-/** Both parts, refusing a Pi folder outside home. */
-export const backupParts = ({ home, agent }: BackupSources): BackupPart[] => {
-  checkInside(home, agent);
+/** Pi's folder lives outside home, where nothing here may reach, so backups leave it out. */
+export const piLeftOut = ({ home, agent }: BackupSources) =>
+  agent === home || !contains(home, agent);
+
+export const piLeftOutNote = ({ agent }: BackupSources) =>
+  `Pi's folder, ${agent}, is outside your home, so it was left out.`;
+
+export const backupParts = (sources: BackupSources): BackupPart[] => {
+  const profile = join(sources.home, VISOR_PROFILE);
+
+  checkInside(sources.home, profile);
 
   return [
-    { live: join(home, VISOR_PROFILE), at: VISOR_PROFILE, holds: (entry) => !PROFILE_SKIPS(entry) },
-    { live: agent, at: PI_AGENT, holds: (entry) => PI_ENTRIES.has(entry) },
+    { live: profile, at: VISOR_PROFILE, holds: (entry) => !PROFILE_SKIPS(entry) },
+    ...(piLeftOut(sources)
+      ? []
+      : [{ live: sources.agent, at: PI_AGENT, holds: (entry: string) => PI_ENTRIES.has(entry) }]),
   ];
 };
 
@@ -52,13 +64,13 @@ export const sizeOf = async (path: string): Promise<number> => {
   return info.size + sizes.reduce((total, next) => total + next, 0);
 };
 
-/** About how many bytes a backup made now would copy. */
-export const backupEstimate = async (sources: BackupSources) => {
+/** The bytes a copy of each part's entries from `folderOf(part)` would take. */
+export const copySize = async (parts: BackupPart[], folderOf: (part: BackupPart) => string) => {
   let total = 0;
 
-  for (const part of backupParts(sources))
-    for (const entry of await entriesOf(part.live, part))
-      total += await sizeOf(join(part.live, entry));
+  for (const part of parts)
+    for (const entry of await entriesOf(folderOf(part), part))
+      total += await sizeOf(join(folderOf(part), entry));
 
   return total;
 };

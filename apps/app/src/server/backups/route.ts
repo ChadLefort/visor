@@ -1,4 +1,9 @@
-import { BACKUP_NAME, BackupRequestSchema, BackupSettingsSchema } from '@visor/shared/backups';
+import {
+  BACKUP_KEEP,
+  BACKUP_NAME,
+  BackupRequestSchema,
+  BackupSettingsSchema,
+} from '@visor/shared/backups';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
@@ -20,7 +25,7 @@ export const createBackupRoutes = (backups: BackupService) =>
     .put(
       '/backups/settings',
       jsonBody(BackupSettingsSchema, {
-        message: 'Say whether to back up before updates, and keep 1 to 20.',
+        message: `Say whether to back up before updates, and keep ${BACKUP_KEEP.min} to ${BACKUP_KEEP.max}.`,
       }),
       async (c) => c.json(await backups.setSettings(c.req.valid('json'))),
     )

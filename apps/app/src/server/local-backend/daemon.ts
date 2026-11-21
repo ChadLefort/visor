@@ -54,9 +54,11 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     { prepareSharedProfile },
     { startDesktopApplication },
     { keepBackendLogRotated },
-    { builtFrom },
+    { builtFrom, checkoutCommit },
     { backUpAtStart },
+    { isSharedProfile },
     { homeDirectory },
+    { hostPlatform },
   ] = await Promise.all([
     import('@/server/database/profile-paths'),
     import('../auth/profiles/shared-profile'),
@@ -64,7 +66,9 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     import('./log-file'),
     import('@/server/runtime/build-version'),
     import('@/server/backups/startup'),
+    import('@/server/backups/place'),
     import('@/server/runtime/home'),
+    import('@/server/files/entries'),
   ]);
 
   markStartup('daemon code');
@@ -74,15 +78,14 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
   const resourcesPath = options.resourcesPath ?? defaultBackendResources();
   const build = await builtFrom(resourcesPath);
 
-  // Backups and restores happen here, before anything has the profile open, and only for the
-  // profile every Visor on this machine shares.
-  if (profilePath === sharedProfilePaths(home).root)
+  // Backups and restores happen here, before anything has the profile open. Run from a checkout,
+  // its commit names the build, so a service that moves to a new commit backs up first.
+  if (isSharedProfile(profilePath, home))
     await backUpAtStart({
       home,
-      platform: process.platform === 'darwin' ? 'darwin' : 'linux',
+      platform: hostPlatform(),
       now: () => new Date(),
-      build,
-      agent: async () => (await import('@earendil-works/pi-coding-agent')).getAgentDir(),
+      build: (build === 'from source' && (await checkoutCommit(resourcesPath))) || build,
     });
 
   keepBackendLogRotated(profilePath);

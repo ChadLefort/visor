@@ -1,25 +1,26 @@
-import { rm } from 'node:fs/promises';
-import { join } from 'node:path';
-
 import type { BackupSettings, BackupsView } from '@visor/shared/backups';
+import type { BackendStatus } from '@visor/shared/link';
 import { RequestError } from '@visor/shared/responses';
 
 import type { BackendRestart } from '@/server/local-backend/restart';
 
-import { backupFolder, deleteBackup, readBackups } from './backups';
-import { currentStash, VISOR_PROFILE } from './folders';
+import { backupFolder, backupSize, deleteBackup, readBackups } from './backups';
+import { isSharedProfile } from './place';
 import {
+  clearPending,
   type Pending,
-  pendingFile,
+  readPending,
   readSettings,
   readState,
   writePending,
   writeSettings,
 } from './state';
+import { currentStash } from './trial';
 
 type BackupServiceOptions = {
+  /** The home the daemon backs up from, as it resolved it. */
   home: string;
-  /** The profile this backend opened; backups cover only the one every Visor here shares. */
+  /** The profile this backend opened; only the one every Visor here shares is backed up. */
   profile: string;
   restart?: BackendRestart;
   /** Which build is running, once the daemon noted it. */
@@ -27,7 +28,23 @@ type BackupServiceOptions = {
   now?: () => Date;
 };
 
-const UNAVAILABLE = 'Backups need the Visor app, or a backend started with backend:start.';
+// A trial has the real files set aside, one request at a time, and only for the page's backend.
+const refuseRestart = async (home: string, status: BackendStatus, bootId: string) => {
+  if (await currentStash(home))
+    throw new RequestError(
+      'invalid-request',
+      'A fresh-user trial is set aside. Put it back with bun run profile fresh restore first.',
+    );
+
+  if (readPending(home) || status.restarting)
+    throw new RequestError(
+      'stale',
+      'Visor is already restarting for a backup or restore. Wait for it to come back.',
+    );
+
+  if (bootId !== status.bootId)
+    throw new RequestError('stale', 'This backend has changed. Refresh before trying again.');
+};
 
 /**
  * Settings, Backups. A backup or restore happens only while nothing has the profile open, so
@@ -41,7 +58,14 @@ export const createBackupService = ({
   now = () => new Date(),
 }: BackupServiceOptions) => {
   const status = () => restart?.status() ?? { bootId: '', available: false, restarting: false };
-  const available = () => profile === join(home, VISOR_PROFILE) && status().available;
+  const available = () => isSharedProfile(profile, home) && status().available;
+
+  const withSizes = async () =>
+    Promise.all(
+      (await readBackups(home))
+        .toReversed()
+        .map(async (backup) => ({ ...backup, size: await backupSize(home, backup.name) })),
+    );
 
   const view = async (): Promise<BackupsView> => {
     const running = build();
@@ -50,7 +74,7 @@ export const createBackupService = ({
     return {
       ...readSettings(home),
       available: available(),
-      backups: available() ? (await readBackups(home)).toReversed() : [],
+      backups: available() ? await withSizes() : [],
       ...(last ? { last } : {}),
       ...(running ? { build: running } : {}),
       bootId: status().bootId,
@@ -59,29 +83,24 @@ export const createBackupService = ({
   };
 
   const checkAvailable = () => {
-    if (!restart || !available()) throw new RequestError('unavailable', UNAVAILABLE);
+    if (!restart || !available())
+      throw new RequestError('unavailable', 'Backups are unavailable on this backend.');
   };
 
   // The note goes first, so the start after the restart finds it; a refused restart takes it back.
   const restartFor = async (pending: Pending, bootId: string) => {
     checkAvailable();
-
-    if (await currentStash(home))
-      throw new RequestError(
-        'invalid-request',
-        'A fresh-user trial is set aside. Put it back with bun run profile fresh restore first.',
-      );
-
-    if (bootId !== status().bootId)
-      throw new RequestError('stale', 'This backend has changed. Refresh before trying again.');
-
+    await refuseRestart(home, status(), bootId);
     await writePending(home, pending);
 
     try {
       restart?.request(bootId);
     } catch (error) {
-      await rm(pendingFile(home), { force: true });
-      throw new RequestError('unavailable', error instanceof Error ? error.message : UNAVAILABLE);
+      await clearPending(home);
+      throw new RequestError(
+        'unavailable',
+        error instanceof Error ? error.message : 'Visor could not restart.',
+      );
     }
 
     return view();

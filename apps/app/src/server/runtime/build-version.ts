@@ -1,9 +1,28 @@
 import { join } from 'node:path';
 
-import { BuildVersionSchema, describeBuild } from '@visor/shared/build-version';
+import { BuildVersionSchema, describeBuild, knownCommit } from '@visor/shared/build-version';
 import * as z from 'zod/mini';
 
 const RecordSchema = z.object({ visorBuild: BuildVersionSchema });
+
+/** The short commit of the checkout holding `folder`, or undefined when git can't say. */
+export const checkoutCommit = async (folder: string) => {
+  try {
+    const git = Bun.spawn(['git', '-C', folder, 'rev-parse', '--short=9', 'HEAD'], {
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'ignore',
+    });
+
+    const [stdout, exitCode] = await Promise.all([new Response(git.stdout).text(), git.exited]);
+
+    return exitCode === 0 ? knownCommit(stdout.trim()) : undefined;
+  } catch {
+    // No git on this machine reads the same as no checkout.
+
+    return undefined;
+  }
+};
 
 /**
  * Which build this backend runs, as the app's `build.json` beside its resources records it: its

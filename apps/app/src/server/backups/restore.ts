@@ -1,10 +1,7 @@
 import { mkdir, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { backupFolder, type BackupPlace, refuseDuringTrial } from './backups';
-import { type BackupPart, backupParts, entriesOf } from './contents';
 import {
-  backupsFolder,
   checkInside,
   cloneCopy,
   exists,
@@ -12,17 +9,22 @@ import {
   makePrivateFolder,
   moveEntry,
   stamp,
-} from './folders';
+} from '../files/entries';
+import { backupFolder, type BackupPlace, refuseDuringTrial } from './backups';
+import { type BackupPart, backupParts, copySize, entriesOf, piLeftOut } from './contents';
+import { backupsFolder } from './place';
 
 type Move = { from: string; to: string };
 
-/** A part the backup holds, with its copies made beside where they go. */
+type Mover = typeof moveEntry;
+
 type Staged = { part: BackupPart; staging: string; entries: string[] };
 
-// What a restore put where, so a failure can move each back in reverse.
-const journalled = async (journal: Move[], from: string, to: string) => {
-  await moveEntry(from, to);
-  journal.push({ from, to });
+type Journal = { moves: Move[]; move: Mover };
+
+const journalled = async (journal: Journal, from: string, to: string) => {
+  await journal.move(from, to);
+  journal.moves.push({ from, to });
 };
 
 /** Copies a part's entries from the backup beside the live folder, as `<folder>.restoring`. */
@@ -43,7 +45,7 @@ const stage = async (place: BackupPlace, folder: string, part: BackupPart, aside
 };
 
 // Every entry the part holds, here now or in the backup, goes aside, and the backup's goes in.
-const swap = async ({ part, staging, entries }: Staged, aside: string, journal: Move[]) => {
+const swap = async ({ part, staging, entries }: Staged, aside: string, journal: Journal) => {
   await mkdir(part.live, { recursive: true, mode: 0o700 });
 
   const current = await entriesOf(part.live, part);
@@ -61,11 +63,10 @@ const swap = async ({ part, staging, entries }: Staged, aside: string, journal: 
   });
 };
 
-const rollBack = async (journal: Move[]) => {
+const rollBack = async ({ moves, move }: Journal) => {
   const stuck: string[] = [];
 
-  for (const { from, to } of journal.toReversed())
-    await moveEntry(to, from).catch(() => stuck.push(from));
+  for (const { from, to } of moves.toReversed()) await move(to, from).catch(() => stuck.push(from));
 
   return stuck;
 };
@@ -78,21 +79,39 @@ const keepStaged = async (staged: Staged[], aside: string) => {
       });
 };
 
+// The parts the backup holds, of those this place backs up.
+const heldParts = async (place: BackupPlace, folder: string) => {
+  const parts: BackupPart[] = [];
+
+  for (const part of backupParts(place))
+    if (await isFolder(join(folder, part.at))) parts.push(part);
+
+  return parts;
+};
+
+/** The bytes the copies a restore stages beside their places would take. */
+export const restoreSize = async (place: BackupPlace, name: string) => {
+  const folder = await backupFolder(place.home, name);
+
+  return copySize(await heldParts(place, folder), (part) => join(folder, part.at));
+};
+
 /**
  * Puts a backup's entries in place, one at a time: what each replaces moves into
  * `replaced-<time>`, never deleted, and the backup stays as it was. Only the entries a backup
  * holds are swapped, so one without Pi's folder leaves Pi's files alone. A failure moves back
  * everything it had moved, so the folders are as they were.
  */
-export const restoreFromBackup = async (place: BackupPlace, name: string) => {
+export const restoreFromBackup = async (
+  place: BackupPlace,
+  name: string,
+  move: Mover = moveEntry,
+) => {
   const folder = await backupFolder(place.home, name);
 
   await refuseDuringTrial(place.home);
 
-  const parts: BackupPart[] = [];
-
-  for (const part of backupParts(place))
-    if (await isFolder(join(folder, part.at))) parts.push(part);
+  const parts = await heldParts(place, folder);
 
   if (!parts.length) throw new Error(`${name} holds nothing to restore.`);
 
@@ -102,7 +121,7 @@ export const restoreFromBackup = async (place: BackupPlace, name: string) => {
   await makePrivateFolder(aside);
 
   const staged: Staged[] = [];
-  const journal: Move[] = [];
+  const journal: Journal = { moves: [], move };
 
   try {
     for (const part of parts) staged.push(await stage(place, folder, part, aside));
@@ -123,5 +142,5 @@ export const restoreFromBackup = async (place: BackupPlace, name: string) => {
     );
   }
 
-  return { replaced: aside, parts: parts.map((part) => part.at) };
+  return { replaced: aside, parts: parts.map((part) => part.at), piLeftOut: piLeftOut(place) };
 };

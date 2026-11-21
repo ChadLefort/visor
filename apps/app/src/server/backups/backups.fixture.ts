@@ -2,8 +2,10 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { hostPlatform } from '@/server/files/entries';
+
 import type { BackupPlace } from './backups';
-import { PI_AGENT } from './folders';
+import { PI_AGENT } from './place';
 
 /** A pretend home under the system's temporary folder, removed by `using`'s end. */
 export const temporaryHome = async () => {
@@ -19,7 +21,7 @@ export const pretendPlace = (home: string): BackupPlace => {
   return {
     home,
     agent: join(home, PI_AGENT),
-    platform: process.platform === 'darwin' ? 'darwin' : 'linux',
+    platform: hostPlatform(),
     now: () => new Date(2026, 10, 20, 9, 0, seconds++),
   };
 };

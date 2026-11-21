@@ -2,17 +2,20 @@ import { expect, test } from 'bun:test';
 import { lstat, mkdir, readdir, readlink, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { exists } from '@/server/files/entries';
+
 import {
   backupFolder,
   backupNames,
+  backupSize,
   createBackup,
   deleteBackup,
-  pruneBackups,
+  pruneAll,
+  pruneAutomatic,
   readBackups,
 } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
-import { backupEstimate } from './contents';
-import { backupsFolder, exists } from './folders';
+import { backupsFolder } from './place';
 
 const listing = async (folder: string) => (await readdir(folder)).sort();
 
@@ -35,11 +38,14 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   await put(join(agent, 'npm/node_modules/big.js'), 'package');
   await symlink('/elsewhere/prompts', join(agent, 'prompts'));
 
-  const place = pretendPlace(home.path);
-  const estimate = await backupEstimate(place);
-  const { name, folder } = await createBackup(place, 'update', '0.1.0 (abc123def)');
+  const { name, folder, piLeftOut } = await createBackup(
+    pretendPlace(home.path),
+    'update',
+    '0.1.0 (abc123def)',
+  );
 
   expect(name).toBe('20261120-090000-abc123def');
+  expect(piLeftOut).toBe(false);
   expect(await listing(join(folder, '.config/visor'))).toEqual([
     'config.json',
     'credentials',
@@ -53,34 +59,47 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   ]);
   // A link stays a link, so a backup never copies what it points at.
   expect(await readlink(join(folder, '.pi/agent/prompts'))).toBe('/elsewhere/prompts');
-  expect(estimate).toBeGreaterThan(0);
+  expect(await readBackups(home.path)).toEqual([
+    { name, made: 'update', build: '0.1.0 (abc123def)', at: expect.any(String) },
+  ]);
+});
 
-  const [listed] = await readBackups(home.path);
+test('a Pi folder outside home is left out, and the profile is still backed up', async () => {
+  await using home = await temporaryHome();
 
-  expect(listed).toMatchObject({ name, made: 'update', build: '0.1.0 (abc123def)' });
-  expect(listed?.size).toBeGreaterThan(0);
+  await put(join(home.path, '.config/visor/config.json'), '{}');
+
+  const { folder, piLeftOut } = await createBackup(
+    { ...pretendPlace(home.path), agent: '/elsewhere/agent' },
+    'manual',
+  );
+
+  expect(piLeftOut).toBe(true);
+  expect(await listing(folder)).toEqual(['.config', 'backup.json']);
 });
 
 test('a backup the profile tool made without backup.json lists as manual, from its name', async () => {
   await using home = await temporaryHome();
 
-  await put(join(backupsFolder(home.path), '20261121-015217-b0d0d2f33/.config/visor/a'), 'a');
+  const name = '20261121-015217-b0d0d2f33';
+
+  await put(join(backupsFolder(home.path), name, '.config/visor/a'), 'abc');
   await mkdir(join(backupsFolder(home.path), '20261121-015217.partial'));
   await mkdir(join(backupsFolder(home.path), 'replaced-20261121-015217'));
   await writeFile(join(backupsFolder(home.path), 'state.json'), '{}');
 
   expect(await readBackups(home.path)).toEqual([
     {
-      name: '20261121-015217-b0d0d2f33',
+      name,
       made: 'manual',
       build: 'b0d0d2f33',
       at: new Date(2026, 10, 21, 1, 52, 17).toISOString(),
-      size: expect.any(Number),
     },
   ]);
+  expect(await backupSize(home.path, name)).toBeGreaterThanOrEqual(3);
 });
 
-test('a backup that fails leaves nothing behind, and one with nothing to copy is refused', async () => {
+test('a backup with nothing to copy leaves nothing behind, and one during a trial is refused', async () => {
   await using home = await temporaryHome();
 
   const place = pretendPlace(home.path);
@@ -94,7 +113,7 @@ test('a backup that fails leaves nothing behind, and one with nothing to copy is
   await expect(createBackup(place, 'manual')).rejects.toThrow('fresh-user trial');
 });
 
-test('prune by kind deletes only automatic backups past the count; manual ones stay', async () => {
+test('the automatic prune keeps manual backups; pruning all counts both kinds', async () => {
   await using home = await temporaryHome();
 
   await put(join(home.path, '.config/visor/config.json'), '{}');
@@ -108,8 +127,12 @@ test('prune by kind deletes only automatic backups past the count; manual ones s
     await createBackup(place, 'update'),
   ];
 
-  expect((await pruneBackups(home.path, 2, 'update')).doomed).toEqual([updates[0]?.name]);
+  expect(await pruneAutomatic(home.path, 2)).toEqual([updates[0]?.name]);
   expect(await backupNames(home.path)).toEqual([manual.name, updates[1]?.name, updates[2]?.name]);
+  expect(await pruneAll(home.path, 1)).toEqual({
+    doomed: [manual.name, updates[1]?.name],
+    total: 3,
+  });
 });
 
 test('only a backup by its name, inside the backups folder, can be found or deleted', async () => {
@@ -123,11 +146,7 @@ test('only a backup by its name, inside the backups folder, can be found or dele
 
   expect(await exists(join(home.path, 'elsewhere/.config/visor'))).toBe(true);
 
-  // A Pi folder outside home is refused rather than copied from.
   await put(join(home.path, '.config/visor/config.json'), '{}');
-  await expect(
-    createBackup({ ...pretendPlace(home.path), agent: '/elsewhere/agent' }, 'manual'),
-  ).rejects.toThrow('outside');
 
   const { name } = await createBackup(pretendPlace(home.path), 'manual');
 

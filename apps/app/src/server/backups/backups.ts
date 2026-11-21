@@ -7,21 +7,21 @@ import {
   type BackupRecord,
   BackupRecordSchema,
 } from '@visor/shared/backups';
-import { BUILD_COMMIT } from '@visor/shared/build-version';
+import { knownCommit } from '@visor/shared/build-version';
 
-import { backupParts, type BackupSources, entriesOf, sizeOf } from './contents';
 import {
-  backupsFolder,
   checkInside,
   cloneCopy,
-  currentStash,
   isFolder,
   makePrivateFolder,
   moveEntry,
   type Platform,
   stamp,
-} from './folders';
+} from '../files/entries';
+import { backupParts, type BackupSources, entriesOf, piLeftOut, sizeOf } from './contents';
+import { backupsFolder } from './place';
 import { readRecord, writeRecord } from './records';
+import { currentStash } from './trial';
 
 /** Whose files a backup or restore works on, and the clock that names what it makes. */
 export type BackupPlace = BackupSources & { platform: Platform; now: () => Date };
@@ -58,13 +58,6 @@ export const backupFolder = async (home: string, name: string) => {
   return folder;
 };
 
-// The commit in `0.1.0 (abc123def)`, or a bare commit as the profile tool reads one.
-const commitOf = (build: string | undefined) => {
-  const commit = build && (/\(([^()]+)\)$/.exec(build)?.[1] ?? build);
-
-  return commit && BUILD_COMMIT.test(commit) ? commit : undefined;
-};
-
 const copyParts = async (place: BackupPlace, into: string) => {
   let copied = 0;
 
@@ -90,7 +83,7 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
   await refuseDuringTrial(place.home);
 
   const at = place.now();
-  const name = [stamp(at), commitOf(build)].filter(Boolean).join('-');
+  const name = [stamp(at), knownCommit(build)].filter(Boolean).join('-');
   const folder = join(backupsFolder(place.home), name);
   const partial = `${folder}.partial`;
 
@@ -110,7 +103,7 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
     throw error;
   }
 
-  return { name, folder };
+  return { name, folder, piLeftOut: piLeftOut(place) };
 };
 
 const STAMP = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/;
@@ -128,40 +121,41 @@ const recordFromName = (name: string): BackupRecord => {
   };
 };
 
-/** Each backup with who made it, from which build, when, and the bytes it holds, oldest first. */
+/** Each backup with who made it, from which build and when, oldest first. */
 export const readBackups = async (home: string) =>
-  Promise.all(
-    (await backupNames(home)).map(async (name) => {
-      const folder = join(backupsFolder(home), name);
+  (await backupNames(home)).map((name) => ({
+    name,
+    ...(readRecord(join(backupsFolder(home), name, 'backup.json'), BackupRecordSchema) ??
+      recordFromName(name)),
+  }));
 
-      return {
-        name,
-        ...(readRecord(join(folder, 'backup.json'), BackupRecordSchema) ?? recordFromName(name)),
-        size: await sizeOf(folder),
-      };
-    }),
-  );
+/** The bytes a backup holds; cloned files share space, so the disk spends less. */
+export const backupSize = async (home: string, name: string) =>
+  sizeOf(await backupFolder(home, name));
 
-/** Deletes one backup the owner chose. */
 export const deleteBackup = async (home: string, name: string) => {
   await rm(await backupFolder(home, name), { recursive: true });
 };
 
-/**
- * Deletes all but the newest `keep` backups, or only of those made one way when `made` says.
- * Replaced folders are kept.
- */
-export const pruneBackups = async (home: string, keep: number, made?: BackupMade) => {
-  if (!Number.isInteger(keep) || keep < 1)
-    throw new Error('Say how many to keep: prune --keep N, with N at least 1.');
-
-  const names = made
-    ? (await readBackups(home)).filter((item) => item.made === made).map((item) => item.name)
-    : await backupNames(home);
-
+const deleteOldest = async (home: string, names: string[], keep: number) => {
   const doomed = names.slice(0, Math.max(0, names.length - keep));
 
   for (const name of doomed) await deleteBackup(home, name);
 
-  return { doomed, total: names.length };
+  return doomed;
+};
+
+/** Deletes the automatic backups past the newest `keep`; the owner's own are never pruned. */
+export const pruneAutomatic = async (home: string, keep: number) =>
+  deleteOldest(
+    home,
+    (await readBackups(home)).filter((item) => item.made === 'update').map((item) => item.name),
+    keep,
+  );
+
+/** Deletes every backup past the newest `keep`, of either kind. Replaced folders are kept. */
+export const pruneAll = async (home: string, keep: number) => {
+  const names = await backupNames(home);
+
+  return { doomed: await deleteOldest(home, names, keep), total: names.length };
 };
