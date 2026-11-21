@@ -40,7 +40,7 @@ struct RunView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle(detail?.run.workflow ?? "Run")
     .navigationSubtitle("Run \(id)")
     .navigationBarTitleDisplayMode(.inline)
@@ -242,7 +242,7 @@ private struct JobLogSheet: View {
         .listRowBackground(Palette.panel)
       }
       .scrollContentBackground(.hidden)
-      .background(Palette.bg)
+      .screenBackground()
       .navigationTitle(job.name)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

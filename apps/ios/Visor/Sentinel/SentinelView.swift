@@ -113,7 +113,7 @@ struct SentinelView: View {
       }
       .padding(.bottom, 32)
     }
-    .background(Palette.bg)
+    .screenBackground()
     .sensoryFeedback(.start, trigger: model.phase == .listening)
     .task { model.start(app, handsFree: handsFree) }
     .onChange(of: handsFree) { _, handsFree in model.start(app, handsFree: handsFree) }

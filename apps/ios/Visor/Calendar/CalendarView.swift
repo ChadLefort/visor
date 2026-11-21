@@ -49,7 +49,7 @@ struct CalendarView: View {
         }
       }
       .scrollContentBackground(.hidden)
-      .background(Palette.bg)
+      .screenBackground()
     }
     .navigationTitle("Calendar")
     .toolbarTitleDisplayMode(.large)

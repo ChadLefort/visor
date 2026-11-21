@@ -15,7 +15,7 @@ struct RootView: View {
         AppStack()
       }
     }
-    .background(Palette.bg)
+    .screenBackground()
     .preferredColorScheme(ThemeStore.shared.theme.light ? .light : .dark)
     .onOpenURL { app.open($0) }
     .failureAlert()

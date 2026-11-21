@@ -49,7 +49,7 @@ struct PullView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("#\(number)")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -286,7 +286,7 @@ struct PullFilesView: View {
       }
       .padding(.bottom, 24)
     }
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Files")
     .navigationSubtitle(files.map { "\($0.count) changed" } ?? "")
     .navigationBarTitleDisplayMode(.inline)

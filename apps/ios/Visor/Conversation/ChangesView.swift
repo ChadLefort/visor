@@ -70,7 +70,7 @@ struct ChangesView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Changes")
     .navigationBarTitleDisplayMode(.inline)
     .overlay { if diff == nil, failure == nil { ProgressView().tint(Palette.accent) } }
@@ -185,7 +185,7 @@ struct FileChangesView: View {
       }
       .padding(.bottom, 24)
     }
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle((file.path as NSString).lastPathComponent)
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: Binding(get: { asking.map(Asked.init) }, set: { asking = $0?.line })) { asked in

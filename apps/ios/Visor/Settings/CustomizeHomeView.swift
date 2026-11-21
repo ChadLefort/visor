@@ -83,7 +83,7 @@ struct CustomizeHomeView: View {
     }
     .environment(\.editMode, .constant(.active))
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Customize Home")
     .toolbarTitleDisplayMode(.large)
     .task { await app.homeSources.loadServers() }

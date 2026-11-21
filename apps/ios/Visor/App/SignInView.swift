@@ -70,7 +70,7 @@ struct SignInView: View {
       .padding(20)
     }
     .scrollDismissesKeyboard(.interactively)
-    .background(Palette.bg)
+    .screenBackground()
     .sheet(isPresented: $scanning) { PairingScannerSheet() }
     .task { nearby.start() }
     .onDisappear { nearby.stop() }

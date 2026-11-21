@@ -160,7 +160,7 @@ struct RexSwitcherSheet: View {
         }
       }
       .scrollContentBackground(.hidden)
-      .background(Palette.bg)
+      .screenBackground()
       .navigationTitle("Rex")
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await workspace.load() }

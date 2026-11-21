@@ -22,7 +22,7 @@ struct HomeAssistantView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Home Assistant")
     .overlay { if saved == nil { BotLoading(failure: failure) } }
     .disabled(busy)

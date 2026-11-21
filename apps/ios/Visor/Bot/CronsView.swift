@@ -24,7 +24,7 @@ struct CronsView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Crons")
     .overlay {
       if crons.isEmpty {

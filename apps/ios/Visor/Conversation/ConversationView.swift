@@ -104,7 +104,7 @@ struct ConversationView: View {
     .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.immediately)
     .simultaneousGesture(TapGesture().onEnded { composing = false })
-    .background(Palette.bg)
+    .screenBackground()
     // Within a screen of the end counts as at the latest message.
     .onScrollGeometryChange(for: Bool.self) { geometry in
       geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 120
@@ -164,7 +164,7 @@ struct ConversationView: View {
           }
           .buttonStyle(.glassProminent)
         }
-        .background(Palette.bg)
+        .screenBackground()
       }
     }
     #if DEBUG

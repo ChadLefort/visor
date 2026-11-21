@@ -25,7 +25,7 @@ struct NeedsYouView: View {
     }
     .navigationLinkIndicatorVisibility(.hidden)
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Needs you")
     .paletteButton()
     .toolbarTitleDisplayMode(.large)

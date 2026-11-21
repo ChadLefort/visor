@@ -40,7 +40,7 @@ struct JiraIssueView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle(key)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
@@ -346,7 +346,7 @@ struct JiraAssigneeSheet: View {
       }
       .disabled(saving)
       .scrollContentBackground(.hidden)
-      .background(Palette.bg)
+      .screenBackground()
       .navigationTitle("Assign \(key)")
       .navigationBarTitleDisplayMode(.inline)
       .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search people")

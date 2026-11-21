@@ -344,7 +344,7 @@ struct TicketDetailsView: View {
     }
     .task { external = try? await model.client?.get(AppModel.path(ticket.key, "links"), as: TicketLinks.self) }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .tabBar)
   }
@@ -480,7 +480,7 @@ struct SideChatSheet: View {
           ProgressView()
         }
       }
-      .background(Palette.bg)
+      .screenBackground()
     }
     .presentationDetents([.medium, .large])
     .task {

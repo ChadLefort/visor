@@ -209,7 +209,7 @@ struct SnippetsSheet: View {
         .listRowBackground(Palette.panel)
       }
       .scrollContentBackground(.hidden)
-      .background(Palette.bg)
+      .screenBackground()
       .navigationTitle("Snippets")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

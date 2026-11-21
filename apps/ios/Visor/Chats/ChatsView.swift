@@ -89,7 +89,7 @@ struct ChatsView: View {
     }
     .navigationLinkIndicatorVisibility(.hidden)
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .refreshable { await app.refresh() }
     .navigationTitle("Chats")
     .paletteButton()
@@ -195,7 +195,7 @@ struct ArchivedView: View {
         }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Archived")
     .overlay {
       if let failure {

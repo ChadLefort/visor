@@ -17,7 +17,7 @@ struct EditorScreen: View {
         ContentUnavailableView("Not connected", systemImage: "network.slash")
       }
     }
-    .background(Palette.bg)
+    .screenBackground()
     .overlay {
       if let problem = editor.problem {
         ContentUnavailableView(

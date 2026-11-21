@@ -189,7 +189,7 @@ struct SidebarSettingsView: View {
     }
     .environment(\.editMode, .constant(.active))
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Sidebar")
     .toolbarTitleDisplayMode(.large)
   }

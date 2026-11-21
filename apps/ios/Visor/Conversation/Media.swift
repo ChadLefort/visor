@@ -154,7 +154,7 @@ struct PictureViewer: View {
         }
       }
       .tabViewStyle(.page(indexDisplayMode: pictures.count > 1 ? .always : .never))
-      .background(Palette.bg)
+      .screenBackground()
       .toolbarBackground(Palette.bg, for: .navigationBar)
       .ignoresSafeArea(edges: .bottom)
       .navigationTitle(pictures.count > 1 ? "\(selection + 1) of \(pictures.count)" : "")

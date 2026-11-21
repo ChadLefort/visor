@@ -28,7 +28,7 @@ struct PersonaView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Persona")
     .overlay { if files == nil { BotLoading(failure: failure) } }
     .task { await load() }
@@ -93,7 +93,7 @@ struct MemoryFileEditor: View {
       }
       .padding(.horizontal, 16)
       .padding(.top, 8)
-      .background(Palette.bg)
+      .screenBackground()
       .navigationTitle(file.title)
       .navigationBarTitleDisplayMode(.inline)
       .disabled(saving)

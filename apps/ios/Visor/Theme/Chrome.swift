@@ -59,3 +59,10 @@ struct Wordmark: View {
       .accessibilityLabel("Visor")
   }
 }
+
+extension View {
+  /// A screen's background, run on under the keyboard, whose rounded corners show what's behind them.
+  func screenBackground() -> some View {
+    background { Palette.bg.ignoresSafeArea() }
+  }
+}

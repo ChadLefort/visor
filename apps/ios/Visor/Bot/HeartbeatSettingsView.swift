@@ -18,7 +18,7 @@ struct HeartbeatSettingsView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Heartbeat")
     .overlay { if store.saved == nil { BotLoading(failure: store.loadFailure) } }
     .disabled(store.busy)

@@ -43,7 +43,7 @@ struct ServersView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Servers")
     .toolbarTitleDisplayMode(.large)
     .toolbar {
@@ -125,7 +125,7 @@ struct ServerDetailView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle(name)
     .toolbarTitleDisplayMode(.large)
     .overlay { if detail == nil, reading.problem == nil { ProgressView().tint(Palette.accent) } }

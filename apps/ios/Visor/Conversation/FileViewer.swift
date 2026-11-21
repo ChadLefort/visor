@@ -22,7 +22,7 @@ struct FileViewer: View {
     NavigationStack {
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.bg)
+        .screenBackground()
         .navigationTitle(opened.file.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Palette.bg, for: .navigationBar)

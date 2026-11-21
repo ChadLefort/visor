@@ -56,7 +56,7 @@ struct GithubView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("GitHub")
     .navigationSubtitle(pulls.map { "@\($0.login)" } ?? "")
     .toolbarTitleDisplayMode(.large)

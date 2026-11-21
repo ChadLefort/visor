@@ -24,7 +24,7 @@ struct TodosView: View {
       section("Done", groups.completed)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Todos")
     .toolbarTitleDisplayMode(.large)
     .paletteButton()

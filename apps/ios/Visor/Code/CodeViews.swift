@@ -130,7 +130,7 @@ struct FileView: View {
         reader
       }
     }
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle(path.split(separator: "/").last.map(String.init) ?? path)
     .navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden(editing)

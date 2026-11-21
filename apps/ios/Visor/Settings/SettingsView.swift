@@ -97,7 +97,7 @@ struct SettingsView: View {
     }
     .navigationLinkIndicatorVisibility(.visible)
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Settings")
     .paletteButton()
     .toolbarTitleDisplayMode(.large)
@@ -157,7 +157,7 @@ struct AccountView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Account")
   }
 }
@@ -199,7 +199,7 @@ struct ActionButtonView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Action button")
   }
 
@@ -241,7 +241,7 @@ struct NotificationsView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Notifications")
     .task { status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
   }
@@ -287,7 +287,7 @@ struct VoiceView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Voice")
     .overlay { ResourceStatus(resource: voices, failure: "Can't read the voices") }
     .task { await voices.load(app.client) { try await $0.get("/api/speech", as: Status.self).voices } }
@@ -322,7 +322,7 @@ struct ModelsView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Models")
   }
 }
@@ -389,7 +389,7 @@ struct WorkflowView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Workflow")
     .safeAreaInset(edge: .bottom) {
       if !store.pending.isEmpty {
@@ -455,7 +455,7 @@ struct ProjectsView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Projects")
   }
 }
@@ -490,7 +490,7 @@ struct AppearanceView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Appearance")
     .onChange(of: override) { Appearance.update(app.dashboard) }
     .onChange(of: iconFollows) { Appearance.updateIcon(ThemeStore.shared.theme) }
