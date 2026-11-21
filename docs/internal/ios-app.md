@@ -25,7 +25,8 @@ Built in `apps/ios`:
 - Servers: Beszel's systems, and each one's CPU, memory and network over a range with its containers.
 - The terminal: Visor's shells and Rex's terminals through `/api/rex` (see [ios-terminal.md](ios-terminal.md)), with Nerd Font glyphs, a floating glass bar, a movable arrow pad and a snippets panel.
 - Linked instances: their items in Chats, the sidebar and Needs you, each opened on its own Visor through a linked sign-in.
-- Sentinel, hands-free: one voice-processing audio engine listens and speaks, so its echo canceller keeps Visor from hearing itself. A pause ends the owner's turn, talking over Visor cuts it off, and ten quiet seconds put it to rest.
+- Sentinel listens while the owner holds its button, or hands-free. The switch is on Sentinel's screen and in Settings, Action button, and holding is the default. Held, letting go sends what was said, and holding while Visor answers cuts it off. Hands-free, a pause ends the owner's turn, talking over Visor cuts it off, and ten quiet seconds put it to rest.
+- One voice-processing audio engine listens and speaks, so its echo canceller keeps Visor from hearing itself. Some phones get no sound from the mic with it on, so with no sound in the first second the engine listens without it. Sentinel then ignores what it hears while it speaks, and hands-free it drops anything that repeats its reply or the owner's last words.
 - Ask Visor from the Action button (`QuickAsk.swift`): it listens without opening the app and answers out loud, with Sentinel's bars in the Dynamic Island. A tap on the island opens Sentinel. The Action button fires only on a press and hold, so Talk to Visor, which opens Sentinel, is a separate control.
 - Ticket details read Jira's rich text as Markdown, open the ticket in Jira and its pull request on GitHub, and list linked tickets, pull requests and pages. The context sheet shows what fills the window, as the web's context ring does.
 - Settings, the Live Activity, the Needs you and Working widgets, the controls, Siri phrases, and notifications with Approve, Reply and Stop.
@@ -178,9 +179,9 @@ The iPhone's own settings, like the Action button and which notifications to sho
 
 1. The app records with `AVAudioEngine`. Apple's on-device `SpeechAnalyzer` transcribes as you speak, for the listening phase's live text. Whisper, through `POST /api/speech/transcribe`, stays as a setting for when on-device text isn't good enough.
 2. The final text goes to a new route, `POST /api/voice/ask`, signed in with the session. It calls the same `voice.ask({ text })` that Home Assistant's keyed route calls in `apps/app/src/server/home-assistant/voice.ts`. So the request lands in the day's voice chat, and the 50-second "still on it" fallback carries over.
-3. The reply comes back as `{ speech, listen }`.
-4. The app speaks it with `POST /api/speech/speak`, then streams the clip from `/api/speech/clips/:id/audio`.
-5. When `listen` is true, Sentinel keeps the mic open for the answer.
+3. The reply comes back as `{ speech, listen }`. The phone reads only `speech`.
+4. The app speaks it with `POST /api/speech/speak`, then streams the clip from `/api/speech/clips/:id/audio`. When the clip can't be had or played, the phone's own voice says it.
+5. Hands-free, Sentinel listens again once it has spoken. Held, it waits for the button.
 
 `voice.ask` is built inside the Home Assistant runtime today. Check that it exists when Home Assistant isn't set up, and move it out of the runtime if it doesn't.
 
