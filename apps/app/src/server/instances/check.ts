@@ -3,7 +3,7 @@ import { X509Certificate } from 'node:crypto';
 import type { BackendStatus, LinkMember, LinkView } from '@visor/shared/link';
 import type { Nearby } from '@visor/shared/sharing';
 
-import { certificateError } from '@/server/link/trade';
+import { certificateError } from '@/server/link/tls-errors';
 
 import type { InstancesReport, MemberCheck } from './check-report';
 

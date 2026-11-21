@@ -12,6 +12,7 @@ import {
 import { parseRequest } from '@visor/shared/responses';
 
 import type { SecretRow } from '@/server/database/secret-rows';
+import { certificateError } from '@/server/link/tls-errors';
 
 import {
   deviceFrom,
@@ -148,11 +149,13 @@ const forward = async ({ options }: PushState, notice: PushNotice) => {
 
   const send = options.fetch ?? fetch;
 
-  const sent = await send(`${target.url}${PUSH_RELAY_PATH}`, {
+  const failed = await send(`${target.url}${PUSH_RELAY_PATH}`, {
     ...(target.tls ? { tls: target.tls } : {}),
     method: 'POST',
     headers: { ...target.headers, 'Content-Type': 'application/json' },
     body: JSON.stringify(notice),
+    // Signed with the link key, so it goes only where it was meant to.
+    redirect: 'error',
     signal: AbortSignal.timeout(10_000),
   })
     .then(async (response) => {
@@ -160,11 +163,14 @@ const forward = async ({ options }: PushState, notice: PushNotice) => {
         // The status says whether it arrived; its unused body may already be closed.
       });
 
-      return response.ok;
+      return response.ok ? undefined : `status ${response.status}`;
     })
-    .catch(() => false);
+    .catch((error: unknown) => certificateError(error) ?? 'no answer');
 
-  if (!sent) logger.warning('A notification could not be forwarded to the leading instance.');
+  if (failed)
+    logger.warning('A notification could not be forwarded to the leading instance: {reason}', {
+      reason: failed,
+    });
 };
 
 const notify = (state: PushState, notice: PushNotice) =>

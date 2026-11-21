@@ -10,7 +10,8 @@ import {
 import { isRecord } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { certificateError, type LinkState, post, unreachable } from './trade';
+import { certificateError } from './tls-errors';
+import { type LinkState, post, unreachable } from './trade';
 
 export const extensionRequest = async <O extends ExtensionLinkedOperation>(
   state: LinkState,
