@@ -2,7 +2,7 @@ import Foundation
 
 /// A scheduled agent run, from the dashboard's `crons`. Only what the phone shows is read, so a new
 /// field or schedule kind on the server never stops the dashboard decoding.
-public struct Cron: Codable, Sendable, Hashable, Identifiable {
+public struct Cron: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String?
   public let enabled: Bool?
@@ -10,7 +10,7 @@ public struct Cron: Codable, Sendable, Hashable, Identifiable {
   public let nextRunAt: String?
 
   /// When it runs, as `CronScheduleSchema` says: once, weekly, monthly or every so often.
-  public struct Schedule: Codable, Sendable, Hashable {
+  public struct Schedule: Decodable, Sendable, Hashable {
     public let kind: String
     public let at: String?
     /// Counted from Sunday, like `Date.getDay()`.
@@ -104,7 +104,7 @@ extension Cron.Schedule {
 }
 
 /// Discord as the dashboard reports it, once a bot token is saved.
-public struct DiscordStatus: Codable, Sendable, Hashable {
+public struct DiscordStatus: Decodable, Sendable, Hashable {
   public let connected: Bool
   public let bot: String?
   /// Whether a home channel is set, where crons and the heartbeat post.

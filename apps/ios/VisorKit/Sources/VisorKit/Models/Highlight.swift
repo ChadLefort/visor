@@ -3,7 +3,7 @@ import Foundation
 /// Code colored by Visor's Shiki themes, from `/api/code/highlight`: each line as runs of a length
 /// and a color from `colors`, laid over the text the client already has, so a code view, a diff or
 /// the editor draws it without a highlighter of its own.
-public struct CodeHighlight: Codable, Sendable, Hashable {
+public struct CodeHighlight: Decodable, Sendable, Hashable {
   /// A run of a line's text in one color.
   public struct Token: Sendable, Hashable {
     public let text: String

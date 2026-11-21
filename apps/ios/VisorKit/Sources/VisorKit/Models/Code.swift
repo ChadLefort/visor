@@ -1,7 +1,7 @@
 import Foundation
 
 /// A folder Visor can show the files of: a project, repository or worktree, from `/api/code/folders`.
-public struct CodeFolder: Codable, Sendable, Hashable, Identifiable {
+public struct CodeFolder: Decodable, Sendable, Hashable, Identifiable {
   public let path: String
   public let name: String
   public let detail: String?

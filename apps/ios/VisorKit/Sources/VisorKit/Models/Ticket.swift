@@ -1,6 +1,6 @@
 import Foundation
 
-public enum TicketStatus: OpenEnum, Encodable, Sendable, Hashable {
+public enum TicketStatus: OpenEnum, Sendable, Hashable {
   case running, waiting, approval, blocked, stopped, completed
   case other(String)
 
@@ -32,25 +32,25 @@ public enum TicketStatus: OpenEnum, Encodable, Sendable, Hashable {
 }
 
 /// A kind of work; an unknown one from a newer server reads as general, so it still lists.
-public enum TicketKind: String, OpenEnum, Encodable, Sendable {
+public enum TicketKind: String, OpenEnum, Sendable {
   case coding, general, chat
 
   public init(unknown: String) { self = .general }
 }
 
 /// How staged work moves on; an unknown mode reads as manual, which never skips a decision.
-public enum WorkflowMode: String, OpenEnum, Encodable, Sendable {
+public enum WorkflowMode: String, OpenEnum, Sendable {
   case auto, manual
 
   public init(unknown: String) { self = .manual }
 }
 
-public struct TicketStage: Codable, Sendable, Hashable, Identifiable {
+public struct TicketStage: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
 }
 
-public struct StageResult: Codable, Sendable, Hashable {
+public struct StageResult: Decodable, Sendable, Hashable {
   public let stage: String
   public let outcome: String
   public let summary: String
@@ -61,18 +61,18 @@ public struct StageResult: Codable, Sendable, Hashable {
   public var skipped: Bool { outcome == "skipped" }
 }
 
-public struct PullRequest: Codable, Sendable, Hashable {
+public struct PullRequest: Decodable, Sendable, Hashable {
   public let number: Int
   public let url: String
 }
 
-public struct LinkedTicket: Codable, Sendable, Hashable {
+public struct LinkedTicket: Decodable, Sendable, Hashable {
   public let key: String
   public let summary: String?
 }
 
 /// A page or container linked to the work.
-public struct ItemLink: Codable, Sendable, Hashable {
+public struct ItemLink: Decodable, Sendable, Hashable {
   /// url or container.
   public let kind: String
   public let target: String
@@ -82,14 +82,14 @@ public struct ItemLink: Codable, Sendable, Hashable {
   public var url: URL? { kind == "url" ? URL(string: target) : nil }
 }
 
-public struct RunPeer: Codable, Sendable, Hashable {
+public struct RunPeer: Decodable, Sendable, Hashable {
   public let url: String
   public let name: String
   public let key: String?
 }
 
-public struct RemoteWaiting: Codable, Sendable, Hashable {
-  public struct Chat: Codable, Sendable, Hashable {
+public struct RemoteWaiting: Decodable, Sendable, Hashable {
+  public struct Chat: Decodable, Sendable, Hashable {
     public let key: String
     public let summary: String
   }
@@ -116,7 +116,7 @@ public struct TicketLinks: Decodable, Sendable, Hashable {
 }
 
 /// A chat, ticket or local task, as lists and the conversation show it.
-public struct Ticket: Codable, Sendable, Hashable, Identifiable {
+public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let key: String
   public let source: String
   public let kind: TicketKind
@@ -152,12 +152,12 @@ public struct Ticket: Codable, Sendable, Hashable, Identifiable {
   public let remoteWaiting: RemoteWaiting?
   public let lane: String?
 
-  public struct Completion: Codable, Sendable, Hashable {
+  public struct Completion: Decodable, Sendable, Hashable {
     public let id: String
     public let at: String
   }
 
-  public struct Failure: Codable, Sendable, Hashable {
+  public struct Failure: Decodable, Sendable, Hashable {
     public let message: String
     public let at: String
   }

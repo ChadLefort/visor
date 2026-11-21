@@ -74,7 +74,7 @@ public struct NewChat: Encodable, Sendable {
 }
 
 /// The model a conversation runs on, and how hard it thinks.
-public struct AgentSettings: Codable, Sendable, Hashable {
+public struct AgentSettings: Encodable, Sendable, Hashable {
   public let provider: String
   public let modelId: String
   public let thinkingLevel: ThinkingLevel

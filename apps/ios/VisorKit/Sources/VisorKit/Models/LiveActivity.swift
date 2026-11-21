@@ -1,8 +1,9 @@
 import Foundation
 
 /// What the running item's Live Activity says it's doing, as the server's pushes name it in
-/// `activityContent` (`apps/app/src/server/push/activities.ts`). `done` ends the activity.
-public enum ActivityStatus: OpenEnum {
+/// `activityContent` (`apps/app/src/server/push/activities.ts`). `done` ends the activity. It's
+/// Encodable too, since ActivityKit needs the activity's content state Codable.
+public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
   case running, approval, blocked, question, done
   case other(String)
 

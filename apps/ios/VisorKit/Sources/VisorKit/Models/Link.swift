@@ -1,7 +1,7 @@
 import Foundation
 
 /// One Visor in the owner's linked group, as `/api/link` and `/api/link/now` name it.
-public struct LinkMember: Codable, Sendable, Hashable, Identifiable {
+public struct LinkMember: Decodable, Sendable, Hashable, Identifiable {
   public let url: String
   public let name: String
   public let color: String?

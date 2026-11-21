@@ -2,7 +2,7 @@ import Foundation
 
 /// Someone on a Jira issue. Their photo is an https address the server fetches through
 /// `/api/jira/avatar`, since the phone can't sign in to Jira itself.
-public struct JiraPerson: Codable, Sendable, Hashable, Identifiable {
+public struct JiraPerson: Decodable, Sendable, Hashable, Identifiable {
   public let accountId: String
   public let name: String
   public let avatar: String?
@@ -17,15 +17,15 @@ public struct JiraPerson: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// An issue as the board and search list it, from `/api/jira/issues/board`.
-public struct JiraIssue: Codable, Sendable, Hashable, Identifiable {
-  public struct Parent: Codable, Sendable, Hashable {
+public struct JiraIssue: Decodable, Sendable, Hashable, Identifiable {
+  public struct Parent: Decodable, Sendable, Hashable {
     public let key: String
     public let summary: String
     public let status: String?
     public let type: String?
   }
 
-  public struct Progress: Codable, Sendable, Hashable {
+  public struct Progress: Decodable, Sendable, Hashable {
     public let done: Int
     public let total: Int
   }
@@ -53,7 +53,7 @@ public struct JiraIssue: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// A comment, in Markdown the server converted from Jira's document format.
-public struct JiraComment: Codable, Sendable, Hashable, Identifiable {
+public struct JiraComment: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let author: JiraPerson?
   public let body: String
@@ -63,7 +63,7 @@ public struct JiraComment: Codable, Sendable, Hashable, Identifiable {
 /// An issue on its own page, from `/api/jira/issues/:key`: what the board shows and its description,
 /// people, sub-tasks and comments.
 public struct JiraIssueDetail: Decodable, Sendable, Hashable {
-  public struct Subtask: Codable, Sendable, Hashable, Identifiable {
+  public struct Subtask: Decodable, Sendable, Hashable, Identifiable {
     public let key: String
     public let summary: String
     public let status: String
@@ -104,7 +104,7 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
 }
 
 /// A status the issue can move to, through its workflow's transition.
-public struct JiraTransition: Codable, Sendable, Hashable, Identifiable {
+public struct JiraTransition: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let status: String
@@ -113,13 +113,13 @@ public struct JiraTransition: Codable, Sendable, Hashable, Identifiable {
 
 /// A board Visor works from, as Settings keeps it: its columns in order, and each status's stage by
 /// Jira's status id. A status mapped to `ignore` is off the board.
-public struct JiraBoard: Codable, Sendable, Hashable {
-  public struct Status: Codable, Sendable, Hashable {
+public struct JiraBoard: Decodable, Sendable, Hashable {
+  public struct Status: Decodable, Sendable, Hashable {
     public let id: String
     public let name: String
   }
 
-  public struct Column: Codable, Sendable, Hashable {
+  public struct Column: Decodable, Sendable, Hashable {
     public let name: String
     public let statuses: [Status]
   }

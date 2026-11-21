@@ -1,7 +1,7 @@
 import Foundation
 
 /// A file kept for a message by `POST /api/uploads`, under the profile's uploads folder.
-public struct UploadedFile: Codable, Sendable, Hashable, Identifiable {
+public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let size: Double

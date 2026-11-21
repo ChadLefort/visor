@@ -1,7 +1,7 @@
 import Foundation
 
 /// One of the owner's todos, as the dashboard lists them in order: open ones, and ones done this week.
-public struct OwnerTodo: Codable, Sendable, Hashable, Identifiable {
+public struct OwnerTodo: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let title: String
   public let notes: String

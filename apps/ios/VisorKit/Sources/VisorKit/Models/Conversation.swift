@@ -1,7 +1,7 @@
 import Foundation
 
 /// Who said it; an unknown role from a newer server shows as a system note rather than failing.
-public enum MessageRole: String, OpenEnum, Encodable, Sendable {
+public enum MessageRole: String, OpenEnum, Sendable {
   case user, assistant, tool, system
 
   public init(unknown: String) { self = .system }
@@ -17,7 +17,7 @@ public struct ImageAttachment: Codable, Sendable, Hashable {
   }
 }
 
-public struct Message: Codable, Sendable, Hashable, Identifiable {
+public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let role: MessageRole
   public internal(set) var text: String
@@ -33,7 +33,7 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
   /// A command the owner ran from the composer, with what it printed.
   public let shell: ShellCommand?
 
-  public struct ShellCommand: Codable, Sendable, Hashable {
+  public struct ShellCommand: Decodable, Sendable, Hashable {
     public let command: String
     public let output: String
     public let status: String
@@ -61,7 +61,7 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
     shell = nil
   }
 
-  public struct Workflow: Codable, Sendable, Hashable {
+  public struct Workflow: Decodable, Sendable, Hashable {
     public let stage: String
   }
 
@@ -105,14 +105,14 @@ public struct StageReport: Sendable, Hashable {
 }
 
 /// A tool call still running, with what it has printed so far.
-public struct LiveTool: Codable, Sendable, Hashable, Identifiable {
+public struct LiveTool: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let arguments: String
   public let output: String
 }
 
-public struct PendingMessage: Codable, Sendable, Hashable, Identifiable {
+public struct PendingMessage: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let text: String
   public let mode: String
@@ -127,7 +127,7 @@ public enum ThinkingLevel: String, OpenEnum, Encodable, Sendable, CaseIterable {
   public init(unknown: String) { self = .medium }
 }
 
-public struct ModelOption: Codable, Sendable, Hashable, Identifiable {
+public struct ModelOption: Decodable, Sendable, Hashable, Identifiable {
   public let provider: String
   public let id: String
   public let name: String
@@ -142,8 +142,8 @@ public struct ModelOption: Codable, Sendable, Hashable, Identifiable {
   }
 }
 
-public struct AgentStatus: Codable, Sendable, Hashable {
-  public struct Context: Codable, Sendable, Hashable {
+public struct AgentStatus: Decodable, Sendable, Hashable {
+  public struct Context: Decodable, Sendable, Hashable {
     public let tokens: Double?
     public let window: Double?
     /// Counted from the messages rather than reported by the provider.
@@ -167,7 +167,7 @@ public struct AgentStatus: Codable, Sendable, Hashable {
   }
 }
 
-public struct ConversationTodo: Codable, Sendable, Hashable, Identifiable {
+public struct ConversationTodo: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let subject: String
   public let status: String
@@ -177,7 +177,7 @@ public struct ConversationTodo: Codable, Sendable, Hashable, Identifiable {
   public var working: Bool { status == "in_progress" }
 }
 
-public struct StageAgent: Codable, Sendable, Hashable, Identifiable {
+public struct StageAgent: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let role: String
   public let assignment: String
@@ -195,7 +195,7 @@ public struct StageAgent: Codable, Sendable, Hashable, Identifiable {
   public var blocked: Bool { status == "blocked" }
 }
 
-public struct Run: Codable, Sendable, Hashable, Identifiable {
+public struct Run: Decodable, Sendable, Hashable, Identifiable {
   public let key: String
   public let title: String
   public let state: String
@@ -212,18 +212,18 @@ public struct Run: Codable, Sendable, Hashable, Identifiable {
   public var active: Bool { state == "working" || state == "waiting" }
 }
 
-public struct Split: Codable, Sendable, Hashable {
+public struct Split: Decodable, Sendable, Hashable {
   public let mode: String
   public let runs: [Run]
 }
 
-public struct ResponseActivity: Codable, Sendable, Hashable {
+public struct ResponseActivity: Decodable, Sendable, Hashable {
   public let id: String
   public let since: String?
 }
 
 /// A conversation as `GET /api/tickets/:key/events` streams it.
-public struct ConversationSnapshot: Codable, Sendable, Hashable {
+public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var responseActivity: ResponseActivity?
   public var agents: [StageAgent]?
   public var todos: [ConversationTodo]?
@@ -241,14 +241,14 @@ public struct ConversationSnapshot: Codable, Sendable, Hashable {
 }
 
 /// An account's usage with a model provider, as the status line reads it.
-public struct ProviderUsage: Codable, Sendable, Hashable {
-  public struct Account: Codable, Sendable, Hashable {
+public struct ProviderUsage: Decodable, Sendable, Hashable {
+  public struct Account: Decodable, Sendable, Hashable {
     public let label: String?
     public let status: String
     public let limits: [Limit]?
   }
 
-  public struct Limit: Codable, Sendable, Hashable, Identifiable {
+  public struct Limit: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
     public let percentage: Double?
     public let resetLabel: String?

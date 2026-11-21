@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Project: Codable, Sendable, Hashable, Identifiable {
+public struct Project: Decodable, Sendable, Hashable, Identifiable {
   public let path: String
   public let name: String
   public let color: String?
@@ -9,7 +9,7 @@ public struct Project: Codable, Sendable, Hashable, Identifiable {
   public var id: String { path }
 }
 
-public struct Todo: Codable, Sendable, Hashable, Identifiable {
+public struct Todo: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let title: String?
   public let subject: String?
@@ -20,8 +20,8 @@ public struct Todo: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// Open work and what the app needs around it, from `GET /api/events`.
-public struct Dashboard: Codable, Sendable, Hashable {
-  public struct Speech: Codable, Sendable, Hashable {
+public struct Dashboard: Decodable, Sendable, Hashable {
+  public struct Speech: Decodable, Sendable, Hashable {
     public let speaking: Bool
     public let listen: Bool
     public let voice: String
@@ -47,7 +47,7 @@ public struct Dashboard: Codable, Sendable, Hashable {
   /// Chats, tickets and projects kept at the top of the sidebar, in the order they were pinned.
   public let pins: [Pin]?
 
-  public struct Pin: Codable, Sendable, Hashable {
+  public struct Pin: Decodable, Sendable, Hashable {
     /// item or project.
     public let kind: String
     public let key: String?
@@ -57,20 +57,20 @@ public struct Dashboard: Codable, Sendable, Hashable {
   /// Whether a conversation is pinned.
   public func pinned(_ key: String) -> Bool { pins?.contains { $0.kind == "item" && $0.key == key } ?? false }
 
-  public struct Sidebar: Codable, Sendable, Hashable {
+  public struct Sidebar: Decodable, Sendable, Hashable {
     public let order: [String]?
     public let off: [String]?
   }
 
-  public struct Home: Codable, Sendable, Hashable {
+  public struct Home: Decodable, Sendable, Hashable {
     public let cards: [JSONValue]?
   }
 
   public let jira: JiraState?
 
   /// Whether Jira can be read, and the assigned tickets ready to start.
-  public struct JiraState: Codable, Sendable, Hashable {
-    public struct Candidate: Codable, Sendable, Hashable {
+  public struct JiraState: Decodable, Sendable, Hashable {
+    public struct Candidate: Decodable, Sendable, Hashable {
       public let key: String
       public let summary: String
     }
@@ -81,13 +81,13 @@ public struct Dashboard: Codable, Sendable, Hashable {
     public let candidates: [Candidate]?
   }
 
-  public struct HomeAssistantStatus: Codable, Sendable, Hashable {
+  public struct HomeAssistantStatus: Decodable, Sendable, Hashable {
     public let connected: Bool
     public let location: String?
   }
 
   /// The owner's theme in Visor, and the themes they made.
-  public struct Appearance: Codable, Sendable, Hashable {
+  public struct Appearance: Decodable, Sendable, Hashable {
     public let theme: String
     public let custom: [VisorTheme]?
   }

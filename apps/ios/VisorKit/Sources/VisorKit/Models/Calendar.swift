@@ -1,7 +1,7 @@
 import Foundation
 
 /// When an event happens: instants for a timed one, dates with an exclusive end for an all-day one.
-public struct CalendarTime: Codable, Sendable, Hashable {
+public struct CalendarTime: Decodable, Sendable, Hashable {
   public let kind: String
   public let start: String?
   public let end: String?
@@ -34,8 +34,8 @@ public struct CalendarTime: Codable, Sendable, Hashable {
 }
 
 /// One of Visor's own events, which the owner can change.
-public struct VisorEvent: Codable, Sendable, Hashable, Identifiable {
-  public struct Links: Codable, Sendable, Hashable {
+public struct VisorEvent: Decodable, Sendable, Hashable, Identifiable {
+  public struct Links: Decodable, Sendable, Hashable {
     public let todoIds: [String]?
     public let conversationKeys: [String]?
     public let urls: [String]?
@@ -53,8 +53,8 @@ public struct VisorEvent: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// An event from Home Assistant's or Google's calendars, read-only in Visor.
-public struct ExternalEvent: Codable, Sendable, Hashable, Identifiable {
-  public struct Source: Codable, Sendable, Hashable {
+public struct ExternalEvent: Decodable, Sendable, Hashable, Identifiable {
+  public struct Source: Decodable, Sendable, Hashable {
     public let id: String
     public let name: String
   }

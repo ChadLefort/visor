@@ -1,7 +1,7 @@
 import Foundation
 
 /// A check's or run's state; anything a newer server adds reads as neutral.
-public enum GithubCheckState: String, OpenEnum, Encodable, Sendable, CaseIterable {
+public enum GithubCheckState: String, OpenEnum, Sendable, CaseIterable {
   case failed, running, none, neutral, passed
 
   public init(unknown: String) { self = .neutral }
@@ -32,20 +32,20 @@ public enum GithubCheckState: String, OpenEnum, Encodable, Sendable, CaseIterabl
 }
 
 /// Open, closed or merged; anything else reads as open.
-public enum PullState: String, OpenEnum, Encodable, Sendable {
+public enum PullState: String, OpenEnum, Sendable {
   case open, closed, merged
 
   public init(unknown: String) { self = .open }
 }
 
 /// The review decision; anything else reads as not reviewed.
-public enum PullReview: String, OpenEnum, Encodable, Sendable {
+public enum PullReview: String, OpenEnum, Sendable {
   case approved, changes, required, none
 
   public init(unknown: String) { self = .none }
 }
 
-public struct GithubLabel: Codable, Sendable, Hashable {
+public struct GithubLabel: Decodable, Sendable, Hashable {
   public let name: String
   /// GitHub's hex colour, without the #.
   public let color: String?
@@ -53,9 +53,9 @@ public struct GithubLabel: Codable, Sendable, Hashable {
 }
 
 /// A pull request as the lists show it, from `/api/github/pulls`.
-public struct GithubPull: Codable, Sendable, Hashable, Identifiable {
+public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   /// Where it sits in a stack, counted up from the base branch.
-  public struct StackPlace: Codable, Sendable, Hashable {
+  public struct StackPlace: Decodable, Sendable, Hashable {
     public let number: Int
     public let position: Int
     public let size: Int
@@ -117,7 +117,7 @@ public struct GithubPull: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// The owner's open pull requests and the ones waiting on their review.
-public struct GithubPulls: Codable, Sendable, Hashable {
+public struct GithubPulls: Decodable, Sendable, Hashable {
   public let login: String
   public let authored: [GithubPull]
   public let reviewing: [GithubPull]
@@ -139,7 +139,7 @@ public struct GithubPulls: Codable, Sendable, Hashable {
 }
 
 /// A check on the head commit. Actions jobs carry their run and job, whose steps and log Visor reads.
-public struct GithubCheck: Codable, Sendable, Hashable, Identifiable {
+public struct GithubCheck: Decodable, Sendable, Hashable, Identifiable {
   public let name: String
   public let workflow: String?
   public let state: GithubCheckState
@@ -166,7 +166,7 @@ public struct GithubCheck: Codable, Sendable, Hashable, Identifiable {
   }
 }
 
-public struct GithubComment: Codable, Sendable, Hashable {
+public struct GithubComment: Decodable, Sendable, Hashable {
   public let author: String
   public let avatar: String?
   public let body: String
@@ -176,7 +176,7 @@ public struct GithubComment: Codable, Sendable, Hashable {
 }
 
 /// An inline review thread on the diff.
-public struct GithubThread: Codable, Sendable, Hashable, Identifiable {
+public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let path: String
   public let side: String
@@ -187,7 +187,7 @@ public struct GithubThread: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// Someone asked to review, or who has.
-public struct GithubReviewer: Codable, Sendable, Hashable, Identifiable {
+public struct GithubReviewer: Decodable, Sendable, Hashable, Identifiable {
   public let login: String
   public let avatar: String?
   /// `requested` while their review is owed, else `approved`, `changes` or `commented`.
@@ -198,8 +198,8 @@ public struct GithubReviewer: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// The stack a pull request belongs to, its parts from the base branch up.
-public struct GithubStack: Codable, Sendable, Hashable {
-  public struct Part: Codable, Sendable, Hashable, Identifiable {
+public struct GithubStack: Decodable, Sendable, Hashable {
+  public struct Part: Decodable, Sendable, Hashable, Identifiable {
     public let number: Int
     public let title: String
     public let branch: String
@@ -216,7 +216,7 @@ public struct GithubStack: Codable, Sendable, Hashable {
 }
 
 /// A pull request on its own page, from `/api/github/pulls/:owner/:name/:number`.
-public struct GithubPullDetail: Codable, Sendable, Hashable {
+public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let pull: GithubPull
   public let reviewers: [GithubReviewer]
   public let authorAvatar: String?
@@ -230,7 +230,7 @@ public struct GithubPullDetail: Codable, Sendable, Hashable {
 }
 
 /// An Actions run, from `/api/github/runs`.
-public struct GithubRun: Codable, Sendable, Hashable, Identifiable {
+public struct GithubRun: Decodable, Sendable, Hashable, Identifiable {
   public let repository: String
   public let id: Int
   public let title: String
@@ -244,8 +244,8 @@ public struct GithubRun: Codable, Sendable, Hashable, Identifiable {
   public var created: Date { ISO8601.date(createdAt) ?? .distantPast }
 }
 
-public struct GithubJob: Codable, Sendable, Hashable, Identifiable {
-  public struct Step: Codable, Sendable, Hashable {
+public struct GithubJob: Decodable, Sendable, Hashable, Identifiable {
+  public struct Step: Decodable, Sendable, Hashable {
     public let name: String
     public let state: GithubCheckState
   }
@@ -258,7 +258,7 @@ public struct GithubJob: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// A run with its jobs and their steps, from `/api/github/runs/:owner/:name/:id`.
-public struct GithubRunDetail: Codable, Sendable, Hashable {
+public struct GithubRunDetail: Decodable, Sendable, Hashable {
   public let run: GithubRun
   public let jobs: [GithubJob]
 
@@ -267,7 +267,7 @@ public struct GithubRunDetail: Codable, Sendable, Hashable {
 }
 
 /// A job's log, from `/api/github/jobs/:owner/:name/:id/log`; `truncated` when only its end fit.
-public struct GithubJobLog: Codable, Sendable, Hashable {
+public struct GithubJobLog: Decodable, Sendable, Hashable {
   public struct Section: Sendable, Hashable, Identifiable {
     public let step: String
     public let lines: [String]

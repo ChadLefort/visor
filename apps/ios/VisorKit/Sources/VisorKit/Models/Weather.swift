@@ -1,7 +1,7 @@
 import Foundation
 
 /// The weather now, from Home Assistant through `GET /api/home-assistant/weather`.
-public struct HomeWeather: Codable, Sendable, Hashable {
+public struct HomeWeather: Decodable, Sendable, Hashable {
   public let temperature: Double
   public let unit: String
   /// Home Assistant's condition, like `rainy` or `partlycloudy`.
