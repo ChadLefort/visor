@@ -39,6 +39,7 @@ enum Route: Hashable {
   case file(CodeFolder, String, String?)
   case settings
   case customizeHome
+  case sidebarSettings
 }
 
 /// The app's connection to Visor and the dashboard it streams, shared by every screen.

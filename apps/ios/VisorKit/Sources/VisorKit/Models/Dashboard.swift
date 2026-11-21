@@ -45,6 +45,13 @@ public struct Dashboard: Codable, Sendable, Hashable {
   public let doneTodos: Int?
   /// Home's cards as Customize Home saved them; none until the owner arranges them.
   public let home: Home?
+  /// The web rail's order and the views turned off in its Settings, Sidebar.
+  public let sidebar: Sidebar?
+
+  public struct Sidebar: Codable, Sendable, Hashable {
+    public let order: [String]?
+    public let off: [String]?
+  }
 
   public struct Home: Codable, Sendable, Hashable {
     public let cards: [JSONValue]?
@@ -81,6 +88,7 @@ public struct Dashboard: Codable, Sendable, Hashable {
     todos = nil
     doneTodos = nil
     home = nil
+    sidebar = nil
   }
 
   /// Every conversation, tickets and chats.

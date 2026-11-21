@@ -323,6 +323,32 @@ final class Tour: XCTestCase {
     }
   }
 
+  func testSidebarEditing() {
+    app.launch()
+    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 15))
+    app.buttons["Sidebar"].firstMatch.tap()
+    sleep(1)
+
+    let edit = app.buttons["Edit sidebar"].firstMatch
+
+    XCTAssertTrue(edit.waitForExistence(timeout: 5))
+    edit.tap()
+    XCTAssertTrue(app.navigationBars["Sidebar"].waitForExistence(timeout: 5))
+    app.switches["Show Terminal"].firstMatch.tap()
+    sleep(1)
+    shot("sidebar-settings")
+    app.navigationBars.buttons.firstMatch.tap()
+    sleep(1)
+    app.buttons["Sidebar"].firstMatch.tap()
+    sleep(1)
+    shot("sidebar-edited")
+
+    // Put it back for the other tours.
+    app.buttons["Edit sidebar"].firstMatch.tap()
+    sleep(1)
+    app.switches["Show Terminal"].firstMatch.tap()
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 

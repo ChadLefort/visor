@@ -128,17 +128,9 @@ struct Sidebar: View {
 
       List {
         Section {
-          place("Home", "house", tint: Palette.accent) { [] }
-          place("Needs you", "checkmark.shield", tint: Palette.yellow, count: app.needRows.count) { [.needsYou] }
-          place("Work", "square.grid.2x2", tint: Palette.purple) { [.work] }
-          place("Chats", "bubble.left.and.bubble.right", tint: Palette.blue) { [.chats] }
-          place(
-            "Todos", "checklist", tint: Palette.green,
-            count: (app.dashboard?.todos ?? []).filter { !$0.done && ($0.due.map { $0 < .now } ?? false) }.count
-          ) { [.todos] }
-          place("Calendar", "calendar", tint: Palette.red) { [.calendar] }
-          place("Code", "chevron.left.forwardslash.chevron.right", tint: Palette.orange) { [.code] }
-          place("Terminal", "apple.terminal", tint: Palette.cyan) { [.terminals] }
+          ForEach(PlaceStore.shared.shown(off: app.dashboard?.sidebar?.off ?? [])) { item in
+            place(item.title, item.symbol, tint: item.tint, count: count(item)) { item.path }
+          }
           Button {
             withAnimation(.snappy) { app.sidebarOpen = false }
             app.paletteOpen = true
@@ -149,6 +141,15 @@ struct Sidebar: View {
               Spacer()
             }
             .foregroundStyle(Palette.text)
+          }
+          .listRowBackground(Color.clear)
+        }
+
+        Section {
+          Button {
+            go([.sidebarSettings])
+          } label: {
+            Label("Edit sidebar", systemImage: "slider.horizontal.3").font(.subheadline).foregroundStyle(Palette.dim)
           }
           .listRowBackground(Color.clear)
         }
@@ -211,6 +212,14 @@ struct Sidebar: View {
   private var recent: [Ticket] {
     (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.sorted { $0.updated > $1.updated }.prefix(8)
       .map(\.self)
+  }
+
+  private func count(_ place: Place) -> Int {
+    switch place {
+    case .needs: app.needRows.count
+    case .todos: (app.dashboard?.todos ?? []).filter { !$0.done && ($0.due.map { $0 < .now } ?? false) }.count
+    default: 0
+    }
   }
 
   private func place(
@@ -296,6 +305,7 @@ extension View {
       case .file(let folder, let path, let status): FileView(folder: folder, path: path, status: status)
       case .settings: SettingsView()
       case .customizeHome: CustomizeHomeView()
+      case .sidebarSettings: SidebarSettingsView()
       case .terminal(let id): TerminalScreen.shell(id)
       case .terminals: TerminalsView()
       case .rexTerminal(let session, let block, let label):

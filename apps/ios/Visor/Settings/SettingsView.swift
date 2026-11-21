@@ -85,6 +85,7 @@ struct SettingsView: View {
 
       Section("Visor") {
         row("Home", "house", tint: Palette.accent, value: "\(app.homeCards.count) cards") { CustomizeHomeView() }
+        row("Sidebar", "sidebar.left", tint: Palette.purple, value: "") { SidebarSettingsView() }
         row("Persona", "person.text.rectangle", tint: Palette.cyan, value: "") { PersonaView() }
         row("Heartbeat", "waveform.path.ecg", tint: Palette.red, value: "") { HeartbeatSettingsView() }
         row("Crons", "clock.arrow.circlepath", tint: Palette.green, value: "\(app.dashboard?.crons?.count ?? 0)") {
