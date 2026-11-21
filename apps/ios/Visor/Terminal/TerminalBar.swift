@@ -8,14 +8,19 @@ import VisorKit
 struct TerminalBar: View {
   let session: TerminalSession
   @Bindable var keyboard: TerminalKeyboard
-  @AppStorage("terminalPad") private var showsPad = false
+  @AppStorage(TerminalSettings.pad) private var showsPad = false
 
+  /// The bar's room at the foot of the screen, with the gap under it.
   static let height: CGFloat = 62
+  /// How far the bar's glass reaches over the terminal's last rows.
+  static let overlap: CGFloat = 14
 
   var body: some View {
     HStack(spacing: 6) {
-      BarIcon("Arrow pad", symbol: "arrow.up.and.down.and.arrow.left.and.right", active: showsPad) { showsPad.toggle() }
-      BarIcon("Snippets", symbol: "curlybraces", active: keyboard.panelOpen) {
+      BarIcon(title: "Arrow pad", symbol: "arrow.up.and.down.and.arrow.left.and.right", active: showsPad) {
+        showsPad.toggle()
+      }
+      BarIcon(title: "Snippets", symbol: "curlybraces", active: keyboard.panelOpen) {
         keyboard.panelOpen.toggle()
 
         if keyboard.panelOpen { keyboard.hide() }
@@ -23,20 +28,20 @@ struct TerminalBar: View {
 
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 5) {
-          StickyKey(title: "ctrl", state: $keyboard.control)
-          StickyKey(title: "alt", state: $keyboard.alt)
-          KeyCap("esc") { keyboard.press(.escape) }
-          KeyCap("tab") { keyboard.press(.tab) }
-          KeyCap("⇤", label: "Shift Tab") { keyboard.press(.tab, [.shift]) }
+          StickyKey(title: "ctrl", label: "Control", state: $keyboard.control)
+          StickyKey(title: "alt", label: "Alt", state: $keyboard.alt)
+          KeyCap(title: "esc", label: "Escape") { keyboard.press(.escape) }
+          KeyCap(title: "tab", label: "Tab") { keyboard.press(.tab) }
+          KeyCap(title: "⇤", label: "Shift Tab") { keyboard.press(.tab, [.shift]) }
 
           if session.selecting {
-            ActionKey("Copy", symbol: "doc.on.doc", active: true) { session.copySelection() }
+            ActionKey(title: "Copy", symbol: "doc.on.doc", active: true) { session.copySelection() }
           } else {
-            ActionKey("Paste", symbol: "doc.on.clipboard") { session.paste() }
+            ActionKey(title: "Paste", symbol: "doc.on.clipboard") { session.paste() }
           }
 
           ActionKey(
-            keyboard.listening ? "Stop dictating" : "Dictate", symbol: keyboard.listening ? "mic.fill" : "mic",
+            title: keyboard.listening ? "Stop dictating" : "Dictate", symbol: keyboard.listening ? "mic.fill" : "mic",
             active: keyboard.listening
           ) { keyboard.dictate(into: session) }
         }
@@ -50,7 +55,7 @@ struct TerminalBar: View {
       )
 
       BarIcon(
-        keyboard.keyboardShown ? "Hide keyboard" : "Show keyboard",
+        title: keyboard.keyboardShown ? "Hide keyboard" : "Show keyboard",
         symbol: keyboard.keyboardShown ? "keyboard.chevron.compact.down" : "keyboard"
       ) {
         if keyboard.keyboardShown {
@@ -77,13 +82,6 @@ private struct BarIcon: View {
   var active = false
   let action: () -> Void
 
-  init(_ title: String, symbol: String, active: Bool = false, action: @escaping () -> Void) {
-    self.title = title
-    self.symbol = symbol
-    self.active = active
-    self.action = action
-  }
-
   var body: some View {
     Button(title, systemImage: symbol, action: action)
       .labelStyle(.iconOnly)
@@ -96,42 +94,29 @@ private struct BarIcon: View {
   }
 }
 
-/// A key that types: Esc, Tab or a symbol.
+/// A key that types: Esc, Tab or Shift Tab.
 private struct KeyCap: View {
   let title: String
-  var wide = true
+  let label: String
   let action: () -> Void
-
-  var label: String?
-
-  init(_ title: String, wide: Bool = true, label: String? = nil, action: @escaping () -> Void) {
-    self.title = title
-    self.wide = wide
-    self.label = label
-    self.action = action
-  }
 
   var body: some View {
     Button(action: action) {
       Text(title)
-        .font(.mono(wide ? 13 : 16, weight: .medium))
+        .font(.mono(13, weight: .medium))
         .foregroundStyle(Palette.text)
-        .frame(minWidth: wide ? 42 : 32, minHeight: 38)
+        .frame(minWidth: 42, minHeight: 38)
         .background(Palette.panelLight, in: .rect(cornerRadius: 9))
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(label ?? Self.spoken[title] ?? title)
+    .accessibilityLabel(label)
   }
-
-  private static let spoken = [
-    "esc": "Escape", "tab": "Tab", "|": "Pipe", "~": "Tilde", "/": "Slash", "-": "Dash", "_": "Underscore",
-    "$": "Dollar", "`": "Backtick",
-  ]
 }
 
 /// Ctrl or Alt: a tap holds it for the next key, a long press locks it until it's tapped again.
 private struct StickyKey: View {
   let title: String
+  let label: String
   @Binding var state: TerminalKeyboard.Sticky
 
   var body: some View {
@@ -151,7 +136,7 @@ private struct StickyKey: View {
       .onLongPressGesture(minimumDuration: 0.35) { state = .locked }
       .sensoryFeedback(.selection, trigger: state)
       .accessibilityElement()
-      .accessibilityLabel(title == "ctrl" ? "Control" : "Alt")
+      .accessibilityLabel(label)
       .accessibilityValue(state == .locked ? "Locked" : state == .once ? "Held for the next key" : "Off")
       .accessibilityAddTraits(.isButton)
       .accessibilityAction { state = state == .off ? .once : .off }
@@ -165,13 +150,6 @@ private struct ActionKey: View {
   let symbol: String
   var active = false
   let action: () -> Void
-
-  init(_ title: String, symbol: String, active: Bool = false, action: @escaping () -> Void) {
-    self.title = title
-    self.symbol = symbol
-    self.active = active
-    self.action = action
-  }
 
   var body: some View {
     Button(title, systemImage: symbol, action: action)

@@ -5,13 +5,13 @@ import TerminalCore
 /// drags it anywhere on the screen, and the lock pins it there.
 struct TerminalNavPad: View {
   let keyboard: TerminalKeyboard
-  @AppStorage("terminalPadX") private var x = 0.0
-  @AppStorage("terminalPadY") private var y = 0.0
-  @AppStorage("terminalPadLocked") private var locked = false
-  @AppStorage("terminalPad") private var showsPad = false
+  @AppStorage(TerminalSettings.padX) private var x = 0.0
+  @AppStorage(TerminalSettings.padY) private var y = 0.0
+  @AppStorage(TerminalSettings.padLocked) private var locked = false
+  @AppStorage(TerminalSettings.pad) private var showsPad = false
   @GestureState private var drag = CGSize.zero
 
-  private static let key: CGFloat = 58
+  fileprivate static let key: CGFloat = 58
 
   var body: some View {
     VStack(spacing: 6) {
@@ -48,18 +48,20 @@ struct TerminalNavPad: View {
 
       Grid(horizontalSpacing: 6, verticalSpacing: 6) {
         GridRow {
-          PadKey("Backspace", symbol: "delete.left") { keyboard.press(.backspace) }
-          PadKey("Up", symbol: "chevron.up") { keyboard.press(.up) }
-          PadKey("Clear the screen", symbol: "eraser", repeats: false) { keyboard.press(.character("l"), [.control]) }
+          PadKey(title: "Backspace", symbol: "delete.left") { keyboard.press(.backspace) }
+          PadKey(title: "Up", symbol: "chevron.up") { keyboard.press(.up) }
+          PadKey(title: "Clear the screen", symbol: "eraser", repeats: false) {
+            keyboard.press(.character("l"), [.control])
+          }
         }
         GridRow {
-          PadKey("Left", symbol: "chevron.left") { keyboard.press(.left) }
-          PadKey("Return", symbol: "return", repeats: false) { keyboard.press(.enter) }
-          PadKey("Right", symbol: "chevron.right") { keyboard.press(.right) }
+          PadKey(title: "Left", symbol: "chevron.left") { keyboard.press(.left) }
+          PadKey(title: "Return", symbol: "return", repeats: false) { keyboard.press(.enter) }
+          PadKey(title: "Right", symbol: "chevron.right") { keyboard.press(.right) }
         }
         GridRow {
           Color.clear.frame(width: Self.key, height: Self.key)
-          PadKey("Down", symbol: "chevron.down") { keyboard.press(.down) }
+          PadKey(title: "Down", symbol: "chevron.down") { keyboard.press(.down) }
           Color.clear.frame(width: Self.key, height: Self.key)
         }
       }
@@ -68,8 +70,6 @@ struct TerminalNavPad: View {
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 26))
     .offset(x: x + drag.width, y: y + drag.height)
   }
-
-  fileprivate static var size: CGFloat { key }
 }
 
 /// A key on the pad, sent again and again while it's held, faster the longer.
@@ -80,18 +80,11 @@ private struct PadKey: View {
   let action: () -> Void
   @State private var held: Task<Void, Never>?
 
-  init(_ title: String, symbol: String, repeats: Bool = true, action: @escaping () -> Void) {
-    self.title = title
-    self.symbol = symbol
-    self.repeats = repeats
-    self.action = action
-  }
-
   var body: some View {
     Image(systemName: symbol)
       .font(.system(size: 19, weight: .semibold))
       .foregroundStyle(held == nil ? Palette.text : Palette.accent)
-      .frame(width: TerminalNavPad.size, height: TerminalNavPad.size)
+      .frame(width: TerminalNavPad.key, height: TerminalNavPad.key)
       .background(held == nil ? Palette.panelLight.opacity(0.7) : Palette.accentSoft, in: .circle)
       .contentShape(.rect)
       .gesture(

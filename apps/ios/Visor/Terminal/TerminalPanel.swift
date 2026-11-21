@@ -8,7 +8,7 @@ struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
   let keyboard: TerminalKeyboard
   let chrome: Chrome
   @State private var snippets = TerminalSnippets.shared
-  @AppStorage("terminalSnippetGroup") private var group: TerminalSnippet.Group = .shell
+  @AppStorage(TerminalSettings.snippetGroup) private var group: TerminalSnippet.Group = .shell
   @State private var adding: TerminalSnippet.Group?
 
   var body: some View {

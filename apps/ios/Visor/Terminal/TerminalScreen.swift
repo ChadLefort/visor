@@ -125,8 +125,8 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
   @Bindable var session: TerminalSession
   @Bindable var keyboard: TerminalKeyboard
   let chrome: Chrome
-  @AppStorage("terminalFontSize") private var fontSize = 13.0
-  @AppStorage("terminalPad") private var showsPad = false
+  @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
+  @AppStorage(TerminalSettings.pad) private var showsPad = false
 
   var body: some View {
     // The canvas's own color fills the inset, so the grid doesn't touch the screen's edge.
@@ -137,7 +137,7 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
       .padding(.top, chrome.aboveRoom)
       // The bar floats over the terminal's foot, which stays the terminal's own colour under its glass,
       // and rides up with the keyboard.
-      .padding(.bottom, TerminalBar.height - 14)
+      .padding(.bottom, TerminalBar.height - TerminalBar.overlap)
       .background(Color(uiColor: session.palette.background.uiColor))
       .overlay(alignment: .bottom) {
         VStack(spacing: 8) {
@@ -180,8 +180,12 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
 
   private var menu: some View {
     Menu("Terminal", systemImage: "ellipsis") {
-      Button("Larger text", systemImage: "textformat.size.larger") { fontSize = min(fontSize + 1, 24) }
-      Button("Smaller text", systemImage: "textformat.size.smaller") { fontSize = max(fontSize - 1, 9) }
+      Button("Larger text", systemImage: "textformat.size.larger") {
+        fontSize = min(fontSize + 1, TerminalSettings.fontSizes.upperBound)
+      }
+      Button("Smaller text", systemImage: "textformat.size.smaller") {
+        fontSize = max(fontSize - 1, TerminalSettings.fontSizes.lowerBound)
+      }
       Button("Snippets", systemImage: "text.badge.plus") { keyboard.editingSnippets = true }
       Button(session.selecting ? "Stop selecting" : "Select text", systemImage: "selection.pin.in.out") {
         session.selecting.toggle()

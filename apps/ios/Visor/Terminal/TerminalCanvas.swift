@@ -35,8 +35,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
   /// Takes the keyboard once it's on screen, as a terminal opened to type in should.
   var focusesOnAppear = true
 
-  static let fontRange: ClosedRange<CGFloat> = 9...24
-
   init() {
     super.init(frame: .zero)
     isOpaque = true
@@ -288,7 +286,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
   @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
     if pinch.state == .began { pinchStart = fontSize }
 
-    let size = min(max((pinchStart * pinch.scale).rounded(), Self.fontRange.lowerBound), Self.fontRange.upperBound)
+    let sizes = TerminalSettings.fontSizes
+    let size = min(max((pinchStart * pinch.scale).rounded(), sizes.lowerBound), sizes.upperBound)
 
     if size != fontSize {
       fontSize = size
