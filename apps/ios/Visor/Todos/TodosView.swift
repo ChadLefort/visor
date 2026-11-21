@@ -14,7 +14,7 @@ struct TodosView: View {
     let groups = TodoGroups(app.dashboard?.todos ?? [])
 
     List {
-      section("Today", groups.today, overdueTint: true)
+      section("Today", groups.today)
 
       ForEach(groups.upcoming, id: \.day) { day in
         section(day.day.formatted(.dateTime.weekday(.wide).month().day()), day.todos)
@@ -42,7 +42,7 @@ struct TodosView: View {
   }
 
   @ViewBuilder
-  private func section(_ title: String, _ todos: [OwnerTodo], overdueTint: Bool = false) -> some View {
+  private func section(_ title: String, _ todos: [OwnerTodo]) -> some View {
     if !todos.isEmpty {
       Section(title) {
         ForEach(todos) { todo in
@@ -67,7 +67,6 @@ struct TodosView: View {
     }
   }
 
-  // A slim glass field like the composers', that adds a todo with what's typed.
   private var captureField: some View {
     HStack(spacing: 8) {
       Image(systemName: "plus.circle").foregroundStyle(Palette.green).font(.title3)

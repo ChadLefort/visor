@@ -2,8 +2,7 @@ import SwiftUI
 import VisorKit
 
 /// Colors code through Visor's own Shiki, which the server runs, so the phone shows code as the web
-/// does: the PR diff now, and next the file viewer, the Changes view and the editor. Text stays plain
-/// while it loads, when it's too long, or on a Visor too old to color it.
+/// does. Text stays plain while it loads, when it's too long, or on a Visor too old to color it.
 enum Highlighter {
   private static var known: [Int: CodeHighlight] = [:]
   /// Servers that answered 404, which predate the route.

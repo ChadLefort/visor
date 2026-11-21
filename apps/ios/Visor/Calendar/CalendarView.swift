@@ -37,7 +37,7 @@ struct CalendarView: View {
                 Button {
                   showing = event
                 } label: {
-                  EventRow(event: event, day: day)
+                  EventRow(event: event)
                 }
               }
             }
@@ -74,7 +74,6 @@ struct CalendarView: View {
     return (0..<Self.days).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: today) }
   }
 
-  // A week at a time, a dot under each day with something on, the chosen one lit.
   private func weekStrip(_ proxy: ScrollViewProxy) -> some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 6) {
@@ -134,7 +133,6 @@ struct CalendarView: View {
 /// An event in the agenda: its time, a bar in its calendar's colour, its title and where.
 struct EventRow: View {
   let event: Occurrence
-  let day: Date
 
   var body: some View {
     HStack(spacing: 12) {

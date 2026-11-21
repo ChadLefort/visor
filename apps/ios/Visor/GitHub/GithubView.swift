@@ -248,6 +248,14 @@ struct PullRow: View {
   }
 }
 
+extension GithubRun {
+  /// The run's commit title, or its workflow's name when it has none.
+  var heading: String { title.isEmpty ? workflow : title }
+
+  /// What started it, in words: `pull_request` reads "pull request".
+  var trigger: String { event.replacingOccurrences(of: "_", with: " ") }
+}
+
 /// An Actions run as the list shows it.
 struct ActionsRunRow: View {
   let run: GithubRun
@@ -258,11 +266,11 @@ struct ActionsRunRow: View {
         CheckMark(state: run.state, size: 16).padding(.top, 2)
 
         VStack(alignment: .leading, spacing: 4) {
-          Text(run.title.isEmpty ? run.workflow : run.title).foregroundStyle(Palette.text).lineLimit(2)
+          Text(run.heading).foregroundStyle(Palette.text).lineLimit(2)
 
           HStack(spacing: 6) {
             Text(run.workflow)
-            Text(run.event.replacingOccurrences(of: "_", with: " "))
+            Text(run.trigger)
             Text(run.created.ago)
           }
           .font(.caption)

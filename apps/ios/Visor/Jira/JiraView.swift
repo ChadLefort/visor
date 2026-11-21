@@ -59,8 +59,6 @@ struct JiraView: View {
     }
   }
 
-  // MARK: Columns
-
   private struct ShownColumn {
     let name: String
     let stage: String
@@ -95,8 +93,6 @@ struct JiraView: View {
       board.column(of: $0) == backlog
     }
   }
-
-  // MARK: Filters
 
   private var filters: some View {
     Menu {
@@ -133,8 +129,6 @@ struct JiraView: View {
     }
     .accessibilityIdentifier("jira-filters")
   }
-
-  // MARK: Search
 
   @ViewBuilder
   private var searchSection: some View {
@@ -174,8 +168,6 @@ struct JiraView: View {
 
     if let found { results = found }
   }
-
-  // MARK: Loading
 
   @ViewBuilder
   private var overlay: some View {

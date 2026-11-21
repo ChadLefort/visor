@@ -63,8 +63,6 @@ struct JiraIssueView: View {
     board?.stage(status: status, category: category) ?? "new"
   }
 
-  // MARK: Sections
-
   private func header(_ detail: JiraIssueDetail) -> some View {
     let issue = detail.issue
 
@@ -260,8 +258,6 @@ struct JiraIssueView: View {
       }
     }
   }
-
-  // MARK: Loading and writing
 
   private var detail: JiraIssueDetail? { issue.value }
 

@@ -90,7 +90,6 @@ struct AppStack: View {
     UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets ?? .zero
   }
 
-  // From the left edge while closed, from anywhere while open.
   private func pull(width: CGFloat) -> some Gesture {
     DragGesture(minimumDistance: 12)
       .updating($drag) { value, state, _ in
@@ -129,7 +128,7 @@ struct Sidebar: View {
       List {
         Section {
           ForEach(PlaceStore.shared.shown(off: app.dashboard?.sidebar?.off ?? []).filter(app.available)) { item in
-            place(item.title, item.symbol, mark: item.mark, tint: item.tint, count: count(item)) { item.path }
+            place(item)
           }
           Button {
             withAnimation(.snappy) { app.sidebarOpen = false }
@@ -237,16 +236,15 @@ struct Sidebar: View {
     }
   }
 
-  private func place(
-    _ title: String, _ symbol: String, mark: String? = nil, tint: Color, count: Int = 0,
-    to path: @escaping () -> [Route]
-  ) -> some View {
-    Button {
-      go(path())
+  private func place(_ item: Place) -> some View {
+    let count = count(item)
+
+    return Button {
+      go(item.path)
     } label: {
       HStack(spacing: 12) {
-        TintedIcon(symbol: symbol, tint: tint, mark: mark)
-        Text(title)
+        TintedIcon(symbol: item.symbol, tint: item.tint, mark: item.mark)
+        Text(item.title)
         Spacer()
         if count > 0 { Text("\(count)").font(.subheadline.monospacedDigit()).foregroundStyle(Palette.yellow) }
       }

@@ -100,8 +100,6 @@ final class AppModel {
     }
   }
 
-  // MARK: Signing in
-
   func signIn(server: Server, username: String, password: String) async throws {
     let cookie = try await SavedSession.signIn(server: server, username: username, password: password)
 
@@ -250,8 +248,6 @@ final class AppModel {
     _ = await (dashboard, group, models, weather, usage)
   }
 
-  // MARK: Writing
-
   /// Runs a write the owner asked for and says what went wrong instead of throwing; nil when it failed.
   @discardableResult
   func attempt<T>(_ what: String, _ action: (VisorClient) async throws -> T) async -> T? {
@@ -274,8 +270,6 @@ final class AppModel {
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     Task { await attempt(what, action) }
   }
-
-  // MARK: Linked instances
 
   /// Shows a linked instance across the whole app, as the web's instance switcher does; this phone's
   /// own Visor shows again with `switchHome`.

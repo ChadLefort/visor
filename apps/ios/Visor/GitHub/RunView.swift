@@ -87,12 +87,12 @@ struct RunView: View {
           Text(run.created.ago).font(.caption).foregroundStyle(Palette.dim)
         }
 
-        Text(run.title.isEmpty ? run.workflow : run.title).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
+        Text(run.heading).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
 
         HStack(spacing: 6) {
           Text(run.workflow)
           Text("·")
-          Text(run.event.replacingOccurrences(of: "_", with: " "))
+          Text(run.trigger)
         }
         .font(.subheadline)
         .foregroundStyle(Palette.muted)

@@ -72,8 +72,6 @@ struct PullView: View {
     .task { await load() }
   }
 
-  // MARK: Sections
-
   private func header(_ detail: GithubPullDetail) -> some View {
     let pull = detail.pull
 
