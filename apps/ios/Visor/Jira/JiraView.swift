@@ -26,7 +26,7 @@ struct JiraView: View {
 
   var body: some View {
     content
-      .background(Palette.bg)
+      .screenBackground()
       .navigationTitle("Jira")
       .navigationSubtitle(board?.name ?? "")
       .toolbarTitleDisplayMode(.inline)
@@ -827,7 +827,7 @@ struct JiraMoveSheet: View {
         .listRowBackground(Palette.panel)
       }
       .scrollContentBackground(.hidden)
-      .background(Palette.bg)
+      .screenBackground()
       .navigationTitle("Move \(key)")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
