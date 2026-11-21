@@ -26,6 +26,8 @@ struct CommandPalette: View {
     let tint: Color
     /// A brand's mark from the asset catalog in place of the symbol.
     var mark: String?
+    /// Already matched on the server, by more than its label.
+    var matched = false
     let run: () -> Void
   }
 
@@ -164,7 +166,7 @@ struct CommandPalette: View {
     archived.map { item in
       Entry(
         id: "archived:\(item.key)", label: item.summary, detail: item.shownKey ?? "Archived", symbol: "archivebox",
-        tint: Palette.dim
+        tint: Palette.dim, matched: true
       ) {
         app.path = [.conversation(item.key)]
       }
@@ -195,44 +197,24 @@ struct CommandPalette: View {
     ]
   }
 
+  // The sidebar's places in its order, then the ones it keeps elsewhere.
   private var places: [Entry] {
-    var entries = [
-      Entry(id: "home", label: "Home", symbol: "house", tint: Palette.accent) { app.path = [] },
+    let sidebar = PlaceStore.shared.shown(off: app.dashboard?.sidebar?.off ?? []).filter(app.available)
+    var entries = sidebar.map { place in
       Entry(
-        id: "needs", label: "Needs you", detail: count(app.needRows.count), symbol: "checkmark.shield",
-        tint: Palette.yellow
+        id: place.rawValue, label: place.title, detail: detail(place), symbol: place.symbol, tint: place.tint,
+        mark: place.mark
       ) {
-        app.path = [.needsYou]
-      },
-      Entry(id: "work", label: "Work", symbol: "square.grid.2x2", tint: Palette.purple) { app.path = [.work] },
-      Entry(id: "chats", label: "Chats", symbol: "bubble.left.and.bubble.right", tint: Palette.blue) {
-        app.path = [.chats]
-      },
-      Entry(id: "terminal", label: "Terminal", detail: "Shells and Rex", symbol: "apple.terminal", tint: Palette.cyan) {
-        app.path = [.terminals]
-      },
+        app.path = place.path
+      }
+    }
+
+    entries += [
       Entry(id: "archived", label: "Archived", symbol: "archivebox", tint: Palette.dim) {
         app.path = [.chats, .archived]
       },
       Entry(id: "settings", label: "Settings", symbol: "gearshape", tint: Palette.muted) { app.path = [.settings] },
     ]
-
-    if app.githubShown {
-      entries.insert(
-        Entry(
-          id: "github", label: "GitHub", detail: "Pull requests and checks", symbol: "", tint: Palette.text,
-          mark: "Provider-Github"
-        ) {
-          app.path = [.github]
-        }, at: 5)
-    }
-
-    if app.jiraShown {
-      entries.insert(
-        Entry(id: "jira", label: "Jira", detail: "The team board", symbol: "rectangle.split.3x1", tint: Palette.blue) {
-          app.path = [.jira]
-        }, at: 5)
-    }
 
     for instance in app.link?.others ?? [] {
       entries.append(
@@ -247,17 +229,24 @@ struct CommandPalette: View {
     return entries
   }
 
-  // MARK: Matching
+  private func detail(_ place: Place) -> String? {
+    switch place {
+    case .needs: app.needRows.isEmpty ? nil : "\(app.needRows.count)"
+    case .terminal: "Shells and Rex"
+    case .github: "Pull requests and checks"
+    case .jira: "The team board"
+    default: nil
+    }
+  }
 
-  private func count(_ value: Int) -> String? { value > 0 ? "\(value)" : nil }
+  // MARK: Matching
 
   private func matches(_ entry: Entry) -> Bool {
     let typed = query.trimmingCharacters(in: .whitespaces)
 
     guard !typed.isEmpty else { return true }
 
-    // Archived entries already matched on the server, by more than their summary.
-    return entry.id.hasPrefix("archived:") || entry.label.localizedStandardContains(typed)
+    return entry.matched || entry.label.localizedStandardContains(typed)
       || entry.detail?.localizedStandardContains(typed) == true
   }
 
