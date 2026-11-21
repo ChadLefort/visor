@@ -27,7 +27,8 @@ struct RootView: View {
 /// pushed screen that swipe stays the system's Back.
 struct AppStack: View {
   @Environment(AppModel.self) private var app
-  @GestureState private var drag: CGFloat = 0
+  // Letting go animates the finger's offset back with the open or close, so it doesn't jump first.
+  @GestureState(resetTransaction: Transaction(animation: .snappy)) private var drag: CGFloat = 0
 
   var body: some View {
     @Bindable var app = app
@@ -36,6 +37,8 @@ struct AppStack: View {
       let width = min(geometry.size.width * 0.82, 330)
       let shown = max(0, min(width, (app.sidebarOpen ? width : 0) + drag))
 
+      let corner = 32 * min(1, shown / 60)
+
       ZStack(alignment: .leading) {
         Sidebar()
           .padding(.top, Self.windowInsets.top)
@@ -43,20 +46,26 @@ struct AppStack: View {
           .frame(width: width)
           .offset(x: (shown - width) * 0.25)
 
+        // The stack's shadow, drawn by a plain shape behind it: a shadow on the stack itself would
+        // render all of it, glass included, off screen on every frame of the slide.
+        RoundedRectangle(cornerRadius: corner)
+          .fill(Palette.bg)
+          .shadow(color: .black.opacity(0.35 * min(1, shown / 60)), radius: 20)
+          .offset(x: shown)
+          .ignoresSafeArea()
+
         NavigationStack(path: $app.path) {
           HomeView().routes()
         }
         // The screens' own colour behind their bars and composers, not the sidebar's from under the stack.
         .background(Palette.bg.ignoresSafeArea())
         .overlay {
-          if shown > 0 {
-            Color.black.opacity(0.3 * shown / width)
-              .ignoresSafeArea()
-              .onTapGesture { slide(open: false) }
-          }
+          Color.black.opacity(0.3 * shown / width)
+            .ignoresSafeArea()
+            .allowsHitTesting(shown > 0)
+            .onTapGesture { slide(open: false) }
         }
-        .clipShape(.rect(cornerRadius: shown > 0 ? 32 : 0))
-        .shadow(color: .black.opacity(shown > 0 ? 0.35 : 0), radius: 20)
+        .clipShape(.rect(cornerRadius: corner))
         .offset(x: shown)
         .gesture(pull(width: width), including: app.path.isEmpty ? .all : .subviews)
       }
@@ -91,7 +100,8 @@ struct AppStack: View {
   }
 
   private func pull(width: CGFloat) -> some Gesture {
-    DragGesture(minimumDistance: 12)
+    // Measured on the screen, not the stack, which moves under the finger as it drags.
+    DragGesture(minimumDistance: 12, coordinateSpace: .global)
       .updating($drag) { value, state, _ in
         guard app.sidebarOpen || value.startLocation.x < 36 else { return }
 
