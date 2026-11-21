@@ -83,7 +83,7 @@ private let escape: UInt8 = 0x1B
   terminal.write(stream[end...])
 
   #expect(terminal.text() == "restored line\nafter")
-  #expect(terminal.columns == 30)
+  #expect(terminal.frame().columns == 30)
 }
 
 @Test func refusesBytesThatArentASnapshot() {
@@ -134,4 +134,30 @@ private let escape: UInt8 = 0x1B
   terminal.scrollToBottom()
 
   #expect(terminal.atBottom)
+}
+
+@Test func drawsEachStyleAProgramAsksFor() throws {
+  let terminal = try Terminal(columns: 10, rows: 1)
+
+  terminal.write(
+    "\u{1B}[3mi\u{1B}[0m\u{1B}[2mf\u{1B}[0m\u{1B}[7mr\u{1B}[0m\u{1B}[8mh\u{1B}[0m\u{1B}[9ms\u{1B}[0m\u{1B}[4mu")
+
+  let cells = terminal.frame().rows[0]
+
+  #expect(cells[0].italic && !cells[0].bold)
+  #expect(cells[1].faint)
+  #expect(cells[2].inverse)
+  #expect(cells[3].invisible)
+  #expect(cells[4].strikethrough)
+  #expect(cells[5].underline && !cells[5].italic)
+}
+
+@Test func keepsTheCellSizeWhenTheMacResizesIt() throws {
+  let terminal = try Terminal(columns: 10, rows: 2)
+
+  terminal.resize(columns: 10, rows: 2, cellWidth: 9, cellHeight: 20)
+  terminal.resize(columns: 20, rows: 4)
+
+  #expect(terminal.value(GHOSTTY_TERMINAL_DATA_WIDTH_PX, as: UInt32.self) == 180)
+  #expect(terminal.value(GHOSTTY_TERMINAL_DATA_HEIGHT_PX, as: UInt32.self) == 80)
 }

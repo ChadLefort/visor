@@ -99,7 +99,8 @@ public struct TerminalModifiers: OptionSet, Hashable, Sendable {
 
 public struct TerminalError: Error, Hashable, Sendable {
   public let operation: String
-  public let code: Int32
+  /// libghostty's result, or nil when it said it worked but gave nothing back.
+  public let code: Int32?
 }
 
 /// A terminal emulator on libghostty-vt: it reads what a program prints, keeps the screen and
@@ -117,14 +118,15 @@ public final class Terminal {
   /// program, unless something else already answers, as Rex's own terminal does.
   public var reply: (([UInt8]) -> Void)?
   public var titleChanged: ((String) -> Void)?
-  public var bell: (() -> Void)?
+  // The canvas knows the cell's size in pixels, which a resize from the Mac doesn't say.
+  private var cellSize = (width: 8, height: 16)
 
   public convenience init(columns: Int, rows: Int) throws {
     var handle: GhosttyTerminal?
 
     try Self.check("terminal_new", ghostty_terminal_new(nil, &handle, UInt16(columns), UInt16(rows)))
 
-    guard let handle else { throw TerminalError(operation: "terminal_new", code: -1) }
+    guard let handle else { throw TerminalError(operation: "terminal_new", code: nil) }
 
     try self.init(handle: handle)
   }
@@ -147,7 +149,7 @@ public final class Terminal {
         ghostty_snapshot_decoder_get(decoder, GHOSTTY_SNAPSHOT_DECODER_DATA_SOURCE_OFFSET, &length))
     }
 
-    guard let handle else { throw TerminalError(operation: "snapshot_decoder_decode", code: -1) }
+    guard let handle else { throw TerminalError(operation: "snapshot_decoder_decode", code: nil) }
 
     return (try Terminal(handle: handle), length)
   }
@@ -163,7 +165,7 @@ public final class Terminal {
     try Self.check("key_encoder_new", ghostty_key_encoder_new(nil, &encoder))
     try Self.check("key_event_new", ghostty_key_event_new(nil, &event))
 
-    guard let state, let encoder, let event else { throw TerminalError(operation: "init", code: -1) }
+    guard let state, let encoder, let event else { throw TerminalError(operation: "init", code: nil) }
 
     self.handle = handle
     renderState = state
@@ -184,17 +186,11 @@ public final class Terminal {
 
       terminal.titleChanged?(terminal.title)
     }
-    let bell: GhosttyTerminalBellFn = { _, userdata in
-      guard let userdata else { return }
-
-      Unmanaged<Terminal>.fromOpaque(userdata).takeUnretainedValue().bell?()
-    }
 
     ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_USERDATA, me)
     ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_WRITE_PTY, unsafeBitCast(writePty, to: UnsafeRawPointer.self))
     ghostty_terminal_set(
       handle, GHOSTTY_TERMINAL_OPT_TITLE_CHANGED, unsafeBitCast(titleChanged, to: UnsafeRawPointer.self))
-    ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_BELL, unsafeBitCast(bell, to: UnsafeRawPointer.self))
   }
 
   deinit {
@@ -209,8 +205,6 @@ public final class Terminal {
   static func check(_ operation: String, _ result: GhosttyResult) throws {
     guard result == GHOSTTY_SUCCESS else { throw TerminalError(operation: operation, code: result.rawValue) }
   }
-
-  // MARK: Output
 
   /// Reads what the program printed.
   public func write(_ bytes: some Collection<UInt8>) {
@@ -230,14 +224,13 @@ public final class Terminal {
   /// Back to a blank screen with no scrollback, as before a replay is written again.
   public func reset() { ghostty_terminal_reset(handle) }
 
-  public func resize(columns: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
+  /// Resizes the grid, keeping the cell's size in pixels unless given a new one.
+  public func resize(columns: Int, rows: Int, cellWidth: Int? = nil, cellHeight: Int? = nil) {
+    cellSize = (cellWidth ?? cellSize.width, cellHeight ?? cellSize.height)
     ghostty_terminal_resize(
-      handle, UInt16(clamping: max(columns, 1)), UInt16(clamping: max(rows, 1)), UInt32(clamping: cellWidth),
-      UInt32(clamping: cellHeight))
+      handle, UInt16(clamping: max(columns, 1)), UInt16(clamping: max(rows, 1)), UInt32(clamping: cellSize.width),
+      UInt32(clamping: cellSize.height))
   }
-
-  public var columns: Int { Int(value(GHOSTTY_TERMINAL_DATA_COLS, as: UInt16.self) ?? 0) }
-  public var rows: Int { Int(value(GHOSTTY_TERMINAL_DATA_ROWS, as: UInt16.self) ?? 0) }
 
   public var title: String {
     var string = GhosttyString()
@@ -249,7 +242,7 @@ public final class Terminal {
     return String(decoding: UnsafeBufferPointer(start: pointer, count: string.len), as: UTF8.self)
   }
 
-  private func value<T>(_ data: GhosttyTerminalData, as type: T.Type) -> T? {
+  func value<T>(_ data: GhosttyTerminalData, as type: T.Type) -> T? {
     let pointer = UnsafeMutablePointer<T>.allocate(capacity: 1)
 
     defer { pointer.deallocate() }
@@ -276,8 +269,6 @@ public final class Terminal {
     colors.withUnsafeBytes { _ = ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_COLOR_PALETTE, $0.baseAddress) }
   }
 
-  // MARK: Scrolling
-
   /// Moves the viewport by rows; up is negative.
   public func scroll(by rows: Int) {
     var behavior = GhosttyTerminalScrollViewport()
@@ -296,8 +287,6 @@ public final class Terminal {
 
   /// Whether the viewport follows new output, rather than showing scrollback.
   public var atBottom: Bool { value(GHOSTTY_TERMINAL_DATA_VIEWPORT_ACTIVE, as: Bool.self) ?? true }
-
-  // MARK: Input
 
   /// The bytes a key sends the program, in the program's cursor-key and keyboard modes.
   public func encode(_ key: TerminalKey, modifiers: TerminalModifiers = []) -> [UInt8] {
@@ -319,12 +308,18 @@ public final class Terminal {
     ghostty_key_event_set_unshifted_codepoint(keyEvent, unshifted)
 
     let utf8 = Array(text.utf8)
-    var buffer = [UInt8](repeating: 0, count: 128)
+    var buffer = [UInt8](repeating: 0, count: 32)
     var written = 0
 
     utf8.withUnsafeBufferPointer { bytes in
       ghostty_key_event_set_utf8(keyEvent, GhosttyString(ptr: bytes.baseAddress, len: bytes.count))
-      _ = ghostty_key_encoder_encode(encoder, keyEvent, &buffer, buffer.count, &written)
+
+      if ghostty_key_encoder_encode(encoder, keyEvent, &buffer, buffer.count, &written) == GHOSTTY_OUT_OF_SPACE {
+        buffer = [UInt8](repeating: 0, count: written)
+        written = 0
+        _ = ghostty_key_encoder_encode(encoder, keyEvent, &buffer, buffer.count, &written)
+      }
+
       // The event keeps no copy of the text.
       ghostty_key_event_set_utf8(keyEvent, GhosttyString(ptr: nil, len: 0))
     }
@@ -385,8 +380,6 @@ public final class Terminal {
     return Array(buffer.prefix(written))
   }
 
-  // MARK: Selection
-
   /// Selects from one viewport cell to another, both included.
   public func select(from start: (column: Int, row: Int), to end: (column: Int, row: Int)) {
     var selection = GhosttySelection()
@@ -426,7 +419,7 @@ public final class Terminal {
   }
 
   /// The whole screen and scrollback as plain text, without trailing blank lines.
-  public func text() -> String { format { _ in } ?? "" }
+  func text() -> String { format { _ in } ?? "" }
 
   private func format(_ configure: (GhosttyFormatter?) -> Void) -> String? {
     var formatter: GhosttyFormatter?
@@ -452,8 +445,6 @@ public final class Terminal {
 
     return String(decoding: UnsafeBufferPointer(start: pointer, count: length), as: UTF8.self)
   }
-
-  // MARK: Drawing
 
   /// The viewport as it should be drawn now.
   public func frame() -> TerminalFrame {

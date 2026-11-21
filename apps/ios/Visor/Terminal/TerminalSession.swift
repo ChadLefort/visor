@@ -123,7 +123,7 @@ final class TerminalSession {
       opened()
     case .snapshot(let bytes): restore(Array(bytes))
     case .data(let bytes): terminal.write(bytes)
-    case .resize(let columns, let rows): terminal.resize(columns: columns, rows: rows, cellWidth: 8, cellHeight: 16)
+    case .resize(let columns, let rows): terminal.resize(columns: columns, rows: rows)
     case .exit: status = .ended
     }
 
