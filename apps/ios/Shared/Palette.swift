@@ -31,7 +31,6 @@ enum Palette {
   private static var store: ThemeStore { .shared }
 
   static var bg: Color { store.color("bg", fallback: 0x1B1F24) }
-  static var sidebar: Color { store.color("sidebar", fallback: 0x21252B) }
   static var panel: Color { store.color("panel", fallback: 0x282C34) }
   static var panelDark: Color { store.color("panelDark", fallback: 0x23272E) }
   static var panelLight: Color { store.color("panelLight", fallback: 0x30333A) }
@@ -50,7 +49,6 @@ enum Palette {
   static var purple: Color { store.color("purple", fallback: 0xDDB5F2) }
   static var string: Color { store.color("string", fallback: 0xCE9178) }
 
-  static var hover: Color { panel.mix(with: text, by: 0.04) }
   static var active: Color { panel.mix(with: text, by: 0.08) }
   static var accentSoft: Color { accent.opacity(0.12) }
 

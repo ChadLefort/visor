@@ -58,8 +58,8 @@ struct MarkdownText: View {
           .padding(.leading, CGFloat(item.depth) * 20 + 4)
         }
       }
-    case .code(let code, let language):
-      CodeBlock(code: code, language: language)
+    case .code(let code):
+      CodeBlock(code: code)
     case .table(let rows):
       MarkdownTable(rows: rows)
     case .quote(let quoted):
@@ -91,7 +91,7 @@ struct MarkdownText: View {
     case paragraph(String)
     case heading(Int, String)
     case list([ListItem])
-    case code(String, String?)
+    case code(String)
     case table([[String]])
     case quote(String)
     case rule
@@ -141,7 +141,6 @@ private struct BlockReader {
   private(set) var blocks: [Block] = []
   private var paragraph: [String] = []
   private var code: [String]?
-  private var language: String?
   // A line right after a list item, unless a blank line came between, carries on that item.
   private var inItem = false
 
@@ -150,12 +149,11 @@ private struct BlockReader {
 
     if trimmed.hasPrefix("```") {
       if let lines = code {
-        blocks.append(.code(lines.joined(separator: "\n"), language))
+        blocks.append(.code(lines.joined(separator: "\n")))
         code = nil
       } else {
         flush()
         code = []
-        language = String(trimmed.dropFirst(3)).nilIfEmpty
       }
 
       return
@@ -198,7 +196,7 @@ private struct BlockReader {
 
   mutating func finish() -> [Block] {
     // A fence still open while a reply streams shows as code so far.
-    if let lines = code { blocks.append(.code(lines.joined(separator: "\n"), language)) }
+    if let lines = code { blocks.append(.code(lines.joined(separator: "\n"))) }
 
     flush()
 
@@ -281,7 +279,6 @@ private struct BlockReader {
 
 struct CodeBlock: View {
   let code: String
-  var language: String?
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
@@ -295,10 +292,6 @@ struct CodeBlock: View {
     .background(Palette.panelDark, in: .rect(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
   }
-}
-
-extension String {
-  var nilIfEmpty: String? { isEmpty ? nil : self }
 }
 
 /// A Markdown table: the header row bold, sideways scrolling when it's wider than the screen.

@@ -150,8 +150,6 @@ struct ConversationRow: View {
   let item: Ticket
   var trailing: String?
   var icon: String?
-  /// What search matched, lit in the accent.
-  var highlight: String?
 
   var body: some View {
     HStack(spacing: 10) {
@@ -165,7 +163,7 @@ struct ConversationRow: View {
         Text(key).font(.mono(14)).foregroundStyle(Palette.dim)
       }
 
-      Text(lit(item.summary)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(item.summary).foregroundStyle(Palette.text).lineLimit(1)
 
       Spacer(minLength: 0)
 
@@ -173,18 +171,6 @@ struct ConversationRow: View {
         Text(trailing).font(.subheadline).foregroundStyle(Palette.dim)
       }
     }
-  }
-}
-
-extension ConversationRow {
-  fileprivate func lit(_ text: String) -> AttributedString {
-    var shown = AttributedString(text)
-
-    if let highlight, !highlight.isEmpty, let range = shown.range(of: highlight, options: .caseInsensitive) {
-      shown[range].foregroundColor = Palette.accent
-    }
-
-    return shown
   }
 }
 
