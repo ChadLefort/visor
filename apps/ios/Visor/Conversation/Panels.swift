@@ -340,7 +340,6 @@ struct TicketDetailsView: View {
         }
 
         LinkButton { linking = true }
-          .disabled(model.ticket == nil)
       }
       .listRowBackground(Palette.panel)
     }

@@ -108,7 +108,7 @@ final class Tour: XCTestCase {
     let search = app.searchFields.firstMatch
 
     XCTAssertTrue(search.waitForExistence(timeout: 5))
-    XCTAssertTrue(app.staticTexts["Tickets"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.staticTexts["Todos"].waitForExistence(timeout: 10))
     sleep(1)
     shot("link-picker-suggestions")
 

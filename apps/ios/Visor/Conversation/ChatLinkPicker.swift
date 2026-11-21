@@ -12,12 +12,10 @@ struct ChatLinkPicker: View {
   @State private var events: [VisorEvent] = []
 
   var body: some View {
-    if let ticket = model.ticket {
-      LinkPicker(offer: offer, client: model.client, rules: rules(ticket)) { choice, set in
-        await change(choice, set: set, on: ticket)
-      }
-      .task(id: ticket.key) { await loadPlanning(ticket.key) }
+    LinkPicker(offer: offer, client: model.client, rules: rules) { choice, set in
+      await change(choice, set: set)
     }
+    .task(id: model.key) { await loadPlanning() }
   }
 
   // A linked Visor's conversation keeps its todos and events there, which this phone doesn't list.
@@ -31,24 +29,29 @@ struct ChatLinkPicker: View {
       : LinkOffer(work: true)
   }
 
-  private func rules(_ ticket: Ticket) -> LinkRules {
+  private var rules: LinkRules {
+    let key = model.key
+    let ticket = model.ticket
     let todoIDs = planning?.todos.map(\.id) ?? []
     let eventIDs = planning?.events.map(\.id) ?? []
     // A todo or event linked through another one, rather than naming this chat, can't come off here.
-    let lockedTodos = todoIDs.filter { id in !(todos.first { $0.id == id }?.conversationKeys ?? []).contains(ticket.key)
+    let lockedTodos = todoIDs.filter { id in !(todos.first { $0.id == id }?.conversationKeys ?? []).contains(key)
     }
-    let lockedEvents = events.filter { !($0.links?.conversationKeys ?? []).contains(ticket.key) }.map(\.id)
+    let lockedEvents = events.filter { !($0.links?.conversationKeys ?? []).contains(key) }.map(\.id)
 
     return LinkRules(
       linked: Set(
-        ticket.chatTickets.map { LinkChoice.id(.ticket, $0.key) } + ticket.pulls.map { LinkChoice.id(.pull, $0.url) }
+        (ticket?.chatTickets ?? []).map { LinkChoice.id(.ticket, $0.key) }
+          + (ticket?.pulls ?? []).map { LinkChoice.id(.pull, $0.url) }
           + todoIDs.map { LinkChoice.id(.todo, $0) } + eventIDs.map { LinkChoice.id(.event, $0) }),
       locked: Set(
-        ticket.partPulls.map { LinkChoice.id(.pull, $0) } + lockedTodos.map { LinkChoice.id(.todo, $0) }
+        (ticket?.partPulls ?? []).map { LinkChoice.id(.pull, $0) } + lockedTodos.map { LinkChoice.id(.todo, $0) }
           + lockedEvents.map { LinkChoice.id(.event, $0) }))
   }
 
-  private func loadPlanning(_ key: String) async {
+  private func loadPlanning() async {
+    let key = model.key
+
     guard own, let client = model.client else { return }
 
     guard let read = try? await client.get("/api/planning/\(VisorClient.escape(key))", as: LinkedPlanning.self) else {
@@ -68,11 +71,13 @@ struct ChatLinkPicker: View {
     events = stored
   }
 
-  private func change(_ choice: LinkChoice, set: Bool, on ticket: Ticket) async -> Bool {
+  private func change(_ choice: LinkChoice, set: Bool) async -> Bool {
+    let key = model.key
+
     guard let client = model.client else { return false }
 
     let what = set ? "Couldn't link \(choice.name)" : "Couldn't remove the link to \(choice.name)"
-    let links = AppModel.path(ticket.key, "links")
+    let links = AppModel.path(key, "links")
 
     let done: Void? = await app.attempt(what) { _ in
       switch choice {
@@ -82,12 +87,12 @@ struct ChatLinkPicker: View {
       case .todo(let found):
         guard let todo = todos.first(where: { $0.id == found.id }) else { throw LinkError.todoGone }
 
-        try await client.send("/api/todos/\(todo.id)/edit", todo.linking(chat: ticket.key, set: set))
+        try await client.send("/api/todos/\(todo.id)/edit", todo.linking(chat: key, set: set))
       case .event(let found):
         let path = "/api/calendar/\(VisorClient.escape(found.id))"
         let stored = try await client.get(path, as: JSONValue.self)
 
-        guard let body = VisorEvent.relinked(stored, field: "conversationKeys", value: ticket.key, set: set) else {
+        guard let body = VisorEvent.relinked(stored, field: "conversationKeys", value: key, set: set) else {
           throw LinkError.eventGone
         }
 
@@ -96,9 +101,9 @@ struct ChatLinkPicker: View {
       }
     }
 
-    if case .todo = choice { await loadPlanning(ticket.key) }
+    if case .todo = choice { await loadPlanning() }
 
-    if case .event = choice { await loadPlanning(ticket.key) }
+    if case .event = choice { await loadPlanning() }
 
     return done != nil
   }
