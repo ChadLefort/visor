@@ -64,16 +64,17 @@ private struct TerminalContent: View {
     // The canvas's own color fills the inset, so the grid doesn't touch the screen's edge.
     TerminalSurface(session: session, fontSize: $fontSize)
       .padding(.horizontal, 6)
+      // The bar floats over the terminal's foot, which stays the terminal's own colour under its glass,
+      // and rides up with the keyboard.
+      .padding(.bottom, TerminalBar.height - 14)
       .background(Color(uiColor: session.background.uiColor))
-      // With the keyboard down the bar sits at the foot of the screen; up, it rides on the keyboard.
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        if !session.keyboardShown { TerminalBar(session: session) }
-      }
       .overlay(alignment: .bottom) {
-        if session.panelOpen {
-          TerminalSnippetsPanel(session: session)
-            .padding(.bottom, session.keyboardShown ? 8 : TerminalBar.height + 4)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+        VStack(spacing: 8) {
+          if session.panelOpen {
+            TerminalSnippetsPanel(session: session).transition(.move(edge: .bottom).combined(with: .opacity))
+          }
+
+          TerminalBar(session: session)
         }
       }
       .overlay {
@@ -148,32 +149,13 @@ private struct TerminalContent: View {
   }
 }
 
-/// The canvas in SwiftUI, with the keyboard row as its keyboard's accessory.
+/// The canvas in SwiftUI.
 private struct TerminalSurface: UIViewRepresentable {
   let session: TerminalSession
   @Binding var fontSize: Double
 
-  final class Coordinator {
-    var row: UIHostingController<TerminalBar>?
-  }
-
-  func makeCoordinator() -> Coordinator { Coordinator() }
-
   func makeUIView(context: Context) -> TerminalCanvas {
     let canvas = TerminalCanvas()
-    let row = UIHostingController(rootView: TerminalBar(session: session))
-
-    // The keyboard sizes its accessory from a fixed frame. The row's scroll views have no height of
-    // their own, and the hosting view would add the window's safe areas to it.
-    let accessory = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: TerminalBar.height))
-
-    row.safeAreaRegions = []
-    row.view.backgroundColor = .clear
-    row.view.frame = accessory.bounds
-    row.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    accessory.addSubview(row.view)
-    context.coordinator.row = row
-    canvas.setAccessory(accessory)
     canvas.fontSize = fontSize
     canvas.selectionColor = TerminalPalette.selection(ThemeStore.shared.theme)
     canvas.send = { [weak session] in session?.send($0) }

@@ -25,7 +25,7 @@ struct TerminalBar: View {
           StickyKey(title: "alt", state: $session.alt)
           KeyCap("esc") { session.press(.escape) }
           KeyCap("tab") { session.press(.tab) }
-          KeyCap("⇧tab") { session.press(.tab, [.shift]) }
+          KeyCap("⇤", label: "Shift Tab") { session.press(.tab, [.shift]) }
 
           if session.selecting {
             ActionKey("Copy", symbol: "doc.on.doc", active: true) { session.copySelection() }
@@ -40,8 +40,12 @@ struct TerminalBar: View {
         }
         .padding(.horizontal, 2)
       }
-      .scrollClipDisabled()
-      .clipShape(.rect)
+      // The keys that don't fit fade at the edge, so it reads as something to scroll.
+      .mask(
+        LinearGradient(
+          stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .leading,
+          endPoint: .trailing)
+      )
 
       BarIcon(
         session.keyboardShown ? "Hide keyboard" : "Show keyboard",
@@ -220,7 +224,7 @@ private struct PadKey: View {
 struct TerminalSnippetsPanel: View {
   @Bindable var session: TerminalSession
   @State private var snippets = TerminalSnippets.shared
-  @AppStorage("terminalSnippetGroup") private var group: TerminalSnippet.Group = .tmux
+  @AppStorage("terminalSnippetGroup") private var group: TerminalSnippet.Group = .shell
   @State private var adding: TerminalSnippet.Group?
 
   var body: some View {
@@ -240,9 +244,15 @@ struct TerminalSnippetsPanel: View {
 
         Spacer()
 
-        Button("Add a snippet", systemImage: "plus") { adding = group }
-        Button("Edit snippets", systemImage: "slider.horizontal.3") { session.editingSnippets = true }
-        Button("Close", systemImage: "xmark") { session.panelOpen = false }
+        HStack(spacing: 4) {
+          Button("Add a snippet", systemImage: "plus") { adding = group }.frame(width: 40, height: 36)
+          Button("Edit snippets", systemImage: "slider.horizontal.3") { session.editingSnippets = true }
+            .frame(width: 40, height: 36)
+          Button("Close", systemImage: "xmark") { session.panelOpen = false }
+            .frame(width: 36, height: 36)
+            .background(Palette.panelLight.opacity(0.7), in: .circle)
+        }
+        .contentShape(.rect)
       }
       .labelStyle(.iconOnly)
       .font(.system(size: 16, weight: .medium))
@@ -250,29 +260,14 @@ struct TerminalSnippetsPanel: View {
       .buttonStyle(.plain)
       .padding(.horizontal, 6)
 
-      ScrollView {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-          ForEach(snippets.members(of: group)) { snippet in
-            Button {
-              session.run(snippet)
-            } label: {
-              VStack(spacing: 4) {
-                Text(snippet.shown).font(.mono(13, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
-                  .minimumScaleFactor(0.7)
-                Text(snippet.name).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
-              }
-              .frame(maxWidth: .infinity, minHeight: 58)
-              .padding(.horizontal, 4)
-              .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 14))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(snippet.name)
-            .accessibilityHint(snippet.shown)
-          }
-        }
+      // Up to four rows sit as they are; more scroll in four rows' room.
+      let members = snippets.members(of: group)
+
+      if members.count > 16 {
+        ScrollView { grid(members) }.frame(height: 4 * 66)
+      } else {
+        grid(members)
       }
-      .frame(height: min(260, CGFloat((snippets.members(of: group).count + 3) / 4) * 66))
-      .scrollBounceBehavior(.basedOnSize)
 
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 8) {
@@ -292,6 +287,36 @@ struct TerminalSnippetsPanel: View {
     .padding(.horizontal, 8)
     .sheet(item: $adding) { group in SnippetsSheet(adding: group) }
   }
+
+  private func grid(_ members: [TerminalSnippet]) -> some View {
+    Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+      ForEach(Array(stride(from: 0, to: members.count, by: 4)), id: \.self) { start in
+        GridRow {
+          ForEach(members[start..<min(start + 4, members.count)]) { snippet in tile(snippet) }
+
+          ForEach(0..<max(0, start + 4 - members.count), id: \.self) { _ in Color.clear.frame(height: 1) }
+        }
+      }
+    }
+  }
+
+  private func tile(_ snippet: TerminalSnippet) -> some View {
+    Button {
+      session.run(snippet)
+    } label: {
+      VStack(spacing: 4) {
+        Text(snippet.shown).font(.mono(13, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+          .minimumScaleFactor(0.7)
+        Text(snippet.name).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
+      }
+      .frame(maxWidth: .infinity, minHeight: 58)
+      .padding(.horizontal, 4)
+      .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 14))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(snippet.name)
+    .accessibilityHint(snippet.shown)
+  }
 }
 
 /// A key that types: Esc, Tab or a symbol.
@@ -300,9 +325,12 @@ private struct KeyCap: View {
   var wide = true
   let action: () -> Void
 
-  init(_ title: String, wide: Bool = true, action: @escaping () -> Void) {
+  var label: String?
+
+  init(_ title: String, wide: Bool = true, label: String? = nil, action: @escaping () -> Void) {
     self.title = title
     self.wide = wide
+    self.label = label
     self.action = action
   }
 
@@ -315,7 +343,7 @@ private struct KeyCap: View {
         .background(Palette.panelLight, in: .rect(cornerRadius: 9))
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(Self.spoken[title] ?? title)
+    .accessibilityLabel(label ?? Self.spoken[title] ?? title)
   }
 
   private static let spoken = [

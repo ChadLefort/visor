@@ -298,6 +298,31 @@ final class Tour: XCTestCase {
     }
   }
 
+  func testChanges() {
+    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-428"]
+    app.launch()
+
+    let changes = app.buttons["Changes"].firstMatch
+
+    XCTAssertTrue(changes.waitForExistence(timeout: 15))
+    changes.tap()
+    sleep(3)
+    shot("changes-list")
+
+    let file = app.cells.firstMatch
+
+    for scope in ["Branch", "Base"] where !file.exists {
+      app.buttons[scope].firstMatch.tap()
+      sleep(3)
+    }
+
+    if file.exists {
+      file.tap()
+      sleep(2)
+      shot("changes-file")
+    }
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 

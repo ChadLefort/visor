@@ -8,6 +8,7 @@ struct ConversationView: View {
   @State private var draft = ""
   @State private var showsProgress = false
   @State private var showsDetails = false
+  @State private var showsChanges = false
   @State private var sideChat: String?
   @FocusState private var composing: Bool
   @State private var composerOpen = false
@@ -118,6 +119,12 @@ struct ConversationView: View {
         }
         .buttonStyle(.plain)
       }
+      // Work in a folder has changes to show.
+      if model.ticket?.workspace != nil || model.ticket?.repository != nil {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Changes", systemImage: "plus.forwardslash.minus") { showsChanges = true }
+        }
+      }
       ToolbarItem(placement: .topBarTrailing) {
         Button("Details", systemImage: "sidebar.right") { showsDetails = true }
       }
@@ -129,6 +136,7 @@ struct ConversationView: View {
           .transition(.move(edge: .top).combined(with: .opacity))
       }
     }
+    .navigationDestination(isPresented: $showsChanges) { ChangesView().environment(model) }
     .navigationDestination(isPresented: $showsDetails) {
       if let ticket = model.ticket { TicketDetailsView(ticket: ticket).environment(model) }
     }

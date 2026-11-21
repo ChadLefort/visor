@@ -3,7 +3,7 @@ import SwiftUI
 import TerminalCore
 
 /// A saved command or key combination the snippets panel sends. `keys` is written as a phone types
-/// it, like `^b c` for tmux's new window: `^x` holds Control, `<esc>`, `<tab>`, `<s-tab>`, `<enter>`
+/// it, like `^c` to stop a program: `^x` holds Control, `<esc>`, `<tab>`, `<s-tab>`, `<enter>`
 /// and the arrows name keys, and anything else is typed as it is. Without keys, `text` is typed, with
 /// or without Return.
 struct TerminalSnippet: Codable, Hashable, Identifiable {
@@ -15,14 +15,13 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
   var keys: String?
 
   enum Group: String, Codable, CaseIterable, Identifiable {
-    case shell, tmux, agents
+    case shell, agents
 
     var id: String { rawValue }
 
     var title: String {
       switch self {
       case .shell: "Shell"
-      case .tmux: "tmux"
       case .agents: "Agents"
       }
     }
@@ -30,7 +29,6 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
     var symbol: String {
       switch self {
       case .shell: "apple.terminal"
-      case .tmux: "rectangle.split.2x1"
       case .agents: "sparkles"
       }
     }
@@ -97,10 +95,6 @@ final class TerminalSnippets {
   ]
 
   private static let grouped = [
-    combo("new win", "^b c", .tmux), combo("kill win", "^b &", .tmux), combo("next", "^b n", .tmux),
-    combo("prev", "^b p", .tmux), combo("sessions", "^b s", .tmux), combo("detach", "^b d", .tmux),
-    combo("prev sesh", "^b (", .tmux), combo("next sesh", "^b )", .tmux), combo("split right", "^b %", .tmux),
-    combo("split down", "^b \"", .tmux), combo("close pane", "^b x", .tmux), combo("zoom", "^b z", .tmux),
     combo("stop", "^c", .agents), combo("rewind", "<esc> <esc>", .agents), combo("mode", "<s-tab>", .agents),
     TerminalSnippet(name: "clear", text: "/clear", group: .agents),
     TerminalSnippet(name: "compact", text: "/compact", group: .agents),
@@ -113,7 +107,7 @@ final class TerminalSnippets {
         try? JSONDecoder().decode([TerminalSnippet].self, from: $0)
       } ?? Self.shell
 
-    // Snippets saved before there were groups are the shell's; tmux and agents start with theirs once.
+    // Snippets saved before there were groups are the shell's; agents start with theirs once.
     if !UserDefaults.standard.bool(forKey: Self.seeded) {
       saved =
         saved.map { snippet in

@@ -24,7 +24,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private var offsetX: CGFloat = 0
   private var offsetY: CGFloat = 0
 
-  private var accessory: UIView?
   private var font = UIFont.monospacedSystemFont(ofSize: 13, weight: .regular)
   private var boldFont = UIFont.monospacedSystemFont(ofSize: 13, weight: .bold)
   private(set) var cell = CGSize(width: 8, height: 16)
@@ -297,10 +296,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
   // MARK: Typing
 
   override var canBecomeFirstResponder: Bool { true }
-
-  override var inputAccessoryView: UIView? { accessory }
-
-  func setAccessory(_ view: UIView) { accessory = view }
 
   /// Whether the keyboard came up or went away.
   var onKeyboard: (Bool) -> Void = { _ in }
