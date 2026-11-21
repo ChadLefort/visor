@@ -1,14 +1,17 @@
 import CryptoKit
 import Foundation
 
-/// A failed request: the server's own `{ error }` when it gave one.
+/// A failed request: the server's own `{ error }` when it gave one, or why Visor couldn't be reached.
+/// `ConnectionFailure.swift` words the ways a connection fails.
 public struct VisorError: LocalizedError, Sendable, Equatable {
   public let status: Int
   public let message: String
+  public let kind: Kind
 
-  public init(status: Int, message: String) {
+  public init(status: Int, message: String, kind: Kind = .server) {
     self.status = status
     self.message = message
+    self.kind = kind
   }
 
   public var errorDescription: String? { message }
@@ -65,6 +68,9 @@ public final class VisorClient: Sendable {
   public let server: Server
   public let cookie: SessionCookie?
   let session: URLSession
+  /// Streams stay open for as long as they're read, so they have a session without a time limit.
+  /// Their own watchdog ends one that goes quiet.
+  let streams: URLSession
 
   private static let encoder = JSONEncoder()
   private static let decoder = JSONDecoder()
@@ -73,19 +79,39 @@ public final class VisorClient: Sendable {
     self.server = server
     self.cookie = cookie
 
+    // Off the network, a request fails at once and says so, rather than waiting for one. The app
+    // reads again when the network comes back.
     configuration.httpCookieStorage = nil
     configuration.httpShouldSetCookies = false
     configuration.timeoutIntervalForRequest = 30
-    configuration.waitsForConnectivity = true
+    configuration.waitsForConnectivity = false
 
-    session = URLSession(
-      configuration: configuration,
-      delegate: TrustDelegate(authority: server.authority),
-      delegateQueue: nil
-    )
+    let streaming = (configuration.copy() as? URLSessionConfiguration) ?? .default
+    let trust = TrustDelegate(authority: server.authority)
+
+    // Long enough for a picture or a voice answer over a slow mobile network.
+    configuration.timeoutIntervalForResource = 120
+    session = URLSession(configuration: configuration, delegate: trust, delegateQueue: nil)
+    streams = URLSession(configuration: streaming, delegate: trust, delegateQueue: nil)
   }
 
-  deinit { session.finishTasksAndInvalidate() }
+  deinit {
+    session.finishTasksAndInvalidate()
+    streams.finishTasksAndInvalidate()
+  }
+
+  /// The Visor's host name or address, as failures name it.
+  public var host: String { server.origin.host() ?? server.origin.absoluteString }
+
+  /// Runs a request, turning a failure to reach Visor into words for the owner, and one that was
+  /// cancelled into a `CancellationError`.
+  func reaching<T>(_ host: String? = nil, _ work: () async throws -> T) async throws -> T {
+    do {
+      return try await work()
+    } catch {
+      throw VisorError.reaching(host ?? self.host, failed: error) ?? CancellationError()
+    }
+  }
 
   func request(_ path: String, method: String = "GET", body: Data? = nil) -> URLRequest {
     var request = URLRequest(url: URL(string: path, relativeTo: server.origin)!.absoluteURL)
@@ -114,15 +140,13 @@ public final class VisorClient: Sendable {
 
   @discardableResult
   func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-    let (data, response) = try await session.data(for: request)
+    let (data, response) = try await reaching { try await session.data(for: request) }
     let http = response as! HTTPURLResponse
 
     guard (200..<300).contains(http.statusCode) else {
-      let message =
-        (try? Self.decoder.decode([String: JSONValue].self, from: data))?["error"]?.string
-        ?? HTTPURLResponse.localizedString(forStatusCode: http.statusCode).capitalized
+      let message = (try? Self.decoder.decode([String: JSONValue].self, from: data))?["error"]?.string
 
-      throw VisorError(status: http.statusCode, message: message)
+      throw VisorError.answered(http.statusCode, message: message, host: host)
     }
 
     return (data, http)
@@ -177,7 +201,7 @@ public final class VisorClient: Sendable {
       throw VisorError(status: 400, message: "That sign-in is for another Visor.")
     }
 
-    let (_, response) = try await session.data(for: URLRequest(url: claim))
+    let (_, response) = try await reaching { try await session.data(for: URLRequest(url: claim)) }
 
     guard let http = response as? HTTPURLResponse, (200..<400).contains(http.statusCode) else {
       throw VisorError(
@@ -215,7 +239,8 @@ public final class VisorClient: Sendable {
     streamRequest.timeoutInterval = .infinity
 
     let request = streamRequest
-    let session = session
+    let session = streams
+    let host = host
 
     return AsyncThrowingStream { continuation in
       let task = Task {
@@ -223,7 +248,11 @@ public final class VisorClient: Sendable {
           let (bytes, response) = try await session.bytes(for: request)
           let status = (response as? HTTPURLResponse)?.statusCode ?? 0
 
-          guard status == 200 else { throw VisorError(status: status, message: "The stream closed.") }
+          guard status == 200 else {
+            throw status >= 500
+              ? VisorError.answered(status, message: nil, host: host)
+              : VisorError(status: status, message: "The stream closed.")
+          }
 
           var parser = ServerSentEventParser()
           var chunk: [UInt8] = []
@@ -243,7 +272,7 @@ public final class VisorClient: Sendable {
 
           continuation.finish()
         } catch {
-          continuation.finish(throwing: error)
+          continuation.finish(throwing: VisorError.reaching(host, failed: error) ?? CancellationError())
         }
       }
 
@@ -275,8 +304,10 @@ final class TrustDelegate: NSObject, URLSessionTaskDelegate, Sendable {
     SecTrustSetAnchorCertificates(trust, [certificate] as CFArray)
     SecTrustSetAnchorCertificatesOnly(trust, false)
 
+    // A certificate the CA didn't issue goes to the system, which turns it down as untrusted.
+    // Cancelling here would make it look like the owner cancelled.
     return SecTrustEvaluateWithError(trust, nil)
-      ? (.useCredential, URLCredential(trust: trust)) : (.cancelAuthenticationChallenge, nil)
+      ? (.useCredential, URLCredential(trust: trust)) : (.performDefaultHandling, nil)
   }
 
   func urlSession(
@@ -325,7 +356,14 @@ public struct PairingLink: Sendable, Hashable {
   public func fetchAuthority(using session: URLSession = .shared) async throws -> Data {
     guard let caURL else { throw VisorError(status: 0, message: "The pairing code has no address.") }
 
-    let (data, _) = try await session.data(from: caURL)
+    let host = origin.host() ?? origin.absoluteString
+    let data: Data
+
+    do {
+      (data, _) = try await session.data(from: caURL)
+    } catch {
+      throw VisorError.reaching(host, failed: error) ?? CancellationError()
+    }
 
     guard Self.hex(SHA256.hash(data: data)) == caHash else {
       throw VisorError(status: 0, message: "The certificate didn't match the pairing code. Scan it again.")

@@ -72,7 +72,7 @@ private let dropped = URLError(.networkConnectionLost)
 
   #expect(followed.waits == [.seconds(1), .seconds(2), .seconds(1), .seconds(2)])
   #expect(followed.events.last == .output(.exit))
-  #expect(followed.events.filter { $0 == .reconnecting }.count == 4)
+  #expect(followed.events.filter { $0 == .reconnecting(nil) }.count == 4)
 }
 
 @Test func waitsLongerWhenAShellOpensButItsStreamSaysNothing() async {
@@ -99,12 +99,13 @@ private let dropped = URLError(.networkConnectionLost)
   }
 }
 
-@Test func triesAgainWhenVisorIsBusyOrDown() async {
+@Test func triesAgainWhenVisorIsBusyOrDownAndSaysWhy() async {
   for status in [429, 502, 503] {
-    let transport = ScriptedTransport([.refused(VisorError(status: status, message: "Busy.")), .outputs([.exit])])
+    let busy = VisorError(status: status, message: "Busy.")
+    let transport = ScriptedTransport([.refused(busy), .outputs([.exit])])
     let followed = await follow(transport)
 
-    #expect(followed.events == [.reconnecting, .output(.exit)])
+    #expect(followed.events == [.reconnecting(busy), .output(.exit)])
   }
 }
 
@@ -112,7 +113,7 @@ private let dropped = URLError(.networkConnectionLost)
   let transport = ScriptedTransport([.refused(dropped), .outputs([.exit])])
   let followed = await follow(transport, cancelAfterWaits: 1)
 
-  #expect(followed.events == [.reconnecting])
+  #expect(followed.events == [.reconnecting(nil)])
   #expect(transport.sizes.withLock { $0.count } == 1)
 }
 

@@ -115,6 +115,71 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
   #expect(refusals.withLock { $0.map(\.status) } == [404, 401])
 }
 
+@Test func saysWhyItCantConnectAndWhenItTriesAgain() async {
+  let script = Script([
+    .fails(VisorError.offline), .fails(dropped), .sends([dashboard]),
+    .fails(VisorError(status: 401, message: "Sign in.")),
+  ])
+  let seen = Mutex<[String]>([])
+  let stream = LiveStream(events: script.open, host: "mac.local", wait: { _ in })
+
+  await withCheckedContinuation { done in
+    stream.start(
+      status: { status in
+        let line =
+          switch status {
+          case .connecting: "connecting"
+          case .connected: "connected"
+          case .failing(let trouble):
+            "\(trouble.problem.message) \(trouble.retry == nil ? "trying" : "waiting") \(trouble.heard == nil ? "" : "heard")"
+          }
+
+        seen.withLock { $0.append(line) }
+      }, refused: { _ in done.resume() }, handle: { _ in })
+  }
+
+  let unreachable = "Can't reach mac.local. If you reach it over a VPN, check the VPN is connected."
+
+  #expect(
+    seen.withLock { $0 } == [
+      "connecting", "This phone is offline. waiting ", "This phone is offline. trying ", "\(unreachable) waiting ",
+      "\(unreachable) trying ", "connected", "connecting", "connecting",
+    ])
+}
+
+@Test func aWakeStartsOverATryThatHasntConnected() async {
+  let script = Script([.sends([], thenQuiet: true), .fails(VisorError(status: 401, message: "Sign in."))])
+  let stream = LiveStream(events: script.open, wait: { _ in })
+
+  await withCheckedContinuation { done in
+    stream.start(refused: { _ in done.resume() }, handle: { _ in })
+
+    Task {
+      while script.opened.withLock({ $0 }) < 2 {
+        stream.reconnect()
+        try? await Task.sleep(for: .milliseconds(10))
+      }
+    }
+  }
+
+  #expect(script.opened.withLock { $0 } == 2)
+}
+
+@Test func aWakeLeavesAnOpenStreamAlone() async {
+  let script = Script([.sends([dashboard], thenQuiet: true)])
+  let stream = LiveStream(events: script.open, wait: { _ in })
+
+  await withCheckedContinuation { done in
+    stream.start(handle: { _ in done.resume() })
+  }
+
+  stream.reconnect()
+  try? await Task.sleep(for: .milliseconds(50))
+  stream.stop()
+
+  #expect(script.opened.withLock { $0 } == 1)
+}
+
 @Test func aWakeRetriesWithoutWaitingOutTheBackoff() async {
   let script = Script([.fails(dropped), .fails(VisorError(status: 401, message: "Sign in."))])
   let stream = LiveStream(events: script.open, wait: { _ in try? await Task.sleep(for: .seconds(3600)) })

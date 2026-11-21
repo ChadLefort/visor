@@ -87,7 +87,8 @@ extension VisorClient {
 /// What happens to a terminal's connection, for its screen to show.
 public enum TerminalLinkEvent: Sendable, Equatable {
   case output(TerminalOutput)
-  case reconnecting
+  /// The connection dropped or didn't open, with why when it failed.
+  case reconnecting(VisorError?)
   case failed(String)
 }
 
@@ -108,6 +109,8 @@ public enum TerminalLink {
     var backoff = firstWait
 
     while !Task.isCancelled {
+      var problem: VisorError?
+
       do {
         for try await output in try await transport.connect(size()) {
           guard !Task.isCancelled else { return }
@@ -124,11 +127,13 @@ public enum TerminalLink {
         if Task.isCancelled { return }
 
         if let refused = refusal(error) { return receive(.failed(refused)) }
+
+        problem = error as? VisorError
       }
 
       guard !Task.isCancelled else { return }
 
-      receive(.reconnecting)
+      receive(.reconnecting(problem))
 
       do {
         try await wait(backoff)
