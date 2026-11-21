@@ -20,6 +20,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   private var finished = ""
   private var volatile = ""
   private var lastWords = Date.distantPast
+  private var transcribing: Error?
   private let lock = NSLock()
 
   /// What the owner has said since the last `take()`, as it's heard.
@@ -27,6 +28,9 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
   /// When words last arrived, to tell a pause that ends the owner's turn.
   var sinceWords: TimeInterval { lock.withLock { Date().timeIntervalSince(lastWords) } }
+
+  /// Why transcription stopped, when it failed rather than being stopped.
+  var failure: Error? { lock.withLock { transcribing } }
 
   /// Starts the mic and transcription, reporting what's heard and the mic's level as they change.
   func start(update: @escaping @Sendable (Heard) -> Void) async throws {
@@ -80,7 +84,10 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
           update(Heard(text: heard, level: 0))
         }
-      } catch {}
+      } catch is CancellationError {
+      } catch {
+        lock.withLock { transcribing = error }
+      }
     }
 
     engine.attach(voice)
@@ -148,7 +155,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       }
     }
 
-    for buffer in buffers where voice.engine != nil {
+    for buffer in buffers where voice.engine != nil && !Task.isCancelled {
       await play(buffer)
     }
   }

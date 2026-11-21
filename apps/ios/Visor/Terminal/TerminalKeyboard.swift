@@ -20,11 +20,12 @@ final class TerminalKeyboard {
   var editingSnippets = false
   /// Whether the keyboard is up, so the bar rides on it or sits at the foot of the screen.
   var keyboardShown = false
-  private(set) var listening = false
+  let dictation = Dictation()
+
+  var listening: Bool { dictation.listening }
 
   /// The canvas that takes the keyboard's typing, once it's on screen.
   @ObservationIgnored weak var canvas: TerminalCanvas?
-  @ObservationIgnored private var voice: VoiceEngine?
 
   /// The held modifiers for one key; a one-shot one lets go.
   func takeModifiers() -> TerminalModifiers {
@@ -47,45 +48,15 @@ final class TerminalKeyboard {
 
   /// Dictates into a terminal: what's heard is typed once it's done, without pressing Return.
   func dictate(into session: TerminalSession) {
-    if let voice { return finishDictating(voice, into: session) }
-
-    let voice = VoiceEngine()
-
-    self.voice = voice
-    listening = true
-
-    Task { [weak session] in
-      do {
-        try await voice.start { _ in }
-      } catch {
-        return finishDictating(voice, into: session)
-      }
-
-      // A pause after words ends it, as the composer's mic does.
-      while self.voice === voice {
-        try? await Task.sleep(for: .milliseconds(200))
-
-        if !voice.heard.isEmpty, voice.sinceWords > Dictation.pause { return finishDictating(voice, into: session) }
-      }
-    }
+    dictation.toggle(done: { [weak session] heard in
+      if let session, !heard.isEmpty { session.send(session.terminal.paste(heard)) }
+    })
   }
 
   /// Lets go of what's held and stops listening without typing, as when the terminal goes.
   func release() {
     control = .off
     alt = .off
-    voice?.stop()
-    voice = nil
-    listening = false
-  }
-
-  private func finishDictating(_ voice: VoiceEngine, into session: TerminalSession?) {
-    let heard = voice.take()
-
-    voice.stop()
-    self.voice = nil
-    listening = false
-
-    if let session, !heard.isEmpty { session.send(session.terminal.paste(heard)) }
+    dictation.cancel()
   }
 }

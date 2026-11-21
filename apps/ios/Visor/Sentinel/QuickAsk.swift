@@ -11,14 +11,11 @@ final class QuickAsk {
 
   private typealias State = VoiceActivityAttributes.ContentState
 
-  private var engine: VoiceEngine?
+  private var session: VoiceSession?
   private var activity: Activity<VoiceActivityAttributes>?
   private var task: Task<Void, Never>?
   private var state = State.start
   private var pushed = Date.distantPast
-
-  /// How long it waits for the owner to start talking.
-  static let patience: TimeInterval = 8
 
   var running: Bool { activity != nil }
 
@@ -30,19 +27,20 @@ final class QuickAsk {
     activity = try Activity.request(
       attributes: VoiceActivityAttributes(), content: .init(state: state, staleDate: nil), pushType: nil)
 
-    let engine = VoiceEngine()
+    let session = VoiceSession()
 
-    self.engine = engine
+    self.session = session
 
     do {
-      try await engine.start { [weak self] heard in
-        Task { @MainActor in self?.hear(heard) }
-      }
+      try await session.start { [weak self] in self?.hear($0) }
     } catch {
       return finish("Visor couldn't listen: \(error.localizedDescription)")
     }
 
-    task = Task { await run(engine) }
+    // Stopped again while the mic was starting.
+    guard self.session === session else { return session.stop() }
+
+    task = Task { await ask(session) }
   }
 
   func stop() {
@@ -55,7 +53,7 @@ final class QuickAsk {
   private func hear(_ heard: VoiceEngine.Heard) {
     guard state.phase == "listening" else { return }
 
-    if heard.level > 0 { state.levels = Array(state.levels.dropFirst()) + [max(0.08, heard.level)] }
+    if heard.level > 0 { state.levels = VoiceLevels.pushing(heard.level, onto: state.levels) }
 
     if !heard.text.isEmpty { state.heard = heard.text }
 
@@ -74,73 +72,45 @@ final class QuickAsk {
     Task.detached { await Self.activity(id)?.update(content) }
   }
 
-  private func run(_ engine: VoiceEngine) async {
-    let started = Date()
+  private func ask(_ session: VoiceSession) async {
+    let said: String
 
-    while !Task.isCancelled {
-      try? await Task.sleep(for: .milliseconds(150))
-
-      if !engine.heard.isEmpty, engine.sinceWords > SentinelModel.pause { break }
-
-      if engine.heard.isEmpty, Date().timeIntervalSince(started) > Self.patience {
-        return finish("Didn't hear anything.")
-      }
+    switch await session.turn(.question) {
+    case nil: return
+    case .quiet: return finish("Didn't hear anything.")
+    case .failed(let problem): return finish(problem)
+    case .said(let text): said = text
     }
-
-    guard !Task.isCancelled else { return }
-
-    let said = engine.take()
 
     state.phase = "thinking"
     state.heard = said
-    state.levels = Array(repeating: 0.05, count: State.bars)
+    state.levels = VoiceLevels.thinking
     push(now: true)
 
     guard let client = AppModel.shared.client else { return finish("Open Visor to sign in.") }
 
     do {
-      let answer: SentinelModel.Answer = try await client.post("/api/voice/ask", ["text": said])
+      let speech = try await session.ask(said, client: client)
 
       guard !Task.isCancelled else { return }
 
       state.phase = "speaking"
-      state.reply = answer.speech
+      state.reply = speech
       push(now: true)
-      await speak(answer.speech, client: client, engine: engine)
-      finish(nil)
+      try await session.speak(speech, client: client, every: .milliseconds(220)) { [weak self] levels in
+        self?.state.levels = levels
+        self?.push()
+      }
+
+      if !Task.isCancelled { finish(nil) }
     } catch {
       if !Task.isCancelled { finish(error.localizedDescription) }
     }
   }
 
-  // Visor's own voice with the clip's waveform pulsing in the island; the phone's when the server can't.
-  private func speak(_ text: String, client: VisorClient, engine: VoiceEngine) async {
-    guard let clip: SentinelModel.Clip = try? await client.post("/api/speech/speak", ["text": text]),
-      let audio = try? await client.download("/api/speech/clips/\(clip.id)/audio")
-    else { return await engine.say(text) }
-
-    let bars = SentinelModel.bars(clip.waveform, count: State.bars)
-    let pulse = Task { @MainActor [weak self] in
-      let started = Date()
-
-      while !Task.isCancelled {
-        let at = Date().timeIntervalSince(started)
-
-        self?.state.levels = bars.enumerated().map { index, bar in
-          bar * Float(0.6 + 0.4 * abs(sin(at * 9 + Double(index))))
-        }
-        self?.push()
-        try? await Task.sleep(for: .milliseconds(220))
-      }
-    }
-
-    await engine.play(audio)
-    pulse.cancel()
-  }
-
   private func finish(_ problem: String?) {
-    engine?.stop()
-    engine = nil
+    session?.stop()
+    session = nil
     task = nil
     state.phase = "done"
 
@@ -171,7 +141,7 @@ final class QuickAsk {
 
           if step == 40 {
             state.phase = "thinking"
-            state.levels = Array(repeating: 0.05, count: State.bars)
+            state.levels = VoiceLevels.thinking
           } else if step == 52 {
             state.phase = "speaking"
             state.reply = "Two things need you: TEST-428 waits on approval, and the dependency review starts at nine."
@@ -181,7 +151,7 @@ final class QuickAsk {
             state.heard = String("What needs me this morning?".prefix(step))
             state.levels = Array(state.levels.dropFirst()) + [Float(0.2 + 0.7 * abs(sin(at * 3)))]
           } else if state.phase == "speaking" {
-            state.levels = (0..<State.bars).map { Float(0.25 + 0.6 * abs(sin(at * 7 + Double($0)))) }
+            state.levels = (0..<VoiceLevels.count).map { Float(0.25 + 0.6 * abs(sin(at * 7 + Double($0)))) }
           }
 
           push(now: true)

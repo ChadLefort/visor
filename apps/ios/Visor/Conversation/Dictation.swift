@@ -1,53 +1,61 @@
 import Observation
 import SwiftUI
+import VisorKit
 
-/// The composer's mic: on-device dictation into the field, as the web composer's mic does. It stops on
-/// its own after a pause once something was said, or with another tap.
+/// On-device dictation, as the web composer's mic does: into the composer's field as it's heard, or
+/// into a terminal once it's done. It stops on its own after a pause once something was said, or
+/// with another tap.
 @Observable
 final class Dictation {
   private(set) var listening = false
-  @ObservationIgnored private var engine: VoiceEngine?
-  @ObservationIgnored private var watching: Task<Void, Never>?
+  @ObservationIgnored private var run: Task<Void, Never>?
+  @ObservationIgnored private var done: ((String) -> Void)?
 
-  /// How long a pause after words ends dictation.
-  static let pause: TimeInterval = 1.6
-
+  /// Dictates into a field, each word shown as it's heard.
   func toggle(into text: Binding<String>) {
-    if listening { return finish() }
-
-    let engine = VoiceEngine()
     let before = text.wrappedValue
 
-    self.engine = engine
+    toggle(heard: { text.wrappedValue = VoiceTurn.typing($0, after: before) })
+  }
+
+  /// Starts listening, handing what's heard so far to `heard` and all of it to `done` once it
+  /// stops, or stops when it's already listening.
+  func toggle(
+    heard: @escaping @MainActor @Sendable (String) -> Void = { _ in },
+    done: @escaping @MainActor (String) -> Void = { _ in }
+  ) {
+    if let run { return run.cancel() }
+
+    self.done = done
     listening = true
+    run = Task {
+      let session = VoiceSession()
 
-    watching = Task {
+      defer {
+        session.stop()
+        listening = false
+        run = nil
+      }
+
       do {
-        try await engine.start { update in
-          Task { @MainActor in
-            if !update.text.isEmpty { text.wrappedValue = Self.joined(before, update.text) }
-          }
-        }
+        try await session.start { if !$0.text.isEmpty { heard($0.text) } }
       } catch {
-        return finish()
+        return
       }
 
-      while !Task.isCancelled {
-        try? await Task.sleep(for: .milliseconds(200))
+      let said =
+        switch await session.turn(.dictation) {
+        case .said(let text): text
+        default: session.take()
+        }
 
-        if !engine.heard.isEmpty, engine.sinceWords > Self.pause { return finish() }
-      }
+      self.done?(said)
     }
   }
 
-  private func finish() {
-    watching?.cancel()
-    engine?.stop()
-    engine = nil
-    listening = false
-  }
-
-  private static func joined(_ before: String, _ heard: String) -> String {
-    before.isEmpty || before.hasSuffix(" ") ? before + heard : before + " " + heard
+  /// Stops listening and drops what was heard, as when the terminal goes.
+  func cancel() {
+    done = nil
+    run?.cancel()
   }
 }
