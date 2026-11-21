@@ -83,6 +83,7 @@
     "./instance-refusal": "./src/instance-refusal.ts",
     "./instances": "./src/instances.ts",
     "./instructions": "./src/instructions.ts",
+    "./sharing": "./src/sharing.ts",
     "./subagent-files": "./src/subagent-files.ts",
     "./integrations/beszel": "./src/integrations/beszel.ts",
     "./integrations/beszel-format": "./src/integrations/beszel-format.ts",

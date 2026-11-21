@@ -78,6 +78,7 @@ import type { Application } from '@/server/runtime/application.ts';
 import type { Config } from '@/server/runtime/config.ts';
 import { createSettingsRoutes } from '@/server/settings/route';
 import { createCapabilityRoutes, createSetupRoutes } from '@/server/setup/route';
+import { createSharingRoutes } from '@/server/sharing/route';
 import { createSpeechRoutes } from '@/server/speech/route';
 import { createTerminalRoutes } from '@/server/terminals/route';
 import { createTodoRoutes } from '@/server/todos/route';
@@ -233,7 +234,8 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
     .route('/', createBeszelRoutes(app.beszel))
     .route('/', createFrameOwnerRoutes(app.frame))
     .route('/', createHomepageRoutes(app.homepage))
-    .route('/', createLinkRoutes(app.link, app.instances));
+    .route('/', createLinkRoutes(app.link, app.instances))
+    .route('/', createSharingRoutes(app.sharing));
 
 // The owner's own work: Code, terminals, the browser, devices, tasks, the calendar and panels.
 const workRoutes = (app: Application, hooks: Hooks) =>

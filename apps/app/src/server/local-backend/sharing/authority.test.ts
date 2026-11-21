@@ -1,0 +1,113 @@
+import { expect, test } from 'bun:test';
+import { X509Certificate } from 'node:crypto';
+import { checkServerIdentity } from 'node:tls';
+
+import {
+  createAuthority,
+  issueLeaf,
+  issueOwnLeaf,
+  type KeyedCertificate,
+  leafServes,
+  newServerKey,
+  signServerCertificate,
+} from './authority';
+
+const NOW = Date.parse('2026-11-20T12:00:00Z');
+const DAY_MS = 86_400_000;
+
+// Connects by address, checking the certificate against the name a browser would have used.
+const handshake = async (leaf: KeyedCertificate, ca: string, hostname: string) => {
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    tls: { cert: leaf.certificate, key: leaf.privateKey },
+    fetch: () => new Response('ok'),
+  });
+
+  try {
+    const response = await fetch(`https://127.0.0.1:${server.port}/`, {
+      tls: {
+        ca,
+        checkServerIdentity: (_host, certificate) => checkServerIdentity(hostname, certificate),
+      },
+    });
+
+    return await response.text();
+  } catch (error) {
+    return error instanceof Error && 'code' in error ? String(error.code) : 'refused';
+  } finally {
+    await server.stop(true);
+  }
+};
+
+test('an authority is a CA that may only vouch for .local names and private addresses', () => {
+  const authority = createAuthority('Visor on Mac M3', NOW);
+  const ca = new X509Certificate(authority.certificate);
+
+  expect(ca.ca).toBe(true);
+  expect(ca.subject).toBe('O=Visor\nCN=Visor on Mac M3');
+  expect(ca.verify(ca.publicKey)).toBe(true);
+  expect(Date.parse(ca.validTo) - NOW).toBeGreaterThan(3600 * DAY_MS);
+  expect(authority.privateKey).toStartWith('-----BEGIN PRIVATE KEY-----');
+});
+
+test('a leaf is signed for one .local name, for under 398 days', () => {
+  const authority = createAuthority('Visor on Mac M3', NOW);
+  const leaf = issueOwnLeaf(authority, { hostname: 'visor-m3.local', now: NOW });
+  const certificate = new X509Certificate(leaf.certificate);
+  const ca = new X509Certificate(authority.certificate);
+
+  expect(certificate.ca).toBe(false);
+  expect(certificate.checkIssued(ca)).toBe(true);
+  expect(certificate.verify(ca.publicKey)).toBe(true);
+  expect(certificate.subjectAltName).toBe('DNS:visor-m3.local');
+  expect(certificate.keyUsage).toEqual(['1.3.6.1.5.5.7.3.1']);
+  expect(Date.parse(certificate.validTo) - NOW).toBeLessThan(398 * DAY_MS);
+  expect(() =>
+    issueLeaf(authority, { publicKey: newServerKey().publicKey, hostname: 'example.com' }),
+  ).toThrow('.local');
+});
+
+test('a client trusting the authority accepts its leaf for that name only', async () => {
+  const authority = createAuthority('Visor on Cake');
+  const leaf = issueOwnLeaf(authority, { hostname: 'visor-cake.local' });
+
+  expect(await handshake(leaf, authority.certificate, 'visor-cake.local')).toBe('ok');
+  expect(await handshake(leaf, authority.certificate, 'visor-m3.local')).toBe(
+    'ERR_TLS_CERT_ALTNAME_INVALID',
+  );
+  expect(
+    await handshake(leaf, createAuthority('Visor on Cake').certificate, 'visor-cake.local'),
+  ).not.toBe('ok');
+});
+
+test("the authority's constraints hold even for a name it was made to sign", async () => {
+  const authority = createAuthority('Visor on Cake');
+  const key = newServerKey();
+
+  const forged = {
+    certificate: signServerCertificate(authority, {
+      publicKey: key.publicKey,
+      hostname: 'example.com',
+    }),
+    privateKey: key.privateKey,
+  };
+
+  expect(await handshake(forged, authority.certificate, 'example.com')).toBe('PERMITTED_VIOLATION');
+});
+
+test('a leaf serves until its name or authority changes, or it nears its end', () => {
+  const authority = createAuthority('Visor on Mac M3', NOW);
+  const request = { hostname: 'visor-m3.local', now: NOW };
+  const leaf = { ...issueOwnLeaf(authority, request), hostname: request.hostname };
+
+  expect(leafServes(leaf, authority.certificate, request)).toBe(true);
+  expect(leafServes(leaf, authority.certificate, { ...request, hostname: 'visor-m4.local' })).toBe(
+    false,
+  );
+  expect(leafServes(leaf, createAuthority('Other', NOW).certificate, request)).toBe(false);
+  expect(leafServes(leaf, authority.certificate, { ...request, now: NOW + 380 * DAY_MS })).toBe(
+    false,
+  );
+  expect(leafServes(undefined, authority.certificate, request)).toBe(false);
+});

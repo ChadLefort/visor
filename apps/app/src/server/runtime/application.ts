@@ -124,6 +124,7 @@ import type { ReadSettings } from '@/server/settings/repository';
 import { createSettingsFeature, openSettings } from '@/server/settings/runtime';
 import { createCapabilitiesReader } from '@/server/setup/capabilities';
 import { createSetup } from '@/server/setup/setup';
+import { createSharingService } from '@/server/sharing/service';
 import { setSkillSlashOnly } from '@/server/skills/catalog';
 import { createSpeechActions } from '@/server/speech/actions';
 import { readVoice } from '@/server/speech/chosen-voice';
@@ -1220,9 +1221,19 @@ export const openApplication = async (options: ApplicationOptions) => {
       appFolder: profilePaths(options.config.database).frameApp,
     });
 
+    const sharing = createSharingService({
+      row: core.secrets('sharing'),
+      certificates: core.secrets('sharing-tls'),
+      control: options.sharing,
+      root: profilePaths(options.config.database).root,
+      instanceName: async () => (await core.readSettings()).instanceName,
+      linked: () => parts.link.view().linked,
+    });
+
     return {
       ...opened,
       frame,
+      sharing,
       close: () => {
         frame.close();
 

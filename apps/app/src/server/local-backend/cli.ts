@@ -29,13 +29,13 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
   stop        Ask the verified backend to drain and stop. Never kills a PID.
   share       Enable temporary LAN HTTPS on an existing verified backend.
   unshare     Disable LAN sharing without stopping the private backend.
-              Requires a trusted HTTPS certificate and configured owner password.
-              Manually install and trust the certificate issuer on your iPhone.
-              Default address: active macOS default-route interface IPv4.
-              Default hostname: visor.local. Certificate/key paths must be absolute.
-              Default files: <root>/credentials/tls/visor.pem and visor-key.pem.
-              Supply certificates yourself; no automatic certificate or trust installation.
-              Normal start remains local-only; sharing is OFF on each new backend.
+              Requires a configured owner password.
+              Default address: active default-route interface IPv4.
+              Default hostname: the network name in Settings, Instances.
+              Uses <root>/credentials/tls/visor.pem and visor-key.pem when present,
+              or --certificate FILE --key FILE (absolute paths); otherwise the
+              certificate Visor issues from its own certificate authority.
+              Sharing stays on across restarts until turned off in Settings.
   appearance  Print the owner's appearance as JSON, from the verified backend.
   --theme     Choose that theme first, as Settings, Appearance does.
   --root      Absolute private profile directory (default: ~/.config/visor).
@@ -84,12 +84,19 @@ export const shareBackend = async (
   const tls = sharingTlsFiles(root);
   const certificateFile = overrides.certificateFile ?? tls.certificate;
   const privateKeyFile = overrides.privateKeyFile ?? tls.privateKey;
+  const given = overrides.certificateFile !== undefined || overrides.privateKeyFile !== undefined;
 
-  try {
-    await Promise.all([certificateFile, privateKeyFile].map((path) => (checkFile ?? access)(path)));
-  } catch {
+  // Without the owner's own files, the backend shares with the certificate Visor issues itself.
+  const files = await Promise.all(
+    [certificateFile, privateKeyFile].map((path) => (checkFile ?? access)(path)),
+  ).then(
+    () => true,
+    () => false,
+  );
+
+  if (given && !files) {
     throw new BackendCliError(
-      'Supply readable TLS certificate and key files at <root>/credentials/tls/visor.pem and visor-key.pem, or use share --certificate FILE --key FILE. See https://visor.chadlefort.com/docs/settings/instances/ for certificate setup.',
+      'Supply readable TLS certificate and key files, or leave out --certificate and --key to use the certificate Visor makes. See https://visor.chadlefort.com/docs/settings/instances/.',
     );
   }
 
@@ -105,15 +112,18 @@ export const shareBackend = async (
     }
   }
 
-  const hostname = overrides.hostname ?? (await certificateHostname(certificateFile));
+  const hostname =
+    overrides.hostname ?? (files ? await certificateHostname(certificateFile) : undefined);
 
-  return client.share({
-    ...overrides,
-    ...(hostname ? { hostname } : {}),
-    address,
-    certificateFile,
-    privateKeyFile,
-  });
+  return client.share(
+    {
+      ...overrides,
+      ...(hostname ? { hostname } : {}),
+      address,
+      ...(files ? { certificateFile, privateKeyFile } : {}),
+    },
+    keepAdvertised,
+  );
 };
 
 type CliDependencies = {

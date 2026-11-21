@@ -5,11 +5,15 @@ import * as z from 'zod';
 import { DEFAULT_HOSTNAME, isLanAddress, LOCAL_HOSTNAME } from './rules';
 import { LanSharingCleanupError, startLanSharing } from './sharing';
 
+/**
+ * Where and how to share. Without certificate files, sharing serves the certificate Visor issues
+ * itself for the hostname; files the owner supplies win when they're there.
+ */
 export type SharingOptions = {
   address: string;
   hostname?: string;
-  certificateFile: string;
-  privateKeyFile: string;
+  certificateFile?: string;
+  privateKeyFile?: string;
 };
 
 export type SharingStatus = {
@@ -29,14 +33,17 @@ const FilePathSchema = z
 const SharingOptionsSchema = z.strictObject({
   address: z.string().refine(isLanAddress),
   hostname: z.string().regex(LOCAL_HOSTNAME).optional(),
-  certificateFile: FilePathSchema,
-  privateKeyFile: FilePathSchema,
+  certificateFile: FilePathSchema.optional(),
+  privateKeyFile: FilePathSchema.optional(),
 });
 
 export const parseSharingOptions = (value: unknown): SharingOptions => {
   const parsed = SharingOptionsSchema.safeParse(value);
 
-  if (!parsed.success) {
+  if (
+    !parsed.success ||
+    (parsed.data.certificateFile === undefined) !== (parsed.data.privateKeyFile === undefined)
+  ) {
     throw new Error('Invalid LAN sharing options.');
   }
 
@@ -92,6 +99,8 @@ type RuntimeInput = {
   privateOrigin: string;
   assertOwner: () => Promise<void>;
   metadata: () => Promise<{ passwordConfigured: boolean }>;
+  /** The certificate Visor issues itself for a hostname, when no files are given. */
+  issue?: (hostname: string) => Promise<{ cert: string; key: string }>;
   start?: SharingFactory;
 };
 
@@ -135,9 +144,17 @@ const startSharing = async (
   if (!metadata.passwordConfigured)
     throw new Error('Configure an owner password before enabling LAN sharing.');
 
+  const files = validated.certificateFile !== undefined;
+  const hostname = validated.hostname ?? DEFAULT_HOSTNAME;
+
+  if (!files && !input.issue) throw new Error('Supply TLS certificate and key files.');
+
+  const tls = files ? undefined : await input.issue?.(hostname);
+
   try {
     state.resource = await (input.start ?? startLanSharing)({
       ...validated,
+      ...(tls ? { tls } : {}),
       root: input.root,
       privateOrigin: input.privateOrigin,
       assertOwner: input.assertOwner,

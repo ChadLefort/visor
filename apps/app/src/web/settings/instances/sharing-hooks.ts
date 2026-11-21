@@ -1,0 +1,50 @@
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  NameCheckSchema,
+  type SharingView,
+  SharingViewSchema,
+  SHORT_NAME,
+} from '@visor/shared/sharing';
+import { post, request } from '@visor/ui/api';
+
+const SHARING_KEY = ['sharing'] as const;
+
+const sharingOptions = queryOptions({
+  queryKey: SHARING_KEY,
+  queryFn: ({ signal }) => request('/api/sharing', SharingViewSchema, { signal }),
+});
+
+/** Sharing on the home network, read again now and then while it starts or fails. */
+export const useSharing = () =>
+  useQuery({
+    ...sharingOptions,
+    refetchInterval: (query) => (query.state.data?.state === 'starting' ? 2000 : 30_000),
+  });
+
+/** Whether a short network name is free, asked once the owner stops typing it. */
+export const useNameCheck = (name: string, current: string | undefined) =>
+  useQuery({
+    queryKey: [...SHARING_KEY, 'name', name],
+    queryFn: ({ signal }) =>
+      request(`/api/sharing/name?name=${encodeURIComponent(name)}`, NameCheckSchema, { signal }),
+    enabled: SHORT_NAME.test(name) && name !== current,
+    staleTime: 10_000,
+    retry: false,
+  });
+
+const useSharingChange = (path: string) => {
+  const client = useQueryClient();
+
+  return useMutation({
+    retry: false,
+    mutationFn: (body: Record<string, unknown>) => post(path, SharingViewSchema, body),
+    onSuccess: (view: SharingView) => client.setQueryData(SHARING_KEY, view),
+    onSettled: () => client.invalidateQueries({ queryKey: SHARING_KEY, exact: true }),
+  });
+};
+
+export const useSetSharing = () => useSharingChange('/api/sharing');
+
+export const useSetNetworkName = () => useSharingChange('/api/sharing/name');
+
+export const useSetOwnAddress = () => useSharingChange('/api/sharing/address');
