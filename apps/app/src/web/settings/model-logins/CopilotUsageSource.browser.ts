@@ -1,7 +1,14 @@
 import type { Page } from '@playwright/test';
 import type { CopilotUsageSources } from '@visor/shared/models/provider-usage';
 import type { SettingsSnapshot } from '@visor/shared/settings';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import {
+  expect,
+  fakeBackend,
+  type OpenFixture,
+  sheetAtRest,
+  sheetSettled,
+  test,
+} from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 
@@ -113,6 +120,8 @@ test.describe('on a phone', () => {
 
   test('the choices fit on screen, each one tall enough to tap', async ({ page, openFixture }) => {
     await openCopilotMenu(page, openFixture, { width: 390, height: 844 });
+    await sheetSettled(page);
+    await sheetAtRest(page);
 
     for (const name of [/Personal/, /acme/, /other-org/]) {
       await inViewport(page, name);
