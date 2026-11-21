@@ -45,12 +45,17 @@ final class TerminalSession {
   var alt: Sticky = .off
   var selecting = false
   var editingSnippets = false
+  /// The snippets panel over the bottom of the screen, which takes the keyboard's place.
+  var panelOpen = false
+  /// Whether the keyboard is up, so the bar rides on it or sits at the foot of the screen.
+  var keyboardShown = false
   private(set) var listening = false
 
   /// Redraws the canvas; the canvas sets it.
   @ObservationIgnored var redraw: () -> Void = {}
   @ObservationIgnored var hideKeyboard: () -> Void = {}
-  @ObservationIgnored var press: (TerminalKey) -> Void = { _ in }
+  @ObservationIgnored var showKeyboard: () -> Void = {}
+  @ObservationIgnored var pressKey: (TerminalKey, TerminalModifiers) -> Void = { _, _ in }
   /// The canvas draws a new terminal from now on.
   @ObservationIgnored var terminalReplaced: (Terminal) -> Void = { _ in }
 
@@ -314,7 +319,21 @@ final class TerminalSession {
     send(terminal.paste(text))
   }
 
+  /// A key from the bar or the pad, with the bar's held modifiers added.
+  func press(_ key: TerminalKey, _ modifiers: TerminalModifiers = []) { pressKey(key, modifiers) }
+
   func run(_ snippet: TerminalSnippet) {
+    guard snippet.keys == nil else {
+      for press in snippet.presses {
+        switch press {
+        case .key(let key, let modifiers): send(terminal.encode(key, modifiers: modifiers))
+        case .text(let text): send(Array(text.utf8))
+        }
+      }
+
+      return
+    }
+
     send(terminal.paste(snippet.text))
 
     if snippet.enter { send(terminal.encode(.enter)) }

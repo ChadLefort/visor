@@ -54,7 +54,11 @@ struct TerminalsView: View {
       rex = try await RexConnection.sessions(client)
       failure = nil
     } catch {
-      failure = error.localizedDescription
+      // A Visor from before the Rex bridge doesn't know the route.
+      failure =
+        (error as? VisorError)?.status == 404
+        ? "This Visor can't reach Rex yet. Update Visor on the Mac that runs Rex to open its terminals here."
+        : error.localizedDescription
     }
   }
 

@@ -278,6 +278,24 @@ final class Tour: XCTestCase {
     app.launch()
     sleep(4)
     shot("terminal-sample")
+
+    let snippets = app.buttons["Snippets"].firstMatch
+
+    if snippets.waitForExistence(timeout: 5) {
+      snippets.tap()
+      sleep(1)
+      shot("terminal-snippets")
+      app.buttons["Snippets"].firstMatch.tap()
+    }
+
+    let pad = app.buttons["Arrow pad"].firstMatch
+
+    if pad.waitForExistence(timeout: 5) {
+      pad.tap()
+      sleep(1)
+      shot("terminal-pad")
+      app.buttons["Close the pad"].firstMatch.tap()
+    }
   }
 
   func testTodos() {

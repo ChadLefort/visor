@@ -1,15 +1,81 @@
 import Observation
 import SwiftUI
+import TerminalCore
 
-/// A saved command the keyboard row types: its name on the chip, and its text, with or without Return.
+/// A saved command or key combination the snippets panel sends. `keys` is written as a phone types
+/// it, like `^b c` for tmux's new window: `^x` holds Control, `<esc>`, `<tab>`, `<s-tab>`, `<enter>`
+/// and the arrows name keys, and anything else is typed as it is. Without keys, `text` is typed, with
+/// or without Return.
 struct TerminalSnippet: Codable, Hashable, Identifiable {
   var id = UUID()
   var name: String
   var text: String
   var enter = true
+  var group: Group? = .shell
+  var keys: String?
+
+  enum Group: String, Codable, CaseIterable, Identifiable {
+    case shell, tmux, agents
+
+    var id: String { rawValue }
+
+    var title: String {
+      switch self {
+      case .shell: "Shell"
+      case .tmux: "tmux"
+      case .agents: "Agents"
+      }
+    }
+
+    var symbol: String {
+      switch self {
+      case .shell: "apple.terminal"
+      case .tmux: "rectangle.split.2x1"
+      case .agents: "sparkles"
+      }
+    }
+  }
+
+  /// What its tile shows on top: the keys, a comma between them, or the command.
+  var shown: String {
+    guard let keys, !keys.isEmpty else { return text }
+
+    return keys.split(separator: " ").joined(separator: ",")
+  }
+
+  /// The keys as presses and text, for the terminal to encode.
+  var presses: [Press] {
+    guard let keys else { return [] }
+
+    return keys.split(separator: " ").map { token in
+      let word = String(token)
+
+      if word.count == 2, word.hasPrefix("^"), let character = word.last {
+        return .key(.character(character), [.control])
+      }
+
+      switch word.lowercased() {
+      case "<esc>": return .key(.escape, [])
+      case "<tab>": return .key(.tab, [])
+      case "<s-tab>": return .key(.tab, [.shift])
+      case "<enter>", "<cr>": return .key(.enter, [])
+      case "<up>": return .key(.up, [])
+      case "<down>": return .key(.down, [])
+      case "<left>": return .key(.left, [])
+      case "<right>": return .key(.right, [])
+      case "<bs>": return .key(.backspace, [])
+      default: return .text(word)
+      }
+    }
+  }
+
+  enum Press {
+    case key(TerminalKey, TerminalModifiers)
+    case text(String)
+  }
 }
 
-/// The keyboard row's snippets, kept on this iPhone.
+/// The snippets, kept on this iPhone.
 @Observable
 final class TerminalSnippets {
   static let shared = TerminalSnippets()
@@ -17,20 +83,54 @@ final class TerminalSnippets {
   var all: [TerminalSnippet] { didSet { save() } }
 
   private static let key = "terminalSnippets"
+  private static let seeded = "terminalSnippetGroups"
 
-  private static let starters = [
+  private static func combo(_ name: String, _ keys: String, _ group: TerminalSnippet.Group) -> TerminalSnippet {
+    TerminalSnippet(name: name, text: "", enter: false, group: group, keys: keys)
+  }
+
+  private static let shell = [
     TerminalSnippet(name: "status", text: "git status"),
     TerminalSnippet(name: "diff", text: "git diff"),
     TerminalSnippet(name: "ls", text: "ls -la"),
     TerminalSnippet(name: "cd ..", text: "cd .."),
   ]
 
+  private static let grouped = [
+    combo("new win", "^b c", .tmux), combo("kill win", "^b &", .tmux), combo("next", "^b n", .tmux),
+    combo("prev", "^b p", .tmux), combo("sessions", "^b s", .tmux), combo("detach", "^b d", .tmux),
+    combo("prev sesh", "^b (", .tmux), combo("next sesh", "^b )", .tmux), combo("split right", "^b %", .tmux),
+    combo("split down", "^b \"", .tmux), combo("close pane", "^b x", .tmux), combo("zoom", "^b z", .tmux),
+    combo("stop", "^c", .agents), combo("rewind", "<esc> <esc>", .agents), combo("mode", "<s-tab>", .agents),
+    TerminalSnippet(name: "clear", text: "/clear", group: .agents),
+    TerminalSnippet(name: "compact", text: "/compact", group: .agents),
+    TerminalSnippet(name: "resume", text: "/resume", group: .agents),
+  ]
+
   init() {
-    all =
+    var saved =
       UserDefaults.standard.data(forKey: Self.key).flatMap {
         try? JSONDecoder().decode([TerminalSnippet].self, from: $0)
-      }
-      ?? Self.starters
+      } ?? Self.shell
+
+    // Snippets saved before there were groups are the shell's; tmux and agents start with theirs once.
+    if !UserDefaults.standard.bool(forKey: Self.seeded) {
+      saved =
+        saved.map { snippet in
+          var snippet = snippet
+
+          snippet.group = snippet.group ?? .shell
+
+          return snippet
+        } + Self.grouped
+      UserDefaults.standard.set(true, forKey: Self.seeded)
+    }
+
+    all = saved
+  }
+
+  func members(of group: TerminalSnippet.Group) -> [TerminalSnippet] {
+    all.filter { ($0.group ?? .shell) == group }
   }
 
   private func save() {
@@ -38,28 +138,57 @@ final class TerminalSnippets {
   }
 }
 
-/// Adds, edits, reorders and removes the keyboard row's snippets.
+/// Adds, edits, reorders and removes snippets, by group.
 struct SnippetsSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Bindable var snippets = TerminalSnippets.shared
+  var adding: TerminalSnippet.Group?
+  @State private var group: TerminalSnippet.Group = .shell
 
   var body: some View {
     NavigationStack {
       List {
-        ForEach($snippets.all) { $snippet in
-          VStack(alignment: .leading, spacing: 8) {
-            TextField("Name", text: $snippet.name).font(.body.weight(.medium))
-            TextField("Command", text: $snippet.text, axis: .vertical)
-              .font(.mono(14))
-              .textInputAutocapitalization(.never)
-              .autocorrectionDisabled()
-            Toggle("Press Return", isOn: $snippet.enter).font(.subheadline)
+        Section {
+          Picker("Group", selection: $group) {
+            ForEach(TerminalSnippet.Group.allCases) { Text($0.title).tag($0) }
           }
-          .padding(.vertical, 4)
-          .listRowBackground(Palette.panel)
+          .pickerStyle(.segmented)
+          .listRowBackground(Color.clear)
+          .listRowInsets(EdgeInsets())
         }
-        .onDelete { snippets.all.remove(atOffsets: $0) }
-        .onMove { snippets.all.move(fromOffsets: $0, toOffset: $1) }
+
+        Section {
+          ForEach($snippets.all) { $snippet in
+            if (snippet.group ?? .shell) == group {
+              VStack(alignment: .leading, spacing: 8) {
+                TextField("Name", text: $snippet.name).font(.body.weight(.medium))
+                TextField(
+                  "Keys, like ^b c or <esc>",
+                  text: Binding(get: { snippet.keys ?? "" }, set: { snippet.keys = $0.isEmpty ? nil : $0 })
+                )
+                .font(.mono(14))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+
+                if snippet.keys == nil {
+                  TextField("Or a command", text: $snippet.text, axis: .vertical)
+                    .font(.mono(14))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                  Toggle("Press Return", isOn: $snippet.enter).font(.subheadline)
+                }
+              }
+              .padding(.vertical, 4)
+            }
+          }
+          .onDelete { snippets.all.remove(atOffsets: $0) }
+          .onMove { snippets.all.move(fromOffsets: $0, toOffset: $1) }
+        } footer: {
+          Text(
+            "Keys: ^x holds Control, and <esc>, <tab>, <s-tab>, <enter> and the arrows name keys. A command is typed as it is."
+          )
+        }
+        .listRowBackground(Palette.panel)
       }
       .scrollContentBackground(.hidden)
       .background(Palette.bg)
@@ -67,11 +196,19 @@ struct SnippetsSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) { EditButton() }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Add", systemImage: "plus") { snippets.all.append(TerminalSnippet(name: "new", text: "")) }
-        }
+        ToolbarItem(placement: .topBarTrailing) { Button("Add", systemImage: "plus") { add() } }
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }
+      .onAppear {
+        if let adding {
+          group = adding
+          add()
+        }
+      }
     }
+  }
+
+  private func add() {
+    snippets.all.append(TerminalSnippet(name: "new", text: "", group: group))
   }
 }

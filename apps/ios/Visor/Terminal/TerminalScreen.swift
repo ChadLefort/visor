@@ -58,12 +58,29 @@ private struct TerminalContent: View {
   @Bindable var session: TerminalSession
   let name: String
   @AppStorage("terminalFontSize") private var fontSize = 13.0
+  @AppStorage("terminalPad") private var showsPad = false
 
   var body: some View {
     // The canvas's own color fills the inset, so the grid doesn't touch the screen's edge.
     TerminalSurface(session: session, fontSize: $fontSize)
       .padding(.horizontal, 6)
       .background(Color(uiColor: session.background.uiColor))
+      // With the keyboard down the bar sits at the foot of the screen; up, it rides on the keyboard.
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if !session.keyboardShown { TerminalBar(session: session) }
+      }
+      .overlay(alignment: .bottom) {
+        if session.panelOpen {
+          TerminalSnippetsPanel(session: session)
+            .padding(.bottom, session.keyboardShown ? 8 : TerminalBar.height + 4)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+      }
+      .overlay {
+        if showsPad { TerminalNavPad(session: session).transition(.scale.combined(with: .opacity)) }
+      }
+      .animation(.snappy, value: session.panelOpen)
+      .animation(.snappy, value: showsPad)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .principal) {
@@ -93,6 +110,13 @@ private struct TerminalContent: View {
       Button("Larger text", systemImage: "textformat.size.larger") { fontSize = min(fontSize + 1, 24) }
       Button("Smaller text", systemImage: "textformat.size.smaller") { fontSize = max(fontSize - 1, 9) }
       Button("Snippets", systemImage: "text.badge.plus") { session.editingSnippets = true }
+      Button(session.selecting ? "Stop selecting" : "Select text", systemImage: "selection.pin.in.out") {
+        session.selecting.toggle()
+
+        if !session.selecting { session.terminal.clearSelection() }
+
+        session.redraw()
+      }
 
       if case .shell = session.source {
         Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect(app) }
@@ -130,18 +154,18 @@ private struct TerminalSurface: UIViewRepresentable {
   @Binding var fontSize: Double
 
   final class Coordinator {
-    var row: UIHostingController<TerminalKeyboardRow>?
+    var row: UIHostingController<TerminalBar>?
   }
 
   func makeCoordinator() -> Coordinator { Coordinator() }
 
   func makeUIView(context: Context) -> TerminalCanvas {
     let canvas = TerminalCanvas()
-    let row = UIHostingController(rootView: TerminalKeyboardRow(session: session))
+    let row = UIHostingController(rootView: TerminalBar(session: session))
 
     // The keyboard sizes its accessory from a fixed frame. The row's scroll views have no height of
     // their own, and the hosting view would add the window's safe areas to it.
-    let accessory = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: TerminalKeyboardRow.height))
+    let accessory = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: TerminalBar.height))
 
     row.safeAreaRegions = []
     row.view.backgroundColor = .clear
@@ -161,7 +185,9 @@ private struct TerminalSurface: UIViewRepresentable {
     session.terminalReplaced = { [weak canvas] in canvas?.terminal = $0 }
     session.redraw = { [weak canvas] in canvas?.setNeedsDisplay() }
     session.hideKeyboard = { [weak canvas] in _ = canvas?.resignFirstResponder() }
-    session.press = { [weak canvas] in canvas?.press($0) }
+    session.showKeyboard = { [weak canvas] in _ = canvas?.becomeFirstResponder() }
+    session.pressKey = { [weak canvas] in canvas?.press($0, modifiers: $1) }
+    canvas.onKeyboard = { [weak session] in session?.keyboardShown = $0 }
 
     return canvas
   }

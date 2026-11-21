@@ -302,16 +302,27 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   func setAccessory(_ view: UIView) { accessory = view }
 
+  /// Whether the keyboard came up or went away.
+  var onKeyboard: (Bool) -> Void = { _ in }
+
   override func becomeFirstResponder() -> Bool {
     defer { setNeedsDisplay() }
 
-    return super.becomeFirstResponder()
+    let became = super.becomeFirstResponder()
+
+    if became { onKeyboard(true) }
+
+    return became
   }
 
   override func resignFirstResponder() -> Bool {
     defer { setNeedsDisplay() }
 
-    return super.resignFirstResponder()
+    let resigned = super.resignFirstResponder()
+
+    if resigned { onKeyboard(false) }
+
+    return resigned
   }
 
   var hasText: Bool { true }
