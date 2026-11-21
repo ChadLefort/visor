@@ -154,30 +154,6 @@ private func fixture(_ name: String) throws -> Data {
   #expect(try JSONDecoder().decode(LinkView.self, from: Data(#"{"linked":false}"#.utf8)).members.isEmpty)
 }
 
-@Test func groupsTodosByTheOwnersDay() throws {
-  func todo(_ id: String, due: String? = nil, done: String? = nil) -> OwnerTodo {
-    OwnerTodo(
-      id: id, title: id, notes: "", dueAt: due, timeZone: nil, schedule: nil, conversationKeys: nil, urls: nil,
-      ticket: nil, project: nil, start: nil, revision: 0, completedAt: done, createdAt: "", updatedAt: "")
-  }
-
-  var calendar = Calendar(identifier: .gregorian)
-
-  calendar.timeZone = try #require(TimeZone(identifier: "America/Chicago"))
-
-  let now = try #require(ISO8601.date("2026-11-20T18:00:00Z"))
-  let groups = TodoGroups(
-    [
-      todo("overdue", due: "2026-11-19T15:00:00.000Z"), todo("later", due: "2026-11-21T15:00:00Z"),
-      todo("someday"), todo("tonight", due: "2026-11-21T03:00:00Z"), todo("done", done: "2026-11-20T10:00:00Z"),
-    ], now: now, calendar: calendar)
-
-  #expect(groups.today.map(\.id) == ["overdue", "tonight"])
-  #expect(groups.upcoming.map { $0.todos.map(\.id) } == [["later"]])
-  #expect(groups.someday.map(\.id) == ["someday"])
-  #expect(groups.completed.map(\.id) == ["done"])
-}
-
 @Test func readsTheDashboardsTodos() throws {
   let todo = try JSONDecoder().decode(
     OwnerTodo.self,

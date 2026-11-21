@@ -66,3 +66,44 @@ private struct UploadCases: Decodable {
     #expect(files == item.files, "\(item.name)")
   }
 }
+
+private struct TodoCase: Decodable {
+  struct Groups: Decodable, Equatable {
+    struct Day: Decodable, Equatable {
+      let date: String
+      let ids: [String]
+    }
+
+    let today: [String]
+    let upcoming: [Day]
+    let someday: [String]
+    let completed: [String]
+  }
+
+  let name: String
+  let timeZone: String
+  let now: String
+  let todos: [OwnerTodo]
+  let groups: Groups
+}
+
+@Test func groupsTodosLikeTypeScript() throws {
+  let cases = try sharedFixture("apps/app/src/web/todos/todo-groups.fixtures.json", as: [TodoCase].self)
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    var calendar = Calendar(identifier: .gregorian)
+
+    calendar.timeZone = try #require(TimeZone(identifier: item.timeZone))
+
+    let groups = TodoGroups(item.todos, now: try #require(ISO8601.date(item.now)), calendar: calendar)
+    let day = Date.ISO8601FormatStyle(timeZone: calendar.timeZone).year().month().day()
+    let grouped = TodoCase.Groups(
+      today: groups.today.map(\.id),
+      upcoming: groups.upcoming.map { .init(date: $0.day.formatted(day), ids: $0.todos.map(\.id)) },
+      someday: groups.someday.map(\.id), completed: groups.completed.map(\.id))
+
+    #expect(grouped == item.groups, "\(item.name)")
+  }
+}

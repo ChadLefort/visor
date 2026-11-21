@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { groupTodos, moveTarget } from './todo-groups';
+import fixtures from './todo-groups.fixtures.json';
 
 const NOW = new Date('2030-04-15T15:00:00.000Z');
 
@@ -56,4 +57,20 @@ it('sends no move for a todo dropped where it already is', () => {
   expect(moveTarget(order, 'b', 'c', 'before')).toBeUndefined();
   expect(moveTarget(order, 'b', 'a', 'after')).toBeUndefined();
   expect(moveTarget(order, 'd', 'c', 'after')).toBeUndefined();
+});
+
+// The iPhone app groups the same todos from this file, so its copy can't drift from groupTodos.
+it('groups the todos the phone shares the same here', () => {
+  const ids = (todos: readonly { id: string }[]) => todos.map((todo) => todo.id);
+
+  for (const { todos, timeZone, now, groups } of fixtures) {
+    const grouped = groupTodos(todos, timeZone, new Date(now));
+
+    expect({
+      today: ids(grouped.today),
+      upcoming: grouped.upcoming.map(({ date, todos: day }) => ({ date, ids: ids(day) })),
+      someday: ids(grouped.someday),
+      completed: ids(grouped.completed),
+    }).toEqual(groups);
+  }
 });

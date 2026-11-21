@@ -1,0 +1,132 @@
+[
+  {
+    "name": "by the owner's day in Chicago",
+    "timeZone": "America/Chicago",
+    "now": "2026-11-20T18:00:00.000Z",
+    "todos": [
+      {
+        "id": "later-2",
+        "title": "later-2",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z",
+        "dueAt": "2026-11-23T15:00:00.000Z"
+      },
+      {
+        "id": "overdue",
+        "title": "overdue",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z",
+        "dueAt": "2026-11-19T15:00:00.000Z"
+      },
+      {
+        "id": "someday",
+        "title": "someday",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z"
+      },
+      {
+        "id": "tonight",
+        "title": "tonight",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z",
+        "dueAt": "2026-11-21T03:00:00.000Z"
+      },
+      {
+        "id": "tomorrow",
+        "title": "tomorrow",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z",
+        "dueAt": "2026-11-21T15:00:00.000Z"
+      },
+      {
+        "id": "tomorrow-early",
+        "title": "tomorrow-early",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z",
+        "dueAt": "2026-11-21T07:00:00.000Z"
+      },
+      {
+        "id": "old",
+        "title": "old",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z",
+        "completedAt": "2026-11-10T09:00:00.000Z"
+      },
+      {
+        "id": "new",
+        "title": "new",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z",
+        "dueAt": "2026-11-25T09:00:00.000Z",
+        "completedAt": "2026-11-20T09:00:00.000Z"
+      }
+    ],
+    "groups": {
+      "today": ["overdue", "tonight"],
+      "upcoming": [
+        {
+          "date": "2026-11-21",
+          "ids": ["tomorrow", "tomorrow-early"]
+        },
+        {
+          "date": "2026-11-23",
+          "ids": ["later-2"]
+        }
+      ],
+      "someday": ["someday"],
+      "completed": ["new", "old"]
+    }
+  },
+  {
+    "name": "just after midnight in Tokyo",
+    "timeZone": "Asia/Tokyo",
+    "now": "2026-11-20T15:30:00.000Z",
+    "todos": [
+      {
+        "id": "yesterday-utc",
+        "title": "yesterday-utc",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z",
+        "dueAt": "2026-11-20T14:00:00.000Z"
+      },
+      {
+        "id": "next-day",
+        "title": "next-day",
+        "notes": "",
+        "revision": 0,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-01T00:00:00.000Z",
+        "dueAt": "2026-11-21T15:00:00.000Z"
+      }
+    ],
+    "groups": {
+      "today": ["yesterday-utc"],
+      "upcoming": [
+        {
+          "date": "2026-11-22",
+          "ids": ["next-day"]
+        }
+      ],
+      "someday": [],
+      "completed": []
+    }
+  }
+]
