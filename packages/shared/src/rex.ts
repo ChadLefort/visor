@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { AgentIdSchema, AgentPlaceSchema } from './terminals';
+
 const rexId = (kind: string) =>
   z.string().check(z.regex(new RegExp(`^${kind}:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)));
 
@@ -45,6 +47,7 @@ export const REX_ACTIONS = [
   'go-to-tab',
   'new-session',
   'popup',
+  'new-agent',
 ] as const;
 
 export type RexActionName = (typeof REX_ACTIONS)[number];
@@ -80,6 +83,9 @@ export const RexActionSchema = z.object({
   index: z.optional(z.int().check(z.gte(1), z.lte(99))),
   /** The popup to open or close, by its name in the owner's config. */
   name: z.optional(popupName),
+  /** The agent a new tab runs, and where it starts; `here` is where the pane is working. */
+  agent: z.optional(AgentIdSchema),
+  place: z.optional(AgentPlaceSchema),
 });
 
 export type RexAction = z.infer<typeof RexActionSchema>;

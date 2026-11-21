@@ -4,7 +4,7 @@ import { getLogger } from '@logtape/logtape';
 import type { RexAction, RexActionResult, RexSessions } from '@visor/shared/rex';
 import * as z from 'zod/mini';
 
-import { runAction } from './actions';
+import { type Launch, runAction } from './actions';
 import { openControl, type RexControl, RexError } from './control';
 import { openData } from './data';
 import { KeymapSchema, ownerKeys } from './keys';
@@ -30,6 +30,32 @@ export type RexListener = {
 };
 
 const failure = (error: unknown) => (error instanceof RexError ? error.code : 'unreachable');
+
+/** Every session with its tabs and panes, and the owner's keys from their config. */
+const listSessions = async (control: RexControl) => {
+  const { sessions } = await control.call('session.list', {}, SessionListSchema);
+
+  const keymap = await control
+    .call('client.keymap', {}, KeymapSchema)
+    .catch(() => ({ bindings: [] }));
+
+  const read = await Promise.all(
+    (sessions ?? []).map(async ({ session_id, label }) => {
+      await control.call('session.attach', { session_id }, AnySchema);
+
+      const view = await control.call('session.view', { session_id }, ViewSchema);
+
+      return {
+        id: session_id,
+        label,
+        active: view.active_window_id ?? null,
+        windows: windowsOf(view),
+      };
+    }),
+  );
+
+  return { sessions: read, ...ownerKeys(keymap) };
+};
 
 /** Streams a terminal to the listener until it ends or the returned function stops it. */
 const followTerminal = (
@@ -121,37 +147,12 @@ export const createRexBridge = (socket: string | undefined) => {
     }
   };
 
-  const listed = async (control: RexControl) => {
-    const { sessions } = await control.call('session.list', {}, SessionListSchema);
-
-    const keymap = await control
-      .call('client.keymap', {}, KeymapSchema)
-      .catch(() => ({ bindings: [] }));
-
-    const read = await Promise.all(
-      (sessions ?? []).map(async ({ session_id, label }) => {
-        await control.call('session.attach', { session_id }, AnySchema);
-
-        const view = await control.call('session.view', { session_id }, ViewSchema);
-
-        return {
-          id: session_id,
-          label,
-          active: view.active_window_id ?? null,
-          windows: windowsOf(view),
-        };
-      }),
-    );
-
-    return { sessions: read, ...ownerKeys(keymap) };
-  };
-
   return {
     sessions: async (): Promise<RexSessions> => {
       if (!socket || !existsSync(socket)) return UNAVAILABLE;
 
       try {
-        return { available: true, ...(await withControl(listed)) };
+        return { available: true, ...(await withControl(listSessions)) };
       } catch (error) {
         logger.warn("Rex's sessions couldn't be listed: {code}", { code: failure(error) });
 
@@ -161,8 +162,8 @@ export const createRexBridge = (socket: string | undefined) => {
     follow: (session: string, block: string, listener: RexListener) =>
       followTerminal(path, session, block, listener),
     /** Does what one of the owner's Rex keys does, and says which pane to show after. */
-    act: (session: string, action: RexAction): Promise<RexActionResult> =>
-      withControl((control) => runAction(control, session, action)),
+    act: (session: string, action: RexAction, launch?: Launch): Promise<RexActionResult> =>
+      withControl((control) => runAction(control, session, action, launch)),
     /** Types into a terminal as if on its keyboard. */
     write: (session: string, block: string, data: string) =>
       withControl(async (control) => {

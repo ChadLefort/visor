@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
+import { createAgentLauncher } from '@/server/terminals/agents';
 
 import { createRexBridge } from './bridge';
 import { rexFixture } from './bridge.fixture';
@@ -9,7 +10,14 @@ import { createRexRoutes } from './route';
 const hooks = () => ({ streams: new Set<() => void>(), authorized: async () => true });
 
 const routes = (socket: string | undefined) =>
-  mountRoutes('/api', createRexRoutes(createRexBridge(socket), hooks));
+  mountRoutes('/api', createRexRoutes(createRexBridge(socket), hooks, agents));
+
+// Only Pi is installed, and one project is the owner's.
+const agents = createAgentLauncher({
+  projects: async () => ['/work/visor'],
+  folderOf: () => undefined,
+  find: (command) => (command === 'pi' ? '/bin/pi' : undefined),
+});
 
 test('refuses a terminal that is not a Rex id', async () => {
   const response = await routes(undefined).request('/api/rex/blocks/home/block:x/events');
@@ -71,4 +79,30 @@ test('runs an action on a session and refuses one that isn’t', async () => {
   expect(await done.json()).toEqual({ focus: { session: rex.session, block: rex.block } });
   expect((await post(rex.session, { action: 'format-disk' })).status).toBe(400);
   expect((await post('home', { action: 'zoom' })).status).toBe(400);
+});
+
+test('a new agent tab runs an installed agent in one of the owner’s projects, and nothing else', async () => {
+  await using rex = await rexFixture();
+  const app = routes(rex.socket);
+
+  const post = (body: object) =>
+    app.request(`/api/rex/sessions/${rex.session}/actions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'new-agent', block: rex.block, ...body }),
+    });
+
+  const started = await post({ agent: 'pi', place: { kind: 'project', path: '/work/visor' } });
+
+  expect(await started.json()).toEqual({ focus: { session: rex.session, block: rex.created } });
+  expect(rex.called('session.new_window')).toEqual([
+    expect.objectContaining({
+      layout: {
+        block: { flavor: 'com.superlogical.terminal.shell', options: { cwd: '/work/visor' } },
+      },
+    }),
+  ]);
+  expect(rex.written).toEqual(['pi\r']);
+  expect((await post({ agent: 'codex', place: { kind: 'home' } })).status).toBe(400);
+  expect((await post({ agent: 'pi', place: { kind: 'project', path: '/etc' } })).status).toBe(400);
 });

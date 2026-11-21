@@ -138,6 +138,7 @@ import { setSkillSlashOnly } from '@/server/skills/catalog';
 import { createSpeechActions } from '@/server/speech/actions';
 import { readVoice } from '@/server/speech/chosen-voice';
 import { createSpeech } from '@/server/speech/speech';
+import { createAgentLauncher } from '@/server/terminals/agents';
 import { createTerminals } from '@/server/terminals/sessions';
 import { createTodoActions } from '@/server/todos/actions';
 import type { TodoPeers } from '@/server/todos/peer-start';
@@ -904,12 +905,18 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   opened.deviceScreens = createDeviceScreens(devices);
 
+  const terminals = createTerminals();
+
   return {
     usage,
     ticketCi,
     browser: core.browser,
     devices,
-    terminals: createTerminals(),
+    terminals,
+    agents: createAgentLauncher({
+      projects: async () => (await projects.readProjects()).map(({ path }) => path),
+      folderOf: terminals.folder,
+    }),
     rex: createRexBridge(rexSocket(process.env, homeDirectory())),
     lspSessions: createLspSessions(),
     copilot: createCopilotServer({
@@ -1066,6 +1073,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     lspSessions: parts.lspSessions,
     copilot: parts.copilot,
     terminals: parts.terminals,
+    agents: parts.agents,
     rex: parts.rex,
     uploads: core.uploads,
     settings,

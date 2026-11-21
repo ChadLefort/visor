@@ -1,12 +1,13 @@
 import { CODE_TERMINAL } from '@visor/shared/code/code';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
-import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
+import { StartAgentSchema, TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
 import { SSE_EVENTS } from '@visor/shared/transport';
 import { type Context, Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
 import { json, ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
 import { homeDirectory } from '@/server/runtime/home';
+import { AGENT_TERMINAL, type AgentLauncher } from '@/server/terminals/agents';
 import type { Terminals } from '@/server/terminals/sessions';
 
 /** Output a slow client hasn't read yet; past this the stream ends and the client reconnects. */
@@ -16,11 +17,19 @@ const MAX_BACKLOG_BYTES = 1024 * 1024;
 type TerminalFolders = {
   code: { terminalFolder: (terminal: string) => Promise<string | undefined> };
   conversations: { workingDirectory: (key: string) => Promise<string> };
+  agents: AgentLauncher;
 };
 
 // The home terminal starts in the home folder.
-const directory = async ({ code, conversations }: TerminalFolders, id: string) => {
+const directory = async (
+  { code, conversations }: TerminalFolders,
+  id: string,
+  terminals: Terminals,
+) => {
   if (id === 'home') return homeDirectory();
+
+  // An agent's terminal starts where it was asked to, and only while it runs.
+  if (AGENT_TERMINAL.test(id)) return terminals.folder(id);
 
   return CODE_TERMINAL.test(id) ? code.terminalFolder(id) : conversations.workingDirectory(id);
 };
@@ -55,10 +64,21 @@ export const createTerminalRoutes = (
 ) =>
   new Hono<ApiEnv>()
     .basePath('/terminals')
+    .get('/agents', (c) => c.json({ agents: folders.agents.installed() }))
+    // A new shell that starts an agent: the phone then opens it by its id, as it opens any shell.
+    .post(
+      '/agents',
+      jsonBody(StartAgentSchema, { message: "That isn't an agent to start." }),
+      async (c) => {
+        const started = await folders.agents.start(terminals, c.req.valid('json'));
+
+        return 'error' in started ? c.json(started, 400) : c.json(started);
+      },
+    )
     .use(TERMINAL, async (c, next) => {
       const id = c.req.param('id');
 
-      if (id !== 'home' && !isTaskKey(id) && !CODE_TERMINAL.test(id))
+      if (id !== 'home' && !isTaskKey(id) && !CODE_TERMINAL.test(id) && !AGENT_TERMINAL.test(id))
         return json(400, unknownTerminal);
 
       await next();
@@ -85,7 +105,7 @@ export const createTerminalRoutes = (
     })
     .post('/:id/open', sized, async (c) => {
       const id = c.req.param('id');
-      const folder = await directory(folders, id);
+      const folder = await directory(folders, id, terminals);
 
       if (!folder) return c.json(unknownTerminal, 400);
 

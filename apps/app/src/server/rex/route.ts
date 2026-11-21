@@ -1,5 +1,6 @@
 import {
   REX_EVENTS,
+  type RexAction,
   RexActionSchema,
   RexBlockIdSchema,
   RexSessionIdSchema,
@@ -9,7 +10,9 @@ import { type Context, Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
 import { ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
+import type { AgentLauncher } from '@/server/terminals/agents';
 
+import type { Launch } from './actions';
 import type { RexBridge } from './bridge';
 import { RexError } from './control';
 import type { RexPart } from './stream';
@@ -59,7 +62,33 @@ const rexEvents = (
   );
 
 /** The Rex sessions on this machine and their terminals, for the phone. */
-export const createRexRoutes = (rex: RexBridge, hooks: (c: Context<ApiEnv>) => StreamHooks) =>
+/** Runs an action, a new agent's tab with its agent found first, and says what to answer. */
+const act = async (rex: RexBridge, agents: AgentLauncher, session: string, action: RexAction) => {
+  let launch: Launch | undefined;
+
+  if (action.action === 'new-agent') {
+    const read = await agents.launch(action.agent, action.place);
+
+    if ('error' in read) return { body: { error: read.error }, status: 400 as const };
+
+    launch = read.launch;
+  }
+
+  try {
+    return { body: await rex.act(session, action, launch), status: 200 as const };
+  } catch (error) {
+    return {
+      body: { error: error instanceof RexError ? error.message : "Rex didn't answer." },
+      status: 502 as const,
+    };
+  }
+};
+
+export const createRexRoutes = (
+  rex: RexBridge,
+  hooks: (c: Context<ApiEnv>) => StreamHooks,
+  agents: AgentLauncher,
+) =>
   new Hono<ApiEnv>()
     .basePath('/rex')
     .use(BLOCK, async (c, next) => {
@@ -82,14 +111,9 @@ export const createRexRoutes = (rex: RexBridge, hooks: (c: Context<ApiEnv>) => S
       '/sessions/:session/actions',
       jsonBody(RexActionSchema, { message: "That isn't a Rex action." }),
       async (c) => {
-        try {
-          return c.json(await rex.act(c.req.param('session'), c.req.valid('json')));
-        } catch (error) {
-          return c.json(
-            { error: error instanceof RexError ? error.message : "Rex didn't answer." },
-            502,
-          );
-        }
+        const done = await act(rex, agents, c.req.param('session'), c.req.valid('json'));
+
+        return c.json(done.body, done.status);
       },
     )
     .get('/blocks/:session/:block/events', (c) =>

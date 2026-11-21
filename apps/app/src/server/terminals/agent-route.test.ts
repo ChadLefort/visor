@@ -1,0 +1,83 @@
+import { expect, test } from 'bun:test';
+
+import { mountRoutes } from '@/lib/http/routes.fixture';
+
+import { createAgentLauncher } from './agents';
+import { createTerminalRoutes } from './route';
+import type { Terminals } from './sessions';
+
+// A stand-in for the shells, which records what a route opened and typed instead of running them.
+const shells = () => {
+  const opened: { id: string; folder: string }[] = [];
+  const typed: string[] = [];
+
+  const terminals = {
+    open: (id: string, folder: string) => {
+      opened.push({ id, folder });
+
+      return folder;
+    },
+    write: (_id: string, data: string) => typed.push(data),
+    folder: (id: string) => (id === 'home' ? '/Users/owner/notes' : undefined),
+  } as unknown as Terminals;
+
+  return { opened, typed, terminals };
+};
+
+const app = (terminals: Terminals) =>
+  mountRoutes(
+    '/api',
+    createTerminalRoutes(
+      {
+        code: { terminalFolder: async () => undefined },
+        conversations: { workingDirectory: async () => '/work/visor' },
+        agents: createAgentLauncher({
+          projects: async () => ['/work/visor'],
+          folderOf: terminals.folder,
+          find: (command) =>
+            command === 'pi' || command === 'claude' ? `/bin/${command}` : undefined,
+          home: () => '/Users/owner',
+        }),
+      },
+      terminals,
+      () => ({ streams: new Set(), authorized: async () => true }),
+    ),
+  );
+
+const start = (routes: ReturnType<typeof app>, body: object) =>
+  routes.request('/api/terminals/agents', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+test('lists the agents this machine has', async () => {
+  const response = await app(shells().terminals).request('/api/terminals/agents');
+
+  expect(
+    ((await response.json()) as { agents: { id: string }[] }).agents.map(({ id }) => id),
+  ).toEqual(['pi', 'claude']);
+});
+
+test('starts a shell in the chosen place and types the agent’s command into it', async () => {
+  const { opened, typed, terminals } = shells();
+  const routes = app(terminals);
+
+  const response = await start(routes, { agent: 'pi', place: { kind: 'here' }, from: 'home' });
+  const { id, folder } = (await response.json()) as { id: string; folder: string };
+
+  expect(id).toMatch(/^agent-[0-9a-f]{16}$/);
+  expect(folder).toBe('/Users/owner/notes');
+  expect(opened).toEqual([{ id, folder }]);
+  expect(typed).toEqual(['pi\r']);
+});
+
+test('refuses an agent the machine lacks and a folder that isn’t a project', async () => {
+  const routes = app(shells().terminals);
+
+  expect((await start(routes, { agent: 'codex', place: { kind: 'home' } })).status).toBe(400);
+  expect(
+    (await start(routes, { agent: 'pi', place: { kind: 'project', path: '/etc' } })).status,
+  ).toBe(400);
+  expect((await start(routes, { agent: 'rm', place: { kind: 'home' } })).status).toBe(400);
+});

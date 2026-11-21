@@ -259,7 +259,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createCalendarRoutes(app.calendar))
     .route('/', createPlanningRoutes(app.planning))
     .route('/', createTerminalRoutes(app, app.terminals, hooks))
-    .route('/', createRexRoutes(app.rex, hooks))
+    .route('/', createRexRoutes(app.rex, hooks, app.agents))
     .route('/', createInstalledToolsRoutes(app.installedTools))
     .route('/', createDeployRoutes(app))
     .route('/', createGithubImageRoutes(app.panels))

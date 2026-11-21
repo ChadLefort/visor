@@ -21,7 +21,10 @@ export const KeymapSchema = z.object({
 type Binding = NonNullable<z.infer<typeof KeymapSchema>['bindings']>[number];
 
 // Which of Rex's own actions each phone action stands for, and the arguments that tell them apart.
-const MATCHES: Record<Exclude<RexActionName, 'popup'>, { action: string; args?: object }> = {
+const MATCHES: Record<
+  Exclude<RexActionName, 'popup' | 'new-agent'>,
+  { action: string; args?: object }
+> = {
   'split-right': { action: 'pane.split', args: { direction: 'right' } },
   'split-down': { action: 'pane.split', args: { direction: 'down' } },
   close: { action: 'pane.close' },

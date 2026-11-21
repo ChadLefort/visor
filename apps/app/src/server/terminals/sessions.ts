@@ -135,6 +135,8 @@ export const createTerminals = ({
       openSession({ sessions, shell, environment }, id, cwd, size),
     subscribe: (id: string, listener: Listener) => subscribe(sessions, id, listener),
     close,
+    /** The folder a running shell started in. */
+    folder: (id: string) => sessions.get(id)?.cwd,
     write: (id: string, data: string) => sessions.get(id)?.terminal.write(data),
     resize: (id: string, size: TerminalSize) =>
       sessions.get(id)?.terminal.resize(size.cols, size.rows),

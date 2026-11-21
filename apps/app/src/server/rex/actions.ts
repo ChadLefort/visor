@@ -40,6 +40,38 @@ const shellBeside = async (control: RexControl, session: string, block: string |
   return { block: { flavor: SHELL, ...(cwd ? { options: { cwd } } : {}) } };
 };
 
+/** An agent for a new tab to run, and where it starts; without a folder, where the pane works. */
+export type Launch = { command: string; folder?: string };
+
+// A new tab with a shell that starts the agent, so the shell is still there when the agent ends.
+const newAgentTab = async (
+  control: RexControl,
+  session: string,
+  block: string | undefined,
+  launch: Launch,
+) => {
+  const layout = launch.folder
+    ? { block: { flavor: SHELL, options: { cwd: launch.folder } } }
+    : await shellBeside(control, session, block);
+
+  const { block_ids } = await control.call(
+    'session.new_window',
+    { session_id: session, layout, focus: true },
+    CreatedSchema,
+  );
+
+  const created = block_ids?.[0];
+
+  if (created)
+    await control.call(
+      'com.superlogical.terminal.write',
+      { session_id: session, block_id: created, args: { data: `${launch.command}\r` } },
+      AnySchema,
+    );
+
+  return focus(session, created);
+};
+
 const focus = (session: string, block: string | null | undefined): RexActionResult => ({
   focus: block ? { session, block } : null,
 });
@@ -184,7 +216,12 @@ const tabs = async (
 };
 
 /** Does what one of the owner's Rex keys does, on the phone's pane, and says which pane to show. */
-export const runAction = async (control: RexControl, session: string, action: RexAction) => {
+export const runAction = async (
+  control: RexControl,
+  session: string,
+  action: RexAction,
+  launch?: Launch,
+) => {
   const block = action.block;
 
   await control.call('session.attach', { session_id: session }, AnySchema);
@@ -219,6 +256,8 @@ export const runAction = async (control: RexControl, session: string, action: Re
       return configAction(control, session, block, 'session_new_numbered');
     case 'popup':
       return configAction(control, session, block, 'popup', { name: action.name ?? '' });
+    case 'new-agent':
+      return launch ? newAgentTab(control, session, block, launch) : focus(session, block);
     default:
       return tabs(control, session, block, action);
   }
