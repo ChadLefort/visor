@@ -305,6 +305,7 @@ extension View {
       case .file(let folder, let path, let status): FileView(folder: folder, path: path, status: status)
       case .settings: SettingsView()
       case .customizeHome: CustomizeHomeView()
+      case .editor(let folder, let path): EditorScreen(folder: folder, path: path)
       case .sidebarSettings: SidebarSettingsView()
       case .terminal(let id): TerminalScreen.shell(id)
       case .terminals: TerminalsView()

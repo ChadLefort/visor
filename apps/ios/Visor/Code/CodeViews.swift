@@ -80,7 +80,7 @@ struct FolderView: View {
   }
 
   private func row(_ entry: CodeTree.Entry, showPath: Bool) -> some View {
-    NavigationLink(value: Route.file(folder, entry.path, entry.status)) {
+    NavigationLink(value: Route.editor(folder, entry.path)) {
       HStack(spacing: 10) {
         FileTypeIcon(path: entry.name).frame(width: 22)
 

@@ -441,6 +441,45 @@ final class Tour: XCTestCase {
     reset.tap()
   }
 
+  func testEditorProbe() {
+    let folder = ProcessInfo.processInfo.environment["VISOR_PROBE_FOLDER"] ?? ""
+
+    var link = URLComponents(string: "visor://editor")!
+
+    link.queryItems = [.init(name: "folder", value: folder), .init(name: "file", value: "src/banner.ts")]
+    app.launchArguments += ["-VisorOpen", link.url!.absoluteString]
+    app.launch()
+    let ready = app.staticTexts["editor-ready"].waitForExistence(timeout: 20)
+
+    sleep(3)
+    print("EDITOR LOG: \(app.staticTexts["editor-log"].firstMatch.label)")
+    XCTAssertTrue(ready, "The page never said it's hosted")
+    sleep(2)
+    shot("editor-probe")
+
+    // Selecting a word brings up the page's own actions over the code.
+    let code = app.webViews.firstMatch
+
+    if code.waitForExistence(timeout: 5) {
+      // Line 3's "banner", about a third of the way across and down a little.
+      code.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.2)).doubleTap()
+      sleep(2)
+      shot("editor-selected")
+
+      app.buttons["Actions"].firstMatch.tap()
+      sleep(1)
+      shot("editor-actions")
+
+      let explain = app.buttons["Explain"].firstMatch
+
+      if explain.waitForExistence(timeout: 3) {
+        explain.tap()
+        sleep(3)
+        shot("editor-explain")
+      }
+    }
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 

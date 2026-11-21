@@ -39,6 +39,8 @@ enum Route: Hashable {
   case file(CodeFolder, String, String?)
   case settings
   case customizeHome
+  /// A file in the web app's editor.
+  case editor(CodeFolder, String)
   case sidebarSettings
 }
 
@@ -578,6 +580,15 @@ final class AppModel {
     case "code": path = [.code]
     case "work": path = [.work]
     case "search": paletteOpen = true
+    case "editor":
+      // `visor://editor?folder=<path>&file=<path>`: a file in the editor.
+      let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+
+      if let folder = items.first(where: { $0.name == "folder" })?.value,
+        let file = items.first(where: { $0.name == "file" })?.value
+      {
+        path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
+      }
     case "sentinel":
       // The island's tap: the full voice view takes over the mic.
       QuickAsk.shared.stop()
