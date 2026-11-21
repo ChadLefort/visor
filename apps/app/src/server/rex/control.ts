@@ -1,0 +1,99 @@
+import * as z from 'zod/mini';
+
+/** The control API revision this client was written for; Rex translates for older and newer. */
+const API_REVISION = 14;
+const WELCOME_MS = 5_000;
+
+/** A call Rex refused, with its code, like `not_found` or `conflict`. */
+export class RexError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const MessageSchema = z.object({
+  type: z.string(),
+  id: z.optional(z.string()),
+  protocol: z.optional(z.string()),
+  payload: z.optional(z.unknown()),
+  error: z.optional(z.nullable(z.object({ code: z.string(), message: z.string() }))),
+});
+
+type Pending = { resolve: (payload: unknown) => void; reject: (error: Error) => void };
+
+export type RexControl = {
+  call: <T>(method: string, payload: unknown, schema: z.ZodMiniType<T>) => Promise<T>;
+  close: () => void;
+};
+
+const settle = (pending: Map<string, Pending>, message: z.infer<typeof MessageSchema>) => {
+  const waiting = message.id === undefined ? undefined : pending.get(message.id);
+
+  if (!waiting || message.id === undefined) return;
+
+  pending.delete(message.id);
+
+  if (message.error) waiting.reject(new RexError(message.error.code, message.error.message));
+  else waiting.resolve(message.payload);
+};
+
+const failAll = (pending: Map<string, Pending>, error: Error) => {
+  for (const waiting of pending.values()) waiting.reject(error);
+
+  pending.clear();
+};
+
+/** Opens Rex's control connection on its socket and waits for its welcome. */
+export const openControl = (socket: string) =>
+  new Promise<RexControl>((resolve, reject) => {
+    const ws = new WebSocket(`ws+unix://${socket}:/api/control`, ['rex.control.v1']);
+    const pending = new Map<string, Pending>();
+    let next = 0;
+
+    const control: RexControl = {
+      call: (method, payload, schema) =>
+        new Promise((settled, failed) => {
+          const id = String(++next);
+
+          pending.set(id, { resolve: (value) => settled(schema.parse(value)), reject: failed });
+          ws.send(JSON.stringify({ type: 'request', id, method, payload }));
+        }),
+      close: () => ws.close(1000),
+    };
+
+    const timer = setTimeout(() => {
+      ws.close();
+      reject(new RexError('timeout', "Rex didn't answer."));
+    }, WELCOME_MS);
+
+    ws.addEventListener('open', () => {
+      ws.send(
+        JSON.stringify({
+          type: 'hello',
+          api_revision: API_REVISION,
+          client: { kind: 'app', platform: 'other', name: 'Visor', version: '1' },
+        }),
+      );
+    });
+    ws.addEventListener('message', (event) => {
+      const message = MessageSchema.safeParse(JSON.parse(String(event.data)));
+
+      if (!message.success) return;
+
+      if (message.data.type === 'welcome') {
+        clearTimeout(timer);
+        resolve(control);
+      } else if (message.data.type === 'response') settle(pending, message.data);
+    });
+    ws.addEventListener('close', () => {
+      clearTimeout(timer);
+
+      const closed = new RexError('closed', 'Rex closed the connection.');
+
+      failAll(pending, closed);
+      reject(closed);
+    });
+  });

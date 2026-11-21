@@ -114,6 +114,8 @@ import { createLinkedRecords } from '@/server/planning/linked-records';
 import { ownerPlanning } from '@/server/planning/owner-tools';
 import { createPushService } from '@/server/push/service';
 import { projectWorktrees } from '@/server/repositories/worktrees';
+import { createRexBridge } from '@/server/rex/bridge';
+import { rexSocket } from '@/server/rex/socket';
 import { createToolRegistry } from '@/server/runtime/extensions';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { openHarness, openStorage, type ProfileSetup } from '@/server/runtime/harness';
@@ -908,6 +910,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     browser: core.browser,
     devices,
     terminals: createTerminals(),
+    rex: createRexBridge(rexSocket(process.env, homeDirectory())),
     lspSessions: createLspSessions(),
     copilot: createCopilotServer({
       folder: profilePaths(core.options.config.database).copilotServer,
@@ -1063,6 +1066,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     lspSessions: parts.lspSessions,
     copilot: parts.copilot,
     terminals: parts.terminals,
+    rex: parts.rex,
     uploads: core.uploads,
     settings,
   };

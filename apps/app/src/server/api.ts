@@ -75,6 +75,7 @@ import { createPinRoutes } from '@/server/pins/route';
 import { createPlanningRoutes } from '@/server/planning/route';
 import { createPushRoutes } from '@/server/push/route';
 import { createRepositoryRoutes } from '@/server/repositories/route';
+import { createRexRoutes } from '@/server/rex/route';
 import type { Application } from '@/server/runtime/application.ts';
 import type { Config } from '@/server/runtime/config.ts';
 import { createSettingsRoutes } from '@/server/settings/route';
@@ -256,6 +257,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createCalendarRoutes(app.calendar))
     .route('/', createPlanningRoutes(app.planning))
     .route('/', createTerminalRoutes(app, app.terminals, hooks))
+    .route('/', createRexRoutes(app.rex, hooks))
     .route('/', createInstalledToolsRoutes(app.installedTools))
     .route('/', createDeployRoutes(app))
     .route('/', createGithubImageRoutes(app.panels))
