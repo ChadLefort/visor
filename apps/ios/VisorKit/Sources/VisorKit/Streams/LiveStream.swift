@@ -7,78 +7,66 @@ public enum StreamStatus: Sendable, Equatable {
 }
 
 /// Keeps a server-sent event stream open: reconnecting with backoff up to 30 seconds, and calling
-/// it dead after 15 seconds without a word, not even a ping, as the web app's streams do.
+/// it dead after 15 seconds without a word, not even a ping, as the web app's streams do. It stops
+/// for good when Visor refuses the stream, as when the owner signed out.
 public final class LiveStream: Sendable {
   public typealias Handler = @Sendable (ServerSentEvent) async -> Void
   public typealias StatusHandler = @Sendable (StreamStatus) async -> Void
+  public typealias RefusalHandler = @Sendable (VisorError) async -> Void
 
-  private let client: VisorClient
-  private let path: String
+  struct Handlers: Sendable {
+    let onOpen: @Sendable () async -> Void
+    let status: StatusHandler
+    let refused: RefusalHandler
+    let handle: Handler
+  }
+
+  static let firstWait: Duration = .seconds(1)
+  static let longestWait: Duration = .seconds(30)
+
+  private let events: @Sendable () -> AsyncThrowingStream<ServerSentEvent, any Error>
+  private let staleAfter: Duration
+  private let wait: @Sendable (Duration) async -> Void
   private let task: Mutex<Task<Void, Never>?> = Mutex(nil)
-  private let woken = Shared(false)
+  private let nap = Shared<Task<Void, Never>?>(nil)
+  private let handlers = Shared<Handlers?>(nil)
 
-  public static let staleAfter: Duration = .seconds(15)
-  public static let maxBackoff: Duration = .seconds(30)
+  public convenience init(client: VisorClient, path: String) {
+    self.init(events: { client.events(path) })
+  }
 
-  public init(client: VisorClient, path: String) {
-    self.client = client
-    self.path = path
+  init(
+    events: @escaping @Sendable () -> AsyncThrowingStream<ServerSentEvent, any Error>,
+    staleAfter: Duration = .seconds(15),
+    wait: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+  ) {
+    self.events = events
+    self.staleAfter = staleAfter
+    self.wait = wait
   }
 
   deinit { stop() }
 
-  /// Starts reading; each opened connection begins with `onOpen`, before its first event.
-  private let handlers: Shared<(onOpen: @Sendable () async -> Void, status: StatusHandler, handle: Handler)?> = Shared(
-    nil)
+  /// Starts reading. Each connection calls `onOpen` before its first event, and `refused` hears why
+  /// Visor won't serve the stream, after which it stays closed until started again.
+  public func start(
+    onOpen: @escaping @Sendable () async -> Void = {}, status: @escaping StatusHandler = { _ in },
+    refused: @escaping RefusalHandler = { _ in }, handle: @escaping Handler
+  ) {
+    start(Handlers(onOpen: onOpen, status: status, refused: refused, handle: handle))
+  }
 
   /// Drops the connection and opens a new one, which starts with a whole snapshot again.
   public func restart() {
     guard let handlers = handlers.value else { return }
 
-    start(onOpen: handlers.onOpen, status: handlers.status, handle: handlers.handle)
+    start(handlers)
   }
 
-  public func start(
-    onOpen: @escaping @Sendable () async -> Void = {}, status: @escaping StatusHandler = { _ in },
-    handle: @escaping Handler
-  ) {
-    stop()
-    handlers.value = (onOpen, status, handle)
-
-    let client = client
-    let path = path
-    let woken = woken
-
-    task.withLock {
-      $0 = Task {
-        var backoff: Duration = .seconds(1)
-
-        while !Task.isCancelled {
-          await status(backoff == .seconds(1) ? .connecting : .reconnecting)
-
-          let heard = await Self.read(client: client, path: path, onOpen: onOpen, status: status, handle: handle)
-
-          if Task.isCancelled { return }
-
-          backoff = heard ? .seconds(1) : min(backoff * 2, Self.maxBackoff)
-          await status(.reconnecting)
-
-          // A wake, like the app coming back to the front, retries at once.
-          let until = ContinuousClock.now + backoff
-
-          woken.value = false
-
-          while ContinuousClock.now < until, !woken.value, !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(250))
-          }
-        }
-      }
-    }
-  }
-
-  /// Reopens now if the stream is down or quiet, as on coming to the front or a network change.
+  /// Retries now, without waiting out the backoff, as on coming to the front or a network change.
+  /// An open stream that has gone quiet is dropped once it has been quiet too long.
   public func reconnect() {
-    woken.value = true
+    nap.value?.cancel()
   }
 
   public func stop() {
@@ -88,49 +76,99 @@ public final class LiveStream: Sendable {
     }
   }
 
-  // Reads one connection until it ends, fails or goes quiet. Whether it heard anything.
+  private func start(_ handlers: Handlers) {
+    stop()
+    self.handlers.value = handlers
+
+    let events = events
+    let staleAfter = staleAfter
+    let wait = wait
+    let nap = nap
+
+    task.withLock {
+      $0 = Task {
+        var backoff = Self.firstWait
+
+        while !Task.isCancelled {
+          await handlers.status(backoff == Self.firstWait ? .connecting : .reconnecting)
+
+          let ending = await Self.read(events(), staleAfter: staleAfter, handlers: handlers)
+
+          if Task.isCancelled { return }
+
+          if case .refused(let error) = ending { return await handlers.refused(error) }
+
+          backoff = ending == .heard ? Self.firstWait : min(backoff * 2, Self.longestWait)
+          await handlers.status(.reconnecting)
+
+          let pause = Task { [backoff] in await wait(backoff) }
+
+          nap.value = pause
+          await withTaskCancellationHandler {
+            await pause.value
+          } onCancel: {
+            pause.cancel()
+          }
+        }
+      }
+    }
+  }
+
+  enum Ending: Equatable {
+    case heard, silent
+    case refused(VisorError)
+  }
+
+  // Ends when the connection does, fails, or has been quiet too long.
   private static func read(
-    client: VisorClient, path: String, onOpen: @escaping @Sendable () async -> Void, status: @escaping StatusHandler,
-    handle: @escaping Handler
-  ) async -> Bool {
+    _ events: AsyncThrowingStream<ServerSentEvent, any Error>, staleAfter: Duration, handlers: Handlers
+  ) async -> Ending {
     let heardAt = Shared(ContinuousClock.now)
     let heard = Shared(false)
 
-    await onOpen()
+    await handlers.onOpen()
 
-    await withTaskGroup(of: Void.self) { group in
+    return await withTaskGroup(of: Ending.self) { group in
       group.addTask {
         do {
-          for try await event in client.events(path) {
+          for try await event in events {
             heardAt.value = .now
 
             if !heard.value {
               heard.value = true
-              await status(.connected)
+              await handlers.status(.connected)
             }
 
-            if event.kind != .ping { await handle(event) }
+            if event.kind != .ping { await handlers.handle(event) }
           }
+        } catch let error as VisorError where error.refused {
+          return .refused(error)
         } catch {}
+
+        return heard.value ? .heard : .silent
       }
 
       group.addTask {
         while !Task.isCancelled {
-          try? await Task.sleep(for: .seconds(5))
+          let deadline = heardAt.value + staleAfter
 
-          if ContinuousClock.now - heardAt.value > staleAfter { return }
+          guard (try? await Task.sleep(until: deadline, clock: .continuous)) != nil else { break }
+
+          if heardAt.value + staleAfter <= .now { break }
         }
+
+        return heard.value ? .heard : .silent
       }
 
-      await group.next()
-      group.cancelAll()
-    }
+      let ending = await group.next() ?? .silent
 
-    return heard.value
+      group.cancelAll()
+
+      return ending
+    }
   }
 }
 
-/// A value several tasks read and write, behind a lock.
 final class Shared<Value: Sendable>: Sendable {
   private let lock: Mutex<Value>
 

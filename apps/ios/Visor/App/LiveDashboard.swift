@@ -17,7 +17,10 @@ final class LiveDashboard {
   @ObservationIgnored private var arrived: (Dashboard) -> Void = { _ in }
 
   /// Follows a Visor's dashboard in place of the last one's, calling `arrived` with each; nil stops.
-  func follow(_ client: VisorClient?, arrived: @escaping (Dashboard) -> Void = { _ in }) {
+  /// `signedOut` hears when Visor refuses the stream because the session ended.
+  func follow(
+    _ client: VisorClient?, arrived: @escaping (Dashboard) -> Void, signedOut: @escaping @Sendable () async -> Void
+  ) {
     stream?.stop()
     stream = nil
     needsRefresh?.cancel()
@@ -31,22 +34,28 @@ final class LiveDashboard {
 
     let stream = LiveStream(client: client, path: "/api/events")
 
-    stream.start { [weak self] event in
-      guard event.kind == .dashboard else { return }
+    stream.start(
+      refused: { [weak self] error in
+        if error.signedOut { return await signedOut() }
 
-      do {
-        let dashboard = try JSONDecoder().decode(Dashboard.self, from: Data(event.data.utf8))
+        await MainActor.run { self?.problem = error.message }
+      },
+      handle: { [weak self] event in
+        guard event.kind == .dashboard else { return }
 
-        await MainActor.run {
-          self?.show(dashboard)
-          self?.refreshNeeds()
+        do {
+          let dashboard = try JSONDecoder().decode(Dashboard.self, from: Data(event.data.utf8))
+
+          await MainActor.run {
+            self?.show(dashboard)
+            self?.refreshNeeds()
+          }
+        } catch {
+          let summary = (error as? DecodingError)?.summary ?? error.localizedDescription
+
+          await MainActor.run { self?.problem = "This version of the app can't read Visor's dashboard (\(summary))." }
         }
-      } catch {
-        let summary = (error as? DecodingError)?.summary ?? error.localizedDescription
-
-        await MainActor.run { self?.problem = "This version of the app can't read Visor's dashboard (\(summary))." }
-      }
-    }
+      })
     self.stream = stream
   }
 

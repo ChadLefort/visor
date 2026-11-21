@@ -138,7 +138,9 @@ final class AppModel {
     self.client = client
     server = client?.server
     githubInstalled = nil
-    live.follow(client) { [weak self] _ in self?.dashboardArrived() }
+    live.follow(
+      client, arrived: { [weak self] _ in self?.dashboardArrived() },
+      signedOut: { [weak self] in await self?.streamSignedOut() })
     homeSources.attach(client)
     catalog.attach(client)
     // What the last Visor was still loading would land in this one's place.
@@ -168,6 +170,11 @@ final class AppModel {
 
     // A list that failed to load, while the server restarted say, is read again once it answers.
     if catalog.models.isEmpty { Task { await catalog.load() } }
+  }
+
+  // A session that ended goes the way any other request finding it gone would.
+  private func streamSignedOut() async {
+    await loadSession()
   }
 
   private func loadSession() async {

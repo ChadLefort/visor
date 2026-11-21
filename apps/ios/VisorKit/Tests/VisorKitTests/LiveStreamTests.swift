@@ -1,0 +1,111 @@
+import Foundation
+import Synchronization
+import Testing
+
+@testable import VisorKit
+
+/// Connections that go as scripted, in order: each fails, or sends its events and then ends or stays
+/// open without a word.
+private final class Script: Sendable {
+  enum Connection: Sendable {
+    case fails(any Error)
+    case sends([ServerSentEvent], thenQuiet: Bool = false)
+  }
+
+  private let connections: Mutex<[Connection]>
+  let opened = Mutex(0)
+
+  init(_ connections: [Connection]) {
+    self.connections = Mutex(connections)
+  }
+
+  func open() -> AsyncThrowingStream<ServerSentEvent, any Error> {
+    opened.withLock { $0 += 1 }
+
+    let next = connections.withLock { $0.isEmpty ? Connection.sends([], thenQuiet: true) : $0.removeFirst() }
+
+    return AsyncThrowingStream { continuation in
+      switch next {
+      case .fails(let error): continuation.finish(throwing: error)
+      case .sends(let events, let quiet):
+        for event in events { continuation.yield(event) }
+
+        if !quiet { continuation.finish() }
+      }
+    }
+  }
+}
+
+private let dropped = URLError(.networkConnectionLost)
+private let ping = ServerSentEvent(event: "ping", data: "")
+private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
+
+@Test func stopsAndSaysSoWhenVisorRefusesTheStream() async {
+  let script = Script([.fails(dropped), .fails(VisorError(status: 401, message: "Sign in."))])
+  let waits = Mutex<[Duration]>([])
+  let stream = LiveStream(events: script.open, wait: { duration in waits.withLock { $0.append(duration) } })
+
+  let refusal = await withCheckedContinuation { done in
+    stream.start(refused: { done.resume(returning: $0) }, handle: { _ in })
+  }
+
+  #expect(refusal == VisorError(status: 401, message: "Sign in."))
+  #expect(script.opened.withLock { $0 } == 2)
+  #expect(waits.withLock { $0 } == [.seconds(2)])
+}
+
+@Test func waitsLongerAfterEachFailureAndStartsOverOnceItHearsSomething() async {
+  let script = Script([
+    .fails(dropped), .fails(dropped), .sends([dashboard]), .fails(dropped),
+    .fails(VisorError(status: 404, message: "Gone.")),
+  ])
+  let waits = Mutex<[Duration]>([])
+  let stream = LiveStream(events: script.open, wait: { duration in waits.withLock { $0.append(duration) } })
+
+  await withCheckedContinuation { done in
+    stream.start(refused: { _ in done.resume() }, handle: { _ in })
+  }
+
+  #expect(waits.withLock { $0 } == [.seconds(2), .seconds(4), .seconds(1), .seconds(2)])
+}
+
+@Test func handsOnEventsButNotPings() async {
+  let script = Script([.sends([ping, dashboard, ping]), .fails(VisorError(status: 401, message: "Sign in."))])
+  let handled = Mutex<[ServerSentEvent]>([])
+  let stream = LiveStream(events: script.open, wait: { _ in })
+
+  await withCheckedContinuation { done in
+    stream.start(refused: { _ in done.resume() }, handle: { event in handled.withLock { $0.append(event) } })
+  }
+
+  #expect(handled.withLock { $0 } == [dashboard])
+}
+
+@Test func dropsAConnectionThatGoesQuiet() async {
+  let script = Script([.sends([ping], thenQuiet: true), .fails(VisorError(status: 401, message: "Sign in."))])
+  let stream = LiveStream(events: script.open, staleAfter: .milliseconds(20), wait: { _ in })
+
+  await withCheckedContinuation { done in
+    stream.start(refused: { _ in done.resume() }, handle: { _ in })
+  }
+
+  #expect(script.opened.withLock { $0 } == 2)
+}
+
+@Test func aWakeRetriesWithoutWaitingOutTheBackoff() async {
+  let script = Script([.fails(dropped), .fails(VisorError(status: 401, message: "Sign in."))])
+  let stream = LiveStream(events: script.open, wait: { _ in try? await Task.sleep(for: .seconds(3600)) })
+
+  await withCheckedContinuation { done in
+    stream.start(refused: { _ in done.resume() }, handle: { _ in })
+
+    Task {
+      while script.opened.withLock({ $0 }) < 2 {
+        stream.reconnect()
+        await Task.yield()
+      }
+    }
+  }
+
+  #expect(script.opened.withLock { $0 } == 2)
+}

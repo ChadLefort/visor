@@ -143,8 +143,7 @@ public enum TerminalLink {
   /// What Visor said when it won't take the terminal, as when it doesn't know it or the owner signed
   /// out, or nil when trying again may work.
   static func refusal(_ error: any Error) -> String? {
-    guard let error = error as? VisorError, (400..<500).contains(error.status), ![408, 429].contains(error.status)
-    else { return nil }
+    guard let error = error as? VisorError, error.refused else { return nil }
 
     return error.message
   }

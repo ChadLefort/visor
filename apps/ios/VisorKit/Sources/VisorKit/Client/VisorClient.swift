@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// A failed request: the server's own `{ error }` when it gave one.
-public struct VisorError: LocalizedError, Sendable {
+public struct VisorError: LocalizedError, Sendable, Equatable {
   public let status: Int
   public let message: String
 
@@ -13,6 +13,10 @@ public struct VisorError: LocalizedError, Sendable {
 
   public var errorDescription: String? { message }
   public var signedOut: Bool { status == 401 }
+
+  /// Whether Visor turned the request down itself, as when it doesn't know the thing or the owner
+  /// signed out, so asking again won't help. A busy or slow server's 408 and 429 are worth retrying.
+  public var refused: Bool { (400..<500).contains(status) && ![408, 429].contains(status) }
 }
 
 /// The session cookie the server set at sign-in, by its name, which differs over HTTPS.
