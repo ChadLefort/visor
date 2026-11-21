@@ -5,7 +5,7 @@ import Testing
 
 private let escape: UInt8 = 0x1B
 
-@Test func readsWhatAProgramPrints() throws {
+@MainActor @Test func readsWhatAProgramPrints() throws {
   let terminal = try Terminal(columns: 20, rows: 4)
 
   terminal.write("hello\r\n\u{1B}[1;32mgreen\u{1B}[0m")
@@ -24,7 +24,7 @@ private let escape: UInt8 = 0x1B
   #expect(frame.cursor?.column == 5)
 }
 
-@Test func encodesKeysInTheProgramsModes() throws {
+@MainActor @Test func encodesKeysInTheProgramsModes() throws {
   let terminal = try Terminal(columns: 20, rows: 4)
 
   #expect(terminal.encode(.character("c"), modifiers: .control) == [0x03])
@@ -41,7 +41,7 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.encode(.up) == [escape] + Array("OA".utf8))
 }
 
-@Test func pastesBracketedWhenTheProgramAsks() throws {
+@MainActor @Test func pastesBracketedWhenTheProgramAsks() throws {
   let terminal = try Terminal(columns: 20, rows: 4)
 
   #expect(terminal.paste("ls\nexit") == Array("ls\rexit".utf8))
@@ -51,7 +51,7 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.paste("ls\n") == Array("\u{1B}[200~ls\n\u{1B}[201~".utf8))
 }
 
-@Test func answersQueriesThroughReply() throws {
+@MainActor @Test func answersQueriesThroughReply() throws {
   let terminal = try Terminal(columns: 20, rows: 4)
   var replies: [[UInt8]] = []
 
@@ -61,7 +61,7 @@ private let escape: UInt8 = 0x1B
   #expect(replies == [Array("\u{1B}[1;3R".utf8)])
 }
 
-@Test func restoresASnapshotAndFindsItsEnd() throws {
+@MainActor @Test func restoresASnapshotAndFindsItsEnd() throws {
   let original = try Terminal(columns: 30, rows: 5)
 
   original.write("restored line\r\n")
@@ -86,11 +86,11 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.frame().columns == 30)
 }
 
-@Test func refusesBytesThatArentASnapshot() {
+@MainActor @Test func refusesBytesThatArentASnapshot() {
   #expect(throws: TerminalError.self) { try Terminal.restore(snapshot: Array("plain text".utf8)) }
 }
 
-@Test func copiesTheSelection() throws {
+@MainActor @Test func copiesTheSelection() throws {
   let terminal = try Terminal(columns: 20, rows: 4)
 
   terminal.write("first\r\nsecond line")
@@ -104,7 +104,7 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.selectedText() == nil)
 }
 
-@Test func drawsWithThePaletteItWasGiven() throws {
+@MainActor @Test func drawsWithThePaletteItWasGiven() throws {
   let terminal = try Terminal(columns: 10, rows: 2)
   let red = try #require(TerminalColor(hex: "#ff0000"))
   let ansi = (0..<16).map { _ in TerminalColor(red: 1, green: 2, blue: 3) }
@@ -120,7 +120,7 @@ private let escape: UInt8 = 0x1B
   #expect(frame.rows[0][0].foreground == TerminalColor(red: 1, green: 2, blue: 3))
 }
 
-@Test func scrollsBackAndReturns() throws {
+@MainActor @Test func scrollsBackAndReturns() throws {
   let terminal = try Terminal(columns: 10, rows: 2)
 
   for line in 0..<10 { terminal.write("line \(line)\r\n") }
@@ -136,7 +136,7 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.atBottom)
 }
 
-@Test func drawsEachStyleAProgramAsksFor() throws {
+@MainActor @Test func drawsEachStyleAProgramAsksFor() throws {
   let terminal = try Terminal(columns: 10, rows: 1)
 
   terminal.write(
@@ -152,7 +152,7 @@ private let escape: UInt8 = 0x1B
   #expect(cells[5].underline && !cells[5].italic)
 }
 
-@Test func keepsTheCellSizeWhenTheMacResizesIt() throws {
+@MainActor @Test func keepsTheCellSizeWhenTheMacResizesIt() throws {
   let terminal = try Terminal(columns: 10, rows: 2)
 
   terminal.resize(columns: 10, rows: 2, cellWidth: 9, cellHeight: 20)

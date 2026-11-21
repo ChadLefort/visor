@@ -104,8 +104,9 @@ public struct TerminalError: Error, Hashable, Sendable {
 }
 
 /// A terminal emulator on libghostty-vt: it reads what a program prints, keeps the screen and
-/// scrollback, and encodes keys and pastes for the program. It isn't thread-safe; use it from one
-/// actor.
+/// scrollback, and encodes keys and pastes for the program. libghostty-vt isn't thread-safe, so it
+/// lives on the main actor.
+@MainActor
 public final class Terminal {
   let handle: GhosttyTerminal
   private let renderState: GhosttyRenderState
@@ -176,15 +177,19 @@ public final class Terminal {
     let writePty: GhosttyTerminalWritePtyFn = { _, userdata, data, length in
       guard let userdata, let data else { return }
 
-      Unmanaged<Terminal>.fromOpaque(userdata).takeUnretainedValue().reply?(
-        Array(UnsafeBufferPointer(start: data, count: length)))
+      let bytes = Array(UnsafeBufferPointer(start: data, count: length))
+
+      // libghostty calls back during write, on the caller's thread.
+      MainActor.assumeIsolated { Unmanaged<Terminal>.fromOpaque(userdata).takeUnretainedValue().reply?(bytes) }
     }
     let titleChanged: GhosttyTerminalTitleChangedFn = { _, userdata in
       guard let userdata else { return }
 
-      let terminal = Unmanaged<Terminal>.fromOpaque(userdata).takeUnretainedValue()
+      MainActor.assumeIsolated {
+        let terminal = Unmanaged<Terminal>.fromOpaque(userdata).takeUnretainedValue()
 
-      terminal.titleChanged?(terminal.title)
+        terminal.titleChanged?(terminal.title)
+      }
     }
 
     ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_USERDATA, me)
@@ -193,7 +198,7 @@ public final class Terminal {
       handle, GHOSTTY_TERMINAL_OPT_TITLE_CHANGED, unsafeBitCast(titleChanged, to: UnsafeRawPointer.self))
   }
 
-  deinit {
+  isolated deinit {
     ghostty_key_event_free(keyEvent)
     ghostty_key_encoder_free(encoder)
     ghostty_render_state_row_cells_free(rowCells)
