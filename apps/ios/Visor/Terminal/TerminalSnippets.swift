@@ -20,6 +20,12 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
 
     var id: String { rawValue }
 
+    // A group this build doesn't know, like one an older build saved, reads as the shell's, so one
+    // snippet can't lose the rest.
+    init(from decoder: any Decoder) throws {
+      self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .shell
+    }
+
     var title: String {
       switch self {
       case .shell: "Shell"
@@ -44,7 +50,21 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
   var shown: String {
     guard let keys, !keys.isEmpty else { return text }
 
-    return keys.split(separator: " ").joined(separator: ",")
+    return keys.split(separator: " ").map { token in
+      switch token.lowercased() {
+      case "<esc>": "esc"
+      case "<tab>": "tab"
+      case "<s-tab>": "⇧tab"
+      case "<enter>", "<cr>": "⏎"
+      case "<up>": "↑"
+      case "<down>": "↓"
+      case "<left>": "←"
+      case "<right>": "→"
+      case "<bs>": "⌫"
+      default: String(token)
+      }
+    }
+    .joined(separator: ",")
   }
 
   /// The keys as presses and text, for the terminal to encode.
@@ -88,6 +108,7 @@ final class TerminalSnippets {
 
   private static let key = "terminalSnippets"
   private static let seeded = "terminalSnippetGroups"
+  private static let agentKeys = "terminalAgentKeys"
 
   private static func combo(_ name: String, _ keys: String, _ group: TerminalSnippet.Group) -> TerminalSnippet {
     TerminalSnippet(name: name, text: "", enter: false, group: group, keys: keys)
@@ -124,6 +145,13 @@ final class TerminalSnippets {
           return snippet
         } + Self.grouped
       UserDefaults.standard.set(true, forKey: Self.seeded)
+    }
+
+    // Once, the agents' keys come back where a group this build doesn't know cost them.
+    if !UserDefaults.standard.bool(forKey: Self.agentKeys) {
+      if !saved.contains(where: { $0.group == .agents }) { saved += Self.grouped.filter { $0.group == .agents } }
+
+      UserDefaults.standard.set(true, forKey: Self.agentKeys)
     }
 
     all = saved
