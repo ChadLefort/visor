@@ -280,6 +280,22 @@ final class Tour: XCTestCase {
     shot("work-needs")
   }
 
+  func testSettingsPages() {
+    for row in ["Action button", "Notifications", "Voice", "Models", "Workflow", "Projects", "Persona", "Heartbeat", "Crons", "Connectors"] {
+      visit("visor://settings", "settings-root", wait: 6)
+
+      let cell = app.staticTexts[row].firstMatch
+
+      guard cell.waitForExistence(timeout: 4) else { continue }
+
+      if !cell.isHittable { app.swipeUp() }
+
+      cell.tap()
+      sleep(2)
+      shot("settings-\(row.lowercased().replacingOccurrences(of: " ", with: "-"))")
+    }
+  }
+
   func testTitles() {
     visit("visor://needs", "titles-needs")
     visit("visor://chats", "titles-chats")

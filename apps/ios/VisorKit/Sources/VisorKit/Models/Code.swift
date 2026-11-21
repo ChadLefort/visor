@@ -7,6 +7,12 @@ public struct CodeFolder: Codable, Sendable, Hashable, Identifiable {
   public let detail: String?
 
   public var id: String { path }
+
+  public init(path: String, name: String, detail: String? = nil) {
+    self.path = path
+    self.name = name
+    self.detail = detail
+  }
 }
 
 /// A folder's files and their git state, from `/api/code/tree`.

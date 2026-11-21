@@ -401,9 +401,16 @@ struct ProjectsView: View {
 
   var body: some View {
     List(app.dashboard?.projects ?? []) { project in
-      VStack(alignment: .leading, spacing: 2) {
-        Text(project.name)
-        Text(project.path).font(.footnote).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
+      // A project opens to its files, as the web's Projects open in Code.
+      NavigationLink(value: Route.folder(CodeFolder(path: project.path, name: project.name, detail: "Project"))) {
+        HStack(spacing: 12) {
+          TintedIcon(symbol: "folder", tint: Palette.orange)
+
+          VStack(alignment: .leading, spacing: 2) {
+            Text(project.name).font(.mono(15))
+            Text(project.path).font(.footnote).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
+          }
+        }
       }
       .listRowBackground(Palette.panel)
     }

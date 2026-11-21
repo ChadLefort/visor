@@ -6,20 +6,32 @@ Visor has a native iPhone app in SwiftUI, for iOS 27 and later only, built with 
 
 ## Where it stands
 
-Built in `apps/ios`: sign-in, Home, Chats, Search, conversations with the composer, `/` commands, `@` mentions, tool batches and their sheets, the checklist, Agents and Runs panels, subagent sheets and `/btw`, ticket details, Sentinel, Settings, the Live Activity, the Needs you and Working widgets, the Talk to Visor and Needs you controls, Siri phrases, and the notification categories with Approve, Reply and Stop.
+Built in `apps/ios`:
+
+- Sign-in, with in-app QR scanning for an Add a phone code.
+- Home, with Sentinel's greeting typed out, Needs you, and the composer.
+- The sidebar, which swipes out from Home in place of a tab bar: Home, Needs you, Work, Chats, Todos, Calendar, Code, the command palette, linked instances, recent conversations, and the owner with Settings.
+- The command palette, from every screen's toolbar, the sidebar, ⌘K and `visor://search`.
+- Conversations: the composer, a slim field that opens into a glass card, then attachments, `/` commands, `@` mentions, tool batches and their sheets, the checklist, Agents and Runs panels, subagent sheets, `/btw`, earlier messages, queued messages, and ticket details.
+- Work, the board of tickets by stage.
+- Todos, grouped as the web groups them, completed with a tap and edited or started from their sheet.
+- Calendar, an agenda of Visor's, Home Assistant's and Google's events, with Visor's own to add, change and delete.
+- Code: folders and worktrees, files by git state, and each file with its diff against HEAD. Read only.
+- Linked instances: their items in Chats, the sidebar and Needs you, each opened on its own Visor through a linked sign-in.
+- Sentinel, Settings, the Live Activity, the Needs you and Working widgets, the Talk to Visor and Needs you controls, Siri phrases, and notifications with Approve, Reply and Stop.
 
 Where it differs from the plan below:
 
 - **iOS 27.0, not 27.1.** The 27.1 simulator runtime runs only the iPhone Duo, so the deployment target is 27.0 and the Duo's own layouts wait.
-- **Hand-written wire types.** `VisorKit` decodes only the fields it reads, every new field optional and unknown enum values kept. Captured `bun run dev:demo` data in `VisorKit/Tests/VisorKitTests/Fixtures` keeps them honest, and `packages/shared/src/snapshot-patch.fixtures.json` runs in both patchers. What the app shares with the web app, the tool catalog and the Sentinel mark, comes from `tooling/ios-contract.ts`, which `check:generated` keeps current. There is no OpenAPI document.
-- **Pairing belongs to the LAN work.** The `lan-link` branch builds the Visor CA and the Add a phone QR, `visor://pair?origin=…&ca=…&code=…`. The app will anchor that CA beside the system's trust, and sign in with the owner's password until there's a device claim.
-- **APNs needs the owner's key.** The app registers its device and Live Activity tokens. The server needs a `.p8` key, its Key ID and the Team ID before it can send.
+- **Hand-written wire types.** `VisorKit` decodes only the fields it reads, every new field optional and unknown enum values kept. Captured `bun run dev:demo` data in `VisorKit/Tests/VisorKitTests/Fixtures` keeps them honest, and `packages/shared/src/snapshot-patch.fixtures.json` runs in both patchers. `tooling/ios-contract.ts` writes what the app shares with the web app: the tool catalog, the Sentinel mark, the themes, the provider marks and JetBrains Mono. `check:generated` keeps them current. There is no OpenAPI document.
+- **Linked instances need the group's certificate.** A linked instance's address uses Visor's group CA. The phone trusts it once the CA from Add a phone is installed, or when the app was paired with it.
+- **APNs needs the owner's key.** The app registers its device and Live Activity tokens. The server needs a `.p8` key, its Key ID and the Team ID, entered in Settings, Notifications, before it can send.
 
 ## Working on it
 
 Open `apps/ios/Visor.xcodeproj` in Xcode 27.2. Put your team in a git-ignored `apps/ios/Local.xcconfig` (`VISOR_DEVELOPMENT_TEAM = …`) before running on a phone. The project uses folders Xcode keeps in sync, so a new file in `Visor`, `VisorWidgets` or `Shared` joins its target without editing the project. `Shared` builds into both the app and the widget extension.
 
-A debug build started with `-VisorServer http://127.0.0.1:3142` signs in to `bun run dev:demo` on its own, and `-VisorOpen visor://chat/TEST-428` opens a screen, for screenshots without tapping.
+A debug build started with `-VisorServer http://127.0.0.1:3142` signs in to `bun run dev:demo` on its own, and `-VisorOpen visor://chat/TEST-428` opens a screen, for screenshots without tapping. `apps/ios/VisorUITests/Tour.swift` walks every screen against the demo and saves a screenshot of each in `TEST_RUNNER_VISOR_SHOTS`. Keep Xcode's derived data outside the checkout while the demo runs, or its dev server reloads on every build.
 
 | Command                | Does                                                                               |
 | ---------------------- | ---------------------------------------------------------------------------------- |
