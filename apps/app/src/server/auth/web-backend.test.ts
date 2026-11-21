@@ -26,6 +26,9 @@ it('reuses only a verified owner, without opening a browser or claiming a sessio
     sharingStatus: async () => ({ state: 'off' as const }),
     appearance: async () => DEFAULT_APPEARANCE,
     chooseTheme: async () => DEFAULT_APPEARANCE,
+    instances: async () => {
+      throw new Error('No instances check here.');
+    },
     reportLaunch: async () => {},
   });
 
@@ -75,6 +78,9 @@ it('delivers a joined owner claim through the private browser file, never a URL'
             sharingStatus: async () => ({ state: 'off' as const }),
             appearance: async () => DEFAULT_APPEARANCE,
             chooseTheme: async () => DEFAULT_APPEARANCE,
+            instances: async () => {
+              throw new Error('No instances check here.');
+            },
             reportLaunch: async () => {},
           }),
           browser: {

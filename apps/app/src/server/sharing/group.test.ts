@@ -163,7 +163,7 @@ test("a certificate from an authority other than the group's is refused, and ask
   expect(asked).toBe(1);
   expect((await m3.group.issuing())?.holder).toBeUndefined();
 
-  clock += 10 * 60_000;
+  clock += 2 * 60_000;
   await m3.group.keep();
   expect(asked).toBe(2);
 });

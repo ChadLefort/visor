@@ -12,8 +12,11 @@ import type { createListener } from './listener';
 
 const logger = getLogger(['visor', 'sharing', 'group']);
 
-/** How long a member waits to ask the holder again after it couldn't, like while it's updating. */
-const RETRY_MS = 10 * 60_000;
+/**
+ * How long a member waits to ask the holder again after it couldn't, as when the holder hasn't
+ * heard of it yet or is being updated.
+ */
+const RETRY_MS = 2 * 60_000;
 
 type Certificates = ReturnType<typeof createCertificates>;
 
@@ -163,7 +166,7 @@ export const createGroupCertificates = (options: GroupOptions) => {
     adopt,
     /**
      * Takes or renews this instance's certificate from the group's authority when it should. One
-     * the holder couldn't give is asked for again ten minutes later.
+     * the holder couldn't give is asked for again two minutes later.
      */
     keep: async () => {
       const holder = await wanted(options);

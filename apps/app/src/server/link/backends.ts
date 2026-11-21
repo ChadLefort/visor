@@ -76,6 +76,18 @@ const receive = async (state: LinkState, headers: Headers, input: unknown) => {
     : request(state, bootId);
 };
 
+/** Another linked instance's status, asked briefly with this one's key, or why it won't say. */
+const statusOf = async (state: LinkState, url: string) => {
+  const status = BackendStatusSchema.safeParse(
+    await call(state, url, LINK_BACKEND_PATH, { action: 'status' }, { timeoutMs: 5000 }),
+  );
+
+  if (!status.success)
+    throw new WorkflowControlError('unavailable', "It sent a status this instance can't read.");
+
+  return status.data;
+};
+
 export const createLinkedBackends = (state: LinkState) => ({
   all: (target?: string) =>
     Promise.all(
@@ -84,5 +96,6 @@ export const createLinkedBackends = (state: LinkState) => ({
         .map(({ url }) => readBackend(state, url)),
     ),
   restart: (input: { url?: string; bootId?: string }) => restart(state, input),
+  status: (url: string) => statusOf(state, url),
   receive: (headers: Headers, input: unknown) => receive(state, headers, input),
 });

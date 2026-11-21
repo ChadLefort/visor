@@ -17,6 +17,7 @@ import { assertPasswordForBinding } from '@/server/auth/service';
 import type { OwnedStore } from '@/server/database/owned-store';
 import { sharedProfilePaths } from '@/server/database/profile-paths';
 import { createSecretRows } from '@/server/database/secret-rows';
+import { checkInstances } from '@/server/instances/check';
 import { ownerJira } from '@/server/jira/owner-jira';
 import { refreshLoginAgent } from '@/server/local-backend/background-route';
 import { startBackendControl } from '@/server/local-backend/control';
@@ -34,6 +35,7 @@ import { type ApplicationOptions } from '@/server/runtime/options';
 import {
   logStartupTiming,
   markStartup,
+  startupBuild,
   timeStartup,
   timeStartupAsync,
 } from '@/server/runtime/startup-timing';
@@ -558,6 +560,8 @@ const startControl = async (runtime: Runtime, root: string) => {
       read: () => readAppearance(runtime.app.context),
       choose: (theme) => chooseTheme(runtime.app.context, theme),
     },
+    instances: () =>
+      checkInstances({ link: runtime.app.link, sharing: runtime.app.sharing, build: startupBuild }),
     launchTiming: (timing) => {
       logLaunchTiming(timing);
 

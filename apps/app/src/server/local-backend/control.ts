@@ -9,6 +9,7 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { isLoopbackHost } from '@visor/shared/network';
 import * as z from 'zod';
 
+import { type InstancesReport, InstancesReportSchema } from '../instances/check-report';
 import { type LaunchTiming, LaunchTimingSchema } from '../runtime/launch-timing';
 import {
   type ControlPaths,
@@ -55,6 +56,8 @@ export type BackendClient = {
   sharingStatus: () => Promise<SharingStatus>;
   appearance: () => Promise<Appearance>;
   chooseTheme: (theme: string) => Promise<Appearance>;
+  /** Checks this instance and the linked ones from the backend, changing nothing. */
+  instances: () => Promise<InstancesReport>;
   /** Hands the desktop launcher's times to the backend's log. */
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
 };
@@ -80,6 +83,8 @@ type OwnerInput = {
   };
   /** Logs the desktop launcher's times, which it has no log of its own for. */
   launchTiming?: (timing: LaunchTiming) => void;
+  /** Checks this instance and the linked ones, for `backend-cli instances`. */
+  instances?: () => Promise<InstancesReport>;
 };
 
 type ControlAction =
@@ -91,6 +96,7 @@ type ControlAction =
   | 'sharing-status'
   | 'appearance'
   | 'choose-theme'
+  | 'instances'
   | 'launch-timing';
 
 const random = () => randomBytes(32).toString('hex');
@@ -183,8 +189,21 @@ const CONTROL_BODY = { limit: 8192, deadline: 3000 };
 // Except the appearance, which carries up to twenty custom themes back.
 const APPEARANCE_REPLY = { ...CONTROL_BODY, limit: 65_536 };
 
-const replyLimit = (action: ControlAction) =>
-  action === 'appearance' || action === 'choose-theme' ? APPEARANCE_REPLY : CONTROL_BODY;
+// And the instances check, with a line or two for each linked instance and each one nearby.
+const INSTANCES_REPLY = { ...CONTROL_BODY, limit: 262_144 };
+
+const replyLimit = (action: ControlAction) => {
+  if (action === 'instances') return INSTANCES_REPLY;
+
+  return action === 'appearance' || action === 'choose-theme' ? APPEARANCE_REPLY : CONTROL_BODY;
+};
+
+// Sharing waits as long as it takes; the instances check asks each linked one for a few seconds.
+const controlSignal = (action: ControlAction) => {
+  if (action === 'instances') return AbortSignal.timeout(60_000);
+
+  return ['shutdown', 'share', 'unshare'].includes(action) ? undefined : AbortSignal.timeout(3000);
+};
 
 // A theme id, which the appearance check then has to know.
 const themeId = (value: unknown) => {
@@ -232,9 +251,7 @@ const postControl = async (
       method: 'POST',
       headers: { authorization: `Bearer ${descriptor.token}`, 'content-type': 'application/json' },
       body: JSON.stringify({ ...identity(descriptor), root: paths.root, challenge, ...extra }),
-      signal: ['shutdown', 'share', 'unshare'].includes(action)
-        ? undefined
-        : AbortSignal.timeout(3000),
+      signal: controlSignal(action),
       redirect: 'error',
     });
   } catch (error) {
@@ -376,6 +393,13 @@ const backendClient = (
     sharingStatus: async () => parseSharingStatus((await call('sharing-status')).sharing),
     appearance: async () => appearanceOf(await call('appearance')),
     chooseTheme: async (theme) => appearanceOf(await call('choose-theme', { theme })),
+    instances: async () => {
+      const report = InstancesReportSchema.safeParse((await call('instances')).report);
+
+      if (!report.success) throw new Error('Local backend returned an invalid instances check.');
+
+      return report.data;
+    },
     reportLaunch: async (launch) => {
       await call('launch-timing', { launch });
     },
@@ -588,6 +612,12 @@ const runControlAction = async (
         : await input.appearance.choose(themeId(value.theme));
 
     return Response.json({ ...response, appearance });
+  }
+
+  if (action === '/instances') {
+    if (!input.instances) throw new Error('The instances check is unavailable.');
+
+    return Response.json({ ...response, report: await input.instances() });
   }
 
   if (action === '/launch-timing') {

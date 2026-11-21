@@ -577,6 +577,7 @@ export const createLinkService = (options: LinkOptions) => {
       signal?: AbortSignal,
     ) => extensionRequest(state, url, path, body, signal),
     restartBackend: backends.restart,
+    peerStatus: backends.status,
     backendFor: backends.receive,
     ...membership(state),
     /** Turns the group's todo or calendar sync on or off, and trades straight away. */
