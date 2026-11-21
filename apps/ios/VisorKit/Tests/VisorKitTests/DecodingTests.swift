@@ -199,3 +199,11 @@ private func fixture(_ name: String) throws -> Data {
 
   #expect(ISO8601.string(instant) == "2026-11-21T07:00:00.000Z")
 }
+
+@Test func diffsAFileAgainstHead() {
+  let lines = DiffLine.diff(from: "a\nb\nc", to: "a\nB\nc\nd")
+
+  #expect(lines.map(\.kind) == [.context, .removed, .added, .context, .added])
+  #expect(lines.map(\.text) == ["a", "b", "B", "c", "d"])
+  #expect(lines.compactMap(\.number) == [1, 2, 3, 4])
+}

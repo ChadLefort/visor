@@ -108,12 +108,14 @@ struct FolderView: View {
 }
 
 /// A file's text in JetBrains Mono with line numbers, and an editor that saves back to Visor, refused
-/// when the file changed on disk meanwhile.
+/// when the file changed on disk meanwhile. Once saved, it shows its changes against HEAD too.
 struct FileView: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
   let path: String
   @State private var file = Resource<Contents>()
+  @State private var head: String?
+  @State private var showsChanges = false
   @State private var editing = false
   @State private var draft = ""
   @State private var saving = false
@@ -153,16 +155,28 @@ struct FileView: View {
 
   private var text: String? { file.value?.text }
 
+  private var diff: [DiffLine]? {
+    guard let head, let text else { return nil }
+
+    return DiffLine.diff(from: head, to: text)
+  }
+
   private var reader: some View {
     ScrollView([.vertical, .horizontal]) {
       LazyVStack(alignment: .leading, spacing: 0) {
-        if let text {
+        if showsChanges, let diff {
+          ForEach(diff) { line in
+            CodeLine(number: line.number, text: line.text, kind: line.kind)
+          }
+        } else if let text {
           ForEach(Array(text.components(separatedBy: "\n").enumerated()), id: \.offset) { index, line in
             CodeLine(number: index + 1, text: line, kind: .context)
           }
         }
       }
       .padding(.vertical, 12)
+      // The lazy stack keeps rows it already drew, so the file and its diff each get their own.
+      .id(showsChanges && diff != nil)
     }
   }
 
@@ -207,6 +221,17 @@ struct FileView: View {
         .disabled(saving || draft == text)
       }
     } else {
+      if diff != nil, head != text {
+        ToolbarItem(placement: .principal) {
+          Picker("Show", selection: $showsChanges) {
+            Text("File").tag(false)
+            Text("Changes").tag(true)
+          }
+          .pickerStyle(.segmented)
+          .frame(width: 190)
+        }
+      }
+
       ToolbarItemGroup(placement: .topBarTrailing) {
         if let text, file.value?.revision != nil {
           Button("Edit", systemImage: "pencil") {
@@ -251,6 +276,15 @@ struct FileView: View {
       else { return }
 
       file.set(Contents(text: written.text ?? draft, revision: written.revision))
+
+      // Changes is an extra once saved; without HEAD the file shows as it is.
+      if head == nil, let client = app.client,
+        let read = try? await client.get(
+          VisorClient.path("/api/code/head", ["folder": folder.path, "path": path]), as: CodeHead.self)
+      {
+        head = read.text ?? ""
+      }
+
       editing = false
       saved += 1
     }
