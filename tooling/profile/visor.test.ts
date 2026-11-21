@@ -1,0 +1,98 @@
+import { expect, test } from 'bun:test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { temporaryFolder } from './profile.fixture';
+import { type Run, visorControl } from './visor';
+
+// Answers each command by its first words, in turn, and records what ran.
+const fakeRun = (answers: Record<string, number[]>, stdout = '') => {
+  const ran: string[] = [];
+
+  const run: Run = async (command) => {
+    const key = command.slice(0, 2).join(' ');
+
+    ran.push(command.join(' '));
+
+    return { exitCode: answers[key]?.shift() ?? 0, stdout };
+  };
+
+  return { ran, run };
+};
+
+const answers =
+  (...values: boolean[]) =>
+  async () =>
+    values.shift() ?? false;
+
+const options = { home: '/nowhere', checkout: '/checkout', tick: async () => {}, say: () => {} };
+
+test('on a Mac it quits the app, then asks the backend to stop, and opens the app again', async () => {
+  const { ran, run } = fakeRun({ '/usr/bin/pgrep -f': [0, 1] });
+
+  const visor = visorControl({
+    ...options,
+    platform: 'darwin',
+    run,
+    listening: answers(true, false),
+  });
+
+  const stopped = await visor.stop();
+
+  expect(stopped).toEqual({ app: true, service: false, backend: true });
+  expect(ran.map((line) => line.split(' ')[0])).toEqual([
+    '/usr/bin/pgrep',
+    '/usr/bin/osascript',
+    '/usr/bin/pgrep',
+    process.execPath,
+  ]);
+  expect(ran.at(-1)).toEndWith('run backend:stop');
+
+  await visor.start(stopped);
+
+  expect(ran.at(-1)).toBe('/usr/bin/open -b dev.visor.desktop');
+});
+
+test('on Linux it stops the service and starts only that again', async () => {
+  const { ran, run } = fakeRun({});
+  const visor = visorControl({ ...options, platform: 'linux', run, listening: answers(false) });
+  const stopped = await visor.stop();
+
+  expect(stopped).toEqual({ app: false, service: true, backend: false });
+  expect(ran).toEqual(['systemctl --user is-active --quiet visor', 'systemctl --user stop visor']);
+
+  await visor.start(stopped);
+
+  expect(ran.at(-1)).toBe('systemctl --user start visor');
+});
+
+test('gives up, without killing anything, when the backend keeps running', async () => {
+  const { ran, run } = fakeRun({ 'systemctl --user': [3] });
+  const visor = visorControl({ ...options, platform: 'linux', run, listening: async () => true });
+
+  await expect(visor.stop()).rejects.toThrow('still running');
+  expect(ran.filter((line) => line.endsWith('backend:stop'))).toHaveLength(1);
+});
+
+test("on Linux the build is the commit of the service's checkout", async () => {
+  await using home = await temporaryFolder();
+
+  await mkdir(join(home.path, '.config/systemd/user'), { recursive: true });
+  await writeFile(
+    join(home.path, '.config/systemd/user/visor.service'),
+    '[Service]\nWorkingDirectory=/srv/visor\n',
+  );
+
+  const { ran, run } = fakeRun({}, 'abc123def\n');
+
+  const visor = visorControl({
+    ...options,
+    home: home.path,
+    platform: 'linux',
+    run,
+    listening: answers(),
+  });
+
+  expect(await visor.build()).toBe('abc123def');
+  expect(ran).toEqual(['git -C /srv/visor rev-parse --short=9 HEAD']);
+});
