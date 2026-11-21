@@ -846,6 +846,24 @@ it('updates a Live Activity as its stage moves, and ends it when the work needs 
   expect(live()).toHaveLength(2);
 });
 
+it("starts a Live Activity in its own phone's environment when another phone registered since", async () => {
+  const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
+
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone({ token: 'cd'.repeat(32), environment: 'production' });
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await push.fire();
+
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+
+  const starts = apns.requests.filter(
+    (request) => request.headers['apns-push-type'] === 'liveactivity',
+  );
+
+  expect(starts.map((request) => request.host)).toEqual(['api.sandbox.push.apple.com']);
+});
+
 it('starts a Live Activity with the push-to-start token when work begins running without one', async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
 

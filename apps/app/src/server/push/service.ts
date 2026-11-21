@@ -434,9 +434,12 @@ const unregisterPhone = async (state: PushState, { token }: { token: string }) =
   return view(state);
 };
 
-// The app sends activity tokens without an environment; they share the phone's.
-const environmentOf = ({ config }: PushState, environment?: ApnsEnvironment) =>
-  environment ?? config.apnsDevices.at(-1)?.environment ?? 'production';
+// The app sends activity tokens without an environment; they share their own phone's.
+const environmentOf = ({ config }: PushState, device: string, environment?: ApnsEnvironment) =>
+  environment ??
+  config.apnsDevices.find((phone) => phone.token === device)?.environment ??
+  config.apnsDevices.at(-1)?.environment ??
+  'production';
 
 // One activity per conversation on each phone.
 const registerActivity = async (
@@ -447,7 +450,7 @@ const registerActivity = async (
     key,
     token: token.toLowerCase(),
     device: device.toLowerCase(),
-    environment: environmentOf(state, environment),
+    environment: environmentOf(state, device.toLowerCase(), environment),
     startedAt: state.activities.startedAt(key, Date.now()),
   };
 
@@ -470,7 +473,7 @@ const registerActivityStart = async (
   const start: ApnsStartToken = {
     token: token.toLowerCase(),
     device: device.toLowerCase(),
-    environment: environmentOf(state, environment),
+    environment: environmentOf(state, device.toLowerCase(), environment),
   };
 
   const others = state.config.activityStarts.filter(
