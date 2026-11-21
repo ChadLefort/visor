@@ -21,6 +21,8 @@ final class TerminalSession {
   private(set) var folder: String?
   private(set) var title = ""
   private(set) var palette: TerminalPalette
+  /// What selected text draws under.
+  private(set) var selection: TerminalColor
   /// Something that went wrong while the terminal stays up, like typing that didn't arrive.
   var problem: String?
   var selecting = false
@@ -45,6 +47,7 @@ final class TerminalSession {
   init(transport: any TerminalTransport, theme: VisorTheme) throws {
     terminal = try Terminal(columns: 80, rows: 24)
     palette = .visor(theme)
+    selection = TerminalPalette.selection(theme)
     self.transport = transport
     adopt(terminal)
   }
@@ -66,6 +69,7 @@ final class TerminalSession {
 
   func apply(_ theme: VisorTheme) {
     palette = .visor(theme)
+    selection = TerminalPalette.selection(theme)
     terminal.setPalette(palette)
     canvas?.setNeedsDisplay()
   }

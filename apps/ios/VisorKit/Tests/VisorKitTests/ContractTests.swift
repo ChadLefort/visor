@@ -38,3 +38,22 @@ import Testing
 @Test func theRexActionsAreTheServers() {
   #expect(Set(RexAction.Name.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.rexActions))
 }
+
+@Test func aBuiltInThemeKeepsItsOwnTerminalColors() throws {
+  let theme = try #require(VisorTheme.builtIn.last)
+
+  #expect(theme.terminalColors == theme.terminal)
+}
+
+@Test func aThemeTheOwnerMadeTakesTheRestOfItsTerminalFromItsPalette() {
+  let theme = VisorTheme(
+    id: "mine", name: "Mine", scheme: "dark", palette: ["panel": "#101010", "purple": "#a020f0"],
+    terminal: ["red": "#ff0000"])
+  let colors = theme.terminalColors
+
+  #expect(colors["background"] == "#101010")
+  #expect(colors["magenta"] == "#a020f0")
+  #expect(colors["red"] == "#ff0000")
+  #expect(colors["green"] == VisorTheme.oneDark.terminal?["green"])
+  #expect(Set(colors.keys) == Set(Contract.shared.terminal.fromPalette.keys))
+}

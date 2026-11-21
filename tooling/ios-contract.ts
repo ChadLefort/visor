@@ -4,7 +4,13 @@
 import { join } from 'node:path';
 
 import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
-import { BUILT_IN_THEMES, readablePalette, terminalPalette } from '@visor/shared/appearance/themes';
+import {
+  BUILT_IN_THEMES,
+  type Palette,
+  PALETTE_KEYS,
+  readablePalette,
+  terminalPalette,
+} from '@visor/shared/appearance/themes';
 import {
   HEARTBEAT_EVERY,
   HEARTBEAT_QUIET,
@@ -44,6 +50,10 @@ const sentinel = () =>
     runs: [...d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)].map((run) => run.slice(1).map(Number)),
   }));
 
+// Which palette color each terminal color takes, for a theme the owner made without its own.
+const terminalFromPalette = () =>
+  terminalPalette({}, Object.fromEntries(PALETTE_KEYS.map((key) => [key, key])) as Palette);
+
 // Only how a call shows: what a conversation may use stays the server's business.
 const SHOWN = ['label', 'kind', 'icon', 'batch', 'role', 'standalone', 'hidden', 'attachment'];
 
@@ -64,6 +74,7 @@ export const iosContract = () =>
       terminal: {
         limits: TERMINAL_LIMITS,
         rexActions: [...RexActionSchema._zod.propValues.action],
+        fromPalette: terminalFromPalette(),
       },
       needKinds: NEED_ROW_KINDS,
       serverRanges: SERVER_RANGES,

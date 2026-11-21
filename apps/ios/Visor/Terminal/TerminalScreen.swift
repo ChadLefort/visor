@@ -231,7 +231,7 @@ private struct TerminalSurface: UIViewRepresentable {
   func makeUIView(context: Context) -> TerminalCanvas {
     let canvas = TerminalCanvas()
     canvas.fontSize = fontSize
-    canvas.selectionColor = TerminalPalette.selection(ThemeStore.shared.theme)
+    canvas.selectionColor = session.selection
     canvas.send = { [weak session] in session?.send($0) }
     canvas.onResize = { [weak session] in session?.resized(columns: $0, rows: $1) }
     canvas.takeModifiers = { [weak keyboard] in keyboard?.takeModifiers() ?? [] }
@@ -249,6 +249,6 @@ private struct TerminalSurface: UIViewRepresentable {
   func updateUIView(_ canvas: TerminalCanvas, context: Context) {
     canvas.fontSize = CGFloat(fontSize)
     canvas.selecting = session.selecting
-    canvas.selectionColor = TerminalPalette.selection(ThemeStore.shared.theme)
+    canvas.selectionColor = session.selection
   }
 }

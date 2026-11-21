@@ -4871,7 +4871,31 @@
       "go-to-tab",
       "popup",
       "new-agent"
-    ]
+    ],
+    "fromPalette": {
+      "background": "panel",
+      "foreground": "text",
+      "cursor": "accent",
+      "cursorAccent": "bg",
+      "selectionBackground": "border",
+      "selectionForeground": "text",
+      "black": "panel",
+      "red": "red",
+      "green": "green",
+      "yellow": "yellow",
+      "blue": "blue",
+      "magenta": "purple",
+      "cyan": "cyan",
+      "white": "muted",
+      "brightBlack": "dim",
+      "brightRed": "red",
+      "brightGreen": "green",
+      "brightYellow": "yellow",
+      "brightBlue": "blue",
+      "brightMagenta": "purple",
+      "brightCyan": "cyan",
+      "brightWhite": "text"
+    }
   },
   "needKinds": [
     "approval",

@@ -16,7 +16,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   var selecting = false {
     didSet { if !selecting { selectionStart = nil } }
   }
-  var selectionColor = TerminalColor(red: 0x3A, green: 0x40, blue: 0x4A)
+  var selectionColor: TerminalColor?
   var fontSize: CGFloat = 13 { didSet { if fontSize != oldValue { fontChanged() } } }
   /// Keeps the terminal's own size, a Rex terminal's, which follows the Mac's or the phone's as Rex
   /// gives it to one, and shows the part around the cursor: the bottom rows, and sideways by
@@ -149,7 +149,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
       (foreground, background) = (background ?? frame.background, foreground)
     }
 
-    if cell.selected { background = selectionColor }
+    if cell.selected, let selectionColor { background = selectionColor }
 
     return (foreground, background)
   }

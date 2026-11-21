@@ -43,6 +43,9 @@ struct TerminalContract: Decodable, Sendable {
 
   let limits: [String: Limit]
   let rexActions: [String]
+  /// The palette color each terminal color takes in a theme without its own, like `panel` for
+  /// `background`.
+  let fromPalette: [String: String]
 
   /// A size kept within what the server takes for `cols` or `rows`.
   static func clamp(_ value: Int, _ key: String) -> Int {
@@ -81,6 +84,14 @@ public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
 
   public static var oneDark: VisorTheme {
     builtIn.first ?? VisorTheme(id: "one-dark", name: "One Dark", scheme: "dark", palette: [:])
+  }
+
+  /// Every terminal color by key: the theme's own, then for one the owner made, the rest from its
+  /// palette as the web app's `terminalPalette` takes them, then One Dark's.
+  public var terminalColors: [String: String] {
+    let fromPalette = Contract.shared.terminal.fromPalette.compactMapValues { palette[$0] }
+
+    return (Self.oneDark.terminal ?? [:]).merging(fromPalette) { $1 }.merging(terminal ?? [:]) { $1 }
   }
 
   public init(id: String, name: String, scheme: String, palette: [String: String], terminal: [String: String]? = nil) {
