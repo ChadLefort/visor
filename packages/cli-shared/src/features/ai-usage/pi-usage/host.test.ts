@@ -26,6 +26,18 @@ const codexUsage = {
 const answer = (url: string) => {
   if (url === 'https://chatgpt.com/backend-api/wham/usage') return Response.json(codexUsage);
 
+  if (url === 'https://api.anthropic.com/api/oauth/usage')
+    return Response.json({
+      five_hour: { utilization: 10 },
+      extra_usage: {
+        is_enabled: true,
+        currency: 'USD',
+        decimal_places: 2,
+        used_credits: 12000,
+        monthly_limit: 50000,
+      },
+    });
+
   if (url.includes('/oauth/token'))
     return Response.json({ error: 'invalid_grant' }, { status: 400 });
 
@@ -46,7 +58,12 @@ beforeAll(async () => {
         expires: Date.now() + hour,
         accountId: 'account',
       },
-      anthropic: { type: 'oauth', access: 'old', refresh: 'anthropic-refresh', expires: 1 },
+      anthropic: {
+        type: 'oauth',
+        access: 'sk-ant-oat-fixture',
+        refresh: 'anthropic-refresh',
+        expires: Date.now() + hour,
+      },
     }),
     { mode: 0o600 },
   );
@@ -108,8 +125,19 @@ it('has no account for a provider without a credential', async () => {
   expect(await (await usageHost()).query('deepseek', AbortSignal.timeout(5000))).toBeNull();
 });
 
-it("asks for a new Anthropic sign-in once Pi can't refresh it", async () => {
+it("reads Claude extra usage through pi-usage, and Pi's Anthropic token for the plan windows", async () => {
   const { usageHost } = await import('./host');
+  const host = await usageHost();
+  const before = requests.filter(({ url }) => url.endsWith('/api/oauth/usage')).length;
 
-  expect(await (await usageHost()).anthropicToken()).toBe('sign-in-required');
+  expect(await host.anthropicToken()).toEqual({ token: 'sk-ant-oat-fixture' });
+  expect(await host.extraUsage(AbortSignal.timeout(5000))).toEqual({
+    used: 120,
+    remaining: 380,
+    limit: 500,
+    unit: 'currency',
+    currency: 'USD',
+  });
+  // pi-usage reads the usage endpoint once for extra usage; visor reads it once more for the windows.
+  expect(requests.filter(({ url }) => url.endsWith('/api/oauth/usage')).length - before).toBe(1);
 });

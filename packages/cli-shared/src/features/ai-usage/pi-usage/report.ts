@@ -127,6 +127,14 @@ const bankedDetail = (metrics: Metric[]) => {
     : {};
 };
 
+// The providers pi-usage reads only through their account sign-in, never an API key.
+const OAUTH_ONLY: ReadonlySet<string> = new Set([
+  'openai-codex',
+  'openai',
+  'github-copilot',
+  'xai',
+]);
+
 const UNAVAILABLE: Record<string, string> = {
   'selection-required': 'Pick its billing account in Pi first.',
   timeout: 'The provider took too long to answer.',
@@ -165,7 +173,11 @@ export const toProviderResult = (
     };
   }
 
-  if (data.reason === 'unsupported' || (!signIn && data.reason === 'auth-unavailable')) return null;
+  // An API key on a provider whose usage only its account sign-in can read has none to show.
+  const keyOnly = signIn === 'key' && OAUTH_ONLY.has(family);
+
+  if (data.reason === 'unsupported' || (data.reason === 'auth-unavailable' && (!signIn || keyOnly)))
+    return null;
 
   if (data.reason === 'auth-unavailable' && signIn === 'oauth')
     return { ...createProviderErrorResult(provider, 'Sign in again'), signInRequired: true };

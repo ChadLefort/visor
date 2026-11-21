@@ -41,9 +41,9 @@ type ModelReadDependencies = {
   options: { modelOptions?: ApplicationModelsOptions };
 };
 
-// Providers ask that their usage endpoints aren't read often, so the background read keeps to the
-// reader's own five minute wait.
-const BACKGROUND_REFRESH_MS = 5 * 60_000;
+// Each provider keeps to its reader's own five minute wait between reads, so a check every minute
+// reads each one again soon after its wait is over.
+const BACKGROUND_REFRESH_MS = 60_000;
 
 // Usage comes through Visor's own CLI; tests pass a stand-in.
 export const createUsageReader = (config: Config, modelOptions?: ApplicationModelsOptions) => {

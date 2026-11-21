@@ -50,7 +50,8 @@ export const AgentStatusSchema = z
       reason: z.optional(z.string()),
     }),
     quota: z.object({ reason: z.string() }),
-    providerUsage: z.optional(ProviderUsageSnapshotSchema),
+    // An instance on another usage protocol reads as having none, rather than losing the snapshot.
+    providerUsage: z.optional(z.catch(z.optional(ProviderUsageSnapshotSchema), undefined)),
   })
   // Usage read for a provider belongs to the model's own provider.
   .check(

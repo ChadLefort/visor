@@ -64,6 +64,21 @@ describe('loadConfig', () => {
     expect(config.ai_usage).toEqual({ ...AI_USAGE_DEFAULTS, 'claude-code': false });
   });
 
+  it('still loads a config written for the readers pi-usage replaced, ignoring their switches', () => {
+    writeFileSync(
+      file('config.json'),
+      JSON.stringify({
+        ai_usage: {
+          openai: false,
+          copilot: false,
+          copilot_credits: { org: 'fixture-org', limit: 1 },
+        },
+      }),
+    );
+
+    expect(loadConfig().ai_usage).toEqual(AI_USAGE_DEFAULTS);
+  });
+
   it('stops with the path and the reason for a broken file', () => {
     writeFileSync(file('config.json'), '{invalid json!!!');
     expect(() => loadConfig()).toThrow(ConfigError);
