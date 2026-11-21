@@ -45,3 +45,13 @@ import Testing
     }
   }
 }
+
+@Test func visorsOwnReplyMisheardIsAnEcho() {
+  let reply = "The office lights are on, and both entities report on."
+
+  #expect(VoiceTurn.isEcho("Their office lights are on, and both entities report on.", of: reply))
+  #expect(VoiceTurn.isEcho("Both entities report on", of: reply))
+  #expect(!VoiceTurn.isEcho("Can you go ahead and turn them off?", of: reply))
+  #expect(!VoiceTurn.isEcho("on", of: reply))
+  #expect(!VoiceTurn.isEcho("lights on", of: ""))
+}

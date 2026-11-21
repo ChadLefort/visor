@@ -165,7 +165,7 @@ struct AccountView: View {
 /// The controls Visor adds, and how to put one on the Action button.
 struct ActionButtonView: View {
   @AppStorage(AppPreferences.speakReplies) private var speakReplies = true
-  @AppStorage(AppPreferences.listenUntilPause) private var listenUntilPause = true
+  @AppStorage(AppPreferences.handsFree) private var handsFree = false
 
   var body: some View {
     List {
@@ -189,7 +189,10 @@ struct ActionButtonView: View {
 
       Section {
         Toggle("Speak replies", isOn: $speakReplies)
-        Toggle("Listen until I pause", isOn: $listenUntilPause)
+        Picker("Sentinel listens", selection: $handsFree) {
+          Text("While I hold").tag(false)
+          Text("Until I pause").tag(true)
+        }
       } footer: {
         Text("Also on Siri as \"Talk to Visor\", in Control Center and on the Lock Screen.")
       }

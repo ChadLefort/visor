@@ -2,12 +2,15 @@ import Foundation
 import Observation
 import VisorKit
 
-/// Sentinel's conversation, hands free: the owner talks, a pause ends their turn, Visor answers out
-/// loud, and it listens again on its own. Talking over Visor while it thinks or speaks cuts it off,
-/// and a while of quiet puts it to rest until the owner taps to talk.
+/// Sentinel's conversation. Held, the owner talks while holding the button and letting go sends it.
+/// Hands free, a pause ends their turn, Visor answers out loud, and it listens again on its own.
+/// Talking over Visor, or holding the button, while it thinks or speaks cuts it off, and a while of
+/// quiet puts it to rest until the owner taps to talk.
 @Observable
 final class SentinelModel {
   enum Phase: Equatable {
+    /// Held: the mic is on, waiting for the button.
+    case ready
     case listening, thinking, speaking
     /// Quiet for a while, so the mic is off until a tap.
     case resting
@@ -23,10 +26,61 @@ final class SentinelModel {
   @ObservationIgnored private var talking: Task<Void, Never>?
   @ObservationIgnored private var answering: Task<Void, Never>?
   @ObservationIgnored private var session: VoiceSession?
+  @ObservationIgnored private var app: AppModel?
+  @ObservationIgnored private var handsFree = false
+  /// What the owner last said and when, since its final words can land again a moment later.
+  @ObservationIgnored private var lastSaid = ""
+  @ObservationIgnored private var saidAt = Date.distantPast
+  @ObservationIgnored private var idleSince = Date()
 
-  func start(_ app: AppModel) {
+  /// How long the held mic stays on with the button untouched.
+  private static let heldRest: TimeInterval = 60
+
+  func start(_ app: AppModel, handsFree: Bool) {
+    self.app = app
+    self.handsFree = handsFree
     talking?.cancel()
+    answering?.cancel()
     talking = Task { await talk(app) }
+  }
+
+  /// The button went down: listen, cutting Visor off when it's answering.
+  func press() {
+    guard let session, phase != .resting, !isFailed else { return }
+
+    answering?.cancel()
+    session.hush()
+    _ = session.take()
+    listen()
+  }
+
+  /// The button came up: what was said goes to Visor once the last words are in.
+  func release() {
+    guard let session, let app, phase == .listening, !handsFree else { return }
+
+    idleSince = Date()
+    answering = Task {
+      try? await Task.sleep(for: .milliseconds(500))
+
+      let said = session.take()
+
+      guard !Task.isCancelled else { return }
+      guard !said.isEmpty else {
+        phase = .ready
+
+        return
+      }
+
+      await answer(said, app: app, session: session)
+
+      if !Task.isCancelled, phase != .listening, !isFailed { phase = .ready }
+
+      idleSince = Date()
+    }
+  }
+
+  private var isFailed: Bool {
+    if case .failed = phase { true } else { false }
   }
 
   func stop() {
@@ -55,10 +109,18 @@ final class SentinelModel {
       return
     }
 
+    guard handsFree else { return await hold() }
+
     listen()
 
     while let ending = await session.turn(.conversation) {
       switch ending {
+      // Visor's own reply, or the owner's last words landing again.
+      case .said(let text) where VoiceTurn.isEcho(text, of: reply) || repeats(text):
+        _ = session.take()
+        listen()
+
+        continue
       case .said(let text):
         let answer = Task { await answer(text, app: app, session: session) }
 
@@ -76,8 +138,33 @@ final class SentinelModel {
         return
       }
 
-      if !Task.isCancelled, phase != .listening { listen() }
+      // Unless the owner cut in, what the mic heard meanwhile was Visor itself, which the echo
+      // canceller doesn't always take out.
+      if !Task.isCancelled, phase != .listening {
+        _ = session.take()
+        listen()
+      }
     }
+  }
+
+  // Held: the mic stays on, so the button starts at once, until it's left alone for a while.
+  private func hold() async {
+    phase = .ready
+    idleSince = Date()
+
+    while !Task.isCancelled {
+      try? await Task.sleep(for: .seconds(1))
+
+      if phase == .ready, Date().timeIntervalSince(idleSince) > Self.heldRest {
+        phase = .resting
+
+        return
+      }
+    }
+  }
+
+  private func repeats(_ text: String) -> Bool {
+    Date().timeIntervalSince(saidAt) < 8 && VoiceTurn.isEcho(text, of: lastSaid)
   }
 
   private func listen() {
@@ -95,9 +182,14 @@ final class SentinelModel {
     case .listening:
       heard = update.text
     case .thinking, .speaking:
+      // Held, only the button cuts in.
+      guard handsFree else { return }
+
       let words = update.text.split(separator: " ")
 
-      guard words.count >= 2, !reply.lowercased().contains(update.text.lowercased()) else { return }
+      // Without the echo canceller, what the mic hears while Visor speaks is mostly Visor.
+      guard phase == .thinking || session?.cancelsEcho == true else { return }
+      guard words.count >= 2, !VoiceTurn.isEcho(update.text, of: reply), !repeats(update.text) else { return }
 
       answering?.cancel()
       session?.hush()
@@ -109,6 +201,8 @@ final class SentinelModel {
   }
 
   private func answer(_ text: String, app: AppModel, session: VoiceSession) async {
+    lastSaid = text
+    saidAt = Date()
     heard = text
     reply = ""
     phase = .thinking

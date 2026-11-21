@@ -49,6 +49,9 @@ final class VoiceSession {
     return nil
   }
 
+  /// Whether the owner can talk over Visor's voice, which the mic otherwise hears too.
+  var cancelsEcho: Bool { engine.cancelsEcho }
+
   /// What the owner has said so far, which starts the next turn afresh.
   func take() -> String { engine.take() }
 

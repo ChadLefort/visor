@@ -24,7 +24,11 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   /// How far into the audio the latest result reached, and how far `take()` has taken.
   private var reached = CMTime.zero
   private var taken = CMTime.zero
+  /// How much audio the transcriber has been handed, in its own frames.
+  private var fed = CMTime.zero
   private var transcribing: Error?
+  /// Whether the mic has handed over any sound yet.
+  private var sounded = false
   private let lock = NSLock()
 
   /// What the owner has said since the last `take()`, as it's heard.
@@ -32,6 +36,9 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
   /// When words last arrived, to tell a pause that ends the owner's turn.
   var sinceWords: TimeInterval { lock.withLock { Date().timeIntervalSince(lastWords) } }
+
+  /// Whether the echo canceller takes Visor's own voice out of the mic, so the owner can talk over it.
+  var cancelsEcho: Bool { engine.inputNode.isVoiceProcessingEnabled }
 
   /// Why transcription stopped, when it failed rather than being stopped.
   var failure: Error? { lock.withLock { transcribing } }
@@ -43,12 +50,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
     try session.setActive(true, options: .notifyOthersOnDeactivation)
 
-    // The echo canceller, which hears what this engine plays and takes it out of the mic. The
-    // simulator has no voice processing to give.
-    #if !targetEnvironment(simulator)
-      try engine.inputNode.setVoiceProcessingEnabled(true)
-    #endif
-
     let locale = await SpeechTranscriber.supportedLocale(equivalentTo: .current) ?? Locale(identifier: "en-US")
     let transcriber = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
 
@@ -57,10 +58,9 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     }
 
     let analyzer = SpeechAnalyzer(modules: [transcriber])
-    let hardware = engine.inputNode.outputFormat(forBus: 0)
+    let natural = engine.inputNode.outputFormat(forBus: 0)
     let format =
-      await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber], considering: hardware) ?? hardware
-    let converter = AVAudioConverter(from: hardware, to: format)
+      await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber], considering: natural) ?? natural
     let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
 
     self.analyzer = analyzer
@@ -109,20 +109,65 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     }
 
     engine.attach(voice)
+
+    // The echo canceller, which hears what this engine plays and takes it out of the mic, so the
+    // owner can talk over Visor. It can leave the mic silent on a phone, with no error, so without
+    // sound soon it listens without it. The simulator has none to give.
+    #if targetEnvironment(simulator)
+      try listen(cancellingEcho: false, into: format, update: update)
+    #else
+      try listen(cancellingEcho: true, into: format, update: update)
+
+      if await !soundArrives(within: .seconds(1)) {
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        try listen(cancellingEcho: false, into: format, update: update)
+      }
+    #endif
+
+    analyzing = Task { try await analyzer.analyzeSequence(stream) }
+  }
+
+  private func listen(
+    cancellingEcho: Bool, into format: AVAudioFormat, update: @escaping @Sendable (Heard) -> Void
+  ) throws {
+    if engine.inputNode.isVoiceProcessingEnabled != cancellingEcho {
+      try engine.inputNode.setVoiceProcessingEnabled(cancellingEcho)
+    }
+
+    let hardware = engine.inputNode.outputFormat(forBus: 0)
+    let converter = AVAudioConverter(from: hardware, to: format)
+
     engine.connect(voice, to: engine.mainMixerNode, format: nil)
     engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: hardware) { [weak self] buffer, _ in
       guard let self else { return }
 
+      lock.withLock { sounded = true }
       update(Heard(text: heard, level: Self.level(buffer)))
 
       if let converted = Self.convert(buffer, with: converter, to: format) {
+        lock.withLock {
+          fed = CMTimeAdd(
+            fed, CMTime(value: CMTimeValue(converted.frameLength), timescale: CMTimeScale(format.sampleRate)))
+        }
         input?.yield(AnalyzerInput(buffer: converted))
       }
     }
 
     engine.prepare()
     try engine.start()
-    analyzing = Task { try await analyzer.analyzeSequence(stream) }
+  }
+
+  private func soundArrives(within wait: Duration) async -> Bool {
+    let until = ContinuousClock.now + wait
+
+    while ContinuousClock.now < until {
+      if lock.withLock({ sounded }) { return true }
+
+      try? await Task.sleep(for: .milliseconds(50))
+    }
+
+    return lock.withLock { sounded }
   }
 
   /// What the owner said, and starts listening for what comes next.
@@ -132,7 +177,9 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
       finished = ""
       volatile = ""
-      taken = reached
+      // Everything the mic has heard so far, and a moment of the room's echo after it, even if the
+      // transcriber hasn't caught up yet: the tail of Visor's own voice lands after it stops.
+      taken = CMTimeMaximum(reached, CMTimeAdd(fed, CMTime(seconds: 0.4, preferredTimescale: 1000)))
 
       return said
     }

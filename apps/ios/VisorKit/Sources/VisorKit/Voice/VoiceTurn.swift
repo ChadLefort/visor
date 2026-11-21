@@ -29,6 +29,35 @@ public struct VoiceTurn: Sendable, Hashable {
     return .waiting
   }
 
+  /// Whether what the mic heard is Visor's own reply coming back, misheard a little: most of its words,
+  /// in order. One word on its own is the owner's, since a "yes" may well be in the reply too.
+  public static func isEcho(_ heard: String, of reply: String) -> Bool {
+    let said = words(heard)
+    let spoken = words(reply)
+
+    guard said.count >= 2, !spoken.isEmpty else { return false }
+
+    // The longest run of the reply's words, in order, that the heard words follow.
+    var row = Array(repeating: 0, count: spoken.count + 1)
+
+    for word in said {
+      var previous = 0
+
+      for index in spoken.indices {
+        let above = row[index + 1]
+
+        row[index + 1] = word == spoken[index] ? previous + 1 : max(row[index + 1], row[index])
+        previous = above
+      }
+    }
+
+    return Double(row[spoken.count]) >= Double(said.count) * 0.75
+  }
+
+  private static func words(_ text: String) -> [String] {
+    text.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" }.map(String.init)
+  }
+
   /// Words dictated after what was already typed, with a space between unless one's there.
   public static func typing(_ heard: String, after typed: String) -> String {
     typed.isEmpty || typed.hasSuffix(" ") || typed.hasSuffix("\n") ? typed + heard : typed + " " + heard

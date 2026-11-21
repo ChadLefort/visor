@@ -14,5 +14,5 @@ enum AppPreferences {
   static let pushDevice = "apnsDevice"
   static let server = "server"
   static let speakReplies = "speakReplies"
-  static let listenUntilPause = "listenUntilPause"
+  static let handsFree = "sentinelHandsFree"
 }

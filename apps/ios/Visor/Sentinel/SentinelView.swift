@@ -8,6 +8,8 @@ struct SentinelView: View {
   @Environment(\.dismiss) private var dismiss
   @State private var model = SentinelModel()
   @State private var eye = SentinelEye()
+  @State private var holding = false
+  @AppStorage(AppPreferences.handsFree) private var handsFree = false
 
   var body: some View {
     VStack(spacing: 0) {
@@ -43,7 +45,7 @@ struct SentinelView: View {
           switch model.phase {
           case .listening, .speaking: await eye.wander(scanning: false)
           case .thinking: await eye.wander(scanning: true)
-          case .failed, .resting: eye.look(0, 0)
+          case .ready, .failed, .resting: eye.look(0, 0)
           }
         }
 
@@ -53,6 +55,8 @@ struct SentinelView: View {
 
       VStack(spacing: 14) {
         switch model.phase {
+        case .ready:
+          Text("Hold the button and talk").font(.title3).foregroundStyle(Palette.muted)
         case .listening:
           (Text(model.heard.isEmpty ? "Listening" : model.heard) + Text(" |").foregroundStyle(Palette.accent))
             .font(.title2.weight(.semibold))
@@ -76,31 +80,81 @@ struct SentinelView: View {
 
       Spacer()
 
-      VStack(spacing: 12) {
-        switch model.phase {
-        case .listening:
-          note("Just talk. A pause sends it.")
-        case .thinking:
-          note("Talk to cut in")
-        case .speaking:
-          note("Talk anytime to cut in")
-        case .resting, .failed:
-          Button {
-            model.start(app)
-          } label: {
-            Label("Talk", systemImage: "mic.fill").fontWeight(.semibold).padding(.horizontal, 16).padding(
-              .vertical, 6)
+      VStack(spacing: 16) {
+        if !handsFree, holdable {
+          holdButton
+          note(model.phase == .listening ? "Let go to send" : "Hold to talk, and to cut in")
+        } else {
+          switch model.phase {
+          case .listening:
+            note("Just talk. A pause sends it.")
+          case .thinking:
+            note("Talk to cut in")
+          case .speaking:
+            note("Talk anytime to cut in")
+          case .ready, .resting, .failed:
+            Button {
+              model.start(app, handsFree: handsFree)
+            } label: {
+              Label("Talk", systemImage: "mic.fill").fontWeight(.semibold).padding(.horizontal, 16).padding(
+                .vertical, 6)
+            }
+            .buttonStyle(.glassProminent)
+            .foregroundStyle(Palette.onAccent)
           }
-          .buttonStyle(.glassProminent)
-          .foregroundStyle(Palette.onAccent)
         }
+
+        Picker("Listening", selection: $handsFree) {
+          Text("Hold to talk").tag(false)
+          Text("Hands-free").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 260)
       }
       .padding(.bottom, 32)
     }
     .background(Palette.bg)
     .sensoryFeedback(.start, trigger: model.phase == .listening)
-    .task { model.start(app) }
+    .task { model.start(app, handsFree: handsFree) }
+    .onChange(of: handsFree) { _, handsFree in model.start(app, handsFree: handsFree) }
     .onDisappear { model.stop() }
+  }
+
+  // The button shows while the held mic is on: everything but resting and a failure.
+  private var holdable: Bool {
+    switch model.phase {
+    case .ready, .listening, .thinking, .speaking: true
+    case .resting, .failed: false
+    }
+  }
+
+  // Down starts listening and up sends; holding it while Visor answers cuts it off.
+  private var holdButton: some View {
+    Image(systemName: "mic.fill")
+      .font(.system(size: 30, weight: .semibold))
+      .foregroundStyle(holding ? Palette.onAccent : Palette.accent)
+      .frame(width: 88, height: 88)
+      .background(holding ? Palette.accent : Palette.accentSoft, in: .circle)
+      .scaleEffect(holding ? 1.08 : 1)
+      .animation(.snappy, value: holding)
+      .contentShape(.circle)
+      .gesture(
+        DragGesture(minimumDistance: 0)
+          .onChanged { _ in
+            guard !holding else { return }
+
+            holding = true
+            model.press()
+          }
+          .onEnded { _ in
+            holding = false
+            model.release()
+          }
+      )
+      .sensoryFeedback(.impact(weight: .medium), trigger: holding)
+      .accessibilityElement()
+      .accessibilityLabel("Hold to talk")
+      .accessibilityAddTraits(.isButton)
   }
 
   private func note(_ text: String) -> some View {
