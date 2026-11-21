@@ -216,3 +216,19 @@ test('a backend that cannot restart says what backups need', async ({ page, open
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Back up now' })).toHaveCount(0);
 });
+
+test("a restart that couldn't drain shows why, and the page doesn't wait on it", async ({
+  page,
+  openFixture,
+}) => {
+  await openBackups(page, openFixture, [], {
+    initial: {
+      ...backups,
+      restarting: true,
+      error: 'Backend could not restart safely. Check its logs before trying again.',
+    },
+  });
+  await expect(page.getByText('Backend could not restart safely.', { exact: false })).toBeVisible();
+  await expect(page.getByText(/Visor is restarting/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Back up now' })).toBeEnabled();
+});

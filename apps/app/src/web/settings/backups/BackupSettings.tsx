@@ -199,7 +199,8 @@ const Backups: FC<{ view: BackupsView }> = ({ view }) => {
   const [choice, setChoice] = useState<Choice>();
   const ask = useAskRestart();
   const reconnect = useReconnect();
-  const busy = ask.isPending || reconnect.isPending || view.restarting;
+  // A restart that couldn't drain leaves this backend running, so there's nothing to wait for.
+  const busy = !view.error && (ask.isPending || reconnect.isPending || view.restarting);
 
   const close = () => {
     setChoice(undefined);
@@ -222,6 +223,7 @@ const Backups: FC<{ view: BackupsView }> = ({ view }) => {
 
   return (
     <>
+      {view.error && <ErrorNotice>{view.error}</ErrorNotice>}
       {view.last && view.last.outcome !== 'done' && !busy && (
         <div className="notice notice-warning settings-notice" role="status">
           {lastText(view.last)}

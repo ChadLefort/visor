@@ -71,7 +71,12 @@ export const useReconnect = () => {
       waitForNewBoot(
         () => client.fetchQuery({ ...backupsOptions, staleTime: 0 }),
         bootId,
-        "Visor didn't come back within 90 seconds. Check it's running.",
+        // The new start copies files before it serves, so it gets longer than a plain restart.
+        {
+          withinMs: 5 * 60_000,
+          timeout:
+            "Visor is still starting, or didn't come back. Check backend.log in ~/.config/visor.",
+        },
       ),
     onSettled: () => client.invalidateQueries(),
   });

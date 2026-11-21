@@ -53,7 +53,10 @@ const restartOne = async (client: QueryClient, url: string, progress: Progress) 
   await waitForNewBoot(
     () => client.fetchQuery({ ...backendOptions(url), staleTime: 0 }),
     before.bootId,
-    'Did not reconnect within 90 seconds. Check the backend on that device.',
+    {
+      withinMs: 90_000,
+      timeout: 'Did not reconnect within 90 seconds. Check the backend on that device.',
+    },
   );
   progress(url, 'Connected');
 };
