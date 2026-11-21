@@ -160,6 +160,8 @@ final class TerminalSession {
   func send(_ bytes: [UInt8]) {
     let text = String(decoding: bytes, as: UTF8.self)
 
+    problem = nil
+
     Task { await input.type(text) }
   }
 
