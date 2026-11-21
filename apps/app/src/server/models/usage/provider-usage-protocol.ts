@@ -22,6 +22,36 @@ const ResponseSchema = z.object({
   ),
 });
 
+/** A visor that answered in an older usage protocol, or turned the request down as one it can't read. */
+export class OutdatedCliError extends Error {
+  constructor(readonly executable: string) {
+    super(`The visor at ${executable} is older than this Visor; rebuild it.`);
+    this.name = 'OutdatedCliError';
+  }
+}
+
+const AnswerSchema = z.looseObject({
+  protocolVersion: z.number(),
+  ok: z.boolean(),
+  error: z.optional(z.looseObject({ code: z.string() })),
+});
+
+/** Whether a visor's answer is in another protocol version, or refuses the request as unreadable. */
+export const isOutdatedAnswer = (text: string) => {
+  try {
+    const answer = AnswerSchema.safeParse(JSON.parse(text));
+
+    return (
+      answer.success &&
+      (answer.data.protocolVersion !== PROVIDER_USAGE_PROTOCOL_VERSION ||
+        answer.data.error?.code === 'INVALID_REQUEST')
+    );
+  } catch {
+    // Not JSON at all isn't an answer in another version.
+    return false;
+  }
+};
+
 export const parseProviderUsageResponse = (
   text: string,
   request: ProviderUsageRequest,

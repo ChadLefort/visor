@@ -13,6 +13,7 @@ import {
 import { within } from '@/server/cache/promises';
 import { writeFileAtomicSync } from '@/server/files/write-atomic';
 
+import { OutdatedCliError } from './provider-usage-protocol';
 import {
   createProviderUsageTransport,
   type ProviderUsageTransport,
@@ -29,6 +30,8 @@ export type ProviderUsageOptions = {
   deadlineMs?: number;
   /** Keeps each provider's last good reading here, so a restart or a failed read still shows it. */
   cacheFile?: string;
+  /** The app's own visor, for when the one named is too old to read usage, and who to tell. */
+  fallback?: Parameters<typeof createProviderUsageTransport>[1];
 };
 
 type Entry = {
@@ -212,12 +215,28 @@ const applyAccount = (
     ...current.snapshot,
     state: observedState(observed),
     reason: observedReason(observed),
+    cliPath: undefined,
     account: observed,
     observedAt: observed?.observedAt ?? null,
     cacheAgeMs: observed?.cacheAgeMs ?? 0,
     stale: observed?.stale ?? false,
   };
   persistCache(context);
+};
+
+// A visor too old to read usage says so, rather than leaving old readings as merely out of date.
+const applyOutdated = (current: Entry, executable: string) => {
+  current.failures++;
+  current.snapshot = {
+    ...current.snapshot,
+    state: 'unavailable',
+    reason: 'cli-outdated',
+    cliPath: executable,
+    account: null,
+    observedAt: null,
+    cacheAgeMs: null,
+    stale: false,
+  };
 };
 
 const applyFailure = (current: Entry) => {
@@ -277,7 +296,10 @@ const startRead = (
   ])
     .then(
       (account) => applyAccount(context, current, account),
-      () => applyFailure(current),
+      (error: unknown) =>
+        error instanceof OutdatedCliError
+          ? applyOutdated(current, error.executable)
+          : applyFailure(current),
     )
     .finally(() => {
       clearTimeout(timeout);
@@ -371,7 +393,9 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
     ttl: options.ttlMs ?? 300000,
     transport:
       options.transport ??
-      (options.executable ? createProviderUsageTransport(options.executable) : undefined),
+      (options.executable
+        ? createProviderUsageTransport(options.executable, options.fallback)
+        : undefined),
     closed: false,
   };
 

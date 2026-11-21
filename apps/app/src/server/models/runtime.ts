@@ -1,5 +1,8 @@
+import { join } from 'node:path';
+
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, type Conversation, type Harness } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import { PI_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 import { type AgentSettings } from '@visor/shared/types';
 
@@ -18,6 +21,7 @@ import {
   type ProviderUsageSelection,
 } from '@/server/models/usage/provider-usage';
 import { requireProject } from '@/server/repositories/repositories';
+import { runningBundle } from '@/server/runtime/app-bundle';
 import type { Config } from '@/server/runtime/config';
 import { serialize } from '@/server/runtime/serialize';
 import { type ReadSettings, type SettingsRepository } from '@/server/settings/repository';
@@ -28,6 +32,7 @@ import {
 } from '@/server/workflow/subagents/agent-catalog';
 
 const context = BACKGROUND_CONTEXT;
+const logger = getLogger(['visor', 'models', 'usage']);
 
 type ModelReadDependencies = {
   config: Config;
@@ -53,6 +58,21 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
     // Found on each read, so fixing VISOR_CLI_PATH needs no restart; Settings, Projects says why
     // it can't be used meanwhile.
     executable: modelOptions?.cliExecutable ?? (() => cliExecutable()),
+    fallback: {
+      // The visor the app ships, when VISOR_CLI_PATH names one too old to read usage.
+      fallback: () => {
+        const { tools } = runningBundle();
+
+        return tools ? join(tools, 'visor') : undefined;
+      },
+      outdated: (executable, fallback) =>
+        logger.warn(
+          fallback
+            ? 'The visor at {executable} is older than this Visor, so usage is read through the app’s own visor at {fallback}.'
+            : 'The visor at {executable} is older than this Visor and can’t read usage; rebuild it.',
+          { executable, fallback },
+        ),
+    },
   });
 
   // Every provider read so far is read again every few minutes, whether or not a page is open, so

@@ -265,8 +265,12 @@ export const ProviderUsageSnapshotSchema = z
         'account-not-configured',
         'no-limits-reported',
         'closed',
+        // The visor that reads usage is older than this Visor.
+        'cli-outdated',
       ]),
     ),
+    /** The visor that's too old to read usage, for a \`cli-outdated\` reason. */
+    cliPath: z.optional(z.string().check(z.maxLength(4096))),
     providerId: z.nullable(z.string().check(z.regex(/^[a-zA-Z0-9_-]{1,100}$/))),
     family: z.nullable(z.enum(PROVIDER_USAGE_FAMILIES)),
     label: z.literal('Provider account limits'),

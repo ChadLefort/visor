@@ -15,6 +15,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
 import { createProviderUsage } from './provider-usage';
+import { OutdatedCliError } from './provider-usage-protocol';
 
 const validSnapshot = (value: unknown) => z.validate(ProviderUsageSnapshotSchema, value);
 const isAgentStatus = (value: unknown) => z.validate(AgentStatusSchema, value);
@@ -452,6 +453,7 @@ describe('Provider usage observations', () => {
 
   codexProtocolTests();
   olderInstanceTests();
+  outdatedCliTests();
   transientTests();
   readAgainTests();
   singleflightTests();
@@ -576,6 +578,76 @@ const transientTests = () => {
     });
     expect(validSnapshot(snapshot)).toBe(true);
     await usage.close();
+  });
+};
+
+const outdatedCliTests = () => {
+  test('says plainly that the visor is too old, instead of keeping old readings as out of date', async () => {
+    const usage = createProviderUsage({
+      transport: async () => {
+        throw new OutdatedCliError('/opt/old/visor');
+      },
+    });
+
+    usage.readSnapshot(selection);
+    await tick();
+    await tick();
+
+    const snapshot = usage.readSnapshot(selection);
+
+    expect(snapshot).toMatchObject({
+      state: 'unavailable',
+      reason: 'cli-outdated',
+      cliPath: '/opt/old/visor',
+      account: null,
+      stale: false,
+    });
+    expect(validSnapshot(snapshot)).toBe(true);
+    await usage.close();
+  });
+
+  test('replaces a reading kept from before a restart with the first fresh one', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'visor-usage-restore-'));
+    const cacheFile = join(dir, 'provider-usage.json');
+    const old = { ...account(), observedAt: '2026-01-01T00:00:00.000Z' };
+
+    await writeFile(
+      cacheFile,
+      JSON.stringify({
+        'openai-codex': {
+          receivedAt: 1,
+          snapshot: {
+            state: 'ready',
+            providerId: 'openai-codex',
+            family: 'openai-codex',
+            label: 'Provider account limits',
+            account: old,
+            observedAt: old.observedAt,
+            cacheAgeMs: 0,
+            stale: false,
+          },
+        },
+      }),
+    );
+
+    const fresh = { ...account(), observedAt: '2026-02-01T00:00:00.000Z' };
+    const usage = createProviderUsage({ cacheFile, transport: async () => fresh });
+
+    expect(usage.readSnapshot(selection)).toMatchObject({
+      stale: true,
+      observedAt: old.observedAt,
+    });
+    await tick();
+    await tick();
+
+    expect(usage.readSnapshot(selection)).toMatchObject({
+      state: 'ready',
+      stale: false,
+      observedAt: fresh.observedAt,
+      account: { stale: false, observedAt: fresh.observedAt },
+    });
+    await usage.close();
+    await rm(dir, { recursive: true, force: true });
   });
 };
 

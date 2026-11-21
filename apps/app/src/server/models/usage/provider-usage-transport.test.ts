@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 
-import { parseProviderUsageResponse } from './provider-usage-protocol';
+import { OutdatedCliError, parseProviderUsageResponse } from './provider-usage-protocol';
 import { createProviderUsageTransport } from './provider-usage-transport';
 
 const directories: string[] = [];
@@ -171,6 +171,42 @@ const dtoTests = () => {
   });
 };
 
+const outdatedTests = () => {
+  // A visor from before this protocol turns the request down, exit 1, as visor does.
+  const older = () =>
+    fixture(
+      `process.stdout.write(${JSON.stringify(JSON.stringify({ protocolVersion: 2, ok: false, error: { code: 'INVALID_REQUEST', message: 'Invalid usage JSON request.' } }))}); process.exit(1);`,
+    );
+
+  const current = () =>
+    fixture(
+      `await Bun.stdin.text(); process.stdout.write(${JSON.stringify(JSON.stringify(response))});`,
+    );
+
+  test("reads usage through the app's own visor when the one named is too old, saying so once", async () => {
+    const named = await older();
+    const app = await current();
+    const told: [string, string | undefined][] = [];
+
+    const transport = createProviderUsageTransport(named, {
+      fallback: () => app,
+      outdated: (executable, fallback) => told.push([executable, fallback]),
+    });
+
+    expect(await transport(request, signal())).toEqual(account);
+    expect(await transport(request, signal())).toEqual(account);
+    expect(told).toEqual([[named, app]]);
+  });
+
+  test('names the visor that is too old when there is no other to read usage with', async () => {
+    const named = await older();
+
+    await expect(createProviderUsageTransport(named)(request, signal())).rejects.toBeInstanceOf(
+      OutdatedCliError,
+    );
+  });
+};
+
 describe('read-only pid process transport', () => {
   test('uses only the documented flag and one selected-family request, with no credentials', async () => {
     const executable = await fixture(`
@@ -217,6 +253,7 @@ describe('read-only pid process transport', () => {
   });
 
   cancellationTests();
+  outdatedTests();
 });
 
 describe('usage response boundary', () => {

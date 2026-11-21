@@ -49,6 +49,7 @@ const UNAVAILABLE_REASONS: Record<NonNullable<ProviderUsageSnapshot['reason']>, 
   'account-not-configured': 'No account configured for this provider.',
   'no-limits-reported': 'No usage percentages reported.',
   closed: 'Usage reader restarting. Try again shortly.',
+  'cli-outdated': 'The visor that reads usage is older than this Visor. Rebuild it.',
 };
 
 type LimitWindowProps = { limit: ProviderUsageAccount['limits'][number] };
@@ -149,9 +150,11 @@ const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
     {!usage && <p className="limits-state">Account usage is unavailable.</p>}
     {usage?.state === 'unavailable' && (
       <p className="limits-state">
-        {usage.reason
-          ? UNAVAILABLE_REASONS[usage.reason]
-          : 'Account usage is unavailable for this provider.'}
+        {usage.reason === 'cli-outdated' && usage.cliPath
+          ? `The visor at ${usage.cliPath} is older than this Visor. Rebuild it.`
+          : usage.reason
+            ? UNAVAILABLE_REASONS[usage.reason]
+            : 'Account usage is unavailable for this provider.'}
       </p>
     )}
     {usage?.state === 'loading' && !usage.account && (
@@ -161,7 +164,7 @@ const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
     )}
     {usage?.state === 'error' && !usage.account && (
       <p className="runtime-feedback-error">
-        Couldn’t refresh usage. Check the adapter in Settings.
+        Couldn’t refresh usage. Visor tries again in a few minutes.
       </p>
     )}
     {stale && (

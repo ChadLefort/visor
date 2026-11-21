@@ -325,8 +325,17 @@ it('shows unavailable, loading and failed states without implying zero quota', (
   );
   expect(content({ ...usage, state: 'loading', account: null })).toContain('Loading usage');
   expect(content({ ...usage, state: 'error', account: null })).toContain(
-    'Check the adapter in Settings',
+    'Visor tries again in a few minutes',
   );
+  expect(
+    content({
+      ...usage,
+      state: 'unavailable',
+      reason: 'cli-outdated',
+      cliPath: '/opt/old/visor',
+      account: null,
+    }),
+  ).toContain('The visor at /opt/old/visor is older than this Visor. Rebuild it.');
 
   const trigger = renderToStaticMarkup(
     <AccountLimits usage={{ ...usage, account: unreported }} unavailableReason="Unknown" />,
