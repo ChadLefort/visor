@@ -111,12 +111,6 @@ p.setup-muted {
   font-weight: 700;
 }
 
-.setup-provider-mark[data-provider='anthropic'],
-.setup-provider-mark[data-provider='claude-code'] {
-  background: color-mix(in srgb, var(--orange) 16%, transparent);
-  color: var(--orange);
-}
-
 .setup-provider-text {
   display: grid;
   align-self: start;
@@ -126,19 +120,6 @@ p.setup-muted {
 .setup-provider-text > span {
   color: var(--muted);
   font-size: var(--text-sm);
-}
-
-.setup-provider-text > .setup-provider-note {
-  color: var(--warning);
-  font-size: var(--text-xs);
-}
-
-.setup-providers-more {
-  justify-self: start;
-}
-
-.setup-providers-more svg[data-open] {
-  transform: rotate(180deg);
 }
 
 .setup-login {

@@ -1,11 +1,10 @@
-import { IMAGE_LOGIN, type ModelLoginState, type ModelProvider } from '@visor/shared/setup';
+import type { ModelLoginState } from '@visor/shared/setup';
 import { errorText } from '@visor/ui/api';
-import { hasProviderMark, ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { copyText } from '@visor/ui/useCopy';
-import { Check, CircleCheck, Copy, ExternalLink, RotateCcw } from 'lucide-react';
+import { CircleCheck, Copy, ExternalLink, RotateCcw } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Label, TextField } from 'react-aria-components';
 
@@ -161,104 +160,5 @@ export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
     </section>
   );
 };
-
-// Pi calls Anthropic's sign-in "Claude Pro/Max", but Anthropic bills what runs on it at API prices,
-// not against the owner's Claude plan, which only Claude Code runs on.
-const PROVIDER_COPY: Record<string, { name?: string; label: string; note?: string }> = {
-  anthropic: {
-    label: 'Your Claude account',
-    note: 'Billed at API prices, not against your Claude plan.',
-  },
-  'claude-code': { name: 'Claude Code', label: 'Your Claude plan' },
-};
-
-// Pi labels some sign-ins with the provider's name too, with the sign-in in parentheses.
-const signInLabel = ({ id, name, signIn }: ModelProvider) => {
-  const own = PROVIDER_COPY[id]?.label;
-
-  if (own) return own;
-
-  if (!signIn) return 'API key';
-
-  if (signIn === name) return 'Your account';
-
-  return /^.+ \((.+)\)$/.exec(signIn)?.[1] ?? signIn;
-};
-
-const ProviderMark: FC<{ provider: ModelProvider }> = ({ provider }) => {
-  // The image sign-in is ChatGPT's, so it wears OpenAI's mark.
-  const mark = provider.id === IMAGE_LOGIN ? 'openai' : provider.id;
-
-  return (
-    <span className="setup-provider-mark" data-provider={provider.id} aria-hidden="true">
-      {hasProviderMark(mark) ? (
-        <ProviderIcon provider={mark} size={24} colored={false} />
-      ) : (
-        provider.name.slice(0, 1)
-      )}
-    </span>
-  );
-};
-
-type ProviderCardProps = {
-  provider: ModelProvider;
-  busy: boolean;
-  onSignIn: (provider: ModelProvider) => void;
-  /** Offered only where the card can sign out, and only for a sign-in saved in Pi. */
-  onSignOut?: (provider: ModelProvider) => void;
-};
-
-// A provider without an account sign-in takes an API key instead.
-const signInVerb = (provider: ModelProvider) => (provider.signIn ? 'Sign in' : 'Add key');
-
-export const ProviderCard: FC<ProviderCardProps> = ({ provider, busy, onSignIn, onSignOut }) => (
-  <li className="setup-provider" data-signed-in={provider.configured || undefined}>
-    <ProviderMark provider={provider} />
-    <span className="setup-provider-text">
-      <strong>{PROVIDER_COPY[provider.id]?.name ?? provider.name}</strong>
-      <span>{signInLabel(provider)}</span>
-      {PROVIDER_COPY[provider.id]?.note && (
-        <span className="setup-provider-note">{PROVIDER_COPY[provider.id]?.note}</span>
-      )}
-    </span>
-    {/* A login whose refresh was revoked still counts as signed in, so it can reconnect. */}
-    {provider.configured ? (
-      <span className="setup-provider-signed-in">
-        <span className="badge badge-accent">
-          <Check size={12} strokeWidth={3} aria-hidden="true" /> Signed in
-        </span>
-        <Button
-          className="button button-quiet"
-          aria-label={`Reconnect ${provider.name}`}
-          isDisabled={busy}
-          onPress={() => onSignIn(provider)}
-        >
-          Reconnect
-        </Button>
-        {onSignOut && provider.signOut && (
-          <Button
-            className="button button-quiet"
-            aria-label={`Sign out of ${provider.name}`}
-            isDisabled={busy}
-            onPress={() => onSignOut(provider)}
-          >
-            Sign out
-          </Button>
-        )}
-      </span>
-    ) : (
-      <Button
-        className="button"
-        aria-label={
-          provider.signIn ? `Sign in to ${provider.name}` : `Add a key for ${provider.name}`
-        }
-        isDisabled={busy}
-        onPress={() => onSignIn(provider)}
-      >
-        {signInVerb(provider)}
-      </Button>
-    )}
-  </li>
-);
 
 import '@/web/shared/assets/setup-controls.css';

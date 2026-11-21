@@ -280,19 +280,29 @@ const freshRuntime = async () => {
  * One sign-in at a time, through Pi's own flows: an account sign-in opens a page or shows a code,
  * and an API key, or a provider's other credentials, is asked for step by step.
  */
-export const createModelLogin = (
-  // A fresh runtime each time reads Pi's credentials as they are now, without a catalog refresh.
-  runtime: () => Promise<LoginRuntime> = freshRuntime,
-  // The build's providers; unset offers every one Pi can sign in to.
-  allowed?: readonly ModelLoginProvider[],
-  // The default model in Pi's settings, as the Pi terminal app leaves it.
-  defaults: () => PiDefaults = readPiDefaults,
-  // The installation's id, which Sign in with ChatGPT sends: the one the Pi terminal app keeps, or
-  // a new one saved where it would.
-  deviceId: () => Promise<string> = readDeviceId,
-  // Told once a sign-in finishes, so models its provider refused can be tried again.
-  signedIn: (provider: ModelLoginProvider) => void = () => undefined,
-): ModelLogin => {
+type ModelLoginOptions = {
+  /** A fresh runtime each time reads Pi's credentials as they are now, without a catalog refresh. */
+  runtime?: () => Promise<LoginRuntime>;
+  /** The build's providers; unset offers every one Pi can sign in to. */
+  allowed?: readonly ModelLoginProvider[];
+  /** The default model in Pi's settings, as the Pi terminal app leaves it. */
+  defaults?: () => PiDefaults;
+  /**
+   * The installation's id, which Sign in with ChatGPT sends: the one the Pi terminal app keeps, or
+   * a new one saved where it would.
+   */
+  deviceId?: () => Promise<string>;
+  /** Told once a sign-in finishes, so models its provider refused can be tried again. */
+  signedIn?: (provider: ModelLoginProvider) => void;
+};
+
+export const createModelLogin = ({
+  runtime = freshRuntime,
+  allowed,
+  defaults = readPiDefaults,
+  deviceId = readDeviceId,
+  signedIn = () => undefined,
+}: ModelLoginOptions = {}): ModelLogin => {
   const session: Session = {};
   const offeredIds = allowed && new Set(allowed);
 

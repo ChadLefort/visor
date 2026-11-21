@@ -38,7 +38,10 @@ export const createSetup = (
 
   const models =
     options.modelLogin ??
-    createModelLogin(undefined, manifest?.providers, undefined, undefined, signedIn);
+    createModelLogin({
+      ...(manifest ? { allowed: manifest.providers } : {}),
+      ...(signedIn ? { signedIn } : {}),
+    });
 
   return {
     models: {

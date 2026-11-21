@@ -1,5 +1,4 @@
 import { IMAGE_LOGIN, type ModelLoginState, type ModelProvider } from '@visor/shared/setup';
-import { hasProviderMark, ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { toast } from '@visor/ui/toast';
@@ -29,6 +28,7 @@ import {
 } from './api';
 import { CopilotUsageSection } from './CopilotUsageSource';
 import { LoginPanel } from './ProviderLogin';
+import { ProviderMark } from './ProviderMark';
 import '@/web/shared/assets/setup-controls.css';
 
 /** The sign-ins setup offers first: a Claude plan, Codex's ChatGPT plan and Copilot. */
@@ -56,21 +56,6 @@ const rowCaption = (provider: ModelProvider, account?: string) => {
   const kind = COPY[provider.id]?.row ?? (provider.signIn ? 'Account' : 'API key');
 
   return account ? `${kind} · ${account}` : kind;
-};
-
-// The image sign-in is ChatGPT's, so it wears OpenAI's mark.
-const Mark: FC<{ provider: ModelProvider }> = ({ provider }) => {
-  const mark = provider.id === IMAGE_LOGIN ? 'openai' : provider.id;
-
-  return (
-    <span className="provider-mark" data-provider={provider.id} aria-hidden="true">
-      {hasProviderMark(mark) ? (
-        <ProviderIcon provider={mark} size={22} colored={false} />
-      ) : (
-        provider.name.slice(0, 1)
-      )}
-    </span>
-  );
 };
 
 type Actions = {
@@ -133,7 +118,7 @@ const Connected: FC<ConnectedProps> = ({ providers, accounts, ...actions }) => (
     <ul className="provider-rows">
       {providers.map((provider) => (
         <li key={provider.id} className="provider-row">
-          <Mark provider={provider} />
+          <ProviderMark provider={provider} size={22} className="provider-mark" />
           <div className="provider-text">
             <strong>{provider.name}</strong>
             <span>{rowCaption(provider, accounts?.get(provider.id))}</span>
@@ -156,7 +141,7 @@ type TileProps = {
 
 const Tile: FC<TileProps> = ({ provider, busy, onSignIn }) => (
   <li className="provider-tile">
-    <Mark provider={provider} />
+    <ProviderMark provider={provider} size={22} className="provider-mark" />
     <div className="provider-text">
       <strong>{provider.name}</strong>
       <span>{tileCaption(provider)}</span>
@@ -292,7 +277,7 @@ const Sheet: FC<SheetProps> = ({ provider, login, onClose, onUseKey }) => {
       <Modal className="provider-sheet dialog-modal">
         <Dialog className="provider-sheet-dialog">
           <header>
-            <Mark provider={provider} />
+            <ProviderMark provider={provider} size={22} className="provider-mark" />
             <Heading slot="title">
               {provider.signIn ? `Sign in to ${provider.name}` : `Add your ${provider.name} key`}
             </Heading>

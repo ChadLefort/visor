@@ -95,7 +95,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('providers come from Pi with their own names and sign-ins', async () => {
   const { runtime } = fakeRuntime();
-  const { providers } = await createModelLogin(async () => runtime).status();
+  const { providers } = await createModelLogin({ runtime: async () => runtime }).status();
 
   expect(providers.map((item) => item.id)).toEqual([
     'anthropic',
@@ -122,7 +122,7 @@ test('a key from the environment runs the models without counting as signed in',
   runtime.checkAuth = async (id) =>
     id === 'openai' ? { type: 'api_key', source: 'OPENAI_API_KEY' } : undefined;
 
-  const status = await createModelLogin(async () => runtime).status();
+  const status = await createModelLogin({ runtime: async () => runtime }).status();
 
   expect(status.providers.find((item) => item.id === 'openai')).toMatchObject({
     configured: false,
@@ -143,7 +143,7 @@ test('Claude Code counts as signed in once its own sign-in runs its models', asy
   runtime.checkAuth = async (id) =>
     id === 'claude-code' ? { type: 'api_key', source: 'Claude Code CLI' } : undefined;
 
-  const status = await createModelLogin(async () => runtime).status();
+  const status = await createModelLogin({ runtime: async () => runtime }).status();
 
   expect(status.providers.find((item) => item.id === 'claude-code')).toMatchObject({
     configured: true,
@@ -153,7 +153,7 @@ test('Claude Code counts as signed in once its own sign-in runs its models', asy
 
 test('a sign-in shows its page, waits for the pasted code, then picks the default model', async () => {
   const { runtime } = fakeRuntime();
-  const login = createModelLogin(async () => runtime);
+  const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('anthropic', 'oauth');
   await settle();
@@ -191,13 +191,15 @@ test('a second start while the first is still loading replaces it, and the answe
 
   // The first start's runtime comes only once the second has asked for one, so the second begins
   // before the first has a flow.
-  const login = createModelLogin(async () => {
-    calls += 1;
+  const login = createModelLogin({
+    runtime: async () => {
+      calls += 1;
 
-    if (calls === 1) await second.promise;
-    else second.resolve();
+      if (calls === 1) await second.promise;
+      else second.resolve();
 
-    return runtime;
+      return runtime;
+    },
   });
 
   const first = login.start('anthropic', 'oauth').catch((error: unknown) => error);
@@ -219,7 +221,7 @@ test('a second start while the first is still loading replaces it, and the answe
 
 test('an API key is asked for step by step, like any other prompt', async () => {
   const { runtime, keys } = fakeRuntime();
-  const login = createModelLogin(async () => runtime);
+  const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('fireworks', 'api_key');
   await settle();
@@ -238,7 +240,7 @@ test('an API key is asked for step by step, like any other prompt', async () => 
 
 test('a failed sign-in says why, and a cancelled one is forgotten', async () => {
   const { runtime } = fakeRuntime();
-  const login = createModelLogin(async () => runtime);
+  const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('openai', 'oauth');
   await settle();
@@ -256,7 +258,11 @@ test('a failed sign-in says why, and a cancelled one is forgotten', async () => 
 
 test('a release signs in only to its own providers, and only the ways they support', async () => {
   const { runtime } = fakeRuntime();
-  const login = createModelLogin(async () => runtime, ['anthropic', 'github-copilot']);
+
+  const login = createModelLogin({
+    runtime: async () => runtime,
+    allowed: ['anthropic', 'github-copilot'],
+  });
 
   expect((await login.status()).providers.map((item) => item.id)).toEqual([
     'anthropic',
@@ -265,7 +271,7 @@ test('a release signs in only to its own providers, and only the ways they suppo
   await expect(login.start('openai', 'oauth')).rejects.toThrow();
   await expect(login.start('fireworks', 'api_key')).rejects.toThrow();
 
-  const every = createModelLogin(async () => runtime);
+  const every = createModelLogin({ runtime: async () => runtime });
 
   await expect(every.start('fireworks', 'oauth')).rejects.toThrow("doesn't sign in that way");
   await expect(every.start('groq', 'api_key')).rejects.toThrow('signs in elsewhere');
@@ -277,15 +283,10 @@ test("Pi's own default model is offered only while its provider is signed in and
   const { runtime } = fakeRuntime();
 
   const login = (defaultModel: string) =>
-    createModelLogin(
-      async () => runtime,
-      undefined,
-      () => ({
-        defaultProvider: 'openai',
-        defaultModel,
-        defaultThinkingLevel: 'low',
-      }),
-    );
+    createModelLogin({
+      runtime: async () => runtime,
+      defaults: () => ({ defaultProvider: 'openai', defaultModel, defaultThinkingLevel: 'low' }),
+    });
 
   // Not signed in to OpenAI yet.
   expect((await login('gpt-6.1-sol').status()).piDefault).toBeUndefined();
@@ -309,12 +310,11 @@ test('a sign-in carries the installation’s device id, which Sign in with ChatG
   const { runtime, devices } = fakeRuntime();
   const device = '2f1c5e0a-7b3d-4c8e-9a6f-1d2e3f4a5b6c';
 
-  const login = createModelLogin(
-    async () => runtime,
-    undefined,
-    () => ({}),
-    async () => device,
-  );
+  const login = createModelLogin({
+    runtime: async () => runtime,
+    defaults: () => ({}),
+    deviceId: async () => device,
+  });
 
   await login.start('openai', 'api_key');
   await settle();
@@ -324,7 +324,7 @@ test('a sign-in carries the installation’s device id, which Sign in with ChatG
 
 test("a provider Visor can't read usage for shows only while signed in, so it can be signed out", async () => {
   const { runtime } = fakeRuntime();
-  const login = createModelLogin(async () => runtime);
+  const login = createModelLogin({ runtime: async () => runtime });
   const ids = async () => (await login.status()).providers.map((item) => item.id);
 
   expect(await ids()).not.toContain('groq');
