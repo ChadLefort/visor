@@ -8,8 +8,7 @@ struct RunView: View {
   @Environment(\.openURL) private var openURL
   let repository: String
   let id: Int
-  @State private var detail: GithubRunDetail?
-  @State private var problem: String?
+  @State private var run = Resource<GithubRunDetail>()
   @State private var rerun: Rerun?
   @State private var rerunning = false
   @State private var log: GithubJob?
@@ -46,14 +45,7 @@ struct RunView: View {
     .navigationSubtitle("Run \(id)")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
-    .overlay {
-      if let problem, detail == nil {
-        ContentUnavailableView(
-          "Can't read this run", systemImage: "exclamationmark.triangle", description: Text(problem))
-      } else if detail == nil {
-        ProgressView()
-      }
-    }
+    .overlay { ResourceStatus(resource: run, failure: "Can't read this run") }
     .refreshable { await load() }
     // A run in progress keeps changing, so it's read again every ten seconds until it finishes.
     .task(id: detail?.run.state) {
@@ -170,6 +162,8 @@ struct RunView: View {
     }
   }
 
+  private var detail: GithubRunDetail? { run.value }
+
   private var confirmTitle: String {
     if case .job(let job) = rerun { return "Re-run \(job.name)?" }
 
@@ -207,14 +201,7 @@ struct RunView: View {
   }
 
   private func load() async {
-    guard let client = app.client else { return }
-
-    do {
-      detail = try await client.get("/api/github/runs/\(repository)/\(id)", as: GithubRunDetail.self)
-      problem = nil
-    } catch {
-      problem = error.localizedDescription
-    }
+    await run.load(app.client) { try await $0.get("/api/github/runs/\(repository)/\(id)", as: GithubRunDetail.self) }
   }
 }
 
@@ -224,8 +211,7 @@ private struct JobLogSheet: View {
   @Environment(\.dismiss) private var dismiss
   let repository: String
   let job: GithubJob
-  @State private var log: GithubJobLog?
-  @State private var problem: String?
+  @State private var reading = Resource<GithubJobLog>()
   @State private var open: Set<String> = []
 
   var body: some View {
@@ -263,17 +249,12 @@ private struct JobLogSheet: View {
         ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
         if let log { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: log.text) } }
       }
-      .overlay {
-        if let problem, log == nil {
-          ContentUnavailableView(
-            "Can't read the log", systemImage: "exclamationmark.triangle", description: Text(problem))
-        } else if log == nil {
-          ProgressView()
-        }
-      }
+      .overlay { ResourceStatus(resource: reading, failure: "Can't read the log") }
       .task { await load() }
     }
   }
+
+  private var log: GithubJobLog? { reading.value }
 
   private func state(_ step: String) -> GithubCheckState { job.steps.first { $0.name == step }?.state ?? .neutral }
 
@@ -284,18 +265,15 @@ private struct JobLogSheet: View {
   }
 
   private func load() async {
-    guard let client = app.client else { return }
-
-    do {
-      let read = try await client.get("/api/github/jobs/\(repository)/\(job.id)/log", as: GithubJobLog.self)
-
-      log = read
-      // The failed steps open at once, as the web shows them; otherwise the last step.
-      let failed = read.sections.map(\.step).filter { state($0) == .failed }
-
-      open = Set(failed.isEmpty ? read.sections.suffix(1).map(\.step) : failed)
-    } catch {
-      problem = error.localizedDescription
+    await reading.load(app.client) {
+      try await $0.get("/api/github/jobs/\(repository)/\(job.id)/log", as: GithubJobLog.self)
     }
+
+    guard let log else { return }
+
+    // The failed steps open at once, as the web shows them; otherwise the last step.
+    let failed = log.sections.map(\.step).filter { state($0) == .failed }
+
+    open = Set(failed.isEmpty ? log.sections.suffix(1).map(\.step) : failed)
   }
 }

@@ -9,8 +9,7 @@ struct PullView: View {
   @Environment(\.openURL) private var openURL
   let repository: String
   let number: Int
-  @State private var detail: GithubPullDetail?
-  @State private var problem: String?
+  @State private var pull = Resource<GithubPullDetail>()
 
   var body: some View {
     List {
@@ -67,12 +66,7 @@ struct PullView: View {
       }
     }
     .overlay {
-      if let problem, detail == nil {
-        ContentUnavailableView(
-          "Can't read #\(number)", systemImage: "exclamationmark.triangle", description: Text(problem))
-      } else if detail == nil {
-        ProgressView()
-      }
+      ResourceStatus(resource: pull, failure: "Can't read #\(number)")
     }
     .refreshable { await load() }
     .task { await load() }
@@ -247,15 +241,10 @@ struct PullView: View {
     .listRowBackground(Palette.panel)
   }
 
-  private func load() async {
-    guard let client = app.client else { return }
+  private var detail: GithubPullDetail? { pull.value }
 
-    do {
-      detail = try await client.get(Self.path(repository, number), as: GithubPullDetail.self)
-      problem = nil
-    } catch {
-      problem = error.localizedDescription
-    }
+  private func load() async {
+    await pull.load(app.client) { try await $0.get(Self.path(repository, number), as: GithubPullDetail.self) }
   }
 
   static func path(_ repository: String, _ number: Int) -> String { "/api/github/pulls/\(repository)/\(number)" }
@@ -266,9 +255,7 @@ struct PullFilesView: View {
   @Environment(AppModel.self) private var app
   let repository: String
   let number: Int
-  @State private var files: [PatchFile]?
-  @State private var threads: [GithubThread] = []
-  @State private var problem: String?
+  @State private var diff = Resource<Diff>()
   @State private var folded: Set<String> = []
   /// Each file's diff lines in Visor's syntax colors, by path, as they're read.
   @State private var colors: [String: CodeHighlight] = [:]
@@ -288,7 +275,7 @@ struct PullFilesView: View {
                     .background(Palette.blue.opacity(0.08))
                 case .line(let line, let index):
                   CodeLine(
-                    number: line.new, text: line.text, kind: Self.kind(line.kind),
+                    number: line.new, text: line.text, kind: line.kind,
                     highlighted: colors[file.path]?.attributed(line: index, text: line.text))
                 case .thread(let thread): ThreadCard(thread: thread)
                 }
@@ -306,11 +293,8 @@ struct PullFilesView: View {
     .navigationSubtitle(files.map { "\($0.count) changed" } ?? "")
     .navigationBarTitleDisplayMode(.inline)
     .overlay {
-      if let problem, files == nil {
-        ContentUnavailableView(
-          "Can't read the diff", systemImage: "exclamationmark.triangle", description: Text(problem))
-      } else if files == nil {
-        ProgressView()
+      if files == nil {
+        ResourceStatus(resource: diff, failure: "Can't read the diff")
       } else if files?.isEmpty == true {
         ContentUnavailableView(
           "No changes", systemImage: "doc", description: Text("This pull request has no text changes to show."))
@@ -382,31 +366,27 @@ struct PullFilesView: View {
     }
   }
 
-  private static func kind(_ kind: PatchFile.Line.Kind) -> DiffLine.Kind {
-    switch kind {
-    case .added: .added
-    case .removed: .removed
-    case .context, .note: .kept
-    }
+  private struct Diff {
+    let files: [PatchFile]
+    let threads: [GithubThread]
   }
 
-  private func load() async {
-    guard let client = app.client else { return }
+  private var files: [PatchFile]? { diff.value?.files }
+  private var threads: [GithubThread] { diff.value?.threads ?? [] }
 
+  private func load() async {
     nonisolated struct Patch: Decodable { let patch: String }
 
-    do {
+    await diff.load(app.client) { client in
       async let patch = client.get("\(PullView.path(repository, number))/diff", as: Patch.self)
       async let detail = client.get(PullView.path(repository, number), as: GithubPullDetail.self)
+      let files = PatchFile.parse(try await patch.patch)
 
-      let parsed = PatchFile.parse(try await patch.patch)
-
-      files = parsed
-      threads = (try? await detail)?.threads ?? []
-      await color(parsed)
-    } catch {
-      problem = error.localizedDescription
+      // The diff shows without its review threads when those don't read.
+      return Diff(files: files, threads: (try? await detail)?.threads ?? [])
     }
+
+    if let files { await color(files) }
   }
 
   // Each file's lines, old and new as the diff lists them, colored as one text by its path's

@@ -247,7 +247,7 @@ struct NotificationsView: View {
 /// Visor's voice, which Sentinel and Listen speak in.
 struct VoiceView: View {
   @Environment(AppModel.self) private var app
-  @State private var voices: [Voice] = []
+  @State private var voices = Resource<[Voice]>()
   @State private var chosen: String?
 
   nonisolated struct Voice: Decodable, Identifiable {
@@ -263,7 +263,7 @@ struct VoiceView: View {
   var body: some View {
     List {
       Section {
-        ForEach(voices) { voice in
+        ForEach(voices.value ?? []) { voice in
           Button {
             chosen = voice.id
             app.perform("Couldn't change the voice") { try await $0.send("/api/speech/voice", ["voice": voice.id]) }
@@ -286,7 +286,8 @@ struct VoiceView: View {
     .scrollContentBackground(.hidden)
     .background(Palette.bg)
     .navigationTitle("Voice")
-    .task { voices = (try? await app.client?.get("/api/speech", as: Status.self))?.voices ?? [] }
+    .overlay { ResourceStatus(resource: voices, failure: "Can't read the voices") }
+    .task { await voices.load(app.client) { try await $0.get("/api/speech", as: Status.self).voices } }
   }
 }
 

@@ -261,6 +261,8 @@ final class AppModel {
       return try await action(client)
     } catch is CancellationError {
       return nil
+    } catch let error as URLError where error.code == .cancelled {
+      return nil
     } catch {
       failure = "\(what): \(error.localizedDescription)"
 

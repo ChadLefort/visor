@@ -6,9 +6,8 @@ import VisorKit
 struct GithubView: View {
   @Environment(AppModel.self) private var app
   @State private var tab = Tab.mine
-  @State private var pulls: GithubPulls?
-  @State private var runs: [GithubRun]?
-  @State private var problem: String?
+  @State private var pullsRead = Resource<GithubPulls>()
+  @State private var runsRead = Resource<[GithubRun]>()
   @State private var filter = ""
 
   enum Tab: String, CaseIterable {
@@ -111,15 +110,20 @@ struct GithubView: View {
     return order.map { ($0, groups[$0] ?? []) }
   }
 
+  private var pulls: GithubPulls? { pullsRead.value }
+  private var runs: [GithubRun]? { runsRead.value }
+
   @ViewBuilder
   private var overlay: some View {
     let loaded = tab == .actions ? runs != nil : pulls != nil
     let empty = tab == .actions ? shownRuns.isEmpty : shownPulls.isEmpty
 
-    if let problem, !loaded {
-      ContentUnavailableView("Can't read GitHub", systemImage: "exclamationmark.triangle", description: Text(problem))
-    } else if !loaded {
-      ProgressView()
+    if !loaded {
+      if tab == .actions {
+        ResourceStatus(resource: runsRead, failure: "Can't read GitHub")
+      } else {
+        ResourceStatus(resource: pullsRead, failure: "Can't read GitHub")
+      }
     } else if empty {
       ContentUnavailableView(
         filter.isEmpty ? "Nothing here" : "Nothing matches",
@@ -134,26 +138,13 @@ struct GithubView: View {
   }
 
   private func load() async {
-    guard let client = app.client else { return }
-
-    do {
-      pulls = try await client.get("/api/github/pulls", as: GithubPulls.self)
-      problem = nil
-    } catch {
-      problem = error.localizedDescription
-    }
+    await pullsRead.load(app.client) { try await $0.get("/api/github/pulls", as: GithubPulls.self) }
 
     if tab == .actions { await loadRuns() }
   }
 
   private func loadRuns() async {
-    guard let client = app.client else { return }
-
-    do {
-      runs = try await client.get("/api/github/runs", as: [GithubRun].self)
-    } catch {
-      problem = error.localizedDescription
-    }
+    await runsRead.load(app.client) { try await $0.get("/api/github/runs", as: [GithubRun].self) }
   }
 }
 

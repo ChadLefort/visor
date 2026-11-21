@@ -71,8 +71,7 @@ struct ServerDetailView: View {
   let id: String
   let name: String
   @State private var range = ServerRanges.all.first ?? "1h"
-  @State private var detail: ServerDetail?
-  @State private var failure: String?
+  @State private var reading = Resource<ServerDetail>()
 
   var body: some View {
     List {
@@ -121,25 +120,25 @@ struct ServerDetailView: View {
           }
           .listRowBackground(Palette.panel)
         }
-      } else if let failure {
-        Text(failure).foregroundStyle(Palette.red).listRowBackground(Palette.panel)
+      } else if let problem = reading.problem {
+        Text(problem).foregroundStyle(Palette.red).listRowBackground(Palette.panel)
       }
     }
     .scrollContentBackground(.hidden)
     .background(Palette.bg)
     .navigationTitle(name)
     .toolbarTitleDisplayMode(.large)
-    .overlay { if detail == nil, failure == nil { ProgressView().tint(Palette.accent) } }
+    .overlay { if detail == nil, reading.problem == nil { ProgressView().tint(Palette.accent) } }
     .task(id: range) { await load() }
     .refreshable { await load() }
   }
 
+  private var detail: ServerDetail? { reading.value }
+
   private func load() async {
-    do {
-      detail = try await app.client?.get("/api/servers/\(id)?range=\(range)", as: ServerDetail.self)
-      failure = nil
-    } catch {
-      failure = error.localizedDescription
+    await reading.load(app.client) {
+      try await $0.get(
+        VisorClient.path("/api/servers/\(VisorClient.escape(id))", ["range": range]), as: ServerDetail.self)
     }
   }
 

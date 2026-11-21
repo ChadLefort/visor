@@ -17,9 +17,9 @@ enum Route: Hashable {
   case calendar
   case code
   case work
-  /// A folder's files, and one file in it with its git state.
+  /// A folder's files, and one file in it.
   case folder(CodeFolder)
-  case file(CodeFolder, String, String?)
+  case file(CodeFolder, String)
   /// The Jira board, and an issue on it by its key.
   case jira
   case jiraIssue(String)

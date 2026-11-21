@@ -5,11 +5,11 @@ import VisorKit
 /// and each ticket's worktree.
 struct CodeView: View {
   @Environment(AppModel.self) private var app
-  @State private var folders: [CodeFolder]?
+  @State private var folders = Resource<[CodeFolder]>()
 
   var body: some View {
     List {
-      ForEach(folders ?? []) { folder in
+      ForEach(folders.value ?? []) { folder in
         NavigationLink(value: Route.folder(folder)) {
           HStack(spacing: 12) {
             TintedIcon(
@@ -31,14 +31,14 @@ struct CodeView: View {
     .toolbarTitleDisplayMode(.large)
     .paletteButton()
     .overlay {
-      if folders == nil {
-        ProgressView()
-      } else if folders?.isEmpty == true {
+      if folders.value?.isEmpty == true {
         ContentUnavailableView(
           "No folders", systemImage: "folder", description: Text("Add a project in Visor to see its files here."))
+      } else {
+        ResourceStatus(resource: folders, failure: "Can't read the folders")
       }
     }
-    .task { folders = (try? await app.client?.get("/api/code/folders", as: [CodeFolder].self)) ?? [] }
+    .task { await folders.load(app.client) { try await $0.get("/api/code/folders", as: [CodeFolder].self) } }
   }
 }
 
@@ -46,11 +46,11 @@ struct CodeView: View {
 struct FolderView: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
-  @State private var tree: CodeTree?
+  @State private var tree = Resource<CodeTree>()
   @State private var query = ""
 
   var body: some View {
-    let files = (tree?.files ?? []).filter { query.isEmpty || $0.path.localizedStandardContains(query) }
+    let files = (tree.value?.files ?? []).filter { query.isEmpty || $0.path.localizedStandardContains(query) }
     let changed = files.filter { $0.status != nil }
     let directories = Dictionary(grouping: files.filter { $0.status == nil }, by: \.directory)
 
@@ -74,7 +74,7 @@ struct FolderView: View {
     .navigationTitle(folder.name)
     .navigationBarTitleDisplayMode(.inline)
     .searchable(text: $query, prompt: "Files")
-    .overlay { if tree == nil { ProgressView() } }
+    .overlay { ResourceStatus(resource: tree, failure: "Can't read \(folder.name)") }
     .task { await load() }
     .refreshable { await load() }
   }
@@ -101,22 +101,19 @@ struct FolderView: View {
   }
 
   private func load() async {
-    tree = try? await app.client?.get(VisorClient.path("/api/code/tree", ["folder": folder.path]), as: CodeTree.self)
+    await tree.load(app.client) {
+      try await $0.get(VisorClient.path("/api/code/tree", ["folder": folder.path]), as: CodeTree.self)
+    }
   }
 }
 
-/// A file's text in JetBrains Mono with line numbers, its diff against HEAD when it changed, and an
-/// editor that saves back to Visor, refused when the file changed on disk meanwhile.
+/// A file's text in JetBrains Mono with line numbers, and an editor that saves back to Visor, refused
+/// when the file changed on disk meanwhile.
 struct FileView: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
   let path: String
-  let status: String?
-  @State private var text: String?
-  @State private var revision: String?
-  @State private var head: String?
-  @State private var showsChanges = false
-  @State private var problem: String?
+  @State private var file = Resource<Contents>()
   @State private var editing = false
   @State private var draft = ""
   @State private var saving = false
@@ -138,37 +135,34 @@ struct FileView: View {
     .toolbar { toolbar }
     .sensoryFeedback(.success, trigger: saved)
     .overlay {
-      if let problem, text == nil {
-        ContentUnavailableView("Can't show this file", systemImage: "doc.questionmark", description: Text(problem))
-      } else if text == nil {
-        ProgressView()
+      if file.value != nil, text == nil {
+        ContentUnavailableView(
+          "Can't show this file", systemImage: "doc.questionmark", description: Text("It's too large or not text."))
+      } else {
+        ResourceStatus(resource: file, failure: "Can't show this file", symbol: "doc.questionmark")
       }
     }
     .task { await load() }
   }
 
-  private var diff: [DiffLine]? {
-    guard let head, let text else { return nil }
-
-    return DiffLine.diff(from: head, to: text)
+  private struct Contents {
+    let text: String?
+    /// What a save names, so one made over a newer copy on disk is refused rather than lost.
+    let revision: String?
   }
+
+  private var text: String? { file.value?.text }
 
   private var reader: some View {
     ScrollView([.vertical, .horizontal]) {
       LazyVStack(alignment: .leading, spacing: 0) {
-        if showsChanges, let diff {
-          ForEach(diff) { line in
-            CodeLine(number: line.number, text: line.text, kind: line.kind)
-          }
-        } else if let text {
+        if let text {
           ForEach(Array(text.components(separatedBy: "\n").enumerated()), id: \.offset) { index, line in
-            CodeLine(number: index + 1, text: line, kind: .kept)
+            CodeLine(number: index + 1, text: line, kind: .context)
           }
         }
       }
       .padding(.vertical, 12)
-      // The lazy stack keeps rows it already drew, so the file and its diff each get their own.
-      .id(showsChanges && diff != nil)
     }
   }
 
@@ -197,10 +191,7 @@ struct FileView: View {
   private var toolbar: some ToolbarContent {
     if editing {
       ToolbarItem(placement: .topBarLeading) {
-        Button("Cancel") {
-          editing = false
-          problem = nil
-        }
+        Button("Cancel") { editing = false }
       }
 
       ToolbarItem(placement: .topBarTrailing) {
@@ -216,21 +207,10 @@ struct FileView: View {
         .disabled(saving || draft == text)
       }
     } else {
-      if diff != nil, head != text {
-        ToolbarItem(placement: .principal) {
-          Picker("Show", selection: $showsChanges) {
-            Text("File").tag(false)
-            Text("Changes").tag(true)
-          }
-          .pickerStyle(.segmented)
-          .frame(width: 190)
-        }
-      }
-
       ToolbarItemGroup(placement: .topBarTrailing) {
-        if text != nil, revision != nil {
+        if let text, file.value?.revision != nil {
           Button("Edit", systemImage: "pencil") {
-            draft = text ?? ""
+            draft = text
             editing = true
           }
         }
@@ -240,67 +220,41 @@ struct FileView: View {
     }
   }
 
-  private var query: String { "folder=\(VisorClient.escape(folder.path))&path=\(VisorClient.escape(path))" }
-
   private func load() async {
-    guard let client = app.client else { return }
+    await file.load(app.client) {
+      let read = try await $0.get(
+        VisorClient.path("/api/code/file", ["folder": folder.path, "path": path]), as: CodeFile.self)
 
-    do {
-      let file = try await client.get("/api/code/file?\(query)", as: CodeFile.self)
-
-      guard let now = file.text else {
-        problem = "It's too large or not text."
-
-        return
-      }
-
-      text = now
-      revision = file.revision
-
-      if status != nil, let read = try? await client.get("/api/code/head?\(query)", as: CodeHead.self) {
-        head = read.text ?? ""
-        showsChanges = true
-      }
-    } catch {
-      problem = error.localizedDescription
+      return Contents(text: read.text, revision: read.revision)
     }
   }
 
   private func save(format: Bool) {
-    guard let client = app.client else { return }
+    nonisolated struct Save: Encodable {
+      let folder: String
+      let path: String
+      let text: String
+      let revision: String?
+      let format: Bool
+    }
+
+    let body = Save(folder: folder.path, path: path, text: draft, revision: file.value?.revision, format: format)
 
     saving = true
 
     Task {
       defer { saving = false }
 
-      nonisolated struct Save: Encodable {
-        let folder: String
-        let path: String
-        let text: String
-        let revision: String?
-        let format: Bool
-      }
+      guard
+        let written = await app.attempt(
+          "Couldn't save \(path)", { try await $0.post("/api/code/file", body, as: CodeFile.self) })
+      else { return }
 
-      do {
-        let file: CodeFile = try await client.post(
-          "/api/code/file", Save(folder: folder.path, path: path, text: draft, revision: revision, format: format))
-
-        text = file.text ?? draft
-        revision = file.revision
-
-        if head == nil, let read = try? await client.get("/api/code/head?\(query)", as: CodeHead.self) {
-          head = read.text ?? ""
-        }
-
-        editing = false
-        saved += 1
-      } catch {
-        app.failure = error.localizedDescription
-      }
+      file.set(Contents(text: written.text ?? draft, revision: written.revision))
+      editing = false
+      saved += 1
     }
   }
-
 }
 
 /// One line of code: its number in the gutter, its text in Visor's syntax colors once they're read,
@@ -308,7 +262,7 @@ struct FileView: View {
 struct CodeLine: View {
   let number: Int?
   let text: String
-  let kind: DiffLine.Kind
+  let kind: PatchFile.Line.Kind
   /// The text's runs from `Highlighter`; plain until then.
   var highlighted: AttributedString?
 
@@ -327,12 +281,12 @@ struct CodeLine: View {
     .padding(.trailing, 16)
     .padding(.vertical, 1)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(kind == .kept ? Color.clear : tint.opacity(0.13))
+    .background(tint.opacity(0.13))
   }
 
   private var marker: String {
     switch kind {
-    case .kept: ""
+    case .context, .note: ""
     case .added: "+"
     case .removed: "-"
     }
@@ -340,7 +294,7 @@ struct CodeLine: View {
 
   private var tint: Color {
     switch kind {
-    case .kept: .clear
+    case .context, .note: .clear
     case .added: Palette.green
     case .removed: Palette.red
     }

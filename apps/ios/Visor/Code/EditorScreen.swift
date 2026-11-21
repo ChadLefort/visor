@@ -71,7 +71,7 @@ struct EditorScreen: View {
           Divider()
 
           // The app's own plain view, for a Visor whose editor can't be hosted yet.
-          NavigationLink(value: Route.file(folder, path, nil)) {
+          NavigationLink(value: Route.file(folder, path)) {
             Label("Plain view", systemImage: "doc.plaintext")
           }
         }

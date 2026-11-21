@@ -8,15 +8,15 @@ struct JiraIssueView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
   let key: String
-  @State private var detail: JiraIssueDetail?
+  @State private var issue = Resource<JiraIssueDetail>()
   @State private var board: JiraBoard?
-  @State private var problem: String?
   @State private var moving = false
   @State private var assigning = false
   @State private var comment = ""
   @State private var sending = false
   @State private var starting = false
   @State private var runtime = "host"
+  @AppStorage("jiraBoard") private var chosenBoard = 0
   @FocusState private var typing: Bool
 
   var body: some View {
@@ -44,13 +44,7 @@ struct JiraIssueView: View {
     .navigationTitle(key)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
-    .overlay {
-      if let problem, detail == nil {
-        ContentUnavailableView("Can't read \(key)", systemImage: "exclamationmark.triangle", description: Text(problem))
-      } else if detail == nil {
-        ProgressView()
-      }
-    }
+    .overlay { ResourceStatus(resource: issue, failure: "Can't read \(key)") }
     .refreshable { await load() }
     .task { await load() }
     .sheet(isPresented: $moving) {
@@ -269,17 +263,15 @@ struct JiraIssueView: View {
 
   // MARK: Loading and writing
 
+  private var detail: JiraIssueDetail? { issue.value }
+
   private func load() async {
-    guard let client = app.client else { return }
+    await issue.load(app.client) { try await $0.get("/api/jira/issues/\(key)", as: JiraIssueDetail.self) }
 
-    do {
-      detail = try await client.get("/api/jira/issues/\(key)", as: JiraIssueDetail.self)
-      problem = nil
-    } catch {
-      problem = error.localizedDescription
+    // The stage colours come from the board's lanes; without them the issue shows in the default ones.
+    if board == nil, let client = app.client {
+      board = (try? await client.get("/api/settings", as: JiraBoards.self))?.board(chosenBoard == 0 ? nil : chosenBoard)
     }
-
-    if board == nil { board = (try? await client.get("/api/settings", as: JiraBoards.self))?.board(nil) }
   }
 
   /// Starts Visor's staged workflow on the ticket, as the web's Start does, and answers the ticket's
@@ -376,7 +368,7 @@ struct JiraAssigneeSheet: View {
 
         let path = VisorClient.path("/api/jira/issues/\(VisorClient.escape(key))/users", ["q": query])
 
-        people = (try? await app.client?.get(path, as: [JiraPerson].self)) ?? []
+        people = await app.attempt("Couldn't search people") { try await $0.get(path, as: [JiraPerson].self) } ?? []
       }
     }
     .presentationDetents([.medium, .large])

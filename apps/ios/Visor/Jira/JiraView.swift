@@ -10,10 +10,7 @@ struct JiraView: View {
   /// The board this phone follows, by Jira's id; 0 for the default one.
   @AppStorage("jiraBoard") private var chosen = 0
   @AppStorage("jiraBacklog") private var showsBacklog = false
-  @State private var boards: JiraBoards?
-  @State private var issues: [JiraIssue]?
-  @State private var subtasks: [JiraIssue] = []
-  @State private var problem: String?
+  @State private var reading = Resource<Board>()
   @State private var filter = ""
   @State private var column: String?
   @State private var mine = false
@@ -183,10 +180,8 @@ struct JiraView: View {
 
   @ViewBuilder
   private var overlay: some View {
-    if let problem, issues == nil {
-      ContentUnavailableView("Can't read Jira", systemImage: "exclamationmark.triangle", description: Text(problem))
-    } else if issues == nil {
-      ProgressView()
+    if issues == nil {
+      ResourceStatus(resource: reading, failure: "Can't read Jira")
     } else if let board, shownColumns(board).allSatisfy(\.issues.isEmpty), results == nil {
       ContentUnavailableView(
         "Nothing here", systemImage: "rectangle.split.3x1",
@@ -195,24 +190,33 @@ struct JiraView: View {
     }
   }
 
-  private func load() async {
-    guard let client = app.client else { return }
+  /// The saved boards, and the chosen one's issues and the sub-tasks that left their parents' columns.
+  private struct Board {
+    let boards: JiraBoards
+    let issues: [JiraIssue]
+    let subtasks: [JiraIssue]
+  }
 
-    do {
+  private var boards: JiraBoards? { reading.value?.boards }
+  private var issues: [JiraIssue]? { reading.value?.issues }
+  private var subtasks: [JiraIssue] { reading.value?.subtasks ?? [] }
+
+  private func load() async {
+    await reading.load(app.client) { client in
       let saved = try await client.get("/api/settings", as: JiraBoards.self)
       let board = saved.board(chosen == 0 ? nil : chosen)
       // The default board reads without naming it, as the web asks for it.
-      let query = board?.id == saved.boards.first?.id ? "" : board?.id.map { "?board=\($0)" } ?? ""
+      let named = board.flatMap { $0.id == saved.boards.first?.id ? nil : $0.id }
+      let query = { (base: String) in named.map { VisorClient.path(base, ["board": String($0)]) } ?? base }
+      let issuesPath = query("/api/jira/issues/board")
+      let subtasksPath = query("/api/jira/issues/board/subtasks")
 
-      boards = saved
-      async let read = client.get("/api/jira/issues/board\(query)", as: [JiraIssue].self)
-      async let parts = client.get("/api/jira/issues/board/subtasks\(query)", as: [JiraIssue].self)
+      async let read = client.get(issuesPath, as: [JiraIssue].self)
+      async let parts = client.get(subtasksPath, as: [JiraIssue].self)
+      let issues = try await read
 
-      issues = try await read
-      subtasks = (try? await parts) ?? []
-      problem = nil
-    } catch {
-      problem = error.localizedDescription
+      // The board shows without its loose sub-tasks when those don't read.
+      return Board(boards: saved, issues: issues, subtasks: (try? await parts) ?? [])
     }
   }
 }
@@ -332,7 +336,10 @@ struct JiraMoveSheet: View {
         }
       }
       .task {
-        moves = (try? await app.client?.get("/api/jira/issues/\(key)/transitions", as: [JiraTransition].self)) ?? []
+        moves =
+          await app.attempt("Couldn't read where \(key) can move") {
+            try await $0.get("/api/jira/issues/\(key)/transitions", as: [JiraTransition].self)
+          } ?? []
       }
     }
     .failureAlert()

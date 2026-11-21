@@ -318,7 +318,7 @@ extension View {
       case .code: CodeView()
       case .work: WorkView()
       case .folder(let folder): FolderView(folder: folder)
-      case .file(let folder, let path, let status): FileView(folder: folder, path: path, status: status)
+      case .file(let folder, let path): FileView(folder: folder, path: path)
       case .jira: JiraView()
       case .jiraIssue(let key): JiraIssueView(key: key)
       case .github: GithubView()
