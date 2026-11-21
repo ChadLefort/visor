@@ -142,7 +142,7 @@ const cliFixture = (status: SharingStatus = { state: 'off' }) => {
           build: '0.1.0 (abc123def)',
         },
       ],
-      nearby: [{ name: 'Mac M1', url: 'https://visor-m1.local:3141', linked: true }],
+      nearby: [{ name: 'Mac Mini', url: 'https://visor-mini.local:3141', linked: true }],
     })),
     reportLaunch: async () => {},
   };
@@ -168,7 +168,7 @@ test('instances prints the check of each linked instance from the running backen
   expect(printed).toContain('This instance: Cake  https://cake.home.example');
   expect(printed).toContain("TLS verified by:  the group's certificate authority");
   expect(printed).toContain('link key:         accepted');
-  expect(printed).toContain('Mac M1  https://visor-m1.local:3141  (linked)');
+  expect(printed).toContain('Mac Mini  https://visor-mini.local:3141  (linked)');
 
   await expect(
     runBackendCli(['instances'], { ...dependencies, connect: mock(async () => undefined) }),

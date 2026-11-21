@@ -277,7 +277,7 @@ const pairingFor = (node: Node) =>
     holder: async () => node.link.groupAuthority()?.holder,
     // Nearby, as the other Mac advertises itself.
     found: async () => {
-      const other = world.nodes.get('Mac M1');
+      const other = world.nodes.get('Mac Mini');
       const ca = await other?.sharing.issuingAuthority();
 
       return other && ca
@@ -349,7 +349,7 @@ beforeAll(async () => {
   world.dir = await mkdtemp(join(tmpdir(), 'visor-together-'));
   nodes.cake = await cakeInstance();
   nodes.m3 = await instance('Mac M3', 'https://visor-m3.local:3141', 'visor-m3.local');
-  nodes.m1 = await instance('Mac M1', 'https://visor-m1.local:3141', 'visor-m1.local');
+  nodes.m1 = await instance('Mac Mini', 'https://visor-mini.local:3141', 'visor-mini.local');
 
   for (const node of Object.values(nodes)) await node.sharing.setEnabled(true);
 });
@@ -392,7 +392,7 @@ test("Mac M3 joins Cake's group by invite and takes its certificate from Cake's 
   expect((await cake.sharing.view()).certificate).toBe('own');
 });
 
-test('Mac M1 links with Mac M3 by a matching code and joins the same authority', async () => {
+test('Mac Mini links with Mac M3 by a matching code and joins the same authority', async () => {
   const { m3, m1, cake } = nodes;
   const started = await m3.pairing.start('m1');
   const incoming = m1.pairing.view().incoming;
@@ -400,21 +400,21 @@ test('Mac M1 links with Mac M3 by a matching code and joins the same authority',
   expect(incoming?.code).toBe(started.outgoing?.code);
   await m1.pairing.confirm(incoming?.id ?? '');
   await m3.pairing.confirm(started.outgoing?.id ?? '');
-  // Cake hears of Mac M1 from Mac M3, then signs Mac M1's certificate on its next look.
+  // Cake hears of Mac Mini from Mac M3, then signs Mac Mini's certificate on its next look.
   await m3.link.fire();
   await m1.sharing.resume();
 
   expect(m1.link.view()).toMatchObject({ linked: true, master: cake.url });
   expect(await m1.sharing.issuingAuthority()).toBe(cake.link.groupAuthority()?.certificate);
   expect(
-    await servedCertificate('visor-m1.local', cake.link.groupAuthority()?.certificate ?? ''),
+    await servedCertificate('visor-mini.local', cake.link.groupAuthority()?.certificate ?? ''),
   ).toBe(true);
 });
 
 test('the group syncs through the leader and each instance answers now, restart and sign-in', async () => {
   const { cake, m3, m1 } = nodes;
 
-  // Mac M1 trades with Cake, the leader, and Cake with both Macs.
+  // Mac Mini trades with Cake, the leader, and Cake with both Macs.
   m1.values.name = 'Chad';
   await m1.link.fire();
   await cake.link.fire();
@@ -424,7 +424,7 @@ test('the group syncs through the leader and each instance answers now, restart 
 
   expect(now.map((entry) => [entry.instance.name, entry.error])).toEqual([
     ['Mac M3', undefined],
-    ['Mac M1', undefined],
+    ['Mac Mini', undefined],
   ]);
 
   const backends = await m1.link.backends();
@@ -447,16 +447,16 @@ test('a chat handed to another instance reports back to the one that asked', asy
   const { cake, m1 } = nodes;
 
   expect(await cake.link.ask(m1.url, LINK_CHAT_PATH, { task: 'Look at the build' })).toEqual({
-    key: 'chat-on-Mac M1',
+    key: 'chat-on-Mac Mini',
   });
   expect(
-    await m1.link.ask(cake.url, LINK_REPORT_PATH, { key: 'chat-on-Mac M1', done: true }),
+    await m1.link.ask(cake.url, LINK_REPORT_PATH, { key: 'chat-on-Mac Mini', done: true }),
   ).toEqual({ ok: true });
   expect(m1.heard).toEqual([
     { path: LINK_CHAT_PATH, from: cake.url, body: { task: 'Look at the build' } },
   ]);
   expect(cake.heard).toEqual([
-    { path: LINK_REPORT_PATH, from: m1.url, body: { key: 'chat-on-Mac M1', done: true } },
+    { path: LINK_REPORT_PATH, from: m1.url, body: { key: 'chat-on-Mac Mini', done: true } },
   ]);
 });
 
@@ -475,7 +475,7 @@ test('the check says how each instance is reached and trusted, and prints no sec
   ).toEqual([
     ['Cake', true, "the system's certificate authorities", 'accepted'],
     ['Mac M3', true, "the group's certificate authority", 'accepted'],
-    ['Mac M1', true, "the group's certificate authority", 'accepted'],
+    ['Mac Mini', true, "the group's certificate authority", 'accepted'],
   ]);
   expect(report.self.group).toContain('held by this instance');
   expect(JSON.stringify(report)).not.toMatch(/PRIVATE KEY|pil_/);
