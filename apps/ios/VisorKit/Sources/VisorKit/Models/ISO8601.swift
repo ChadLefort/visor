@@ -1,18 +1,27 @@
 import Foundation
 
-/// ISO 8601 dates with or without fractional seconds, as the server writes them.
+/// ISO 8601 instants as the server writes and reads them.
 public enum ISO8601 {
+  // ISO8601DateFormatter is thread-safe, as Apple documents. The format styles drop a "+01:00"
+  // offset when parsing, so they're not used here.
+  nonisolated(unsafe) private static let precise = formatter([.withInternetDateTime, .withFractionalSeconds])
+  nonisolated(unsafe) private static let whole = formatter([.withInternetDateTime])
+
+  private static func formatter(_ options: ISO8601DateFormatter.Options) -> ISO8601DateFormatter {
+    let formatter = ISO8601DateFormatter()
+
+    formatter.formatOptions = options
+
+    return formatter
+  }
+
+  /// An instant with or without fractional seconds, in UTC or with an offset.
   public static func date(_ text: String) -> Date? {
-    (try? Date(text, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true)))
-      ?? (try? Date(text, strategy: .iso8601))
+    precise.date(from: text) ?? whole.date(from: text)
   }
 
   /// An instant as the server's schemas take it, in UTC with milliseconds: `2026-11-21T07:00:00.000Z`.
   public static func string(_ date: Date) -> String {
-    let formatter = ISO8601DateFormatter()
-
-    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
-    return formatter.string(from: date)
+    precise.string(from: date)
   }
 }

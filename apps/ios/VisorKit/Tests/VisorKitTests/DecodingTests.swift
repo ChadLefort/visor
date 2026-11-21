@@ -176,7 +176,7 @@ private func fixture(_ name: String) throws -> Data {
 
   calendar.timeZone = try #require(TimeZone(identifier: "America/Chicago"))
 
-  let now = try #require(Date(iso: "2026-11-20T18:00:00Z"))
+  let now = try #require(ISO8601.date("2026-11-20T18:00:00Z"))
   let groups = TodoGroups(
     [
       todo("overdue", due: "2026-11-19T15:00:00.000Z"), todo("later", due: "2026-11-21T15:00:00Z"),
@@ -214,9 +214,13 @@ private func fixture(_ name: String) throws -> Data {
 }
 
 @Test func writesInstantsAsTheServerTakesThem() throws {
-  let instant = try #require(Date(iso: "2026-11-21T07:00:00Z"))
+  let instant = try #require(ISO8601.date("2026-11-21T07:00:00Z"))
 
   #expect(ISO8601.string(instant) == "2026-11-21T07:00:00.000Z")
+}
+
+@Test func readsAnInstantWrittenWithAnOffset() {
+  #expect(ISO8601.date("2026-11-21T08:00:00.000+01:00") == ISO8601.date("2026-11-21T07:00:00Z"))
 }
 
 @Test func diffsAFileAgainstHead() {

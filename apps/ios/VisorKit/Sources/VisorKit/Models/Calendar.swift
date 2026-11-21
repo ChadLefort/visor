@@ -19,7 +19,7 @@ public struct CalendarTime: Codable, Sendable, Hashable {
       return (start, end)
     }
 
-    guard let start = start.flatMap(Date.init(iso:)), let end = end.flatMap(Date.init(iso:)) else { return nil }
+    guard let start = start.flatMap(ISO8601.date), let end = end.flatMap(ISO8601.date) else { return nil }
 
     return (start, end)
   }

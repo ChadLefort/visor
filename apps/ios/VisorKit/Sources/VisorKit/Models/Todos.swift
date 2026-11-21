@@ -26,7 +26,7 @@ public struct OwnerTodo: Codable, Sendable, Hashable, Identifiable {
     case schedule = "repeat"
   }
 
-  public var due: Date? { dueAt.flatMap(Date.init(iso:)) }
+  public var due: Date? { dueAt.flatMap(ISO8601.date) }
   public var done: Bool { completedAt != nil }
   public var repeats: Bool { schedule != nil }
 }
@@ -60,18 +60,5 @@ public struct TodoGroups: Sendable {
 
     upcoming = later.keys.sorted().map { ($0, later[$0] ?? []) }
     completed.sort { ($0.completedAt ?? "") > ($1.completedAt ?? "") }
-  }
-}
-
-extension Date {
-  /// An ISO 8601 instant as the server writes them, with or without fractional seconds.
-  public init?(iso: String) {
-    let precise = ISO8601DateFormatter()
-
-    precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
-    guard let date = precise.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
-
-    self = date
   }
 }

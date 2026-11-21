@@ -238,7 +238,7 @@ struct WorkingCard: View {
   var body: some View {
     let running = app.dashboard?.running ?? []
     let next = (app.dashboard?.crons ?? [])
-      .filter { $0.enabled != false && ($0.nextRunAt.flatMap(Date.init(iso:)) ?? .distantPast) > .now }
+      .filter { $0.enabled != false && ($0.nextRun ?? .distantPast) > .now }
       .sorted { ($0.nextRunAt ?? "") < ($1.nextRunAt ?? "") }
 
     HomeCardFrame(kind: .working, link: running.count > 3 ? ("\(running.count) running", Route.work) : nil) {
@@ -259,7 +259,7 @@ struct WorkingCard: View {
         ForEach(next.prefix(max(0, 4 - min(running.count, 3)))) { cron in
           HomeRow(
             leading: {
-              Text(cron.nextRunAt.flatMap(Date.init(iso:)).map(Self.when) ?? "")
+              Text(cron.nextRun.map(Self.when) ?? "")
                 .font(.mono(13)).foregroundStyle(Palette.muted)
             }, title: cron.name ?? "Cron")
         }

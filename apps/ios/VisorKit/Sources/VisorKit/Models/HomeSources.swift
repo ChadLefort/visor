@@ -37,7 +37,7 @@ public struct Forecast: Decodable, Sendable, Hashable {
     public let precipitation: Double?
 
     public var id: String { at }
-    public var date: Date? { Date(iso: at) }
+    public var date: Date? { ISO8601.date(at) }
   }
 
   public struct Day: Decodable, Sendable, Hashable, Identifiable {
