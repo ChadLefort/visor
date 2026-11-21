@@ -328,8 +328,7 @@ struct PullFilesView: View {
       HStack(spacing: 8) {
         Image(systemName: folded.contains(file.path) ? "chevron.right" : "chevron.down").font(
           .caption.weight(.semibold))
-        Image(systemName: FileIcon.symbol(file.path)).foregroundStyle(
-          FileIcon.tint(file.change == .renamed ? "modified" : file.change.rawValue))
+        FileTypeIcon(path: file.path, size: 16)
         VStack(alignment: .leading, spacing: 1) {
           Text(file.path).font(.mono(13, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
           if let previous = file.oldPath { Text("from \(previous)").font(.caption).foregroundStyle(Palette.dim) }
