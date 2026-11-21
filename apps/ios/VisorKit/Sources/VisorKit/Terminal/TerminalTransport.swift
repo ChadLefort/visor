@@ -14,6 +14,12 @@ public enum TerminalOutput: Sendable, Equatable {
   case resize(columns: Int, rows: Int)
   /// The program exited or the terminal closed.
   case exit
+
+  var fromStream: Bool {
+    if case .opened = self { return false }
+
+    return true
+  }
 }
 
 /// A way to a terminal on Visor's machine: a Visor shell, or a pane in a Rex session.
@@ -106,7 +112,10 @@ public enum TerminalLink {
         for try await output in try await transport.connect(size()) {
           guard !Task.isCancelled else { return }
 
-          backoff = firstWait
+          // A shell says it opened before its stream has said anything, so only what the stream says
+          // shows the connection works.
+          if output.fromStream { backoff = firstWait }
+
           receive(.output(output))
 
           if output == .exit { return }

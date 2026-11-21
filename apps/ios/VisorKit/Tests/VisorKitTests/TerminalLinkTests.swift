@@ -75,6 +75,13 @@ private let dropped = URLError(.networkConnectionLost)
   #expect(followed.events.filter { $0 == .reconnecting }.count == 4)
 }
 
+@Test func waitsLongerWhenAShellOpensButItsStreamSaysNothing() async {
+  let opened = ScriptedTransport.Connection.outputs([.opened(folder: "/home")])
+  let followed = await follow(ScriptedTransport([opened, opened, opened]), cancelAfterWaits: 3)
+
+  #expect(followed.waits == [.seconds(1), .seconds(2), .seconds(4)])
+}
+
 @Test func waitsNoLongerThanHalfAMinute() async {
   let transport = ScriptedTransport(Array(repeating: .refused(dropped), count: 8))
   let followed = await follow(transport, cancelAfterWaits: 8)
