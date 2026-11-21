@@ -98,15 +98,25 @@ struct AssistantMessage: View {
   }
 }
 
-/// A call that stands apart for what came back: a voice note to play, or pictures above its row.
+/// A call that stands apart: one meant to be seen, like a question, on its own row, a voice note to
+/// play, or pictures above its row.
 struct StandaloneTool: View {
   let call: ToolCall
+  @State private var shown = false
 
   var body: some View {
     if call.name == "voice_note", let result = call.result,
       let note = VoiceNote(ToolPresentation.readable(result.text))
     {
       VoiceNoteView(note: note).padding(.leading, 38)
+    } else if (call.result?.images ?? []).isEmpty {
+      // A call meant to be seen, like a question, reads as its own row, as the web shows it.
+      ToolCallRow(call: call)
+        .onTapGesture { shown = true }
+        .background(Palette.panel, in: .rect(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle))
+        .padding(.leading, 38)
+        .sheet(isPresented: $shown) { ToolSheet(call: call) }
     } else {
       VStack(alignment: .leading, spacing: 4) {
         if let images = call.result?.images, !images.isEmpty {
