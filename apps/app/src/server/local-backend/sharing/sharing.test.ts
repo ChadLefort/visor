@@ -951,7 +951,7 @@ const linkedBackendFixture = async () => {
 
         const status =
           new URL(request.url).pathname === LINK_BACKEND_PATH && request.method === 'POST'
-            ? service.backendFor(request.headers, await request.json())
+            ? await service.backendFor(request.headers, await request.json())
             : undefined;
 
         return Response.json(status ?? { error: 'Unknown linked instance.' }, {

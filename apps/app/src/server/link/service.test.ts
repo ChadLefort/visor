@@ -297,7 +297,7 @@ test('backend control requires linked identity and targets only current members'
 
   expect(initial).toHaveLength(3);
   expect(
-    tower.service.backendFor(new Headers(), { action: 'restart', bootId: towerBoot }),
+    await tower.service.backendFor(new Headers(), { action: 'restart', bootId: towerBoot }),
   ).toBeUndefined();
   expect(tower.restarts).toBe(0);
   await expect(

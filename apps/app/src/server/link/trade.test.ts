@@ -28,6 +28,54 @@ test("a file refused for itself is final; a sign-in turned away while relinking 
     expect(await refusal(status)).toMatchObject({ code: 'unavailable' });
 });
 
+// A state whose calls get `reply` back, or fail as `reply` throws.
+const replying = (reply: () => Response): LinkState => ({
+  ...answering(200),
+  options: { fetch: (async () => reply()) as unknown } as LinkOptions,
+});
+
+const failure = (reply: () => Response) =>
+  call(replying(reply), 'https://mac.example.test', '/api/link/peer/new', {}).catch(
+    (error: unknown) => (error as Error).message,
+  );
+
+test('an older Visor that lacks a request says to update it, as a certificate problem says so', async () => {
+  const older =
+    "mac.example.test doesn't know this request, so it may run an older Visor. Update it.";
+
+  expect(
+    await failure(() => Response.json({ error: 'Endpoint not found.' }, { status: 404 })),
+  ).toBe(older);
+  expect(await failure(() => new Response('Not found', { status: 404 }))).toBe(older);
+  expect(
+    await failure(() => Response.json({ error: 'Sign in to control agents.' }, { status: 401 })),
+  ).toBe(older);
+  expect(await failure(() => new Response('LAN sharing request rejected.', { status: 403 }))).toBe(
+    older,
+  );
+
+  // Its own refusals stay as they are.
+  expect(
+    await failure(() => Response.json({ error: 'Unknown linked instance.' }, { status: 401 })),
+  ).toBe('Unknown linked instance.');
+  expect(
+    await failure(() => Response.json({ error: 'That chat isn’t shown.' }, { status: 404 })),
+  ).toBe('That chat isn’t shown.');
+
+  expect(
+    await failure(() => {
+      throw Object.assign(new Error('unable to verify the first certificate'), {
+        code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+      });
+    }),
+  ).toStartWith("mac.example.test's certificate isn't one this instance trusts");
+  expect(
+    await failure(() => {
+      throw new TypeError('fetch failed');
+    }),
+  ).toBe("mac.example.test isn't answering.");
+});
+
 test('signed calls send the link key and never follow a redirect; joining sends no key', async () => {
   const sent: RequestInit[] = [];
 

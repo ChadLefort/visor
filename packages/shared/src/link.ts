@@ -175,6 +175,10 @@ export const BackendStatusSchema = z.object({
   available: z.boolean(),
   restarting: z.boolean(),
   error: z.optional(z.string()),
+  /** Which Visor build answers, like `0.1.0 (abc123def)`; older instances leave it out. */
+  build: z.optional(z.string().check(z.maxLength(200))),
+  /** How it shares on the home network, in a few words; older instances leave it out. */
+  sharing: z.optional(z.string().check(z.maxLength(300))),
 });
 
 export type BackendStatus = z.infer<typeof BackendStatusSchema>;

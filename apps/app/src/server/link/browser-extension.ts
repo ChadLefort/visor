@@ -10,7 +10,8 @@ import {
 import { isRecord } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { type LinkState, post } from './trade';
+import { certificateError } from './tls-errors';
+import { type LinkState, post, unreachable } from './trade';
 
 export const extensionRequest = async <O extends ExtensionLinkedOperation>(
   state: LinkState,
@@ -43,7 +44,9 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
   const response = await post(state, url, path, input, {
     signal: combined,
     signedBy: config,
-  }).catch(() => {
+  }).catch((error: unknown) => {
+    if (certificateError(error)) throw unreachable(url, error);
+
     throw new WorkflowControlError(
       'unavailable',
       'The linked Visor is not answering. Open its desktop window and try again.',

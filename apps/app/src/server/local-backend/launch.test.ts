@@ -35,6 +35,9 @@ const client: BackendClient = {
   sharingStatus: async () => ({ state: 'off' as const }),
   appearance: async () => DEFAULT_APPEARANCE,
   chooseTheme: async () => DEFAULT_APPEARANCE,
+  instances: async () => {
+    throw new Error('No instances check here.');
+  },
   reportLaunch: async () => {},
 };
 

@@ -13,6 +13,7 @@ import { isOwnAddress } from '@visor/shared/sharing';
 import * as z from 'zod';
 
 import { isAuthority, parseInviteCode } from './config';
+import { unreachable } from './trade';
 
 const logger = getLogger(['visor', 'link', 'pairing']);
 
@@ -161,8 +162,8 @@ const send = async (state: PairingState, url: string, body: unknown, ca?: string
     redirect: 'error',
     tls: ca ? { ca: [ca] } : { rejectUnauthorized: false },
     signal: AbortSignal.timeout(CALL_MS),
-  }).catch(() => {
-    throw new WorkflowControlError('unavailable', `${new URL(url).host} isn't answering.`);
+  }).catch((error: unknown) => {
+    throw unreachable(url, error);
   });
 
   const value = await readBoundedJson(response.body, { limit: BODY_BYTES }).catch(() => undefined);

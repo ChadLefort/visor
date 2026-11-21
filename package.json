@@ -35,6 +35,7 @@
     "backend:share": "bun run --cwd apps/app backend:share",
     "backend:unshare": "bun run --cwd apps/app backend:unshare",
     "backend:stop": "bun run --cwd apps/app backend:stop",
+    "instances:check": "bun run --cwd apps/app instances:check",
     "test": "bun tooling/test-lanes.ts --parallel=4 && bun run frame:test:kotlin",
     "test:affected": "bun tooling/test-lanes.ts --parallel=4 --changed",
     "test:browser": "bun --bun playwright test",

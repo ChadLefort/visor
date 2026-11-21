@@ -23,6 +23,7 @@ import {
   type Field,
   FIELDS,
   type Group,
+  groupAuthority,
   type LinkConfig,
   memberFrom,
   mergeShared,
@@ -32,6 +33,7 @@ import {
   type Shared,
 } from './config';
 import type { RecordKind, RecordStore } from './record-store';
+import { certificateError } from './tls-errors';
 
 const logger = getLogger(['visor', 'link', 'trade']);
 
@@ -48,6 +50,8 @@ export type LinkOptions = {
   own: () => Promise<Omit<LinkMember, 'url'>>;
   /** The certificate authority this instance's own certificate is from, when it's Visor's. */
   authority?: () => Promise<string | undefined>;
+  /** This instance's own authority, made when first needed, for holding the group's. */
+  holdAuthority?: () => Promise<string | undefined>;
   setInstances: (members: LinkMember[]) => Promise<void>;
   /** A one-time sign-in for another linked instance to open this one with. */
   issueClaim?: () => string;
@@ -58,6 +62,8 @@ export type LinkOptions = {
   /** Where the todos and events the group can sync live here. */
   records?: Partial<Record<RecordKind, RecordStore>>;
   backendRestart?: BackendRestart;
+  /** Which build this is and how it shares, for another instance checking on it. */
+  about?: () => Promise<{ build?: string; sharing?: string }>;
   /** Other instances; tests pass a fake. */
   fetch?: typeof fetch;
   now?: () => number;
@@ -88,12 +94,13 @@ export const LINK_BODY_BYTES = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 65_536;
 export const publicMember = ({
   keyHash: _hash,
   ca: _ca,
+  holds: _holds,
   ...member
 }: Group['members'][number]): LinkMember => member;
 
 /**
  * The authorities other instances' certificates may come from: those pinned when linking with a
- * matching code and the ones members say they use, besides the usual public ones. They count only
+ * matching code, the ones members say they use and the group's, besides the usual public ones. They count only
  * for `.local` names, which is all they may vouch for, so an instance at a public address, like
  * behind a reverse proxy, is trusted only as the public authorities say.
  */
@@ -103,7 +110,9 @@ export const pinnedTls = ({ config, pin }: LinkState, url: string) => {
   const pins = [
     ...(pin ? [pin] : []),
     ...(config?.cas ?? []),
-    ...(config?.group.members.flatMap((member) => (member.ca ? [member.ca] : [])) ?? []),
+    ...(config?.group.members.flatMap((member) =>
+      [member.ca, member.holds].filter((ca) => ca !== undefined),
+    ) ?? []),
   ];
 
   return pins.length ? { tls: { ca: [...new Set(pins), ...rootCertificates] } } : {};
@@ -189,6 +198,37 @@ export const post = (
     signal,
   });
 
+/** Why another instance couldn't be reached: a certificate this one doesn't trust, or no answer. */
+export const unreachable = (url: string, error: unknown) => {
+  const host = new URL(url).host;
+  const code = certificateError(error);
+
+  return new WorkflowControlError(
+    'unavailable',
+    code
+      ? `${host}'s certificate isn't one this instance trusts (${code}). Run the same Visor on both, or link its .local address by code.`
+      : `${host} isn't answering.`,
+  );
+};
+
+/** What an instance answers a path it has no keyed route for, past its public ones. */
+const SIGN_IN_ERROR = 'Sign in to control agents.';
+
+/**
+ * A request another instance doesn't know, as an older Visor answers one: it finds no such route,
+ * asks for the owner's sign-in, which a linked call never needs, or its LAN listener turns away a
+ * path it doesn't know as a keyed one, with no error of Visor's own.
+ */
+const unknownRequest = (url: string, status: number, error: string | undefined) =>
+  ((status === 404 || status === 403) &&
+    (error === undefined || error === 'Endpoint not found.')) ||
+  (status === 401 && error === SIGN_IN_ERROR)
+    ? new WorkflowControlError(
+        'invalid-request',
+        `${new URL(url).host} doesn't know this request, so it may run an older Visor. Update it.`,
+      )
+    : undefined;
+
 const send = (
   state: LinkState,
   url: string,
@@ -196,8 +236,8 @@ const send = (
   body: unknown,
   options: { signal: AbortSignal; signedBy?: LinkConfig },
 ) =>
-  post(state, url, path, body, options).catch(() => {
-    throw new WorkflowControlError('unavailable', `${new URL(url).host} isn't answering.`);
+  post(state, url, path, body, options).catch((error: unknown) => {
+    throw unreachable(url, error);
   });
 
 type CallOptions = {
@@ -235,9 +275,12 @@ export const call = async (
   // A 4xx is the other instance refusing it; anything else may be passing.
   const refused = response.status < 500 && response.status !== 408 && response.status !== 429;
 
-  throw new WorkflowControlError(
-    refused ? 'invalid-request' : 'unavailable',
-    failure.success ? failure.data.error : `${new URL(url).host} didn't take the link request.`,
+  throw (
+    unknownRequest(url, response.status, failure.success ? failure.data.error : undefined) ??
+    new WorkflowControlError(
+      refused ? 'invalid-request' : 'unavailable',
+      failure.success ? failure.data.error : `${new URL(url).host} didn't take the link request.`,
+    )
   );
 };
 
@@ -256,19 +299,38 @@ const noticeFields = async (state: LinkState, current: LinkConfig) => {
   }
 };
 
+// The leader holds the group's authority while nobody does, and the holder keeps it after handing
+// the lead on, so members' certificates don't change with the leader.
+const holding = async (state: LinkState, current: LinkConfig) => {
+  const holder = groupAuthority(current.group)?.holder;
+
+  return holder === current.self || (!holder && current.group.master === current.self)
+    ? state.options.holdAuthority?.()
+    : undefined;
+};
+
+const trusted = ({ ca, holds }: Group['members'][number]) => ({
+  ...(ca ? { ca } : {}),
+  ...(holds ? { holds } : {}),
+});
+
 /** Picks up what changed here since the last look, including this instance's own name and badge. */
 export const notice = async (state: LinkState, current: LinkConfig) => {
   await noticeFields(state, current);
 
   const ca = await state.options.authority?.();
-  const own = { url: current.self, ...(await state.options.own()), ...(ca ? { ca } : {}) };
+  const holds = await holding(state, current);
+
+  const own = {
+    url: current.self,
+    ...(await state.options.own()),
+    ...(ca ? { ca } : {}),
+    ...(holds ? { holds } : {}),
+  };
+
   const entry = current.group.members.find((member) => member.url === current.self);
 
-  if (
-    !entry ||
-    Bun.deepEquals({ ...publicMember(entry), ...(entry.ca ? { ca: entry.ca } : {}) }, own)
-  )
-    return;
+  if (!entry || Bun.deepEquals({ ...publicMember(entry), ...trusted(entry) }, own)) return;
 
   current.group = {
     ...current.group,
@@ -455,9 +517,12 @@ export const callToFile = async (
     // Only the other instance refusing the file itself is final: it isn't this caller's, it's
     // another repository's, or it's too large. A sign-in refused while instances relink, or
     // anything else, may clear up, so the caller tries again.
-    throw new WorkflowControlError(
-      FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
-      failure.success ? failure.data.error : `${new URL(url).host} didn't send it.`,
+    throw (
+      unknownRequest(url, response.status, failure.success ? failure.data.error : undefined) ??
+      new WorkflowControlError(
+        FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
+        failure.success ? failure.data.error : `${new URL(url).host} didn't send it.`,
+      )
     );
   }
 

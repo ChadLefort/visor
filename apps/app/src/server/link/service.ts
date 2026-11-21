@@ -37,6 +37,7 @@ import { createLinkedBackends } from './backends';
 import { extensionRequest } from './browser-extension';
 import {
   type Group,
+  groupAuthority,
   inviteCode,
   isAuthority,
   linkOrigin,
@@ -516,6 +517,8 @@ const peerIdentity = (state: LinkState) => ({
   },
   /** What a call to another linked instance trusts, with the authorities pinned on linking. */
   peerTls: (url: string) => pinnedTls(state, url),
+  /** The group's certificate authority and the instance holding it, once one does. */
+  groupAuthority: () => (state.config ? groupAuthority(state.config.group) : undefined),
   /** The linked instance sending a notice, if it is one. */
   sender: (headers: Headers) => callerOf(state, headers)?.url,
   /** The linked instance a call comes from, with its name. */
@@ -574,6 +577,7 @@ export const createLinkService = (options: LinkOptions) => {
       signal?: AbortSignal,
     ) => extensionRequest(state, url, path, body, signal),
     restartBackend: backends.restart,
+    peerStatus: backends.status,
     backendFor: backends.receive,
     ...membership(state),
     /** Turns the group's todo or calendar sync on or off, and trades straight away. */

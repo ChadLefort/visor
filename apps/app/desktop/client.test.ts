@@ -23,6 +23,9 @@ const backend = () => async () => ({
   sharingStatus: async () => ({ state: 'off' as const }),
   appearance: async () => DEFAULT_APPEARANCE,
   chooseTheme: async () => DEFAULT_APPEARANCE,
+  instances: async () => {
+    throw new Error('No instances check here.');
+  },
   reportLaunch: async () => {},
   shutdown: async () => {},
 });
@@ -101,6 +104,9 @@ const fixture = async () => {
       sharingStatus: async () => ({ state: 'off' as const }),
       appearance: async () => DEFAULT_APPEARANCE,
       chooseTheme: async () => DEFAULT_APPEARANCE,
+      instances: async () => {
+        throw new Error('No instances check here.');
+      },
       reportLaunch: async () => {},
       shutdown: async () => {
         stops += 1;

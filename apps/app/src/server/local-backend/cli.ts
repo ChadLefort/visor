@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
 import { sharedProfilePaths } from '@/server/database/profile-paths';
+import { formatInstancesReport } from '@/server/instances/check-report';
 import { reportCommandFailure } from '@/server/logging/logging';
 
 import { defaultBackendResources, installed, parseBackendArguments } from './arguments';
@@ -21,6 +22,7 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
        backend-cli share [--address IP] [--certificate FILE] [--key FILE]
                          [--hostname NAME] [--root PATH] [--resources PATH]
        backend-cli appearance [--theme ID] [--root PATH] [--resources PATH]
+       backend-cli instances [--root PATH] [--resources PATH]
        backend-cli --help
 
   start       Join the verified backend, or start a detached backend.
@@ -38,6 +40,10 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
               Sharing stays on across restarts until turned off in Settings.
   appearance  Print the owner's appearance as JSON, from the verified backend.
   --theme     Choose that theme first, as Settings, Appearance does.
+  instances   Check this instance and each linked one from the running backend:
+              address, whether it answers, what its certificate checks out
+              against, whether it takes the link key, its build and sharing,
+              and the Visors nearby. Changes nothing and prints no secrets.
   --root      Absolute private profile directory (default: ~/.config/visor).
   --resources Absolute application resources directory (default: dist in source,
               or the installed application resources for the bundled CLI).
@@ -203,7 +209,8 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
       throw new BackendCliError('Start the private backend before enabling sharing.');
     }
 
-    if (parsed.command === 'appearance') throw new BackendCliError('Visor backend is not running.');
+    if (parsed.command === 'appearance' || parsed.command === 'instances')
+      throw new BackendCliError('Visor backend is not running.');
 
     log('Visor backend is not running.');
 
@@ -219,6 +226,18 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
           : await client.appearance(),
       ),
     );
+
+    return;
+  }
+
+  if (parsed.command === 'instances') {
+    const report = await client.instances().catch((error: unknown) => {
+      throw new BackendCliError(
+        `The instances check failed. ${error instanceof Error ? error.message : ''} A backend started before this version doesn't have it: restart the backend.`,
+      );
+    });
+
+    log(formatInstancesReport(report));
 
     return;
   }

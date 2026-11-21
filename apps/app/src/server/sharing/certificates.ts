@@ -93,6 +93,23 @@ const adoptGroup = async (
   await row.write({ ...stored, group });
 };
 
+const signMember = async ({ read, now }: Store, publicKey: Uint8Array, hostname: string) => {
+  const stored = await read();
+
+  if (!stored) throw new Error('This instance has no certificate authority.');
+
+  return {
+    certificate: issueLeaf(stored.authority, { publicKey, hostname, now: now() }),
+    authority: stored.authority.certificate,
+  };
+};
+
+const leaveGroup = async ({ row, read }: Store) => {
+  const stored = await read();
+
+  if (stored?.group) await row.write({ ...stored, group: undefined });
+};
+
 /**
  * Visor's own certificate authority and the certificate this server holds, kept in the profile's
  * secrets. The authority is made once, the first time it's needed, and the server's certificate is
@@ -129,32 +146,22 @@ export const createCertificates = (row: SecretRow, now: () => number = Date.now)
 
       return stored ? { certificate: stored.authority.certificate } : undefined;
     },
-    /** The group's authority and the instance holding it, while this one has its certificate. */
-    group: async () => (await read())?.group,
+    /** The group's authority and who holds it, while this one has a certificate from it. */
+    held: async () => {
+      const group = (await read())?.group;
+
+      return group ? { authority: group.authority, holder: group.holder } : undefined;
+    },
     /** Whether the group's certificate for `hostname` is missing or nearing its end. */
     groupDue: async (hostname: string) => !groupServes(await read(), hostname, now()),
     /** A certificate for `hostname`, the group's if it serves, else issued here as needed. */
     server: (hostname: string, label: string) => serial(() => serverFor(store, hostname, label)),
     /** Signs another linked instance's certificate with this instance's own authority. */
     sign: (publicKey: Uint8Array, hostname: string) =>
-      serial(async () => {
-        const stored = await read();
-
-        if (!stored) throw new Error('This instance has no certificate authority.');
-
-        return {
-          certificate: issueLeaf(stored.authority, { publicKey, hostname, now: now() }),
-          authority: stored.authority.certificate,
-        };
-      }),
+      serial(() => signMember(store, publicKey, hostname)),
     /** Keeps the certificate the group's authority issued this instance. */
     adopt: (group: Parameters<typeof adoptGroup>[1]) => serial(() => adoptGroup(store, group)),
     /** Goes back to this instance's own authority, as when it leaves its group. */
-    leave: () =>
-      serial(async () => {
-        const stored = await read();
-
-        if (stored?.group) await row.write({ ...stored, group: undefined });
-      }),
+    leave: () => serial(() => leaveGroup(store)),
   };
 };

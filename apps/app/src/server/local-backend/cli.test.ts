@@ -124,6 +124,26 @@ const cliFixture = (status: SharingStatus = { state: 'off' }) => {
     sharingStatus: mock(async () => status),
     appearance: mock(async () => DEFAULT_APPEARANCE),
     chooseTheme: mock(async (theme: string) => ({ ...DEFAULT_APPEARANCE, theme })),
+    instances: mock(async () => ({
+      self: {
+        name: 'Cake',
+        url: 'https://cake.home.example',
+        sharing: 'advertising as visor-cake.local',
+        group: 'leads the group',
+      },
+      members: [
+        {
+          name: 'Mac M3',
+          url: 'https://visor-m3.local:3141',
+          roles: [],
+          reachable: true,
+          trust: "the group's certificate authority",
+          link: 'accepted',
+          build: '0.1.0 (abc123def)',
+        },
+      ],
+      nearby: [{ name: 'Mac Mini', url: 'https://visor-mini.local:3141', linked: true }],
+    })),
     reportLaunch: async () => {},
   };
 
@@ -137,6 +157,23 @@ const cliFixture = (status: SharingStatus = { state: 'off' }) => {
 
   return { client, dependencies };
 };
+
+test('instances prints the check of each linked instance from the running backend', async () => {
+  const { dependencies } = cliFixture();
+
+  await runBackendCli(['instances', '--root', '/private/profile'], dependencies);
+
+  const printed = String(dependencies.log.mock.calls[0]?.[0]);
+
+  expect(printed).toContain('This instance: Cake  https://cake.home.example');
+  expect(printed).toContain("TLS verified by:  the group's certificate authority");
+  expect(printed).toContain('link key:         accepted');
+  expect(printed).toContain('Mac Mini  https://visor-mini.local:3141  (linked)');
+
+  await expect(
+    runBackendCli(['instances'], { ...dependencies, connect: mock(async () => undefined) }),
+  ).rejects.toThrow('not running');
+});
 
 test('plain start stays local-only and start --share uses profile defaults after starting', async () => {
   const { client, dependencies } = cliFixture();
