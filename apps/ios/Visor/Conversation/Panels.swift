@@ -254,7 +254,6 @@ struct TicketDetailsView: View {
           Text(ticket.summary).font(.title.weight(.bold)).foregroundStyle(Palette.text)
           Text(subtitle).font(.mono(14)).foregroundStyle(Palette.muted)
 
-          // Where the work lives outside Visor, one tap away.
           if let external {
             HStack(spacing: 8) {
               if let url = external.jira.available { open("Jira", "square.stack.3d.up", url, tint: Palette.blue) }

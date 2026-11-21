@@ -109,7 +109,7 @@ struct SentinelView: View {
 
   private var barColor: Color { model.phase == .speaking ? Palette.accent : Palette.muted }
 
-  /// Today's voice chat, where the answers land.
+  /// The latest voice chat, where the answers land.
   private var voiceChat: Ticket? {
     app.dashboard?.chats?.filter { $0.origin == "voice" }.max { $0.updated < $1.updated }
   }

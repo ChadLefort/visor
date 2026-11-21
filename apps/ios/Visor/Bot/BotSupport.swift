@@ -12,7 +12,6 @@ enum BotTime {
   }
 }
 
-/// Wall-clock `HH:MM` times, for the time pickers.
 enum WallClock {
   static func date(_ text: String) -> Date {
     let parts = text.split(separator: ":").compactMap { Int($0) }
@@ -28,7 +27,6 @@ enum WallClock {
   }
 }
 
-/// A Bot screen still reading from Visor, or why it couldn't.
 struct BotLoading: View {
   let failure: String?
 

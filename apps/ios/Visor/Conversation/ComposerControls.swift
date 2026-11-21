@@ -114,7 +114,6 @@ struct ComposerCard: View {
   }
 }
 
-/// A composer button's icon: an SF Symbol, or for shell mode a bare prompt, as the desktop app draws it.
 struct ComposerGlyph: View {
   static let shell = ">_"
 
@@ -129,7 +128,6 @@ struct ComposerGlyph: View {
   }
 }
 
-/// Send: the accent's native prominent glass while there's something to send.
 struct SendButton: View {
   let enabled: Bool
   let action: () -> Void

@@ -145,7 +145,6 @@ struct ChatsView: View {
   }
 }
 
-/// A conversation in a list: its mark, key and summary.
 struct ConversationRow: View {
   let item: Ticket
   var trailing: String?

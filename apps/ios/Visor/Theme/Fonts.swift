@@ -9,7 +9,6 @@ enum Fonts {
   /// Prompt icons and powerline symbols, which the terminal falls back to.
   static let glyphs = "JetBrainsMono NFM"
 
-  /// Registers the faces for this process; the app and the widgets each call it once at launch.
   static func register() {
     for name in ["jetbrains-mono", "nerd-glyphs"] {
       if let url = Bundle.main.url(forResource: name, withExtension: "woff2") {

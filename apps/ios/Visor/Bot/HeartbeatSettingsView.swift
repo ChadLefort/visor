@@ -45,7 +45,6 @@ struct HeartbeatSettingsView: View {
   }
 }
 
-/// A heartbeat window: wall-clock `HH:MM` times it may message between.
 struct HeartbeatWindow: Hashable {
   var start: String
   var end: String

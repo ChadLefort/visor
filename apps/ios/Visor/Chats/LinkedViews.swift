@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A linked instance in a list: its name, and whether it answered with what it has on now.
 struct LinkedInstanceRow: View {
   let instance: LinkMember
   let now: LinkedNow?
@@ -38,7 +37,6 @@ struct LinkedInstanceRow: View {
   }
 }
 
-/// One linked item as the web's sidebar shows it: its status, key and summary.
 struct LinkedItemRow: View {
   let item: LinkedItem
 

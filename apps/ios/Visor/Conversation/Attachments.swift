@@ -45,7 +45,6 @@ struct AttachmentSheet: View {
   }
 }
 
-/// The camera, for a photo taken now.
 struct CameraPicker: UIViewControllerRepresentable {
   let taken: (UIImage) -> Void
   @Environment(\.dismiss) private var dismiss

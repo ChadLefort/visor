@@ -34,7 +34,6 @@ struct Ring: View {
   }
 }
 
-/// A ring with its number inside, for a toolbar button, like Home's usage.
 struct RingBadge: View {
   let percent: Double
   let color: Color
@@ -229,7 +228,6 @@ struct ModelPickerSheet: View {
     .task { if app.models.isEmpty { await app.loadModels() } }
   }
 
-  // Visor didn't list its models: say why, with a way to ask again.
   private var unavailable: some View {
     Section {
       if app.loadingModels {
@@ -352,7 +350,6 @@ struct ContextSheet: View {
 
 }
 
-/// The context's share of each kind, side by side.
 private struct BurdenBar: View {
   let burden: ContextBurden
 
@@ -370,7 +367,6 @@ private struct BurdenBar: View {
   }
 }
 
-/// A kind of what's in the context, opening to its largest few sections.
 private struct BurdenPart: View {
   let part: ContextBurden.Part
   let total: Double

@@ -23,7 +23,6 @@ struct SnapshotProvider: TimelineProvider {
   }
 }
 
-/// How many things need the owner, and the first of them.
 struct NeedsYouWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "visor.needs-you", provider: SnapshotProvider()) { entry in
@@ -145,7 +144,6 @@ struct WidgetRow: View {
   }
 }
 
-/// What's working now.
 struct WorkingWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "visor.working", provider: SnapshotProvider()) { entry in

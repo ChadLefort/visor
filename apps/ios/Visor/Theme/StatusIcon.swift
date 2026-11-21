@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// What a conversation is waiting on, as one small icon, like the web app's row marks.
 struct StatusIcon: View {
   let status: TicketStatus
   var question = false

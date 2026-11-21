@@ -98,7 +98,6 @@ struct ConversationView: View {
       Color.clear.frame(height: 1).id(latest)
     }
     .defaultScrollAnchor(.bottom)
-    // Scrolling or tapping the transcript puts the keyboard away.
     .scrollDismissesKeyboard(.immediately)
     .simultaneousGesture(TapGesture().onEnded { composing = false })
     .background(Palette.bg)
@@ -119,7 +118,6 @@ struct ConversationView: View {
         }
         .buttonStyle(.plain)
       }
-      // Work in a folder has changes to show.
       if model.ticket?.workspace != nil || model.ticket?.repository != nil {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Changes", systemImage: "plus.forwardslash.minus") { showsChanges = true }
