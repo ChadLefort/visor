@@ -22,8 +22,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_visor._tcp</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Visor reaches your Visor server on this network.</string>
+	<string>Visor finds the Visors on this network and reaches the one you sign in to.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sentinel listens when you talk to Visor.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

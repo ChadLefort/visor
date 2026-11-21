@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 
+import { VISOR_SERVICE } from '@visor/shared/network-names';
+
 import {
   GLYPH_FONT,
   IOS_CONTRACT,
@@ -13,6 +15,12 @@ import { ROOT } from './repo';
 
 test("the iPhone app's tool catalog is what tooling/ios-contract.ts makes", async () => {
   expect(await Bun.file(join(ROOT, IOS_CONTRACT)).text()).toBe(iosContract());
+});
+
+test('the iPhone app may browse for the service other Visors advertise', async () => {
+  const plist = await Bun.file(join(ROOT, 'apps/ios/Visor/Info.plist')).text();
+
+  expect(plist).toContain(`<string>${VISOR_SERVICE}</string>`);
 });
 
 test("the iPhone app's JetBrains Mono is the design system's", async () => {

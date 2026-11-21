@@ -23,6 +23,7 @@ import { INSTANCE_COLORS } from '@visor/shared/instances';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { NEED_ROW_KINDS } from '@visor/shared/needs-you-rows';
+import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
@@ -92,6 +93,7 @@ export const iosContract = () =>
         instructions: MAX_HEARTBEAT_INSTRUCTIONS,
       },
       instanceColors: INSTANCE_COLORS,
+      visorService: VISOR_SERVICE,
       themes: BUILT_IN_THEMES.map((theme) => ({
         id: theme.id,
         name: theme.name,

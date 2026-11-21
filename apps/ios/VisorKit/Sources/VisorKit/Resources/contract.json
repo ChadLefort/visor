@@ -4943,6 +4943,7 @@
     "#dcdcaa",
     "#ff8e87"
   ],
+  "visorService": "_visor._tcp",
   "themes": [
     {
       "id": "one-dark",

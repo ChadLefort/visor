@@ -18,6 +18,7 @@ struct Contract: Decodable, Sendable {
   let attachments: AttachmentLimits
   let heartbeat: HeartbeatLimits
   let instanceColors: [String]
+  let visorService: String
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.
