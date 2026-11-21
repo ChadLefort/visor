@@ -107,8 +107,8 @@ struct AgentRow: View {
       if agent.running {
         ProgressView().controlSize(.small).tint(Palette.accent)
       } else {
-        Image(systemName: agent.status == "blocked" ? "exclamationmark.circle" : "checkmark")
-          .foregroundStyle(agent.status == "blocked" ? Palette.red : Palette.green)
+        Image(systemName: agent.blocked ? "exclamationmark.circle" : "checkmark")
+          .foregroundStyle(agent.blocked ? Palette.red : Palette.green)
       }
     }
     .contentShape(.rect)
@@ -140,7 +140,7 @@ struct RunRow: View {
           Button("Open", systemImage: "arrow.up.right.square") { app.path.append(.conversation(run.key)) }
         }
 
-        if run.state == "working" || run.state == "waiting" {
+        if run.active {
           Button("Stop", systemImage: "stop.fill", role: .destructive) { app.stop(run.key) }
         }
       } label: {
@@ -331,13 +331,13 @@ struct TicketDetailsView: View {
 
           ForEach(ticket.links ?? [], id: \.target) { link in
             Button {
-              if link.kind == "url", let url = URL(string: link.target) { openURL(url) }
+              if let url = link.url { openURL(url) }
             } label: {
               linkRow(
-                link.kind == "url" ? "link" : "shippingbox", Palette.cyan, link.title ?? link.target,
+                link.url != nil ? "link" : "shippingbox", Palette.cyan, link.title ?? link.target,
                 link.title == nil ? nil : link.target)
             }
-            .disabled(link.kind != "url")
+            .disabled(link.url == nil)
           }
         }
         .listRowBackground(Palette.panel)
@@ -430,13 +430,13 @@ struct StageRow: View {
 
     HStack(spacing: 12) {
       Group {
-        if result?.outcome == "completed" && !current {
+        if result?.completed == true && !current {
           Image(systemName: "checkmark").foregroundStyle(Palette.accent)
         } else if current && ticket.status == .approval {
           Image(systemName: "pause.circle").foregroundStyle(Palette.yellow)
         } else if current && ticket.status == .running {
           ProgressView().controlSize(.small).tint(Palette.accent)
-        } else if result?.outcome == "skipped" {
+        } else if result?.skipped == true {
           Image(systemName: "forward").foregroundStyle(Palette.dim)
         } else {
           Text("\(index + 1)").font(.footnote.weight(.semibold)).foregroundStyle(Palette.dim)
@@ -453,7 +453,7 @@ struct StageRow: View {
 
       if current && ticket.status == .approval {
         Button("Approve", action: approve).fontWeight(.semibold).buttonStyle(.glassProminent)
-      } else if let result, result.outcome == "completed", let at = ISO8601.date(result.recordedAt) {
+      } else if let result, result.completed, let at = ISO8601.date(result.recordedAt) {
         Text(at.formatted(date: .omitted, time: .shortened)).font(.mono(13)).foregroundStyle(Palette.dim)
       }
     }
@@ -505,7 +505,7 @@ enum SideChatContext {
     let recent =
       messages
       .filter {
-        ($0.role == .user || $0.role == .assistant) && $0.source != "workflow"
+        ($0.role == .user || $0.role == .assistant) && !$0.isInstructions
           && !$0.text.trimmingCharacters(in: .whitespaces).isEmpty
       }
       .suffix(12)

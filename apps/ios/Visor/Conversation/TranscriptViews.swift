@@ -16,8 +16,8 @@ struct TimelineRow: View {
     case .message(let message):
       switch message.role {
       case .user where message.shell != nil: ShellMessage(shell: message.shell!)
-      case .user where message.source == "agent": NoteMessage(message: message)
-      case .user where message.source == "workflow":
+      case .user where message.isReport: NoteMessage(message: message)
+      case .user where message.isInstructions:
         InstructionsRow(message: message, stage: message.workflowStage.map { model.ticket?.stageName($0) ?? $0 })
       case .user: UserBubble(message: message)
       case .assistant:
@@ -26,9 +26,9 @@ struct TimelineRow: View {
         }
       case .system: NoteMessage(message: message)
       case .tool:
-        if message.toolName == "stage_report" {
-          StageReportCard(message: message, ticket: model.ticket)
-        } else if message.toolPhase == "call" {
+        if let report = message.stageReport {
+          StageReportCard(report: report, ticket: model.ticket)
+        } else if message.isToolCall {
           ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], working: false)
         }
       }
@@ -127,7 +127,7 @@ struct NoteMessage: View {
     VStack(alignment: .leading, spacing: 6) {
       Label(
         message.agent.map { "\($0.capitalized) reported" } ?? "Visor",
-        systemImage: message.source == "agent" ? "person.2" : "info.circle"
+        systemImage: message.isReport ? "person.2" : "info.circle"
       )
       .font(.footnote.weight(.semibold))
       .foregroundStyle(Palette.muted)
@@ -272,20 +272,18 @@ struct DiffLines: View {
 
 /// A stage's report, which stands apart from the tool batches.
 struct StageReportCard: View {
-  let message: Message
+  let report: StageReport
   let ticket: Ticket?
 
   var body: some View {
-    let fields = JSONValue.parse(message.toolArguments ?? "")
-    let stage = fields?["stage"]?.string.map { ticket?.stageName($0) ?? $0 } ?? "Stage"
-    let outcome = fields?["outcome"]?.string ?? ""
+    let stage = report.stage.map { ticket?.stageName($0) ?? $0 } ?? "Stage"
 
     VStack(alignment: .leading, spacing: 8) {
-      Label("\(stage) \(outcome)", systemImage: outcome == "blocked" ? "exclamationmark.circle" : "flag")
+      Label("\(stage) \(report.outcome)", systemImage: report.blocked ? "exclamationmark.circle" : "flag")
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(outcome == "blocked" ? Palette.red : Palette.accent)
+        .foregroundStyle(report.blocked ? Palette.red : Palette.accent)
 
-      if let summary = fields?["summary"]?.string {
+      if let summary = report.summary {
         MarkdownText(text: summary)
       }
     }
@@ -365,7 +363,7 @@ struct ShellMessage: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
-        if shell.status == "running" {
+        if shell.running {
           ProgressView().controlSize(.mini).tint(Palette.accent)
         } else {
           Image(systemName: shell.exitCode == 0 ? "checkmark" : "xmark")
@@ -408,7 +406,7 @@ struct PendingBubble: View {
         }
 
       HStack(spacing: 14) {
-        Text(pending.mode == "steer" ? "Queued to steer" : "Queued for after this turn").foregroundStyle(Palette.dim)
+        Text(pending.steers ? "Queued to steer" : "Queued for after this turn").foregroundStyle(Palette.dim)
         Button("Send now", action: sendNow).foregroundStyle(Palette.accent)
         Button("Withdraw", action: withdraw).foregroundStyle(Palette.muted)
       }

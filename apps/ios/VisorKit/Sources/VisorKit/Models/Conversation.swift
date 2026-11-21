@@ -46,6 +46,8 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
     public let output: String
     public let status: String
     public let exitCode: Int?
+
+    public var running: Bool { status == "running" }
   }
 
   public init(
@@ -84,6 +86,31 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
 
   /// The stage whose instructions a workflow message carries.
   public var workflowStage: String? { workflow?.stage }
+
+  /// The stage instructions Visor sent the agent.
+  public var isInstructions: Bool { source == "workflow" }
+
+  /// A background subagent's report.
+  public var isReport: Bool { source == "agent" }
+
+  public var isToolCall: Bool { toolPhase == "call" }
+
+  /// What a stage reported, from its `stage_report` call.
+  public var stageReport: StageReport? {
+    guard toolName == "stage_report", let fields = JSONValue.parse(toolArguments ?? "") else { return nil }
+
+    return StageReport(
+      stage: fields["stage"]?.string, outcome: fields["outcome"]?.string ?? "", summary: fields["summary"]?.string)
+  }
+}
+
+/// A stage's `stage_report` call: how the stage went, in its own words.
+public struct StageReport: Sendable, Hashable {
+  public let stage: String?
+  public let outcome: String
+  public let summary: String?
+
+  public var blocked: Bool { outcome == "blocked" }
 }
 
 /// A tool call still running, with what it has printed so far.
@@ -98,6 +125,9 @@ public struct PendingMessage: Codable, Sendable, Hashable, Identifiable {
   public let id: String
   public let text: String
   public let mode: String
+
+  /// Steers the turn under way, rather than waiting for it to end.
+  public var steers: Bool { mode == "steer" }
 }
 
 public enum ThinkingLevel: String, Codable, Sendable, CaseIterable {
@@ -181,6 +211,7 @@ public struct StageAgent: Codable, Sendable, Hashable, Identifiable {
 
   public var name: String { agentName.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? role.capitalized }
   public var running: Bool { status == "running" }
+  public var blocked: Bool { status == "blocked" }
 }
 
 public struct Run: Codable, Sendable, Hashable, Identifiable {
@@ -196,6 +227,8 @@ public struct Run: Codable, Sendable, Hashable, Identifiable {
   public let stopsAfter: String?
 
   public var id: String { key }
+  /// Working, or waiting on something before it goes on.
+  public var active: Bool { state == "working" || state == "waiting" }
 }
 
 public struct Split: Codable, Sendable, Hashable {
@@ -247,6 +280,12 @@ public struct ProviderUsage: Codable, Sendable, Hashable {
   public let providerId: String?
   public let account: Account?
 
+  /// Whether Visor can read this provider's usage at all.
+  public var available: Bool { state != "unavailable" }
+
+  /// Whether the account answered with its limits.
+  public var answered: Bool { account?.status == "success" }
+
   // A window for one model family, like "Fable Weekly limit", shows only in the details.
   private static func modelWindow(_ label: String) -> Bool {
     ["fable", "opus", "sonnet", "haiku"].contains { label.lowercased().hasPrefix($0 + " ") }
@@ -254,7 +293,7 @@ public struct ProviderUsage: Codable, Sendable, Hashable {
 
   /// The windows the ring weighs, as the web's `usageMeters` picks them.
   public var meters: [Limit] {
-    guard account?.status == "success" else { return [] }
+    guard answered else { return [] }
 
     return (account?.limits ?? [])
       .filter { $0.percentage != nil && !Self.modelWindow($0.label) }

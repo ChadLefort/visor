@@ -102,7 +102,7 @@ struct StatusChips: View {
       }
       .accessibilityLabel(agent.contextPercent.map { "Context \(Int($0))% used" } ?? "Context unknown")
 
-      if let usage = agent.providerUsage, usage.state != "unavailable" {
+      if let usage = agent.providerUsage, usage.available {
         let percent = usage.primary?.percentage
 
         Button {
@@ -401,7 +401,7 @@ struct UsageSheet: View {
   }
 
   init(all: [ProviderUsage]) {
-    accounts = all.filter { $0.account?.status == "success" }
+    accounts = all.filter(\.answered)
   }
 
   var body: some View {

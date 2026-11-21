@@ -79,6 +79,9 @@ public struct StageResult: Codable, Sendable, Hashable {
   public let summary: String
   public let blockers: [String]?
   public let recordedAt: String
+
+  public var completed: Bool { outcome == "completed" }
+  public var skipped: Bool { outcome == "skipped" }
 }
 
 public struct PullRequest: Codable, Sendable, Hashable {
@@ -97,6 +100,9 @@ public struct ItemLink: Codable, Sendable, Hashable {
   public let kind: String
   public let target: String
   public let title: String?
+
+  /// The page to open, when it's a page rather than a container.
+  public var url: URL? { kind == "url" ? URL(string: target) : nil }
 }
 
 public struct RunPeer: Codable, Sendable, Hashable {
