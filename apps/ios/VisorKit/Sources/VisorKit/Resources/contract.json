@@ -4914,6 +4914,7 @@
     "30d"
   ],
   "jiraKey": "^[A-Z][A-Z0-9]*-\\d+$",
+  "pullRequestUrl": "^https:\\/\\/github\\.com\\/([\\w.-]+)\\/([\\w.-]+)\\/pull\\/(\\d+)$",
   "attachments": {
     "images": 6,
     "imageLength": 2000000,

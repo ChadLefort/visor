@@ -7,6 +7,14 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
   public let workflow: String?
 
   public var id: String { path }
+
+  /// A project by its folder alone, as a todo names one this Visor no longer lists.
+  public init(path: String) {
+    self.path = path
+    name = URL(fileURLWithPath: path).lastPathComponent
+    color = nil
+    workflow = nil
+  }
 }
 
 public struct Todo: Decodable, Sendable, Hashable, Identifiable {

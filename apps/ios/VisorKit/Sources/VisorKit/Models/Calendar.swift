@@ -24,7 +24,7 @@ public struct CalendarTime: Decodable, Sendable, Hashable {
     return (start, end)
   }
 
-  private static func day(_ text: String) -> Date? {
+  static func day(_ text: String) -> Date? {
     let parts = text.split(separator: "-").compactMap { Int($0) }
 
     guard parts.count == 3 else { return nil }
@@ -36,9 +36,15 @@ public struct CalendarTime: Decodable, Sendable, Hashable {
 /// One of Visor's own events, which the owner can change.
 public struct VisorEvent: Decodable, Sendable, Hashable, Identifiable {
   public struct Links: Decodable, Sendable, Hashable {
-    public let todoIds: [String]?
-    public let conversationKeys: [String]?
-    public let urls: [String]?
+    public var todoIds: [String]?
+    public var conversationKeys: [String]?
+    public var urls: [String]?
+
+    public init(todoIds: [String]? = nil, conversationKeys: [String]? = nil, urls: [String]? = nil) {
+      self.todoIds = todoIds
+      self.conversationKeys = conversationKeys
+      self.urls = urls
+    }
   }
 
   public let id: String

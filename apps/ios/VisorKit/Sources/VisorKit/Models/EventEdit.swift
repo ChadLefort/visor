@@ -5,11 +5,11 @@ extension VisorEvent {
   static let shortest: TimeInterval = 300
 
   /// The body of `/api/calendar` for a new event, or of `/api/calendar/<id>/edit` for `event`, which
-  /// sets the whole event: what the phone edits, with the links and reminder it doesn't sent back as
-  /// they were.
+  /// sets the whole event: what the phone edits, its links as picked, and the reminder it doesn't
+  /// sent back as it was.
   public static func edit(
     _ event: VisorEvent?, title: String, notes: String, location: String, allDay: Bool, start: Date, end: Date,
-    zone: TimeZone = .current
+    links: Links? = nil, zone: TimeZone = .current
   ) -> [String: JSONValue] {
     var body: [String: JSONValue] = [
       "title": .string(title.trimmingCharacters(in: .whitespaces)), "body": .string(notes),
@@ -18,7 +18,7 @@ extension VisorEvent {
 
     if !location.isEmpty { body["location"] = .string(location) }
 
-    if let links = event?.links {
+    if let links = links ?? event?.links {
       var kept: [String: JSONValue] = [:]
 
       for (key, values) in [
@@ -35,6 +35,22 @@ extension VisorEvent {
     if let event { body["revision"] = .number(Double(event.revision)) }
 
     return body
+  }
+
+  /// An event as `/api/calendar/<id>` reads it, as the body of its `/edit` with one chat or todo linked
+  /// to it or taken off, as the web's `linkEvent` writes it back whole.
+  public static func relinked(_ stored: JSONValue, field: String, value: String, set: Bool) -> JSONValue? {
+    guard var event = stored.object else { return nil }
+
+    for key in ["id", "createdAt", "updatedAt"] { event[key] = nil }
+
+    var links = event["links"]?.object ?? [:]
+    let list = links[field]?.array?.compactMap(\.string) ?? []
+
+    links[field] = .array(TodoLinks.with(list, value, set: set).map(JSONValue.string))
+    event["links"] = .object(links)
+
+    return .object(event)
   }
 
   /// An all-day event's days, its end the day after its last as the server counts them, or a timed

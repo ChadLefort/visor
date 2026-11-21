@@ -51,11 +51,17 @@ public struct TicketStage: Decodable, Sendable, Hashable, Identifiable {
 }
 
 public struct StageResult: Decodable, Sendable, Hashable {
+  /// The part a return that starts the next one just finished.
+  public struct Part: Decodable, Sendable, Hashable {
+    public let pullRequest: PullRequest?
+  }
+
   public let stage: String
   public let outcome: String
   public let summary: String
   public let blockers: [String]?
   public let recordedAt: String
+  public let part: Part?
 
   public var completed: Bool { outcome == "completed" }
   public var skipped: Bool { outcome == "skipped" }
@@ -179,6 +185,18 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public var shownKey: String? { isChat ? linkedTicket?.key : key }
 
   public var isArchived: Bool { archivedAt != nil }
+
+  /// Every Jira ticket the chat links, its primary first and each once.
+  public var chatTickets: [LinkedTicket] {
+    var seen = Set<String>()
+
+    return ([linkedTicket].compactMap { $0 } + (linkedTickets ?? [])).filter { seen.insert($0.key).inserted }
+  }
+
+  public var pulls: [PullRequest] { pullRequests ?? [pullRequest].compactMap { $0 } }
+
+  /// The pull requests of its finished stacked parts, which are its history and can't be unlinked.
+  public var partPulls: [String] { results.compactMap { $0.part?.pullRequest?.url } }
 
   public var snoozed: Date? {
     guard let snoozedUntil, let date = ISO8601.date(snoozedUntil), date > .now else { return nil }

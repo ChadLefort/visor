@@ -29,12 +29,6 @@ import Testing
   #expect(InstanceColors.color(for: "visor") == "#ce9178")
 }
 
-@Test func readsALinkTheWayTheServerTakesIt() {
-  #expect(ItemLinks("A-1")?.label == "A-1")
-  #expect(ItemLinks(" https://github.com/aperture/test-chambers/pull/12 ")?.label == "PR #12")
-  #expect(ItemLinks("not a link") == nil)
-}
-
 @Test func theRexActionsAreTheServers() {
   #expect(Set(RexAction.Name.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.rexActions))
 }

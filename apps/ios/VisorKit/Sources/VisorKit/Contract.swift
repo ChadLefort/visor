@@ -15,6 +15,7 @@ struct Contract: Decodable, Sendable {
   let needKinds: [String]
   let serverRanges: [String]
   let jiraKey: String
+  let pullRequestUrl: String
   let attachments: AttachmentLimits
   let heartbeat: HeartbeatLimits
   let instanceColors: [String]

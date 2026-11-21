@@ -11,6 +11,7 @@ import {
   readablePalette,
   terminalPalette,
 } from '@visor/shared/appearance/themes';
+import { PULL_REQUEST_URL } from '@visor/shared/github';
 import {
   HEARTBEAT_EVERY,
   HEARTBEAT_QUIET,
@@ -80,6 +81,7 @@ export const iosContract = () =>
       needKinds: NEED_ROW_KINDS,
       serverRanges: SERVER_RANGES,
       jiraKey: JIRA_KEY.source,
+      pullRequestUrl: PULL_REQUEST_URL.source,
       attachments: {
         images: MAX_IMAGES,
         imageLength: MAX_IMAGE_LENGTH,

@@ -85,7 +85,12 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   public var conflicts: Bool { state == .open && mergeable == "conflicting" }
 
   /// Its stage in Visor's colours: a review's while open, a draft not started, merged or stopped.
-  public var stage: String {
+  public var stage: String { Self.stage(state: state, draft: draft, review: review) }
+
+  /// What its stage says in words.
+  public var statusLabel: String { Self.statusLabel(state: state, draft: draft, review: review) }
+
+  static func stage(state: PullState, draft: Bool, review: PullReview) -> String {
     switch state {
     case .merged: return "merged"
     case .closed: return "stopped"
@@ -99,8 +104,7 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
     }
   }
 
-  /// What its stage says in words.
-  public var statusLabel: String {
+  static func statusLabel(state: PullState, draft: Bool, review: PullReview) -> String {
     switch state {
     case .merged: return "Merged"
     case .closed: return "Closed"

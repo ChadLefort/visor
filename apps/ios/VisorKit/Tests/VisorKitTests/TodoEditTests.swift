@@ -39,3 +39,45 @@ private func todo(_ fields: String) throws -> OwnerTodo {
   #expect(dated["dueAt"] == .string(ISO8601.string(due)))
   #expect(repeating.edit(title: "Old", notes: "", due: nil)["repeat"] == nil)
 }
+
+@Test func anEditSetsTheLinksAsPicked() throws {
+  let linked = try todo(#","conversationKeys":["TEST-1"],"ticket":"TEST-2","project":"/repos/visor""#)
+  let body = linked.edit(
+    title: "Old", notes: "", due: nil, links: TodoLinks(project: "/repos/site", urls: ["https://example.com"]))
+
+  #expect(body["ticket"] == nil)
+  #expect(body["project"] == .string("/repos/site"))
+  #expect(body["conversationKeys"] == .array([]))
+  #expect(body["urls"] == .array([.string("https://example.com")]))
+}
+
+@Test func linksAChatToATodoAndTakesItOff() throws {
+  let open = try todo(#","conversationKeys":["TEST-1"]"#)
+
+  #expect(
+    open.linking(chat: "TEST-2", set: true)["conversationKeys"] == .array([.string("TEST-1"), .string("TEST-2")]))
+  #expect(open.linking(chat: "TEST-1", set: true)["conversationKeys"] == .array([.string("TEST-1")]))
+  #expect(open.linking(chat: "TEST-1", set: false)["conversationKeys"] == .array([]))
+  #expect(try todo(#","series":"todo-0""#).seriesID == "todo-0")
+  #expect(open.seriesID == "t1")
+}
+
+@Test func anEventLinksARepeatingTodoByItsOpenOccurrenceOnce() throws {
+  let done = try todo(#","series":"t0","completedAt":"2026-11-02T00:00:00Z""#)
+  let open = try JSONDecoder().decode(
+    OwnerTodo.self,
+    from: Data(
+      #"{"id":"t2","title":"Again","notes":"","series":"t0","revision":1,"createdAt":"2026-11-01T00:00:00Z","updatedAt":"2026-11-01T00:00:00Z"}"#
+        .utf8))
+  let other = try JSONDecoder().decode(
+    OwnerTodo.self,
+    from: Data(
+      #"{"id":"t3","title":"Other","notes":"","revision":1,"createdAt":"2026-11-01T00:00:00Z","updatedAt":"2026-11-01T00:00:00Z"}"#
+        .utf8))
+  let todos = [done, open, other]
+
+  #expect(OwnerTodo.linked(todos, "t1")?.id == "t2")
+  #expect(OwnerTodo.linked(todos, "t0")?.id == "t2")
+  #expect(OwnerTodo.linkable(todos, linked: []).map(\.id) == ["t2", "t3"])
+  #expect(OwnerTodo.linkable(todos, linked: ["t1"]).map(\.id) == ["t3"])
+}

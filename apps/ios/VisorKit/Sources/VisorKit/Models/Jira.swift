@@ -271,7 +271,15 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
 
     if let lane = lanes.first(where: { $0.name.lowercased() == name }), let stage = lane.stage { return stage }
 
-    return Self.namedStages[name] ?? category.flatMap { Self.categoryStages[$0] } ?? "new"
+    return Self.stage(status: status, category: category)
+  }
+
+  /// The stage a status stands for on no board in particular: the common name's, else Jira's
+  /// category's, and not started without one.
+  public static func stage(status: String, category: String?) -> String {
+    let name = status.trimmingCharacters(in: .whitespaces).lowercased()
+
+    return namedStages[name] ?? category.flatMap { categoryStages[$0] } ?? "new"
   }
 
   private static let categoryStages = ["new": "new", "indeterminate": "building", "done": "done"]
