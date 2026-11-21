@@ -67,8 +67,7 @@ enum Notifications {
 
   /// This phone's APNs device token, kept across launches, which Live Activity tokens are sent with
   /// so unregistering the phone forgets them too.
-  private static let deviceKey = "apnsDevice"
-  private static var device = UserDefaults.standard.string(forKey: deviceKey)
+  private static var device = UserDefaults.standard.string(forKey: AppPreferences.pushDevice)
   private static var waitingForDevice: [CheckedContinuation<String, Never>] = []
   private static var watching = false
 
@@ -76,7 +75,7 @@ enum Notifications {
     let hex = hex(token)
 
     device = hex
-    UserDefaults.standard.set(hex, forKey: deviceKey)
+    UserDefaults.standard.set(hex, forKey: AppPreferences.pushDevice)
     for waiting in waitingForDevice { waiting.resume(returning: hex) }
     waitingForDevice = []
 

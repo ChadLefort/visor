@@ -16,7 +16,7 @@ struct JiraIssueView: View {
   @State private var sending = false
   @State private var starting = false
   @State private var runtime = "host"
-  @AppStorage("jiraBoard") private var chosenBoard = 0
+  @AppStorage(AppPreferences.jiraBoard) private var chosenBoard = 0
   @FocusState private var typing: Bool
 
   var body: some View {

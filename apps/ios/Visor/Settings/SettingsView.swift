@@ -73,7 +73,7 @@ struct SettingsView: View {
       Section("Work") {
         row(
           "Workflow", "point.topleft.down.to.point.bottomright.curvepath", tint: Palette.blue,
-          value: store.value("workflowDefaultMode")?.string?.capitalized ?? ""
+          value: store.value(.workflowDefaultMode)?.string?.capitalized ?? ""
         ) {
           WorkflowView(store: store)
         }
@@ -115,8 +115,8 @@ struct SettingsView: View {
   }
 
   private var defaultModel: ModelOption? {
-    let provider = store.value("provider")?.string
-    let id = store.value("model")?.string
+    let provider = store.value(.provider)?.string
+    let id = store.value(.model)?.string
 
     return app.catalog.models.first { $0.provider == provider && $0.id == id } ?? app.catalog.defaultModel
   }
@@ -164,8 +164,8 @@ struct AccountView: View {
 
 /// The controls Visor adds, and how to put one on the Action button.
 struct ActionButtonView: View {
-  @AppStorage("speakReplies") private var speakReplies = true
-  @AppStorage("listenUntilPause") private var listenUntilPause = true
+  @AppStorage(AppPreferences.speakReplies) private var speakReplies = true
+  @AppStorage(AppPreferences.listenUntilPause) private var listenUntilPause = true
 
   var body: some View {
     List {
@@ -302,14 +302,14 @@ struct ModelsView: View {
         ForEach(app.catalog.models) { model in
           Button {
             Task {
-              await store.save(app.client, now: ["provider": .string(model.provider), "model": .string(model.id)])
+              await store.save(app.client, now: [.provider: .string(model.provider), .model: .string(model.id)])
             }
           } label: {
             HStack(spacing: 12) {
               ProviderMark(provider: model.provider, size: 18)
               Text(model.name).foregroundStyle(Palette.text)
               Spacer()
-              if store.value("provider")?.string == model.provider && store.value("model")?.string == model.id {
+              if store.value(.provider)?.string == model.provider && store.value(.model)?.string == model.id {
                 Image(systemName: "checkmark").foregroundStyle(Palette.accent)
               }
             }
@@ -335,8 +335,8 @@ struct WorkflowView: View {
         Picker(
           "New work starts in",
           selection: Binding(
-            get: { store.value("workflowDefaultMode")?.string ?? "manual" },
-            set: { mode in Task { await store.save(app.client, now: ["workflowDefaultMode": .string(mode)]) } }
+            get: { store.value(.workflowDefaultMode)?.string ?? "manual" },
+            set: { mode in Task { await store.save(app.client, now: [.workflowDefaultMode: .string(mode)]) } }
           )
         ) {
           Text("Manual").tag("manual")
@@ -354,22 +354,20 @@ struct WorkflowView: View {
         Toggle(
           "Start assigned tickets automatically",
           isOn: Binding(
-            get: { store.value("jiraEnabled")?.bool ?? false },
-            set: { on in Task { await store.save(app.client, now: ["jiraEnabled": .bool(on)]) } }
+            get: { store.value(.jiraEnabled)?.bool ?? false },
+            set: { on in Task { await store.save(app.client, now: [.jiraEnabled: .bool(on)]) } }
           ))
 
         Stepper(
           value: Binding(
-            get: { Int((store.value("jiraIntervalMs")?.number ?? 600_000) / 60_000) },
-            set: { store.stage("jiraIntervalMs", .number(Double(max(1, $0)) * 60_000)) }
+            get: { jiraMinutes },
+            set: { store.stage(.jiraIntervalMs, .number(Double(max(1, $0)) * 60_000)) }
           ), in: 1...120
         ) {
           HStack {
             Text("Check Jira every")
             Spacer()
-            let minutes = Int((store.value("jiraIntervalMs")?.number ?? 600_000) / 60_000)
-
-            Text(minutes == 0 ? "Off" : "\(minutes) min").foregroundStyle(Palette.muted)
+            Text(jiraMinutes == 0 ? "Off" : "\(jiraMinutes) min").foregroundStyle(Palette.muted)
           }
         }
       }
@@ -397,7 +395,10 @@ struct WorkflowView: View {
     }
   }
 
-  private var stages: [JSONValue] { store.value("workflow")?["stages"]?.array ?? [] }
+  private var stages: [JSONValue] { store.value(.workflow)?["stages"]?.array ?? [] }
+
+  // Ten minutes is the server's own default until the owner sets one.
+  private var jiraMinutes: Int { Int((store.value(.jiraIntervalMs)?.number ?? 600_000) / 60_000) }
 }
 
 /// Unsaved typed changes, with Discard and Save, floating in glass.
@@ -459,8 +460,8 @@ struct ProjectsView: View {
 /// The theme this iPhone draws with: Visor's own, or one picked here, and whether the icon follows.
 struct AppearanceView: View {
   @Environment(AppModel.self) private var app
-  @AppStorage("themeOverride") private var override = ""
-  @AppStorage("iconFollowsTheme") private var iconFollows = true
+  @AppStorage(AppPreferences.themeOverride) private var override = ""
+  @AppStorage(AppPreferences.iconFollowsTheme) private var iconFollows = true
 
   var body: some View {
     List {

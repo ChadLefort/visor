@@ -104,15 +104,11 @@ final class PlaceStore {
   private(set) var order: [Place]
   private(set) var hidden: Set<Place>
 
-  private static let orderKey = "sidebarPlaces"
-  private static let hiddenKey = "sidebarHidden"
-
   init() {
-    let saved = (UserDefaults.standard.stringArray(forKey: Self.orderKey) ?? []).compactMap(Place.init)
+    let saved = (UserDefaults.standard.stringArray(forKey: AppPreferences.sidebarOrder) ?? []).compactMap(Place.init)
 
-    // A place this build adds goes at the end of a saved order.
     order = saved + Place.allCases.filter { !saved.contains($0) }
-    hidden = Set((UserDefaults.standard.stringArray(forKey: Self.hiddenKey) ?? []).compactMap(Place.init))
+    hidden = Set((UserDefaults.standard.stringArray(forKey: AppPreferences.sidebarHidden) ?? []).compactMap(Place.init))
   }
 
   /// The places the sidebar lists: in order, without those hidden here or turned off on the web.
@@ -122,20 +118,20 @@ final class PlaceStore {
 
   func move(from source: IndexSet, to destination: Int) {
     order.move(fromOffsets: source, toOffset: destination)
-    UserDefaults.standard.set(order.map(\.rawValue), forKey: Self.orderKey)
+    UserDefaults.standard.set(order.map(\.rawValue), forKey: AppPreferences.sidebarOrder)
   }
 
   func set(_ place: Place, shown: Bool) {
     if shown { hidden.remove(place) } else if !place.locked { hidden.insert(place) }
 
-    UserDefaults.standard.set(hidden.map(\.rawValue), forKey: Self.hiddenKey)
+    UserDefaults.standard.set(hidden.map(\.rawValue), forKey: AppPreferences.sidebarHidden)
   }
 
   func reset() {
     order = Place.allCases
     hidden = []
-    UserDefaults.standard.removeObject(forKey: Self.orderKey)
-    UserDefaults.standard.removeObject(forKey: Self.hiddenKey)
+    UserDefaults.standard.removeObject(forKey: AppPreferences.sidebarOrder)
+    UserDefaults.standard.removeObject(forKey: AppPreferences.sidebarHidden)
   }
 }
 

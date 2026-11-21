@@ -4,10 +4,11 @@ import VisorKit
 
 /// Which theme the phone draws with, and its icon: Visor's own theme unless this iPhone picked one.
 enum Appearance {
-  /// A theme id this iPhone picked, or none to follow Visor.
-  @AppStorage("themeOverride") static var override = ""
-  /// Whether the icon on the Home Screen changes with the theme.
-  @AppStorage("iconFollowsTheme") static var iconFollowsTheme = true
+  private static var override: String { UserDefaults.standard.string(forKey: AppPreferences.themeOverride) ?? "" }
+
+  private static var iconFollowsTheme: Bool {
+    UserDefaults.standard.object(forKey: AppPreferences.iconFollowsTheme) as? Bool ?? true
+  }
 
   /// Every theme the owner can pick: the built-in ones and the ones they made in Visor.
   static func choices(_ dashboard: Dashboard?) -> [VisorTheme] {

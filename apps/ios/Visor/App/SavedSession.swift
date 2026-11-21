@@ -5,12 +5,13 @@ import VisorKit
 /// defaults, and in the Keychain the session cookie and, behind Face ID, the password that signs in
 /// again when the session ends.
 enum SavedSession {
-  private static let serverKey = "server"
   private static let cookieAccount = "session"
   private static let passwordAccount = "password"
 
   static var server: Server? {
-    UserDefaults.standard.data(forKey: serverKey).flatMap { try? JSONDecoder().decode(Server.self, from: $0) }
+    UserDefaults.standard.data(forKey: AppPreferences.server).flatMap {
+      try? JSONDecoder().decode(Server.self, from: $0)
+    }
   }
 
   static var cookie: SessionCookie? {
@@ -33,7 +34,7 @@ enum SavedSession {
       try Keychain.write(Data(password.utf8), for: passwordAccount, protected: true)
     }
 
-    UserDefaults.standard.set(try JSONEncoder().encode(server), forKey: serverKey)
+    UserDefaults.standard.set(try JSONEncoder().encode(server), forKey: AppPreferences.server)
 
     return cookie
   }

@@ -7,9 +7,8 @@ import VisorKit
 /// finds issues across the board's projects.
 struct JiraView: View {
   @Environment(AppModel.self) private var app
-  /// The board this phone follows, by Jira's id; 0 for the default one.
-  @AppStorage("jiraBoard") private var chosen = 0
-  @AppStorage("jiraBacklog") private var showsBacklog = false
+  @AppStorage(AppPreferences.jiraBoard) private var chosen = 0
+  @AppStorage(AppPreferences.jiraBacklog) private var showsBacklog = false
   @State private var reading = Resource<Board>()
   @State private var filter = ""
   @State private var column: String?

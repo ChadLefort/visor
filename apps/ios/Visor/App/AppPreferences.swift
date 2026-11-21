@@ -1,0 +1,18 @@
+/// The keys this iPhone keeps its own choices under in UserDefaults, each named once for every
+/// screen that reads or writes it.
+enum AppPreferences {
+  /// A theme id this iPhone picked, or empty to follow Visor.
+  static let themeOverride = "themeOverride"
+  /// Whether the icon on the Home Screen changes with the theme.
+  static let iconFollowsTheme = "iconFollowsTheme"
+  /// The Jira board this phone follows, by Jira's id; 0 for the default one.
+  static let jiraBoard = "jiraBoard"
+  static let jiraBacklog = "jiraBacklog"
+  static let sidebarOrder = "sidebarPlaces"
+  static let sidebarHidden = "sidebarHidden"
+  /// This phone's APNs device token, kept across launches.
+  static let pushDevice = "apnsDevice"
+  static let server = "server"
+  static let speakReplies = "speakReplies"
+  static let listenUntilPause = "listenUntilPause"
+}

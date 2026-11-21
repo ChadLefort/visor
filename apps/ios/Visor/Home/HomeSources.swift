@@ -43,8 +43,8 @@ final class HomeSources {
 
     do {
       try await SettingsStore().write(
-        client, now: cards.map { ["homeCards": .array($0.map(\.json))] } ?? [:],
-        remove: cards == nil ? ["homeCards"] : [])
+        client, now: cards.map { [.homeCards: .array($0.map(\.json))] } ?? [:],
+        remove: cards == nil ? [.homeCards] : [])
       savedLanded = true
     } catch {
       saved = nil
