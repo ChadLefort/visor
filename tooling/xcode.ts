@@ -9,6 +9,7 @@ export const GHOSTTY_PACKAGE = `${IOS}/GhosttyVT`;
 export const IOS_SWIFT_FOLDERS = [
   `${IOS}/Visor`,
   `${IOS}/VisorWidgets`,
+  `${IOS}/VisorShare`,
   `${IOS}/Shared`,
   `${IOS}/VisorKit`,
   GHOSTTY_PACKAGE,

@@ -61,6 +61,7 @@ final class AppModel {
 
     #if DEBUG
       if let server = DemoMode.server {
+        AppGroup.session?.save(server: server, cookie: nil)
         connect(VisorClient(server: server, cookie: nil, configuration: DemoMode.configuration))
 
         if let link = DemoMode.link { open(link) }
@@ -72,7 +73,11 @@ final class AppModel {
     #endif
 
     if let server = SavedSession.server {
-      connect(VisorClient(server: server, cookie: SavedSession.cookie))
+      let cookie = SavedSession.cookie
+
+      // A sign-in from before the share extension reaches it this way too.
+      AppGroup.session?.save(server: server, cookie: cookie)
+      connect(VisorClient(server: server, cookie: cookie))
     } else {
       signedOut = true
     }
@@ -115,12 +120,14 @@ final class AppModel {
     let cookie = try await SavedSession.signIn(server: server, username: username, password: password)
 
     signedOutReason = nil
+    AppGroup.session?.save(server: server, cookie: cookie)
     connect(VisorClient(server: server, cookie: cookie))
   }
 
   func signOut(reason: String? = nil) {
     signedOutReason = reason
     SavedSession.forget()
+    AppGroup.session?.clear()
     // A linked Visor being looked at, and the sign-ins to the others, belong to who's signing out.
     viewing = nil
     ownVisor = nil

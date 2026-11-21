@@ -141,6 +141,11 @@ public final class VisorClient: Sendable {
   @discardableResult
   func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
     let (data, response) = try await reaching { try await session.data(for: request) }
+
+    return try checked(data, response)
+  }
+
+  private func checked(_ data: Data, _ response: URLResponse) throws -> (Data, HTTPURLResponse) {
     let http = response as! HTTPURLResponse
 
     guard (200..<300).contains(http.statusCode) else {
@@ -177,6 +182,14 @@ public final class VisorClient: Sendable {
   /// The raw bytes at a path, like a voice clip's audio.
   public func download(_ path: String) async throws -> Data {
     try await data(for: request(path)).0
+  }
+
+  /// A write whose body is a file, sent as it's read, like an upload too large to hold in memory.
+  public func post<T: Decodable>(_ path: String, bodyFile: URL, as type: T.Type = T.self) async throws -> T {
+    let request = request(path, method: "POST")
+    let (data, response) = try await reaching { try await session.upload(for: request, fromFile: bodyFile) }
+
+    return try Self.decoder.decode(type, from: try checked(data, response).0)
   }
 
   /// A write whose answer the app doesn't read.

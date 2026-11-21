@@ -73,6 +73,33 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
     return Listed(id: id, name: file, size: size, path: path)
   }
 
+  /// Writes the body `POST /api/uploads` takes, `{"name": …, "data": <base64>}`, to a file a piece
+  /// at a time, so a large file never sits in memory whole, or twice over as base64.
+  public static func writeUploadBody(name: String, contents: URL, to body: URL) throws {
+    guard FileManager.default.createFile(atPath: body.path(), contents: nil) else {
+      throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: body.path()])
+    }
+
+    let input = try FileHandle(forReadingFrom: contents)
+    let output = try FileHandle(forWritingTo: body)
+
+    defer {
+      try? input.close()
+      try? output.close()
+    }
+
+    let quoted = String(decoding: try JSONEncoder().encode(name), as: UTF8.self)
+
+    try output.write(contentsOf: Data(#"{"name":\#(quoted),"data":""#.utf8))
+
+    // A multiple of three bytes, so each piece's base64 joins the next without padding between.
+    while let piece = try input.read(upToCount: 3 * 256 * 1024), !piece.isEmpty {
+      try output.write(contentsOf: piece.base64EncodedData())
+    }
+
+    try output.write(contentsOf: Data(#""}"#.utf8))
+  }
+
   private static func isSize(_ size: String) -> Bool {
     let pieces = size.split(separator: " ")
 

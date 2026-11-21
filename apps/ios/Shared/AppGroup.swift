@@ -2,12 +2,16 @@ import Foundation
 import VisorKit
 import WidgetKit
 
-/// The app group the app shares with its widgets, named by each target's `VisorAppGroup` Info.plist
-/// key. The app writes and the widgets read, so a write that changes anything redraws the widgets.
+/// The app group the app shares with its widgets and its share extension, named by each target's
+/// `VisorAppGroup` Info.plist key. The app writes and the others read, so a write that changes
+/// anything redraws the widgets.
 enum AppGroup {
-  private static var defaults: UserDefaults? {
-    (Bundle.main.object(forInfoDictionaryKey: "VisorAppGroup") as? String).flatMap(UserDefaults.init(suiteName:))
-  }
+  private static var name: String? { Bundle.main.object(forInfoDictionaryKey: "VisorAppGroup") as? String }
+
+  private static var defaults: UserDefaults? { name.flatMap(UserDefaults.init(suiteName:)) }
+
+  /// The sign-in the share extension starts chats with.
+  static var session: SharedSession? { name.map(SharedSession.init(group:)) }
 
   static var snapshot: WidgetSnapshot { read("widgetSnapshot") ?? .empty }
 
