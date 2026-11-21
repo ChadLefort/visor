@@ -21,6 +21,7 @@ struct Composer: View {
   let onBtw: (String) -> Void
   @State private var shell = false
   @State private var attaching = false
+  @State private var chosen: AttachmentSheet.Choice?
   @State private var picked: [PhotosPickerItem] = []
   @State private var choosingPhotos = false
   @State private var choosingFiles = false
@@ -60,21 +61,11 @@ struct Composer: View {
     .padding(.bottom, 6)
     .animation(.snappy, value: open)
     .animation(.snappy, value: atLatest)
-    .sheet(isPresented: $attaching) {
+    // The picker opens once this sheet has gone, since one sheet can't open over another.
+    .sheet(isPresented: $attaching, onDismiss: openChosen) {
       AttachmentSheet { choice in
+        chosen = choice
         attaching = false
-
-        // The next picker waits for this sheet to go, since one sheet can't open over another.
-        Task {
-          try? await Task.sleep(for: .milliseconds(450))
-
-          switch choice {
-          case .camera: takingPhoto = true
-          case .photos: choosingPhotos = true
-          case .file: choosingFiles = true
-          case .link: linking = true
-          }
-        }
       }
     }
     .fullScreenCover(isPresented: $takingPhoto) {
@@ -173,6 +164,18 @@ struct Composer: View {
         shell.toggle()
         focused.wrappedValue = true
       }, send: submit, stop: model.stopTurn)
+  }
+
+  private func openChosen() {
+    switch chosen {
+    case .camera: takingPhoto = true
+    case .photos: choosingPhotos = true
+    case .file: choosingFiles = true
+    case .link: linking = true
+    case nil: break
+    }
+
+    chosen = nil
   }
 
   private func compose(_ start: String = "") {
