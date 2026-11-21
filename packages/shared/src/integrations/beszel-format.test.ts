@@ -1,13 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import {
-  formatBytes,
-  formatRate,
-  formatUptime,
-  formatUsage,
-  meterTone,
-  niceBytes,
-} from './beszel-format';
+import { formatRate, formatUptime, formatUsage, meterTone, niceBytes } from './beszel-format';
 
 const GIB = 1024 ** 3;
 
@@ -16,9 +9,6 @@ test('sizes read as Beszel shows them, in the total’s unit', () => {
   expect(formatUsage({ used: 205.4 * GIB, total: 254 * GIB })).toBe('205 of 254 GB');
   expect(formatUsage({ used: 900 * GIB, total: 1900 * GIB })).toBe('0.9 of 1.9 TB');
   expect(formatUsage({ used: 0.3 * GIB, total: 0.42 * GIB })).toBe('307 of 430 MB');
-  expect(formatBytes(2150 * 1024 ** 2)).toBe('2.1 GB');
-  expect(formatBytes(0)).toBe('0 B');
-  expect(formatBytes(1000)).toBe('1 KB');
 });
 
 test('rates and uptime', () => {

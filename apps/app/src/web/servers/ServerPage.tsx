@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { formatBytes } from '@visor/shared/bytes';
 import {
   SERVER_RANGES,
   type ServerDetail,
   type ServerRange,
 } from '@visor/shared/integrations/beszel';
 import {
-  formatBytes,
   formatPercent,
   formatRate,
   formatUsage,

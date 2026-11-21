@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { formatBytes, formatPercent } from '@visor/shared/integrations/beszel-format';
+import { formatBytes } from '@visor/shared/bytes';
+import { formatPercent } from '@visor/shared/integrations/beszel-format';
 import { errorText } from '@visor/ui/api';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC, ReactNode } from 'react';
