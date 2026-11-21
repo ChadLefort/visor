@@ -11,20 +11,10 @@ export const PI_USAGE_FAMILIES = [
   'openai',
   'github-copilot',
   'openrouter',
-  'deepseek',
   'fireworks',
   'vercel-ai-gateway',
-  'baseten',
   'opencode-go',
-  'command-code',
-  'kimi-coding',
-  'minimax',
-  'minimax-cn',
-  'moonshotai',
-  'moonshotai-cn',
   'xai',
-  'zai',
-  'zai-coding-cn',
 ] as const;
 
 /**
@@ -73,20 +63,10 @@ export const PROVIDER_USAGE_LABELS = {
   openai: 'OpenAI',
   'github-copilot': 'GitHub Copilot',
   openrouter: 'OpenRouter',
-  deepseek: 'DeepSeek',
   fireworks: 'Fireworks',
   'vercel-ai-gateway': 'Vercel AI Gateway',
-  baseten: 'Baseten',
   'opencode-go': 'OpenCode Go',
-  'command-code': 'Command Code',
-  'kimi-coding': 'Kimi For Coding',
-  minimax: 'MiniMax',
-  'minimax-cn': 'MiniMax CN',
-  moonshotai: 'Moonshot AI',
-  'moonshotai-cn': 'Moonshot AI CN',
   xai: 'xAI',
-  zai: 'Z.AI',
-  'zai-coding-cn': 'Z.AI Coding CN',
 } as const satisfies Record<ProviderUsageFamily, string>;
 
 const LIMIT_LABEL =

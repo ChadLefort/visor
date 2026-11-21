@@ -247,7 +247,7 @@ const marks = (root: string) => [
     license: 'MIT',
     copyright: ['Copyright (c) 2023 LobeHub'],
     texts: [`${TEXTS}/LobeIcons-MIT.txt`],
-    note: 'packages/ui/src/BrandIcons.tsx: the DeepSeek, MiniMax, Fireworks, Vercel, Baseten, opencode, Command Code, Z.ai and Moonshot AI marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.',
+    note: 'packages/ui/src/BrandIcons.tsx: the Fireworks, Vercel and opencode marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.',
   }),
 ];
 

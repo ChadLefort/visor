@@ -19,7 +19,7 @@ printf '%s\n' '{"protocolVersion":3,"family":"openai-codex"}' | visor --ai-usage
 | `protocolVersion` | `3`                                                   |
 | `family`          | `anthropic`, `claude-code`, or a Pi provider id below |
 
-A request selects one family. `anthropic` is Pi's Anthropic sign-in and `claude-code` is Claude Code's own; visor reads both itself. Every other family is a Pi provider read through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension: `openai-codex`, `openai`, `github-copilot`, `openrouter`, `deepseek`, `fireworks`, `vercel-ai-gateway`, `baseten`, `opencode-go`, `command-code`, `kimi-coding`, `minimax`, `minimax-cn`, `moonshotai`, `moonshotai-cn`, `xai`, `zai` and `zai-coding-cn`.
+A request selects one family. `anthropic` is Pi's Anthropic sign-in and `claude-code` is Claude Code's own; visor reads both itself. Every other family is a Pi provider read through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension: `openai-codex`, `openai`, `github-copilot`, `openrouter`, `fireworks`, `vercel-ai-gateway`, `opencode-go` and `xai`. pi-usage reads more providers than these; visor asks only for these.
 
 `anthropic` and `claude-code` switched off in visor's config, `~/.config/visor/default/config.json`, return no account; a visor of your own reads the config under its own id. A selector does not guarantee credentials or usage data are available.
 

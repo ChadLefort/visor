@@ -209,7 +209,7 @@ describe('read-only usage JSON', () => {
   });
 
   it('reports no account for a provider pi-usage has nothing for, and a sign-in to renew', async () => {
-    const none = await queryUsageJson(request('deepseek'), { signal: signal() });
+    const none = await queryUsageJson(request('fireworks'), { signal: signal() });
 
     if (!none.ok) throw new Error('Expected result');
 

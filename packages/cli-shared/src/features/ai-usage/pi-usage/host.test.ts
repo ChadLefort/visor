@@ -160,7 +160,7 @@ it('reads a provider through pi-usage in a session of its own, never following a
 it('has no account for a provider without a credential', async () => {
   const { usageHost } = await import('./host');
 
-  expect(await (await usageHost()).query('deepseek', AbortSignal.timeout(5000))).toBeNull();
+  expect(await (await usageHost()).query('fireworks', AbortSignal.timeout(5000))).toBeNull();
 });
 
 it("starts none of the owner's extensions or MCP servers, and leaves nothing in its folder", async () => {

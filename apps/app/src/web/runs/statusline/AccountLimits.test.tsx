@@ -439,19 +439,19 @@ it("leads a work Anthropic account's ring with its extra usage spend, and shows 
 it('lists balances and spend apart from the limits, and says plainly when to sign in again', () => {
   const html = content({
     ...usage,
-    providerId: 'deepseek',
-    family: 'deepseek',
+    providerId: 'vercel-ai-gateway',
+    family: 'vercel-ai-gateway',
     stale: false,
     account: {
       ...account,
-      label: 'DeepSeek',
+      label: 'Vercel AI Gateway',
       stale: false,
       limits: [],
-      readings: [{ label: 'Balance', value: 12.5, unit: 'currency', currency: 'CNY' }],
+      readings: [{ label: 'Balance', value: 12.5, unit: 'currency', currency: 'EUR' }],
     },
   });
 
-  expect(html).toContain('<dt>Balance</dt><dd>12.5 CNY</dd>');
+  expect(html).toContain('<dt>Balance</dt><dd>12.5 EUR</dd>');
   expect(html).not.toContain('No limits reported');
 
   const expired = content({

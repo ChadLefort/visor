@@ -218,12 +218,12 @@ describe('getAiUsageProviders', () => {
     expect(
       getAiUsageProviders({ anthropic: true, 'claude-code': false }, [
         'openai-codex',
-        'deepseek',
+        'fireworks',
       ]).map(({ id, name }) => [id, name]),
     ).toEqual([
       ['anthropic', 'Anthropic'],
       ['openai-codex', 'Codex'],
-      ['deepseek', 'DeepSeek'],
+      ['fireworks', 'Fireworks'],
     ]);
   });
 

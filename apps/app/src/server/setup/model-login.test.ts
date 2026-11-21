@@ -45,7 +45,7 @@ const PROVIDERS = [
     apiKey: true,
     models: [],
   }),
-  provider('deepseek', 'DeepSeek', { apiKey: true, models: ['deepseek-chat'] }),
+  provider('fireworks', 'Fireworks', { apiKey: true, models: ['fireworks-model'] }),
   // A provider Visor can't read usage for, offered only while it's signed in.
   provider('groq', 'Groq', { apiKey: true, models: ['openai/gpt-oss-120b'] }),
   // A custom provider from models.json, with an id setup's routes don't take.
@@ -102,7 +102,7 @@ test('providers come from Pi with their own names and sign-ins', async () => {
     'openai',
     'openai-codex',
     'github-copilot',
-    'deepseek',
+    'fireworks',
   ]);
   expect(providers[0]).toEqual({
     id: 'anthropic',
@@ -111,7 +111,7 @@ test('providers come from Pi with their own names and sign-ins', async () => {
     apiKey: true,
     configured: false,
   });
-  expect(providers.find((item) => item.id === 'deepseek')?.signIn).toBeUndefined();
+  expect(providers.find((item) => item.id === 'fireworks')?.signIn).toBeUndefined();
   // Pi's older ChatGPT sign-in goes by what it signs in with, beside the newer one.
   expect(providers.find((item) => item.id === 'openai-codex')?.name).toBe('Codex');
 });
@@ -202,12 +202,12 @@ test('a second start while the first is still loading replaces it, and the answe
 
   const first = login.start('anthropic', 'oauth').catch((error: unknown) => error);
 
-  await login.start('deepseek', 'api_key');
+  await login.start('fireworks', 'api_key');
   expect(await first).toBeInstanceOf(Error);
   await settle();
 
   expect((await login.status()).login).toMatchObject({
-    provider: 'deepseek',
+    provider: 'fireworks',
     prompt: { type: 'secret', message: 'API key' },
   });
 
@@ -221,7 +221,7 @@ test('an API key is asked for step by step, like any other prompt', async () => 
   const { runtime, keys } = fakeRuntime();
   const login = createModelLogin(async () => runtime);
 
-  await login.start('deepseek', 'api_key');
+  await login.start('fireworks', 'api_key');
   await settle();
 
   expect((await login.status()).login?.prompt).toEqual({ type: 'secret', message: 'API key' });
@@ -230,9 +230,9 @@ test('an API key is asked for step by step, like any other prompt', async () => 
   await settle();
 
   expect(keys).toEqual(['gsk-fixture']);
-  expect((await login.status()).providers.find((item) => item.id === 'deepseek')).toMatchObject({
+  expect((await login.status()).providers.find((item) => item.id === 'fireworks')).toMatchObject({
     configured: true,
-    defaultModel: 'deepseek-chat',
+    defaultModel: 'fireworks-model',
   });
 });
 
@@ -263,11 +263,11 @@ test('a release signs in only to its own providers, and only the ways they suppo
     'github-copilot',
   ]);
   await expect(login.start('openai', 'oauth')).rejects.toThrow();
-  await expect(login.start('deepseek', 'api_key')).rejects.toThrow();
+  await expect(login.start('fireworks', 'api_key')).rejects.toThrow();
 
   const every = createModelLogin(async () => runtime);
 
-  await expect(every.start('deepseek', 'oauth')).rejects.toThrow("doesn't sign in that way");
+  await expect(every.start('fireworks', 'oauth')).rejects.toThrow("doesn't sign in that way");
   await expect(every.start('groq', 'api_key')).rejects.toThrow('signs in elsewhere');
   await expect(every.start('openai-codex', 'oauth')).resolves.toMatchObject({ status: 'waiting' });
   every.cancel();

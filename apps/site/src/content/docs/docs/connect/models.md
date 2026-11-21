@@ -7,7 +7,7 @@ Visor runs every conversation on a model from a provider you sign in to. The lis
 
 ## Sign in
 
-Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, xAI, DeepSeek, OpenRouter, Kimi For Coding, Moonshot AI, MiniMax, Fireworks, Vercel AI Gateway, Baseten, OpenCode Go, Command Code and Z.AI. Another provider you signed in to with Pi still shows, so you can sign out of it. Setup shows Claude Code, Codex and GitHub Copilot first, plus any you're already signed in to, and **More providers** shows the rest. Settings, Providers shows them all, each with **Sign out** for a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. Settings, Models picks models but doesn't sign in.
+Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Another provider you signed in to with Pi still shows, so you can sign out of it, and its models keep working in the pickers and chats like any other. Setup shows Claude Code, Codex and GitHub Copilot first, plus any you're already signed in to, and **More providers** shows the rest. Settings, Providers shows them all, each with **Sign out** for a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. Settings, Models picks models but doesn't sign in.
 
 You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copy of the [Claude Code](#claude-through-claude-code) provider. If you already use Pi, Visor picks up what it has set up, so there's less to do. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show **Signed in** straight away.
 
@@ -69,7 +69,7 @@ You can use both, and pick the model per chat.
 
 ### API keys
 
-**Use an API key** covers providers that take a key, such as OpenRouter, Google Gemini, xAI, Groq, Mistral, DeepSeek and others Pi supports. Choose the **Provider**, then **Add a key**. The panel, "Add your" provider "key", asks for the key in a masked field. **Continue** saves it, and the panel then says "Saved your" provider "key."
+**Use an API key** covers providers that take a key, such as OpenRouter, Fireworks, Vercel AI Gateway and xAI. Choose the **Provider**, then **Add a key**. The panel, "Add your" provider "key", asks for the key in a masked field. **Continue** saves it, and the panel then says "Saved your" provider "key."
 
 A key in your environment, like `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`, also makes that provider's models available, without a **Signed in** card.
 
@@ -133,7 +133,7 @@ The **Usage** page (⌘9) shows each provider account's limits, the window close
 
 Anthropic, through Pi's sign-in, and Claude Code, through Claude Code's own, are separate accounts with separate cards. Anthropic's card shows its plan windows when it has them, and its **Extra usage**: what you've spent this month against the monthly limit, in your account's currency. That's how an Anthropic work account is billed, so when a chat runs on Anthropic its usage ring follows extra usage. Claude Code's card shows its 5-hour and weekly windows.
 
-Visor reads the other providers through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension, for any you're signed in to in Pi: Codex, OpenAI, GitHub Copilot, OpenRouter, DeepSeek, Fireworks, Vercel AI Gateway, Baseten, OpenCode Go, Command Code, Kimi For Coding, MiniMax, Moonshot AI, xAI and Z.AI. Each shows what its provider reports: windows as percentages, allowances with what's used and what's left, and balances or spend as amounts of their own. A balance is never shown as a share of a limit. The newer OpenAI sign-in reports no usage of its own; for ChatGPT plan usage, use the Codex sign-in.
+Visor reads the other providers through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension, for any you're signed in to in Pi: Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go and xAI. Each shows what its provider reports: windows as percentages, allowances with what's used and what's left, and balances or spend as amounts of their own. A balance is never shown as a share of a limit. The newer OpenAI sign-in reports no usage of its own; for ChatGPT plan usage, use the Codex sign-in.
 
 Visor turns on pi-usage's Claude extra usage the first time it reads usage, by setting `anthropicExtraUsage` in `~/.pi/agent/pi-usage.json`, unless you've already set it either way.
 

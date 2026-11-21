@@ -58,7 +58,7 @@ test('Settings lists every provider without usage, and signs out of one', async 
             provider('openai-codex', 'Codex', true),
             provider('github-copilot', 'GitHub Copilot'),
             provider('xai', 'xAI'),
-            { ...provider('deepseek', 'DeepSeek'), signIn: undefined, apiKey: true },
+            { ...provider('fireworks', 'Fireworks'), signIn: undefined, apiKey: true },
           ],
           models: [],
         });
@@ -78,7 +78,7 @@ test('Settings lists every provider without usage, and signs out of one', async 
   // No More here: every provider shows.
   await screen.findByText('xAI');
   expect(screen.queryByRole('button', { name: /More providers/ })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Add a key for DeepSeek' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Add a key for Fireworks' })).toBeTruthy();
   // Usage lives on the Usage page, not here.
   expect(screen.queryByText(/% used/)).toBeNull();
 

@@ -18,7 +18,7 @@ const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
     apiKey: false,
   },
   { id: 'github-copilot', name: 'GitHub Copilot', signIn: 'GitHub Copilot', apiKey: true },
-  { id: 'deepseek', name: 'DeepSeek', apiKey: true },
+  { id: 'fireworks', name: 'Fireworks', apiKey: true },
   { id: 'openrouter', name: 'OpenRouter', signIn: 'OpenRouter', apiKey: true },
   { id: 'codex-images', name: 'ChatGPT images', signIn: 'Image generation', apiKey: false },
 ];
