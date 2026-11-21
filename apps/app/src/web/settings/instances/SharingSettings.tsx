@@ -1,4 +1,3 @@
-import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { networkHostname, SHORT_NAME } from '@visor/shared/network-names';
 import { type SharingView } from '@visor/shared/sharing';
 import { errorText } from '@visor/ui/api';
@@ -11,39 +10,35 @@ import { type FC, useId, useState } from 'react';
 import { Label, Switch, Text, TextField } from 'react-aria-components';
 
 import { AddPhoneDialog } from './AddPhoneDialog';
-import {
-  useNameCheck,
-  useSetNetworkName,
-  useSetOwnAddress,
-  useSetSharing,
-  useSharing,
-  useTrustOnThisMac,
-} from './sharing-hooks';
+import { type NameStatus, useNetworkName } from './network-name';
+import { useSetOwnAddress, useSetSharing, useSharing, useTrustOnThisMac } from './sharing-hooks';
 import { TrustMacDialog } from './TrustMacDialog';
 
-const NAME_WAIT = 400;
+// The same address under another name, as a rename would make it.
+const withHostname = (url: string, hostname: string) => {
+  const next = new URL(url);
+
+  next.hostname = hostname;
+
+  return next.origin;
+};
 
 const machine = (view: SharingView) =>
   view.publishing === 'bonjour' ? 'this Mac' : 'this machine';
 
-type NameStatusProps = {
-  name: string;
-  current: string;
-  check: ReturnType<typeof useNameCheck>;
-  settled: string;
-  onUse: (name: string) => void;
-};
-
-// Checked as the owner types; this instance's own name is always its own.
-const NameStatus: FC<NameStatusProps> = ({ name, current, check, settled, onUse }) => {
-  if (!SHORT_NAME.test(name))
+// Only while the name is being changed.
+const NameCheck: FC<{ status: NameStatus; onUse: (name: string) => void }> = ({
+  status,
+  onUse,
+}) => {
+  if (status.kind === 'invalid')
     return (
       <span className="settings-share-check" data-tone="danger">
         Not a valid name
       </span>
     );
 
-  if (name === current || (check.data?.available && settled === name))
+  if (status.kind === 'available')
     return (
       <span className="settings-share-check" data-tone="ok">
         <CircleCheck size={16} aria-hidden="true" />
@@ -51,12 +46,12 @@ const NameStatus: FC<NameStatusProps> = ({ name, current, check, settled, onUse 
       </span>
     );
 
-  if (settled !== name || check.isFetching)
-    return <span className="settings-share-check">Checking…</span>;
+  if (status.kind === 'checking') return <span className="settings-share-check">Checking…</span>;
 
-  if (check.error) return <span className="settings-share-check">Couldn't check the name</span>;
+  if (status.kind === 'unchecked')
+    return <span className="settings-share-check">Couldn't check the name</span>;
 
-  const suggestion = check.data?.suggestion;
+  const { suggestion } = status;
 
   return (
     <span className="settings-share-check" data-tone="danger">
@@ -70,87 +65,71 @@ const NameStatus: FC<NameStatusProps> = ({ name, current, check, settled, onUse 
   );
 };
 
+// The address a new name would give, when others reach this one by its network name.
+const renamedAddress = (view: SharingView, name: string) =>
+  view.url && SHORT_NAME.test(name) && !view.ownAddress
+    ? ` Others will reach ${machine(view)} at ${withHostname(view.url, networkHostname(name))}.`
+    : '';
+
+const OwnCertificateName: FC<{ view: SharingView }> = ({ view }) => (
+  <>
+    <TextField
+      className="field"
+      value={view.hostname}
+      isDisabled
+      data-setting-id="instances.networkName"
+      data-setting-field
+    >
+      <Label>Network name</Label>
+      <div className="settings-share-name">
+        <Input />
+      </div>
+      <Text slot="description">
+        Named by your own certificate in the profile's credentials/tls folder.
+      </Text>
+    </TextField>
+    <Advertising view={view} />
+  </>
+);
+
 const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
-  const [draft, setDraft] = useState<string>();
-  const rename = useSetNetworkName();
-  const name = draft ?? view.name;
-  const own = view.certificate === 'own';
-  const [settled] = useDebouncedValue(name, { wait: NAME_WAIT });
-  const check = useNameCheck(settled, view.name);
+  const field = useNetworkName(view);
 
-  // Saves a name the check found free, like the one it offered; a taken one stays a draft.
-  const save = (next: string, free: boolean) => {
-    setDraft(next);
-
-    if (next === view.name || !SHORT_NAME.test(next) || !free) return;
-
-    rename.mutate(
-      { name: next },
-      {
-        onSuccess: () => setDraft(undefined),
-        onError: (error) => toast.error(`Couldn't change the network name`, { error }),
-      },
-    );
-  };
-
-  const typedFree = settled === name && check.data?.available === true;
-  // Whether the name is free, and what it allows, only matters while it's being changed.
-  const editing = !own && name !== view.name;
-
-  const becomes =
-    SHORT_NAME.test(name) && !view.ownAddress
-      ? ` Others will reach ${machine(view)} at https://${networkHostname(name)}:3141.`
-      : '';
+  if (view.certificate === 'own') return <OwnCertificateName view={view} />;
 
   return (
     <>
       <TextField
         className="field"
-        value={own ? view.hostname : name}
-        onChange={(value) => setDraft(value.toLowerCase())}
-        onBlur={() => save(name, typedFree)}
+        value={field.name}
+        onChange={field.type}
+        onBlur={field.commit}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') save(name, typedFree);
+          if (event.key === 'Enter') field.commit();
         }}
-        isDisabled={own || rename.isPending}
+        isDisabled={field.pending}
         autoComplete="off"
         data-setting-id="instances.networkName"
         data-setting-field
       >
         <Label>Network name</Label>
         <div className="settings-share-name">
-          {own ? (
-            <Input />
-          ) : (
-            <div className="settings-share-affix">
-              <span aria-hidden="true">visor-</span>
-              <Input spellCheck={false} />
-              <span aria-hidden="true">.local</span>
-            </div>
-          )}
-          {!own && (
-            <span role="status">
-              {editing && (
-                <NameStatus
-                  name={name}
-                  current={view.name}
-                  check={check}
-                  settled={settled}
-                  onUse={(suggestion) => save(suggestion, true)}
-                />
-              )}
-            </span>
-          )}
+          <div className="settings-share-affix">
+            <span aria-hidden="true">visor-</span>
+            <Input spellCheck={false} />
+            <span aria-hidden="true">.local</span>
+          </div>
+          <span role="status">
+            {field.editing && <NameCheck status={field.status} onUse={field.use} />}
+          </span>
         </div>
-        {(own || editing) && (
+        {field.editing && (
           <Text slot="description">
-            {own
-              ? "Named by your own certificate in the profile's credentials/tls folder."
-              : `Lower case letters, numbers and dashes.${becomes}`}
+            Lower case letters, numbers and dashes.{renamedAddress(view, field.name)}
           </Text>
         )}
       </TextField>
-      {!editing && <Advertising view={view} />}
+      {!field.editing && <Advertising view={view} />}
     </>
   );
 };
@@ -297,15 +276,7 @@ const TrustNotice: FC = () => {
         <p>Browsers on this Mac warn about Visor's addresses until it trusts them.</p>
         <p>macOS asks for your password or Touch ID once.</p>
       </div>
-      <Button
-        className="button"
-        isDisabled={trust.isPending}
-        onPress={() =>
-          trust.mutate(undefined, {
-            onError: (error) => toast.error("Couldn't trust Visor on this Mac", { error }),
-          })
-        }
-      >
+      <Button className="button" isDisabled={trust.isPending} onPress={() => trust.mutate()}>
         Trust on this Mac
       </Button>
     </div>
@@ -332,10 +303,7 @@ export const SharingSettings: FC = () => {
       {
         ...failed(true),
         onSuccess: () => {
-          if (trusting)
-            trust.mutate(undefined, {
-              onError: (error) => toast.error("Couldn't trust Visor on this Mac", { error }),
-            });
+          if (trusting) trust.mutate();
         },
       },
     );

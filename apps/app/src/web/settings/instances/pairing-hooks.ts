@@ -2,19 +2,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type PairingView, PairingViewSchema } from '@visor/shared/link';
 import { post, request } from '@visor/ui/api';
 
-// Kept apart from the rest of linking's hooks, since every page's prompt reads it.
-const LINK_KEY = ['link'] as const;
-const PAIRING_KEY = ['link', 'pairing'] as const;
+import { LINK_KEY } from './link-keys';
+
+const PAIRING_KEY = [...LINK_KEY, 'pairing'] as const;
 
 /**
  * Linking with a code, as this instance sees it: one it started and one another started. Read
  * often while one is going, so the other side's answer shows within moments.
  */
-export const usePairing = (enabled: boolean) =>
+export const usePairing = () =>
   useQuery({
     queryKey: PAIRING_KEY,
     queryFn: ({ signal }) => request('/api/link/pairing', PairingViewSchema, { signal }),
-    enabled,
     refetchInterval: (query) => {
       const view = query.state.data;
 

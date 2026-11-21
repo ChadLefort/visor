@@ -13,9 +13,8 @@ import { useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
 
 import { SETTINGS_KEY } from '../data';
 import { turnFailure } from '../setting-changes';
+import { LINK_KEY } from './link-keys';
 import { restartLinkedBackends } from './restart-backends';
-
-const LINK_KEY = ['link'] as const;
 
 export const linkOptions = queryOptions({
   queryKey: LINK_KEY,

@@ -9,7 +9,7 @@ import { usePairing, useStartPairing } from './pairing-hooks';
 import { PairingDialog } from './PairingDialog';
 import { useNearby, useSharing } from './sharing-hooks';
 
-const hostOf = (url: string) => new URL(url).host.replace(/:3141$/, '');
+const hostOf = (url: string) => new URL(url).hostname;
 
 type LinkingProps = {
   instance: Nearby;
@@ -19,7 +19,7 @@ type LinkingProps = {
 
 // Linking with one: the code dialog, read again while the other side answers.
 const Linking: FC<LinkingProps> = ({ instance, start, onClose }) => {
-  const pairing = usePairing(true);
+  const pairing = usePairing();
 
   const side =
     start.data?.outgoing && pairing.data?.outgoing?.id === start.data.outgoing.id

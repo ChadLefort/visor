@@ -77,8 +77,8 @@ const VoiceSettings: FC<VoiceSettingsProps> = ({ saved, model, fast, onChange, d
       </p>
       {!saved.address && (
         <p className="bot-muted">
-          Voice needs LAN sharing on, so Home Assistant can reach Visor. Set a password in Settings
-          and start the desktop app with its certificate.
+          Voice needs Share on this network, in Settings, Instances, so Home Assistant can reach
+          Visor. Set a password in Settings first.
         </p>
       )}
       {/* Home Assistant waits on every answer, so its chats can run on a quicker model than the rest. */}

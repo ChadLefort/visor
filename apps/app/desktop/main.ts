@@ -54,8 +54,7 @@ let environmentSettled: Promise<LaunchEnvironment | undefined> = Promise.resolve
  * copy the window has nothing to wait for, so it's told it can open.
  */
 const readEnvironment = async (running: boolean, launching: () => void) => {
-  // Without --no-env-file the start is refused below, so there's nothing to read it for.
-  if (running || !process.execArgv.includes('--no-env-file')) return undefined;
+  if (running) return undefined;
 
   const account = await resolveOwnerAccount();
 
@@ -98,16 +97,16 @@ const startApplication = async (
   setup: Awaited<ReturnType<typeof prepareDesktopWindow>>,
   launching: () => void,
 ) => {
+  if (!process.execArgv.includes('--no-env-file')) {
+    throw new Error('Native entry requires --no-env-file.');
+  }
+
   if (setup.running) launching();
 
   // Awaited when the backend spawns; one that fails leaves the login shell to its first process.
   const environment = readEnvironment(setup.running, launching);
 
   void environment.catch(() => {});
-
-  if (!process.execArgv.includes('--no-env-file')) {
-    throw new Error('Native entry requires --no-env-file.');
-  }
 
   await runtimeChecked;
 

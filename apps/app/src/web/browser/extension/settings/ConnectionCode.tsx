@@ -1,18 +1,13 @@
 import { displayTime } from '@visor/ui/display-time';
-import { type FC, useEffect, useState } from 'react';
+import type { FC } from 'react';
 
 import { CopyCode } from '@/web/shared/CopyCode';
+import { useExpired } from '@/web/shared/useExpired';
 
 type ConnectionCodeProps = { code: string; expiresAt: number };
 
 export const ConnectionCode: FC<ConnectionCodeProps> = ({ code, expiresAt }) => {
-  const [expired, setExpired] = useState(() => expiresAt <= Date.now());
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setExpired(true), Math.max(0, expiresAt - Date.now()));
-
-    return () => window.clearTimeout(timeout);
-  }, [expiresAt]);
+  const expired = useExpired(expiresAt);
 
   if (expired)
     return (

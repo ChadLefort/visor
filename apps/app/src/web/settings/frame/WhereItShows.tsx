@@ -14,7 +14,7 @@ import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useCopy } from '@visor/ui/useCopy';
 import { ChevronRight, Copy, Ellipsis, Globe, Mic, Monitor, Pencil } from 'lucide-react';
-import { type FC, Fragment, useEffect, useState } from 'react';
+import { type FC, Fragment, useState } from 'react';
 import {
   Dialog,
   Heading,
@@ -27,6 +27,7 @@ import {
 } from 'react-aria-components';
 
 import { CopyCode } from '@/web/shared/CopyCode';
+import { useExpired } from '@/web/shared/useExpired';
 
 import { shortFingerprint } from './frame-app-text';
 import { useCreateFrameSetup, useRenameFrame, useRevokeFrame } from './frame-hooks';
@@ -232,13 +233,7 @@ export const WhereItShows: FC<{ view: FrameSettingsView }> = ({ view }) => (
 );
 
 const SetupCode: FC<FrameSetupCreated> = ({ setup, expiresAt, command, ca }) => {
-  const [expired, setExpired] = useState(() => expiresAt <= Date.now());
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setExpired(true), Math.max(0, expiresAt - Date.now()));
-
-    return () => window.clearTimeout(timeout);
-  }, [expiresAt]);
+  const expired = useExpired(expiresAt);
 
   if (expired)
     return <p role="status">This setup code has expired. Make a new one to pair a frame.</p>;
@@ -292,8 +287,8 @@ export const PairFrame: FC<{ lan: boolean }> = ({ lan }) => {
             <Heading slot="title">Pair a frame</Heading>
             {!lan && (
               <p>
-                Turn on LAN sharing to pair a frame. The frame reaches Visor over your network by
-                its address.
+                Turn on Share on this network to pair a frame. The frame reaches Visor over your
+                network by its address.
               </p>
             )}
             {setup.isPending && <p role="status">Making a setup code…</p>}

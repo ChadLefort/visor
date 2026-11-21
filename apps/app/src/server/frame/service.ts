@@ -536,7 +536,8 @@ const ownerActions = (
     setup: async () => {
       const lan = dependencies.lan();
 
-      if (!lan) throw unavailable('Turn on LAN sharing first, so the frame can reach Visor.');
+      if (!lan)
+        throw unavailable('Turn on Share on this network first, so the frame can reach Visor.');
 
       const [authority] = await frameAuthorities(dependencies);
 

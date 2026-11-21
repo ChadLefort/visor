@@ -266,9 +266,9 @@ test('Pair a frame shows a setup code and its command, or why it has none', asyn
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 
-  refusals.saves = 'Turn on LAN sharing first.';
+  refusals.saves = 'Turn on Share on this network first.';
   await page.getByRole('button', { name: 'Pair a frame' }).click();
-  await expect(dialog.getByText('Turn on LAN sharing first.')).toBeVisible();
+  await expect(dialog.getByText('Turn on Share on this network first.')).toBeVisible();
   await expect(dialog.getByRole('textbox', { name: 'Setup command' })).toHaveCount(0);
 });
 

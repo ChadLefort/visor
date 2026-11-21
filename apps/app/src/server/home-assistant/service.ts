@@ -96,7 +96,7 @@ const createVoiceSetup = async (options: ServiceOptions): Promise<VoiceSetup> =>
   if (!lan)
     throw new WorkflowControlError(
       'unavailable',
-      'Turn on LAN sharing first, so Home Assistant can reach Visor.',
+      'Turn on Share on this network first, so Home Assistant can reach Visor.',
     );
 
   const { key, hash } = createVoiceKey();

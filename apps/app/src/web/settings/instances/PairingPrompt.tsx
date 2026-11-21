@@ -11,7 +11,7 @@ const PairingDialog = lazy(() =>
 );
 
 const Prompt: FC = () => {
-  const pairing = usePairing(true);
+  const pairing = usePairing();
   const [closed, setClosed] = useState<string>();
   const incoming = pairing.data?.incoming;
 

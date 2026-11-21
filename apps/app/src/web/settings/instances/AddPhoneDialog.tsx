@@ -1,5 +1,6 @@
 import { errorText } from '@visor/ui/api';
 import { Button, Modal, Segment } from '@visor/ui/controls';
+import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, useState } from 'react';
 import { Dialog, Heading, Label, ModalOverlay, RadioGroup } from 'react-aria-components';
@@ -59,7 +60,11 @@ export const AddPhoneDialog: FC<AddPhoneDialogProps> = ({ onClose }) => {
           <ul className="settings-phone-hints">
             <li>Scan with your phone's camera.</li>
             <li>{HINTS[kind]}</li>
-            <li>Works once, for 10 minutes.</li>
+            <li>
+              {phone.data
+                ? `Works once, until ${displayTime(new Date(phone.data.until).toISOString())}.`
+                : 'Works once.'}
+            </li>
           </ul>
           <div className="confirm-actions">
             <Button className="button button-primary" autoFocus onPress={onClose}>
