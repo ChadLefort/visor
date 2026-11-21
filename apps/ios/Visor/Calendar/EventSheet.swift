@@ -182,18 +182,8 @@ struct EventEditor: View {
   }
 
   private func save() {
-    var body: [String: JSONValue] = [
-      "title": .string(title.trimmingCharacters(in: .whitespaces)), "body": .string(notes), "time": time,
-    ]
-
-    if !location.isEmpty { body["location"] = .string(location) }
-
-    if let links = event?.links, let keys = links.conversationKeys {
-      body["links"] = .object(["conversationKeys": .array(keys.map(JSONValue.string))])
-    }
-
-    if let event { body["revision"] = .number(Double(event.revision)) }
-
+    let body = VisorEvent.edit(
+      event, title: title, notes: notes, location: location, allDay: allDay, start: start, end: end)
     let path = event.map { "/api/calendar/\($0.id)/edit" } ?? "/api/calendar"
 
     app.perform("Couldn't save the event") {
@@ -202,24 +192,5 @@ struct EventEditor: View {
     }
 
     dismiss()
-  }
-
-  private var time: JSONValue {
-    if allDay {
-      let calendar = Calendar.current
-      let first = calendar.startOfDay(for: start)
-      let last = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: max(end, start))) ?? first
-
-      return .object([
-        "kind": .string("all-day"), "startDate": .string(CalendarSources.day(first)),
-        "endDate": .string(CalendarSources.day(last)),
-      ])
-    }
-
-    return .object([
-      "kind": .string("timed"), "start": .string(ISO8601.string(start)),
-      "end": .string(ISO8601.string(max(end, start.addingTimeInterval(300)))),
-      "timeZone": .string(TimeZone.current.identifier),
-    ])
   }
 }

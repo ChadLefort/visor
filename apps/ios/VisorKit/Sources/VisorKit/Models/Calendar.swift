@@ -38,6 +38,7 @@ public struct VisorEvent: Codable, Sendable, Hashable, Identifiable {
   public struct Links: Codable, Sendable, Hashable {
     public let todoIds: [String]?
     public let conversationKeys: [String]?
+    public let urls: [String]?
   }
 
   public let id: String
@@ -46,6 +47,8 @@ public struct VisorEvent: Codable, Sendable, Hashable, Identifiable {
   public let location: String?
   public let time: CalendarTime
   public let links: Links?
+  /// When it reminds the owner, which the phone keeps as Visor set it.
+  public let reminder: JSONValue?
   public let revision: Int
 }
 
