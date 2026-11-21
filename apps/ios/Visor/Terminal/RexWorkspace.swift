@@ -12,6 +12,7 @@ final class RexWorkspace {
   private(set) var block: String
   /// The pane on screen.
   private(set) var terminal: TerminalSession
+  let keyboard = TerminalKeyboard()
   /// What went wrong with the last action, shown until the next one.
   var failure: String?
   var switching = false
@@ -59,7 +60,10 @@ final class RexWorkspace {
     Task { await load() }
   }
 
-  func stop() { terminal.stop() }
+  func stop() {
+    terminal.stop()
+    keyboard.release()
+  }
 
   func load() async {
     do {
@@ -85,10 +89,8 @@ final class RexWorkspace {
       return
     }
 
-    let panelOpen = terminal.panelOpen
-
     terminal.stop()
-    next.panelOpen = panelOpen
+    keyboard.release()
     next.start()
     self.session = session
     self.block = block

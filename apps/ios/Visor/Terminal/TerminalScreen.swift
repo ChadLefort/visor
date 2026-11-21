@@ -36,7 +36,8 @@ struct RexTerminalScreen: View {
     Group {
       if let workspace {
         // A new pane is a new terminal, with its own canvas.
-        TerminalContent(session: workspace.terminal, name: "Rex", rex: workspace).id(workspace.block)
+        TerminalContent(session: workspace.terminal, keyboard: workspace.keyboard, name: "Rex", rex: workspace)
+          .id(workspace.block)
       } else {
         ContentUnavailableView(
           "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
@@ -61,11 +62,11 @@ struct RexTerminalScreen: View {
           switch UserDefaults.standard.string(forKey: "VisorShow") {
           case "rex-panel":
             UserDefaults.standard.set(TerminalSnippet.Group.rex.rawValue, forKey: "terminalSnippetGroup")
-            workspace.terminal.panelOpen = true
+            workspace.keyboard.panelOpen = true
           case "rex-switcher": workspace.switching = true
           case "agents-panel":
             UserDefaults.standard.set(TerminalSnippet.Group.agents.rawValue, forKey: "terminalSnippetGroup")
-            workspace.terminal.panelOpen = true
+            workspace.keyboard.panelOpen = true
           default: break
           }
         #endif
@@ -83,12 +84,13 @@ struct TerminalScreen: View {
   let source: TerminalSource
   let name: String
   @State private var session: TerminalSession?
+  @State private var keyboard = TerminalKeyboard()
   @State private var failure: String?
 
   var body: some View {
     Group {
       if let session {
-        TerminalContent(session: session, name: name)
+        TerminalContent(session: session, keyboard: keyboard, name: name)
       } else {
         ContentUnavailableView(
           "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
@@ -106,7 +108,10 @@ struct TerminalScreen: View {
         failure = String(describing: error)
       }
     }
-    .onDisappear { session?.stop() }
+    .onDisappear {
+      session?.stop()
+      keyboard.release()
+    }
   }
 
   private func transport() throws -> any TerminalTransport {
@@ -126,6 +131,7 @@ private struct TerminalContent: View {
   @Environment(AppModel.self) private var app
   @Environment(\.scenePhase) private var phase
   @Bindable var session: TerminalSession
+  @Bindable var keyboard: TerminalKeyboard
   let name: String
   var rex: RexWorkspace?
   @AppStorage("terminalFontSize") private var fontSize = 13.0
@@ -133,7 +139,7 @@ private struct TerminalContent: View {
 
   var body: some View {
     // The canvas's own color fills the inset, so the grid doesn't touch the screen's edge.
-    TerminalSurface(session: session, fontSize: $fontSize)
+    TerminalSurface(session: session, keyboard: keyboard, fontSize: $fontSize)
       .padding(.horizontal, 6)
       // A tab with more than one pane keeps its strip of panes above the terminal, not over it.
       .padding(.top, (rex?.current?.window.panes.count ?? 0) > 1 ? 48 : 0)
@@ -143,17 +149,18 @@ private struct TerminalContent: View {
       .background(Color(uiColor: session.palette.background.uiColor))
       .overlay(alignment: .bottom) {
         VStack(spacing: 8) {
-          if session.panelOpen {
-            TerminalSnippetsPanel(session: session, rex: rex).transition(.move(edge: .bottom).combined(with: .opacity))
+          if keyboard.panelOpen {
+            TerminalSnippetsPanel(session: session, keyboard: keyboard, rex: rex).transition(
+              .move(edge: .bottom).combined(with: .opacity))
           }
 
-          TerminalBar(session: session)
+          TerminalBar(session: session, keyboard: keyboard)
         }
       }
       .overlay {
-        if showsPad { TerminalNavPad(session: session).transition(.scale.combined(with: .opacity)) }
+        if showsPad { TerminalNavPad(keyboard: keyboard).transition(.scale.combined(with: .opacity)) }
       }
-      .animation(.snappy, value: session.panelOpen)
+      .animation(.snappy, value: keyboard.panelOpen)
       .animation(.snappy, value: showsPad)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -164,13 +171,13 @@ private struct TerminalContent: View {
       }
       .overlay(alignment: .top) {
         VStack(spacing: 8) {
-          if let rex, !session.panelOpen { RexPaneStrip(workspace: rex) }
+          if let rex, !keyboard.panelOpen { RexPaneStrip(workspace: rex) }
 
           status
         }
         .padding(.top, 6)
       }
-      .sheet(isPresented: $session.editingSnippets) { SnippetsSheet() }
+      .sheet(isPresented: $keyboard.editingSnippets) { SnippetsSheet() }
       .sheet(isPresented: Binding(get: { rex?.switching ?? false }, set: { rex?.switching = $0 })) {
         if let rex { RexSwitcherSheet(workspace: rex) }
       }
@@ -202,7 +209,7 @@ private struct TerminalContent: View {
     Menu("Terminal", systemImage: "ellipsis") {
       Button("Larger text", systemImage: "textformat.size.larger") { fontSize = min(fontSize + 1, 24) }
       Button("Smaller text", systemImage: "textformat.size.smaller") { fontSize = max(fontSize - 1, 9) }
-      Button("Snippets", systemImage: "text.badge.plus") { session.editingSnippets = true }
+      Button("Snippets", systemImage: "text.badge.plus") { keyboard.editingSnippets = true }
       Button(session.selecting ? "Stop selecting" : "Select text", systemImage: "selection.pin.in.out") {
         session.selecting.toggle()
 
@@ -257,6 +264,7 @@ private struct TerminalContent: View {
 /// The canvas in SwiftUI.
 private struct TerminalSurface: UIViewRepresentable {
   let session: TerminalSession
+  let keyboard: TerminalKeyboard
   @Binding var fontSize: Double
 
   func makeUIView(context: Context) -> TerminalCanvas {
@@ -265,13 +273,14 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.selectionColor = TerminalPalette.selection(ThemeStore.shared.theme)
     canvas.send = { [weak session] in session?.send($0) }
     canvas.onResize = { [weak session] in session?.resized(columns: $0, rows: $1) }
-    canvas.takeModifiers = { [weak session] in session?.takeModifiers() ?? [] }
+    canvas.takeModifiers = { [weak keyboard] in keyboard?.takeModifiers() ?? [] }
     canvas.onFontSize = { size in fontSize = Double(size) }
     canvas.fixedGrid = session.transport.mirrored
     // A pane that opens under the snippets panel leaves the keyboard down, as the panel left it.
-    canvas.focusesOnAppear = !session.panelOpen
-    canvas.onKeyboard = { [weak session] in session?.keyboardShown = $0 }
+    canvas.focusesOnAppear = !keyboard.panelOpen
+    canvas.onKeyboard = { [weak keyboard] in keyboard?.keyboardShown = $0 }
     session.canvas = canvas
+    keyboard.canvas = canvas
 
     return canvas
   }

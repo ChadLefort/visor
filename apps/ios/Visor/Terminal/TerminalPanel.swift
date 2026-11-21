@@ -4,7 +4,8 @@ import VisorKit
 /// Snippets by group as a grid over the foot of the screen, with a number row, adding and editing.
 struct TerminalSnippetsPanel: View {
   @Environment(AppModel.self) private var app
-  @Bindable var session: TerminalSession
+  let session: TerminalSession
+  let keyboard: TerminalKeyboard
   /// A Rex terminal's workspace, which adds the Rex group.
   var rex: RexWorkspace?
   @State private var snippets = TerminalSnippets.shared
@@ -33,10 +34,10 @@ struct TerminalSnippetsPanel: View {
         HStack(spacing: 4) {
           if shown != .rex {
             Button("Add a snippet", systemImage: "plus") { adding = group }.frame(width: 36, height: 36)
-            Button("Edit snippets", systemImage: "pencil") { session.editingSnippets = true }
+            Button("Edit snippets", systemImage: "pencil") { keyboard.editingSnippets = true }
               .frame(width: 36, height: 36)
           }
-          Button("Close", systemImage: "xmark") { session.panelOpen = false }
+          Button("Close", systemImage: "xmark") { keyboard.panelOpen = false }
             .labelStyle(.iconOnly)
             .frame(width: 36, height: 36)
             .background(Palette.panelLight.opacity(0.7), in: .circle)
@@ -49,7 +50,7 @@ struct TerminalSnippetsPanel: View {
       .buttonStyle(.plain)
       .padding(.horizontal, 2)
 
-      if shown == .agents { AgentTiles(session: session, rex: rex) }
+      if shown == .agents { AgentTiles(session: session, keyboard: keyboard, rex: rex) }
 
       if shown == .rex, let rex {
         RexTiles(workspace: rex)

@@ -87,6 +87,7 @@ struct AgentPlaces: View {
 struct AgentTiles: View {
   @Environment(AppModel.self) private var app
   let session: TerminalSession
+  let keyboard: TerminalKeyboard
   var rex: RexWorkspace?
   @State private var agents = TerminalAgents.shared
 
@@ -116,7 +117,7 @@ struct AgentTiles: View {
   }
 
   private func start(_ agent: AgentCLI, _ place: AgentPlace) {
-    session.panelOpen = false
+    keyboard.panelOpen = false
 
     if let rex {
       rex.run(RexAction(.newAgent, agent: agent.id, place: place))

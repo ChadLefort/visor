@@ -4,7 +4,7 @@ import TerminalCore
 /// The floating arrow pad: Backspace, the arrows, Return and clear, each repeating while held. Its grip
 /// drags it anywhere on the screen, and the lock pins it there.
 struct TerminalNavPad: View {
-  let session: TerminalSession
+  let keyboard: TerminalKeyboard
   @AppStorage("terminalPadX") private var x = 0.0
   @AppStorage("terminalPadY") private var y = 0.0
   @AppStorage("terminalPadLocked") private var locked = false
@@ -48,18 +48,18 @@ struct TerminalNavPad: View {
 
       Grid(horizontalSpacing: 6, verticalSpacing: 6) {
         GridRow {
-          PadKey("Backspace", symbol: "delete.left") { session.press(.backspace) }
-          PadKey("Up", symbol: "chevron.up") { session.press(.up) }
-          PadKey("Clear the screen", symbol: "eraser", repeats: false) { session.press(.character("l"), [.control]) }
+          PadKey("Backspace", symbol: "delete.left") { keyboard.press(.backspace) }
+          PadKey("Up", symbol: "chevron.up") { keyboard.press(.up) }
+          PadKey("Clear the screen", symbol: "eraser", repeats: false) { keyboard.press(.character("l"), [.control]) }
         }
         GridRow {
-          PadKey("Left", symbol: "chevron.left") { session.press(.left) }
-          PadKey("Return", symbol: "return", repeats: false) { session.press(.enter) }
-          PadKey("Right", symbol: "chevron.right") { session.press(.right) }
+          PadKey("Left", symbol: "chevron.left") { keyboard.press(.left) }
+          PadKey("Return", symbol: "return", repeats: false) { keyboard.press(.enter) }
+          PadKey("Right", symbol: "chevron.right") { keyboard.press(.right) }
         }
         GridRow {
           Color.clear.frame(width: Self.key, height: Self.key)
-          PadKey("Down", symbol: "chevron.down") { session.press(.down) }
+          PadKey("Down", symbol: "chevron.down") { keyboard.press(.down) }
           Color.clear.frame(width: Self.key, height: Self.key)
         }
       }

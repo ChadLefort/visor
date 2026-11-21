@@ -6,7 +6,8 @@ import VisorKit
 /// the arrow pad and the snippets panel, the keys a phone keyboard hides with Control and Alt held
 /// for the next key, paste, dictation, and the keyboard itself.
 struct TerminalBar: View {
-  @Bindable var session: TerminalSession
+  let session: TerminalSession
+  @Bindable var keyboard: TerminalKeyboard
   @AppStorage("terminalPad") private var showsPad = false
 
   static let height: CGFloat = 62
@@ -14,19 +15,19 @@ struct TerminalBar: View {
   var body: some View {
     HStack(spacing: 6) {
       BarIcon("Arrow pad", symbol: "arrow.up.and.down.and.arrow.left.and.right", active: showsPad) { showsPad.toggle() }
-      BarIcon("Snippets", symbol: "curlybraces", active: session.panelOpen) {
-        session.panelOpen.toggle()
+      BarIcon("Snippets", symbol: "curlybraces", active: keyboard.panelOpen) {
+        keyboard.panelOpen.toggle()
 
-        if session.panelOpen { session.hideKeyboard() }
+        if keyboard.panelOpen { keyboard.hide() }
       }
 
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 5) {
-          StickyKey(title: "ctrl", state: $session.control)
-          StickyKey(title: "alt", state: $session.alt)
-          KeyCap("esc") { session.press(.escape) }
-          KeyCap("tab") { session.press(.tab) }
-          KeyCap("⇤", label: "Shift Tab") { session.press(.tab, [.shift]) }
+          StickyKey(title: "ctrl", state: $keyboard.control)
+          StickyKey(title: "alt", state: $keyboard.alt)
+          KeyCap("esc") { keyboard.press(.escape) }
+          KeyCap("tab") { keyboard.press(.tab) }
+          KeyCap("⇤", label: "Shift Tab") { keyboard.press(.tab, [.shift]) }
 
           if session.selecting {
             ActionKey("Copy", symbol: "doc.on.doc", active: true) { session.copySelection() }
@@ -35,9 +36,9 @@ struct TerminalBar: View {
           }
 
           ActionKey(
-            session.listening ? "Stop dictating" : "Dictate", symbol: session.listening ? "mic.fill" : "mic",
-            active: session.listening
-          ) { session.dictate() }
+            keyboard.listening ? "Stop dictating" : "Dictate", symbol: keyboard.listening ? "mic.fill" : "mic",
+            active: keyboard.listening
+          ) { keyboard.dictate(into: session) }
         }
         .padding(.horizontal, 2)
       }
@@ -49,14 +50,14 @@ struct TerminalBar: View {
       )
 
       BarIcon(
-        session.keyboardShown ? "Hide keyboard" : "Show keyboard",
-        symbol: session.keyboardShown ? "keyboard.chevron.compact.down" : "keyboard"
+        keyboard.keyboardShown ? "Hide keyboard" : "Show keyboard",
+        symbol: keyboard.keyboardShown ? "keyboard.chevron.compact.down" : "keyboard"
       ) {
-        if session.keyboardShown {
-          session.hideKeyboard()
+        if keyboard.keyboardShown {
+          keyboard.hide()
         } else {
-          session.panelOpen = false
-          session.showKeyboard()
+          keyboard.panelOpen = false
+          keyboard.show()
         }
       }
     }
@@ -131,7 +132,7 @@ private struct KeyCap: View {
 /// Ctrl or Alt: a tap holds it for the next key, a long press locks it until it's tapped again.
 private struct StickyKey: View {
   let title: String
-  @Binding var state: TerminalSession.Sticky
+  @Binding var state: TerminalKeyboard.Sticky
 
   var body: some View {
     Text(title)
