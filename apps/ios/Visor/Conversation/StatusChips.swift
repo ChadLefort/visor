@@ -242,24 +242,53 @@ struct ModelPickerSheet: View {
   }
 }
 
-/// How full the context window is, and Compact to free it.
+/// How full the context window is, what's filling it, and Compact to free it, as the web's context
+/// ring shows it.
 struct ContextSheet: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   let agent: AgentStatus
   @State private var focus = ""
+  @State private var burden: ContextBurden?
+  @State private var measured = false
 
   var body: some View {
     NavigationStack {
       List {
         Section {
-          LabeledContent("Used", value: agent.context?.tokens.map { Self.tokens($0) } ?? "Unknown")
-          LabeledContent("Window", value: agent.context?.window.map { Self.tokens($0) } ?? "Unknown")
-          if let percent = agent.contextPercent {
-            ProgressView(value: percent, total: 100).tint(RingChip.context(percent))
+          VStack(alignment: .leading, spacing: 8) {
+            HStack {
+              Label("Used", systemImage: "gauge.with.dots.needle.50percent").foregroundStyle(Palette.muted)
+              Spacer()
+              Text(used).font(.mono(14, weight: .medium)).foregroundStyle(RingChip.context(agent.contextPercent))
+            }
+
+            if let percent = agent.contextPercent {
+              ProgressView(value: percent, total: 100).tint(RingChip.context(percent))
+            }
           }
+
+          LabeledContent(agent.context?.estimated == true ? "Tokens, estimated" : "Tokens") {
+            Text(agent.context?.tokens.map { Int($0).formatted() } ?? "Unavailable").font(.mono(14))
+          }
+          LabeledContent("Window size") {
+            Text(agent.context?.window.map { "\(Int($0).formatted()) tokens" } ?? "Unavailable").font(.mono(14))
+          }
+        } footer: {
+          if let reason = agent.context?.reason { Text(reason) }
         }
         .listRowBackground(Palette.panel)
+
+        if let burden, burden.tokens > 0 {
+          Section("What's using it") {
+            BurdenBar(burden: burden).listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+
+            ForEach(burden.parts) { part in BurdenPart(part: part, total: burden.tokens) }
+          }
+          .listRowBackground(Palette.panel)
+        } else if !measured {
+          Section { Text("Measuring what's in it…").foregroundStyle(Palette.dim) }.listRowBackground(Palette.panel)
+        }
 
         Section {
           TextField("What to keep in mind (optional)", text: $focus, axis: .vertical)
@@ -278,13 +307,86 @@ struct ContextSheet: View {
       .navigationTitle("Context")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .task {
+        burden = try? await model.client?.get(AppModel.path(model.key, "context-burden"), as: ContextBurden.self)
+        measured = true
+      }
     }
-    .presentationDetents([.medium])
+    .presentationDetents([.medium, .large])
   }
 
-  static func tokens(_ value: Double) -> String {
-    value >= 1000
-      ? "\((value / 1000).formatted(.number.precision(.fractionLength(0...1))))k tokens" : "\(Int(value)) tokens"
+  private var used: String {
+    guard let tokens = agent.context?.tokens, let window = agent.context?.window, window > 0 else { return "Unknown" }
+
+    return "\(Self.short(tokens)) of \(Self.short(window)) · \(Int((tokens / window * 100).rounded()))%"
+  }
+
+  static func short(_ value: Double) -> String {
+    value >= 1000 ? "\((value / 1000).formatted(.number.precision(.fractionLength(0...1))))k" : "\(Int(value))"
+  }
+
+  /// Each kind keeps its colour in the bar and beside its name, as on the web.
+  static func tone(_ label: String) -> Color {
+    switch label {
+    case "Instructions": Palette.blue
+    case "Tools": Palette.purple
+    case "Conversation": Palette.accent
+    default: Palette.muted
+    }
+  }
+
+}
+
+/// The context's share of each kind, side by side.
+private struct BurdenBar: View {
+  let burden: ContextBurden
+
+  var body: some View {
+    GeometryReader { geometry in
+      HStack(spacing: 2) {
+        ForEach(burden.parts) { part in
+          ContextSheet.tone(part.label)
+            .frame(width: max(2, geometry.size.width * part.tokens / burden.tokens - 2))
+        }
+      }
+    }
+    .frame(height: 10)
+    .clipShape(.capsule)
+  }
+}
+
+/// A kind of what's in the context, opening to its largest few sections.
+private struct BurdenPart: View {
+  let part: ContextBurden.Part
+  let total: Double
+  @State private var all = false
+
+  private static let shown = 8
+
+  var body: some View {
+    DisclosureGroup {
+      ForEach(Array((all ? part.items : Array(part.items.prefix(Self.shown))).enumerated()), id: \.offset) { _, item in
+        HStack {
+          Text(item.label).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
+          Spacer()
+          Text(ContextSheet.short(item.tokens)).font(.mono(13)).foregroundStyle(Palette.muted)
+        }
+      }
+
+      if part.items.count > Self.shown {
+        Button(all ? "Show fewer" : "\(part.items.count - Self.shown) more") { withAnimation { all.toggle() } }
+          .font(.subheadline)
+      }
+    } label: {
+      HStack(spacing: 10) {
+        RoundedRectangle(cornerRadius: 3).fill(ContextSheet.tone(part.label)).frame(width: 12, height: 12)
+        Text(part.label).foregroundStyle(Palette.text)
+        Spacer()
+        Text("\(ContextSheet.short(part.tokens)) · \(Int((part.tokens / total * 100).rounded()))%")
+          .font(.mono(13)).foregroundStyle(Palette.muted)
+      }
+    }
+    .tint(Palette.dim)
   }
 }
 

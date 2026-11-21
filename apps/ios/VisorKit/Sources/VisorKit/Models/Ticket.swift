@@ -91,6 +91,14 @@ public struct LinkedTicket: Codable, Sendable, Hashable {
   public let summary: String?
 }
 
+/// A page or container linked to the work.
+public struct ItemLink: Codable, Sendable, Hashable {
+  /// url or container.
+  public let kind: String
+  public let target: String
+  public let title: String?
+}
+
 public struct RunPeer: Codable, Sendable, Hashable {
   public let url: String
   public let name: String
@@ -118,6 +126,22 @@ public struct RemoteWaiting: Codable, Sendable, Hashable {
   public let instance: RunPeer
   public let chat: Chat
   public let kind: String
+}
+
+/// Where a ticket lives outside Visor, `TicketExternalLinksSchema`: Jira, GitHub and its repository.
+public struct TicketLinks: Decodable, Sendable, Hashable {
+  public struct Link: Decodable, Sendable, Hashable {
+    public let state: String
+    public let url: String?
+    public let reason: String?
+
+    /// The address, when it's there to open.
+    public var available: URL? { state == "available" ? url.flatMap(URL.init(string:)) : nil }
+  }
+
+  public let jira: Link
+  public let github: Link
+  public let repository: Link
 }
 
 /// A chat, ticket or local task, as lists and the conversation show it.
@@ -149,6 +173,10 @@ public struct Ticket: Codable, Sendable, Hashable, Identifiable {
   public let pullRequest: PullRequest?
   public let pullRequests: [PullRequest]?
   public let linkedTicket: LinkedTicket?
+  /// Other Jira tickets the chat is linked to, after its primary one.
+  public let linkedTickets: [LinkedTicket]?
+  /// Pages and containers linked to the work.
+  public let links: [ItemLink]?
   public let origin: String?
   public let provider: String?
   public let linkedFrom: JSONValue?

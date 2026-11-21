@@ -120,6 +120,10 @@ public struct AgentStatus: Codable, Sendable, Hashable {
   public struct Context: Codable, Sendable, Hashable {
     public let tokens: Double?
     public let window: Double?
+    /// Counted from the messages rather than reported by the provider.
+    public let estimated: Bool?
+    /// Why the figures aren't known, when they aren't.
+    public let reason: String?
   }
 
   public let model: ModelOption

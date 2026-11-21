@@ -245,6 +245,7 @@ struct TicketDetailsView: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.openURL) private var openURL
   let ticket: Ticket
+  @State private var external: TicketLinks?
 
   var body: some View {
     List {
@@ -252,6 +253,20 @@ struct TicketDetailsView: View {
         VStack(alignment: .leading, spacing: 6) {
           Text(ticket.summary).font(.title.weight(.bold)).foregroundStyle(Palette.text)
           Text(subtitle).font(.mono(14)).foregroundStyle(Palette.muted)
+
+          // Where the work lives outside Visor, one tap away.
+          if let external {
+            HStack(spacing: 8) {
+              if let url = external.jira.available { open("Jira", "square.stack.3d.up", url, tint: Palette.blue) }
+              if let url = external.github.available {
+                open("GitHub", "arrow.triangle.pull", url, tint: Palette.purple)
+              }
+              if let url = external.repository.available, url != external.github.available {
+                open("Repository", "folder", url, tint: Palette.muted)
+              }
+            }
+            .padding(.top, 8)
+          }
         }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
@@ -275,7 +290,7 @@ struct TicketDetailsView: View {
 
       Section("Ticket details") {
         if !ticket.description.isEmpty {
-          Text(MarkdownText.inline(ticket.description)).font(.subheadline).listRowBackground(Palette.panel)
+          MarkdownText(text: ADF.description(ticket.description)).listRowBackground(Palette.panel)
         }
 
         if let key = ticket.shownKey {
@@ -293,16 +308,42 @@ struct TicketDetailsView: View {
         detail("Branch", ticket.branch, mono: true, color: Palette.cyan)
         detail("Runtime", ticket.workspaceRuntime.map { $0 == "host" ? "Host" : "Container" })
 
-        if let pull = ticket.pullRequest, let url = URL(string: pull.url) {
-          Button {
-            openURL(url)
-          } label: {
-            LabeledContent("Pull request", value: "#\(pull.number)")
+      }
+
+      if !linkedTickets.isEmpty || !pulls.isEmpty || !(ticket.links ?? []).isEmpty {
+        Section("Linked") {
+          ForEach(linkedTickets, id: \.key) { linked in
+            Button {
+              if let url = jiraURL(linked.key) { openURL(url) }
+            } label: {
+              linkRow("square.stack.3d.up", Palette.blue, linked.key, linked.summary, mono: true)
+            }
+            .disabled(jiraURL(linked.key) == nil)
           }
-          .listRowBackground(Palette.panel)
+
+          ForEach(pulls, id: \.url) { pull in
+            Button {
+              if let url = URL(string: pull.url) { openURL(url) }
+            } label: {
+              linkRow("arrow.triangle.pull", Palette.purple, "#\(pull.number)", Self.repo(pull.url), mono: true)
+            }
+          }
+
+          ForEach(ticket.links ?? [], id: \.target) { link in
+            Button {
+              if link.kind == "url", let url = URL(string: link.target) { openURL(url) }
+            } label: {
+              linkRow(
+                link.kind == "url" ? "link" : "shippingbox", Palette.cyan, link.title ?? link.target,
+                link.title == nil ? nil : link.target)
+            }
+            .disabled(link.kind != "url")
+          }
         }
+        .listRowBackground(Palette.panel)
       }
     }
+    .task { external = try? await model.client?.get(AppModel.path(ticket.key, "links"), as: TicketLinks.self) }
     .scrollContentBackground(.hidden)
     .background(Palette.bg)
     .navigationBarTitleDisplayMode(.inline)
@@ -315,6 +356,55 @@ struct TicketDetailsView: View {
       ticket.repository.map { URL(fileURLWithPath: $0).lastPathComponent },
     ]
     .compactMap { $0 }.joined(separator: " · ")
+  }
+
+  private var linkedTickets: [LinkedTicket] {
+    var seen = Set<String>()
+
+    return ([ticket.linkedTicket].compactMap { $0 } + (ticket.linkedTickets ?? [])).filter {
+      seen.insert($0.key).inserted
+    }
+  }
+
+  private var pulls: [PullRequest] { ticket.pullRequests ?? [ticket.pullRequest].compactMap { $0 } }
+
+  // A linked ticket's page on the same Jira site as this ticket's.
+  private func jiraURL(_ key: String) -> URL? {
+    guard let site = external?.jira.available, let range = site.absoluteString.range(of: "/browse/") else { return nil }
+
+    return URL(string: site.absoluteString[..<range.upperBound] + key)
+  }
+
+  static func repo(_ url: String) -> String? {
+    let parts = URL(string: url)?.pathComponents ?? []
+
+    return parts.count >= 3 ? "\(parts[1])/\(parts[2])" : nil
+  }
+
+  private func open(_ title: String, _ symbol: String, _ url: URL, tint: Color) -> some View {
+    Button {
+      openURL(url)
+    } label: {
+      Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
+    }
+    .buttonStyle(.glass)
+    .tint(tint)
+  }
+
+  private func linkRow(
+    _ symbol: String, _ tint: Color, _ title: String, _ detail: String?, mono: Bool = false
+  ) -> some View {
+    HStack(spacing: 12) {
+      TintedIcon(symbol: symbol, tint: tint)
+
+      VStack(alignment: .leading, spacing: 1) {
+        Text(title).font(mono ? .mono(14) : .body).foregroundStyle(Palette.text).lineLimit(1)
+        if let detail { Text(detail).font(.caption).foregroundStyle(Palette.dim).lineLimit(1) }
+      }
+
+      Spacer()
+      Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
+    }
   }
 
   @ViewBuilder
