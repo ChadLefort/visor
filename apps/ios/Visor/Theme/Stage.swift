@@ -95,7 +95,7 @@ struct PersonPhoto: View {
           .font(.mono(size * 0.4, weight: .semibold))
           .foregroundStyle(Palette.onAccent)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(Palette.stage(tint))
+          .background(tint)
       }
     }
     .frame(width: size, height: size)
@@ -109,8 +109,8 @@ struct PersonPhoto: View {
   }
 
   // A steady colour per person, so the same initials always read the same.
-  private var tint: String {
-    let tints = ["building", "review", "testing", "approved", "merged"]
+  private var tint: Color {
+    let tints = [Palette.blue, Palette.yellow, Palette.orange, Palette.green, Palette.purple]
 
     return tints[abs(name.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }) % tints.count]
   }
