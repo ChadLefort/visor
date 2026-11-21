@@ -82,6 +82,7 @@ struct LinkedInstanceView: View {
             } label: {
               LinkedItemRow(item: item)
             }
+            .accessibilityIdentifier("linked-item")
           }
         }
         .listRowBackground(Palette.panel)

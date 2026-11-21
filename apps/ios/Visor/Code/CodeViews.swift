@@ -107,18 +107,55 @@ struct FolderView: View {
   }
 }
 
-/// A file's text in JetBrains Mono with line numbers, and for a changed one, its diff against HEAD.
+/// A file's text in JetBrains Mono with line numbers, its diff against HEAD when it changed, and an
+/// editor that saves back to Visor, refused when the file changed on disk meanwhile.
 struct FileView: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
   let path: String
   let status: String?
   @State private var text: String?
-  @State private var diff: [DiffLine]?
+  @State private var revision: String?
+  @State private var head: String?
   @State private var showsChanges = false
   @State private var problem: String?
+  @State private var editing = false
+  @State private var draft = ""
+  @State private var saving = false
+  @State private var saved = 0
+  @FocusState private var typing: Bool
 
   var body: some View {
+    Group {
+      if editing {
+        editor
+      } else {
+        reader
+      }
+    }
+    .background(Palette.bg)
+    .navigationTitle(path.split(separator: "/").last.map(String.init) ?? path)
+    .navigationBarTitleDisplayMode(.inline)
+    .navigationBarBackButtonHidden(editing)
+    .toolbar { toolbar }
+    .sensoryFeedback(.success, trigger: saved)
+    .overlay {
+      if let problem, text == nil {
+        ContentUnavailableView("Can't show this file", systemImage: "doc.questionmark", description: Text(problem))
+      } else if text == nil {
+        ProgressView()
+      }
+    }
+    .task { await load() }
+  }
+
+  private var diff: [DiffLine]? {
+    guard let head, let text else { return nil }
+
+    return DiffLine.diff(from: head, to: text)
+  }
+
+  private var reader: some View {
     ScrollView([.vertical, .horizontal]) {
       LazyVStack(alignment: .leading, spacing: 0) {
         if showsChanges, let diff {
@@ -135,11 +172,53 @@ struct FileView: View {
       // The lazy stack keeps rows it already drew, so the file and its diff each get their own.
       .id(showsChanges && diff != nil)
     }
-    .background(Palette.bg)
-    .navigationTitle(path.split(separator: "/").last.map(String.init) ?? path)
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      if status != nil, diff != nil {
+  }
+
+  // The file as text to change, in the code face, with nothing the keyboard would "fix".
+  private var editor: some View {
+    TextEditor(text: $draft)
+      .font(.mono(14))
+      .foregroundStyle(Palette.text)
+      .scrollContentBackground(.hidden)
+      .autocorrectionDisabled()
+      .textInputAutocapitalization(.never)
+      .keyboardType(.asciiCapable)
+      .focused($typing)
+      .padding(.horizontal, 8)
+      .toolbar {
+        ToolbarItemGroup(placement: .keyboard) {
+          Button("Tab") { draft += "  " }
+          Spacer()
+          Button("Done") { typing = false }
+        }
+      }
+      .onAppear { typing = true }
+  }
+
+  @ToolbarContentBuilder
+  private var toolbar: some ToolbarContent {
+    if editing {
+      ToolbarItem(placement: .topBarLeading) {
+        Button("Cancel") {
+          editing = false
+          problem = nil
+        }
+      }
+
+      ToolbarItem(placement: .topBarTrailing) {
+        Menu {
+          Button("Save", systemImage: "square.and.arrow.down") { save(format: false) }
+          Button("Format and save", systemImage: "wand.and.stars") { save(format: true) }
+        } label: {
+          Label("Save", systemImage: "checkmark")
+        } primaryAction: {
+          save(format: false)
+        }
+        .buttonStyle(.glassProminent)
+        .disabled(saving || draft == text)
+      }
+    } else {
+      if diff != nil, head != text {
         ToolbarItem(placement: .principal) {
           Picker("Show", selection: $showsChanges) {
             Text("File").tag(false)
@@ -150,24 +229,23 @@ struct FileView: View {
         }
       }
 
-      ToolbarItem(placement: .topBarTrailing) {
+      ToolbarItemGroup(placement: .topBarTrailing) {
+        if text != nil, revision != nil {
+          Button("Edit", systemImage: "pencil") {
+            draft = text ?? ""
+            editing = true
+          }
+        }
+
         if let text { ShareLink(item: text, preview: SharePreview(path)) }
       }
     }
-    .overlay {
-      if let problem {
-        ContentUnavailableView("Can't show this file", systemImage: "doc.questionmark", description: Text(problem))
-      } else if text == nil {
-        ProgressView()
-      }
-    }
-    .task { await load() }
   }
+
+  private var query: String { "folder=\(encode(folder.path))&path=\(encode(path))" }
 
   private func load() async {
     guard let client = app.client else { return }
-
-    let query = "folder=\(encode(folder.path))&path=\(encode(path))"
 
     do {
       let file = try await client.get("/api/code/file?\(query)", as: CodeFile.self)
@@ -179,13 +257,49 @@ struct FileView: View {
       }
 
       text = now
+      revision = file.revision
 
-      if status != nil, let head = try? await client.get("/api/code/head?\(query)", as: CodeHead.self) {
-        diff = DiffLine.diff(from: head.text ?? "", to: now)
+      if status != nil, let read = try? await client.get("/api/code/head?\(query)", as: CodeHead.self) {
+        head = read.text ?? ""
         showsChanges = true
       }
     } catch {
       problem = error.localizedDescription
+    }
+  }
+
+  private func save(format: Bool) {
+    guard let client = app.client else { return }
+
+    saving = true
+
+    Task {
+      defer { saving = false }
+
+      nonisolated struct Save: Encodable {
+        let folder: String
+        let path: String
+        let text: String
+        let revision: String?
+        let format: Bool
+      }
+
+      do {
+        let file: CodeFile = try await client.post(
+          "/api/code/file", Save(folder: folder.path, path: path, text: draft, revision: revision, format: format))
+
+        text = file.text ?? draft
+        revision = file.revision
+
+        if head == nil, let read = try? await client.get("/api/code/head?\(query)", as: CodeHead.self) {
+          head = read.text ?? ""
+        }
+
+        editing = false
+        saved += 1
+      } catch {
+        app.failure = error.localizedDescription
+      }
     }
   }
 

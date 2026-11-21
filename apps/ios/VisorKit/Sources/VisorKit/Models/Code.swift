@@ -40,6 +40,8 @@ public struct CodeFile: Decodable, Sendable, Hashable {
   public let path: String
   public let size: Int?
   public let text: String?
+  /// What a save names, so one made over a newer copy on disk is refused rather than lost.
+  public let revision: String?
 }
 
 /// A file as it was at HEAD, or why there isn't one, from `/api/code/head`.

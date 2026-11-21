@@ -161,6 +161,7 @@ struct Sidebar: View {
               } label: {
                 LinkedInstanceRow(instance: instance, now: app.linked(instance))
               }
+              .accessibilityIdentifier("linked-instance")
               .listRowBackground(Color.clear)
             }
           }

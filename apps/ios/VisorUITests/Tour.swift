@@ -271,6 +271,16 @@ final class Tour: XCTestCase {
     app.buttons["File"].firstMatch.tap()
     sleep(1)
     shot("code-file")
+
+    app.buttons["Edit"].firstMatch.tap()
+    sleep(1)
+    app.typeText("<!-- edited on the phone -->\n")
+    shot("code-editing")
+    app.buttons["Save"].firstMatch.tap()
+    sleep(3)
+    app.buttons["Changes"].firstMatch.tap()
+    sleep(1)
+    shot("code-saved")
   }
 
   func testWork() {
