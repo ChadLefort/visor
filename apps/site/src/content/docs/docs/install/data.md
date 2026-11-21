@@ -55,7 +55,7 @@ Settings, Backups keeps copies of the profile folder and the parts of `~/.pi/age
 - **Back up now** restarts Visor to make the backup, which stops any replies still running. Visor is back in a few seconds.
 - **Back up before each update** makes a backup the first time Visor starts a new build. **Keep** sets how many of these Visor keeps, and it deletes the oldest past that. Backups you make yourself stay until you delete them.
 - **Restore** restarts Visor with the backup in place. Sign-ins, linked instances and certificates go back to that time too. What it replaces moves to `~/.visor-backups/replaced-<time>` and isn't deleted. If a restore fails part way, Visor puts everything back as it was and Settings says what went wrong.
-- Visor skips a backup when a Mac has under 1 GB free, or when the copy would leave under 2 GB free on Linux. Settings says when it skipped one.
+- Visor skips a backup or a restore when a Mac has under 1 GB free, or when the copy would leave under 2 GB free on Linux. Settings says when it skipped one.
 
 Backups need the Mac app, or a backend started with `bun run backend:start`. On a Mac, and on Linux file systems that support it, the copies are clones, which take almost no space until files change.
 
