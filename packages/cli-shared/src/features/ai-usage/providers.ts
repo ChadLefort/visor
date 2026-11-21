@@ -1,18 +1,21 @@
-import { STATIC_USAGE_PROVIDERS } from '@visor/cli-shared/features/ai-usage/results';
 import type { ProviderFamily, ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
-import type { ProviderUsageFamily } from '@visor/shared/models/provider-usage';
+import {
+  PI_USAGE_FAMILIES,
+  type PiUsageFamily,
+  type ProviderUsageFamily,
+} from '@visor/shared/models/provider-usage';
 
 import { claudeCodeLoginAvailable } from './auth/anthropic';
+import { usageHost } from './pi-usage/host';
 import {
   fetchConfiguredAnthropicUsage,
   fetchConfiguredClaudeCodeUsage,
   fetchReadOnlyAnthropicUsage,
   fetchReadOnlyClaudeCodeUsage,
 } from './providers/anthropic';
-import { fetchConfiguredCodexUsage } from './providers/codex';
-import { fetchConfiguredCopilotUsage } from './providers/copilot';
 import type { UsageRequestOptions } from './request';
+import { createNotConfiguredResult, piUsageProvider, STATIC_USAGE_PROVIDERS } from './results';
 
 export type AiUsageProviderDefinition = {
   id: string;
@@ -22,58 +25,73 @@ export type AiUsageProviderDefinition = {
 };
 
 type UsageReader = {
-  /** Its switch in config.json. */
-  toggle: Exclude<keyof AiUsageConfig, 'copilot_credits'>;
-  /** How the TUI loads it, refreshing a login that's about to expire. */
-  load: (options: UsageRequestOptions) => Promise<ProviderResult>;
+  /** How the TUI loads it. */
+  load: () => Promise<ProviderResult>;
   /**
-   * How JSON mode reads it. Claude Code's and Codex's file logins are refreshed and written back
-   * when they're about to expire, as the usage protocol describes; nothing else is refreshed or
-   * written, and the macOS Keychain is only ever read. Pi's Anthropic login and Claude Code's
-   * answer null without one; the rest report themselves not configured.
+   * How JSON mode reads it. Pi refreshes and saves its own sign-ins, and Claude Code's file login
+   * is refreshed and written back the way Claude Code would, as the usage protocol describes; the
+   * macOS Keychain is only ever read. Null when the account has no sign-in.
    */
   read: (options: UsageRequestOptions & { signal: AbortSignal }) => Promise<ProviderResult | null>;
+};
+
+type OwnFamily = keyof AiUsageConfig;
+
+type OwnReader = UsageReader & {
   /** Whether the TUI lists it at all on this machine. */
   available?: () => boolean;
 };
 
-/** Each account family visor reads, in the order the TUI lists them. */
-export const USAGE_READERS: Record<ProviderUsageFamily, UsageReader> = {
-  // Each Anthropic login is its own family: Pi's under Anthropic, and Claude Code's under its own.
-  anthropic: {
-    toggle: 'anthropic',
-    load: fetchConfiguredAnthropicUsage,
-    read: fetchReadOnlyAnthropicUsage,
-  },
+// The accounts visor reads itself, each with its switch in config.json. Each Anthropic login is its
+// own family: Pi's under Anthropic, and Claude Code's under its own.
+const OWN_READERS: Record<OwnFamily, OwnReader> = {
+  anthropic: { load: fetchConfiguredAnthropicUsage, read: fetchReadOnlyAnthropicUsage },
   'claude-code': {
-    toggle: 'claude-code',
     load: fetchConfiguredClaudeCodeUsage,
     read: fetchReadOnlyClaudeCodeUsage,
     available: claudeCodeLoginAvailable,
   },
-  codex: {
-    toggle: 'openai',
-    load: () => fetchConfiguredCodexUsage(),
-    read: fetchConfiguredCodexUsage,
-  },
-  'github-copilot': {
-    toggle: 'copilot',
-    load: fetchConfiguredCopilotUsage,
-    read: fetchConfiguredCopilotUsage,
-  },
 };
 
-const families = Object.keys(USAGE_READERS).filter((key): key is ProviderUsageFamily =>
-  Object.hasOwn(USAGE_READERS, key),
-);
+const readPiUsage = async (family: PiUsageFamily, signal: AbortSignal) =>
+  (await usageHost()).query(family, signal);
 
-export const getAiUsageProviders = (toggles: AiUsageConfig): AiUsageProviderDefinition[] =>
-  families.flatMap((family) => {
-    const { toggle, load, available } = USAGE_READERS[family];
+const piUsageReader = (family: PiUsageFamily): UsageReader => ({
+  load: async () =>
+    (await readPiUsage(family, AbortSignal.timeout(20_000))) ??
+    createNotConfiguredResult(piUsageProvider(family)),
+  read: ({ signal }) => readPiUsage(family, signal),
+});
 
-    if (!toggles[toggle] || (available && !available())) return [];
+/** Each account family visor reads, in the order the TUI lists them. */
+export const USAGE_READERS: Record<ProviderUsageFamily, UsageReader> = {
+  ...OWN_READERS,
+  ...(Object.fromEntries(
+    PI_USAGE_FAMILIES.map((family) => [family, piUsageReader(family)]),
+  ) as Record<PiUsageFamily, UsageReader>),
+};
 
-    const fetch = () => load({ copilotCredits: toggles.copilot_credits });
+/** Whether config.json switches off one of the accounts visor reads itself. */
+export const switchedOff = (family: ProviderUsageFamily, toggles?: AiUsageConfig) =>
+  (family === 'anthropic' || family === 'claude-code') && toggles?.[family] === false;
 
-    return [{ ...STATIC_USAGE_PROVIDERS[family], fetch }];
-  });
+/** The pi-usage providers with a credential in Pi, which the TUI lists beside visor's own. */
+export const signedInPiUsageFamilies = async () => (await usageHost()).signedIn();
+
+/** The accounts the TUI shows: visor's own unless switched off, then Pi's signed-in providers. */
+export const getAiUsageProviders = (
+  toggles: AiUsageConfig,
+  piFamilies: readonly PiUsageFamily[],
+): AiUsageProviderDefinition[] => [
+  ...(['anthropic', 'claude-code'] as const).flatMap((family) => {
+    const { load, available } = OWN_READERS[family];
+
+    if (!toggles[family] || (available && !available())) return [];
+
+    return [{ ...STATIC_USAGE_PROVIDERS[family], fetch: load }];
+  }),
+  ...piFamilies.map((family) => ({
+    ...piUsageProvider(family),
+    fetch: USAGE_READERS[family].load,
+  })),
+];

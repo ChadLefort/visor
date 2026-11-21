@@ -1,0 +1,95 @@
+/** @vitest-environment happy-dom */
+import { expect, test } from 'bun:test';
+
+import { screen, waitFor, within } from '@testing-library/react';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+
+import { renderWebComponent } from '@/web/testing/render.fixture';
+
+import { ProviderSettings } from './ProviderSettings';
+
+const provider = (id: string, name: string, configured = false) => ({
+  id,
+  name,
+  signIn: name,
+  apiKey: false,
+  configured,
+  ...(configured ? { signOut: true } : {}),
+});
+
+const codexUsage: ProviderUsageSnapshot = {
+  state: 'ready',
+  providerId: 'openai-codex',
+  family: 'openai-codex',
+  label: 'Provider account limits',
+  observedAt: '2026-11-20T00:00:00.000Z',
+  cacheAgeMs: 0,
+  stale: false,
+  account: {
+    label: 'Codex',
+    credentialSource: 'pi',
+    status: 'success',
+    observedAt: '2026-11-20T00:00:00.000Z',
+    cacheAgeMs: 0,
+    stale: false,
+    accountName: 'me@example.com',
+    limits: [
+      {
+        label: 'Weekly limit',
+        percentage: 42,
+        percentageMeaning: 'used',
+        resetLabel: null,
+        resetAt: null,
+      },
+    ],
+  },
+};
+
+test('Settings lists connected providers with their accounts, the rest as tiles, and signs out of one', async () => {
+  const signedOut: unknown[] = [];
+
+  const view = await renderWebComponent(<ProviderSettings />, {
+    handleRequest: async (request) => {
+      const { pathname } = new URL(request.url);
+
+      if (pathname === '/api/setup/models')
+        return Response.json({
+          providers: [
+            provider('claude-code', 'Claude Code'),
+            provider('openai-codex', 'Codex', true),
+            provider('github-copilot', 'GitHub Copilot'),
+            provider('xai', 'xAI'),
+            { ...provider('fireworks', 'Fireworks'), signIn: undefined, apiKey: true },
+          ],
+          models: [],
+        });
+
+      if (pathname === '/api/usage') return Response.json([codexUsage]);
+
+      if (pathname === '/api/setup/models/logout') {
+        signedOut.push(await request.json());
+
+        return Response.json({ ok: true });
+      }
+
+      return undefined;
+    },
+  });
+
+  const connected = await screen.findByRole('region', { name: 'Connected' });
+
+  await within(connected).findByText('ChatGPT plan · me@example.com');
+
+  const add = screen.getByRole('region', { name: 'Add a provider' });
+
+  // Every other provider is a tile here, with no More.
+  expect(within(add).getAllByRole('listitem')).toHaveLength(4);
+  expect(screen.queryByRole('button', { name: /More providers/ })).toBeNull();
+  expect(within(add).getByRole('button', { name: 'Add a key for Fireworks' })).toBeTruthy();
+  // Usage lives on the Usage page, not here.
+  expect(screen.queryByText(/% used/)).toBeNull();
+
+  await view.user.click(within(connected).getByRole('button', { name: 'More for Codex' }));
+  await view.user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
+  await waitFor(() => expect(signedOut).toEqual([{ provider: 'openai-codex' }]));
+});

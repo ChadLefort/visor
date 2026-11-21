@@ -20,6 +20,11 @@ const usageModule = pathToFileURL(
   resolve(import.meta.dirname, '../../../packages/cli-shared/src/features/ai-usage/json.ts'),
 ).href;
 
+const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
+
+const codexAccess = jwt({ 'https://api.openai.com/auth': { chatgpt_account_id: 'fake-account' } });
+
+// Pi's sign-ins: Anthropic's expired, so Pi refreshes it, and Codex's still good.
 const credentials = JSON.stringify({
   anthropic: {
     type: 'oauth',
@@ -29,9 +34,10 @@ const credentials = JSON.stringify({
   },
   'openai-codex': {
     type: 'oauth',
-    access: 'fake-codex-access',
-    refresh: 'fake-refresh',
-    expires: 1,
+    access: codexAccess,
+    refresh: 'fake-codex-refresh',
+    expires: Date.now() + 86_400_000,
+    accountId: 'fake-account',
   },
 });
 
@@ -43,36 +49,26 @@ beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'visor-usage-smoke-'));
   authPath = join(home, '.pi/agent/auth.json');
   mkdirSync(join(home, '.pi/agent'), { recursive: true });
-  writeFileSync(authPath, credentials, { mode: 0o400 });
+  writeFileSync(authPath, credentials, { mode: 0o600 });
   preload = join(home, 'fake-fetch.ts');
   writeFileSync(
     preload,
-    `globalThis.fetch = async (url, init) => {
+    `globalThis.fetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
       const authorization = new Headers(init?.headers).get('Authorization');
-      if (url === 'https://api.anthropic.com/api/oauth/usage') return Response.json({ five_hour: { utilization: 42 } });
-      if (url.startsWith('https://api.github.com/organizations/')) {
-        if (authorization !== 'Bearer fake-gh-token') return new Response(null, { status: 401 });
-        return Response.json({ usageItems: [{ grossQuantity: 3000 }] });
+      if (url.endsWith('/oauth/token')) return Response.json({ access_token: 'fake-renewed-access', refresh_token: 'fake-renewed-refresh', expires_in: 28800 });
+      if (url === 'https://api.anthropic.com/api/oauth/usage') {
+        if (authorization !== 'Bearer fake-renewed-access') return new Response(null, { status: 401 });
+        return Response.json({ five_hour: { utilization: 42 } });
       }
-      if (url !== 'https://chatgpt.com/backend-api/wham/usage') throw new Error('Unexpected network request');
-      if (authorization !== 'Bearer fake-codex-access') return new Response(null, { status: 401 });
-      return Response.json({ rate_limit: { primary_window: { used_percent: 25, reset_at: 2000000000 } }, rate_limit_reset_credits: { available_count: 0 } });
+      if (url !== 'https://chatgpt.com/backend-api/wham/usage') throw new Error('Unexpected network request ' + url);
+      if (authorization !== 'Bearer ${codexAccess}') return new Response(null, { status: 401 });
+      return Response.json({ rate_limit: { primary_window: { used_percent: 25, limit_window_seconds: 18000, reset_at: 2000000000 } } });
     };`,
   );
 
-  // The child sees only fixture helpers, never the owner's gh, keychain or SQLite tools.
-  writeFileSync(
-    join(home, 'gh'),
-    `#!${process.execPath} --no-env-file\nconsole.log('fake-gh-token');\n`,
-    { mode: 0o700 },
-  );
-
-  // Copilot reads its org and allowance from visor's own config, which a fixture provides.
+  // The child sees only fixture helpers, never the owner's keychain or SQLite tools.
   mkdirSync(join(home, 'visor', 'default'), { recursive: true });
-  writeFileSync(
-    join(home, 'visor', 'default', 'config.json'),
-    JSON.stringify({ ai_usage: { copilot_credits: { org: 'fixture-org', limit: 12000 } } }),
-  );
 
   for (const name of ['security', 'sqlite3']) {
     writeFileSync(
@@ -107,30 +103,34 @@ const run = (input: string, args: string[] = []) =>
 
 const unavailable = (family: string) => {
   const started = Date.now();
-  const result = run(JSON.stringify({ protocolVersion: 2, family }));
+  const result = run(JSON.stringify({ protocolVersion: 3, family }));
 
   expect(result.error).toBeUndefined();
   expect(result.status).toBe(1);
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toEqual({
-    protocolVersion: 2,
+    protocolVersion: 3,
     ok: false,
     error: { code: 'USAGE_UNAVAILABLE', message: 'Usage is unavailable.' },
   });
   expect(Date.now() - started).toBeLessThan(4000);
 };
 
-it('returns the Codex account without exposing or changing credentials', () => {
-  const result = run(JSON.stringify({ protocolVersion: 2, family: 'codex' }));
+it("returns the Codex sign-in's account through pi-usage without exposing or changing credentials", () => {
+  const result = run(JSON.stringify({ protocolVersion: 3, family: 'openai-codex' }));
 
   expect(result.error).toBeUndefined();
   expect(result.status).toBe(0);
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toMatchObject({
     ok: true,
-    account: { label: 'Codex', credentialSource: 'pi-oauth', limits: [{ percentage: 25 }] },
+    account: {
+      label: 'Codex',
+      credentialSource: 'pi',
+      limits: [{ label: '5-hour limit', percentage: 25 }],
+    },
   });
-  expect(result.stdout).not.toMatch(/fake-codex|fake-refresh|\.pi\/agent/);
+  expect(result.stdout).not.toMatch(/fake-|h\.ey|\.pi\/agent/);
   expect(readFileSync(authPath, 'utf8')).toBe(credentials);
 });
 
@@ -147,15 +147,15 @@ it.each([
   expect(result.status).toBe(1);
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toEqual({
-    protocolVersion: 2,
+    protocolVersion: 3,
     ok: false,
     error: { code: 'INVALID_REQUEST', message: 'Invalid usage JSON request.' },
   });
   expect(readFileSync(authPath, 'utf8')).toBe(credentials);
 });
 
-it('reads Anthropic usage without refreshing expired auth or invoking helpers', () => {
-  const result = run(JSON.stringify({ protocolVersion: 2, family: 'anthropic' }));
+it("reads Pi's Anthropic sign-in with the token Pi renews and saves, invoking no helpers", () => {
+  const result = run(JSON.stringify({ protocolVersion: 3, family: 'anthropic' }));
 
   expect(result.error).toBeUndefined();
   expect(result.status).toBe(0);
@@ -164,35 +164,26 @@ it('reads Anthropic usage without refreshing expired auth or invoking helpers', 
     ok: true,
     account: { label: 'Anthropic', credentialSource: 'pi-oauth', limits: [{ percentage: 42 }] },
   });
-  expect(readFileSync(authPath, 'utf8')).toBe(credentials);
+  expect(result.stdout).not.toMatch(/fake-/);
+  expect(JSON.parse(readFileSync(authPath, 'utf8')).anthropic).toMatchObject({
+    access: 'fake-renewed-access',
+    refresh: 'fake-renewed-refresh',
+  });
 });
 
-it.skipIf(process.platform === 'win32')(
-  'rejects FIFO credentials promptly but still allows Copilot',
-  () => {
-    rmSync(authPath);
+it.skipIf(process.platform === 'win32')('rejects FIFO credentials promptly', () => {
+  rmSync(authPath);
 
-    const fifo = spawnSync('/usr/bin/mkfifo', [authPath], { encoding: 'utf8' });
+  const fifo = spawnSync('/usr/bin/mkfifo', [authPath], { encoding: 'utf8' });
 
-    expect(fifo.error).toBeUndefined();
-    expect(fifo.status).toBe(0);
-    unavailable('anthropic');
-    unavailable('codex');
-
-    const result = run(JSON.stringify({ protocolVersion: 2, family: 'github-copilot' }));
-
-    expect(result.error).toBeUndefined();
-    expect(result.status).toBe(0);
-    expect(result.stderr).toBe('');
-    expect(JSON.parse(result.stdout)).toMatchObject({
-      ok: true,
-      account: { credentialSource: 'gh-cli', limits: [{ percentage: 25 }] },
-    });
-  },
-);
+  expect(fifo.error).toBeUndefined();
+  expect(fifo.status).toBe(0);
+  unavailable('anthropic');
+  unavailable('openai-codex');
+});
 
 it.each(['symlink', 'oversize', 'malformed'] as const)(
-  'rejects %s credentials without leaking their contents',
+  'reads no account from %s credentials, without leaking their contents',
   (kind) => {
     rmSync(authPath);
 
@@ -202,7 +193,12 @@ it.each(['symlink', 'oversize', 'malformed'] as const)(
       writeFileSync(authPath, kind === 'oversize' ? ' '.repeat(262145) : '{fake-secret');
     }
 
-    unavailable('anthropic');
+    const result = run(JSON.stringify({ protocolVersion: 3, family: 'anthropic' }));
+
+    // Pi can't read a sign-in from it, so there's no account, and nothing of the file shows.
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toMatch(/fake-|globalThis/);
+    expect(JSON.parse(result.stdout)).toMatchObject({ ok: true, account: null });
   },
 );
 
@@ -239,16 +235,16 @@ it('rejects an already aborted query before accessing credentials', () => {
 it('reads its config.json in JSON mode and leaves out what it switches off', () => {
   writeFileSync(
     join(home, 'visor', 'default', 'config.json'),
-    JSON.stringify({ ai_usage: { copilot: false } }),
+    JSON.stringify({ ai_usage: { anthropic: false } }),
   );
 
-  const result = run(JSON.stringify({ protocolVersion: 2, family: 'github-copilot' }));
+  const result = run(JSON.stringify({ protocolVersion: 3, family: 'anthropic' }));
 
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual({
-    protocolVersion: 2,
+    protocolVersion: 3,
     ok: true,
-    family: 'github-copilot',
+    family: 'anthropic',
     account: null,
   });
 });

@@ -18,7 +18,7 @@ import {
 import { useAiUsageKeyboard } from '@visor/cli-shared/views/ai-usage/useAiUsageKeyboard';
 import { Fragment, useEffect, useState } from 'react';
 
-import { providerStyles } from './provider-style';
+import { providerStyle } from './provider-style';
 import { ProviderReading, ProviderUsage, usageColumns } from './ProviderUsage';
 import { useAiUsageQuery } from './useAiUsageQuery';
 
@@ -84,7 +84,7 @@ const ClosestLimit = ({ result, width }: { result?: ProviderResult; width: numbe
 
   if (!result || !limit) return null;
 
-  const style = providerStyles[result.family];
+  const style = providerStyle(result.family);
   // The reset is in the provider's own row too, so a narrow pane leaves it out here.
   const head = `Closest to its limit    ${result.name} · ${windowLabel(limit.label)}  100%`;
   const reset = head.length + resetLabel(limit).length + 2 <= width ? resetLabel(limit) : '';

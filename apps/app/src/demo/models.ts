@@ -90,7 +90,7 @@ const demoCodex = (drift: number) => ({
       ['5-hour limit', 12 + drift, 241],
       ['Weekly limit', 23, 5 * 24 * 60],
     ],
-    'codex-cli',
+    'pi',
   ),
   banked: { count: 2, expiresLabel: resetIn(14 * 24 * 60) },
 });
@@ -128,7 +128,7 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
       };
     }
 
-    if (request.family === 'codex') return demoCodex(drift);
+    if (request.family === 'openai-codex') return demoCodex(drift);
 
     return null;
   };

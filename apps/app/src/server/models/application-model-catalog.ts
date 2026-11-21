@@ -11,7 +11,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { modelReference } from '@visor/shared/types';
 
 import { readTicketState } from '@/server/conversations/tickets';
-import { listedProvider, modelOption } from '@/server/models/agent';
+import { modelOption } from '@/server/models/agent';
 import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
 import type { ChosenModelRepository } from '@/server/models/settings/chosen-models';
 import type { FavoriteRepository } from '@/server/models/settings/favorites';
@@ -60,7 +60,7 @@ const startingChoice = (state: ApplicationModelState) => {
 
     if (!state.initialized) return undefined;
 
-    const known = state.models.getModels().filter(listedProvider);
+    const known = state.models.getModels();
 
     if (
       !kept ||
@@ -124,7 +124,7 @@ const settingsModelMetadata = async (
   await state.whenLoaded();
 
   if (state.initialized) {
-    const models = state.models.getModels().filter(listedProvider);
+    const models = state.models.getModels();
 
     return { models: models.map(modelOption), ...(await choiceOf(options)) };
   }
@@ -191,11 +191,10 @@ const availableCatalog = async (
   if (!state.initialized) return { models: [] };
 
   const runnable = await state.availableModels();
-  const listed = runnable.filter(listedProvider);
   const { chosen } = await choiceOf(options);
 
   return {
-    ...pickerCatalog(listed.map(modelOption), await options.favoriteRepository.read(), chosen),
+    ...pickerCatalog(runnable.map(modelOption), await options.favoriteRepository.read(), chosen),
     runnable: runnable.map((model) => modelReference(model.provider, model.id)),
   };
 };
@@ -206,7 +205,7 @@ const modelVisibility = async (options: Catalog): Promise<ModelVisibility> => {
 
   await state.whenLoaded();
 
-  const listed = state.initialized ? (await state.availableModels()).filter(listedProvider) : [];
+  const listed = state.initialized ? await state.availableModels() : [];
 
   return {
     models: pickerCatalog(listed.map(modelOption), [], {}).models,
@@ -257,7 +256,7 @@ const setModelFavorite = async (
     await findConversation(key);
     await state.initialize();
 
-    const available = (await state.availableModels()).filter(listedProvider);
+    const available = await state.availableModels();
 
     return saveFavorite(options.favoriteRepository, input, listedIn(available, input), {
       notListed: 'Only available models can be favorited.',

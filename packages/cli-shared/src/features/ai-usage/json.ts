@@ -3,6 +3,8 @@ import {
   isProviderUsageLimitLabel,
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_MAX_LIMITS,
+  PROVIDER_USAGE_MAX_READINGS,
+  PROVIDER_USAGE_PROTOCOL_VERSION,
   PROVIDER_USAGE_RESET_LABEL,
   type ProviderUsageAccount,
   type ProviderUsageCredentialSource,
@@ -11,17 +13,32 @@ import {
 } from '@visor/shared/models/provider-usage';
 
 import type { UsageJsonResponse } from './json-protocol';
-import { USAGE_READERS } from './providers';
+import { switchedOff, USAGE_READERS } from './providers';
 import type { UsageFetch, UsageRequestOptions } from './request';
-import type { ProviderResult } from './types';
+import type { ProviderResult, UsageLimit } from './types';
 
-const safeLabel = (label: string, fallback: string) => {
-  if (isProviderUsageLimitLabel(label)) return label;
+// Visor's own readers name only the windows the protocol knows; pi-usage's names come cleaned.
+const limitLabel = (family: ProviderUsageFamily, label: string, index: number) =>
+  family !== 'anthropic' && family !== 'claude-code'
+    ? label
+    : isProviderUsageLimitLabel(label)
+      ? label
+      : `Limit ${index + 1}`;
 
-  if (label.endsWith(' included AI credits')) return 'Organization included AI credits';
-
-  return fallback;
-};
+const toLimit = (family: ProviderUsageFamily, limit: UsageLimit, index: number) => ({
+  label: limitLabel(family, limit.label, index),
+  percentage:
+    typeof limit.percentage === 'number' &&
+    Number.isFinite(limit.percentage) &&
+    limit.percentage >= 0
+      ? limit.percentage
+      : null,
+  percentageMeaning: 'used' as const,
+  resetLabel:
+    limit.resetAt && PROVIDER_USAGE_RESET_LABEL.test(limit.resetAt) ? limit.resetAt : null,
+  resetAt: limit.resetTime === undefined ? null : new Date(limit.resetTime).toISOString(),
+  ...(limit.amount ? { amount: limit.amount } : {}),
+});
 
 const BANKED = /^Banked: (\d{1,4})(?: \(expires (\d{2}-\d{2} \d{1,2}:\d{2} [AP]M)\))?$/;
 
@@ -38,6 +55,10 @@ const toAccount = (
 ): ProviderUsageAccount => {
   if (result.limits.length > PROVIDER_USAGE_MAX_LIMITS) throw new Error('Limit count exceeded');
 
+  const readings = result.status === 'success' ? (result.readings ?? []) : [];
+
+  if (readings.length > PROVIDER_USAGE_MAX_READINGS) throw new Error('Reading count exceeded');
+
   return {
     label: PROVIDER_USAGE_LABELS[family],
     credentialSource: source,
@@ -45,28 +66,19 @@ const toAccount = (
     ...(result.status === 'error'
       ? { errorCode: result.signInRequired ? 'SIGN_IN_REQUIRED' : 'USAGE_UNAVAILABLE' }
       : {}),
+    ...(result.status === 'error' && !result.signInRequired && result.errorReason
+      ? { errorReason: result.errorReason }
+      : {}),
+    ...(result.accountName ? { accountName: result.accountName } : {}),
     observedAt: new Date().toISOString(),
     cacheAgeMs: 0,
     stale: false,
     ...(result.status === 'success' ? bankedResets(result.detail) : {}),
     limits:
       result.status === 'success'
-        ? result.limits.map((limit, index) => ({
-            label: safeLabel(limit.label, `Limit ${index + 1}`),
-            percentage:
-              typeof limit.percentage === 'number' &&
-              Number.isFinite(limit.percentage) &&
-              limit.percentage >= 0
-                ? limit.percentage
-                : null,
-            percentageMeaning: 'used',
-            resetLabel:
-              limit.resetAt && PROVIDER_USAGE_RESET_LABEL.test(limit.resetAt)
-                ? limit.resetAt
-                : null,
-            resetAt: null,
-          }))
+        ? result.limits.map((limit, index) => toLimit(family, limit, index))
         : [],
+    ...(readings.length ? { readings } : {}),
   };
 };
 
@@ -78,23 +90,24 @@ export const queryUsageJson = async (
 
   const { toggles, ...rest } = options;
   const { family } = request;
-  const { toggle, read } = USAGE_READERS[family];
 
   // A family switched off in config.json reports no account, as if none were set up.
-  if (!(toggles?.[toggle] ?? true)) return { protocolVersion: 2, ok: true, family, account: null };
+  if (switchedOff(family, toggles))
+    return { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, ok: true, family, account: null };
 
-  let source: ProviderUsageCredentialSource = 'unknown';
+  // pi-usage reads Pi's own credentials; visor's readers say where they found theirs.
+  let source: ProviderUsageCredentialSource =
+    family === 'anthropic' || family === 'claude-code' ? 'unknown' : 'pi';
 
-  const result = await read({
+  const result = await USAGE_READERS[family].read({
     ...rest,
-    copilotCredits: toggles?.copilot_credits,
     onSource: (value) => {
       source = value;
     },
   });
 
   return {
-    protocolVersion: 2,
+    protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
     ok: true,
     family,
     account: result && toAccount(family, source, result),
@@ -103,7 +116,8 @@ export const queryUsageJson = async (
 
 export const createBoundedUsageFetch = (
   signal: AbortSignal,
-  transport: UsageFetch = fetch,
+  // Found on each call, so a fetch the usage session wraps later still applies.
+  transport: UsageFetch = (input, init) => fetch(input, init),
 ): UsageFetch => {
   const bounded: UsageFetch = async (input, init) => {
     signal.throwIfAborted();

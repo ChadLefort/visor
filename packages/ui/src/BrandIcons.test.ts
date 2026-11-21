@@ -16,7 +16,9 @@ it('gives each provider setup can sign in to its own mark, unless it has no logo
     'meta',
     'openrouter',
     'xai',
-    'kimi-coding',
+    'fireworks',
+    'vercel-ai-gateway',
+    'opencode-go',
   ];
 
   for (const [index, first] of marked.entries())

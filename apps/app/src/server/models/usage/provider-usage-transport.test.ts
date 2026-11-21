@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 
-import { parseProviderUsageResponse } from './provider-usage-protocol';
+import { OutdatedCliError, parseProviderUsageResponse } from './provider-usage-protocol';
 import { createProviderUsageTransport } from './provider-usage-transport';
 
 const directories: string[] = [];
@@ -27,11 +27,11 @@ const fixture = async (source: string) => {
   return executable;
 };
 
-const request = { protocolVersion: 2, family: 'codex' } as const;
+const request = { protocolVersion: 3, family: 'openai-codex' } as const;
 
 const account = {
   label: 'Codex',
-  credentialSource: 'codex-cli',
+  credentialSource: 'pi',
   status: 'success',
   observedAt: '2026-01-01T00:00:00.000Z',
   cacheAgeMs: 0,
@@ -47,7 +47,7 @@ const account = {
   ],
 } satisfies ProviderUsageAccount;
 
-const response = { protocolVersion: 2, ok: true, family: 'codex', account };
+const response = { protocolVersion: 3, ok: true, family: 'openai-codex', account };
 
 const signal = () => AbortSignal.timeout(5000);
 
@@ -97,7 +97,7 @@ const cancellationTests = () => {
 
 const invalidResponses = [
   { ...response, protocolVersion: 1 },
-  { protocolVersion: 1, ok: true, family: 'codex', accounts: [account] },
+  { protocolVersion: 1, ok: true, family: 'openai-codex', accounts: [account] },
   { ...response, account: { ...account, label: 'person@example.com' } },
   { ...response, account: { ...account, cacheAgeMs: -1 } },
   {
@@ -122,15 +122,15 @@ const dtoTests = () => {
     const value = {
       ...response,
       family: 'github-copilot',
-      account: { ...account, label: 'GitHub Copilot', credentialSource: 'gh-cli' },
+      account: { ...account, label: 'GitHub Copilot', credentialSource: 'pi' },
     };
 
     expect(
       parseProviderUsageResponse(JSON.stringify(value), {
-        protocolVersion: 2,
+        protocolVersion: 3,
         family: 'github-copilot',
       })?.credentialSource,
-    ).toBe('gh-cli');
+    ).toBe('pi');
   });
 
   test("accepts Claude Code's login as its own family", () => {
@@ -142,7 +142,7 @@ const dtoTests = () => {
 
     expect(
       parseProviderUsageResponse(JSON.stringify(value), {
-        protocolVersion: 2,
+        protocolVersion: 3,
         family: 'claude-code',
       })?.credentialSource,
     ).toBe('claude-code');
@@ -168,6 +168,42 @@ const dtoTests = () => {
     expect(
       JSON.stringify(parseProviderUsageResponse(JSON.stringify(value), request)),
     ).not.toContain('secret');
+  });
+};
+
+const outdatedTests = () => {
+  // A visor from before this protocol turns the request down, exit 1, as visor does.
+  const older = () =>
+    fixture(
+      `process.stdout.write(${JSON.stringify(JSON.stringify({ protocolVersion: 2, ok: false, error: { code: 'INVALID_REQUEST', message: 'Invalid usage JSON request.' } }))}); process.exit(1);`,
+    );
+
+  const current = () =>
+    fixture(
+      `await Bun.stdin.text(); process.stdout.write(${JSON.stringify(JSON.stringify(response))});`,
+    );
+
+  test("reads usage through the app's own visor when the one named is too old, saying so once", async () => {
+    const named = await older();
+    const app = await current();
+    const told: [string, string | undefined][] = [];
+
+    const transport = createProviderUsageTransport(named, {
+      fallback: () => app,
+      outdated: (executable, fallback) => told.push([executable, fallback]),
+    });
+
+    expect(await transport(request, signal())).toEqual(account);
+    expect(await transport(request, signal())).toEqual(account);
+    expect(told).toEqual([[named, app]]);
+  });
+
+  test('names the visor that is too old when there is no other to read usage with', async () => {
+    const named = await older();
+
+    await expect(createProviderUsageTransport(named)(request, signal())).rejects.toBeInstanceOf(
+      OutdatedCliError,
+    );
   });
 };
 
@@ -217,6 +253,7 @@ describe('read-only pid process transport', () => {
   });
 
   cancellationTests();
+  outdatedTests();
 });
 
 describe('usage response boundary', () => {

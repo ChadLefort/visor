@@ -17,6 +17,10 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
   models: lazyRouteComponent(() => import('./ModelSettings'), 'ModelSettings'),
   instructions: lazyRouteComponent(() => import('./InstructionsSettings'), 'InstructionsSettings'),
   memory: lazyRouteComponent(() => import('./memory/MemorySettings'), 'MemorySettings'),
+  providers: lazyRouteComponent(
+    () => import('@/web/settings/model-logins/ProviderSettings'),
+    'ProviderSettings',
+  ),
   'image-generation': lazyRouteComponent(
     () => import('@/web/settings/model-logins/ImageSignIn'),
     'ImageSignIn',

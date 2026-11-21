@@ -9,7 +9,8 @@ const MODEL_WINDOW = /^(fable|opus|sonnet|haiku)\b/i;
 
 /**
  * The meters the status line shows: the account's time windows, such as 5-hour and weekly, and
- * paid extra usage when the account has it, the fullest of them and whether it's near its limit.
+ * paid extra usage when the account has it, the fullest of them, the one a ring shows and whether
+ * it's near its limit.
  */
 export const usageMeters = (usage?: ProviderUsageSnapshot) => {
   const account = usage?.account;
@@ -25,5 +26,17 @@ export const usageMeters = (usage?: ProviderUsageSnapshot) => {
 
   const peak = meters.length ? Math.max(...meters.map(({ percentage }) => percentage)) : null;
 
-  return { meters, peak, near: nearLimit(peak) };
+  // A work Anthropic account is billed by its extra usage, so its spend against the monthly limit
+  // is the one the ring shows, whatever the plan windows say.
+  const extra =
+    account?.status === 'success'
+      ? account.limits.find(({ label, amount }) => label === 'Extra usage' && amount)
+      : undefined;
+
+  const primary =
+    extra?.percentage != null
+      ? { label: extra.label, percentage: extra.percentage }
+      : meters.find(({ percentage }) => percentage === peak);
+
+  return { meters, peak, primary, near: nearLimit(peak) };
 };

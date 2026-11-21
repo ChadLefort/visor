@@ -45,5 +45,10 @@ export const useStartModelLogin = () =>
 export const useAnswerModelLogin = () =>
   useModelAction((value: string) => call(setup.models.answer.$post({ json: { value } })));
 
+export const useSignOutModelLogin = () =>
+  useModelAction((provider: ModelLoginProvider) =>
+    call(setup.models.logout.$post({ json: { provider } })),
+  );
+
 export const useCancelModelLogin = () =>
   useModelAction((_: undefined) => call(setup.models.cancel.$post()));

@@ -5,8 +5,8 @@ import { join } from 'node:path';
 
 import { type AgentStatus, AgentStatusSchema } from '@visor/shared/conversation';
 import {
+  PROVIDER_USAGE_LABELS,
   type ProviderUsageAccount,
-  type ProviderUsageFamily,
   providerUsageFamily,
   type ProviderUsageSnapshot,
   ProviderUsageSnapshotSchema,
@@ -15,13 +15,14 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
 import { createProviderUsage } from './provider-usage';
+import { OutdatedCliError } from './provider-usage-protocol';
 
 const validSnapshot = (value: unknown) => z.validate(ProviderUsageSnapshotSchema, value);
 const isAgentStatus = (value: unknown) => z.validate(AgentStatusSchema, value);
 
 const account = (): ProviderUsageAccount => ({
   label: 'Codex',
-  credentialSource: 'codex-cli',
+  credentialSource: 'pi',
   status: 'success',
   observedAt: '2026-01-01T00:00:00.000Z',
   cacheAgeMs: 0,
@@ -41,32 +42,67 @@ const tick = () => Bun.sleep(0);
 const selection = { provider: 'openai-codex' };
 
 const codexProtocolTests = () => {
-  test.each(['openai', 'openai-codex'])('reads %s through the Codex protocol', async (provider) => {
-    let calls = 0;
+  test.each(['openai', 'openai-codex'] as const)(
+    'reads %s as its own account',
+    async (provider) => {
+      let calls = 0;
+
+      const usage = createProviderUsage({
+        transport: async (request) => {
+          calls++;
+          expect(request).toEqual({ protocolVersion: 3, family: provider });
+
+          return { ...account(), label: PROVIDER_USAGE_LABELS[provider] };
+        },
+      });
+
+      for (let index = 0; index < 10; index++) usage.readSnapshot({ provider });
+
+      await tick();
+
+      const snapshot = usage.readSnapshot({ provider });
+
+      expect(snapshot).toMatchObject({
+        state: 'ready',
+        providerId: provider,
+        family: provider,
+        label: 'Provider account limits',
+      });
+      expect(snapshot.account).toMatchObject({
+        label: PROVIDER_USAGE_LABELS[provider],
+        credentialSource: 'pi',
+      });
+      expect(calls).toBe(1);
+      await usage.close();
+    },
+  );
+};
+
+const readAgainTests = () => {
+  test('reads again, in the background, only the providers already read, once their wait is over', async () => {
+    let now = 0;
+    const requests: string[] = [];
 
     const usage = createProviderUsage({
+      ttlMs: 60_000,
+      now: () => now,
       transport: async (request) => {
-        calls++;
-        expect(request).toEqual({ protocolVersion: 2, family: 'codex' });
+        requests.push(request.family);
 
         return account();
       },
     });
 
-    for (let index = 0; index < 10; index++) usage.readSnapshot({ provider });
-
+    usage.readAgain();
+    expect(requests).toEqual([]);
+    usage.readSnapshot(selection);
     await tick();
-
-    const snapshot = usage.readSnapshot({ provider });
-
-    expect(snapshot).toMatchObject({
-      state: 'ready',
-      providerId: provider,
-      family: 'codex',
-      label: 'Provider account limits',
-    });
-    expect(snapshot.account).toMatchObject({ label: 'Codex', credentialSource: 'codex-cli' });
-    expect(calls).toBe(1);
+    usage.readAgain();
+    expect(requests).toEqual(['openai-codex']);
+    now = 60_000;
+    usage.readAgain();
+    await tick();
+    expect(requests).toEqual(['openai-codex', 'openai-codex']);
     await usage.close();
   });
 };
@@ -189,7 +225,7 @@ const restartTests = () => {
           snapshot: {
             state: 'ready',
             providerId: 'openai-codex',
-            family: 'codex',
+            family: 'openai-codex',
             label: 'Provider account limits',
             accounts: [
               {
@@ -316,8 +352,8 @@ const cacheKeyTests = () => {
     usage.readSnapshot({ provider: 'openai' });
     await tick();
     expect(requests).toEqual([
-      { protocolVersion: 2, family: 'codex' },
-      { protocolVersion: 2, family: 'codex' },
+      { protocolVersion: 3, family: 'openai-codex' },
+      { protocolVersion: 3, family: 'openai' },
     ]);
     usage.close();
     expect(signals.every((signal) => signal.aborted)).toBe(true);
@@ -326,7 +362,7 @@ const cacheKeyTests = () => {
       state: 'unavailable',
       reason: 'closed',
       providerId: selection.provider,
-      family: 'codex',
+      family: 'openai-codex',
     });
   });
 };
@@ -416,6 +452,10 @@ describe('Provider usage observations', () => {
   });
 
   codexProtocolTests();
+  olderInstanceTests();
+  outdatedCliTests();
+  transientTests();
+  readAgainTests();
   singleflightTests();
   restartTests();
   staleFailureTests();
@@ -444,12 +484,7 @@ const agentRoundtrip = (provider: string, providerUsage: ProviderUsageSnapshot):
   return JSON.parse(JSON.stringify(agent));
 };
 
-const FAMILY_LABELS = {
-  anthropic: 'Anthropic',
-  'claude-code': 'Claude Code',
-  codex: 'Codex',
-  'github-copilot': 'GitHub Copilot',
-} as const satisfies Record<ProviderUsageFamily, ProviderUsageAccount['label']>;
+const FAMILY_LABELS = PROVIDER_USAGE_LABELS;
 
 const familyProviders = ['openai', 'openai-codex', 'anthropic', 'claude-code', 'github-copilot'];
 
@@ -491,15 +526,151 @@ const expectFamilyLabel = (provider: string, ready: ProviderUsageSnapshot) => {
 const expectCodexOnlyForOpenAi = (codex: ProviderUsageSnapshot) => {
   expect(isAgentStatus(agentRoundtrip('anthropic', codex))).toBe(false);
   expect(isAgentStatus(agentRoundtrip('openai', codex))).toBe(false);
-  expect(validSnapshot({ ...codex, providerId: 'openai' })).toBe(true);
+  // The newer OpenAI sign-in is an account of its own.
+  expect(validSnapshot({ ...codex, providerId: 'openai' })).toBe(false);
   expect(validSnapshot({ ...codex, label: 'Account limits' })).toBe(false);
 
   for (const invalid of [
     { ...codex, providerId: 'anthropic' },
     { ...codex, providerId: 'anthropic', family: 'anthropic' },
-    { ...codex, providerId: 'openai', family: null },
+    { ...codex, providerId: 'openai', family: 'openai' },
   ])
     expect(validSnapshot(invalid)).toBe(false);
+};
+
+const transientTests = () => {
+  test('keeps the last good limits through a failure that may pass, saying why', async () => {
+    let now = 0;
+    let failing = false;
+
+    const usage = createProviderUsage({
+      ttlMs: 60000,
+      now: () => now,
+      transport: async () =>
+        failing
+          ? {
+              ...account(),
+              status: 'error',
+              errorCode: 'USAGE_UNAVAILABLE',
+              errorReason: 'network',
+              limits: [],
+            }
+          : account(),
+    });
+
+    usage.readSnapshot(selection);
+    await tick();
+    failing = true;
+    now = 60000;
+    usage.readSnapshot(selection);
+    await tick();
+
+    const snapshot = usage.readSnapshot(selection);
+
+    expect(snapshot).toMatchObject({
+      state: 'ready',
+      account: {
+        status: 'success',
+        stale: true,
+        errorReason: 'network',
+        limits: [{ percentage: 45 }],
+      },
+    });
+    expect(validSnapshot(snapshot)).toBe(true);
+    await usage.close();
+  });
+};
+
+const outdatedCliTests = () => {
+  test('says plainly that the visor is too old, instead of keeping old readings as out of date', async () => {
+    const usage = createProviderUsage({
+      transport: async () => {
+        throw new OutdatedCliError('/opt/old/visor');
+      },
+    });
+
+    usage.readSnapshot(selection);
+    await tick();
+    await tick();
+
+    const snapshot = usage.readSnapshot(selection);
+
+    expect(snapshot).toMatchObject({
+      state: 'unavailable',
+      reason: 'cli-outdated',
+      cliPath: '/opt/old/visor',
+      account: null,
+      stale: false,
+    });
+    expect(validSnapshot(snapshot)).toBe(true);
+    await usage.close();
+  });
+
+  test('replaces a reading kept from before a restart with the first fresh one', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'visor-usage-restore-'));
+    const cacheFile = join(dir, 'provider-usage.json');
+    const old = { ...account(), observedAt: '2026-01-01T00:00:00.000Z' };
+
+    await writeFile(
+      cacheFile,
+      JSON.stringify({
+        'openai-codex': {
+          receivedAt: 1,
+          snapshot: {
+            state: 'ready',
+            providerId: 'openai-codex',
+            family: 'openai-codex',
+            label: 'Provider account limits',
+            account: old,
+            observedAt: old.observedAt,
+            cacheAgeMs: 0,
+            stale: false,
+          },
+        },
+      }),
+    );
+
+    const fresh = { ...account(), observedAt: '2026-02-01T00:00:00.000Z' };
+    const usage = createProviderUsage({ cacheFile, transport: async () => fresh });
+
+    expect(usage.readSnapshot(selection)).toMatchObject({
+      stale: true,
+      observedAt: old.observedAt,
+    });
+    await tick();
+    await tick();
+
+    expect(usage.readSnapshot(selection)).toMatchObject({
+      state: 'ready',
+      stale: false,
+      observedAt: fresh.observedAt,
+      account: { stale: false, observedAt: fresh.observedAt },
+    });
+    await usage.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+};
+
+const olderInstanceTests = () => {
+  test('an instance on the older usage protocol reads as having no usage, keeping the rest of its status', () => {
+    const parsed = AgentStatusSchema.parse({
+      model: {
+        provider: 'openai',
+        id: 'fixture',
+        name: 'Fixture',
+        contextWindow: 1000,
+        thinkingLevels: ['off'],
+      },
+      thinkingLevel: 'off',
+      fast: false,
+      context: { tokens: null, window: 1000, estimated: true },
+      quota: { reason: 'Pi quota is unavailable.' },
+      providerUsage: { family: 'codex', providerId: 'openai', state: 'ready' },
+    });
+
+    expect(parsed.providerUsage).toBeUndefined();
+    expect(parsed.model.provider).toBe('openai');
+  });
 };
 
 const familyPinTests = () => {
@@ -581,7 +752,7 @@ const cachedErrorTests = () => {
     await unavailable.close();
   });
 
-  test('keeps the last good limits for a login that needs signing in again, and says so', async () => {
+  test('says plainly that a login needs signing in again, rather than showing old limits as out of date', async () => {
     let now = 0;
     let signedOut = false;
 
@@ -604,13 +775,9 @@ const cachedErrorTests = () => {
     const snapshot = usage.readSnapshot(selection);
 
     expect(snapshot).toMatchObject({
-      stale: true,
-      account: {
-        status: 'success',
-        stale: true,
-        errorCode: 'SIGN_IN_REQUIRED',
-        limits: [{ percentage: 45 }],
-      },
+      state: 'error',
+      stale: false,
+      account: { status: 'error', stale: false, errorCode: 'SIGN_IN_REQUIRED', limits: [] },
     });
     expect(validSnapshot(snapshot)).toBe(true);
     await usage.close();

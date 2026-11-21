@@ -29,10 +29,15 @@ const { mkdtempSync, rmSync } = await import('node:fs');
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 
-await mock.module('@visor/cli-shared/features/ai-usage/auth/pi-agent', () => ({
-  readPiAuthEntry: () => null,
-  readPiAnthropicCredentials: () => null,
-  refreshPiAnthropicCredentials: async () => null,
+// Pi's usage session, with no sign-ins: pi-usage's providers and Pi's Anthropic one have nothing.
+await mock.module('@visor/cli-shared/features/ai-usage/pi-usage/host', () => ({
+  usageHost: async () => ({
+    anthropicToken: async () => null,
+    extraUsage: async () => null,
+    run: <T>(read: () => Promise<T>) => read(),
+    query: async () => null,
+    signedIn: () => [],
+  }),
 }));
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
   getClaudeKeychainToken: async () => null,
@@ -48,10 +53,6 @@ const { getAiUsageProviders } = await import('@visor/cli-shared/features/ai-usag
 
 const { fetchAnthropicUsage } =
   await import('@visor/cli-shared/features/ai-usage/providers/anthropic');
-
-const { fetchCodexUsage } = await import('@visor/cli-shared/features/ai-usage/providers/codex');
-
-const { fetchCopilotUsage } = await import('@visor/cli-shared/features/ai-usage/providers/copilot');
 
 const hex = (await import('@visor/cli-shared/theme/colors')).currentColors();
 
@@ -163,65 +164,6 @@ describe('provider HTTP error handling', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('codex returns error on !res.ok', async () => {
-    mockFetch.mockResolvedValue({ ok: false, status: 401, statusText: 'Unauthorized' });
-
-    const result = await fetchCodexUsage('token', 'account');
-
-    expect(result.status).toBe('error');
-    expect(result.errorMessage).toContain('401');
-  });
-
-  it('codex parses primary, secondary, and additional windows', async () => {
-    mockFetch.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        rate_limit: {
-          secondary_window: {
-            used_percent: 72.3,
-            reset_at: 1704067200,
-            limit_window_seconds: 604800,
-          },
-          primary_window: {
-            used_percent: 18.4,
-            reset_at: 1704056400,
-            limit_window_seconds: 10800,
-          },
-        },
-        additional_rate_limits: [
-          {
-            limit_name: 'Code Review',
-            rate_limit: {
-              primary_window: {
-                used_percent: 40,
-                reset_at: 1704056400,
-                limit_window_seconds: 10800,
-              },
-            },
-          },
-        ],
-      }),
-    });
-
-    const result = await fetchCodexUsage('token', 'account');
-
-    expect(result.status).toBe('success');
-    expect(result.limits.map((limit) => limit.label)).toEqual([
-      '3-hour limit',
-      'Weekly limit',
-      'Code Review 3-hour limit',
-    ]);
-  });
-
-  it('copilot returns error on !res.ok', async () => {
-    mockFetch.mockResolvedValue({ ok: false, status: 401, statusText: 'Unauthorized' });
-
-    const result = await fetchCopilotUsage('token', { org: 'fixture-org', limit: 12_000 });
-
-    expect(result.status).toBe('error');
-    expect(result.errorMessage).toContain('401');
-  });
-
   it('anthropic returns error on !res.ok', async () => {
     mockFetch.mockResolvedValue({
       ok: false,
@@ -257,31 +199,32 @@ describe('getAiUsageProviders', () => {
   });
 
   it('skips disabled providers', () => {
-    expect(
-      getAiUsageProviders({
-        openai: false,
-        copilot: false,
-        anthropic: false,
-        'claude-code': false,
-      }),
-    ).toEqual([]);
+    expect(getAiUsageProviders({ anthropic: false, 'claude-code': false }, [])).toEqual([]);
   });
 
   it("lists Claude Code apart from Pi's Anthropic login, each with its own switch", () => {
-    const toggles = {
-      openai: false,
-      copilot: false,
-      anthropic: false,
-      'claude-code': false,
-    };
+    const toggles = { anthropic: false, 'claude-code': false };
 
     const ids = (enabled: Partial<typeof toggles>) =>
-      getAiUsageProviders({ ...toggles, ...enabled }).map((provider) => provider.id);
+      getAiUsageProviders({ ...toggles, ...enabled }, []).map((provider) => provider.id);
 
     expect(ids({ anthropic: true })).toEqual(['anthropic']);
 
     if (process.platform === 'darwin')
       expect(ids({ 'claude-code': true })).toEqual(['anthropic-claude-code']);
+  });
+
+  it("lists Pi's signed-in providers after visor's own, under their own names", () => {
+    expect(
+      getAiUsageProviders({ anthropic: true, 'claude-code': false }, [
+        'openai-codex',
+        'fireworks',
+      ]).map(({ id, name }) => [id, name]),
+    ).toEqual([
+      ['anthropic', 'Anthropic'],
+      ['openai-codex', 'Codex'],
+      ['fireworks', 'Fireworks'],
+    ]);
   });
 
   it('returns not-configured when no auth found', async () => {
@@ -293,17 +236,12 @@ describe('getAiUsageProviders', () => {
       stderr: '',
     });
 
-    const providers = getAiUsageProviders({
-      openai: true,
-      copilot: true,
-      anthropic: true,
-      'claude-code': true,
-    });
+    const providers = getAiUsageProviders({ anthropic: true, 'claude-code': true }, ['xai']);
 
     const results = await Promise.all(providers.map((provider) => provider.fetch()));
 
     // Claude Code gets its own entry where its login can exist: the macOS Keychain, or its file.
-    expect(results).toHaveLength(process.platform === 'darwin' ? 4 : 3);
+    expect(results).toHaveLength(process.platform === 'darwin' ? 3 : 2);
 
     for (const result of results) {
       expect(result.status).toBe('not-configured');

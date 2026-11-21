@@ -2,39 +2,44 @@ import * as z from 'zod/mini';
 
 import { isDateString } from '../wire';
 
-export const PROVIDER_USAGE_FAMILIES = [
-  'anthropic',
-  'claude-code',
-  'codex',
+/**
+ * The Pi providers whose usage visor reads through the pi-usage extension, by their Pi ids. Each one
+ * is a family of its own.
+ */
+export const PI_USAGE_FAMILIES = [
+  'openai-codex',
+  'openai',
   'github-copilot',
+  'openrouter',
+  'fireworks',
+  'vercel-ai-gateway',
+  'opencode-go',
+  'xai',
 ] as const;
+
+/**
+ * Every account visor reads, named by the Pi provider whose chats it counts: Anthropic through Pi's
+ * sign-in, the Claude Code subscription through Claude Code's own, then pi-usage's providers.
+ */
+export const PROVIDER_USAGE_FAMILIES = ['anthropic', 'claude-code', ...PI_USAGE_FAMILIES] as const;
 
 export type ProviderUsageFamily = (typeof PROVIDER_USAGE_FAMILIES)[number];
 
-/** A provider that reads each family's limits, for asking about every family. */
-export const USAGE_FAMILY_PROVIDERS: Record<ProviderUsageFamily, string> = {
-  anthropic: 'anthropic',
-  'claude-code': 'claude-code',
-  codex: 'openai',
-  'github-copilot': 'github-copilot',
+export type PiUsageFamily = (typeof PI_USAGE_FAMILIES)[number];
+
+const isFamily = (provider: string): provider is ProviderUsageFamily =>
+  (PROVIDER_USAGE_FAMILIES as readonly string[]).includes(provider);
+
+/** What the usage views call a provider's account: its reader's name, or else the provider's id. */
+export const usageAccountLabel = (provider: string) => {
+  const family = providerUsageFamily(provider);
+
+  return family ? PROVIDER_USAGE_LABELS[family] : provider;
 };
 
-export const providerUsageFamily = (provider: string): ProviderUsageFamily | null => {
-  switch (provider) {
-    case 'anthropic':
-      return 'anthropic';
-    // The Claude Code subscription, read through Claude Code's own login, apart from Pi's.
-    case 'claude-code':
-      return 'claude-code';
-    case 'openai':
-    case 'openai-codex':
-      return 'codex';
-    case 'github-copilot':
-      return 'github-copilot';
-    default:
-      return null;
-  }
-};
+/** The account a provider's chats count against, or null for a provider no reader covers. */
+export const providerUsageFamily = (provider: string): ProviderUsageFamily | null =>
+  isFamily(provider) ? provider : null;
 
 /** A limit window's kind, by its label: hours, days and weeks, paid credits, or anything else. */
 export const usageWindowKind = (label: string) => {
@@ -54,32 +59,39 @@ export const PROVIDER_USAGE_RESET_LABEL = /^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/;
 export const PROVIDER_USAGE_LABELS = {
   anthropic: 'Anthropic',
   'claude-code': 'Claude Code',
-  codex: 'Codex',
+  'openai-codex': 'Codex',
+  openai: 'OpenAI',
   'github-copilot': 'GitHub Copilot',
+  openrouter: 'OpenRouter',
+  fireworks: 'Fireworks',
+  'vercel-ai-gateway': 'Vercel AI Gateway',
+  'opencode-go': 'OpenCode Go',
+  xai: 'xAI',
 } as const satisfies Record<ProviderUsageFamily, string>;
 
 const LIMIT_LABEL =
   /^(?:[0-9]{1,3}-hour|5-min|24-hour|30-day|Session|Weekly|Daily|Monthly|Rolling) limit$/;
 
-const OTHER_LIMIT_LABEL =
-  /^(?:Limit(?: [1-9][0-9]?)?|Auto|API|Extra usage|Organization included AI credits)$/;
+const OTHER_LIMIT_LABEL = /^(?:Limit(?: [1-9][0-9]?)?|Auto|API|Extra usage)$/;
 
 // A model's own window: a Claude subscription counts Fable's use apart from its weekly limit.
 const MODEL_LIMIT_LABEL = /^Fable Weekly limit$/;
 
-/** The limit names an account may report; visor replaces any other with `Limit <n>`. */
+/** The limit names Visor's own readers may report; they replace any other with `Limit <n>`. */
 export const isProviderUsageLimitLabel = (label: string) =>
   LIMIT_LABEL.test(label) || OTHER_LIMIT_LABEL.test(label) || MODEL_LIMIT_LABEL.test(label);
 
 /** The most limits one account reports. */
 export const PROVIDER_USAGE_MAX_LIMITS = 32;
 
-/** Where visor found an account's login. */
+/**
+ * Where visor found an account's login: Pi's Anthropic sign-in, Claude Code's own, or Pi's
+ * credentials as pi-usage resolves them.
+ */
 export const PROVIDER_USAGE_CREDENTIAL_SOURCES = [
   'pi-oauth',
-  'codex-cli',
   'claude-code',
-  'gh-cli',
+  'pi',
   'unknown',
 ] as const;
 
@@ -96,32 +108,127 @@ export const ProviderUsageBankedSchema = z.object({
 
 export type ProviderUsageBanked = z.infer<typeof ProviderUsageBankedSchema>;
 
+// One short line a provider wrote, such as a limit's or a balance's name, with no control or
+// formatting characters.
+const TextSchema = z
+  .string()
+  .check(z.minLength(1), z.maxLength(80), z.regex(/^[^\p{Cc}\p{Cf}]+$/u));
+
+const AmountSchema = z.number().check(z.refine(Number.isFinite));
+
+/** Money in US dollars, money in another currency the reading names, or a plain count. */
+export const PROVIDER_USAGE_UNITS = ['usd', 'currency', 'count'] as const;
+
+const CurrencySchema = z.string().check(z.regex(/^[A-Z]{3}$/));
+
+/**
+ * An allowance counted in money or units rather than a percentage: how much of the limit is used
+ * and how much is left, as the provider reports them. Missing means not reported, never zero.
+ */
+const LimitAmountSchema = z.object({
+  used: z.optional(AmountSchema),
+  remaining: z.optional(AmountSchema),
+  limit: z.optional(AmountSchema),
+  unit: z.enum(PROVIDER_USAGE_UNITS),
+  currency: z.optional(CurrencySchema),
+});
+
 const LimitSchema = z.object({
-  label: z.string().check(z.refine(isProviderUsageLimitLabel)),
+  label: TextSchema,
   percentage: z.nullable(z.number().check(z.gte(0))),
   percentageMeaning: z.literal('used'),
   resetLabel: z.nullable(z.string().check(z.regex(PROVIDER_USAGE_RESET_LABEL))),
-  resetAt: z.null(),
+  resetAt: z.nullable(TimestampSchema),
+  amount: z.optional(LimitAmountSchema),
 });
+
+/**
+ * Something an account reports beside its limits, such as a prepaid balance, spend so far or the
+ * plan it's on. Each keeps its own label, unit and currency, and none is ever a share of a limit.
+ */
+const ReadingSchema = z.object({
+  label: TextSchema,
+  value: z.union([AmountSchema, TextSchema]),
+  unit: z.optional(z.enum(PROVIDER_USAGE_UNITS)),
+  currency: z.optional(CurrencySchema),
+});
+
+export type ProviderUsageLimitAmount = z.infer<typeof LimitAmountSchema>;
+
+export type ProviderUsageReading = z.infer<typeof ReadingSchema>;
+
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+
+/** An amount as a reading or allowance shows it: dollars, another currency by its code, or a count. */
+export const formatUsageAmount = (
+  value: number | string,
+  unit?: (typeof PROVIDER_USAGE_UNITS)[number],
+  currency?: string,
+) => {
+  if (typeof value === 'string') return value;
+
+  if (unit === 'usd') return `$${value.toFixed(2)}`;
+
+  if (unit === 'currency')
+    return currency ? `${number.format(value)} ${currency}` : number.format(value);
+
+  return number.format(value);
+};
+
+/** An allowance's amounts, like `$6.00 of $10.00 used`, or empty when it has none to show. */
+export const formatLimitAmount = (amount?: ProviderUsageLimitAmount) => {
+  if (!amount) return '';
+
+  const { used, remaining, limit, unit, currency } = amount;
+  const shown = (value: number) => formatUsageAmount(value, unit, currency);
+
+  if (used !== undefined && limit !== undefined) return `${shown(used)} of ${shown(limit)} used`;
+
+  if (remaining !== undefined) return `${shown(remaining)} left`;
+
+  return used === undefined ? '' : `${shown(used)} used`;
+};
+
+/** Why a read failed for now: the provider couldn't be reached, took too long, limited reads or answered with an error. */
+export const PROVIDER_USAGE_ERROR_REASONS = [
+  'network',
+  'timeout',
+  'rate-limited',
+  'provider-error',
+] as const;
+
+export type ProviderUsageErrorReason = (typeof PROVIDER_USAGE_ERROR_REASONS)[number];
+
+/** The most readings one account reports. */
+export const PROVIDER_USAGE_MAX_READINGS = 16;
 
 export const ProviderUsageAccountSchema = z.object({
   label: z.enum(Object.values(PROVIDER_USAGE_LABELS)),
   credentialSource: z.enum(PROVIDER_USAGE_CREDENTIAL_SOURCES),
   status: z.enum(['success', 'error', 'not-configured']),
   errorCode: z.optional(z.enum(['USAGE_UNAVAILABLE', 'SIGN_IN_REQUIRED'])),
+  /** Why the last read failed, for one that may work next time; a renewed sign-in has none. */
+  errorReason: z.optional(z.enum(PROVIDER_USAGE_ERROR_REASONS)),
+  /** Which account it is, like its email, when the provider says; for the owner's own views. */
+  accountName: z.optional(TextSchema),
   observedAt: TimestampSchema,
   cacheAgeMs: AgeSchema,
   stale: z.boolean(),
   limits: z.array(LimitSchema).check(z.maxLength(PROVIDER_USAGE_MAX_LIMITS)),
+  /** Balances, spend and the like, apart from the limits. */
+  readings: z.optional(z.array(ReadingSchema).check(z.maxLength(PROVIDER_USAGE_MAX_READINGS))),
   /** Rate limit resets banked for later, with when the next one to lapse expires. */
   banked: z.optional(ProviderUsageBankedSchema),
 });
 
 export type ProviderUsageAccount = z.infer<typeof ProviderUsageAccountSchema>;
 
+/** The version of visor's usage JSON API, which a change in its shape bumps. */
+export const PROVIDER_USAGE_PROTOCOL_VERSION = 3;
+
 /** What Visor asks visor's usage JSON mode for: one family's account, and nothing that could carry a credential. */
 export const ProviderUsageRequestSchema = z.strictObject({
-  protocolVersion: z.literal(2),
+  protocolVersion: z.literal(PROVIDER_USAGE_PROTOCOL_VERSION),
   family: z.enum(PROVIDER_USAGE_FAMILIES),
 });
 
@@ -158,8 +265,12 @@ export const ProviderUsageSnapshotSchema = z
         'account-not-configured',
         'no-limits-reported',
         'closed',
+        // The visor that reads usage is older than this Visor.
+        'cli-outdated',
       ]),
     ),
+    /** The visor that's too old to read usage, for a \`cli-outdated\` reason. */
+    cliPath: z.optional(z.string().check(z.maxLength(4096))),
     providerId: z.nullable(z.string().check(z.regex(/^[a-zA-Z0-9_-]{1,100}$/))),
     family: z.nullable(z.enum(PROVIDER_USAGE_FAMILIES)),
     label: z.literal('Provider account limits'),

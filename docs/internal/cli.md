@@ -92,7 +92,7 @@ Visor calls these; they keep their own arguments and JSON output.
 
 `visor usage` shows provider limits laid out like the app's Usage page: the window closest to its limit, then each provider's windows, most used first, with when each resets. `m` shows the windows hidden by default, like Codex Spark's. Anthropic rate limits apply across all clients on the account. The CLI caches its last good result in `~/.cache/visor/anthropic-usage.json` for one minute, respecting `XDG_CACHE_HOME`. After a 429, retries back off for 1, 2, 4 minutes, up to 15 minutes, while showing cached numbers.
 
-A Codex CLI login and Claude Code's credentials file are refreshed when they're about to expire, so neither has to be opened first. See [refreshing a Codex CLI login](../../apps/cli/USAGE-PROTOCOL.md#refresh-a-codex-cli-login) and [Claude Code's file](../../apps/cli/USAGE-PROTOCOL.md#refresh-claude-codes-credentials-file).
+Every provider other than the two Anthropic logins is read through the pi-usage extension, in a Pi session of the CLI's own (`packages/cli-shared/src/features/ai-usage/pi-usage`). Pi refreshes its own sign-ins, and Claude Code's credentials file is refreshed when it's about to expire. See [the usage protocol](../../apps/cli/USAGE-PROTOCOL.md).
 
 ## Development
 

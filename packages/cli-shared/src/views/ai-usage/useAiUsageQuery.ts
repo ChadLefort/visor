@@ -1,5 +1,8 @@
-import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { getAiUsageProviders } from '@visor/cli-shared/features/ai-usage/providers';
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import {
+  getAiUsageProviders,
+  signedInPiUsageFamilies,
+} from '@visor/cli-shared/features/ai-usage/providers';
 import { createProviderErrorResult } from '@visor/cli-shared/features/ai-usage/results';
 import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
@@ -30,7 +33,17 @@ const getProviderResult = (
 
 export const useAiUsageQuery = (config: AiUsageConfig) => {
   const queryClient = useQueryClient();
-  const providers = useMemo(() => getAiUsageProviders(config), [config]);
+
+  // Pi's providers with a credential, read once Pi's usage session has started.
+  const signedIn = useQuery({
+    queryKey: ['ai-usage', 'signed-in'],
+    queryFn: signedInPiUsageFamilies,
+    staleTime: 60_000,
+  });
+
+  const families = signedIn.data;
+
+  const providers = useMemo(() => getAiUsageProviders(config, families ?? []), [config, families]);
 
   const queries = useQueries({
     queries: providers.map((provider) => ({
@@ -60,7 +73,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
 
   return {
     providers,
-    loading: queries.some((query) => query.isPending || query.isFetching),
+    loading: signedIn.isPending || queries.some((query) => query.isPending || query.isFetching),
     progress,
     updatedAt,
     results,

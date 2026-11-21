@@ -1,7 +1,10 @@
-import { providerLabel } from '@visor/shared/models/model-availability';
 import {
+  formatLimitAmount,
+  formatUsageAmount,
   type ProviderUsageAccount,
+  type ProviderUsageErrorReason,
   type ProviderUsageSnapshot,
+  usageAccountLabel,
   usageWindowKind,
 } from '@visor/shared/models/provider-usage';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
@@ -46,6 +49,7 @@ const UNAVAILABLE_REASONS: Record<NonNullable<ProviderUsageSnapshot['reason']>, 
   'account-not-configured': 'No account configured for this provider.',
   'no-limits-reported': 'No usage percentages reported.',
   closed: 'Usage reader restarting. Try again shortly.',
+  'cli-outdated': 'The visor that reads usage is older than this Visor. Rebuild it.',
 };
 
 type LimitWindowProps = { limit: ProviderUsageAccount['limits'][number] };
@@ -75,20 +79,54 @@ const LimitWindow: React.FC<LimitWindowProps> = ({ limit }) => (
         </div>
       </Meter>
     )}
-    <p className="limits-reset">{limitReset(limit)}</p>
+    <p className="limits-reset">
+      {limitReset(limit)}
+      {limit.amount && formatLimitAmount(limit.amount) && ` · ${formatLimitAmount(limit.amount)}`}
+    </p>
   </div>
 );
+
+type ReadingsProps = { readings: NonNullable<ProviderUsageAccount['readings']> };
+
+// Balances, spend and the like, each in its own unit, apart from the limits.
+const Readings: React.FC<ReadingsProps> = ({ readings }) => (
+  <dl className="limits-readings">
+    {readings.map((reading) => (
+      <div key={reading.label}>
+        <dt>{reading.label}</dt>
+        <dd>{formatUsageAmount(reading.value, reading.unit, reading.currency)}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+const REASONS: Record<ProviderUsageErrorReason, string> = {
+  network: 'the provider couldn’t be reached',
+  timeout: 'the provider took too long to answer',
+  'rate-limited': 'the provider is limiting reads for now',
+  'provider-error': 'the provider answered with an error',
+};
+
+// Why the reading shown is old, when the last read said.
+const staleText = (reason?: ProviderUsageErrorReason) =>
+  reason ? `Usage may be out of date: ${REASONS[reason]}.` : 'Usage may be out of date.';
 
 type AccountLimitProps = { account: ProviderUsageAccount; globalStale: boolean };
 
 const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale }) => (
   <section className="limits-account" aria-label="Usage windows">
-    {account.stale && !globalStale && <p className="limits-stale">Usage may be out of date.</p>}
+    {account.stale && !globalStale && (
+      <p className="limits-stale">{staleText(account.errorReason)}</p>
+    )}
     {account.errorCode === 'SIGN_IN_REQUIRED' && (
       <p className="runtime-feedback-error">Sign in again to read this account’s usage.</p>
     )}
     {account.status === 'error' && account.errorCode !== 'SIGN_IN_REQUIRED' && (
-      <p className="runtime-feedback-error">Usage unavailable for this account.</p>
+      <p className="runtime-feedback-error">
+        {account.errorReason
+          ? `Usage unavailable for now: ${REASONS[account.errorReason]}.`
+          : 'Usage unavailable for this account.'}
+      </p>
     )}
     {account.status === 'not-configured' && <p className="limits-state">No account configured.</p>}
     <div className="limits-windows">
@@ -97,8 +135,9 @@ const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale }) => 
         <LimitWindow key={`${limit.label}:${index}`} limit={limit} />
       ))}
     </div>
+    {account.readings?.length ? <Readings readings={account.readings} /> : null}
     {account.banked && <p className="limits-banked">{bankedLabel(account.banked)}</p>}
-    {account.limits.length === 0 && account.status === 'success' && (
+    {account.limits.length === 0 && !account.readings?.length && account.status === 'success' && (
       <p className="limits-state">No limits reported.</p>
     )}
   </section>
@@ -111,9 +150,11 @@ const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
     {!usage && <p className="limits-state">Account usage is unavailable.</p>}
     {usage?.state === 'unavailable' && (
       <p className="limits-state">
-        {usage.reason
-          ? UNAVAILABLE_REASONS[usage.reason]
-          : 'Account usage is unavailable for this provider.'}
+        {usage.reason === 'cli-outdated' && usage.cliPath
+          ? `The visor at ${usage.cliPath} is older than this Visor. Rebuild it.`
+          : usage.reason
+            ? UNAVAILABLE_REASONS[usage.reason]
+            : 'Account usage is unavailable for this provider.'}
       </p>
     )}
     {usage?.state === 'loading' && !usage.account && (
@@ -121,14 +162,14 @@ const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
         Loading usage…
       </p>
     )}
-    {usage?.state === 'error' && (
+    {usage?.state === 'error' && !usage.account && (
       <p className="runtime-feedback-error">
-        Couldn’t refresh usage. Check the adapter in Settings.
+        Couldn’t refresh usage. Visor tries again in a few minutes.
       </p>
     )}
     {stale && (
       <p className="limits-stale" role="status">
-        Usage may be out of date.
+        {staleText(usage?.account?.errorReason)}
       </p>
     )}
   </>
@@ -142,13 +183,16 @@ export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usag
   const refreshing = usage?.state === 'loading';
   const stale = !refreshing && usage?.stale;
 
-  const provider = usage?.providerId ? providerLabel(usage.providerId) : 'Account limits';
+  const provider = usage?.providerId ? usageAccountLabel(usage.providerId) : 'Account limits';
 
   return (
     <>
       <Heading slot="title">
         {usage?.providerId && <ProviderIcon provider={usage.providerId} size={18} />}
         {provider}
+        {usage?.account?.accountName && (
+          <span className="limits-account-name">{usage.account.accountName}</span>
+        )}
       </Heading>
       <UsageNotices usage={usage} stale={stale} />
 
@@ -202,8 +246,9 @@ type AccountLimitsProps = AccountLimitsContentProps;
 
 export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage, unavailableReason }) => {
   const account = usage?.account;
-  const { meters, peak, near } = usageMeters(usage);
-  const peakIndex = meters.findIndex((limit) => limit.percentage === peak);
+  const { meters, primary, near } = usageMeters(usage);
+  const peak = primary?.percentage ?? null;
+  const peakIndex = meters.findIndex((limit) => limit.label === primary?.label);
   const stale = usage?.state !== 'loading' && (usage?.stale || account?.stale);
 
   const summary = meters.length

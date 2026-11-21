@@ -7,11 +7,8 @@ const percentage = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
 export const formatPercent = (value: number) => percentage.format(value);
 
-// A window's name without "limit", and Copilot's long allowance name cut to what it is.
-export const windowLabel = (label: string) =>
-  label === 'Organization included AI credits'
-    ? 'AI credits'
-    : label.replace(/ (limit|window)$/i, '');
+// A window's name without "limit".
+export const windowLabel = (label: string) => label.replace(/ (limit|window)$/i, '');
 
 const formatUsageDate = (value: string | null) => {
   const match = /^(\d{2})-(\d{2}) (\d{1,2}):(\d{2}) ([AP]M)$/.exec(value ?? '');
