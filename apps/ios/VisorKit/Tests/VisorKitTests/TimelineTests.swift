@@ -10,7 +10,7 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
   Message(id: "r\(id)", role: .tool, text: text, toolName: name, toolCallId: id, toolPhase: "result", error: error)
 }
 
-@Test func foldsRunsOfToolsAndSummarizesThem() {
+@Test func foldsRunsOfToolsTogether() {
   let messages = [
     Message(id: "1", role: .assistant, text: "Looking"),
     call("a", "read"), result("a", "read"),
@@ -28,7 +28,6 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
   }
 
   #expect(calls.count == 3)
-  #expect(Timeline.summary(calls) == "Read 2 files · ran a command")
   #expect(ToolPresentation(calls[2]).command == "bun test")
 }
 

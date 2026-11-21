@@ -9,6 +9,7 @@ import {
   timelineItems,
   workingSummary,
 } from './tool-batches';
+import fixtures from './tool-batches.fixtures.json';
 
 const pi = (id: string): Message => ({ id, role: 'assistant', text: 'Reply' });
 
@@ -149,4 +150,13 @@ it('lists the kinds of work in a batch once each, in the order they happened', (
       ].map((message) => ({ message })),
     ),
   ).toEqual(['file', 'command', 'edit', 'mcp', 'web', 'other']);
+});
+
+// The iPhone app sums up the same batches from this file, so its copy of the phrases can't drift.
+it('sums up the batches the phone shares the same here', () => {
+  for (const { tools, summary } of fixtures) {
+    expect(
+      batchSummary(tools.map((name) => ({ message: call(name, name, { toolPhase: 'call' }) }))),
+    ).toBe(summary);
+  }
 });

@@ -179,3 +179,25 @@ private struct HomeCases: Decodable {
     #expect(sizes == item.sizes, "\(item.kind)")
   }
 }
+
+private struct BatchCase: Decodable {
+  let name: String
+  let tools: [String]
+  let summary: String
+}
+
+@Test func sumsUpBatchesLikeTypeScript() throws {
+  let cases = try sharedFixture("apps/app/src/web/conversation/tools/tool-batches.fixtures.json", as: [BatchCase].self)
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    let calls = item.tools.map { name in
+      ToolCall(
+        message: Message(id: name, role: .tool, text: "", toolName: name, toolCallId: name, toolPhase: "call"),
+        live: nil, result: nil)
+    }
+
+    #expect(Timeline.summary(calls) == item.summary, "\(item.name)")
+  }
+}

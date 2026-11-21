@@ -1,0 +1,107 @@
+[
+  {
+    "name": "one read",
+    "tools": ["read"],
+    "summary": "Read a file"
+  },
+  {
+    "name": "one write",
+    "tools": ["write"],
+    "summary": "Wrote a file"
+  },
+  {
+    "name": "one edit",
+    "tools": ["edit"],
+    "summary": "Edited a file"
+  },
+  {
+    "name": "one bash",
+    "tools": ["bash"],
+    "summary": "Ran a command"
+  },
+  {
+    "name": "one delegate",
+    "tools": ["delegate"],
+    "summary": "Started an agent"
+  },
+  {
+    "name": "one web_search",
+    "tools": ["web_search"],
+    "summary": "Searched the web"
+  },
+  {
+    "name": "one web_fetch",
+    "tools": ["web_fetch"],
+    "summary": "Read a web page"
+  },
+  {
+    "name": "one generate_image",
+    "tools": ["generate_image"],
+    "summary": "Generated an image"
+  },
+  {
+    "name": "one screen_list",
+    "tools": ["screen_list"],
+    "summary": "Used the browser"
+  },
+  {
+    "name": "three read",
+    "tools": ["read", "read", "read"],
+    "summary": "Read 3 files"
+  },
+  {
+    "name": "three write",
+    "tools": ["write", "write", "write"],
+    "summary": "Wrote 3 files"
+  },
+  {
+    "name": "three edit",
+    "tools": ["edit", "edit", "edit"],
+    "summary": "Edited 3 files"
+  },
+  {
+    "name": "three bash",
+    "tools": ["bash", "bash", "bash"],
+    "summary": "Ran 3 commands"
+  },
+  {
+    "name": "three delegate",
+    "tools": ["delegate", "delegate", "delegate"],
+    "summary": "Started 3 agents"
+  },
+  {
+    "name": "three web_search",
+    "tools": ["web_search", "web_search", "web_search"],
+    "summary": "Searched the web 3 times"
+  },
+  {
+    "name": "three web_fetch",
+    "tools": ["web_fetch", "web_fetch", "web_fetch"],
+    "summary": "Read 3 web pages"
+  },
+  {
+    "name": "three generate_image",
+    "tools": ["generate_image", "generate_image", "generate_image"],
+    "summary": "Generated 3 images"
+  },
+  {
+    "name": "three screen_list",
+    "tools": ["screen_list", "screen_list", "screen_list"],
+    "summary": "Used the browser"
+  },
+  {
+    "name": "a mix in the order first seen",
+    "tools": ["web_search", "read", "read", "bash", "web_search"],
+    "summary": "Searched the web 2 times · read 2 files · ran a command"
+  },
+  {
+    "name": "MCP tools by server",
+    "tools": ["mcp__github__list_issues", "mcp__github__get_issue", "mcp__linear__search"],
+    "summary": "Used github · used linear"
+  },
+  {
+    "name": "a tool the catalog lacks",
+    "tools": ["something_new", "something_else"],
+    "summary": "Used 2 tools"
+  }
+]
