@@ -17,24 +17,29 @@ struct VoiceNoteView: View {
   }
 }
 
-/// A clip's playback, which another clip stops as it starts, so two never talk over each other.
+/// Audio's playback, a voice note's or an attached file's, which another stops as it starts, so two
+/// never talk over each other.
 @MainActor
 @Observable
-private final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
+final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
   private static weak var playing: ClipPlayback?
 
   var isPlaying = false
   var position: Double = 0
+  private(set) var duration: Double = 0
   private var player: AVAudioPlayer?
   private var ticker: Task<Void, Never>?
+
+  func load(_ data: Data) throws {
+    player = try AVAudioPlayer(data: data)
+    player?.delegate = self
+    duration = player?.duration ?? 0
+  }
 
   func toggle(_ audio: () async throws -> Data) async throws {
     if isPlaying { return pause() }
 
-    if player == nil {
-      player = try AVAudioPlayer(data: try await audio())
-      player?.delegate = self
-    }
+    if player == nil { try load(try await audio()) }
 
     if Self.playing !== self { Self.playing?.pause() }
 
@@ -59,8 +64,8 @@ private final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
   }
 
   func seek(_ seconds: Double) {
-    position = seconds
-    player?.currentTime = seconds
+    position = min(max(seconds, 0), duration > 0 ? duration : seconds)
+    player?.currentTime = position
   }
 
   nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
@@ -164,9 +169,11 @@ struct VoicePlayer: View {
     }
   }
 
-  private func clock(_ seconds: Double) -> String {
-    let whole = max(0, Int(seconds.rounded()))
+}
 
-    return "\(whole / 60):" + String(format: "%02d", whole % 60)
-  }
+/// Seconds as a player shows them, like 0:08.
+func clock(_ seconds: Double) -> String {
+  let whole = max(0, Int(seconds.rounded()))
+
+  return "\(whole / 60):" + String(format: "%02d", whole % 60)
 }

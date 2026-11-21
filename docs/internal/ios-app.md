@@ -15,6 +15,7 @@ Built in `apps/ios`:
 - A long press on any conversation offers Pin, Snooze, Archive, Rename, Copy, Stop and Remove, as the web's row menu does.
 - The command palette, from every screen's toolbar, the sidebar, ⌘K and `visor://search`.
 - Conversations: the composer, a slim field that opens into a glass card, then attachments, `/` commands, `@` mentions, tool batches and their sheets, the checklist, Agents and Runs panels, subagent sheets, `/btw`, earlier messages, queued messages, and ticket details.
+- Media in conversations: pictures sent with a message or brought back by a tool, and pictures on the Mac a reply points at, open full screen to zoom, copy or share. Attached files open in the app's own viewers in the theme's colours: audio in a player, video, PDFs, and text in the code font. Voice notes play with their waveform and words. Replies draw Markdown as the web spaces it, with hanging-indent lists.
 - Work, the board of tickets by stage.
 - Todos, grouped as the web groups them, completed with a tap and edited or started from their sheet.
 - Calendar, an agenda of Visor's, Home Assistant's and Google's events, with Visor's own to add, change and delete.

@@ -342,18 +342,23 @@ final class Tour: XCTestCase {
     shot("media-message-top")
     notes.tap()
     sleep(4)
-    shot("media-quicklook-text")
-    XCTAssertTrue(app.staticTexts["chamber notes"].exists || app.navigationBars.firstMatch.exists)
-    app.navigationBars.buttons.firstMatch.tap()
-    sleep(1)
+    XCTAssertTrue(
+      app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Chamber 09'")).firstMatch.waitForExistence(timeout: 5))
+    shot("media-file-text")
+    app.buttons["Close"].firstMatch.tap()
 
     let memo = app.buttons["Open memo.m4a"].firstMatch
 
     XCTAssertTrue(memo.waitForExistence(timeout: 5))
     memo.tap()
-    sleep(4)
-    shot("media-quicklook-audio")
-    app.navigationBars.buttons.firstMatch.tap()
+
+    let play = app.buttons["Play memo.m4a"]
+
+    XCTAssertTrue(play.waitForExistence(timeout: 5))
+    play.tap()
+    sleep(2)
+    shot("media-file-audio")
+    app.buttons["Close"].firstMatch.tap()
 
     // The demo's chamber research reads the design's mockup, which shows above its call.
     app.terminate()

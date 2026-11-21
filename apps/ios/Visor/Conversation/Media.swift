@@ -1,4 +1,3 @@
-import QuickLook
 import SwiftUI
 import VisorKit
 
@@ -154,7 +153,8 @@ struct PictureViewer: View {
         }
       }
       .tabViewStyle(.page(indexDisplayMode: pictures.count > 1 ? .always : .never))
-      .background(Color.black)
+      .background(Palette.bg)
+      .toolbarBackground(Palette.bg, for: .navigationBar)
       .ignoresSafeArea(edges: .bottom)
       .navigationTitle(pictures.count > 1 ? "\(selection + 1) of \(pictures.count)" : "")
       .navigationBarTitleDisplayMode(.inline)
@@ -187,7 +187,7 @@ private struct ZoomablePicture: View {
       if let image {
         ZoomingImage(image: image)
       } else {
-        ProgressView().tint(.white)
+        ProgressView().tint(Palette.accent)
       }
     }
     .task(id: picture) { image = try? await MediaStore.shared.load(picture, app.client) }
@@ -253,12 +253,12 @@ private struct ZoomingImage: UIViewRepresentable {
   }
 }
 
-/// The files a message lists: photos as pictures, and the rest as chips that open in Quick Look,
-/// which plays video and audio and shows documents.
+/// The files a message lists: photos as pictures, and the rest as chips that open full screen in the
+/// app's own viewer.
 struct AttachedFiles: View {
   @Environment(AppModel.self) private var app
   let files: [UploadedFile.Listed]
-  @State private var preview: URL?
+  @State private var opened: OpenedFile?
   @State private var opening: String?
 
   var body: some View {
@@ -295,7 +295,7 @@ struct AttachedFiles: View {
         .accessibilityLabel("Open \(file.name)")
       }
     }
-    .quickLookPreview($preview)
+    .fullScreenCover(item: $opened) { FileViewer(opened: $0) }
   }
 
   private static func symbol(_ kind: MediaKind) -> String {
@@ -316,7 +316,7 @@ struct AttachedFiles: View {
       defer { opening = nil }
 
       do {
-        preview = try await MediaStore.shared.file(file, client)
+        opened = OpenedFile(file: file, url: try await MediaStore.shared.file(file, client))
       } catch {
         app.failure = "\(file.name) didn't open. \(error.localizedDescription)"
       }
