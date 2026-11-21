@@ -6,27 +6,9 @@ import { relative } from 'node:path';
 
 import { SKIPPED } from './check-output';
 import { git, ROOT } from './repo';
+import { GHOSTTY_PACKAGE as GHOSTTY, IOS, IOS_SWIFT_FOLDERS, xcodeEnv } from './xcode';
 
-const IOS = 'apps/ios';
-
-const FOLDERS = [
-  `${IOS}/Visor`,
-  `${IOS}/VisorWidgets`,
-  `${IOS}/Shared`,
-  `${IOS}/VisorKit`,
-  `${IOS}/GhosttyVT`,
-];
-
-// The terminal's package links libghostty-vt, which `bun run ios:ghostty` builds and git ignores.
-const GHOSTTY = `${IOS}/GhosttyVT`;
-
-// xcode-select often points at the Command Line Tools, which have no swift-format; Xcode does.
-const XCODE = '/Applications/Xcode.app/Contents/Developer';
-
-const env = {
-  ...process.env,
-  ...(!process.env.DEVELOPER_DIR && existsSync(XCODE) ? { DEVELOPER_DIR: XCODE } : {}),
-};
+const env = xcodeEnv();
 
 const xcrun = (args: string[]) =>
   Bun.spawnSync(['xcrun', ...args], { cwd: ROOT, env, stdout: 'pipe', stderr: 'pipe' });
@@ -34,11 +16,10 @@ const xcrun = (args: string[]) =>
 const available = () =>
   process.platform === 'darwin' && xcrun(['--find', 'swift-format']).exitCode === 0;
 
-/** Every Swift file the checks cover, relative to the root, without build output. */
 const swiftFiles = async () => {
   const files: string[] = [];
 
-  for (const folder of FOLDERS)
+  for (const folder of IOS_SWIFT_FOLDERS)
     for await (const file of new Bun.Glob('**/*.swift').scan({ cwd: `${ROOT}/${folder}` }))
       if (!file.startsWith('.build/')) files.push(`${folder}/${file}`);
 
@@ -56,7 +37,6 @@ const run = (args: string[]) => {
   return ran.exitCode ?? 1;
 };
 
-/** Files whose formatting differs from what swift-format writes, and in check mode only says so. */
 const format = async (mode: string | undefined) => {
   const files = mode === '--staged' ? staged() : await swiftFiles();
 

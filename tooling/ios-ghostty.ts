@@ -3,10 +3,11 @@
 // and takes a few minutes. The framework is git-ignored, so each Mac that builds the app runs it once,
 // and again when the pin moves. See docs/internal/ios-terminal.md.
 import { existsSync } from 'node:fs';
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { git, ROOT, run } from './repo';
+import { GHOSTTY_PACKAGE, xcodeEnv } from './xcode';
 
 const GHOSTTY = 'https://github.com/ghostty-org/ghostty.git';
 // libghostty-vt 1.0.2, which restores the snapshots Rex 0.1.0-preview.19 sends.
@@ -15,17 +16,7 @@ const COMMIT = '9ad3c422222e45b32c5f9ab9f4cd32e0e3694ef7';
 const ZIG = '0.17.1';
 
 const SOURCE = join(ROOT, '.tools/ghostty');
-const PACKAGE = join(ROOT, 'apps/ios/GhosttyVT');
-const FRAMEWORK = join(PACKAGE, 'ghostty-vt.xcframework');
-const STAMP = join(PACKAGE, '.ghostty-commit');
-
-// xcode-select often points at the Command Line Tools, which have no iOS SDKs.
-const XCODE = '/Applications/Xcode.app/Contents/Developer';
-
-const env = {
-  ...process.env,
-  ...(!process.env.DEVELOPER_DIR && existsSync(XCODE) ? { DEVELOPER_DIR: XCODE } : {}),
-};
+const FRAMEWORK = join(ROOT, GHOSTTY_PACKAGE, 'ghostty-vt.xcframework');
 
 const fail = (message: string) => {
   console.error(message);
@@ -65,12 +56,11 @@ await checkout();
 // Zig builds from its working folder, so the build file's folder; the output lands in zig-out there.
 const built = await Bun.spawn(
   ['zig', 'build', '-Demit-lib-vt', '-Demit-xcframework=true', '-Doptimize=ReleaseFast'],
-  { cwd: SOURCE, env, stdout: 'inherit', stderr: 'inherit' },
+  { cwd: SOURCE, env: xcodeEnv(), stdout: 'inherit', stderr: 'inherit' },
 ).exited;
 
 if (built !== 0) fail('zig build failed.');
 
 await rm(FRAMEWORK, { recursive: true, force: true });
 await cp(join(SOURCE, 'zig-out/lib/ghostty-vt.xcframework'), FRAMEWORK, { recursive: true });
-await writeFile(STAMP, `${COMMIT}\n`);
-console.log(`Built libghostty-vt at ${COMMIT.slice(0, 9)} into apps/ios/GhosttyVT.`);
+console.log(`Built libghostty-vt at ${COMMIT.slice(0, 9)} into ${GHOSTTY_PACKAGE}.`);

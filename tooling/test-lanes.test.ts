@@ -169,9 +169,19 @@ it("runs the iPhone app's Swift tests only when the app or what it shares change
   expect(swiftLane(['apps/ios/Visor/App/AppModel.swift'])).toEqual([
     { name: 'swift', args: [], script: 'test:swift' },
   ]);
+  expect(swiftLane(['apps/ios/Visor.xcodeproj/project.pbxproj'])).toHaveLength(1);
   expect(swiftLane(['packages/shared/src/snapshot-patch.fixtures.json'])).toHaveLength(1);
   expect(swiftLane(['tooling/ios-contract.ts'])).toHaveLength(1);
-  expect(swiftLane(['apps/app/src/server/api.ts', 'packages/shared/src/types.ts'])).toEqual([]);
+  expect(swiftLane(['tooling/swift.ts'])).toHaveLength(1);
+  expect(swiftLane(['tooling/xcode.ts'])).toHaveLength(1);
+  expect(
+    swiftLane([
+      'apps/app/src/server/api.ts',
+      'packages/shared/src/types.ts',
+      'tooling/ios-ghostty.ts',
+      'apps/iosx/readme.md',
+    ]),
+  ).toEqual([]);
 });
 
 it("reads --shard for one job's share, with or without --changed", () => {

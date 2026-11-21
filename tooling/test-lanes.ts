@@ -4,6 +4,7 @@ import * as z from 'zod';
 
 import { changeReach, namedBeside, UNIMPORTED } from './import-graph';
 import { BASE, changedFiles, ROOT } from './repo';
+import { IOS } from './xcode';
 
 /**
  * Tests that start a whole backend, Vite, a model runtime or app in a process of their own. Each needs seconds of CPU
@@ -141,11 +142,17 @@ export const kotlinLane = (files: readonly string[]): Lane[] =>
  * The iPhone app's Swift tests, which Swift runs rather than Bun. They read the app, its tooling and
  * the patch fixtures it shares with the TypeScript tests, so other changes don't run them.
  */
-const SWIFT =
-  /^(apps\/ios\/|tooling\/(swift|ios-contract)\.ts$|packages\/shared\/src\/snapshot-patch\.fixtures\.json$)/;
+const SWIFT_SOURCES = new Set([
+  'tooling/swift.ts',
+  'tooling/xcode.ts',
+  'tooling/ios-contract.ts',
+  'packages/shared/src/snapshot-patch.fixtures.json',
+]);
 
 export const swiftLane = (files: readonly string[]): Lane[] =>
-  files.some((file) => SWIFT.test(file)) ? [{ name: 'swift', args: [], script: 'test:swift' }] : [];
+  files.some((file) => file.startsWith(`${IOS}/`) || SWIFT_SOURCES.has(file))
+    ? [{ name: 'swift', args: [], script: 'test:swift' }]
+    : [];
 
 /** The changed files that every test depends on, which no import says. */
 export const runsEverything = (files: readonly string[]) =>
