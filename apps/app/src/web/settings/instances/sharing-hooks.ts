@@ -35,22 +35,23 @@ export const useNameCheck = (name: string, current: string | undefined) =>
     retry: false,
   });
 
-const useSharingChange = (path: string) => {
+const useSharingChange = <Body extends object>(path: string) => {
   const client = useQueryClient();
 
   return useMutation({
     retry: false,
-    mutationFn: (body: Record<string, unknown>) => post(path, SharingViewSchema, body),
+    mutationFn: (body: Body) => post(path, SharingViewSchema, body),
     onSuccess: (view: SharingView) => client.setQueryData(SHARING_KEY, view),
     onSettled: () => client.invalidateQueries({ queryKey: SHARING_KEY, exact: true }),
   });
 };
 
-export const useSetSharing = () => useSharingChange('/api/sharing');
+export const useSetSharing = () => useSharingChange<{ enabled: boolean }>('/api/sharing');
 
-export const useSetNetworkName = () => useSharingChange('/api/sharing/name');
+export const useSetNetworkName = () => useSharingChange<{ name: string }>('/api/sharing/name');
 
-export const useSetOwnAddress = () => useSharingChange('/api/sharing/address');
+export const useSetOwnAddress = () =>
+  useSharingChange<{ address: string | null }>('/api/sharing/address');
 
 /** Asks macOS, through the backend on this Mac, to trust Visor's certificates. */
 export const useTrustOnThisMac = () => {
