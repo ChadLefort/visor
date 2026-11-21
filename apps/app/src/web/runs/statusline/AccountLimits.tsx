@@ -79,10 +79,10 @@ const LimitWindow: React.FC<LimitWindowProps> = ({ limit }) => (
         </div>
       </Meter>
     )}
-    <p className="limits-reset">
-      {limitReset(limit)}
-      {limit.amount && formatLimitAmount(limit.amount) && ` · ${formatLimitAmount(limit.amount)}`}
-    </p>
+    <p className="limits-reset">{limitReset(limit)}</p>
+    {formatLimitAmount(limit.amount) && (
+      <p className="limits-amount">{formatLimitAmount(limit.amount)}</p>
+    )}
   </div>
 );
 
