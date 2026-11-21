@@ -1,0 +1,75 @@
+import SwiftUI
+
+extension View {
+  /// Draws this view as a loading placeholder, as the web's skeletons do: the screen's own rows and
+  /// cards with sample content redacted into bones, breathing in a wave down the screen. `wave` is its
+  /// place in that wave. It shows after a beat, so a quick load never flashes, holds still with Reduce
+  /// Motion, and takes no taps. VoiceOver reads only `label`, so give it to one ghost on a screen.
+  func ghost(_ wave: Int = 0, label: String? = nil) -> some View {
+    modifier(Ghost(wave: wave, label: label))
+  }
+}
+
+/// A list's rows on their way, for a page whose rows aren't known yet: a line over its detail.
+struct GhostRows: View {
+  let label: String
+  var count = 4
+  /// Where the rows start in the screen's wave.
+  var offset = 0
+
+  var body: some View {
+    ForEach(offset..<offset + count, id: \.self) { index in
+      VStack(alignment: .leading, spacing: 3) {
+        Text(GhostSamples.line(index)).lineLimit(1)
+        Text(GhostSamples.line(index + 3)).font(.caption).lineLimit(1)
+      }
+      .ghost(index, label: index == offset && !label.isEmpty ? label : nil)
+      .listRowBackground(Palette.panel)
+    }
+  }
+}
+
+/// A list's sections on their way: a heading over each group of `GhostRows`.
+struct GhostSections: View {
+  let label: String
+  var rows = [2, 4]
+
+  var body: some View {
+    ForEach(rows.indices, id: \.self) { section in
+      let offset = rows.prefix(section).reduce(0, +)
+
+      Section {
+        GhostRows(label: section == 0 ? label : "", count: rows[section], offset: offset)
+      } header: {
+        Text(GhostSamples.line(section + 2)).lineLimit(1).frame(maxWidth: 120, alignment: .leading).ghost(offset)
+      }
+    }
+  }
+}
+
+private struct Ghost: ViewModifier {
+  let wave: Int
+  let label: String?
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var shown = false
+  @State private var bright = false
+
+  func body(content: Content) -> some View {
+    content
+      .redacted(reason: .placeholder)
+      .saturation(0)
+      .opacity(still || bright ? 1 : 0.45)
+      .opacity(shown ? 1 : 0)
+      .allowsHitTesting(false)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(label ?? "")
+      .accessibilityHidden(label == nil)
+      .onAppear {
+        withAnimation(.easeOut(duration: 0.26).delay(0.15)) { shown = true }
+
+        guard !still else { return }
+
+        withAnimation(.easeInOut(duration: 0.8).repeatForever().delay(Double(wave) * 0.11)) { bright = true }
+      }
+  }
+}

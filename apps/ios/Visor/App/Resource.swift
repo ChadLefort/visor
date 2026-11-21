@@ -9,6 +9,9 @@ final class Resource<Value> {
   private(set) var value: Value?
   private(set) var problem: String?
 
+  /// Whether the first read is still on its way.
+  var loading: Bool { value == nil && problem == nil }
+
   func load(_ client: VisorClient?, _ read: (VisorClient) async throws -> Value) async {
     guard let client else { return }
 
@@ -29,19 +32,21 @@ final class Resource<Value> {
   }
 }
 
-/// A resource's state over its screen until there's something to show: a spinner while it first
+/// A resource's state over its screen until there's something to show: Sentinel while it first
 /// reads, or why it couldn't.
 struct ResourceStatus<Value>: View {
   let resource: Resource<Value>
   /// The title of what couldn't be read, like "Can't read this run".
   let failure: String
   var symbol = "exclamationmark.triangle"
+  /// The screen draws its own ghost while it first reads, so this shows only a failure.
+  var ghosted = false
 
   var body: some View {
     if let problem = resource.problem, resource.value == nil {
       ContentUnavailableView(failure, systemImage: symbol, description: Text(problem))
-    } else if resource.value == nil {
-      ProgressView()
+    } else if resource.value == nil, !ghosted {
+      SentinelLoading(size: 56)
     }
   }
 }

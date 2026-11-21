@@ -22,6 +22,21 @@
     /// Stands the demo in for its linked member, which has no server of its own: `-VisorFakeLinked YES`.
     static var fakeLinked: Bool { defaults.bool(forKey: "VisorFakeLinked") }
 
+    /// Holds every request but the session back this many seconds, so each screen shows its loading
+    /// ghosts: `-VisorHold 600`. With `-VisorHoldLaunch YES` the session waits too, for the launch loader.
+    nonisolated static var hold: Double { UserDefaults.standard.double(forKey: "VisorHold") }
+
+    nonisolated static var holdLaunch: Bool { UserDefaults.standard.bool(forKey: "VisorHoldLaunch") }
+
+    /// The demo client's connection: held back by `hold` when it's set.
+    static var configuration: URLSessionConfiguration {
+      let configuration = URLSessionConfiguration.default
+
+      if hold > 0 { configuration.protocolClasses = [HeldLoading.self] }
+
+      return configuration
+    }
+
     /// A forecast for the weather cards without Home Assistant, from this hour on:
     /// `-VisorFakeForecast YES`.
     static var forecast: Forecast? { defaults.bool(forKey: "VisorFakeForecast") ? sampleForecast() : nil }
@@ -50,6 +65,57 @@
         #"{"now":\#(now),"hourly":[\#(hourly.joined(separator: ","))],"daily":[\#(daily.joined(separator: ","))]}"#
 
       return try? JSONDecoder().decode(Forecast.self, from: Data(json.utf8))
+    }
+  }
+
+  /// Sends a request on after `DemoMode.hold` seconds and passes its answer back as it streams in.
+  nonisolated private final class HeldLoading: URLProtocol, URLSessionDataDelegate, @unchecked Sendable {
+    private var waiting: Task<Void, Never>?
+    private var forwarded: URLSessionDataTask?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+      let held = request.url?.path != "/api/session" || DemoMode.holdLaunch
+
+      waiting = Task { @Sendable [weak self] in
+        if held { try? await Task.sleep(for: .seconds(DemoMode.hold)) }
+
+        guard let self, !Task.isCancelled else { return }
+
+        let session = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: nil)
+
+        forwarded = session.dataTask(with: request)
+        forwarded?.resume()
+        session.finishTasksAndInvalidate()
+      }
+    }
+
+    override func stopLoading() {
+      waiting?.cancel()
+      forwarded?.cancel()
+    }
+
+    func urlSession(
+      _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse
+    ) async -> URLSession.ResponseDisposition {
+      client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+
+      return .allow
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+      client?.urlProtocol(self, didLoad: data)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
+      if let error {
+        client?.urlProtocol(self, didFailWithError: error)
+      } else {
+        client?.urlProtocolDidFinishLoading(self)
+      }
     }
   }
 #endif
