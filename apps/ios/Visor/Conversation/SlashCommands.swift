@@ -66,12 +66,11 @@ enum SlashCommands {
         .init(name: "model", argument: "<model>", description: "Switch the model (now \(agent.model.shortName))") {
           text in
           let typed = text.lowercased()
+          let exact = app.models.first { $0.id.lowercased() == typed || $0.name.lowercased() == typed }
+          let found =
+            exact ?? app.models.first { $0.name.lowercased().contains(typed) || $0.id.lowercased().contains(typed) }
 
-          if let found = app.models.first(where: { $0.name.lowercased().contains(typed) || $0.id.contains(typed) }),
-            !typed.isEmpty
-          {
-            model.choose(model: found)
-          }
+          if let found, !typed.isEmpty { model.choose(model: found) }
         })
     }
 
