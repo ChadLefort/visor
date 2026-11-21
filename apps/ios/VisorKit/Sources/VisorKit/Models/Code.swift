@@ -32,6 +32,8 @@ public struct CodeTree: Decodable, Sendable, Hashable {
   }
 
   public let files: [Entry]
+  /// Real folders with nothing in them, which the file list can't show.
+  public let folders: [String]?
   public let truncated: Bool?
 }
 

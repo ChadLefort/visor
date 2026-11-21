@@ -1,0 +1,443 @@
+[
+  {
+    "name": "folders come first, then names in natural order",
+    "paths": [
+      "README.md",
+      "a.ts",
+      "zebra.ts",
+      "src/b10.ts",
+      "src/b2.ts",
+      "src/B1.ts",
+      "src/lib/x.ts",
+      "docs/_intro.md",
+      "docs/2-setup.md",
+      "docs/10-deploy.md",
+      "docs/Guide.md",
+      "docs/guide.md",
+      "release-12345678901234567890123.txt",
+      "release-9.txt",
+      "émigré.md",
+      "Ölmühle.ts",
+      "v1.10.0.md",
+      "v1.9.0.md",
+      ".env.example"
+    ],
+    "folders": ["Zeta"],
+    "rows": [
+      {
+        "path": "docs",
+        "name": "docs",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "docs/2-setup.md",
+        "name": "2-setup.md",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "docs/10-deploy.md",
+        "name": "10-deploy.md",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "docs/_intro.md",
+        "name": "_intro.md",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "docs/Guide.md",
+        "name": "Guide.md",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "docs/guide.md",
+        "name": "guide.md",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "src",
+        "name": "src",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "src/lib",
+        "name": "lib",
+        "depth": 1,
+        "folder": true
+      },
+      {
+        "path": "src/lib/x.ts",
+        "name": "x.ts",
+        "depth": 2,
+        "folder": false
+      },
+      {
+        "path": "src/B1.ts",
+        "name": "B1.ts",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "src/b2.ts",
+        "name": "b2.ts",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "src/b10.ts",
+        "name": "b10.ts",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "Zeta",
+        "name": "Zeta",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": ".env.example",
+        "name": ".env.example",
+        "depth": 0,
+        "folder": false
+      },
+      {
+        "path": "a.ts",
+        "name": "a.ts",
+        "depth": 0,
+        "folder": false
+      },
+      {
+        "path": "README.md",
+        "name": "README.md",
+        "depth": 0,
+        "folder": false
+      },
+      {
+        "path": "release-9.txt",
+        "name": "release-9.txt",
+        "depth": 0,
+        "folder": false
+      },
+      {
+        "path": "release-12345678901234567890123.txt",
+        "name": "release-12345678901234567890123.txt",
+        "depth": 0,
+        "folder": false
+      },
+      {
+        "path": "v1.9.0.md",
+        "name": "v1.9.0.md",
+        "depth": 0,
+        "folder": false
+      },
+      {
+        "path": "v1.10.0.md",
+        "name": "v1.10.0.md",
+        "depth": 0,
+        "folder": false
+      },
+      {
+        "path": "zebra.ts",
+        "name": "zebra.ts",
+        "depth": 0,
+        "folder": false
+      },
+      {
+        "path": "émigré.md",
+        "name": "émigré.md",
+        "depth": 0,
+        "folder": false
+      },
+      {
+        "path": "Ölmühle.ts",
+        "name": "Ölmühle.ts",
+        "depth": 0,
+        "folder": false
+      }
+    ]
+  },
+  {
+    "name": "a folder holding only one folder shares its row",
+    "paths": [
+      "apps/ios/Visor/Code/a.swift",
+      "apps/ios/Visor/Code/b.swift",
+      "apps/web/index.ts",
+      "packages/only/deep/file.ts",
+      "tools/one/two/run.sh",
+      "tools/one/two/three/x.sh",
+      "README.md"
+    ],
+    "folders": ["empty/inner"],
+    "rows": [
+      {
+        "path": "apps",
+        "name": "apps",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "apps/ios/Visor/Code",
+        "name": "ios/Visor/Code",
+        "depth": 1,
+        "folder": true
+      },
+      {
+        "path": "apps/ios/Visor/Code/a.swift",
+        "name": "a.swift",
+        "depth": 2,
+        "folder": false
+      },
+      {
+        "path": "apps/ios/Visor/Code/b.swift",
+        "name": "b.swift",
+        "depth": 2,
+        "folder": false
+      },
+      {
+        "path": "apps/web",
+        "name": "web",
+        "depth": 1,
+        "folder": true
+      },
+      {
+        "path": "apps/web/index.ts",
+        "name": "index.ts",
+        "depth": 2,
+        "folder": false
+      },
+      {
+        "path": "empty/inner",
+        "name": "empty/inner",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "packages/only/deep",
+        "name": "packages/only/deep",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "packages/only/deep/file.ts",
+        "name": "file.ts",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "tools/one/two",
+        "name": "tools/one/two",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "tools/one/two/three",
+        "name": "three",
+        "depth": 1,
+        "folder": true
+      },
+      {
+        "path": "tools/one/two/three/x.sh",
+        "name": "x.sh",
+        "depth": 2,
+        "folder": false
+      },
+      {
+        "path": "tools/one/two/run.sh",
+        "name": "run.sh",
+        "depth": 1,
+        "folder": false
+      },
+      {
+        "path": "README.md",
+        "name": "README.md",
+        "depth": 0,
+        "folder": false
+      }
+    ]
+  },
+  {
+    "name": "a search keeps what matches and the folders it sits in",
+    "paths": [
+      "apps/ios/Visor/Code/a.swift",
+      "apps/ios/Visor/Code/b.swift",
+      "apps/web/index.ts",
+      "packages/only/deep/file.ts",
+      "tools/one/two/run.sh",
+      "tools/one/two/three/x.sh",
+      "README.md"
+    ],
+    "query": "code",
+    "rows": [
+      {
+        "path": "apps",
+        "name": "apps",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "apps/ios/Visor/Code",
+        "name": "ios/Visor/Code",
+        "depth": 1,
+        "folder": true
+      },
+      {
+        "path": "apps/ios/Visor/Code/a.swift",
+        "name": "a.swift",
+        "depth": 2,
+        "folder": false
+      },
+      {
+        "path": "apps/ios/Visor/Code/b.swift",
+        "name": "b.swift",
+        "depth": 2,
+        "folder": false
+      }
+    ]
+  },
+  {
+    "name": "a search ignores case",
+    "paths": [
+      "apps/ios/Visor/Code/a.swift",
+      "apps/ios/Visor/Code/b.swift",
+      "apps/web/index.ts",
+      "packages/only/deep/file.ts",
+      "tools/one/two/run.sh",
+      "tools/one/two/three/x.sh",
+      "README.md"
+    ],
+    "query": "VISOR/c",
+    "rows": [
+      {
+        "path": "apps",
+        "name": "apps",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "apps/ios/Visor/Code",
+        "name": "ios/Visor/Code",
+        "depth": 1,
+        "folder": true
+      },
+      {
+        "path": "apps/ios/Visor/Code/a.swift",
+        "name": "a.swift",
+        "depth": 2,
+        "folder": false
+      },
+      {
+        "path": "apps/ios/Visor/Code/b.swift",
+        "name": "b.swift",
+        "depth": 2,
+        "folder": false
+      }
+    ]
+  },
+  {
+    "name": "a search reads a backslash as a slash and trims spaces",
+    "paths": [
+      "apps/ios/Visor/Code/a.swift",
+      "apps/ios/Visor/Code/b.swift",
+      "apps/web/index.ts",
+      "packages/only/deep/file.ts",
+      "tools/one/two/run.sh",
+      "tools/one/two/three/x.sh",
+      "README.md"
+    ],
+    "query": "  apps\\web ",
+    "rows": [
+      {
+        "path": "apps",
+        "name": "apps",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "apps/web",
+        "name": "web",
+        "depth": 1,
+        "folder": true
+      },
+      {
+        "path": "apps/web/index.ts",
+        "name": "index.ts",
+        "depth": 2,
+        "folder": false
+      }
+    ]
+  },
+  {
+    "name": "a search matches a folder by its path",
+    "paths": [
+      "apps/ios/Visor/Code/a.swift",
+      "apps/ios/Visor/Code/b.swift",
+      "apps/web/index.ts",
+      "packages/only/deep/file.ts",
+      "tools/one/two/run.sh",
+      "tools/one/two/three/x.sh",
+      "README.md"
+    ],
+    "query": "one/two/",
+    "rows": [
+      {
+        "path": "tools/one/two",
+        "name": "tools/one/two",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "tools/one/two/three",
+        "name": "three",
+        "depth": 1,
+        "folder": true
+      },
+      {
+        "path": "tools/one/two/three/x.sh",
+        "name": "x.sh",
+        "depth": 2,
+        "folder": false
+      },
+      {
+        "path": "tools/one/two/run.sh",
+        "name": "run.sh",
+        "depth": 1,
+        "folder": false
+      }
+    ]
+  },
+  {
+    "name": "a search matches across a shared row",
+    "paths": [
+      "apps/ios/Visor/Code/a.swift",
+      "apps/ios/Visor/Code/b.swift",
+      "apps/web/index.ts",
+      "packages/only/deep/file.ts",
+      "tools/one/two/run.sh",
+      "tools/one/two/three/x.sh",
+      "README.md"
+    ],
+    "query": "only",
+    "rows": [
+      {
+        "path": "packages/only/deep",
+        "name": "packages/only/deep",
+        "depth": 0,
+        "folder": true
+      },
+      {
+        "path": "packages/only/deep/file.ts",
+        "name": "file.ts",
+        "depth": 1,
+        "folder": false
+      }
+    ]
+  }
+]

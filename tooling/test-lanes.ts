@@ -150,6 +150,7 @@ const SWIFT_SOURCES = new Set([
   'packages/shared/src/cron-schedule.fixtures.json',
   'packages/shared/src/uploads.fixtures.json',
   'packages/shared/src/home-grid.fixtures.json',
+  'packages/editor/src/tree/file-tree.fixtures.json',
   'apps/app/src/web/todos/todo-groups.fixtures.json',
   'apps/app/src/web/conversation/tools/tool-batches.fixtures.json',
   'apps/app/src/web/conversation/presentation.fixtures.json',
