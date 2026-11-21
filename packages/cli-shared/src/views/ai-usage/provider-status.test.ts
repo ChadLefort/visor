@@ -9,7 +9,7 @@ const hex = currentColors();
 const makeResult = (overrides: Partial<ProviderResult>): ProviderResult => ({
   id: 'openai-codex',
   family: 'openai-codex',
-  name: 'ChatGPT (Codex sign-in)',
+  name: 'Codex',
   status: 'success',
   limits: [],
   ...overrides,

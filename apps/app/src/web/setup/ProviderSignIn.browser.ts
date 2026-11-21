@@ -24,6 +24,7 @@ const models: ModelLoginStatus = {
   providers: [
     provider('anthropic', 'Anthropic'),
     provider('openai', 'OpenAI'),
+    provider('openai-codex', 'Codex'),
     provider('github-copilot', 'GitHub Copilot'),
     provider('claude-code', 'Claude Code'),
     { ...provider('deepseek', 'DeepSeek', true), signIn: undefined, apiKey: true, signOut: true },
@@ -49,25 +50,26 @@ const openModels = async (page: Page, openFixture: (url: URL) => Promise<void>) 
 
 const cards = (page: Page) => page.locator('.setup-providers > .setup-provider strong');
 
-test('setup offers Claude Code, OpenAI and Copilot first, with a signed-in provider beside them and the rest under More', async ({
+test('setup offers Claude Code, Codex and Copilot first, with a signed-in provider beside them and the rest under More', async ({
   page,
   openFixture,
 }) => {
   await openModels(page, openFixture);
 
-  await expect(cards(page)).toHaveText(['Claude Code', 'OpenAI', 'GitHub Copilot', 'DeepSeek']);
+  await expect(cards(page)).toHaveText(['Claude Code', 'Codex', 'GitHub Copilot', 'DeepSeek']);
   await expect(page.getByRole('button', { name: 'Sign out of DeepSeek' })).toBeVisible();
 
-  const more = page.getByRole('button', { name: 'More providers (2)' });
+  const more = page.getByRole('button', { name: 'More providers (3)' });
 
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await more.click();
   await expect(cards(page)).toHaveText([
     'Claude Code',
-    'OpenAI',
+    'Codex',
     'GitHub Copilot',
     'DeepSeek',
     'Anthropic',
+    'OpenAI',
     'xAI',
   ]);
   await expect(page.getByRole('button', { name: 'Fewer providers' })).toHaveAttribute(
@@ -75,5 +77,5 @@ test('setup offers Claude Code, OpenAI and Copilot first, with a signed-in provi
     'true',
   );
   // Each provider wears its own mark.
-  await expect(page.locator('.setup-provider-mark svg')).toHaveCount(6);
+  await expect(page.locator('.setup-provider-mark svg')).toHaveCount(7);
 });

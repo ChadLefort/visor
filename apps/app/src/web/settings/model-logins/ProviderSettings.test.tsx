@@ -19,14 +19,14 @@ const provider = (id: string, name: string, configured = false) => ({
 
 const codexUsage: ProviderUsageSnapshot = {
   state: 'ready',
-  providerId: 'openai',
-  family: 'openai',
+  providerId: 'openai-codex',
+  family: 'openai-codex',
   label: 'Provider account limits',
   observedAt: '2026-11-20T00:00:00.000Z',
   cacheAgeMs: 0,
   stale: false,
   account: {
-    label: 'OpenAI',
+    label: 'Codex',
     credentialSource: 'pi',
     status: 'success',
     observedAt: '2026-11-20T00:00:00.000Z',
@@ -55,7 +55,7 @@ test('Settings lists every provider without usage, and signs out of one', async 
         return Response.json({
           providers: [
             provider('claude-code', 'Claude Code'),
-            provider('openai', 'OpenAI', true),
+            provider('openai-codex', 'Codex', true),
             provider('github-copilot', 'GitHub Copilot'),
             provider('xai', 'xAI'),
             { ...provider('deepseek', 'DeepSeek'), signIn: undefined, apiKey: true },
@@ -82,6 +82,6 @@ test('Settings lists every provider without usage, and signs out of one', async 
   // Usage lives on the Usage page, not here.
   expect(screen.queryByText(/% used/)).toBeNull();
 
-  await view.user.click(screen.getByRole('button', { name: 'Sign out of OpenAI' }));
-  await waitFor(() => expect(signedOut).toEqual([{ provider: 'openai' }]));
+  await view.user.click(screen.getByRole('button', { name: 'Sign out of Codex' }));
+  await waitFor(() => expect(signedOut).toEqual([{ provider: 'openai-codex' }]));
 });

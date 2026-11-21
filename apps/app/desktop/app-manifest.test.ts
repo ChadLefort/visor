@@ -25,7 +25,14 @@ test('a release keeps its own visor and writes a manifest the app reads', async 
     // Every release ships visor, so setup offers the skill that shows agents how to run it.
     expect(release.skills).toContain('visor-cli');
     expect(parseAppManifest(await Bun.file(join(app, 'app.json')).json())).toEqual({
-      providers: ['claude-code', 'anthropic', 'openai', 'codex-images', 'github-copilot'],
+      providers: [
+        'claude-code',
+        'anthropic',
+        'openai',
+        'openai-codex',
+        'codex-images',
+        'github-copilot',
+      ],
     });
   } finally {
     await rm(app, { recursive: true, force: true });
