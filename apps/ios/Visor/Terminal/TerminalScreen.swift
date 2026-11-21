@@ -139,9 +139,10 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
       // so the grid keeps its size.
       .padding(.top, chrome.aboveRoom)
       // The bar floats over the terminal's foot, which stays the terminal's own colour under its glass,
-      // and rides up with the keyboard.
+      // and rides up with the keyboard. The colour runs on under the keyboard, whose rounded corners
+      // show what's behind them.
       .padding(.bottom, TerminalBar.height - TerminalBar.overlap)
-      .background(Color(uiColor: session.palette.background.uiColor))
+      .background { Color(uiColor: session.palette.background.uiColor).ignoresSafeArea() }
       .overlay(alignment: .bottom) {
         VStack(spacing: 8) {
           if keyboard.panelOpen {
