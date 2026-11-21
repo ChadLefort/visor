@@ -238,3 +238,35 @@ struct NeedIcon: View {
     }
   }
 }
+
+/// The running item above Home's composer, with Stop.
+struct RunningAccessory: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    if let item = app.dashboard?.running.first {
+      HStack(spacing: 10) {
+        ProgressView().controlSize(.small).tint(Palette.accent)
+
+        VStack(alignment: .leading, spacing: 0) {
+          Text(item.summary).font(.subheadline.weight(.semibold)).lineLimit(1)
+          Text([item.shownKey, item.isChat ? nil : item.stageName].compactMap { $0 }.joined(separator: " · "))
+            .font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+        }
+
+        Spacer(minLength: 0)
+
+        Button("Stop", systemImage: "stop.fill") { app.stop(item.key) }
+          .labelStyle(.iconOnly)
+          .buttonStyle(.glass)
+          .buttonBorderShape(.circle)
+      }
+      .padding(.leading, 14)
+      .padding(.trailing, 6)
+      .padding(.vertical, 6)
+      .contentShape(.rect)
+      .glassEffect(Palette.glass.interactive(), in: .capsule)
+      .onTapGesture { app.path.append(.conversation(item.key)) }
+    }
+  }
+}
