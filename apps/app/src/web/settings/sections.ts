@@ -205,7 +205,9 @@ const SECTION_LIST = [
     group: 'AI',
     title: 'Providers',
     settings: [{ id: 'models.providers', label: 'Providers' }],
-    terms: ['sign in', 'sign out', 'login', 'api key', 'usage', 'accounts'],
+    terms: ['sign in', 'sign out', 'login', 'api key', 'accounts'],
+    heading: true,
+    ownForms: true,
   },
   {
     id: 'image-generation',

@@ -1,34 +1,41 @@
+import { useQuery } from '@tanstack/react-query';
 import { Loading } from '@visor/ui/ui';
 import type { FC } from 'react';
 
 import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { usageQuery } from '@/web/usage/usage-query';
 
 import { useModelLogins } from './api';
-import { ProviderList } from './ProviderList';
-import { LoginPanel } from './ProviderLogin';
-import '@/web/shared/assets/setup-controls.css';
+import { ProviderPicker } from './ProviderPicker';
 
-/** Every provider Visor can read usage for, to sign in to or out of. Usage itself lives on the Usage page. */
+// Which account each provider is, as its usage reading names it; the usage itself isn't shown here.
+const useAccounts = () => {
+  const usage = useQuery(usageQuery);
+
+  return new Map(
+    (usage.data ?? []).flatMap(({ providerId, account }) =>
+      providerId && account?.accountName ? [[providerId, account.accountName] as const] : [],
+    ),
+  );
+};
+
+/** Every provider Visor can read usage for, to sign in to or out of. */
 export const ProviderSettings: FC = () => {
   const logins = useModelLogins();
-  const login = logins.data?.login;
-  const providers = logins.data?.providers ?? [];
-  const name = providers.find((provider) => provider.id === login?.provider)?.name;
+  const accounts = useAccounts();
 
   return (
-    <fieldset className="settings-section" data-setting-id="models.providers">
-      <legend>Providers</legend>
-      <p className="settings-section-description">
-        The model providers Visor can show usage for. Sign-ins and keys live in Pi, so a sign-in
-        made in Pi's terminal app shows here too.
-      </p>
+    <div className="provider-settings" data-setting-id="models.providers">
       {logins.error && <QueryErrorNotice query={logins} />}
       {logins.isPending ? (
         <Loading label="Checking model sign-ins" rows={3} />
       ) : (
-        <ProviderList providers={providers} waiting={login?.status === 'waiting'} />
+        <ProviderPicker
+          providers={logins.data?.providers ?? []}
+          login={logins.data?.login}
+          accounts={accounts}
+        />
       )}
-      {login && <LoginPanel login={login} name={name ?? login.provider} />}
-    </fieldset>
+    </div>
   );
 };

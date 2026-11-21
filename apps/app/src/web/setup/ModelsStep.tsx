@@ -1,19 +1,16 @@
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { type ModelLoginStatus, type ModelProvider } from '@visor/shared/setup';
+import { type ModelLoginStatus } from '@visor/shared/setup';
 import { ClaudeIcon } from '@visor/ui/BrandIcons';
-import { Button, IconButton } from '@visor/ui/controls';
-import { toast } from '@visor/ui/toast';
+import { IconButton } from '@visor/ui/controls';
 import { Loading } from '@visor/ui/ui';
 import { copyText } from '@visor/ui/useCopy';
-import { ChevronDown, Copy, KeyRound } from 'lucide-react';
-import { type FC, useState } from 'react';
-import { Label, ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
+import { Copy } from 'lucide-react';
+import { type FC } from 'react';
 
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
 import type { SettingsGroupProps } from '@/web/settings/draft';
-import { useModelLogins, useStartModelLogin } from '@/web/settings/model-logins/api';
-import { ProviderList } from '@/web/settings/model-logins/ProviderList';
-import { LoginPanel } from '@/web/settings/model-logins/ProviderLogin';
+import { useModelLogins } from '@/web/settings/model-logins/api';
+import { ProviderPicker } from '@/web/settings/model-logins/ProviderPicker';
 import { ThinkingSelect } from '@/web/settings/ModelSettings';
 import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
@@ -22,62 +19,6 @@ import { SetupOption } from './SetupOption';
 import '@/web/settings/assets/settings.css';
 
 const copy = (text: string) => void copyText(text);
-
-type ProviderSelectProps = {
-  providers: ModelProvider[];
-  value?: string;
-  onChange: (id?: string) => void;
-};
-
-const ProviderSelect: FC<ProviderSelectProps> = ({ providers, value, onChange }) => (
-  <Select
-    className="field"
-    value={value ?? null}
-    onChange={(key) => onChange(typeof key === 'string' ? key : undefined)}
-    data-setting-field
-  >
-    <Label>Provider</Label>
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronDown size={16} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox items={providers}>
-        {(provider) => <ListBoxItem id={provider.id}>{provider.name}</ListBoxItem>}
-      </ListBox>
-    </Popover>
-  </Select>
-);
-
-type ProvidersProps = { providers: ModelProvider[]; waiting: boolean };
-
-const ApiKeyStart: FC<ProvidersProps> = ({ providers, waiting }) => {
-  const keyed = providers.filter((provider) => provider.apiKey);
-  const [chosen, setChosen] = useState<string | undefined>(keyed[0]?.id);
-  const start = useStartModelLogin();
-
-  if (!keyed.length) return <p className="setup-muted">No provider here takes an API key.</p>;
-
-  return (
-    <div className="setup-key">
-      <ProviderSelect providers={keyed} value={chosen} onChange={setChosen} />
-      <Button
-        className="button"
-        isDisabled={!chosen || waiting || start.isPending}
-        onPress={() =>
-          chosen &&
-          start.mutate(
-            { provider: chosen, method: 'api_key' },
-            { onError: (error) => toast.error("Couldn't start adding the key", { error }) },
-          )
-        }
-      >
-        <KeyRound size={16} aria-hidden="true" />
-        Add a key
-      </Button>
-    </div>
-  );
-};
 
 type DefaultModelProps = SettingsGroupProps &
   Pick<ModelLoginStatus, 'providers' | 'models' | 'piDefault'>;
@@ -155,25 +96,11 @@ const ClaudeCodeSteps: FC = () => (
   </ol>
 );
 
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
-
-const keyedProviders = (providers: ModelProvider[]) => {
-  const names = providers.filter((provider) => provider.apiKey).map((provider) => provider.name);
-
-  if (!names.length) return 'No provider here takes an API key.';
-
-  if (names.length > 3) return `For ${names.slice(0, 3).join(', ')} and ${names.length - 3} more.`;
-
-  return `For ${LIST.format(names)}.`;
-};
-
 export const ModelsStep: FC<SettingsGroupProps> = (group) => {
   const logins = useModelLogins();
   const login = logins.data?.login;
   const providers = logins.data?.providers ?? [];
   const models = logins.data?.models ?? [];
-  const waiting = login?.status === 'waiting';
-  const name = providers.find((provider) => provider.id === login?.provider)?.name;
   const claudeCodeReady = providers.some(({ id, configured }) => id === CLAUDE_CODE && configured);
 
   if (logins.isPending) return <Loading label="Checking model sign-ins" rows={3} />;
@@ -181,8 +108,7 @@ export const ModelsStep: FC<SettingsGroupProps> = (group) => {
   return (
     <>
       {logins.error && <QueryErrorNotice query={logins} />}
-      <ProviderList providers={providers} waiting={waiting} featured />
-      {login && <LoginPanel login={login} name={name ?? login.provider} />}
+      <ProviderPicker providers={providers} login={login} featured />
       {models.length > 0 && (
         <DefaultModel
           {...group}
@@ -201,9 +127,6 @@ export const ModelsStep: FC<SettingsGroupProps> = (group) => {
             <ClaudeCodeSteps />
           </SetupOption>
         )}
-        <SetupOption icon={KeyRound} title="Use an API key" description={keyedProviders(providers)}>
-          <ApiKeyStart providers={providers} waiting={waiting} />
-        </SetupOption>
       </div>
     </>
   );

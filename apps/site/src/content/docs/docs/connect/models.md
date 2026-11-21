@@ -7,15 +7,17 @@ Visor runs every conversation on a model from a provider you sign in to. The lis
 
 ## Sign in
 
-Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Another provider you signed in to with Pi still shows, so you can sign out of it, and its models keep working in the pickers and chats like any other. Setup shows Claude Code, Codex and GitHub Copilot first, plus any you're already signed in to, and **More providers** shows the rest. Settings, Providers shows them all, each with **Sign out** for a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. Settings, Models picks models but doesn't sign in.
+Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Another provider you signed in to with Pi still shows, so you can sign out of it, and its models keep working in the pickers and chats like any other.
 
-You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copy of the [Claude Code](#claude-through-claude-code) provider. If you already use Pi, Visor picks up what it has set up, so there's less to do. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show **Signed in** straight away.
+Both pages list what you're signed in to under **Connected**, with the account when Visor knows it, and a menu to **Reconnect** or **Sign out** of a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. The rest are under **Add a provider**, each with **Sign in**, or **Add key** for one that only takes an API key; either opens a sheet to finish in. A provider that takes both shows **Use an API key instead** in its sheet. Setup shows Claude Code, Codex and GitHub Copilot first, and **More providers** shows the rest. Settings, Models picks models but doesn't sign in.
+
+You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copy of the [Claude Code](#claude-through-claude-code) provider. If you already use Pi, Visor picks up what it has set up, so there's less to do. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show under **Connected** straight away.
 
 A Pi package that adds a provider works in Visor too. Install it with `pi install`, and its models show in Visor without a restart. Visor loads only the part of a package that adds a provider, not its commands or anything else it does in Pi's terminal app.
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
-Each provider has a card with **Sign in**. Choosing it opens a panel, **Sign in to** the provider, that walks you through the provider's own method. While it waits, **Cancel** stops it. When it's done, the card says **Signed in** and offers **Reconnect**, and the panel says "Signed in to" the provider. If it fails, the panel shows the provider's message, or "Sign-in failed.", with **Try again**.
+**Sign in** opens a sheet, **Sign in to** the provider, that walks you through the provider's own method. While it waits, **Cancel** stops it. When it's done, the sheet closes and the provider moves up to **Connected**. If it fails, the sheet shows the provider's message, or "Sign-in failed.", with **Try again**.
 
 ### Anthropic
 
@@ -43,7 +45,7 @@ Uses a device code.
 
 ### Claude through Claude Code
 
-If you use Claude Code with a Claude plan, Visor runs Claude through Claude Code's own sign-in, on that plan. There's nothing to set up in Visor. When Claude Code is installed and signed in, the **Claude Code** card says **Signed in**, and its `claude-code` models are in the list.
+If you use Claude Code with a Claude plan, Visor runs Claude through Claude Code's own sign-in, on that plan. There's nothing to set up in Visor. When Claude Code is installed and signed in, **Claude Code** shows under **Connected**, and its `claude-code` models are in the list.
 
 Until it is, setup shows **Use your Claude subscription**, with how:
 
@@ -54,7 +56,7 @@ Until it is, setup shows **Use your Claude subscription**, with how:
    claude auth login
    ```
 
-3. Come back to Visor. The card says **Signed in**, with Claude Code's models.
+3. Come back to Visor. Claude Code shows under **Connected**, with its models.
 
 Claude Code keeps this sign-in, not Visor or Pi, so **Sign in** on the card can't do it for you. Sign out in Claude Code too. Visor ships its copy of the [`pi-claude-code`](https://github.com/earendil-works/pi-claude-code) provider. If you also installed that package with Pi, Visor uses its own copy.
 
@@ -69,9 +71,9 @@ You can use both, and pick the model per chat.
 
 ### API keys
 
-**Use an API key** covers providers that take a key, such as OpenRouter, Fireworks, Vercel AI Gateway and xAI. Choose the **Provider**, then **Add a key**. The panel, "Add your" provider "key", asks for the key in a masked field. **Continue** saves it, and the panel then says "Saved your" provider "key."
+**Add key** on Fireworks, Vercel AI Gateway or OpenCode Go, or **Use an API key instead** in another provider's sheet, opens "Add your" provider "key", which asks for the key in a masked field. **Save key** saves it in Pi, and the provider moves up to **Connected**.
 
-A key in your environment, like `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`, also makes that provider's models available, without a **Signed in** card.
+A key in your environment, like `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`, also makes that provider's models available, without showing it as connected.
 
 ### Custom and local models
 

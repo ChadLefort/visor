@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, test } from 'bun:test';
 
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 
 import { renderWebComponent } from '@/web/testing/render.fixture';
@@ -32,6 +32,7 @@ const codexUsage: ProviderUsageSnapshot = {
     observedAt: '2026-11-20T00:00:00.000Z',
     cacheAgeMs: 0,
     stale: false,
+    accountName: 'me@example.com',
     limits: [
       {
         label: 'Weekly limit',
@@ -44,7 +45,7 @@ const codexUsage: ProviderUsageSnapshot = {
   },
 };
 
-test('Settings lists every provider without usage, and signs out of one', async () => {
+test('Settings lists connected providers with their accounts, the rest as tiles, and signs out of one', async () => {
   const signedOut: unknown[] = [];
 
   const view = await renderWebComponent(<ProviderSettings />, {
@@ -75,13 +76,20 @@ test('Settings lists every provider without usage, and signs out of one', async 
     },
   });
 
-  // No More here: every provider shows.
-  await screen.findByText('xAI');
+  const connected = await screen.findByRole('region', { name: 'Connected' });
+
+  await within(connected).findByText('ChatGPT plan · me@example.com');
+
+  const add = screen.getByRole('region', { name: 'Add a provider' });
+
+  // Every other provider is a tile here, with no More.
+  expect(within(add).getAllByRole('listitem')).toHaveLength(4);
   expect(screen.queryByRole('button', { name: /More providers/ })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Add a key for Fireworks' })).toBeTruthy();
+  expect(within(add).getByRole('button', { name: 'Add a key for Fireworks' })).toBeTruthy();
   // Usage lives on the Usage page, not here.
   expect(screen.queryByText(/% used/)).toBeNull();
 
-  await view.user.click(screen.getByRole('button', { name: 'Sign out of Codex' }));
+  await view.user.click(within(connected).getByRole('button', { name: 'More for Codex' }));
+  await view.user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
   await waitFor(() => expect(signedOut).toEqual([{ provider: 'openai-codex' }]));
 });
