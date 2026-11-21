@@ -38,7 +38,7 @@ const fixtureDependencies = (
   reports: StartupFailure[],
   application: DesktopApplication,
   host: DesktopHost,
-) => ({
+): Parameters<typeof startDesktop>[0] => ({
   prepareWindow: async () => {
     calls.push('setup');
 
@@ -74,13 +74,61 @@ const fixture = () => {
   return { calls, reports, application, host, dependencies };
 };
 
-// The window opens on its launch page first, so the backend starts behind it.
-test('startup opens the window before it starts the application', async () => {
+// Building the window blocks the thread, so the backend starts first and finishes behind it.
+test('startup starts the application before it builds the window', async () => {
   const f = fixture();
 
   expect(await startDesktop(f.dependencies)).toBe(true);
-  expect(f.calls).toEqual(['setup', 'window', 'start', 'ready']);
+  expect(f.calls).toEqual(['setup', 'start', 'window', 'ready']);
   expect(f.reports).toEqual([]);
+});
+
+test("the window waits for the backend's spawn, not for the backend to answer", async () => {
+  const f = fixture();
+  const { promise: windowBuilt, resolve: built } = Promise.withResolvers<void>();
+  const createWindow = f.host.createWindow;
+
+  f.host.createWindow = (options) => {
+    built();
+
+    return createWindow(options);
+  };
+
+  f.dependencies.startApplication = async (_setup, launching) => {
+    f.calls.push('start');
+    await Bun.sleep(0);
+    f.calls.push('spawned');
+    launching();
+    await windowBuilt;
+    f.calls.push('answered');
+
+    return f.application;
+  };
+
+  expect(await startDesktop(f.dependencies)).toBe(true);
+  expect(f.calls).toEqual(['setup', 'start', 'spawned', 'window', 'answered', 'ready']);
+});
+
+test('the window opens anyway when the backend never says it has spawned', async () => {
+  const f = fixture();
+  const { promise: windowBuilt, resolve: built } = Promise.withResolvers<void>();
+  const createWindow = f.host.createWindow;
+
+  f.host.createWindow = (options) => {
+    built();
+
+    return createWindow(options);
+  };
+
+  f.dependencies.startApplication = async () => {
+    f.calls.push('start');
+    await windowBuilt;
+
+    return f.application;
+  };
+
+  expect(await startDesktop(f.dependencies)).toBe(true);
+  expect(f.calls).toEqual(['setup', 'start', 'window', 'ready']);
 });
 
 test('a native host that failed to load is loaded again to report a failed start', async () => {
@@ -97,7 +145,8 @@ test('a native host that failed to load is loaded again to report a failed start
   };
 
   expect(await startDesktop(f.dependencies)).toBe(false);
-  expect(f.calls).toEqual(['setup']);
+  // The backend it started stays, as after a quit; this window lets go of it.
+  expect(f.calls).toEqual(['setup', 'start', 'gate', 'close']);
   expect(f.reports).toHaveLength(1);
   expect(loads).toBe(2);
 });
@@ -115,7 +164,7 @@ test('startup reports a static native error without leaking details', async () =
   expect(JSON.stringify(f.reports)).not.toContain('fixture-secret');
 });
 
-test('window creation failure reports the failed start before the application starts', async () => {
+test('window creation failure reports the failed start and lets go of the application', async () => {
   const f = fixture();
 
   f.host.createWindow = () => {
@@ -123,7 +172,7 @@ test('window creation failure reports the failed start before the application st
   };
 
   expect(await startDesktop(f.dependencies)).toBe(false);
-  expect(f.calls).toEqual(['setup']);
+  expect(f.calls).toEqual(['setup', 'start', 'gate', 'close']);
   expect(f.reports).toHaveLength(1);
 });
 

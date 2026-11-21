@@ -17,11 +17,15 @@ type NativeStartup = {
   reportDesktopStartupFailure: (failure: StartupFailure) => Promise<void>;
 };
 
-type StartupDependencies = {
+type StartupDependencies<Setup extends DesktopWindowSetup> = {
   /** What the window needs, from the profile's own files: quick, so the window opens at once. */
-  prepareWindow: () => Promise<DesktopWindowSetup>;
-  /** Everything else: the runtime check and the backend, which run behind the open window. */
-  startApplication: (setup: DesktopWindowSetup) => Promise<DesktopApplication>;
+  prepareWindow: () => Promise<Setup>;
+  /**
+   * Everything else: the runtime check and the backend, which start before the window and finish
+   * behind it. Building the window blocks this thread, so it waits until `launching` is called,
+   * once the backend's process is spawned or there's no reason to wait for it.
+   */
+  startApplication: (setup: Setup, launching: () => void) => Promise<DesktopApplication>;
   loadNative: () => Promise<NativeStartup>;
   onStarted: (lifecycle: ReturnType<typeof createDesktopLifecycle>) => void;
   /** When the window's setup is read, its native code loaded, and the window is up. */
@@ -39,22 +43,29 @@ const FAILURE: StartupFailure = {
     'The private profile may already be in use or unavailable, the local port may be occupied, or application files may be missing. Quit, close the other Visor instance or resolve the port conflict without stopping unrelated services, then try again. Reinstall Visor if application files are missing.',
 };
 
-/** The window opens on its launch page first, and the backend starts behind it. */
-const openWindow = async (dependencies: StartupDependencies, native: Promise<NativeStartup>) => {
-  const setup = await dependencies.prepareWindow();
+// The most the window waits for the backend's spawn, which normally goes out well within this.
+const WINDOW_HOLD_MS = 300;
 
-  dependencies.onWindowSetup?.();
+/**
+ * The backend starts first and the window opens on its launch page behind it. Building the window
+ * blocks this thread for most of a second, so the window waits until the backend's process is out,
+ * and the backend starts while the window is built rather than after.
+ */
+const openWindow = async <Setup extends DesktopWindowSetup>(
+  dependencies: StartupDependencies<Setup>,
+  native: Promise<NativeStartup>,
+  launch: {
+    setup: Setup;
+    application: Promise<DesktopApplication>;
+    launched: Promise<void>;
+  },
+) => {
+  const { setup, application, launched } = launch;
+
+  // An application that settles first, as one that failed, has no spawn to wait for.
+  await Promise.race([launched, application.then(), Bun.sleep(WINDOW_HOLD_MS)]).catch(() => {});
 
   const host = (await native).createElectrobunHost();
-
-  const {
-    promise: application,
-    resolve: started,
-    reject: failed,
-  } = Promise.withResolvers<DesktopApplication>();
-
-  // The window only waits on it; a failure is reported below.
-  void application.catch(() => {});
 
   const { lifecycle } = attachDesktopHost(
     {
@@ -68,12 +79,13 @@ const openWindow = async (dependencies: StartupDependencies, native: Promise<Nat
 
   dependencies.onWindow?.();
 
-  return { setup, lifecycle, started, failed };
+  return lifecycle;
 };
 
-export const startDesktop = async (dependencies: StartupDependencies) => {
-  let application: DesktopApplication | undefined;
-  let fail: ((error: unknown) => void) | undefined;
+export const startDesktop = async <Setup extends DesktopWindowSetup>(
+  dependencies: StartupDependencies<Setup>,
+) => {
+  let application: Promise<DesktopApplication> | undefined;
   // The window's native side loads while its setup is read.
   const loadingNative = dependencies.loadNative();
 
@@ -81,24 +93,38 @@ export const startDesktop = async (dependencies: StartupDependencies) => {
   void loadingNative.then(() => dependencies.onNativeLoaded?.()).catch(() => {});
 
   try {
-    const { setup, lifecycle, started, failed } = await openWindow(dependencies, loadingNative);
+    const setup = await dependencies.prepareWindow();
 
-    fail = failed;
-    application = await dependencies.startApplication(setup);
-    started(application);
+    dependencies.onWindowSetup?.();
+
+    const { promise: launched, resolve: launching } = Promise.withResolvers<void>();
+
+    application = dependencies.startApplication(setup, launching);
+    // The window only waits on it; a failure is reported below.
+    void application.catch(() => {});
+
+    const lifecycle = await openWindow(dependencies, loadingNative, {
+      setup,
+      application,
+      launched,
+    });
+
+    await application;
     dependencies.onStarted(lifecycle);
 
     return true;
   } catch (error) {
-    fail?.(error);
     // The dialog only says Visor couldn't start; the reason goes to stderr, or the journal on Linux.
     console.error('Visor could not start:', error instanceof Error ? error.message : error);
 
     try {
-      if (application) {
-        application.rejectNewRequests();
-        await application.close();
-      }
+      // One that still starts once the window failed is detached as it answers, as a quit would.
+      void application
+        ?.then(async (started) => {
+          started.rejectNewRequests();
+          await started.close();
+        })
+        .catch(() => {});
 
       const native = await loadingNative.catch(() => dependencies.loadNative());
 
