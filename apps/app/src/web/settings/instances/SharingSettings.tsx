@@ -25,13 +25,16 @@ const NAME_WAIT = 400;
 const machine = (view: SharingView) =>
   view.publishing === 'bonjour' ? 'this Mac' : 'this machine';
 
-type NameStatusProps = { name: string; current: string; onUse: (name: string) => void };
+type NameStatusProps = {
+  name: string;
+  current: string;
+  check: ReturnType<typeof useNameCheck>;
+  settled: string;
+  onUse: (name: string) => void;
+};
 
 // Checked as the owner types; this instance's own name is always its own.
-const NameStatus: FC<NameStatusProps> = ({ name, current, onUse }) => {
-  const [settled] = useDebouncedValue(name, { wait: NAME_WAIT });
-  const check = useNameCheck(settled, current);
-
+const NameStatus: FC<NameStatusProps> = ({ name, current, check, settled, onUse }) => {
   if (!SHORT_NAME.test(name))
     return (
       <span className="settings-share-check" data-tone="danger">
@@ -52,14 +55,14 @@ const NameStatus: FC<NameStatusProps> = ({ name, current, onUse }) => {
 
   if (check.error) return <span className="settings-share-check">Couldn't check the name</span>;
 
+  const suggestion = check.data?.suggestion;
+
   return (
     <span className="settings-share-check" data-tone="danger">
-      {check.data?.suggestion
-        ? `Taken by another device, try visor-${check.data.suggestion}`
-        : 'Taken by another device'}
-      {check.data?.suggestion && (
-        <Button className="button button-quiet" onPress={() => onUse(check.data?.suggestion ?? '')}>
-          Use visor-{check.data.suggestion}
+      {suggestion ? `Taken by another device, try visor-${suggestion}` : 'Taken by another device'}
+      {suggestion && (
+        <Button className="button button-quiet" onPress={() => onUse(suggestion)}>
+          Use visor-{suggestion}
         </Button>
       )}
     </span>
@@ -71,11 +74,14 @@ const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
   const rename = useSetNetworkName();
   const name = draft ?? view.name;
   const own = view.certificate === 'own';
+  const [settled] = useDebouncedValue(name, { wait: NAME_WAIT });
+  const check = useNameCheck(settled, view.name);
 
-  const save = (next: string) => {
+  // Saves a name the check found free, like the one it offered; a taken one stays a draft.
+  const save = (next: string, free: boolean) => {
     setDraft(next);
 
-    if (next === view.name || !SHORT_NAME.test(next)) return;
+    if (next === view.name || !SHORT_NAME.test(next) || !free) return;
 
     rename.mutate(
       { name: next },
@@ -86,14 +92,16 @@ const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
     );
   };
 
+  const typedFree = settled === name && check.data?.available === true;
+
   return (
     <TextField
       className="field"
       value={own ? view.hostname : name}
       onChange={(value) => setDraft(value.toLowerCase())}
-      onBlur={() => save(name)}
+      onBlur={() => save(name, typedFree)}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') save(name);
+        if (event.key === 'Enter') save(name, typedFree);
       }}
       isDisabled={own || rename.isPending}
       autoComplete="off"
@@ -113,7 +121,13 @@ const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
         )}
         {!own && (
           <span role="status">
-            <NameStatus name={name} current={view.name} onUse={save} />
+            <NameStatus
+              name={name}
+              current={view.name}
+              check={check}
+              settled={settled}
+              onUse={(suggestion) => save(suggestion, true)}
+            />
           </span>
         )}
       </div>

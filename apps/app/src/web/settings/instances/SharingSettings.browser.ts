@@ -112,6 +112,9 @@ test('sharing shows its network name, checks a new one and offers the next free 
 
   await share.getByRole('textbox', { name: 'Network name' }).fill('tower');
   await expect(share.getByText('Taken by another device, try visor-tower-2')).toBeVisible();
+  // Leaving the field keeps a taken name as a draft rather than saving it.
+  await share.getByRole('textbox', { name: 'Network name' }).blur();
+  expect(sent.some(([path]) => path === '/api/sharing/name')).toBe(false);
   await share.getByRole('button', { name: 'Use visor-tower-2' }).click();
   await expect.poll(() => sent).toContainEqual(['/api/sharing/name', { name: 'tower-2' }]);
   await expect(share.getByRole('link', { name: 'https://visor-tower-2.local:3141' })).toBeVisible();

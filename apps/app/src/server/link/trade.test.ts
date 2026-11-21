@@ -70,3 +70,25 @@ test('signed calls send the link key and never follow a redirect; joining sends 
   expect(sent[2]?.headers).toEqual({ 'Content-Type': 'application/json' });
   expect(sent[2]?.redirect).toBeUndefined();
 });
+
+test('pinned authorities count only for .local names', async () => {
+  const { pinnedTls } = await import('./trade');
+  const { createAuthority } = await import('@/server/local-backend/sharing/authority');
+  const ca = createAuthority('Visor on Cake').certificate;
+
+  const state = {
+    config: {
+      self: 'https://visor-m3.local:3141',
+      key: `pil_${'a'.repeat(43)}`,
+      group: { master: 'https://visor-m3.local:3141', members: [], at: 0 },
+      shared: {},
+      invites: [],
+      cas: [ca],
+    },
+  } as never;
+
+  expect(pinnedTls(state, 'https://visor-cake.local:3141')).toMatchObject({
+    tls: { ca: expect.arrayContaining([ca]) },
+  });
+  expect(pinnedTls(state, 'https://visor.example.com')).toEqual({});
+});

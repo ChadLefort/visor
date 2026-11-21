@@ -93,10 +93,13 @@ export const publicMember = ({
 
 /**
  * The authorities other instances' certificates may come from: those pinned when linking with a
- * matching code and the ones members say they use, besides the usual public ones. Without any,
- * calls trust only the public ones, as an instance behind a reverse proxy needs.
+ * matching code and the ones members say they use, besides the usual public ones. They count only
+ * for `.local` names, which is all they may vouch for, so an instance at a public address, like
+ * behind a reverse proxy, is trusted only as the public authorities say.
  */
-export const pinnedTls = ({ config, pin }: LinkState) => {
+export const pinnedTls = ({ config, pin }: LinkState, url: string) => {
+  if (!URL.canParse(url) || !new URL(url).hostname.endsWith('.local')) return {};
+
   const pins = [
     ...(pin ? [pin] : []),
     ...(config?.cas ?? []),
@@ -182,7 +185,7 @@ export const post = (
     headers: { 'Content-Type': 'application/json', ...(signedBy ? signature(signedBy) : {}) },
     body: JSON.stringify(body),
     ...(signedBy ? { redirect: 'error' as const } : {}),
-    ...pinnedTls(state),
+    ...pinnedTls(state, url),
     signal,
   });
 

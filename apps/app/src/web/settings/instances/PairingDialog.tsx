@@ -42,7 +42,7 @@ const message = (side: PairingSide, asked: boolean) => {
       }
     : {
         title: `Link with ${side.name}?`,
-        body: `${side.name} joins its group and shares your profile and preferences with it.`,
+        body: `This instance joins ${side.name}'s group and shares your profile and preferences with it. Notifications go to the instance that leads.`,
       };
 };
 
@@ -66,8 +66,9 @@ export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, on
   const shown = side ? message(side, asked) : undefined;
   const done = side?.state === 'linked' || side?.state === 'failed';
 
+  // Closing forgets the request on both sides, whether it ended or not, so no tab shows it again.
   const close = () => {
-    if (side && !done) cancel.mutate(side.id);
+    if (side) cancel.mutate(side.id);
 
     onClose();
   };
@@ -93,7 +94,7 @@ export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, on
           {confirm.error && <ErrorNotice>{errorText(confirm.error)}</ErrorNotice>}
           <div className="confirm-actions">
             {done ? (
-              <Button className="button button-primary" autoFocus onPress={onClose}>
+              <Button className="button button-primary" autoFocus onPress={close}>
                 Done
               </Button>
             ) : (

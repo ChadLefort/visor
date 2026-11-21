@@ -149,7 +149,7 @@ const sideOf = ({ id, name, url, color, icon, code, state, error }: PairingSide)
 const live = <T extends { until: number; state: PairingSide['state'] }>(
   state: PairingState,
   side: T | undefined,
-) => (side && (side.until > state.now() || side.state === 'linked') ? side : undefined);
+) => (side && side.until > state.now() ? side : undefined);
 
 // The first step goes out before either side trusts the other, so it carries nothing secret, and
 // what comes back counts only once both owners see the same code. Every later step is pinned.

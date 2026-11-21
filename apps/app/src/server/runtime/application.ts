@@ -800,7 +800,7 @@ const createInstanceServices = (
   // Linked instances' certificates may come from an authority pinned on linking.
   const instanceStatus = createInstanceStatus(
     async () => (await core.readSettings()).instances ?? [],
-    (url, init) => fetch(url, { ...init, ...link.peerTls() }),
+    (url, init) => fetch(url, { ...init, ...link.peerTls(url) }),
   );
 
   const shared = createSharingParts(core, link);
@@ -810,8 +810,11 @@ const createInstanceServices = (
   const pairing = createPairing({
     self: async () => {
       const [view, ca] = await Promise.all([shared.view(), shared.issuingAuthority()]);
+      const linked = link.view();
+      // A linked instance is known to its group by the address it linked with.
+      const url = linked.linked ? linked.self : view.url;
 
-      return view.url && ca && view.certificate === 'visor' ? { url: view.url, ca } : undefined;
+      return url && ca && view.certificate === 'visor' ? { url, ca } : undefined;
     },
     own: async () => {
       const settings = await core.readSettings();

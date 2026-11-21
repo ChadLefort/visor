@@ -556,12 +556,12 @@ export const createLinkService = (options: LinkOptions) => {
         ? {
             url: config.group.master,
             headers: signature(config),
-            ...pinnedTls(state),
+            ...pinnedTls(state, config.group.master),
           }
         : undefined;
     },
     /** What a call to another linked instance trusts, with the authorities pinned on linking. */
-    peerTls: () => pinnedTls(state),
+    peerTls: (url: string) => pinnedTls(state, url),
     /** The linked instance sending a notice, if it is one. */
     sender: (headers: Headers) => callerOf(state, headers)?.url,
     /** The linked instance a call comes from, with its name. */
