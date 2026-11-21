@@ -10,15 +10,23 @@ It stops Visor first, the way the docs say to. On a Mac it quits the app, then r
 bun run profile backup
 ```
 
-This copies `~/.config/visor` and `~/.pi/agent` into `~/.visor-backups/<YYYYMMDD-HHMMSS>-<commit>`. The commit is the running build's. On a Mac that's the app's `CFBundleVersion`, and on Linux the commit of the checkout the service runs. The copies are clones. `cp -c` makes them on APFS and `cp --reflink=auto` on Linux, so they take almost no space until files change. A Mac skips Unix sockets.
+This copies `~/.config/visor` and the parts of `~/.pi/agent` Visor uses into `~/.visor-backups/<YYYYMMDD-HHMMSS>-<commit>`. The commit is the running build's. On a Mac that's the app's `CFBundleVersion`, and on Linux the commit of the checkout the service runs. The copies are clones. `cp -c` makes them on APFS and `cp --reflink=auto` on Linux, so they take almost no space until files change.
 
-| Command                                | Does                                                                                                                  |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `bun run profile backups`              | Lists backups with their sizes                                                                                        |
-| `bun run profile restore <name>`       | Stops Visor, moves the current folders into `~/.visor-backups/replaced-<time>`, copies the backup in and starts Visor |
-| `bun run profile prune --keep <count>` | Deletes all but the newest backups. Nothing else deletes a backup, and prune leaves `replaced-` folders alone         |
+The tool and Settings, Backups share one implementation, in `apps/app/src/server/backups`. The tool only adds stopping and starting Visor. A backup holds:
 
-A restore that fails leaves Visor stopped, so a half-restored profile never starts. The backup stays as it was, so you can restore it again. The error names any `.restoring` folder to remove first.
+- Every top-level entry of `~/.config/visor` except `backend.log`, `backend.log.*`, `*.lock` and `runtime/`.
+- From `~/.pi/agent`, only `auth.json`, `models.json`, `models-store.json`, `settings.json`, `mcp.json`, `agents/` and `prompts/`. Pi's sessions, packages, extensions and caches would make every backup on ext4 over a gigabyte. Links are copied as links.
+- A `backup.json` that says who made it (`manual` or `update`), the build and when. Backups made before it existed list as manual.
+
+The app makes and restores backups only as its backend starts, before anything opens the profile. The running backend writes `~/.visor-backups/pending.json` and restarts. The next start removes that file before acting, ignores one older than ten minutes, and skips if another backend holds the profile's lock. It also makes an `update` backup when the build differs from the one in `state.json` and both are known, then prunes `update` backups past the count in `settings.json`. Those settings stay in `~/.visor-backups` rather than `config.json`, since they belong to this machine. Each result goes in `state.json`, which Settings reads.
+
+| Command                                | Does                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run profile backups`              | Lists backups with their sizes                                                                                                              |
+| `bun run profile restore <name>`       | Stops Visor, swaps in the backup's entries one by one, moves each one it replaces into `~/.visor-backups/replaced-<time>`, and starts Visor |
+| `bun run profile prune --keep <count>` | Deletes all but the newest backups of either kind. Prune leaves `replaced-` folders alone                                                   |
+
+A restore swaps only the entries the backup holds, so one without `.pi/agent` leaves Pi's files alone, and an older backup of the whole folder gives back only the entries above. It copies each entry beside its place, into `<folder>.restoring`, then renames it in. A restore that fails part way moves back everything it moved, keeps its copies in `replaced-<time>/unfinished`, and leaves Visor stopped. The backup stays as it was, so you can restore it again.
 
 ## Try Visor as a fresh user
 

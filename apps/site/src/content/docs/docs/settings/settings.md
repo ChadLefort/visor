@@ -7,14 +7,14 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 Settings is one page per section, at `/settings/<section>`, grouped down the side:
 
-| Group       | Sections                                                                 |
-| ----------- | ------------------------------------------------------------------------ |
-| General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar |
-| AI          | Models, Instructions, Memory, Image generation, Tools, skills and MCP    |
-| Work        | Workflow, Workflow stages, Projects, GitHub, Jira                        |
-| Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)    |
-| This Mac    | Mac app window, Background, macOS permissions, Simulators                |
-| Advanced    | Advanced (listen address, ports, browser address and Orchestrator)       |
+| Group       | Sections                                                                                                   |
+| ----------- | ---------------------------------------------------------------------------------------------------------- |
+| General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                   |
+| AI          | Models, Instructions, Memory, Image generation, Tools, skills and MCP                                      |
+| Work        | Workflow, Workflow stages, Projects, GitHub, Jira                                                          |
+| Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                      |
+| This Mac    | Mac app window, Background, macOS permissions, Simulators                                                  |
+| Advanced    | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address and Orchestrator) |
 
 The side list's top row has two icon buttons, Back to Visor and the collapse toggle. Collapsed, the list becomes a rail with the two stacked.
 

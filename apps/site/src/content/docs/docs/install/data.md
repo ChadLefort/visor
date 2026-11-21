@@ -48,8 +48,19 @@ On macOS the desktop app also keeps a copy of your shell environment, which can 
 
 Settings, Advanced also has the **Listen address**, **Port** and **Browser address**. Changes there need a restart.
 
-## Back up and move
+## Backups
+
+Settings, Backups keeps copies of the profile folder and the parts of `~/.pi/agent` Visor uses: `auth.json`, `models.json`, `models-store.json`, `settings.json`, `mcp.json`, `agents/` and `prompts/`. Pi's sessions, packages and caches aren't copied, and neither are `backend.log` and lock files. Backups go in `~/.visor-backups` on the same computer.
+
+- **Back up now** restarts Visor to make the backup, which stops any replies still running. Visor is back in a few seconds.
+- **Back up before each update** makes a backup the first time Visor starts a new build. **Keep** sets how many of these Visor keeps, and it deletes the oldest past that. Backups you make yourself stay until you delete them.
+- **Restore** restarts Visor with the backup in place. Sign-ins, linked instances and certificates go back to that time too. What it replaces moves to `~/.visor-backups/replaced-<time>` and isn't deleted. If a restore fails part way, Visor puts everything back as it was and Settings says what went wrong.
+- Visor skips a backup when a Mac has under 1 GB free, or when the copy would leave under 2 GB free on Linux. Settings says when it skipped one.
+
+Backups need the Mac app, or a backend started with `bun run backend:start`. On a Mac, and on Linux file systems that support it, the copies are clones, which take almost no space until files change.
+
+From a checkout, `bun run profile backup` and `bun run profile restore <name>` do the same with Visor stopped.
+
+## Move to another machine
 
 Stop the backend before copying the profile, so the database isn't mid-write. On the new machine, run `bun run setup` from a checkout. It backs up the copied database and asks you to trust the machine as the owner's device. Copy `~/.pi/agent/auth.json` too if you want your model sign-ins.
-
-From a checkout, `bun run profile backup` stops Visor, copies the profile and `~/.pi/agent` into `~/.visor-backups`, and starts Visor again. `bun run profile restore <name>` puts one back and keeps the folders it replaced.

@@ -17,7 +17,8 @@ const HELP = `Usage: bun run profile <command> [--practice]
                          (auth.json) and custom models (models.json).
   fresh restore          Put everything back. What the trial made is kept, never deleted.
   fresh status           Say what is stashed.
-  backup                 Copy ~/${VISOR_PROFILE} and ~/${PI_AGENT} into ~/.visor-backups.
+  backup                 Copy ~/${VISOR_PROFILE} and what Visor uses of ~/${PI_AGENT}
+                         into ~/.visor-backups.
   backups                List backups with their sizes.
   restore <name>         Put a backup in place. What it replaces is kept in replaced-<time>.
   prune --keep <count>   Delete all but the newest <count> backups.
