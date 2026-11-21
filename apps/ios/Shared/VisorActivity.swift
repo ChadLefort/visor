@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import VisorKit
 
 /// The running item on the Lock Screen and in the Dynamic Island.
 nonisolated struct VisorActivityAttributes: ActivityAttributes {
@@ -9,8 +10,7 @@ nonisolated struct VisorActivityAttributes: ActivityAttributes {
     /// Where that stage falls among the item's stages, for the progress segments.
     var stageIndex: Int
     var stageCount: Int
-    /// "running", "approval", "blocked", "question" or "done", which ends the activity.
-    var status: String
+    var status: ActivityStatus
     /// What the agent is doing, or what it needs from the owner.
     var detail: String
     /// When it started, in seconds since 1970, as the server's pushes send it. A `Date` would decode

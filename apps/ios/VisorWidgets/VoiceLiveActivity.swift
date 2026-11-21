@@ -20,12 +20,12 @@ struct VoiceLiveActivity: Widget {
           SentinelMark().frame(width: 40).padding(.leading, 6).padding(.top, 4)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Text(Self.phase(state)).font(.caption.weight(.semibold)).foregroundStyle(Self.color(state))
+          Text(state.phase.label).font(.caption.weight(.semibold)).foregroundStyle(Self.color(state))
             .padding(.trailing, 6).padding(.top, 6)
         }
         DynamicIslandExpandedRegion(.center) {
           Bars(
-            levels: state.levels, color: Self.color(state), dashed: state.phase == "thinking", width: 6, spacing: 4,
+            levels: state.levels, color: Self.color(state), dashed: state.phase == .thinking, width: 6, spacing: 4,
             height: 30
           )
           .padding(.top, 8)
@@ -41,7 +41,7 @@ struct VoiceLiveActivity: Widget {
         SentinelMark().frame(width: 22)
       } compactTrailing: {
         Bars(
-          levels: Array(state.levels.suffix(5)), color: Self.color(state), dashed: state.phase == "thinking", width: 3,
+          levels: Array(state.levels.suffix(5)), color: Self.color(state), dashed: state.phase == .thinking, width: 3,
           spacing: 2, height: 16)
       } minimal: {
         SentinelMark().frame(width: 20)
@@ -51,17 +51,8 @@ struct VoiceLiveActivity: Widget {
     }
   }
 
-  static func phase(_ state: VoiceActivityAttributes.ContentState) -> String {
-    switch state.phase {
-    case "listening": "Listening"
-    case "thinking": "Thinking"
-    case "speaking": "Speaking"
-    default: "Done"
-    }
-  }
-
   static func color(_ state: VoiceActivityAttributes.ContentState) -> Color {
-    state.phase == "speaking" ? Palette.accent : state.phase == "listening" ? Palette.text : Palette.muted
+    state.phase == .speaking ? Palette.accent : state.phase == .listening ? Palette.text : Palette.muted
   }
 }
 
@@ -76,12 +67,12 @@ struct VoiceLockScreen: View {
         HStack {
           Text("Visor").font(.headline).foregroundStyle(Palette.text)
           Spacer()
-          Text(VoiceLiveActivity.phase(state)).font(.caption.weight(.semibold)).foregroundStyle(
+          Text(state.phase.label).font(.caption.weight(.semibold)).foregroundStyle(
             VoiceLiveActivity.color(state))
         }
 
         Bars(
-          levels: state.levels, color: VoiceLiveActivity.color(state), dashed: state.phase == "thinking", width: 5,
+          levels: state.levels, color: VoiceLiveActivity.color(state), dashed: state.phase == .thinking, width: 5,
           spacing: 4, height: 22)
 
         Text(state.line).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(2)

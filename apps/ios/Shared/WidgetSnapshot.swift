@@ -6,7 +6,7 @@ nonisolated struct WidgetSnapshot: Codable, Hashable {
     let key: String
     let title: String
     let detail: String
-    /// approval, blocked, question, finished or running, for the row's mark.
+    /// A need's kind, like approval or question, or a running item's `ActivityStatus`, for its mark.
     let kind: String
 
     var id: String { key }

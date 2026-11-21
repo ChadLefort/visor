@@ -29,17 +29,8 @@ enum Surfaces {
       key: ticket.key,
       title: ticket.summary,
       detail: [ticket.shownKey, ticket.question ?? ticket.statusLine].compactMap { $0 }.joined(separator: " · "),
-      kind: kind(ticket)
+      kind: ActivityStatus(ticket).rawValue
     )
-  }
-
-  static func kind(_ ticket: Ticket) -> String {
-    switch ticket.status {
-    case .approval: "approval"
-    case .blocked: "blocked"
-    case .running: "running"
-    default: ticket.question != nil ? "question" : "finished"
-    }
   }
 }
 
@@ -88,21 +79,12 @@ enum LiveActivities {
   }
 
   static func state(_ ticket: Ticket, startedAt: Date) -> VisorActivityAttributes.ContentState {
-    let index = ticket.stages.firstIndex { $0.id == ticket.stage } ?? 0
-    let status =
-      switch ticket.status {
-      case .running: "running"
-      case .approval: "approval"
-      case .blocked: "blocked"
-      default: ticket.question != nil ? "question" : "done"
-      }
-
-    return .init(
+    .init(
       stage: ticket.isChat ? "Working" : ticket.stageName,
-      stageIndex: index,
+      stageIndex: ticket.stageIndex ?? 0,
       stageCount: max(ticket.stages.count, 1),
-      status: status,
-      detail: ticket.blocker ?? ticket.question ?? ticket.statusLine,
+      status: ActivityStatus(ticket),
+      detail: ticket.activityDetail,
       startedAt: startedAt.timeIntervalSince1970)
   }
 }

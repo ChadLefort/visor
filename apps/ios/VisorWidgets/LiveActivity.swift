@@ -19,7 +19,7 @@ struct VisorLiveActivity: Widget {
           SentinelMark().frame(width: 34).padding(.leading, 4)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          if context.state.status == "running" {
+          if context.state.status == .running {
             Text(context.state.started, style: .timer).font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
               .frame(width: 56)
           }
@@ -47,7 +47,11 @@ struct VisorLiveActivity: Widget {
   }
 
   private func color(_ state: VisorActivityAttributes.ContentState) -> Color {
-    state.status == "running" ? Palette.accent : state.status == "blocked" ? Palette.red : Palette.yellow
+    switch state.status {
+    case .running: Palette.accent
+    case .blocked: Palette.red
+    default: Palette.yellow
+    }
   }
 }
 
@@ -61,17 +65,17 @@ struct LockScreenActivity: View {
         SentinelMark().frame(width: 30)
         Text("Visor").font(.headline).foregroundStyle(Palette.text)
         Spacer()
-        if state.status == "running" {
+        if state.status == .running {
           Text(state.started, style: .timer).font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
             .multilineTextAlignment(.trailing)
         } else {
-          Text(state.status == "approval" ? "Needs approval" : state.status == "blocked" ? "Blocked" : "Done")
-            .font(.caption.weight(.semibold)).foregroundStyle(state.status == "blocked" ? Palette.red : Palette.yellow)
+          Text(label).font(.caption.weight(.semibold))
+            .foregroundStyle(state.status == .blocked ? Palette.red : Palette.yellow)
         }
       }
 
       HStack(spacing: 8) {
-        if state.status == "running" {
+        if state.status == .running {
           ProgressView().controlSize(.small).tint(Palette.accent)
         }
         Text(attributes.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text).lineLimit(1)
@@ -90,11 +94,20 @@ struct LockScreenActivity: View {
         }
       }
 
-      if state.status != "running" {
+      if state.status != .running {
         ActivityActions(key: attributes.key, state: state)
       }
     }
     .padding(16)
+  }
+
+  private var label: String {
+    switch state.status {
+    case .approval: "Needs approval"
+    case .blocked: "Blocked"
+    case .question: "Question"
+    default: "Done"
+    }
   }
 }
 
@@ -107,10 +120,10 @@ struct ActivityActions: View {
     HStack {
       Text(state.detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(2)
       Spacer()
-      if state.status == "running" {
+      if state.status == .running {
         Button(intent: StopRunIntent(key: key)) { Label("Stop", systemImage: "stop.fill") }
           .tint(Palette.red)
-      } else if state.status == "approval" {
+      } else if state.status == .approval {
         Button(intent: ApproveIntent(key: key)) { Text("Approve") }
           .tint(Palette.accent)
       }

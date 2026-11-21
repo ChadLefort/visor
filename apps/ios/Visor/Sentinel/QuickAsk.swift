@@ -51,7 +51,7 @@ final class QuickAsk {
   }
 
   private func hear(_ heard: VoiceEngine.Heard) {
-    guard state.phase == "listening" else { return }
+    guard state.phase == .listening else { return }
 
     if heard.level > 0 { state.levels = VoiceLevels.pushing(heard.level, onto: state.levels) }
 
@@ -82,7 +82,7 @@ final class QuickAsk {
     case .said(let text): said = text
     }
 
-    state.phase = "thinking"
+    state.phase = .thinking
     state.heard = said
     state.levels = VoiceLevels.thinking
     push(now: true)
@@ -94,7 +94,7 @@ final class QuickAsk {
 
       guard !Task.isCancelled else { return }
 
-      state.phase = "speaking"
+      state.phase = .speaking
       state.reply = speech
       push(now: true)
       try await session.speak(speech, client: client, every: .milliseconds(220)) { [weak self] levels in
@@ -112,7 +112,7 @@ final class QuickAsk {
     session?.stop()
     session = nil
     task = nil
-    state.phase = "done"
+    state.phase = .done
 
     if let problem { state.reply = problem }
 
@@ -140,17 +140,17 @@ final class QuickAsk {
           let at = Double(step) * 0.25
 
           if step == 40 {
-            state.phase = "thinking"
+            state.phase = .thinking
             state.levels = VoiceLevels.thinking
           } else if step == 52 {
-            state.phase = "speaking"
+            state.phase = .speaking
             state.reply = "Two things need you: TEST-428 waits on approval, and the dependency review starts at nine."
           }
 
-          if state.phase == "listening" {
+          if state.phase == .listening {
             state.heard = String("What needs me this morning?".prefix(step))
             state.levels = Array(state.levels.dropFirst()) + [Float(0.2 + 0.7 * abs(sin(at * 3)))]
-          } else if state.phase == "speaking" {
+          } else if state.phase == .speaking {
             state.levels = (0..<VoiceLevels.count).map { Float(0.25 + 0.6 * abs(sin(at * 7 + Double($0)))) }
           }
 
