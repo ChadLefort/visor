@@ -35,19 +35,17 @@ struct SentinelView: View {
 
       Spacer(minLength: 40)
 
-      ZStack {
-        Circle().fill(ringColor).frame(width: 256, height: 256)
-        SentinelMark(look: eye.look).frame(width: 168)
-      }
-      .animation(.easeInOut(duration: 0.6), value: model.phase)
-      // It looks around while the owner talks and while it replies, and scans while it thinks.
-      .task(id: model.phase) {
-        switch model.phase {
-        case .listening, .speaking: await eye.wander(scanning: false)
-        case .thinking: await eye.wander(scanning: true)
-        case .failed: eye.look(0, 0)
+      // Sentinel with the same glow as on Home, rather than a ring around it.
+      SentinelMark(look: eye.look).frame(width: 190)
+        .animation(.easeInOut(duration: 0.6), value: model.phase)
+        // It looks around while the owner talks and while it replies, and scans while it thinks.
+        .task(id: model.phase) {
+          switch model.phase {
+          case .listening, .speaking: await eye.wander(scanning: false)
+          case .thinking: await eye.wander(scanning: true)
+          case .failed, .resting: eye.look(0, 0)
+          }
         }
-      }
 
       Bars(levels: model.levels, color: barColor, dashed: model.phase == .thinking)
         .frame(height: 40)
@@ -66,6 +64,8 @@ struct SentinelView: View {
           Text(model.reply).font(.title3.weight(.medium)).foregroundStyle(Palette.text)
         case .failed(let message):
           Text(message).font(.body).foregroundStyle(Palette.muted)
+        case .resting:
+          Text(model.reply.isEmpty ? "Tap to talk" : model.reply).font(.title3).foregroundStyle(Palette.muted)
         }
       }
       .multilineTextAlignment(.center)
@@ -79,37 +79,16 @@ struct SentinelView: View {
       VStack(spacing: 12) {
         switch model.phase {
         case .listening:
-          Button {
-            model.doneTalking()
-          } label: {
-            Label("Done talking", systemImage: "stop.fill").fontWeight(.semibold).padding(.horizontal, 12).padding(
-              .vertical, 6)
-          }
-          .buttonStyle(.glassProminent)
-          .foregroundStyle(Palette.onAccent)
-          note("Stops on its own when you pause")
+          note("Just talk. A pause sends it.")
         case .thinking:
-          Button {
-            close()
-          } label: {
-            Text("Stop").fontWeight(.semibold).padding(.horizontal, 16).padding(.vertical, 6)
-          }
-          .buttonStyle(.glass)
-          note("Close and the answer still lands in the chat")
+          note("Talk to cut in")
         case .speaking:
+          note("Talk anytime to cut in")
+        case .resting, .failed:
           Button {
             model.start(app)
           } label: {
-            Label("Talk again", systemImage: "mic.fill").fontWeight(.semibold).padding(.horizontal, 12).padding(
-              .vertical, 6)
-          }
-          .buttonStyle(.glass)
-          note("A question keeps the mic open for your answer")
-        case .failed:
-          Button {
-            model.start(app)
-          } label: {
-            Label("Try again", systemImage: "mic.fill").fontWeight(.semibold).padding(.horizontal, 12).padding(
+            Label("Talk", systemImage: "mic.fill").fontWeight(.semibold).padding(.horizontal, 16).padding(
               .vertical, 6)
           }
           .buttonStyle(.glassProminent)
@@ -126,14 +105,6 @@ struct SentinelView: View {
 
   private func note(_ text: String) -> some View {
     Text(text).font(.footnote).foregroundStyle(Palette.dim)
-  }
-
-  private var ringColor: Color {
-    switch model.phase {
-    case .speaking: Palette.accent.opacity(0.22)
-    case .listening: Palette.accent.opacity(0.12)
-    default: Palette.accent.opacity(0.07)
-    }
   }
 
   private var barColor: Color { model.phase == .speaking ? Palette.accent : Palette.muted }

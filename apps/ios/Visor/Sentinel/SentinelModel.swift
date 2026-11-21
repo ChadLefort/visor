@@ -4,12 +4,15 @@ import Observation
 import Speech
 import VisorKit
 
-/// Sentinel's loop, as the frame runs it: listen, ask the day's voice chat, speak the answer, and
-/// listen again when the answer asks something.
+/// Sentinel's conversation, hands free: the owner talks, a pause ends their turn, Visor answers out
+/// loud, and it listens again on its own. Talking over Visor while it thinks or speaks cuts it off,
+/// and a while of quiet puts it to rest until the owner taps to talk.
 @Observable
 final class SentinelModel {
   enum Phase: Equatable {
     case listening, thinking, speaking
+    /// Quiet for a while, so the mic is off until a tap.
+    case resting
     case failed(String)
   }
 
@@ -19,10 +22,15 @@ final class SentinelModel {
   /// The bars under the mark, from the mic while listening and the clip while speaking.
   private(set) var levels: [Float] = Array(repeating: 0.1, count: 13)
 
-  @ObservationIgnored private var listener: Listener?
-  @ObservationIgnored private var player: AVAudioPlayer?
-  @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
+  @ObservationIgnored private var engine: VoiceEngine?
   @ObservationIgnored private var loop: Task<Void, Never>?
+  @ObservationIgnored private var answering: Task<Void, Never>?
+  @ObservationIgnored private var listeningSince = Date()
+
+  /// How long a pause after words ends the owner's turn.
+  static let pause: TimeInterval = 1.3
+  /// How long the mic stays open with nothing said before Sentinel rests.
+  static let rest: TimeInterval = 10
 
   nonisolated struct Answer: Decodable {
     let speech: String
@@ -42,14 +50,10 @@ final class SentinelModel {
 
   func stop() {
     loop?.cancel()
-    listener?.stop()
-    player?.stop()
-    synthesizer.stopSpeaking(at: .immediate)
-    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    answering?.cancel()
+    engine?.stop()
+    engine = nil
   }
-
-  /// "Done talking": sends what was heard now.
-  func doneTalking() { listener?.stop() }
 
   private func run(_ app: AppModel) async {
     guard await AVAudioApplication.requestRecordPermission() else {
@@ -58,95 +62,122 @@ final class SentinelModel {
       return
     }
 
+    let engine = VoiceEngine()
+
+    self.engine = engine
+
+    do {
+      try await engine.start { [weak self] update in
+        Task { @MainActor in self?.hear(update) }
+      }
+    } catch {
+      phase = .failed("Listening stopped: \(error.localizedDescription)")
+
+      return
+    }
+
+    listen()
+
+    // A turn ends at a pause once something was said; nothing said for a while puts Sentinel to rest.
     while !Task.isCancelled {
-      phase = .listening
-      heard = ""
-      reply = ""
+      try? await Task.sleep(for: .milliseconds(150))
 
-      let listener = Listener()
+      guard phase == .listening else { continue }
 
-      self.listener = listener
+      if !engine.heard.isEmpty, engine.sinceWords > Self.pause {
+        let said = engine.take()
 
-      let text: String
-
-      do {
-        text = try await listener.listen { [weak self] update in
-          Task { @MainActor in
-            self?.heard = update.text
-
-            if update.level > 0 { self?.push(update.level) }
-          }
-        }
-      } catch {
-        phase = .failed("Listening stopped: \(error.localizedDescription)")
-
-        return
-      }
-
-      guard !Task.isCancelled else { return }
-
-      guard !text.isEmpty else {
-        phase = .failed("I didn't catch that.")
-
-        return
-      }
-
-      heard = text
-      phase = .thinking
-      levels = Array(repeating: 0.05, count: levels.count)
-
-      guard let client = app.client else { return }
-
-      do {
-        let answer: Answer = try await client.post("/api/voice/ask", ["text": text])
-
-        guard !Task.isCancelled else { return }
-
-        reply = answer.speech
-        phase = .speaking
-        await speak(answer.speech, client: client)
-
-        if !answer.listen { return }
-      } catch {
-        phase = .failed(error.localizedDescription)
+        answering = Task { await answer(said, app: app, engine: engine) }
+      } else if engine.heard.isEmpty, Date().timeIntervalSince(listeningSince) > Self.rest {
+        phase = .resting
+        engine.stop()
+        self.engine = nil
 
         return
       }
     }
   }
 
+  private func listen() {
+    phase = .listening
+    heard = ""
+    listeningSince = Date()
+  }
+
+  // What the mic hears; words over Visor's thinking or voice cut it off, unless they're its own echo.
+  private func hear(_ update: VoiceEngine.Heard) {
+    if update.level > 0 { push(update.level) }
+
+    guard !update.text.isEmpty else { return }
+
+    switch phase {
+    case .listening:
+      heard = update.text
+    case .thinking, .speaking:
+      let words = update.text.split(separator: " ")
+
+      guard words.count >= 2, !reply.lowercased().contains(update.text.lowercased()) else { return }
+
+      answering?.cancel()
+      engine?.hush()
+      listen()
+      heard = update.text
+    default:
+      break
+    }
+  }
+
+  private func answer(_ text: String, app: AppModel, engine: VoiceEngine) async {
+    heard = text
+    reply = ""
+    phase = .thinking
+    levels = Array(repeating: 0.05, count: levels.count)
+
+    guard let client = app.client else { return listen() }
+
+    do {
+      let answer: Answer = try await client.post("/api/voice/ask", ["text": text])
+
+      guard !Task.isCancelled else { return }
+
+      reply = answer.speech
+      phase = .speaking
+      _ = engine.take()
+      await speak(answer.speech, client: client, engine: engine)
+
+      guard !Task.isCancelled else { return }
+
+      listen()
+    } catch {
+      if !Task.isCancelled { phase = .failed(error.localizedDescription) }
+    }
+  }
+
   // Visor's own voice, through Piper on the server; the phone's when the server can't speak.
-  private func speak(_ text: String, client: VisorClient) async {
-    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-
+  private func speak(_ text: String, client: VisorClient, engine: VoiceEngine) async {
     if let clip: Clip = try? await client.post("/api/speech/speak", ["text": text]),
-      let audio = try? await client.download("/api/speech/clips/\(clip.id)/audio"),
-      let player = try? AVAudioPlayer(data: audio)
+      let audio = try? await client.download("/api/speech/clips/\(clip.id)/audio")
     {
-      self.player = player
-      player.play()
-
       let bars = Self.bars(clip.waveform, count: levels.count)
-      let started = Date()
+      let pulse = Task { @MainActor [weak self] in
+        let started = Date()
 
-      while player.isPlaying, !Task.isCancelled {
-        let at = Date().timeIntervalSince(started) / max(clip.seconds, 0.1)
+        while !Task.isCancelled {
+          let at = Date().timeIntervalSince(started)
 
-        levels = bars.enumerated().map { index, bar in bar * Float(0.6 + 0.4 * abs(sin(at * 9 + Double(index)))) }
-        try? await Task.sleep(for: .milliseconds(80))
+          self?.levels = bars.enumerated().map { index, bar in bar * Float(0.6 + 0.4 * abs(sin(at * 9 + Double(index))))
+          }
+          try? await Task.sleep(for: .milliseconds(80))
+        }
       }
+
+      await engine.play(audio)
+      pulse.cancel()
 
       return
     }
 
-    let utterance = AVSpeechUtterance(string: text)
-
-    synthesizer.speak(utterance)
-
-    while synthesizer.isSpeaking, !Task.isCancelled {
-      levels = levels.indices.map { _ in Float.random(in: 0.2...0.9) }
-      try? await Task.sleep(for: .milliseconds(120))
-    }
+    await engine.say(text)
   }
 
   private func push(_ level: Float) {

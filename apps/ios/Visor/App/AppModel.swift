@@ -21,8 +21,6 @@ enum Route: Hashable {
   case conversation(String)
   /// A conversation on another Visor in the owner's linked group.
   case linked(String, LinkMember)
-  /// One linked instance and what it has on now.
-  case instance(LinkMember)
   case needsYou
   case archived
   case chats
@@ -76,6 +74,13 @@ final class AppModel {
   private(set) var linkedNow: [LinkedNow] = []
   /// A session on each linked instance this phone has opened something on, by its address.
   @ObservationIgnored private var linkedClients: [String: VisorClient] = [:]
+  /// The linked instance the whole app shows, as the web switches to one; nil for this phone's own Visor.
+  private(set) var viewing: LinkMember?
+  /// This phone's own Visor while another is shown: its sign-in, push and presence stay there.
+  @ObservationIgnored private var home: VisorClient?
+  /// This phone's own Visor's name and address in the group, for the way back.
+  private(set) var homeName: String?
+  @ObservationIgnored private var homeURL: String?
   @ObservationIgnored private var linkedPoll: Task<Void, Never>?
   var sentinelOpen = false
   var failure: String?
@@ -191,10 +196,18 @@ final class AppModel {
   }
 
   private func connect(_ server: Server, cookie: SessionCookie?) {
-    let client = VisorClient(server: server, cookie: cookie)
+    attach(VisorClient(server: server, cookie: cookie))
+  }
 
-    self.server = server
+  /// Draws everything from one Visor: the one signed in to, or a linked one switched to.
+  private func attach(_ client: VisorClient) {
+    stream?.stop()
+    self.server = client.server
     self.client = client
+    dashboard = nil
+    needs = Needs()
+    models = []
+    linkedNow = []
     signedOut = false
 
     Task {
@@ -237,6 +250,22 @@ final class AppModel {
 
   private func loadSession() async {
     guard let client else { return }
+
+    // A linked instance's session came from a one-time sign-in, never the owner's password, so one
+    // that's gone takes the app back to this phone's own Visor.
+    if let instance = viewing {
+      let state: SessionState? = try? await client.get("/api/session")
+
+      if state?.authenticated != true {
+        forgetLinked(instance)
+        failure = "\(instance.name) signed you out. Open it again from the sidebar."
+        switchHome()
+      } else {
+        owner = state?.owner
+      }
+
+      return
+    }
 
     do {
       let state: SessionState = try await client.get("/api/session")
@@ -354,8 +383,10 @@ final class AppModel {
 
   /// Runs a write, showing what went wrong instead of throwing. A quiet one is something the app sends on
   /// its own, like a push token, which an older server may not take and the owner can't act on.
-  func perform(quietly: Bool = false, _ action: @escaping (VisorClient) async throws -> Void) {
-    guard let client else { return }
+  func perform(
+    quietly: Bool = false, onHome: Bool = false, _ action: @escaping (VisorClient) async throws -> Void
+  ) {
+    guard let client = onHome ? homeClient : client else { return }
 
     Task {
       do {
@@ -537,12 +568,55 @@ final class AppModel {
   /// What a linked instance has on now, and whether it answered.
   func linked(_ instance: LinkMember) -> LinkedNow? { linkedNow.first { $0.instance.url == instance.url } }
 
-  /// A session on a linked instance: this Visor asks it for a one-time sign-in, which the phone
-  /// redeems there for its own cookie, as the web does when it switches instance.
+  /// The client of this phone's own Visor, whichever one the app shows.
+  var homeClient: VisorClient? { home ?? client }
+
+  /// Shows a linked instance across the whole app, as the web's instance switcher does; this phone's
+  /// own Visor shows again with `switchHome`.
+  func switchTo(_ instance: LinkMember) async {
+    sidebarOpen = false
+
+    if instance.url == link?.selfURL, home == nil { return }
+
+    if let home, instance.url == homeURL { return switchHome(home) }
+
+    do {
+      let linked = try await linkedClient(instance)
+
+      if home == nil {
+        home = client
+        homeURL = link?.selfURL
+        homeName = link?.members.first { $0.url == link?.selfURL }?.name
+      }
+
+      viewing = instance
+      path = []
+      attach(linked)
+    } catch {
+      failure = Self.linkedProblem(error, instance: instance)
+    }
+  }
+
+  func switchHome() {
+    if let home { switchHome(home) }
+  }
+
+  private func switchHome(_ client: VisorClient) {
+    viewing = nil
+    home = nil
+    homeURL = nil
+    path = []
+    attach(client)
+  }
+
+  /// A session on a linked instance: this phone's own Visor asks it for a one-time sign-in, which the
+  /// phone redeems there for its own cookie, as the web does when it switches instance.
   func linkedClient(_ instance: LinkMember) async throws -> VisorClient {
     if let known = linkedClients[instance.url] { return known }
 
-    guard let client, let server else { throw VisorError(status: 401, message: "Sign in to Visor first.") }
+    guard let client = homeClient else { throw VisorError(status: 401, message: "Sign in to Visor first.") }
+
+    let server = client.server
 
     nonisolated struct Claim: Decodable { let url: String }
 

@@ -146,7 +146,6 @@ struct Sidebar: View {
               TintedIcon(symbol: "magnifyingglass", tint: Palette.purple)
               Text("Go to")
               Spacer()
-              Text("⌘K").font(.mono(12)).foregroundStyle(Palette.dim)
             }
             .foregroundStyle(Palette.text)
           }
@@ -157,7 +156,7 @@ struct Sidebar: View {
           Section("Linked") {
             ForEach(others) { instance in
               Button {
-                go([.instance(instance)])
+                Task { await app.switchTo(instance) }
               } label: {
                 LinkedInstanceRow(instance: instance, now: app.linked(instance))
               }
@@ -274,7 +273,6 @@ extension View {
       switch route {
       case .conversation(let key): ConversationView(key: key)
       case .linked(let key, let instance): ConversationView(key: key, instance: instance)
-      case .instance(let instance): LinkedInstanceView(instance: instance)
       case .needsYou: NeedsYouView()
       case .archived: ArchivedView()
       case .chats: ChatsView()

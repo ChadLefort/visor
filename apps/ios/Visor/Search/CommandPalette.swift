@@ -218,7 +218,7 @@ struct CommandPalette: View {
           id: "instance:\(instance.url)", label: instance.name, detail: "Linked", symbol: "desktopcomputer",
           tint: Palette.cyan
         ) {
-          app.path = [.instance(instance)]
+          Task { await app.switchTo(instance) }
         })
     }
 

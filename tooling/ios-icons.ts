@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { sentinelPaths } from '@visor/brand/svg';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { PROVIDER_MARKS, ProviderIcon } from '@visor/ui/BrandIcons';
+import { INSTANCE_ICON_LABELS, InstanceGlyph } from '@visor/ui/instance-icons';
 import { chromium } from 'playwright';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -115,6 +116,26 @@ const main = async () => {
           : {}),
       },
       { 'mark.png': await render(svg, 48) },
+    );
+  }
+
+  // Every glyph a linked instance's badge can show, the machines and the systems' logos, drawn by the
+  // web's own InstanceGlyph, in the badge's ink.
+  for (const icon of Object.keys(INSTANCE_ICON_LABELS) as (keyof typeof INSTANCE_ICON_LABELS)[]) {
+    const glyph = renderToStaticMarkup(createElement(InstanceGlyph, { icon }))
+      .replace(/width="14" height="14"/, 'width="72" height="72"')
+      .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" color="#000" ');
+
+    await writeSet(
+      join(ASSETS, `Instance-${icon}.imageset`),
+      {
+        images: [{ filename: 'logo.png', idiom: 'universal', scale: '3x' }],
+        info: INFO,
+        properties: { 'template-rendering-intent': 'template' },
+      },
+      {
+        'logo.png': await render(glyph, 72),
+      },
     );
   }
 

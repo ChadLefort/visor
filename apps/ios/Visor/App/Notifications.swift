@@ -78,7 +78,7 @@ enum Notifications {
     device = hex
     UserDefaults.standard.set(hex, forKey: deviceKey)
 
-    AppModel.shared.perform(quietly: true) {
+    AppModel.shared.perform(quietly: true, onHome: true) {
       try await $0.send("/api/push/apns/register", ["token": hex, "environment": environment])
     }
   }
@@ -138,7 +138,7 @@ enum Notifications {
 
         guard let device = await deviceToken() else { continue }
 
-        AppModel.shared.perform(quietly: true) {
+        AppModel.shared.perform(quietly: true, onHome: true) {
           try await $0.send(
             "/api/push/apns/activity-start", ["token": hex, "device": device, "environment": environment])
         }
@@ -155,7 +155,7 @@ enum Notifications {
 
             guard let device = await deviceToken() else { continue }
 
-            AppModel.shared.perform(quietly: true) {
+            AppModel.shared.perform(quietly: true, onHome: true) {
               try await $0.send(
                 "/api/push/apns/activity",
                 ["key": key, "token": hex, "device": device, "environment": environment])
@@ -177,6 +177,6 @@ enum Presence {
 
     if let key { body["conversation"] = .string(key) }
 
-    AppModel.shared.perform(quietly: true) { try await $0.send("/api/push/presence", body) }
+    AppModel.shared.perform(quietly: true, onHome: true) { try await $0.send("/api/push/presence", body) }
   }
 }

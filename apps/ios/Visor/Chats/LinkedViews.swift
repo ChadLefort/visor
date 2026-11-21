@@ -8,7 +8,7 @@ struct LinkedInstanceRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      TintedIcon(symbol: "desktopcomputer", tint: tint)
+      InstanceBadge(instance: instance)
 
       VStack(alignment: .leading, spacing: 1) {
         Text(instance.name).foregroundStyle(Palette.text)
@@ -22,8 +22,6 @@ struct LinkedInstanceRow: View {
       }
     }
   }
-
-  private var tint: Color { instance.color.flatMap { Color(hexString: $0) } ?? Palette.cyan }
 
   private var waiting: Int? {
     now?.items.filter { $0.status == .approval || $0.status == .blocked || $0.question != nil }.count
@@ -58,50 +56,51 @@ struct LinkedItemRow: View {
   }
 }
 
-/// A linked instance's page: what it has on now, opened there, and why it didn't answer when it doesn't.
-struct LinkedInstanceView: View {
-  @Environment(AppModel.self) private var app
+/// A linked instance's badge, as the web's InstanceBadge draws it: its icon, or its name's first
+/// letter, on its colour, or a colour its name picks from the theme's.
+struct InstanceBadge: View {
   let instance: LinkMember
+  var size: CGFloat = 28
+
+  // The instance colours the web offers first, which a name without its own picks from.
+  private static let colors = ["#4ec9b0", "#569cd6", "#c586c0", "#ce9178", "#dcdcaa", "#ff8e87"]
 
   var body: some View {
-    let now = app.linked(instance)
+    ZStack {
+      RoundedRectangle(cornerRadius: size * 0.28).fill(color)
 
-    List {
-      if let error = now?.error {
-        Section {
-          Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Palette.yellow)
-        }
-        .listRowBackground(Palette.panel)
-      }
-
-      if let items = now?.items, !items.isEmpty {
-        Section("On now") {
-          ForEach(items) { item in
-            Button {
-              app.openLinked(item, on: instance)
-            } label: {
-              LinkedItemRow(item: item)
-            }
-            .accessibilityIdentifier("linked-item")
-          }
-        }
-        .listRowBackground(Palette.panel)
+      if let icon = instance.icon {
+        Image("Instance-\(icon)").resizable().renderingMode(.template).scaledToFit()
+          .frame(width: size * 0.56, height: size * 0.56)
+      } else {
+        Text(instance.name.prefix(1).uppercased()).font(.mono(size * 0.5, weight: .bold))
       }
     }
-    .scrollContentBackground(.hidden)
-    .background(Palette.bg)
-    .navigationTitle(instance.name)
-    .paletteButton()
-    .toolbarTitleDisplayMode(.large)
-    .refreshable { await app.loadLinked() }
-    .overlay {
-      if now == nil {
-        ProgressView()
-      } else if now?.items.isEmpty == true, now?.error == nil {
-        ContentUnavailableView(
-          "Nothing on", systemImage: "checkmark.circle",
-          description: Text("\(instance.name) has nothing waiting on you or working."))
-      }
+    .foregroundStyle(ink)
+    .frame(width: size, height: size)
+    .accessibilityHidden(true)
+  }
+
+  private var hex: String {
+    if let color = instance.color { return color }
+
+    let sum = instance.name.lowercased().unicodeScalars.reduce(0) { $0 + Int($1.value) }
+
+    return Self.colors[sum % (Self.colors.count - 1)]
+  }
+
+  private var color: Color { Color(hexString: hex) ?? Palette.accent }
+
+  // Dark ink on a light colour and white on a dark one, as the web's badgeInk picks.
+  private var ink: Color {
+    let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+    let channels = [(value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF].map { channel -> Double in
+      let c = Double(channel) / 255
+
+      return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
     }
+    let luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+    return luminance > 0.18 ? Color(hexString: "#282c34") ?? .black : .white
   }
 }

@@ -25,7 +25,8 @@ struct TypedText: View {
         .opacity(caret ? 1 : 0)
       Text(String(letters.dropFirst(count))).hidden()
     }
-    .font(.mono(size, weight: .medium))
+    // The same face, size and weight as the screens' large titles.
+    .font(.mono(size, weight: .semibold))
     .tracking(size * 0.04)
     .foregroundStyle(Palette.text)
     .lineLimit(1)

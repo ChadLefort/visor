@@ -52,6 +52,24 @@ struct HomeView: View {
         }
       }
 
+      // Another linked instance shown across the app, with the way back to this phone's own.
+      if let instance = app.viewing {
+        ToolbarItem(placement: .principal) {
+          Menu {
+            Button("Back to \(app.homeName ?? "your Visor")", systemImage: "arrow.uturn.backward") { app.switchHome() }
+          } label: {
+            HStack(spacing: 8) {
+              InstanceBadge(instance: instance, size: 22)
+              Text(instance.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+              Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.dim)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+          }
+          .accessibilityLabel("Showing \(instance.name)")
+        }
+      }
+
       if let usage = app.defaultUsage, let percent = usage.primary?.percentage {
         ToolbarItem(placement: .topBarTrailing) {
           // A plain view keeps its number; a toolbar button would draw it as a one-color symbol.
@@ -82,7 +100,7 @@ struct HomeView: View {
       .accessibilityLabel("Talk to Visor")
 
       // Sentinel reads its greeting as it types out, then watches what the owner types.
-      TypedText(text: salutation)
+      TypedText(text: salutation, size: 32)
         .task(id: salutation) { await eye.readAlong(salutation.count) }
 
       if let weather = app.weather {
