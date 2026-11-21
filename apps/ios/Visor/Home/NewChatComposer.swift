@@ -97,7 +97,7 @@ struct NewChatComposer: View {
     }
   }
 
-  private var current: ModelOption? { model ?? app.defaultModel }
+  private var current: ModelOption? { model ?? app.catalog.defaultModel }
 
   private func compose() {
     open = true

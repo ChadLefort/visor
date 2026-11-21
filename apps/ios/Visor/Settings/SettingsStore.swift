@@ -36,9 +36,28 @@ final class SettingsStore {
 
   func discard() { pending = [:] }
 
-  /// Saves the pending changes, or one switch at once.
+  /// Saves the pending changes, or one switch at once, saying what went wrong.
   func save(_ client: VisorClient?, now: [String: JSONValue] = [:], remove: Set<String> = []) async {
     guard let client else { return }
+
+    do {
+      try await write(client, now: now, remove: remove)
+    } catch {
+      failure = error.localizedDescription
+      await load(client)
+    }
+  }
+
+  /// Saves the pending changes and `now` over the settings as Visor has them, reading them first
+  /// when this store hasn't yet.
+  func write(_ client: VisorClient, now: [String: JSONValue] = [:], remove: Set<String> = []) async throws {
+    if !loaded {
+      let snapshot = try await client.get("/api/settings", as: Snapshot.self)
+
+      saved = snapshot.settings
+      revision = snapshot.revision
+      loaded = true
+    }
 
     var settings = saved
 
@@ -46,15 +65,10 @@ final class SettingsStore {
 
     for key in remove { settings[key] = nil }
 
-    do {
-      let answer: Snapshot = try await client.put("/api/settings", Snapshot(settings: settings, revision: revision))
+    let answer: Snapshot = try await client.put("/api/settings", Snapshot(settings: settings, revision: revision))
 
-      saved = answer.settings
-      revision = answer.revision
-      pending = [:]
-    } catch {
-      failure = error.localizedDescription
-      await load(client)
-    }
+    saved = answer.settings
+    revision = answer.revision
+    pending = [:]
   }
 }

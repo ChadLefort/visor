@@ -166,7 +166,7 @@ struct Sidebar: View {
               Button {
                 Task { await app.switchTo(instance) }
               } label: {
-                LinkedInstanceRow(instance: instance, now: app.linked(instance))
+                LinkedInstanceRow(instance: instance, now: app.group.now(on: instance))
               }
               .accessibilityIdentifier("linked-instance")
               .listRowBackground(Color.clear)

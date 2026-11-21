@@ -118,7 +118,7 @@ struct SettingsView: View {
     let provider = store.value("provider")?.string
     let id = store.value("model")?.string
 
-    return app.models.first { $0.provider == provider && $0.id == id } ?? app.defaultModel
+    return app.catalog.models.first { $0.provider == provider && $0.id == id } ?? app.catalog.defaultModel
   }
 
   private func row<Destination: View>(
@@ -298,7 +298,7 @@ struct ModelsView: View {
   var body: some View {
     List {
       Section("New chats start on") {
-        ForEach(app.models) { model in
+        ForEach(app.catalog.models) { model in
           Button {
             Task {
               await store.save(app.client, now: ["provider": .string(model.provider), "model": .string(model.id)])

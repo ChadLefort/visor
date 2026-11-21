@@ -28,8 +28,14 @@ enum Keychain {
     return result as? Data
   }
 
+  struct Refused: LocalizedError {
+    let status: OSStatus
+
+    var errorDescription: String? { "The Keychain didn't keep the sign-in (\(status))." }
+  }
+
   /// Saves a value; `protected` ones need Face ID or the passcode to read.
-  static func write(_ data: Data, for account: String, protected: Bool = false) {
+  static func write(_ data: Data, for account: String, protected: Bool = false) throws {
     delete(account)
 
     var item: [String: Any] = [
@@ -48,7 +54,9 @@ enum Keychain {
       item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
     }
 
-    SecItemAdd(item as CFDictionary, nil)
+    let status = SecItemAdd(item as CFDictionary, nil)
+
+    guard status == errSecSuccess else { throw Refused(status: status) }
   }
 
   static func delete(_ account: String) {

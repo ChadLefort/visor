@@ -56,7 +56,7 @@ final class ConversationModel {
         client = try await app.linkedClient(instance)
         unreachable = nil
       } catch {
-        unreachable = AppModel.linkedProblem(error, instance: instance)
+        unreachable = LinkedGroup.problem(error, instance: instance)
 
         return
       }

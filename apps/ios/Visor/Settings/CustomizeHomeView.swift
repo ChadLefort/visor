@@ -25,7 +25,7 @@ struct CustomizeHomeView: View {
     List {
       Section {
         ForEach(rows) { row in
-          CardRow(card: row.card, on: row.on, systems: app.servers?.systems ?? []) { on in
+          CardRow(card: row.card, on: row.on, systems: app.homeSources.servers?.systems ?? []) { on in
             toggle(row.card, on: on, cards: cards)
           } change: { changed in
             save(changed(cards))
@@ -76,7 +76,7 @@ struct CustomizeHomeView: View {
       Section {
         Button("Put back the default cards", role: .destructive) {
           off = []
-          Task { await app.saveHome(nil) }
+          save(nil)
         }
       }
       .listRowBackground(Palette.panel)
@@ -86,11 +86,11 @@ struct CustomizeHomeView: View {
     .background(Palette.bg)
     .navigationTitle("Customize Home")
     .toolbarTitleDisplayMode(.large)
-    .task { await app.loadServers() }
+    .task { await app.homeSources.loadServers() }
   }
 
-  private func save(_ cards: [HomeCard]) {
-    Task { await app.saveHome(cards) }
+  private func save(_ cards: [HomeCard]?) {
+    Task { await app.attempt("Couldn't save Home") { _ in try await app.homeSources.save(cards) } }
   }
 
   private func toggle(_ card: HomeCard, on: Bool, cards: [HomeCard]) {
@@ -107,7 +107,7 @@ struct CustomizeHomeView: View {
   private func missing(_ kind: HomeCard.Kind) -> String? {
     switch kind {
     case .weather: app.dashboard?.homeAssistant?.connected == true ? nil : "Home Assistant"
-    case .server, .containers: app.servers?.connected == false ? "Beszel" : nil
+    case .server, .containers: app.homeSources.servers?.connected == false ? "Beszel" : nil
     default: nil
     }
   }
@@ -116,7 +116,7 @@ struct CustomizeHomeView: View {
   private func nextSystem(_ cards: [HomeCard], _ kind: HomeCard.Kind) -> String? {
     let shown = cards.filter { $0.kind == .server }
 
-    guard kind == .server, !shown.isEmpty, let systems = app.servers?.systems else { return nil }
+    guard kind == .server, !shown.isEmpty, let systems = app.homeSources.servers?.systems else { return nil }
 
     let ids = Set(shown.map { $0.system ?? systems.first?.id ?? "" })
 

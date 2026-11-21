@@ -128,7 +128,7 @@ struct JiraIssueView: View {
 
           defer { starting = false }
 
-          if let ticket = await app.startJira(key, runtime: runtime) { app.path = [.conversation(ticket)] }
+          if let ticket = await startWork() { app.path = [.conversation(ticket)] }
         }
       } label: {
         Label(starting ? "Starting…" : "Start in Development", systemImage: "play.fill")
@@ -280,6 +280,18 @@ struct JiraIssueView: View {
     }
 
     if board == nil { board = (try? await client.get("/api/settings", as: JiraBoards.self))?.board(nil) }
+  }
+
+  /// Starts Visor's staged workflow on the ticket, as the web's Start does, and answers the ticket's
+  /// key to open.
+  private func startWork() async -> String? {
+    nonisolated struct Started: Decodable { let key: String }
+
+    let started = await app.attempt("Couldn't start \(key)") {
+      try await $0.post("/api/jira/\(key)/start", ["workspaceRuntime": runtime], as: Started.self)
+    }
+
+    return started?.key
   }
 
   private func send() async {

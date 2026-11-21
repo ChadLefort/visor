@@ -188,12 +188,12 @@ struct TodayCard: View {
 
   var body: some View {
     HomeCardFrame(kind: .today, link: ("Calendar", Route.calendar)) {
-      if app.today.isEmpty {
+      if app.homeSources.today.isEmpty {
         HomeEmpty(
           symbol: "calendar.badge.checkmark", title: "Free for the rest of today",
           detail: "Nothing else on your calendar.")
       } else {
-        ForEach(app.today.prefix(4)) { event in
+        ForEach(app.homeSources.today.prefix(4)) { event in
           NavigationLink(value: Route.calendar) {
             HomeRow(
               leading: {
@@ -282,7 +282,7 @@ struct WeatherCard: View {
     HomeCardFrame(kind: .weather, title: shows == .now ? "Weather" : "Weather · \(shows.title)") {
       if app.dashboard?.homeAssistant?.connected != true {
         HomeEmpty(symbol: "cloud", title: "No weather yet", detail: "Connect Home Assistant in Settings, Connectors.")
-      } else if let forecast = app.forecast {
+      } else if let forecast = app.homeSources.forecast {
         switch shows {
         case .now: now(forecast)
         case .hourly: hours(forecast.hourly)
@@ -298,7 +298,7 @@ struct WeatherCard: View {
 
   @ViewBuilder private func now(_ forecast: Forecast) -> some View {
     // Without the forecast's own reading, the greeting's weather line stands in.
-    if let now = forecast.now ?? app.weather.map({ Forecast.Now(reading: $0) }) {
+    if let now = forecast.now ?? app.homeSources.weather.map({ Forecast.Now(reading: $0) }) {
       HStack(alignment: .center, spacing: 16) {
         WeatherGlyph(condition: now.condition).font(.system(size: 40))
 
@@ -454,10 +454,12 @@ struct ServerCard: View {
   let system: String?
 
   var body: some View {
-    let shown = app.servers?.systems.first { $0.id == system } ?? (system == nil ? app.servers?.systems.first : nil)
+    let shown =
+      app.homeSources.servers?.systems.first { $0.id == system }
+      ?? (system == nil ? app.homeSources.servers?.systems.first : nil)
 
     HomeCardFrame(kind: .server, title: shown?.name ?? "Server") {
-      if let servers = app.servers, !servers.connected {
+      if let servers = app.homeSources.servers, !servers.connected {
         HomeEmpty(symbol: "server.rack", title: "Beszel isn't connected", detail: "Connect it in Settings, Connectors.")
       } else if let shown {
         VStack(alignment: .leading, spacing: 12) {
@@ -513,9 +515,9 @@ struct ContainersCard: View {
 
   var body: some View {
     HomeCardFrame(kind: .containers) {
-      if let servers = app.servers, !servers.connected {
+      if let servers = app.homeSources.servers, !servers.connected {
         HomeEmpty(symbol: "shippingbox", title: "Beszel isn't connected", detail: "Connect it in Settings, Connectors.")
-      } else if let containers = app.servers?.containers, !containers.isEmpty {
+      } else if let containers = app.homeSources.servers?.containers, !containers.isEmpty {
         ForEach(containers.prefix(5)) { container in
           HomeRow(
             leading: {
@@ -526,7 +528,7 @@ struct ContainersCard: View {
           )
         }
         .padding(.bottom, 4)
-      } else if app.servers == nil {
+      } else if app.homeSources.servers == nil {
         ProgressView().tint(Palette.accent).frame(maxWidth: .infinity).padding(.bottom, 16)
       } else {
         HomeEmpty(symbol: "shippingbox", title: "No containers yet")

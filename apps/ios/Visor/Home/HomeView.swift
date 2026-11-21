@@ -13,7 +13,7 @@ struct HomeView: View {
       VStack(spacing: 24) {
         greeting.padding(.top, 8)
 
-        if let problem = app.problem {
+        if let problem = app.live.problem {
           Label(problem, systemImage: "exclamationmark.triangle")
             .font(.footnote)
             .foregroundStyle(Palette.yellow)
@@ -43,12 +43,12 @@ struct HomeView: View {
     .scrollDismissesKeyboard(.immediately)
     .refreshable {
       app.wake()
-      await app.loadHomeSources()
+      await app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
     }
     // What the cards read beside the dashboard, again as Beszel and the weather move on.
     .task(id: [app.viewing?.url ?? ""] + app.homeCards.map(\.id)) {
       while !Task.isCancelled {
-        await app.loadHomeSources()
+        await app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
         try? await Task.sleep(for: .seconds(60))
       }
     }
@@ -62,7 +62,7 @@ struct HomeView: View {
       .padding(.horizontal, 12)
       .padding(.bottom, 6)
     }
-    .sheet(isPresented: $showsUsage) { UsageSheet(all: app.usage).failureAlert() }
+    .sheet(isPresented: $showsUsage) { UsageSheet(all: app.catalog.usage).failureAlert() }
     .toolbar {
       ToolbarItem(placement: .topBarLeading) {
         Button("Sidebar", systemImage: "sidebar.left") {
@@ -88,7 +88,7 @@ struct HomeView: View {
         }
       }
 
-      if let usage = app.defaultUsage, let percent = usage.primary?.percentage {
+      if let usage = app.catalog.defaultUsage, let percent = usage.primary?.percentage {
         ToolbarItem(placement: .topBarTrailing) {
           // A plain view keeps its number; a toolbar button would draw it as a one-color symbol.
           RingBadge(percent: percent, color: RingChip.usage(percent))
@@ -121,7 +121,7 @@ struct HomeView: View {
       TypedText(text: salutation, size: 32)
         .task(id: salutation) { await eye.readAlong(salutation.count) }
 
-      if let weather = app.weather {
+      if let weather = app.homeSources.weather {
         Label(weather.line, systemImage: weather.symbol)
           .font(.subheadline)
           .foregroundStyle(Palette.muted)

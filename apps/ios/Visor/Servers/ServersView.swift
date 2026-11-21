@@ -10,7 +10,7 @@ struct ServersView: View {
 
   var body: some View {
     List {
-      if let servers = app.servers, !servers.connected {
+      if let servers = app.homeSources.servers, !servers.connected {
         ContentUnavailableView(
           "Beszel isn't connected", systemImage: "server.rack",
           description: Text(servers.error ?? "Connect it in Settings, Connectors.")
@@ -18,7 +18,7 @@ struct ServersView: View {
         .listRowBackground(Color.clear)
       }
 
-      ForEach(app.servers?.systems ?? []) { system in
+      ForEach(app.homeSources.servers?.systems ?? []) { system in
         NavigationLink(value: Route.server(system.id, system.name)) {
           VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -47,20 +47,20 @@ struct ServersView: View {
     .navigationTitle("Servers")
     .toolbarTitleDisplayMode(.large)
     .toolbar {
-      if let url = app.servers?.url.flatMap(URL.init(string:)) {
+      if let url = app.homeSources.servers?.url.flatMap(URL.init(string:)) {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Open Beszel", systemImage: "safari") { openURL(url) }
         }
       }
     }
-    .overlay { if app.servers == nil { ProgressView().tint(Palette.accent) } }
+    .overlay { if app.homeSources.servers == nil { ProgressView().tint(Palette.accent) } }
     .task {
       while !Task.isCancelled {
-        await app.loadServers()
+        await app.homeSources.loadServers()
         try? await Task.sleep(for: .seconds(30))
       }
     }
-    .refreshable { await app.loadServers() }
+    .refreshable { await app.homeSources.loadServers() }
     .paletteButton()
   }
 }
