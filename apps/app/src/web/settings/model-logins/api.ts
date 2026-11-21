@@ -6,6 +6,7 @@ import { hc } from 'hono/client';
 
 import type { ModelsApp } from '@/server/models/route';
 import type { SetupApp } from '@/server/setup/route';
+import { USAGE_KEY } from '@/web/usage/usage-query';
 
 const MODELS_KEY = ['setup', 'models'] as const;
 const setup = hc<SetupApp>('/api').setup;
@@ -54,7 +55,7 @@ export const useSignOutModelLogin = () =>
 
 const copilotUsage = hc<ModelsApp>('/api').usage.copilot;
 
-const COPILOT_USAGE_KEY = ['usage', 'copilot'] as const;
+const COPILOT_USAGE_KEY = [...USAGE_KEY, 'copilot'] as const;
 
 /** Where Copilot's usage can come from, read live each time the menu opens. */
 export const useCopilotUsageSources = () =>
@@ -76,8 +77,8 @@ export const useChooseCopilotUsage = () => {
         COPILOT_USAGE_KEY,
         (sources) => sources && { ...sources, organization },
       ),
-    // Usage shares the key's start, so the readings refetch from the new pool too.
-    onSettled: () => client.invalidateQueries({ queryKey: ['usage'] }),
+    // The readings refetch from the new pool too.
+    onSettled: () => client.invalidateQueries({ queryKey: USAGE_KEY }),
   });
 };
 

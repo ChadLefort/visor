@@ -63,10 +63,7 @@ const unreported: ProviderUsageAccount = {
 const content = (value?: ProviderUsageSnapshot) =>
   renderToStaticMarkup(
     <Dialog>
-      <AccountLimitsContent
-        usage={value}
-        unavailableReason="Visor SDK does not expose subscription quota."
-      />
+      <AccountLimitsContent usage={value} />
     </Dialog>,
   );
 
@@ -82,7 +79,7 @@ it('retains usage meters during background refresh without loading text or a lay
   };
 
   const render = (value: ProviderUsageSnapshot) =>
-    renderToStaticMarkup(<AccountLimits usage={value} unavailableReason="Unavailable" />);
+    renderToStaticMarkup(<AccountLimits usage={value} />);
 
   expect(render(refreshing)).toBe(render(ready));
   expect(content(refreshing)).toBe(content(ready));
@@ -106,9 +103,7 @@ it('renders compact summary fallbacks for missing, unreported and loading usage'
     [{ ...usage, account: unreported }, 'Limits'],
     [{ ...usage, state: 'loading', account: null }, '…'],
   ] as const) {
-    const html = renderToStaticMarkup(
-      <AccountLimits usage={value} unavailableReason="Isolated fixture." />,
-    );
+    const html = renderToStaticMarkup(<AccountLimits usage={value} />);
 
     expect(html).toContain(`class="limits-summary-compact" aria-hidden="true">${label}</span>`);
   }
@@ -179,9 +174,7 @@ const singleWeekly = (): ProviderUsageSnapshot => ({
 it('shows each window as a rounded percentage, without combining them or inventing unknown ones', () => {
   const single = singleWeekly();
 
-  const trigger = renderToStaticMarkup(
-    <AccountLimits usage={single} unavailableReason="Unknown" />,
-  );
+  const trigger = renderToStaticMarkup(<AccountLimits usage={single} />);
 
   expect(trigger).toContain('aria-label="Provider account limits: Weekly: 25% used"');
   expect(trigger).toContain('>25%</span>');
@@ -192,10 +185,7 @@ it('shows each window as a rounded percentage, without combining them or inventi
 
 it('shows one percentage per window, rounded on the status line', () => {
   const windows = renderToStaticMarkup(
-    <AccountLimits
-      usage={{ ...singleWeekly(), account: { ...account, stale: false } }}
-      unavailableReason="Unknown"
-    />,
+    <AccountLimits usage={{ ...singleWeekly(), account: { ...account, stale: false } }} />,
   );
 
   expect(windows.match(/class="limits-meter-item"/g)).toHaveLength(2);
@@ -213,7 +203,6 @@ it('shows no percentage for windows without a reported one', () => {
           limits: account.limits.map((limit) => ({ ...limit, percentage: null })),
         },
       }}
-      unavailableReason="Unknown"
     />,
   );
 
@@ -222,9 +211,7 @@ it('shows no percentage for windows without a reported one', () => {
 });
 
 it('marks stale meters', () => {
-  const stale = renderToStaticMarkup(
-    <AccountLimits usage={{ ...singleWeekly(), stale: true }} unavailableReason="Unknown" />,
-  );
+  const stale = renderToStaticMarkup(<AccountLimits usage={{ ...singleWeekly(), stale: true }} />);
 
   expect(stale).toContain('Weekly: 25% used · stale');
   expect(stale).toContain('class="limits-meter-item" data-peak="true" style="color:var(--muted)"');
@@ -264,7 +251,6 @@ it.each([
           stale: false,
           account: { ...account, stale: false, limits: [{ ...first, percentage: percent }] },
         }}
-        unavailableReason="Unknown"
       />,
     );
 
@@ -337,9 +323,7 @@ it('shows unavailable, loading and failed states without implying zero quota', (
     }),
   ).toContain('The visor at /opt/old/visor is older than this Visor. Rebuild it.');
 
-  const trigger = renderToStaticMarkup(
-    <AccountLimits usage={{ ...usage, account: unreported }} unavailableReason="Unknown" />,
-  );
+  const trigger = renderToStaticMarkup(<AccountLimits usage={{ ...usage, account: unreported }} />);
 
   expect(trigger).toContain('aria-label="Provider account limits: Limits · stale"');
 });
@@ -365,7 +349,6 @@ it('shows the 5-hour and weekly windows with extra usage in the status line', ()
           ],
         },
       }}
-      unavailableReason="Unavailable"
     />,
   );
 

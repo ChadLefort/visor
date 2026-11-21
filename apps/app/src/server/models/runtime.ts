@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, type Conversation, type Harness } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { PI_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
+import { OWN_USAGE_FAMILIES, PI_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 import { type AgentSettings } from '@visor/shared/types';
 
 import { projectFolders } from '@/server/chats/projects';
@@ -118,7 +118,7 @@ const usageProviders = async (modelState: ApplicationModelState) => {
     ),
   );
 
-  return ['anthropic', 'claude-code', ...signedIn.flat()];
+  return [...OWN_USAGE_FAMILIES, ...signedIn.flat()];
 };
 
 // Account limits for every signed-in provider, for the Usage view.

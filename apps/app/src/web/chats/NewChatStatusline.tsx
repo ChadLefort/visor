@@ -87,8 +87,8 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
                   onChange={(fast) => onChange({ ...settings, fast })}
                 />
               )}
-              <AccountLimits usage={usage} unavailableReason="" />
-              <UsageRing usage={usage} unavailableReason="" />
+              <AccountLimits usage={usage} />
+              <UsageRing usage={usage} />
             </>
           )}
         </div>

@@ -222,10 +222,10 @@ const ModelGroup = ({
         <ContextDetails context={agent.context} />
         <ContextBurdenList ticketKey={ticketKey} />
       </StatusDetails>
-      <AccountLimits usage={agent.providerUsage} unavailableReason={agent.quota.reason} />
+      <AccountLimits usage={agent.providerUsage} />
       {/* A phone composer's chips show these in place of the segments above. */}
       <ContextRing ticketKey={ticketKey} context={agent.context} />
-      <UsageRing usage={agent.providerUsage} unavailableReason={agent.quota.reason} />
+      <UsageRing usage={agent.providerUsage} />
     </div>
   );
 };

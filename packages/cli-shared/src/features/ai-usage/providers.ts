@@ -1,6 +1,7 @@
 import type { ProviderFamily, ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import {
+  isOwnUsageFamily,
   PI_USAGE_FAMILIES,
   type PiUsageFamily,
   type ProviderUsageFamily,
@@ -103,7 +104,7 @@ export const USAGE_READERS: Record<ProviderUsageFamily, UsageReader> = {
 
 /** Whether config.json switches off one of the accounts visor reads itself. */
 export const switchedOff = (family: ProviderUsageFamily, toggles?: AiUsageConfig) =>
-  (family === 'anthropic' || family === 'claude-code') && toggles?.[family] === false;
+  isOwnUsageFamily(family) && toggles?.[family] === false;
 
 /** The pi-usage providers with a credential in Pi, which the TUI lists beside visor's own. */
 export const signedInPiUsageFamilies = async () => (await usageHost()).signedIn();

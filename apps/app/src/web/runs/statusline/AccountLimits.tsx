@@ -175,7 +175,7 @@ const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
   </>
 );
 
-type AccountLimitsContentProps = { usage?: ProviderUsageSnapshot; unavailableReason: string };
+type AccountLimitsContentProps = { usage?: ProviderUsageSnapshot };
 
 export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usage }) => {
   const now = useNow(5000);
@@ -244,7 +244,7 @@ const LimitsSummary: React.FC<LimitsSummaryProps> = ({ usage, meters, peakIndex,
 
 type AccountLimitsProps = AccountLimitsContentProps;
 
-export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage, unavailableReason }) => {
+export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage }) => {
   const account = usage?.account;
   const { meters, primary, near } = usageMeters(usage);
   const peak = primary?.percentage ?? null;
@@ -269,7 +269,7 @@ export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage, unavailable
         </Button>
         <Popover className="runtime-options limits-popover" placement="top end" offset={7}>
           <Dialog className="limits-dialog">
-            <AccountLimitsContent usage={usage} unavailableReason={unavailableReason} />
+            <AccountLimitsContent usage={usage} />
           </Dialog>
         </Popover>
       </DialogTrigger>

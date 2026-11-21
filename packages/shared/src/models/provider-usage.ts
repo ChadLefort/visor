@@ -18,11 +18,18 @@ export const PI_USAGE_FAMILIES = [
   'xai',
 ] as const;
 
+/** The accounts visor reads with its own readers rather than pi-usage: Anthropic's two. */
+export const OWN_USAGE_FAMILIES = ['anthropic', 'claude-code'] as const;
+
+/** Whether visor reads an account itself rather than through pi-usage. */
+export const isOwnUsageFamily = (family: string): family is (typeof OWN_USAGE_FAMILIES)[number] =>
+  (OWN_USAGE_FAMILIES as readonly string[]).includes(family);
+
 /**
  * Every account visor reads, named by the Pi provider whose chats it counts: Anthropic through Pi's
  * sign-in, the Claude Code subscription through Claude Code's own, then pi-usage's providers.
  */
-export const PROVIDER_USAGE_FAMILIES = ['anthropic', 'claude-code', ...PI_USAGE_FAMILIES] as const;
+export const PROVIDER_USAGE_FAMILIES = [...OWN_USAGE_FAMILIES, ...PI_USAGE_FAMILIES] as const;
 
 export type ProviderUsageFamily = (typeof PROVIDER_USAGE_FAMILIES)[number];
 

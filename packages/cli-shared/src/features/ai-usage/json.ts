@@ -1,5 +1,6 @@
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import {
+  isOwnUsageFamily,
   isProviderUsageLimitLabel,
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_MAX_LIMITS,
@@ -19,7 +20,7 @@ import type { ProviderResult, UsageLimit } from './types';
 
 // Visor's own readers name only the windows the protocol knows; pi-usage's names come cleaned.
 const limitLabel = (family: ProviderUsageFamily, label: string, index: number) =>
-  family !== 'anthropic' && family !== 'claude-code'
+  !isOwnUsageFamily(family)
     ? label
     : isProviderUsageLimitLabel(label)
       ? label
@@ -88,8 +89,7 @@ export const queryUsageJson = async (
     return { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, ok: true, family, account: null };
 
   // pi-usage reads Pi's own credentials; visor's readers say where they found theirs.
-  let source: ProviderUsageCredentialSource =
-    family === 'anthropic' || family === 'claude-code' ? 'unknown' : 'pi';
+  let source: ProviderUsageCredentialSource = isOwnUsageFamily(family) ? 'unknown' : 'pi';
 
   const result = await USAGE_READERS[family].read({
     ...rest,

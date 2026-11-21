@@ -184,7 +184,7 @@ const useProviderUsage = () => {
 
   const refresh = useMutation({
     mutationFn: refreshUsage,
-    onSuccess: (data) => client.setQueryData(['usage'], data),
+    onSuccess: (data) => client.setQueryData(usageQuery.queryKey, data),
   });
 
   const providers = (usage.data?.filter(shown) ?? [])
@@ -265,7 +265,7 @@ export const UsageView: FC = () => {
       <ul ref={setCards} className="usage-cards">
         {providers.map((item) => (
           <li key={item.providerId} className="usage-card limits-dialog">
-            <AccountLimitsContent usage={item} unavailableReason="" />
+            <AccountLimitsContent usage={item} />
           </li>
         ))}
       </ul>
