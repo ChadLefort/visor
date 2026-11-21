@@ -13,8 +13,8 @@ struct TerminalBar: View {
 
   var body: some View {
     HStack(spacing: 6) {
-      BarIcon("Arrow pad", symbol: "dpad", active: showsPad) { showsPad.toggle() }
-      BarIcon("Snippets", symbol: "square.stack.3d.up", active: session.panelOpen) {
+      BarIcon("Arrow pad", symbol: "arrow.up.and.down.and.arrow.left.and.right", active: showsPad) { showsPad.toggle() }
+      BarIcon("Snippets", symbol: "curlybraces", active: session.panelOpen) {
         session.panelOpen.toggle()
 
         if session.panelOpen { session.hideKeyboard() }
@@ -186,7 +186,7 @@ private struct PadKey: View {
       .font(.system(size: 19, weight: .semibold))
       .foregroundStyle(held == nil ? Palette.text : Palette.accent)
       .frame(width: TerminalNavPad.size, height: TerminalNavPad.size)
-      .background(held == nil ? Palette.panelLight.opacity(0.7) : Palette.accentSoft, in: .rect(cornerRadius: 16))
+      .background(held == nil ? Palette.panelLight.opacity(0.7) : Palette.accentSoft, in: .circle)
       .contentShape(.rect)
       .gesture(
         DragGesture(minimumDistance: 0)
@@ -234,49 +234,47 @@ struct TerminalSnippetsPanel: View {
   var body: some View {
     VStack(spacing: 12) {
       HStack(spacing: 6) {
-        ForEach(groups) { item in
-          Button(item.title, systemImage: item.symbol) { group = item }
-            .labelStyle(.iconOnly)
-            .font(.system(size: 16, weight: .medium))
-            .foregroundStyle(shown == item ? Palette.accent : Palette.muted)
-            .frame(width: 44, height: 36)
-            .background(shown == item ? Palette.accentSoft : .clear, in: .capsule)
-            .buttonStyle(.plain)
+        // The groups by name, as a switch, rather than icons.
+        HStack(spacing: 2) {
+          ForEach(groups) { item in
+            Button(item.title) { group = item }
+              .font(.subheadline.weight(.semibold))
+              .foregroundStyle(shown == item ? Palette.text : Palette.muted)
+              .padding(.horizontal, 12)
+              .frame(height: 32)
+              .background(shown == item ? Palette.panelLight : .clear, in: .capsule)
+          }
         }
-
-        Text(shown.title).font(.mono(13, weight: .semibold)).foregroundStyle(Palette.muted).padding(.leading, 4)
+        .padding(3)
+        .background(Palette.bg.opacity(0.5), in: .capsule)
 
         Spacer()
 
         HStack(spacing: 4) {
           if shown != .rex {
-            Button("Add a snippet", systemImage: "plus") { adding = group }.frame(width: 40, height: 36)
-            Button("Edit snippets", systemImage: "slider.horizontal.3") { session.editingSnippets = true }
-              .frame(width: 40, height: 36)
+            Button("Add a snippet", systemImage: "plus") { adding = group }.frame(width: 36, height: 36)
+            Button("Edit snippets", systemImage: "pencil") { session.editingSnippets = true }
+              .frame(width: 36, height: 36)
           }
           Button("Close", systemImage: "xmark") { session.panelOpen = false }
+            .labelStyle(.iconOnly)
             .frame(width: 36, height: 36)
             .background(Palette.panelLight.opacity(0.7), in: .circle)
         }
+        .labelStyle(.iconOnly)
+        .font(.system(size: 15, weight: .medium))
         .contentShape(.rect)
       }
-      .labelStyle(.iconOnly)
-      .font(.system(size: 16, weight: .medium))
       .foregroundStyle(Palette.text)
       .buttonStyle(.plain)
-      .padding(.horizontal, 6)
-
-      // Up to four rows sit as they are; more scroll in four rows' room.
-      let members = snippets.members(of: shown)
+      .padding(.horizontal, 2)
 
       if shown == .agents { AgentTiles(session: session, rex: rex) }
 
       if shown == .rex, let rex {
         RexTiles(workspace: rex)
-      } else if members.count > 16 {
-        ScrollView { grid(members) }.frame(height: 4 * 66)
       } else {
-        grid(members)
+        PanelGrid(items: snippets.members(of: shown)) { tile($0) }
       }
 
       ScrollView(.horizontal, showsIndicators: false) {
@@ -314,34 +312,79 @@ struct TerminalSnippetsPanel: View {
     rex == nil ? TerminalSnippet.Group.editable : TerminalSnippet.Group.allCases
   }
 
-  private func grid(_ members: [TerminalSnippet]) -> some View {
-    Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-      ForEach(Array(stride(from: 0, to: members.count, by: 4)), id: \.self) { start in
-        GridRow {
-          ForEach(members[start..<min(start + 4, members.count)]) { snippet in tile(snippet) }
-
-          ForEach(0..<max(0, start + 4 - members.count), id: \.self) { _ in Color.clear.frame(height: 1) }
-        }
-      }
-    }
-  }
-
   private func tile(_ snippet: TerminalSnippet) -> some View {
     Button {
       session.run(snippet)
     } label: {
-      VStack(spacing: 4) {
-        Text(snippet.shown).font(.mono(13, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
-          .minimumScaleFactor(0.7)
-        Text(snippet.name).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
-      }
-      .frame(maxWidth: .infinity, minHeight: 58)
-      .padding(.horizontal, 4)
-      .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 14))
+      PanelTile(title: snippet.name, keys: snippet.shown)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(snippet.name)
     .accessibilityHint(snippet.shown)
+  }
+}
+
+/// The panel's tiles two to a row. Up to four rows sit as they are; more scroll in four rows' room.
+struct PanelGrid<Item: Identifiable, Cell: View>: View {
+  let items: [Item]
+  @ViewBuilder let cell: (Item) -> Cell
+
+  private static var visibleRows: Int { 4 }
+
+  var body: some View {
+    if (items.count + 1) / 2 > Self.visibleRows {
+      ScrollView { grid }.frame(height: CGFloat(Self.visibleRows) * (PanelTile.height + 8) - 8)
+    } else {
+      grid
+    }
+  }
+
+  private var grid: some View {
+    Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+      ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { start in
+        GridRow {
+          ForEach(items[start..<min(start + 2, items.count)]) { cell($0) }
+
+          if start + 1 >= items.count { Color.clear.frame(height: 1) }
+        }
+      }
+    }
+  }
+}
+
+/// One of the panel's actions as a row: a mark, what it does, and the keys it sends, as a key cap.
+struct PanelTile: View {
+  let title: String
+  var keys: String?
+  var tint = Palette.text
+  var leading: AnyView?
+
+  static let height: CGFloat = 44
+
+  var body: some View {
+    HStack(spacing: 8) {
+      if let leading { leading.frame(width: 20) }
+
+      Text(title).font(.subheadline.weight(.medium)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.75)
+
+      Spacer(minLength: 4)
+
+      if let keys, !keys.isEmpty {
+        Text(keys)
+          .font(.mono(12, weight: .semibold))
+          .foregroundStyle(Palette.muted)
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
+          .padding(.horizontal, 6)
+          .padding(.vertical, 3)
+          .background(Palette.bg.opacity(0.6), in: .rect(cornerRadius: 6))
+          .overlay(RoundedRectangle(cornerRadius: 6).stroke(Palette.border, lineWidth: 1))
+      }
+    }
+    .padding(.horizontal, 10)
+    .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .leading)
+    .background(Palette.panelLight.opacity(0.55), in: .rect(cornerRadius: 12))
+    .contentShape(.rect)
   }
 }
 

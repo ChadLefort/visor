@@ -4799,6 +4799,10 @@
     {
       "pattern": "opencode",
       "name": "OpenCode"
+    },
+    {
+      "pattern": "^pi$",
+      "name": "Pi"
     }
   ],
   "themes": [

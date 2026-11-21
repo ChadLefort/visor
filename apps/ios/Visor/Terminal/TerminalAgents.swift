@@ -35,17 +35,13 @@ final class TerminalAgents {
   }
 }
 
-/// An agent's mark: its provider's, or Pi's π in the accent.
+/// An agent's mark, its provider's.
 struct AgentMark: View {
   let agent: AgentCLI
   var size: CGFloat = 18
 
   var body: some View {
-    if agent.mark == "pi" {
-      Text("π").font(.mono(size * 1.05, weight: .bold)).foregroundStyle(Palette.accent).frame(width: size, height: size)
-    } else {
-      ProviderMark(provider: agent.mark, size: size)
-    }
+    ProviderMark(provider: agent.mark, size: size)
   }
 
   /// The mark as a picture, for a menu's item, which draws only images.
@@ -95,17 +91,7 @@ struct AgentTiles: View {
   @State private var agents = TerminalAgents.shared
 
   var body: some View {
-    if !agents.installed.isEmpty {
-      Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-        ForEach(Array(stride(from: 0, to: agents.installed.count, by: 3)), id: \.self) { start in
-          GridRow {
-            ForEach(agents.installed[start..<min(start + 3, agents.installed.count)]) { tile($0) }
-
-            ForEach(0..<max(0, start + 3 - agents.installed.count), id: \.self) { _ in Color.clear.frame(height: 1) }
-          }
-        }
-      }
-    }
+    if !agents.installed.isEmpty { PanelGrid(items: agents.installed) { tile($0) } }
   }
 
   private var here: String? {
@@ -122,14 +108,7 @@ struct AgentTiles: View {
     Menu {
       AgentPlaces(here: here) { place in start(agent, place) }
     } label: {
-      VStack(spacing: 6) {
-        AgentMark(agent: agent)
-        Text("New \(agent.name)").font(.mono(11, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
-          .minimumScaleFactor(0.75)
-      }
-      .frame(maxWidth: .infinity, minHeight: 58)
-      .padding(.horizontal, 4)
-      .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 14))
+      PanelTile(title: "New \(agent.name)", leading: AnyView(AgentMark(agent: agent)))
     }
     .buttonStyle(.plain)
     .accessibilityLabel("New \(agent.name)")

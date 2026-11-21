@@ -142,6 +142,31 @@ export const ImmichIcon = ({ size = 24, className, colored }: BrandIconProps) =>
   </svg>
 );
 
+// Pi's mark, from its own logo (pi.dev/logo-auto.svg): three blocks in its three colors. Its view box
+// pads the blocks to the visual size of the Simple Icons marks.
+const PI_BLOCKS = [
+  ['#f09082', 'M165.29 165.29H517.36V400H400V282.65H165.29Z'],
+  ['#4d9abf', 'M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z'],
+  ['#f1be58', 'M517.36 400H634.72V634.72H517.36Z'],
+] as const;
+
+export const PiIcon = ({ size = 24, className, colored }: BrandIconProps) => (
+  <svg
+    className={className}
+    viewBox="136 136 528 528"
+    width={size}
+    height={size}
+    aria-hidden="true"
+    focusable="false"
+  >
+    {PI_BLOCKS.map(([color, path]) => (
+      <path key={color} d={path} fill={colored ? color : 'currentColor'} />
+    ))}
+  </svg>
+);
+
+PiIcon.displayName = 'PiIcon';
+
 // Beszel's mark, from its hub's own icon (MIT), drawn in its gradient or the text color.
 const BESZEL_PATH =
   'M35 70H0V0h35q4.4 0 8.2 1.7a21.4 21.4 0 0 1 6.6 4.5q2.9 2.8 4.5 6.6Q56 16.7 56 21a15.4 15.4 0 0 1-.3 3.2 17.6 17.6 0 0 1-.2.8 19.4 19.4 0 0 1-1.5 4 17 17 0 0 1-2.4 3.4 13.5 13.5 0 0 1-2.6 2.3 12.5 12.5 0 0 1-.4.3q1.7 1 3 2.5Q53 39.1 54 41a18.3 18.3 0 0 1 1.5 4 17.4 17.4 0 0 1 .5 3 15.3 15.3 0 0 1 0 1q0 4.4-1.7 8.2a21.4 21.4 0 0 1-4.5 6.6q-2.8 2.9-6.6 4.6Q39.4 70 35 70ZM14 14v14h21a7 7 0 0 0 2.3-.3 6.6 6.6 0 0 0 .4-.2Q39 27 40 26a6.9 6.9 0 0 0 1.5-2.2q.5-1.3.5-2.8a7 7 0 0 0-.4-2.3 6.6 6.6 0 0 0-.1-.4Q40.9 17 40 16a7 7 0 0 0-2.3-1.4 6.9 6.9 0 0 0-2.5-.6 7.9 7.9 0 0 0-.2 0H14Zm0 28v14h21a7 7 0 0 0 2.3-.4 6.6 6.6 0 0 0 .4-.1Q39 54.9 40 54a7 7 0 0 0 1.5-2.2 6.9 6.9 0 0 0 .5-2.6 7.9 7.9 0 0 0 0-.2 7 7 0 0 0-.4-2.3 6.6 6.6 0 0 0-.1-.4Q40.9 45 40 44a7 7 0 0 0-2.3-1.5 6.9 6.9 0 0 0-2.5-.6 7.9 7.9 0 0 0-.2 0H14Z';
@@ -249,6 +274,8 @@ const PROVIDER_ICONS: [RegExp, ComponentType<BrandIconProps>][] = [
   [/fireworks/, FireworksIcon],
   [/vercel/, VercelIcon],
   [/opencode/, OpenCodeIcon],
+  // Only Pi itself: "copilot" and others have "pi" in them.
+  [/^pi$/, PiIcon],
 ];
 
 /**

@@ -34,14 +34,6 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
       }
     }
 
-    var symbol: String {
-      switch self {
-      case .shell: "apple.terminal"
-      case .agents: "sparkles"
-      case .rex: "rectangle.split.2x1"
-      }
-    }
-
     /// The groups the owner keeps snippets in.
     static var editable: [Group] { allCases.filter { $0 != .rex } }
   }

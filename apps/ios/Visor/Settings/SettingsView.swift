@@ -64,7 +64,7 @@ struct SettingsView: View {
       .listRowBackground(Palette.panel)
 
       Section("AI") {
-        row("Models", "asterisk", tint: Palette.string, value: defaultModel?.shortName ?? "") {
+        row("Models", "brain", tint: Palette.string, value: defaultModel?.shortName ?? "") {
           ModelsView(store: store)
         }
       }

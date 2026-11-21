@@ -282,43 +282,30 @@ struct RexTiles: View {
   }
 
   var body: some View {
-    let all = tiles
-
-    Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-      ForEach(Array(stride(from: 0, to: all.count, by: 4)), id: \.self) { start in
-        GridRow {
-          ForEach(all[start..<min(start + 4, all.count)]) { tile($0) }
-
-          ForEach(0..<max(0, start + 4 - all.count), id: \.self) { _ in Color.clear.frame(height: 1) }
-        }
-      }
-    }
+    PanelGrid(items: tiles) { tile($0) }
   }
 
   private func tile(_ tile: Tile) -> some View {
     let keys = workspace.keys(tile.action)
+    let acting = workspace.acting == tile.action.action && tile.action.action != .popup
 
     return Button {
       workspace.run(tile.action, app)
     } label: {
-      VStack(spacing: 4) {
-        Group {
-          if workspace.acting == tile.action.action && tile.action.action != .popup {
-            ProgressView().controlSize(.small)
-          } else if let keys {
-            Text(keys).font(.mono(13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-          } else {
-            Image(systemName: tile.symbol).font(.system(size: 15, weight: .semibold))
-          }
-        }
-        .foregroundStyle(tile.destructive ? Palette.red : Palette.text)
-        .frame(height: 18)
-
-        Text(tile.title).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1).minimumScaleFactor(0.8)
-      }
-      .frame(maxWidth: .infinity, minHeight: 58)
-      .padding(.horizontal, 4)
-      .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 14))
+      PanelTile(
+        title: tile.title,
+        keys: keys,
+        tint: tile.destructive ? Palette.red : Palette.text,
+        leading: AnyView(
+          Group {
+            if acting {
+              ProgressView().controlSize(.small)
+            } else {
+              Image(systemName: tile.symbol).font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(tile.destructive ? Palette.red : Palette.accent)
+            }
+          })
+      )
     }
     .buttonStyle(.plain)
     .disabled(workspace.acting != nil)
