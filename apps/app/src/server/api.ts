@@ -259,6 +259,9 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createGithubImageRoutes(app.panels))
     .route('/', createJiraImageRoutes(app.panels))
     .use('/github/pulls/*', forgetAfterWrites(app.needs, 'pulls'))
+    // A CI rerun changes a pull request's checks, which Needs you reads with the pulls.
+    .use('/github/jobs/*', forgetAfterWrites(app.needs, 'pulls'))
+    .use('/github/runs/*', forgetAfterWrites(app.needs, 'pulls'))
     .use('/jira/issues/*', forgetAfterWrites(app.needs, 'issues'))
     .route('/', createGithubRoutes(app.panels))
     .route('/', createJiraRoutes(app.panels));
