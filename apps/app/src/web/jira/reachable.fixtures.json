@@ -1,0 +1,93 @@
+[
+  {
+    "name": "keeps only the statuses a transition reaches, in the order given",
+    "statuses": ["Code Review", "Ready for QA"],
+    "current": "In Progress",
+    "expected": ["Code Review"],
+    "transitions": [
+      {
+        "id": "21",
+        "name": "Move to QA Passed",
+        "status": "QA Passed"
+      },
+      {
+        "id": "22",
+        "name": "Move to Code Review",
+        "status": "Code Review"
+      },
+      {
+        "id": "23",
+        "name": "Move to In QA",
+        "status": "In QA"
+      }
+    ]
+  },
+  {
+    "name": "keeps every reachable status of several, in their order",
+    "statuses": ["In QA", "QA Passed"],
+    "current": "In Progress",
+    "expected": ["In QA", "QA Passed"],
+    "transitions": [
+      {
+        "id": "21",
+        "name": "Move to QA Passed",
+        "status": "QA Passed"
+      },
+      {
+        "id": "22",
+        "name": "Move to Code Review",
+        "status": "Code Review"
+      },
+      {
+        "id": "23",
+        "name": "Move to In QA",
+        "status": "In QA"
+      }
+    ]
+  },
+  {
+    "name": "leaves out the status the issue is in, even when a transition loops back to it",
+    "statuses": ["In QA", "QA Passed"],
+    "current": "In QA",
+    "expected": [],
+    "transitions": [
+      {
+        "id": "21",
+        "name": "Move to In QA",
+        "status": "In QA"
+      }
+    ]
+  },
+  {
+    "name": "gives nothing when no transition leads into the statuses",
+    "statuses": ["Code Review", "Ready for QA"],
+    "current": "In Progress",
+    "expected": [],
+    "transitions": [
+      {
+        "id": "21",
+        "name": "Move to Done",
+        "status": "Done"
+      }
+    ]
+  },
+  {
+    "name": "gives nothing when the issue has no transitions",
+    "statuses": ["Code Review", "Ready for QA"],
+    "current": "In Progress",
+    "expected": [],
+    "transitions": []
+  },
+  {
+    "name": "without transitions yet, offers every status but its own",
+    "statuses": ["In QA", "QA Passed"],
+    "current": "In QA",
+    "expected": ["QA Passed"]
+  },
+  {
+    "name": "without transitions yet, offers every status of another column",
+    "statuses": ["Code Review", "Ready for QA"],
+    "current": "In Progress",
+    "expected": ["Code Review", "Ready for QA"]
+  }
+]

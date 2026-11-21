@@ -32,11 +32,11 @@ public struct JiraIssue: Decodable, Sendable, Hashable, Identifiable {
 
   public let key: String
   public let summary: String
-  public let status: String
+  public private(set) var status: String
   /// Jira's id for the status, which a rename leaves alone.
-  public let statusId: String?
+  public private(set) var statusId: String?
   /// Jira's own grouping: `new`, `indeterminate` or `done`.
-  public let statusCategory: String?
+  public private(set) var statusCategory: String?
   public let type: String
   public let priority: String
   public let assignee: JiraPerson?
@@ -50,6 +50,18 @@ public struct JiraIssue: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { key }
   public var updatedDate: Date { ISO8601.date(updated) ?? .distantPast }
+
+  /// The issue as it shows while a move to `status` is on its way to Jira: by the new status's name,
+  /// as the web's card does, since its id isn't known until Jira answers.
+  public func moved(to status: String, category: String?) -> JiraIssue {
+    var next = self
+
+    next.status = status
+    next.statusId = nil
+    next.statusCategory = category
+
+    return next
+  }
 }
 
 /// A comment, in Markdown the server converted from Jira's document format.
@@ -109,6 +121,18 @@ public struct JiraTransition: Decodable, Sendable, Hashable, Identifiable {
   public let name: String
   public let status: String
   public let statusCategory: String?
+}
+
+/// What dropping an issue on a board column does.
+public enum JiraDrop: Sendable, Hashable {
+  /// Nothing: it's the issue's own column, with no other status to go to.
+  case stays
+  /// The one transition into the column.
+  case move(JiraTransition)
+  /// Several of the column's statuses are reachable, so the owner picks one.
+  case choose([JiraTransition])
+  /// No transition from the issue's status leads into the column.
+  case unreachable
 }
 
 /// A board Visor works from, as Settings keeps it: its columns in order, and each status's stage by
@@ -175,6 +199,37 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
   }
 
   public func column(of issue: JiraIssue) -> String? { column(status: issue.status, statusId: issue.statusId) }
+
+  /// The statuses an issue in `current` can move to, of those given, in their order: the ones its
+  /// workflow's transitions lead to. Without transitions yet, every status but its own.
+  public static func reachableStatuses(
+    _ statuses: [String], from current: String, transitions: [JiraTransition]?
+  )
+    -> [String]
+  {
+    let reached = transitions.map { Set($0.map(\.status)) }
+
+    return statuses.filter { $0 != current && reached?.contains($0) != false }
+  }
+
+  /// The statuses of the column an issue could be dropped into now: those its transitions reach, or
+  /// while they're read, every one but its own.
+  public func reachable(_ issue: JiraIssue, in column: String, transitions: [JiraTransition]?) -> [String] {
+    Self.reachableStatuses(
+      lanes.filter { $0.column == column }.map(\.name), from: issue.status, transitions: transitions)
+  }
+
+  /// What dropping an issue on a column does, as the web's board picks the transition: the first one
+  /// leading to each of the column's statuses it can reach.
+  public func drop(_ issue: JiraIssue, on column: String, transitions: [JiraTransition]) -> JiraDrop {
+    let moves = reachable(issue, in: column, transitions: transitions).compactMap { status in
+      transitions.first { $0.status == status }
+    }
+
+    guard let first = moves.first else { return self.column(of: issue) == column ? .stays : .unreachable }
+
+    return moves.count == 1 ? .move(first) : .choose(moves)
+  }
 
   /// The sub-tasks that are cards of their own: one in another column from its parent, or whose
   /// parent isn't on the board. One in its parent's column counts on the parent's card instead.
