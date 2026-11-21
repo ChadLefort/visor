@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
 import { describeSchedule, nextRun, nextRuns } from './cron-schedule';
-import type { CronSchedule } from './crons';
+import fixtures from './cron-schedule.fixtures.json';
+import { type CronSchedule, CronScheduleSchema } from './crons';
 
 const iso = (dates: Date[]) => dates.map((date) => date.toISOString());
 
@@ -290,4 +291,12 @@ test('schedules read as plain English', () => {
     'Monthly on the 22nd at 12:00 AM',
   );
   expect(describeSchedule({ kind: 'interval', every: 1, unit: 'hours' })).toBe('Every hour');
+});
+
+// The iPhone app reads the same file, so its copy of describeSchedule can't drift from it. One-off
+// times aren't here: they go through each engine's Intl, which words them differently.
+test('the schedules the phone shares read the same here', () => {
+  for (const { schedule, summary } of fixtures) {
+    expect(describeSchedule(CronScheduleSchema.parse(schedule))).toBe(summary);
+  }
 });

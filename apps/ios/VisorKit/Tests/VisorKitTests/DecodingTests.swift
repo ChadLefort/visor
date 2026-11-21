@@ -84,26 +84,15 @@ private func fixture(_ name: String) throws -> Data {
   #expect(crons.count == 6)
   #expect(briefing.isEnabled)
   #expect(briefing.nextRun != nil)
-  #expect(briefing.schedule?.summary == "Weekdays at 7:00 AM")
-  #expect(
-    crons.first { $0.title == "Weekend dependency review" }?.schedule?.summary
-      == "Saturdays at 9:00 AM, 1:00 PM and 5:00 PM")
-  #expect(crons.first { $0.title == "Triage new error reports" }?.schedule?.summary == "Every hour")
+  // One-off times aren't in the shared fixtures, since each engine's Intl words them differently.
   #expect(
     crons.first { $0.title == "Prepare chamber review" }?.schedule?.summary == "Once on Sat, Nov 21, 2026, 9:00 AM")
 }
 
-@Test func describesEverySchedule() throws {
-  func summary(_ json: String) throws -> String {
-    try JSONDecoder().decode(Cron.Schedule.self, from: Data(json.utf8)).summary
-  }
+@Test func namesAScheduleKindFromANewerServer() throws {
+  let schedule = try JSONDecoder().decode(Cron.Schedule.self, from: Data(#"{"kind":"hourly"}"#.utf8))
 
-  #expect(try summary(#"{"kind":"monthly","day":22,"times":["18:30"]}"#) == "Monthly on the 22nd at 6:30 PM")
-  #expect(try summary(#"{"kind":"monthly","day":12,"times":["00:00"]}"#) == "Monthly on the 12th at 12:00 AM")
-  #expect(try summary(#"{"kind":"interval","every":15,"unit":"minutes"}"#) == "Every 15 minutes")
-  #expect(try summary(#"{"kind":"weekly","days":[0,6],"times":["09:00"]}"#) == "Weekends at 9:00 AM")
-  #expect(try summary(#"{"kind":"weekly","days":[1,3],"times":["09:00"]}"#) == "Mon and Wed at 9:00 AM")
-  #expect(try summary(#"{"kind":"hourly"}"#) == "Hourly")
+  #expect(schedule.summary == "Hourly")
 }
 
 @Test func readsDiscordWhenItsSetUp() throws {

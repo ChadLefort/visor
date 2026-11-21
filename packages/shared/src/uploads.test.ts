@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { formatSize, messageFiles, withFiles } from './uploads';
+import fixtures from './uploads.fixtures.json';
 
 const ID = 'a'.repeat(32);
 const OTHER = 'b'.repeat(32);
@@ -34,4 +35,15 @@ test('a message of only files, and text that just mentions a paperclip, both rea
   expect(messageFiles(only).text).toBe('');
   expect(messageFiles('📎 not a file (big) somewhere').files).toEqual([]);
   expect(formatSize(5 * 1024 * 1024)).toBe('5.0 MB');
+});
+
+// The iPhone app reads the same file, so its copy of these rules can't drift from them.
+test('the cases the phone shares read the same here', () => {
+  for (const { bytes, text } of fixtures.sizes) expect(formatSize(bytes)).toBe(text);
+
+  for (const { text, files, message } of fixtures.lists)
+    expect(withFiles(text, files)).toBe(message);
+
+  for (const { message, text, files } of fixtures.reads)
+    expect(messageFiles(message)).toEqual({ text, files });
 });

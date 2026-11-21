@@ -1,0 +1,124 @@
+{
+  "sizes": [
+    {
+      "bytes": 0,
+      "text": "0 B"
+    },
+    {
+      "bytes": 1023,
+      "text": "1023 B"
+    },
+    {
+      "bytes": 1024,
+      "text": "1.0 KB"
+    },
+    {
+      "bytes": 1536,
+      "text": "1.5 KB"
+    },
+    {
+      "bytes": 1048575,
+      "text": "1024.0 KB"
+    },
+    {
+      "bytes": 1048576,
+      "text": "1.0 MB"
+    },
+    {
+      "bytes": 26214400,
+      "text": "25.0 MB"
+    }
+  ],
+  "lists": [
+    {
+      "name": "text and two files",
+      "text": "Look at these",
+      "files": [
+        {
+          "id": "0123456789abcdef0123456789abcdef",
+          "name": "notes.md",
+          "size": 2048,
+          "path": "/profile/uploads/0123456789abcdef0123456789abcdef/notes.md"
+        },
+        {
+          "id": "0123456789abcdef0123456789abcdef",
+          "name": "photo (1).png",
+          "size": 3500000,
+          "path": "/profile/uploads/0123456789abcdef0123456789abcdef/photo (1).png"
+        }
+      ],
+      "message": "Look at these\n\n📎 notes.md (2.0 KB) /profile/uploads/0123456789abcdef0123456789abcdef/notes.md\n📎 photo (1).png (3.3 MB) /profile/uploads/0123456789abcdef0123456789abcdef/photo (1).png"
+    },
+    {
+      "name": "files only",
+      "text": "",
+      "files": [
+        {
+          "id": "0123456789abcdef0123456789abcdef",
+          "name": "a.txt",
+          "size": 12,
+          "path": "/profile/uploads/0123456789abcdef0123456789abcdef/a.txt"
+        }
+      ],
+      "message": "📎 a.txt (12 B) /profile/uploads/0123456789abcdef0123456789abcdef/a.txt"
+    },
+    {
+      "name": "text only",
+      "text": "Just words",
+      "files": [],
+      "message": "Just words"
+    }
+  ],
+  "reads": [
+    {
+      "name": "a listed file between lines",
+      "message": "Before\n📎 report.pdf (1.2 MB) /tmp/uploads/0123456789abcdef0123456789abcdef/report.pdf\nAfter",
+      "text": "Before\nAfter",
+      "files": [
+        {
+          "id": "0123456789abcdef0123456789abcdef",
+          "name": "report.pdf",
+          "size": "1.2 MB",
+          "path": "/tmp/uploads/0123456789abcdef0123456789abcdef/report.pdf"
+        }
+      ]
+    },
+    {
+      "name": "an id that is not 32 hex",
+      "message": "📎 x.txt (1 B) /tmp/uploads/0123/x.txt",
+      "text": "📎 x.txt (1 B) /tmp/uploads/0123/x.txt",
+      "files": []
+    },
+    {
+      "name": "a size with two decimals",
+      "message": "📎 x.txt (1.25 KB) /tmp/uploads/0123456789abcdef0123456789abcdef/x.txt",
+      "text": "📎 x.txt (1.25 KB) /tmp/uploads/0123456789abcdef0123456789abcdef/x.txt",
+      "files": []
+    },
+    {
+      "name": "a gigabyte size",
+      "message": "📎 x.txt (1.0 GB) /tmp/uploads/0123456789abcdef0123456789abcdef/x.txt",
+      "text": "📎 x.txt (1.0 GB) /tmp/uploads/0123456789abcdef0123456789abcdef/x.txt",
+      "files": []
+    },
+    {
+      "name": "not under uploads",
+      "message": "📎 x.txt (1 B) /tmp/files/0123456789abcdef0123456789abcdef/x.txt",
+      "text": "📎 x.txt (1 B) /tmp/files/0123456789abcdef0123456789abcdef/x.txt",
+      "files": []
+    },
+    {
+      "name": "a name with brackets",
+      "message": "📎 draft (v2).md (3.0 KB) /tmp/uploads/0123456789abcdef0123456789abcdef/draft (v2).md",
+      "text": "",
+      "files": [
+        {
+          "id": "0123456789abcdef0123456789abcdef",
+          "name": "draft (v2).md",
+          "size": "3.0 KB",
+          "path": "/tmp/uploads/0123456789abcdef0123456789abcdef/draft (v2).md"
+        }
+      ]
+    }
+  ]
+}

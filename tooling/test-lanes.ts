@@ -140,13 +140,15 @@ export const kotlinLane = (files: readonly string[]): Lane[] =>
 
 /**
  * The iPhone app's Swift tests, which Swift runs rather than Bun. They read the app, its tooling and
- * the patch fixtures it shares with the TypeScript tests, so other changes don't run them.
+ * the fixtures it shares with the TypeScript tests, so other changes don't run them.
  */
 const SWIFT_SOURCES = new Set([
   'tooling/swift.ts',
   'tooling/xcode.ts',
   'tooling/ios-contract.ts',
   'packages/shared/src/snapshot-patch.fixtures.json',
+  'packages/shared/src/cron-schedule.fixtures.json',
+  'packages/shared/src/uploads.fixtures.json',
 ]);
 
 export const swiftLane = (files: readonly string[]): Lane[] =>

@@ -90,21 +90,3 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
 @Test func readsContentParts() {
   #expect(ToolPresentation.readable(#"[{"type":"text","text":"line"}]"#) == "line")
 }
-
-@Test func listsFilesAsTheWebDoes() {
-  let file = UploadedFile(id: "a", name: "Q3 (final).pdf", size: 1_300_000, path: "/p/uploads/a/Q3 (final).pdf")
-
-  #expect(
-    UploadedFile.withFiles("Look at these.", [file])
-      == "Look at these.\n\n📎 Q3 (final).pdf (1.2 MB) /p/uploads/a/Q3 (final).pdf")
-}
-
-@Test func readsListedFilesBack() {
-  let id = "0123456789abcdef0123456789abcdef"
-  let text = "Look at these.\n\n📎 Q3 (final).pdf (1.2 MB) /p/uploads/\(id)/Q3 (final).pdf\n📎 not a file"
-  let read = UploadedFile.messageFiles(text)
-
-  #expect(read.text == "Look at these.\n\n📎 not a file")
-  #expect(
-    read.files == [.init(id: id, name: "Q3 (final).pdf", size: "1.2 MB", path: "/p/uploads/\(id)/Q3 (final).pdf")])
-}

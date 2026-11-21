@@ -1,0 +1,155 @@
+[
+  {
+    "name": "every day",
+    "schedule": {
+      "kind": "weekly",
+      "days": [3, 0, 1, 2, 4, 5, 6],
+      "times": ["07:00"]
+    },
+    "summary": "Every day at 7:00 AM"
+  },
+  {
+    "name": "weekdays at two times, sorted",
+    "schedule": {
+      "kind": "weekly",
+      "days": [5, 4, 3, 2, 1],
+      "times": ["17:30", "07:00"]
+    },
+    "summary": "Weekdays at 7:00 AM and 5:30 PM"
+  },
+  {
+    "name": "weekends",
+    "schedule": {
+      "kind": "weekly",
+      "days": [6, 0],
+      "times": ["12:00"]
+    },
+    "summary": "Weekends at 12:00 PM"
+  },
+  {
+    "name": "one day",
+    "schedule": {
+      "kind": "weekly",
+      "days": [2],
+      "times": ["00:05"]
+    },
+    "summary": "Tuesdays at 12:05 AM"
+  },
+  {
+    "name": "two days",
+    "schedule": {
+      "kind": "weekly",
+      "days": [3, 1],
+      "times": ["13:00"]
+    },
+    "summary": "Mon and Wed at 1:00 PM"
+  },
+  {
+    "name": "three days and three times",
+    "schedule": {
+      "kind": "weekly",
+      "days": [5, 1, 3],
+      "times": ["23:59", "09:00", "12:00"]
+    },
+    "summary": "Mon, Wed and Fri at 9:00 AM, 12:00 PM and 11:59 PM"
+  },
+  {
+    "name": "monthly on the 1st",
+    "schedule": {
+      "kind": "monthly",
+      "day": 1,
+      "times": ["09:00"]
+    },
+    "summary": "Monthly on the 1st at 9:00 AM"
+  },
+  {
+    "name": "monthly on the 2nd",
+    "schedule": {
+      "kind": "monthly",
+      "day": 2,
+      "times": ["09:00"]
+    },
+    "summary": "Monthly on the 2nd at 9:00 AM"
+  },
+  {
+    "name": "monthly on the 3rd",
+    "schedule": {
+      "kind": "monthly",
+      "day": 3,
+      "times": ["09:00"]
+    },
+    "summary": "Monthly on the 3rd at 9:00 AM"
+  },
+  {
+    "name": "monthly on the 11th",
+    "schedule": {
+      "kind": "monthly",
+      "day": 11,
+      "times": ["09:00"]
+    },
+    "summary": "Monthly on the 11th at 9:00 AM"
+  },
+  {
+    "name": "monthly on the 12th",
+    "schedule": {
+      "kind": "monthly",
+      "day": 12,
+      "times": ["09:00"]
+    },
+    "summary": "Monthly on the 12th at 9:00 AM"
+  },
+  {
+    "name": "monthly on the 13th",
+    "schedule": {
+      "kind": "monthly",
+      "day": 13,
+      "times": ["09:00"]
+    },
+    "summary": "Monthly on the 13th at 9:00 AM"
+  },
+  {
+    "name": "monthly on the 22nd",
+    "schedule": {
+      "kind": "monthly",
+      "day": 22,
+      "times": ["09:00"]
+    },
+    "summary": "Monthly on the 22nd at 9:00 AM"
+  },
+  {
+    "name": "monthly on the 31st",
+    "schedule": {
+      "kind": "monthly",
+      "day": 31,
+      "times": ["18:00", "06:00"]
+    },
+    "summary": "Monthly on the 31st at 6:00 AM and 6:00 PM"
+  },
+  {
+    "name": "every 15 minutes",
+    "schedule": {
+      "kind": "interval",
+      "every": 15,
+      "unit": "minutes"
+    },
+    "summary": "Every 15 minutes"
+  },
+  {
+    "name": "every hour",
+    "schedule": {
+      "kind": "interval",
+      "every": 1,
+      "unit": "hours"
+    },
+    "summary": "Every hour"
+  },
+  {
+    "name": "every 6 hours",
+    "schedule": {
+      "kind": "interval",
+      "every": 6,
+      "unit": "hours"
+    },
+    "summary": "Every 6 hours"
+  }
+]
