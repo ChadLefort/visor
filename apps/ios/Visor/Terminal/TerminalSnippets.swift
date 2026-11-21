@@ -42,21 +42,7 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
   var shown: String {
     guard let keys, !keys.isEmpty else { return text }
 
-    return keys.split(separator: " ").map { token in
-      switch token.lowercased() {
-      case "<esc>": "esc"
-      case "<tab>": "tab"
-      case "<s-tab>": "⇧tab"
-      case "<enter>", "<cr>": "⏎"
-      case "<up>": "↑"
-      case "<down>": "↓"
-      case "<left>": "←"
-      case "<right>": "→"
-      case "<bs>": "⌫"
-      default: String(token)
-      }
-    }
-    .joined(separator: ",")
+    return keys.split(separator: " ").map { Self.named[$0.lowercased()]?.shown ?? String($0) }.joined(separator: ",")
   }
 
   /// The keys as presses and text, for the terminal to encode.
@@ -70,20 +56,16 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
         return .key(.character(character), [.control])
       }
 
-      switch word.lowercased() {
-      case "<esc>": return .key(.escape, [])
-      case "<tab>": return .key(.tab, [])
-      case "<s-tab>": return .key(.tab, [.shift])
-      case "<enter>", "<cr>": return .key(.enter, [])
-      case "<up>": return .key(.up, [])
-      case "<down>": return .key(.down, [])
-      case "<left>": return .key(.left, [])
-      case "<right>": return .key(.right, [])
-      case "<bs>": return .key(.backspace, [])
-      default: return .text(word)
-      }
+      return Self.named[word.lowercased()].map { .key($0.key, $0.modifiers) } ?? .text(word)
     }
   }
+
+  /// The keys a snippet names, as it writes them, and as its tile shows them.
+  private static let named: [String: (key: TerminalKey, modifiers: TerminalModifiers, shown: String)] = [
+    "<esc>": (.escape, [], "esc"), "<tab>": (.tab, [], "tab"), "<s-tab>": (.tab, [.shift], "⇧tab"),
+    "<enter>": (.enter, [], "⏎"), "<cr>": (.enter, [], "⏎"), "<up>": (.up, [], "↑"), "<down>": (.down, [], "↓"),
+    "<left>": (.left, [], "←"), "<right>": (.right, [], "→"), "<bs>": (.backspace, [], "⌫"),
+  ]
 
   enum Press {
     case key(TerminalKey, TerminalModifiers)
