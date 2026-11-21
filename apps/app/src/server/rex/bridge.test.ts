@@ -80,6 +80,32 @@ test("follows a terminal: its snapshot, its size, then the program's output", as
   expect(new TextDecoder().decode((parts[2] as { bytes: Uint8Array }).bytes)).toBe('hello');
 });
 
+test("takes the terminal at the phone's size once, then only resizes it, while it's read", async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+  const { promise: started, resolve } = Promise.withResolvers<void>();
+
+  const stop = bridge.follow(rex.session, rex.block, { part: () => resolve(), ended: () => {} });
+
+  await started;
+  bridge.fit(rex.session, rex.block, { cols: 44, rows: 30 });
+  bridge.fit(rex.session, rex.block, { cols: 44, rows: 18 });
+  await Bun.sleep(50);
+  stop();
+  // Nothing reads it now, so the Mac keeps it.
+  bridge.fit(rex.session, rex.block, { cols: 80, rows: 24 });
+  await Bun.sleep(50);
+
+  expect(rex.called('session.own_block')).toEqual([
+    { session_id: rex.session, block_ids: [rex.block], mode: 'take' },
+  ]);
+  // A size that comes while it's being taken is the one it takes.
+  expect(rex.called('com.superlogical.terminal.resize').at(-1)?.args).toEqual({
+    columns: 44,
+    rows: 18,
+  });
+});
+
 test('a stream that cannot start ends', async () => {
   const { promise: ended, resolve } = Promise.withResolvers<void>();
 

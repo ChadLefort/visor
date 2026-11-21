@@ -79,17 +79,17 @@ Checked on 2026-11-20 against Rex 0.1.0-preview.19, API revision 14, with a thro
 
 **Recommended: the Visor backend bridges its own Mac's Rex.**
 
-| Route                                        | Does                                                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/rex/sessions`                      | The sessions, their windows and terminal blocks, from `session.list` and `session.view`                                               |
-| `GET /api/rex/blocks/:session/:block/events` | SSE: one `snapshot` (base64), then `resize`, `theme` and `data` (base64) in stream order, and `exit`                                  |
-| `POST /api/rex/blocks/:session/:block/input` | `{ data }` through `com.superlogical.terminal.write`                                                                                  |
-| `POST /api/rex/blocks/:session/:block/fit`   | Claims the block with `session.own_block` and resizes it to the phone; the Mac's window then follows the phone until it takes it back |
+| Route                                        | Does                                                                                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/rex/sessions`                      | The sessions, their windows and terminal blocks, from `session.list` and `session.view`                                                 |
+| `GET /api/rex/blocks/:session/:block/events` | SSE: one `snapshot` (base64), then `resize`, `theme` and `data` (base64) in stream order, and `exit`                                    |
+| `POST /api/rex/blocks/:session/:block/input` | `{ data }` through `com.superlogical.terminal.write`                                                                                    |
+| `POST /api/rex/blocks/:session/:block/fit`   | `{ cols, rows }`: the stream's own Rex connection takes the block with `session.own_block` the first time, then resizes it to the phone |
 
 - **One Rex connection per viewer.** Each stream opens its own control and data connections and closes them with 1000, which ends the Rex client and its stream. Rex refuses a second stream to one client.
 - **The server reads Rex's messages.** It checks the nonce, strips them out and sends them as their own events, so the phone never mistakes a program's look-alike for one.
 - **The snapshot is binary.** Everything before the first `rex1` message is the snapshot, sent base64 in one event. A long scrollback is many megabytes, so this stream's backlog limit is higher than the shells' 1 MB.
-- **Size belongs to the Mac.** A Rex terminal follows its owner, usually the Rex app on the Mac. The phone draws at the block's own size and scrolls sideways when it's wider than the screen, and Fit to phone is a choice, not a default.
+- **The phone takes the pane it shows.** Rex sizes a terminal to its owner's request. Each stream claims its pane at the phone's size, and when the stream closes, as when the phone moves to another pane or leaves the app, Rex gives it back to the Mac at the Mac's size. If the Mac takes it back meanwhile, the phone draws the Mac's size and scrolls sideways.
 - **Only the backend's Mac.** Rex sessions on another Mac come through that Mac's own Visor, or through Rex's Tailscale node later.
 - **Bun and the socket.** Bun opens `ws+unix://`, but not to a path with a space in it, and Rex's socket is in `Application Support`. The bridge links it from a folder only the backend can read.
 - **Tests use a fixture.** A small Bun WebSocket server on a temporary socket plays Rex's handshake and stream. Nothing tests against a real Rex.
@@ -120,7 +120,7 @@ Built on `ios-terminal`:
 - `bun run ios:ghostty` builds the xcframework at a pinned commit, and `apps/ios/GhosttyVT` wraps it as `TerminalCore`, with its own tests that `bun run test:swift` runs.
 - **Terminal** in the sidebar and the palette lists a shell in Visor's home folder and every Rex terminal on Visor's machine. `visor://terminal/<id>`, `visor://terminals` and `visor://rex/<session>/<block>` open them.
 - A Visor shell resizes to the phone, reconnects with backoff and answers a program's queries. The keyboard row has Esc, Tab, held and locked Ctrl and Alt, the arrow pad, the symbols, snippets, paste, select, dictation and hide. Pinch changes the size, and colors follow the theme.
-- Rex goes through `/api/rex`: the session list, a terminal's stream restored from its snapshot, and typing. A Rex terminal keeps the Mac's size, and the phone shows its bottom rows and scrolls sideways.
+- Rex goes through `/api/rex`: the session list, a terminal's stream restored from its snapshot, and typing. The pane on screen takes the phone's size, so it fills the screen, and goes back to the Mac's size when the phone moves on.
 - Rex works as it does on the Mac. The title is a menu of the session's tabs, each drawn as a small picture of its panes, then its panes, then the other sessions. **All sessions** draws every tab, and tapping a pane in a picture puts it on screen. A strip under the title moves between the tab's panes by tap or swipe.
 - The snippets panel's **Rex** group does what the owner's keys do, and shows those keys, like `^b,%` for split right. `client.keymap` reads them from their config, so the tiles follow it. Split, close, zoom, balance, next and previous pane, new, next and previous tab, a numbered session, and the config's popups. The number row goes to a tab.
 - Pane and tab keys are the Rex app's own actions, so the server can't run them for the phone. `POST /api/rex/sessions/:session/actions` does each one with Rex's server methods instead: `session.new_split`, `block.close`, `session.zoom_block`, `session.resize_pane` for balance, `session.focus_*` and `session.new_window`. Config actions, like the popups and `session_new_numbered`, run on the Rex server through `client.action` for whichever client asks, so they work from the phone as they are.

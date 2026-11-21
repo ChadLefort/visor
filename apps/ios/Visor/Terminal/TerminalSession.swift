@@ -65,10 +65,12 @@ final class TerminalSession {
   @ObservationIgnored private var replaying = false
   @ObservationIgnored private var voice: VoiceEngine?
   @ObservationIgnored private var resizing: Task<Void, Never>?
+  /// The canvas has said what fits it, so there's a size worth asking Rex for.
+  @ObservationIgnored private var measured = false
 
   @ObservationIgnored private var palette: TerminalPalette?
 
-  /// A Rex terminal keeps the size it has on the Mac, which owns it; the phone shows part of it.
+  /// A Rex terminal's size is Rex's: the phone asks for its own and shows whatever Rex gives it.
   var fixedGrid: Bool {
     if case .rex = source { return true }
 
@@ -149,6 +151,13 @@ final class TerminalSession {
     voice?.stop()
   }
 
+  /// Lets go of the stream while the app is away, which gives a Rex pane back to the Mac, and says
+  /// so until `reconnect` picks it up again.
+  func pause() {
+    stop()
+    status = .reconnecting
+  }
+
   /// Reopens the stream now, as after the app comes back to the front.
   func reconnect(_ app: AppModel) {
     stop()
@@ -219,6 +228,8 @@ final class TerminalSession {
           case .snapshot(let bytes):
             restore(Array(bytes))
             backoff = .seconds(1)
+            // Each stream is a new reader, which takes the pane at the phone's size.
+            fit(rex)
           case .data(let bytes): terminal.write(bytes)
           case .resize(let columns, let rows):
             terminal.resize(columns: columns, rows: rows, cellWidth: 8, cellHeight: 16)
@@ -288,16 +299,38 @@ final class TerminalSession {
   /// The grid changed size; the program hears once it settles.
   func resized(columns: Int, rows: Int) {
     size = (columns, rows)
+    measured = true
 
-    guard case .shell(let id) = source, status == .live, let client = AppModel.shared.client else { return }
+    guard status == .live, let client = AppModel.shared.client else { return }
 
+    switch source {
+    case .shell(let id):
+      settle { try await ShellConnection(client: client, id: id).resize(columns: columns, rows: rows) }
+    case .rex(let session, let block):
+      fit(RexConnection(client: client, session: session, block: block))
+    #if DEBUG
+      case .sample: break
+    #endif
+    }
+  }
+
+  private func fit(_ rex: RexConnection) {
+    guard measured else { return }
+
+    let size = size
+
+    settle { try await rex.fit(columns: size.columns, rows: size.rows) }
+  }
+
+  // A drag of the keyboard or a pinch changes the size many times; only where it stops is sent.
+  private func settle(_ send: @escaping @Sendable () async throws -> Void) {
     resizing?.cancel()
     resizing = Task {
       try? await Task.sleep(for: .milliseconds(150))
 
       guard !Task.isCancelled else { return }
 
-      try? await ShellConnection(client: client, id: id).resize(columns: columns, rows: rows)
+      try? await send()
     }
   }
 

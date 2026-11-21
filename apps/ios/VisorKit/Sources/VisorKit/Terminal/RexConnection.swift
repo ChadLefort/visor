@@ -291,4 +291,9 @@ public struct RexConnection: Sendable {
   public func input(_ text: String) async throws {
     try await client.send(path("input"), ["data": text])
   }
+
+  /// Asks for the terminal at the phone's size while the phone reads it; the Mac gets it back after.
+  public func fit(columns: Int, rows: Int) async throws {
+    try await client.send(path("fit"), ShellSize(columns: columns, rows: rows))
+  }
 }

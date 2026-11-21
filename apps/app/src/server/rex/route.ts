@@ -5,7 +5,7 @@ import {
   RexBlockIdSchema,
   RexSessionIdSchema,
 } from '@visor/shared/rex';
-import { TerminalInputSchema } from '@visor/shared/terminals';
+import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
 import { type Context, Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
@@ -136,6 +136,16 @@ export const createRexRoutes = (
             502,
           );
         }
+
+        return c.json({ ok: true });
+      },
+    )
+    // The phone's screen, which the pane it reads takes while it does.
+    .post(
+      '/blocks/:session/:block/fit',
+      jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' }),
+      (c) => {
+        rex.fit(c.req.param('session'), c.req.param('block'), c.req.valid('json'));
 
         return c.json({ ok: true });
       },

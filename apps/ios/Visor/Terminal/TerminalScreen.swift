@@ -154,6 +154,8 @@ private struct TerminalContent: View {
       .onChange(of: ThemeStore.shared.theme) { _, theme in session.apply(theme) }
       .onChange(of: phase) { _, phase in
         if phase == .active, session.status == .reconnecting { session.reconnect(app) }
+        // A Rex pane goes back to the Mac's size while the phone's away.
+        if phase == .background, rex != nil { session.pause() }
       }
   }
 

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 
 import { getLogger } from '@logtape/logtape';
 import type { RexAction, RexActionResult, RexSessions } from '@visor/shared/rex';
+import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
 
 import { type Launch, runAction } from './actions';
@@ -57,7 +58,56 @@ const listSessions = async (control: RexControl) => {
   return { sessions: read, ...ownerKeys(keymap) };
 };
 
-/** Streams a terminal to the listener until it ends or the returned function stops it. */
+/**
+ * Sizes a terminal to the phone through a stream's own connection: the first size takes it from the
+ * Mac, as Rex lets the client in front of it do, and Rex gives it back at the Mac's size when that
+ * connection closes. A later one only resizes, so a Mac that takes it back keeps it.
+ */
+const phoneSize = (session: string, block: string) => {
+  let control: RexControl | undefined;
+  let wanted: TerminalSize | undefined;
+  let taken = false;
+
+  const fit = async () => {
+    if (!control || !wanted) return;
+
+    if (!taken) {
+      taken = true;
+      await control.call(
+        'session.own_block',
+        { session_id: session, block_ids: [block], mode: 'take' },
+        AnySchema,
+      );
+    }
+
+    await control.call(
+      'com.superlogical.terminal.resize',
+      { session_id: session, block_id: block, args: { columns: wanted.cols, rows: wanted.rows } },
+      AnySchema,
+    );
+  };
+
+  const fitting = () =>
+    fit().catch((error: unknown) => {
+      logger.warn("A Rex terminal couldn't take the phone's size: {code}", {
+        code: failure(error),
+      });
+    });
+
+  return {
+    /** The stream's connection is open; a size asked for before it applies now. */
+    connected: (opened: RexControl) => {
+      control = opened;
+      void fitting();
+    },
+    fit: (size: TerminalSize) => {
+      wanted = size;
+      void fitting();
+    },
+  };
+};
+
+/** Streams a terminal to the listener until it ends or `stop` does, sized by `fit`. */
 const followTerminal = (
   path: () => Promise<string>,
   session: string,
@@ -65,6 +115,7 @@ const followTerminal = (
   listener: RexListener,
 ) => {
   const stops: (() => void)[] = [];
+  const size = phoneSize(session, block);
   let over = false;
 
   const stop = () => {
@@ -81,12 +132,13 @@ const followTerminal = (
 
   const start = async () => {
     const socketPath = await path();
-    const control = await openControl(socketPath);
+    const opened = await openControl(socketPath);
 
-    stops.push(control.close);
-    await control.call('session.attach', { session_id: session }, AnySchema);
+    stops.push(opened.close);
+    await opened.call('session.attach', { session_id: session }, AnySchema);
+    size.connected(opened);
 
-    const { ticket } = await control.call(
+    const { ticket } = await opened.call(
       'data.connect',
       {
         session_id: session,
@@ -117,9 +169,12 @@ const followTerminal = (
     end();
   });
 
-  return () => {
-    over = true;
-    stop();
+  return {
+    stop: () => {
+      over = true;
+      stop();
+    },
+    fit: size.fit,
   };
 };
 
@@ -130,6 +185,8 @@ const followTerminal = (
  */
 export const createRexBridge = (socket: string | undefined) => {
   let reachable: Promise<string> | undefined;
+  // Each terminal's streams, newest last, for the phone's size to reach the one it's reading.
+  const following = new Map<string, ReturnType<typeof followTerminal>[]>();
 
   const path = () => {
     if (!socket) throw new RexError('unavailable', "Rex isn't set up on this machine.");
@@ -159,8 +216,24 @@ export const createRexBridge = (socket: string | undefined) => {
         return UNAVAILABLE;
       }
     },
-    follow: (session: string, block: string, listener: RexListener) =>
-      followTerminal(path, session, block, listener),
+    follow: (session: string, block: string, listener: RexListener) => {
+      const key = `${session} ${block}`;
+      const followed = followTerminal(path, session, block, listener);
+
+      following.set(key, [...(following.get(key) ?? []), followed]);
+
+      return () => {
+        followed.stop();
+
+        const rest = following.get(key)?.filter((other) => other !== followed) ?? [];
+
+        if (rest.length) following.set(key, rest);
+        else following.delete(key);
+      };
+    },
+    /** Sizes a terminal to the phone reading it, the newest stream of it. */
+    fit: (session: string, block: string, size: TerminalSize) =>
+      following.get(`${session} ${block}`)?.at(-1)?.fit(size),
     /** Does what one of the owner's Rex keys does, and says which pane to show after. */
     act: (session: string, action: RexAction, launch?: Launch): Promise<RexActionResult> =>
       withControl((control) => runAction(control, session, action, launch)),

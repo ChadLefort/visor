@@ -18,8 +18,9 @@ final class TerminalCanvas: UIView, UIKeyInput {
   }
   var selectionColor = TerminalColor(red: 0x3A, green: 0x40, blue: 0x4A)
   var fontSize: CGFloat = 13 { didSet { if fontSize != oldValue { fontChanged() } } }
-  /// Keeps the terminal's own size, a Rex terminal's on the Mac, and shows the part around the
-  /// cursor: the bottom rows, and sideways by dragging.
+  /// Keeps the terminal's own size, a Rex terminal's, which follows the Mac's or the phone's as Rex
+  /// gives it to one, and shows the part around the cursor: the bottom rows, and sideways by
+  /// dragging. `onResize` still hears the size that would fill the view, to ask for.
   var fixedGrid = false
   private var offsetX: CGFloat = 0
   private var offsetY: CGFloat = 0
@@ -95,15 +96,17 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private func resized(force: Bool) {
     guard bounds.width > 0, bounds.height > 0 else { return }
 
-    if fixedGrid { return setNeedsDisplay() }
-
     let columns = max(Int(bounds.width / cell.width), 2)
     let rows = max(Int(bounds.height / cell.height), 2)
 
-    guard force || columns != grid.columns || rows != grid.rows else { return }
+    guard force || columns != grid.columns || rows != grid.rows else { return setNeedsDisplay() }
 
     grid = (columns, rows)
-    terminal?.resize(columns: columns, rows: rows, cellWidth: Int(cell.width), cellHeight: Int(cell.height))
+
+    if !fixedGrid {
+      terminal?.resize(columns: columns, rows: rows, cellWidth: Int(cell.width), cellHeight: Int(cell.height))
+    }
+
     onResize(columns, rows)
     setNeedsDisplay()
   }
