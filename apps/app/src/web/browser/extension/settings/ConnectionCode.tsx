@@ -20,7 +20,7 @@ export const ConnectionCode: FC<ConnectionCodeProps> = ({ code, expiresAt }) => 
     <CopyCode
       label="Connection code"
       code={code}
-      description={`Paste it into the Chrome extension. Expires ${displayTime(new Date(expiresAt).toISOString())}.`}
+      description={`Paste it into the Chrome extension. Expires ${displayTime(expiresAt)}.`}
     />
   );
 };

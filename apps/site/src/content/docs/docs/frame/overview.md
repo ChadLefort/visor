@@ -31,7 +31,7 @@ In any browser where you're signed in to Visor, open `/frame/` on Visor's addres
 
 ## Before you start
 
-- **LAN sharing on.** The frame reaches Visor over your network by its IP address, since Android 6 can't look up `.local` names. Turn on [LAN sharing](/docs/settings/instances/#share-on-this-network) first. The frame trusts only Visor's own certificates, so it doesn't need one from a public CA.
+- **Share on this network on.** The frame reaches Visor over your network by its IP address, since Android 6 can't look up `.local` names. Turn on [Share on this network](/docs/settings/instances/#share-on-this-network) first. The frame trusts only Visor's own certificates, so it doesn't need one from a public CA.
 - **adb** on a computer the frame is plugged into over USB, with USB debugging allowed on the frame, or reachable with `adb connect <frame-ip>:5555`.
 - Optional: [Home Assistant](/docs/connect/home-assistant/) connected for the Home tab, weather, cameras and voice, [Immich](/docs/connect/immich/) for photos, and [Beszel](/docs/connect/beszel/) for server cards. [Tokens and keys](/docs/connect/tokens/) lists what each one asks for.
 
@@ -106,9 +106,9 @@ Android allows it only on a frame with no accounts and one user. Only one app ca
 
 | What you see                                    | What to do                                                                                                                                |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pair a frame** shows a LAN sharing note       | Turn on LAN sharing, then come back to Settings, Frame.                                                                                   |
+| **Pair a frame** says to share on this network  | Turn on Share on this network, then come back to Settings, Frame.                                                                         |
 | The frame says to pair again                    | It was revoked, or its setup code was used or expired. Make a new code and run the command again. In a browser, sign in to Visor instead. |
-| The frame's data looks old                      | It marks old data and keeps reconnecting. Check Visor is running and LAN sharing is still on.                                             |
+| The frame's data looks old                      | It marks old data and keeps reconnecting. Check Visor is running and Share on this network is still on.                                   |
 | `adb install` fails with a signature error      | The installed app was signed with another key. Uninstall it, install again, then pair again.                                              |
 | No photos                                       | Connect Immich and choose Recent photos or an album under Photos.                                                                         |
 | Nothing on the Home tab                         | Connect Home Assistant, then add devices to the Home tab in **Edit screens**.                                                             |

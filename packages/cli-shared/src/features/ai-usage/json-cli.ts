@@ -4,6 +4,7 @@ import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import { readJsonRequest } from '@visor/cli-shared/utils/json-request';
 import {
   PROVIDER_USAGE_ANSWER_MAX_BYTES,
+  PROVIDER_USAGE_ERRORS,
   PROVIDER_USAGE_PROTOCOL_VERSION,
   PROVIDER_USAGE_READ_MS,
   PROVIDER_USAGE_REQUEST_MAX_BYTES,
@@ -21,7 +22,10 @@ const failure = (code: ProviderUsageErrorCode): ProviderUsageResponse => ({
   ok: false,
   error: {
     code,
-    message: code === 'INVALID_REQUEST' ? 'Invalid usage JSON request.' : 'Usage is unavailable.',
+    message:
+      code === PROVIDER_USAGE_ERRORS.unreadable
+        ? 'Invalid usage JSON request.'
+        : 'Usage is unavailable.',
   },
 });
 
@@ -66,7 +70,9 @@ export const runUsageJson = async (readToggles: () => AiUsageConfig) => {
     if (Buffer.byteLength(JSON.stringify(response)) > PROVIDER_USAGE_ANSWER_MAX_BYTES)
       throw new Error('Response limit exceeded');
   } catch {
-    response = failure(invalid ? 'INVALID_REQUEST' : 'USAGE_UNAVAILABLE');
+    response = failure(
+      invalid ? PROVIDER_USAGE_ERRORS.unreadable : PROVIDER_USAGE_ERRORS.unavailable,
+    );
   } finally {
     await closeUsageHost();
     process.removeListener('SIGTERM', cancel);

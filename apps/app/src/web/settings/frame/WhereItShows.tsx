@@ -248,7 +248,7 @@ const SetupCode: FC<FrameSetupCreated> = ({ setup, expiresAt, command, ca }) => 
       <CopyCode
         label="Setup code"
         code={setup}
-        description={`Works once. Expires ${displayTime(new Date(expiresAt).toISOString())}.${
+        description={`Works once. Expires ${displayTime(expiresAt)}.${
           ca
             ? ` The frame trusts Visor's certificate authority ${shortFingerprint(ca)}, so a renewed certificate needs no new code.`
             : ''

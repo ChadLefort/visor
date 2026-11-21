@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 import { plainFingerprint } from '@visor/shared/certificates';
+import { localLabel } from '@visor/shared/network-names';
 
 import { createRateLimit } from '@/server/runtime/rate-limit';
 
@@ -62,8 +63,6 @@ const ended = () =>
 
 const notFound = () => new Response('Not found.', { status: 404, headers: SECURITY_HEADERS });
 
-const shortHost = (hostname: string) => hostname.replace(/\.local$/, '');
-
 const download = (body: string | Uint8Array, type: string, file: string) =>
   new Response(typeof body === 'string' ? body : new Blob([new Uint8Array(body)]), {
     headers: {
@@ -84,7 +83,7 @@ const page = (material: PhoneMaterial, code: string, request: Request) => {
       url: material.url,
       code,
       fingerprint: plainFingerprint(material.authority.fingerprint),
-      fileName: `${shortHost(material.hostname)}.crt`,
+      fileName: `${localLabel(material.hostname)}.crt`,
       nonce,
     }),
     {
@@ -113,13 +112,13 @@ const ROUTES: Record<
     download(
       material.authority.der,
       'application/x-x509-ca-cert',
-      `${shortHost(material.hostname)}.crt`,
+      `${localLabel(material.hostname)}.crt`,
     ),
   '/phone/ca.pem': (material) =>
     download(
       material.authority.certificate,
       'application/x-pem-file',
-      `${shortHost(material.hostname)}.pem`,
+      `${localLabel(material.hostname)}.pem`,
     ),
 };
 

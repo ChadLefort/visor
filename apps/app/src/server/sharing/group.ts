@@ -2,6 +2,7 @@ import { X509Certificate } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
 import { PEM_MAX } from '@visor/shared/certificates';
+import { isLocalHostname } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -62,7 +63,7 @@ const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname : und
 const nameFor = (options: GroupOptions, member: string, hostname: string) => {
   const own = hostOf(member);
 
-  if (own?.endsWith('.local')) return hostname === own;
+  if (own && isLocalHostname(own)) return hostname === own;
 
   const taken = [
     ...options.members().flatMap((url) => (url === member ? [] : [hostOf(url)])),

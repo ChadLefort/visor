@@ -537,7 +537,7 @@ object FrameWire {
   const val CA_HEADER = ${kotlinString(FRAME_CA_HEADER)}
 
   /** The setup code's \`v\`, \`FRAME_SETUP_VERSION\`. */
-  const val SETUP_VERSION = ${FRAME_SETUP_VERSION}
+  const val SETUP_VERSION = ${FRAME_SETUP_VERSION}L
 
   /** The most authorities Visor hands out, and the longest one, \`FRAME_AUTHORITIES_MAX\` and \`PEM_MAX\`. */
   const val AUTHORITIES_MAX = ${FRAME_AUTHORITIES_MAX}

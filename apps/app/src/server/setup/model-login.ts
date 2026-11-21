@@ -1,7 +1,6 @@
 import type { AuthEvent, AuthInteraction, AuthPrompt } from '@earendil-works/pi-ai';
 import { getAgentDir, ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent';
-import { providerLabel } from '@visor/shared/models/model-availability';
-import { PROVIDER_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
+import { PROVIDER_USAGE_FAMILIES, usageAccountLabel } from '@visor/shared/models/provider-usage';
 import {
   IMAGE_LOGIN,
   type LoginMethod,
@@ -142,7 +141,7 @@ const readPiDefaults = (): PiDefaults => {
 const SUPPORTED: ReadonlySet<string> = new Set([...PROVIDER_USAGE_FAMILIES, IMAGE_LOGIN]);
 
 // Pi calls its older ChatGPT sign-in "OpenAI Codex"; here it's Codex, as the owner knows it.
-const NAMES: Record<string, string> = { 'openai-codex': providerLabel('openai-codex') };
+const NAMES: Record<string, string> = { 'openai-codex': usageAccountLabel('openai-codex') };
 
 const describe = (
   provider: PiProvider,

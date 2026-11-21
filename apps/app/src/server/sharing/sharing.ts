@@ -18,7 +18,7 @@ import { KEYED_PATHS } from '@/server/keyed-paths';
 
 import { DEFAULT_HOSTNAME, isLanAddress, LOCAL_HOSTNAME } from './rules';
 
-const logger = getLogger(['visor', 'local-backend', 'sharing', 'sharing']);
+const logger = getLogger(['visor', 'sharing', 'lan']);
 
 export type LanSharingResource = {
   url: string;

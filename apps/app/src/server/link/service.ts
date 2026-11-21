@@ -350,6 +350,8 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
 };
 
 const NOW_MS = 10_000;
+/** How often linked instances trade their records. */
+const RECORD_ROUND_MS = 30_000;
 /** How long another instance has for a quick question the owner waits on, like what it has on now. */
 const BRIEF_CALL_MS = 2500;
 /** How long one that didn't answer waits before it's asked again, whether anyone polls or not. */
@@ -560,7 +562,7 @@ export const createLinkService = (options: LinkOptions) => {
     start: async () => {
       state.config = parseLinkConfig(await options.row.read());
       void records.round();
-      timer = setInterval(records.round, 30_000);
+      timer = setInterval(records.round, RECORD_ROUND_MS);
       timer.unref?.();
     },
     close: () => {

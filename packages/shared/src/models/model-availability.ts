@@ -2,14 +2,7 @@ import * as z from 'zod/mini';
 
 import type { NeedsYouItem } from '../needs-you';
 import { AgentSettingsSchema, modelReference } from '../types';
-import { PROVIDER_USAGE_LABELS, providerUsageFamily } from './provider-usage';
-
-/** A provider as the owner knows it, by its account's name. Pi's legacy ChatGPT sign-in is Codex. */
-export const providerLabel = (provider: string) => {
-  const family = providerUsageFamily(provider);
-
-  return family ? PROVIDER_USAGE_LABELS[family] : provider;
-};
+import { usageAccountLabel } from './provider-usage';
 
 /**
  * A model Visor can't run. `missing` isn't in the catalog: its provider is signed out or no longer
@@ -66,11 +59,11 @@ export const ModelRetrySchema = z.strictObject({
 
 /** Why a model that isn't in the catalog can't run. */
 export const missingReason = (provider: string) =>
-  `${providerLabel(provider)} isn't signed in here, or no longer offers it`;
+  `${usageAccountLabel(provider)} isn't signed in here, or no longer offers it`;
 
 /** Why a provider turned a model down, by what it said: the plan, access, and so on. */
 export const refusedReason = (provider: string, why: string) =>
-  `${providerLabel(provider)} refused it (${why})`;
+  `${usageAccountLabel(provider)} refused it (${why})`;
 
 export const markFor = (
   marks: readonly ModelMark[] | undefined,

@@ -311,10 +311,14 @@ export const PROVIDER_USAGE_READ_MS = 10_000;
 /** How long Visor waits for visor's answer: both of visor's waits, and a moment to write it. */
 export const PROVIDER_USAGE_ANSWER_MS = PROVIDER_USAGE_REQUEST_MS + PROVIDER_USAGE_READ_MS + 500;
 
-/** Why visor turned a request down. A visor that can't read this protocol's request says the first. */
-export const PROVIDER_USAGE_ERROR_CODES = ['INVALID_REQUEST', 'USAGE_UNAVAILABLE'] as const;
+/** Why visor turned a request down. A visor that can't read this protocol's request is unreadable. */
+export const PROVIDER_USAGE_ERRORS = {
+  unreadable: 'INVALID_REQUEST',
+  unavailable: 'USAGE_UNAVAILABLE',
+} as const;
 
-export type ProviderUsageErrorCode = (typeof PROVIDER_USAGE_ERROR_CODES)[number];
+export type ProviderUsageErrorCode =
+  (typeof PROVIDER_USAGE_ERRORS)[keyof typeof PROVIDER_USAGE_ERRORS];
 
 /** What visor prints for one request. */
 export type ProviderUsageResponse =

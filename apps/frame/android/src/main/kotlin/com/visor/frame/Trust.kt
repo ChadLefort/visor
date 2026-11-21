@@ -32,7 +32,7 @@ class Trust(private val pin: String?, private val authorities: List<X509Certific
   companion object {
     private val BLOCK = Regex("-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\\s]{1,${FrameWire.PEM_MAX}}?-----END CERTIFICATE-----")
 
-    /** The certificate authorities in PEM text, at most four; anything else in it is left out. */
+    /** The certificate authorities in PEM text, at most `FrameWire.AUTHORITIES_MAX`; anything else in it is left out. */
     fun authorities(pem: String?): List<X509Certificate> =
       if (pem == null) emptyList() else BLOCK.findAll(pem).take(FrameWire.AUTHORITIES_MAX).mapNotNull { authority(it.value) }.toList()
 

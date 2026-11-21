@@ -25,6 +25,12 @@ export const shortNameOf = (hostname: string) => {
   return SHORT_NAME.test(short) ? short : undefined;
 };
 
+/** Whether a hostname is an mDNS `.local` one, which only Visor's own authorities may vouch for. */
+export const isLocalHostname = (hostname: string) => hostname.endsWith('.local');
+
+/** A `.local` name without `.local`, like `visor-m3`. */
+export const localLabel = (hostname: string) => hostname.replace(/\.local$/, '');
+
 /** The DNS-SD service other Visors browse for, beside the plain HTTPS one. */
 export const VISOR_SERVICE = '_visor._tcp';
 

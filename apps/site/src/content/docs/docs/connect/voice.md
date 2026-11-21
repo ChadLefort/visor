@@ -30,7 +30,7 @@ Bot, Voice, **Listen on Visor's replies** gives every reply a Listen button, and
 
 ## Connect Home Assistant voice
 
-This lets Home Assistant's voice assistants send speech or typed Assist requests to Visor and speak its replies. It needs [Home Assistant connected](/docs/connect/home-assistant/) and [LAN sharing](/docs/settings/instances/#share-on-this-network) on, so Home Assistant can reach Visor at `visor.local`. Without sharing, the card says "Voice needs LAN sharing on, so Home Assistant can reach Visor."
+This lets Home Assistant's voice assistants send speech or typed Assist requests to Visor and speak its replies. It needs [Home Assistant connected](/docs/connect/home-assistant/) and [Share on this network](/docs/settings/instances/#share-on-this-network) on, so Home Assistant can reach Visor at its network name, like `visor-m3.local`. Without sharing, the card says "Voice needs Share on this network, in Settings, Instances, so Home Assistant can reach Visor."
 
 Anyone who can speak or type to that assistant reaches an ordinary, unsandboxed Visor chat, with a shell on this machine and your connected accounts. Pair it only with assistants that only people you trust can use.
 
@@ -79,10 +79,10 @@ To go back to the official firmware, replace the YAML with the one the Device Bu
 
 ## When it fails
 
-| Message                                                             | What to do                                                       |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Visor can't hear yet: set up speech under Bot, Voice.               | Install ffmpeg and whisper.cpp and add `whisper.bin`, as above.  |
-| Visor didn't catch any words. Try again a little closer to the mic. | The recording was silent or too quiet.                           |
-| Couldn't download the voice                                         | Check the network, then preview the voice again.                 |
-| The voice didn't match its published checksum, so Visor deleted it. | Try again later. Visor only keeps a download that matches.       |
-| Turn on LAN sharing first, so Home Assistant can reach Visor.       | Set a password and certificate and share, then **Set up voice**. |
+| Message                                                                 | What to do                                                                |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Visor can't hear yet: set up speech under Bot, Voice.                   | Install ffmpeg and whisper.cpp and add `whisper.bin`, as above.           |
+| Visor didn't catch any words. Try again a little closer to the mic.     | The recording was silent or too quiet.                                    |
+| Couldn't download the voice                                             | Check the network, then preview the voice again.                          |
+| The voice didn't match its published checksum, so Visor deleted it.     | Try again later. Visor only keeps a download that matches.                |
+| Turn on Share on this network first, so Home Assistant can reach Visor. | Set a password, turn on **Share on this network**, then **Set up voice**. |

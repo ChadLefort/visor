@@ -2,7 +2,12 @@ import { hostname as machineName } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
 import { plainFingerprint } from '@visor/shared/certificates';
-import { networkHostname, shortNameOf } from '@visor/shared/network-names';
+import {
+  isLocalHostname,
+  localLabel,
+  networkHostname,
+  shortNameOf,
+} from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type Nearby, type SharingView } from '@visor/shared/sharing';
 import { renderSVG } from 'uqr';
@@ -202,7 +207,7 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
 
   return {
     id: saved.id,
-    name: own.name || hostname.replace(/\.local$/, ''),
+    name: own.name || localLabel(hostname),
     hostname,
     address: current.address,
     port: Number(port || 443),
@@ -351,7 +356,7 @@ const lockedByGroup = (parts: Parts, what: string) => {
   const self = parts.linkedAddress();
   const host = self && URL.canParse(self) ? new URL(self).hostname : undefined;
 
-  if (host?.endsWith('.local'))
+  if (host && isLocalHostname(host))
     throw refuse(
       `The linked group knows this instance as ${host}. Leave it before changing ${what}.`,
     );
@@ -387,7 +392,7 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
         lockedByGroup(parts, 'the network name');
 
         if (!(await parts.checkName(short)).available)
-          throw refuse(`visor-${short}.local is taken by another device.`);
+          throw refuse(`${networkHostname(short)} is taken by another device.`);
 
         const saved = await prefs.save({ name: short });
 

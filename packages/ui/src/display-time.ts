@@ -5,7 +5,8 @@ const dateTime = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
-export const displayTime = (value: string) => {
+/** A moment, as an ISO string or epoch milliseconds, like "Nov 21, 4:32 PM". */
+export const displayTime = (value: string | number) => {
   const date = new Date(value);
 
   return Number.isNaN(date.getTime()) ? 'Unknown time' : dateTime.format(date);

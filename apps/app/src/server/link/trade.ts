@@ -12,6 +12,7 @@ import {
   type LinkedItems,
   type LinkMember,
 } from '@visor/shared/link';
+import { isLocalHostname } from '@visor/shared/network-names';
 import { ErrorSchema, RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -106,7 +107,7 @@ export const publicMember = ({
  * behind a reverse proxy, is trusted only as the public authorities say.
  */
 export const pinnedTls = ({ config, pin }: LinkState, url: string) => {
-  if (!URL.canParse(url) || !new URL(url).hostname.endsWith('.local')) return {};
+  if (!URL.canParse(url) || !isLocalHostname(new URL(url).hostname)) return {};
 
   const pins = [
     ...(pin ? [pin] : []),

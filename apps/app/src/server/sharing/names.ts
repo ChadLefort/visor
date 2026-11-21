@@ -1,6 +1,7 @@
 import { hostname as machineName } from 'node:os';
 
 import {
+  localLabel,
   networkHostname,
   SHORT_NAME,
   SHORT_NAME_MAX,
@@ -15,9 +16,7 @@ const SUGGESTIONS = 5;
 
 /** The short network name an instance starts with: its own name's, else the machine's. */
 export const defaultShortName = (instanceName: string | undefined) =>
-  shortNameFrom(instanceName ?? '') ||
-  shortNameFrom(machineName().replace(/\.local$/, '')) ||
-  'home';
+  shortNameFrom(instanceName ?? '') || shortNameFrom(localLabel(machineName())) || 'home';
 
 /**
  * Whether a network name is free, asking the network who answers for it. This machine's own

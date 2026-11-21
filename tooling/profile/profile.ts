@@ -6,6 +6,7 @@ import { ROOT } from '../repo';
 import { backup, listBackups, prune, restoreBackup } from './backups';
 import { type Platform, PRACTICE_VISOR, type Profile } from './files';
 import { restore, stash, status } from './fresh';
+import { PI_AGENT, VISOR_PROFILE } from './layout';
 import { backendListening, spawnRun, visorControl } from './visor';
 
 const HELP = `Usage: bun run profile <command> [--practice]
@@ -16,7 +17,7 @@ const HELP = `Usage: bun run profile <command> [--practice]
                          (auth.json) and custom models (models.json).
   fresh restore          Put everything back. What the trial made is kept, never deleted.
   fresh status           Say what is stashed.
-  backup                 Copy ~/.config/visor and ~/.pi/agent into ~/.visor-backups.
+  backup                 Copy ~/${VISOR_PROFILE} and ~/${PI_AGENT} into ~/.visor-backups.
   backups                List backups with their sizes.
   restore <name>         Put a backup in place. What it replaces is kept in replaced-<time>.
   prune --keep <count>   Delete all but the newest <count> backups.

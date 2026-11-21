@@ -61,9 +61,7 @@ export const AddPhoneDialog: FC<AddPhoneDialogProps> = ({ onClose }) => {
             <li>Scan with your phone's camera.</li>
             <li>{HINTS[kind]}</li>
             <li>
-              {phone.data
-                ? `Works once, until ${displayTime(new Date(phone.data.until).toISOString())}.`
-                : 'Works once.'}
+              {phone.data ? `Works once, until ${displayTime(phone.data.until)}.` : 'Works once.'}
             </li>
           </ul>
           <div className="confirm-actions">
