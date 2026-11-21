@@ -159,5 +159,5 @@ test('Add a phone shows a QR code, and the hint follows the phone', async ({
   ).toBeVisible();
   await dialog.getByRole('radio', { name: 'Android or other' }).click({ force: true });
   await expect(dialog.getByText('Open it in Chrome.')).toBeVisible();
-  await expect(dialog.getByText(/^Works once, until /)).toBeVisible();
+  await expect(dialog.getByText('Works once, for 10 minutes.')).toBeVisible();
 });

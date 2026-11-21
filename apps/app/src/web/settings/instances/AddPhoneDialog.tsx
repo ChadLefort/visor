@@ -1,6 +1,5 @@
 import { errorText } from '@visor/ui/api';
 import { Button, Modal, Segment } from '@visor/ui/controls';
-import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, useState } from 'react';
 import { Dialog, Heading, Label, ModalOverlay, RadioGroup } from 'react-aria-components';
@@ -61,7 +60,9 @@ export const AddPhoneDialog: FC<AddPhoneDialogProps> = ({ onClose }) => {
             <li>Scan with your phone's camera.</li>
             <li>{HINTS[kind]}</li>
             <li>
-              {phone.data ? `Works once, until ${displayTime(phone.data.until)}.` : 'Works once.'}
+              {phone.data
+                ? `Works once, for ${Math.round((phone.data.until - phone.dataUpdatedAt) / 60_000)} minutes.`
+                : 'Works once.'}
             </li>
           </ul>
           <div className="confirm-actions">
