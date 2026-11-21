@@ -13,8 +13,8 @@ struct TerminalNavPad: View {
   @GestureState private var drag = CGSize.zero
 
   /// One arm of the d-pad, and a third of its width.
-  fileprivate static let arm: CGFloat = 54
-  fileprivate static let gap: CGFloat = 9
+  fileprivate static let arm: CGFloat = 40
+  fileprivate static let gap: CGFloat = 6
   /// The round keys beside it, three of which span the d-pad's height.
   fileprivate static let key: CGFloat = (arm * 3 - gap * 2) / 3
 
@@ -26,7 +26,8 @@ struct TerminalNavPad: View {
             .frame(width: 80, height: 22)
             .contentShape(.rect)
             .gesture(
-              DragGesture()
+              // Measured on the screen, not the pad, which moves under the finger as it drags.
+              DragGesture(coordinateSpace: .global)
                 .updating($drag) { value, state, _ in state = value.translation }
                 .onEnded { value in
                   x += value.translation.width
@@ -51,7 +52,7 @@ struct TerminalNavPad: View {
           .frame(width: 30, height: 22)
       }
 
-      HStack(spacing: 12) {
+      HStack(spacing: 10) {
         DPad(keyboard: keyboard)
 
         VStack(spacing: Self.gap) {
@@ -66,8 +67,9 @@ struct TerminalNavPad: View {
       .padding(.bottom, 4)
     }
     .padding(8)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 26))
+    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
     .offset(x: x + drag.width, y: y + drag.height)
+    .transaction { $0.animation = nil }
   }
 }
 
@@ -113,8 +115,8 @@ private struct Arm: View {
           .padding(1)
         Triangle()
           .fill(held ? Palette.accent : Palette.text.opacity(0.85))
-          .frame(width: 14, height: 11)
-          .offset(y: -3)
+          .frame(width: 11, height: 9)
+          .offset(y: -2)
       }
       .frame(width: TerminalNavPad.arm, height: TerminalNavPad.arm)
       .rotationEffect(.degrees(degrees))
@@ -124,7 +126,7 @@ private struct Arm: View {
 
 /// A plus of four arms round a centre, each `arm` wide, with rounded ends.
 private nonisolated struct Cross: Shape {
-  static let radius: CGFloat = 14
+  static let radius: CGFloat = 11
   let arm: CGFloat
 
   func path(in rect: CGRect) -> Path {
@@ -163,7 +165,7 @@ private struct PadKey: View {
   var body: some View {
     PadButton(title: title, repeats: repeats, action: action) { held in
       Image(systemName: symbol)
-        .font(.system(size: 17, weight: .semibold))
+        .font(.system(size: 15, weight: .semibold))
         .foregroundStyle(held ? Palette.accent : Palette.text)
         .frame(width: TerminalNavPad.key, height: TerminalNavPad.key)
         .background(held ? Palette.accentSoft : Palette.panelLight.opacity(0.7), in: .circle)
