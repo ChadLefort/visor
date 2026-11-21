@@ -53,16 +53,16 @@ struct ConversationView: View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 18) {
         if model.snapshot == nil {
-          ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
+          TranscriptGhost()
         } else if model.hasEarlier {
           Button {
             model.loadEarlier()
           } label: {
             Group {
-              if model.loadingEarlier { ProgressView().controlSize(.small) } else { Text("Show earlier") }
+              if model.loadingEarlier { SentinelDashes(color: Palette.muted) } else { Text("Show earlier") }
             }
             .font(.subheadline.weight(.medium))
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 20)
           }
           .buttonStyle(.glass)
         }
@@ -88,11 +88,12 @@ struct ConversationView: View {
           if !snapshot.partial.isEmpty {
             AssistantMessage(text: snapshot.partial, streaming: true)
           } else if model.working {
-            Label("Working", systemImage: "circle.fill")
-              .font(.subheadline)
-              .foregroundStyle(Palette.muted)
-              .labelStyle(WorkingLabel())
-              .padding(.leading, 38)
+            // Sentinel scans where its reply will start, until the first words land.
+            HStack(spacing: 12) {
+              ScanningSentinel().frame(width: 26)
+              Text("Working").font(.subheadline).foregroundStyle(Palette.muted)
+            }
+            .accessibilityElement(children: .combine)
           }
         }
       }

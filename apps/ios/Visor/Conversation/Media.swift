@@ -79,7 +79,7 @@ struct PictureView: View {
           .frame(maxWidth: .infinity, minHeight: 80)
           .background(Palette.panelLight)
       } else {
-        Palette.panelLight.aspectRatio(4 / 3, contentMode: .fit).overlay { ProgressView() }
+        Palette.panelLight.aspectRatio(4 / 3, contentMode: .fit).ghost(label: "Loading the picture")
       }
     }
     .task(id: picture) {
@@ -192,7 +192,7 @@ private struct ZoomablePicture: View {
       } else if failed {
         Label("Picture unavailable", systemImage: "photo.badge.exclamationmark").foregroundStyle(Palette.muted)
       } else {
-        ProgressView().tint(Palette.accent)
+        SentinelLoading()
       }
     }
     .task(id: picture) {

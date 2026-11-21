@@ -398,6 +398,30 @@ struct ShellMessage: View {
   }
 }
 
+/// A conversation's first read on its way: the owner's messages and Visor's replies as bones.
+struct TranscriptGhost: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      ForEach(0..<2, id: \.self) { turn in
+        HStack {
+          Spacer(minLength: 40)
+          Text(GhostSamples.line(turn + 1))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Palette.panelLight, in: .rect(cornerRadius: 18))
+        }
+        .ghost(turn * 2, label: turn == 0 ? "Loading the conversation" : nil)
+
+        HStack(alignment: .top, spacing: 12) {
+          Circle().fill(Palette.border).frame(width: 26, height: 26)
+          Text(GhostSamples.line(turn) + ". " + GhostSamples.line(turn + 3) + ". " + GhostSamples.line(turn + 5))
+        }
+        .ghost(turn * 2 + 1)
+      }
+    }
+  }
+}
+
 /// A message waiting for the agent's turn to end, which the owner can send now or take back.
 struct PendingBubble: View {
   let pending: PendingMessage

@@ -477,7 +477,7 @@ struct SideChatSheet: View {
           ContentUnavailableView(
             "Couldn't start the side chat", systemImage: "exclamationmark.triangle", description: Text(failed))
         } else {
-          ProgressView()
+          SentinelLoading(caption: "Starting the side chat")
         }
       }
       .screenBackground()

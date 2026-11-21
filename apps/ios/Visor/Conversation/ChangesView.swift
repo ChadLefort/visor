@@ -28,6 +28,10 @@ struct ChangesView: View {
         }
       }
 
+      if diff == nil, failure == nil {
+        Section { GhostRows(label: "Loading the changes", count: 4) }
+      }
+
       if let diff, !diff.available {
         Section {
           Label(diff.reason ?? "There's no diff for this.", systemImage: "info.circle").foregroundStyle(Palette.muted)
@@ -73,7 +77,6 @@ struct ChangesView: View {
     .screenBackground()
     .navigationTitle("Changes")
     .navigationBarTitleDisplayMode(.inline)
-    .overlay { if diff == nil, failure == nil { ProgressView().tint(Palette.accent) } }
     .task(id: scope) { await load() }
     .refreshable { await load() }
   }

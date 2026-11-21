@@ -193,7 +193,11 @@ struct ModelPickerSheet: View {
           .listRowBackground(Palette.panel)
         }
 
-        if app.models.isEmpty { unavailable }
+        if app.models.isEmpty, app.loadingModels {
+          Section { GhostRows(label: "Loading models", count: 5) }
+        } else if app.models.isEmpty {
+          unavailable
+        }
 
         ForEach(groups, id: \.provider) { group in
           Section {
@@ -230,12 +234,8 @@ struct ModelPickerSheet: View {
 
   private var unavailable: some View {
     Section {
-      if app.loadingModels {
-        ProgressView().frame(maxWidth: .infinity)
-      } else {
-        Text(app.modelsProblem ?? "Visor didn't list any models.").foregroundStyle(Palette.muted)
-        Button("Try again") { Task { await app.loadModels() } }
-      }
+      Text(app.modelsProblem ?? "Visor didn't list any models.").foregroundStyle(Palette.muted)
+      Button("Try again") { Task { await app.loadModels() } }
     }
     .listRowBackground(Palette.panel)
   }
