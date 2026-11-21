@@ -284,7 +284,7 @@ struct JiraMoveSheet: View {
   let status: String
   let board: JiraBoard?
   let onMoved: () async -> Void
-  @State private var moves: [JiraTransition]?
+  @State private var transitions = Resource<[JiraTransition]>()
   @State private var moving: String?
 
   var body: some View {
@@ -320,22 +320,23 @@ struct JiraMoveSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .overlay {
-        if moves == nil {
-          ProgressView()
-        } else if moves?.allSatisfy({ $0.status == status }) == true {
+        if moves?.allSatisfy({ $0.status == status }) == true {
           ContentUnavailableView("No other statuses from here", systemImage: "arrow.triangle.branch")
+        } else {
+          ResourceStatus(resource: transitions, failure: "Can't read where \(key) can move")
         }
       }
       .task {
-        moves =
-          await app.attempt("Couldn't read where \(key) can move") {
-            try await $0.get("/api/jira/issues/\(key)/transitions", as: [JiraTransition].self)
-          } ?? []
+        await transitions.load(app.client) {
+          try await $0.get("/api/jira/issues/\(VisorClient.escape(key))/transitions", as: [JiraTransition].self)
+        }
       }
     }
     .failureAlert()
     .presentationDetents([.medium, .large])
   }
+
+  private var moves: [JiraTransition]? { transitions.value }
 
   private func stage(_ status: String, _ category: String?) -> String {
     board?.stage(status: status, category: category) ?? "new"

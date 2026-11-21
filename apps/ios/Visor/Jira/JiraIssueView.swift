@@ -306,10 +306,11 @@ struct JiraAssigneeSheet: View {
   let detail: JiraIssueDetail
   let onAssigned: () async -> Void
   @State private var query = ""
-  @State private var people: [JiraPerson]?
+  @State private var search = Resource<[JiraPerson]>()
   @State private var saving = false
 
   private var key: String { detail.issue.key }
+  private var people: [JiraPerson]? { search.value }
 
   var body: some View {
     NavigationStack {
@@ -351,10 +352,10 @@ struct JiraAssigneeSheet: View {
       .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search people")
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .overlay {
-        if people == nil {
-          ProgressView()
-        } else if people?.isEmpty == true, !query.isEmpty {
+        if people?.isEmpty == true, !query.isEmpty {
           ContentUnavailableView.search(text: query)
+        } else {
+          ResourceStatus(resource: search, failure: "Can't search people")
         }
       }
       .task(id: query) {
@@ -364,7 +365,7 @@ struct JiraAssigneeSheet: View {
 
         let path = VisorClient.path("/api/jira/issues/\(VisorClient.escape(key))/users", ["q": query])
 
-        people = await app.attempt("Couldn't search people") { try await $0.get(path, as: [JiraPerson].self) } ?? []
+        await search.load(app.client) { try await $0.get(path, as: [JiraPerson].self) }
       }
     }
     .presentationDetents([.medium, .large])
