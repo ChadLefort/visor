@@ -35,12 +35,10 @@ type ProviderListProps = {
   waiting: boolean;
   /** Shows the featured and signed-in providers, with the rest behind More. */
   featured?: boolean;
-  /** Each provider's usage at a glance, by its id. */
-  usage?: ReadonlyMap<string, string>;
 };
 
 /** Each provider's card, to sign in with its account or an API key, and out again. */
-export const ProviderList: FC<ProviderListProps> = ({ providers, waiting, featured, usage }) => {
+export const ProviderList: FC<ProviderListProps> = ({ providers, waiting, featured }) => {
   const start = useStartModelLogin();
   const signOut = useSignOutModelLogin();
   const [open, setOpen] = useState(false);
@@ -56,7 +54,6 @@ export const ProviderList: FC<ProviderListProps> = ({ providers, waiting, featur
             key={provider.id}
             provider={provider}
             busy={busy}
-            usage={usage?.get(provider.id)}
             onSignIn={({ id, name, signIn }) =>
               start.mutate(
                 { provider: id, method: signIn ? 'oauth' : 'api_key' },

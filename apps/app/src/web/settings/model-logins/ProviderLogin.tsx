@@ -206,20 +206,12 @@ type ProviderCardProps = {
   onSignIn: (provider: ModelProvider) => void;
   /** Offered only where the card can sign out, and only for a sign-in saved in Pi. */
   onSignOut?: (provider: ModelProvider) => void;
-  /** The account's usage at a glance, like its fullest window. */
-  usage?: string;
 };
 
 // A provider without an account sign-in takes an API key instead.
 const signInVerb = (provider: ModelProvider) => (provider.signIn ? 'Sign in' : 'Add key');
 
-export const ProviderCard: FC<ProviderCardProps> = ({
-  provider,
-  busy,
-  onSignIn,
-  onSignOut,
-  usage,
-}) => (
+export const ProviderCard: FC<ProviderCardProps> = ({ provider, busy, onSignIn, onSignOut }) => (
   <li className="setup-provider" data-signed-in={provider.configured || undefined}>
     <ProviderMark provider={provider} />
     <span className="setup-provider-text">
@@ -228,7 +220,6 @@ export const ProviderCard: FC<ProviderCardProps> = ({
       {PROVIDER_COPY[provider.id]?.note && (
         <span className="setup-provider-note">{PROVIDER_COPY[provider.id]?.note}</span>
       )}
-      {usage && <span className="setup-provider-usage">{usage}</span>}
     </span>
     {/* A login whose refresh was revoked still counts as signed in, so it can reconnect. */}
     {provider.configured ? (

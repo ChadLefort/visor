@@ -44,7 +44,7 @@ const codexUsage: ProviderUsageSnapshot = {
   },
 };
 
-test('Settings lists every provider with its usage, and signs out of one', async () => {
+test('Settings lists every provider without usage, and signs out of one', async () => {
   const signedOut: unknown[] = [];
 
   const view = await renderWebComponent(<ProviderSettings />, {
@@ -79,7 +79,8 @@ test('Settings lists every provider with its usage, and signs out of one', async
   await screen.findByText('xAI');
   expect(screen.queryByRole('button', { name: /More providers/ })).toBeNull();
   expect(screen.getByRole('button', { name: 'Add a key for DeepSeek' })).toBeTruthy();
-  await screen.findByText('Weekly 42% used');
+  // Usage lives on the Usage page, not here.
+  expect(screen.queryByText(/% used/)).toBeNull();
 
   await view.user.click(screen.getByRole('button', { name: 'Sign out of OpenAI' }));
   await waitFor(() => expect(signedOut).toEqual([{ provider: 'openai' }]));

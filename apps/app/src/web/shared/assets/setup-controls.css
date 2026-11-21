@@ -131,11 +131,6 @@ p.setup-muted {
   font-size: var(--text-xs);
 }
 
-.setup-provider-text > .setup-provider-usage {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
 .setup-providers-more {
   justify-self: start;
 }
