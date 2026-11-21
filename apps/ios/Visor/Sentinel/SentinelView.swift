@@ -10,6 +10,7 @@ struct SentinelView: View {
   @State private var eye = SentinelEye()
   @State private var holding = false
   @AppStorage(AppPreferences.handsFree) private var handsFree = false
+  @State private var answered = 0
 
   var body: some View {
     VStack(spacing: 0) {
@@ -83,7 +84,9 @@ struct SentinelView: View {
       VStack(spacing: 16) {
         if !handsFree, holdable {
           holdButton
-          note(model.phase == .listening ? "Let go to send" : "Hold to talk, and to cut in")
+          note(
+            model.phase != .listening
+              ? "Hold to talk, and to cut in" : model.pauseEnds ? "A pause sends it" : "Let go to send")
         } else {
           switch model.phase {
           case .listening:
@@ -115,7 +118,18 @@ struct SentinelView: View {
     }
     .screenBackground()
     .sensoryFeedback(.start, trigger: model.phase == .listening)
-    .task { model.start(app, handsFree: handsFree) }
+    .task {
+      answered = app.sentinelCalled
+      model.start(app, handsFree: handsFree, listening: app.sentinelCalled > 0)
+      app.sentinelCalled = 0
+      answered = 0
+    }
+    .onChange(of: app.sentinelCalled) { _, called in
+      guard called > answered else { return }
+
+      app.sentinelCalled = 0
+      model.summoned()
+    }
     .onChange(of: handsFree) { _, handsFree in model.start(app, handsFree: handsFree) }
     .onDisappear { model.stop() }
   }

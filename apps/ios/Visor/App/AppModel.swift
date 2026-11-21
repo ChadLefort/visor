@@ -38,6 +38,8 @@ final class AppModel {
   /// A new chat the palette asked Home's composer to start, perhaps in a project.
   var compose: NewChatRequest?
   var sentinelOpen = false
+  /// The Action button asked Sentinel to listen, once it opens or again while it's open.
+  var sentinelCalled = 0
   var failure: String?
   /// Counts the times the app came to the front or the network changed, for screens with streams of
   /// their own to reconnect.

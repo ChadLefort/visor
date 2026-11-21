@@ -3,7 +3,10 @@ import VisorKit
 /// The intents' work in the app: Ask Visor's question, and Stop and Approve from a Live Activity,
 /// which fail out loud rather than leave the owner thinking it worked.
 struct IntentHandler: VisorIntentHandler {
-  func talk() { AppModel.shared.open(.sentinel) }
+  func talk() {
+    AppModel.shared.sentinelCalled += 1
+    AppModel.shared.open(.sentinel)
+  }
 
   func ask() async throws { try await QuickAsk.shared.toggle() }
 

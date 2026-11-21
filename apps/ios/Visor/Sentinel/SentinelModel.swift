@@ -22,6 +22,8 @@ final class SentinelModel {
   private(set) var reply = ""
   /// The bars under the mark, from the mic while listening and the clip while speaking.
   private(set) var levels = VoiceLevels.resting
+  /// A turn the Action button started, which a pause ends rather than the button.
+  private(set) var pauseEnds = false
 
   @ObservationIgnored private var talking: Task<Void, Never>?
   @ObservationIgnored private var answering: Task<Void, Never>?
@@ -32,21 +34,69 @@ final class SentinelModel {
   @ObservationIgnored private var lastSaid = ""
   @ObservationIgnored private var saidAt = Date.distantPast
   @ObservationIgnored private var idleSince = Date()
+  @ObservationIgnored private var listenOnStart = false
+  @ObservationIgnored private var pauseWatch: Task<Void, Never>?
 
   /// How long the held mic stays on with the button untouched.
   private static let heldRest: TimeInterval = 60
 
-  func start(_ app: AppModel, handsFree: Bool) {
+  /// `listening` starts the first turn at once, as the Action button opens Sentinel ready to talk.
+  func start(_ app: AppModel, handsFree: Bool, listening: Bool = false) {
     self.app = app
     self.handsFree = handsFree
+    listenOnStart = listening
     talking?.cancel()
     answering?.cancel()
     talking = Task { await talk(app) }
   }
 
+  /// The Action button again: held, it starts a turn that a pause ends, or sends the one under way.
+  func summoned() {
+    guard !handsFree else { return }
+
+    if phase == .listening, pauseWatch != nil {
+      pauseWatch?.cancel()
+      pauseWatch = nil
+      release()
+    } else {
+      listenUntilPause()
+    }
+  }
+
+  // The Action button can't say when it's let go, so a turn it starts ends at a pause instead.
+  private func listenUntilPause() {
+    press()
+    pauseEnds = true
+
+    guard let session, let app, phase == .listening else { return }
+
+    pauseWatch = Task {
+      let ending = await session.turn(.question)
+
+      guard !Task.isCancelled else { return }
+
+      pauseWatch = nil
+      pauseEnds = false
+
+      if case .said(let text) = ending {
+        await answer(text, app: app, session: session)
+
+        if !Task.isCancelled, phase != .listening, !isFailed { phase = .ready }
+      } else if phase == .listening {
+        phase = .ready
+      }
+
+      idleSince = Date()
+    }
+  }
+
   /// The button went down: listen, cutting Visor off when it's answering.
   func press() {
     guard let session, phase != .resting, !isFailed else { return }
+
+    pauseWatch?.cancel()
+    pauseWatch = nil
+    pauseEnds = false
 
     answering?.cancel()
     session.hush()
@@ -58,6 +108,9 @@ final class SentinelModel {
   func release() {
     guard let session, let app, phase == .listening, !handsFree else { return }
 
+    pauseWatch?.cancel()
+    pauseWatch = nil
+    pauseEnds = false
     idleSince = Date()
     answering = Task {
       try? await Task.sleep(for: .milliseconds(500))
@@ -86,6 +139,7 @@ final class SentinelModel {
   func stop() {
     talking?.cancel()
     answering?.cancel()
+    pauseWatch?.cancel()
     session?.hush()
   }
 
@@ -151,6 +205,11 @@ final class SentinelModel {
   private func hold() async {
     phase = .ready
     idleSince = Date()
+
+    if listenOnStart {
+      listenOnStart = false
+      listenUntilPause()
+    }
 
     while !Task.isCancelled {
       try? await Task.sleep(for: .seconds(1))
