@@ -12,7 +12,14 @@ struct TerminalsView: View {
     List {
       Section("Visor") {
         NavigationLink(value: Route.terminal("home")) {
-          row("Home", detail: "A shell in your home folder", symbol: "house")
+          HStack(spacing: 12) {
+            Image(systemName: "house").foregroundStyle(Palette.accent).frame(width: 24)
+
+            VStack(alignment: .leading, spacing: 2) {
+              Text("Home").font(.body.weight(.medium)).foregroundStyle(Palette.text)
+              Text("A shell in your home folder").font(.caption).foregroundStyle(Palette.muted)
+            }
+          }
         }
       }
       .listRowBackground(Palette.panel)
@@ -69,24 +76,12 @@ struct TerminalsView: View {
       RexLayoutPreview(window: window).frame(width: 44)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(window.label.isEmpty ? "Tab \(number)" : "\(number) · \(window.label)")
+        Text(window.name(number))
           .font(.body.weight(.medium))
           .foregroundStyle(Palette.text)
-        Text(window.panes.count == 1 ? "1 pane" : "\(window.panes.count) panes")
+        Text(window.paneCount)
           .font(.caption)
           .foregroundStyle(Palette.muted)
-      }
-    }
-  }
-
-  private func row(_ title: String, detail: String?, symbol: String) -> some View {
-    HStack(spacing: 12) {
-      Image(systemName: symbol).foregroundStyle(Palette.accent).frame(width: 24)
-
-      VStack(alignment: .leading, spacing: 2) {
-        Text(title).font(.body.weight(.medium)).foregroundStyle(Palette.text)
-
-        if let detail { Text(detail).font(.caption).foregroundStyle(Palette.muted) }
       }
     }
   }

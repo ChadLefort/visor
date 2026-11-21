@@ -57,6 +57,13 @@ struct RexLayoutPreview: View {
   }
 }
 
+extension RexSessions.Window {
+  /// Its name in a list of the session's tabs, by its number from 1.
+  func name(_ number: Int) -> String { label.isEmpty ? "Tab \(number)" : "\(number) · \(label)" }
+
+  var paneCount: String { panes.count == 1 ? "1 pane" : "\(panes.count) panes" }
+}
+
 /// The terminal's title: where it is in Rex, opening a menu of the session's tabs and their panes,
 /// the other sessions, and the switcher with every session drawn out.
 struct RexTitle: View {
@@ -117,8 +124,8 @@ struct RexTitle: View {
         }
       } label: {
         Label {
-          Text(window.label.isEmpty ? "Tab \(index + 1)" : "\(index + 1) · \(window.label)")
-          Text(window.panes.count == 1 ? "1 pane" : "\(window.panes.count) panes")
+          Text(window.name(index + 1))
+          Text(window.paneCount)
         } icon: {
           RexLayoutPreview.image(window, current: workspace.block)
         }
@@ -181,10 +188,10 @@ struct RexSwitcherSheet: View {
       .frame(width: 112)
 
       VStack(alignment: .leading, spacing: 3) {
-        Text(window.label.isEmpty ? "Tab \(number)" : "\(number) · \(window.label)")
+        Text(window.name(number))
           .font(.body.weight(.medium))
           .foregroundStyle(Palette.text)
-        Text(window.panes.count == 1 ? "1 pane" : "\(window.panes.count) panes")
+        Text(window.paneCount)
           .font(.caption)
           .foregroundStyle(Palette.muted)
       }
