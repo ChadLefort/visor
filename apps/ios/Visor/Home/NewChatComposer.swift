@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 /// Home's composer, the same as a conversation's: a slim field at rest that opens into the glass card.
-/// A new chat's folder, link and model ride as chips above the card, since it needs its folder before
+/// A new chat's folder, links and model ride as chips above the card, since it needs its folder before
 /// it starts.
 struct NewChatComposer: View {
   @Environment(AppModel.self) private var app
@@ -14,7 +14,7 @@ struct NewChatComposer: View {
   @State private var folder: Project?
   @State private var model: ModelOption?
   @State private var thinking: ThinkingLevel = .off
-  @State private var link: ItemLinks?
+  @State private var links = NewChatDraft()
   @State private var linking = false
   @State private var picking = false
   @State private var sending = false
@@ -40,9 +40,12 @@ struct NewChatComposer: View {
     }
     .animation(.snappy, value: open)
     .disabled(sending)
-    .linkPrompt(isPresented: $linking) {
-      link = $0
-      compose()
+    .sheet(isPresented: $linking, onDismiss: { if !links.isEmpty { compose() } }) {
+      LinkPicker(offer: links.offer(app.dashboard?.todos), client: app.client, rules: links.rules) { choice, set in
+        links.change(choice, set: set)
+
+        return true
+      }
     }
     .sheet(isPresented: $picking) {
       ModelPickerSheet(current: current, thinking: thinking) { picked in
@@ -64,7 +67,7 @@ struct NewChatComposer: View {
       app.compose = nil
     }
     .onChange(of: focused.wrappedValue) { _, isFocused in
-      if !isFocused && text.isEmpty && link == nil && !dictation.listening { open = false }
+      if !isFocused && text.isEmpty && links.isEmpty && !dictation.listening { open = false }
     }
   }
 
@@ -87,12 +90,13 @@ struct NewChatComposer: View {
         ChipLabel(folder?.name ?? "No folder", systemImage: "folder", active: folder != nil)
       }
 
-      if let link {
+      ForEach(links.chosen) { choice in
         Button {
-          self.link = nil
+          links.change(choice, set: false)
         } label: {
-          ChipLabel(link.label, systemImage: "xmark", active: true)
+          ChipLabel(choice.name, systemImage: "xmark", active: true)
         }
+        .accessibilityLabel("Remove \(choice.name)")
       }
     }
   }
@@ -117,15 +121,59 @@ struct NewChatComposer: View {
       defer { sending = false }
 
       let agent = current.map { AgentSettings(provider: $0.provider, modelId: $0.id, thinkingLevel: thinking) }
-      let chat = NewChat(content: content, links: link, folder: folder?.path, agent: agent)
+      let chat = NewChat(
+        content: content, links: links.request, planningSource: links.source, folder: folder?.path, agent: agent)
 
       guard let key = await app.attempt("Couldn't start the chat", { _ in try await app.newChat(chat) }) else { return }
 
       text = ""
-      link = nil
+      links = NewChatDraft()
       open = false
       focused.wrappedValue = false
       app.path.append(.conversation(key))
+    }
+  }
+}
+
+/// What a new chat starts linked to, as the web's new chat links it: tickets and pull requests that
+/// join the ones picked, and one todo or event, which take each other's place.
+private struct NewChatDraft {
+  var tickets: [TicketResult] = []
+  var pulls: [PullResult] = []
+  var about: LinkChoice?
+
+  var isEmpty: Bool { tickets.isEmpty && pulls.isEmpty && about == nil }
+
+  var chosen: [LinkChoice] { tickets.map(LinkChoice.ticket) + pulls.map(LinkChoice.pull) + [about].compactMap { $0 } }
+
+  func offer(_ todos: [OwnerTodo]?) -> LinkOffer {
+    LinkOffer(work: true, events: true, todos: (todos ?? []).filter { !$0.done }.map(LinkTodo.init))
+  }
+
+  var rules: LinkRules { LinkRules(linked: Set(chosen.map(\.id)), single: [.todo, .event]) }
+
+  var request: NewChatLinks? {
+    NewChatLinks(tickets: tickets.map { ($0.key, $0.summary) }, pulls: pulls.map(\.url))
+  }
+
+  var source: PlanningSource? {
+    switch about {
+    case .todo(let todo): PlanningSource(kind: "todo", id: todo.id)
+    case .event(let event): PlanningSource(kind: "event", id: event.id)
+    default: nil
+    }
+  }
+
+  mutating func change(_ choice: LinkChoice, set: Bool) {
+    switch choice {
+    case .ticket(let ticket):
+      tickets.removeAll { $0.key == ticket.key }
+      if set { tickets.append(ticket) }
+    case .pull(let pull):
+      pulls.removeAll { $0.url == pull.url }
+      if set { pulls.append(pull) }
+    case .todo, .event: about = set ? choice : nil
+    case .chat, .project, .url: break
     }
   }
 }
