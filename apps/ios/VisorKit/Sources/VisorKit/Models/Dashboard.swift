@@ -43,6 +43,12 @@ public struct Dashboard: Codable, Sendable, Hashable {
   public let todos: [OwnerTodo]?
   /// Every done todo, older ones included, which `/api/todos/done` pages through.
   public let doneTodos: Int?
+  /// Home's cards as Customize Home saved them; none until the owner arranges them.
+  public let home: Home?
+
+  public struct Home: Codable, Sendable, Hashable {
+    public let cards: [JSONValue]?
+  }
 
   public struct HomeAssistantStatus: Codable, Sendable, Hashable {
     public let connected: Bool
@@ -74,6 +80,7 @@ public struct Dashboard: Codable, Sendable, Hashable {
     discord = nil
     todos = nil
     doneTodos = nil
+    home = nil
   }
 
   /// Every conversation, tickets and chats.

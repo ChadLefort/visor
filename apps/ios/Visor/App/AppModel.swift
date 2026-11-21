@@ -38,6 +38,7 @@ enum Route: Hashable {
   case folder(CodeFolder)
   case file(CodeFolder, String, String?)
   case settings
+  case customizeHome
 }
 
 /// The app's connection to Visor and the dashboard it streams, shared by every screen.
@@ -59,6 +60,13 @@ final class AppModel {
   private(set) var defaultModel: ModelOption?
   /// Each provider's account limits, for Home's usage ring.
   private(set) var usage: [ProviderUsage] = []
+  /// Home Assistant's forecast, Beszel's systems and the rest of today, for Home's cards that show them.
+  private(set) var forecast: Forecast?
+  private(set) var servers: ServersOverview?
+  private(set) var today: [Occurrence] = []
+  // Cards just saved here, shown until the dashboard brings them back.
+  private var savedHome: (cards: [HomeCard], at: Date)?
+
   /// Home Assistant's weather now, while it's set up.
   private(set) var weather: HomeWeather?
   private(set) var streamStatus: StreamStatus = .connecting
@@ -214,6 +222,10 @@ final class AppModel {
     self.client = client
     dashboard = nil
     needs = Needs()
+    forecast = nil
+    servers = nil
+    today = []
+    savedHome = nil
     models = []
     linkedNow = []
     signedOut = false
@@ -283,6 +295,61 @@ final class AppModel {
     } catch let error as VisorError where error.signedOut {
       await renewSession()
     } catch {}
+  }
+
+  /// Home's cards as Customize Home saved them, here or on the desktop.
+  var homeCards: [HomeCard] {
+    if let savedHome, Date().timeIntervalSince(savedHome.at) < 30 { return savedHome.cards }
+
+    return HomeCard.cards(dashboard?.home?.cards)
+  }
+
+  /// Saves Home's cards; nil puts back the default cards.
+  func saveHome(_ cards: [HomeCard]?) async {
+    savedHome = (cards ?? HomeCard.defaults, .now)
+
+    let store = SettingsStore()
+
+    await store.load(client)
+    await store.save(
+      client, now: cards.map { ["homeCards": .array($0.map(\.json))] } ?? [:], remove: cards == nil ? ["homeCards"] : []
+    )
+
+    if let problem = store.failure {
+      savedHome = nil
+      failure = "Couldn't save Home: \(problem)"
+    }
+  }
+
+  /// What Home's cards read beside the dashboard: only what the cards on it show.
+  func loadHomeSources() async {
+    guard let client else { return }
+
+    let kinds = Set(homeCards.map(\.kind))
+
+    if kinds.contains(.weather), dashboard?.homeAssistant?.connected == true {
+      nonisolated struct Reading: Decodable { let forecast: Forecast? }
+
+      forecast = (try? await client.get("/api/home-assistant/forecast", as: Reading.self))?.forecast
+    }
+
+    if kinds.contains(.server) || kinds.contains(.containers) { await loadServers() }
+
+    if kinds.contains(.today) {
+      let start = Calendar.current.startOfDay(for: .now)
+      let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? .now
+      let zone = TimeZone.current.identifier.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "UTC"
+      let path =
+        "/api/calendar/sources?start=\(CalendarView.date(start))&end=\(CalendarView.date(end))&timeZone=\(zone)"
+
+      if let sources = try? await client.get(path, as: CalendarSources.self) {
+        today = Occurrence.all(sources).filter { $0.on(start) && ($0.allDay || $0.end > .now) }
+      }
+    }
+  }
+
+  func loadServers() async {
+    servers = try? await client?.get("/api/servers?range=1h", as: ServersOverview.self)
   }
 
   /// The owner's photo from `/api/profile/photo`, which answers 404 until one's set.
@@ -621,6 +688,32 @@ final class AppModel {
     if let home { switchHome(home) }
   }
 
+  /// Opens what a Needs you row is about: its conversation here or on the instance it lives on, or
+  /// the calendar or todos for a meeting or a todo.
+  func openNeed(_ row: NeedRow) {
+    if let key = row.conversation { return path.append(.conversation(key)) }
+
+    if let instance = row.instance, let key = row.linkedKey {
+      // A conversation on this phone's own Visor while another instance is shown: back home to it.
+      if let home, instance.url == homeURL {
+        switchHome(home)
+        path = [.conversation(key)]
+
+        return
+      }
+
+      let member = link?.members.first { $0.url == instance.url } ?? LinkMember(url: instance.url, name: instance.name)
+
+      return path.append(.linked(key, member))
+    }
+
+    switch row.kind {
+    case "event": path.append(.calendar)
+    case "todo": path.append(.todos)
+    default: break
+    }
+  }
+
   private func switchHome(_ client: VisorClient) {
     viewing = nil
     home = nil
@@ -633,6 +726,11 @@ final class AppModel {
   /// phone redeems there for its own cookie, as the web does when it switches instance.
   func linkedClient(_ instance: LinkMember) async throws -> VisorClient {
     if let known = linkedClients[instance.url] { return known }
+
+    // The instance on screen, or this phone's own while another is shown, needs no link sign-in.
+    if let home, instance.url == homeURL { return home }
+
+    if let client, instance.url == viewing?.url { return client }
 
     guard let client = homeClient else { throw VisorError(status: 401, message: "Sign in to Visor first.") }
 

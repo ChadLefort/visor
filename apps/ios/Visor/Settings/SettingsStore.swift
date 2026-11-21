@@ -37,12 +37,14 @@ final class SettingsStore {
   func discard() { pending = [:] }
 
   /// Saves the pending changes, or one switch at once.
-  func save(_ client: VisorClient?, now: [String: JSONValue] = [:]) async {
+  func save(_ client: VisorClient?, now: [String: JSONValue] = [:], remove: Set<String> = []) async {
     guard let client else { return }
 
     var settings = saved
 
     for (key, value) in pending.merging(now, uniquingKeysWith: { _, new in new }) { settings[key] = value }
+
+    for key in remove { settings[key] = nil }
 
     do {
       let answer: Snapshot = try await client.put("/api/settings", Snapshot(settings: settings, revision: revision))

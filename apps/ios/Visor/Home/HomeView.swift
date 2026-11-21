@@ -24,7 +24,15 @@ struct HomeView: View {
           ProgressView().tint(Palette.accent)
         }
 
-        if !app.needRows.isEmpty { NeedsYouCard() }
+        ForEach(HomeGrid.phoneOrder(app.homeCards)) { card in HomeCardView(card: card) }
+
+        if app.dashboard != nil {
+          NavigationLink(value: Route.customizeHome) {
+            Label("Customize Home", systemImage: "slider.horizontal.3").font(.subheadline.weight(.medium))
+          }
+          .buttonStyle(.glass)
+          .tint(Palette.muted)
+        }
 
       }
       // Full width even when nothing needs the owner, so the background reaches both edges.
@@ -33,7 +41,17 @@ struct HomeView: View {
       .padding(.bottom, 24)
     }
     .scrollDismissesKeyboard(.immediately)
-    .refreshable { app.wake() }
+    .refreshable {
+      app.wake()
+      await app.loadHomeSources()
+    }
+    // What the cards read beside the dashboard, again as Beszel and the weather move on.
+    .task(id: app.homeCards.map(\.id)) {
+      while !Task.isCancelled {
+        await app.loadHomeSources()
+        try? await Task.sleep(for: .seconds(60))
+      }
+    }
     .simultaneousGesture(TapGesture().onEnded { typing = false })
     .background(Palette.bg.ignoresSafeArea())
     .safeAreaInset(edge: .bottom) {
@@ -142,33 +160,6 @@ struct TintedIconLabel: LabelStyle {
   }
 }
 
-/// The first few things that need the owner, each with its next step when it has one.
-struct NeedsYouCard: View {
-  @Environment(AppModel.self) private var app
-
-  var body: some View {
-    VStack(spacing: 0) {
-      NavigationLink(value: Route.needsYou) {
-        HStack {
-          Text("Needs you").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted)
-          Spacer()
-          Text("All \(app.needRows.count)").font(.subheadline.weight(.medium)).foregroundStyle(Palette.accent)
-          Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.accent)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-      }
-      .buttonStyle(.plain)
-
-      ForEach(app.needRows.prefix(3)) { row in
-        Divider().overlay(Palette.borderSubtle)
-        NeedRowView(row: row)
-      }
-    }
-    .panel()
-  }
-}
-
 /// One thing that needs the owner, in the server's words, with its main action as a button.
 struct NeedRowView: View {
   @Environment(AppModel.self) private var app
@@ -178,11 +169,7 @@ struct NeedRowView: View {
   var body: some View {
     HStack(spacing: 12) {
       Button {
-        if let key = row.conversation {
-          app.path.append(.conversation(key))
-        } else if let instance = row.instance, let key = row.linkedKey {
-          app.path.append(.linked(key, LinkMember(url: instance.url, name: instance.name)))
-        }
+        app.openNeed(row)
       } label: {
         HStack(spacing: 12) {
           NeedIcon(kind: row.kind)

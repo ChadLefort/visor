@@ -12,7 +12,10 @@ public struct HomeWeather: Codable, Sendable, Hashable {
     "\(Int(temperature.rounded()))° and \(words)"
   }
 
-  public var words: String {
+  public var words: String { Self.words(condition) }
+
+  /// A condition in words, like "partly cloudy".
+  public static func words(_ condition: String) -> String {
     switch condition {
     case "partlycloudy": "partly cloudy"
     case "clear-night": "clear"
@@ -26,7 +29,10 @@ public struct HomeWeather: Codable, Sendable, Hashable {
   }
 
   /// An SF Symbol for the condition.
-  public var symbol: String {
+  public var symbol: String { Self.symbol(condition) }
+
+  /// An SF Symbol for a condition.
+  public static func symbol(_ condition: String) -> String {
     switch condition {
     case "sunny": "sun.max"
     case "clear-night": "moon.stars"

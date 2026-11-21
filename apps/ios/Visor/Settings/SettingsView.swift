@@ -26,6 +26,33 @@ struct SettingsView: View {
       }
       .listRowBackground(Palette.panel)
 
+      if let link = app.link, link.linked {
+        Section("Linked instances") {
+          ForEach(link.members) { instance in
+            let here = instance.url == (app.viewing?.url ?? link.selfURL)
+
+            Button {
+              Task { await app.switchTo(instance) }
+            } label: {
+              HStack(spacing: 12) {
+                InstanceBadge(instance: instance, size: 30)
+
+                VStack(alignment: .leading, spacing: 1) {
+                  Text(instance.name).foregroundStyle(Palette.text)
+                  Text(URL(string: instance.url)?.host() ?? instance.url).font(.caption).foregroundStyle(Palette.dim)
+                }
+
+                Spacer()
+
+                if here { Text("Showing").font(.footnote).foregroundStyle(Palette.accent) }
+              }
+            }
+            .disabled(here)
+          }
+        }
+        .listRowBackground(Palette.panel)
+      }
+
       Section("This iPhone") {
         row("Action button", "iphone.gen3", tint: Palette.orange, value: "Talk to Visor") { ActionButtonView() }
         row("Notifications", "bell", tint: Palette.red, value: "Approvals, blockers") { NotificationsView() }
@@ -57,6 +84,7 @@ struct SettingsView: View {
       .listRowBackground(Palette.panel)
 
       Section("Visor") {
+        row("Home", "house", tint: Palette.accent, value: "\(app.homeCards.count) cards") { CustomizeHomeView() }
         row("Persona", "person.text.rectangle", tint: Palette.cyan, value: "") { PersonaView() }
         row("Heartbeat", "waveform.path.ecg", tint: Palette.red, value: "") { HeartbeatSettingsView() }
         row("Crons", "clock.arrow.circlepath", tint: Palette.green, value: "\(app.dashboard?.crons?.count ?? 0)") {

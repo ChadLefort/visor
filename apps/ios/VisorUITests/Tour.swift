@@ -195,6 +195,59 @@ final class Tour: XCTestCase {
     shot("palette-link")
   }
 
+  func testHomeCards() {
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
+    sleep(2)
+    shot("home-cards-default")
+
+    let customize = app.buttons["Customize Home"].firstMatch
+
+    for _ in 0..<4 where !customize.isHittable { app.swipeUp() }
+
+    XCTAssertTrue(customize.waitForExistence(timeout: 5))
+    customize.tap()
+    XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
+    shot("home-customize")
+
+    for kind in ["clock", "working", "weather", "server", "containers"] {
+      let add = app.buttons["add-\(kind)"].firstMatch
+
+      for _ in 0..<3 where !add.isHittable { app.swipeUp() }
+
+      if add.isEnabled, add.isHittable {
+        add.tap()
+        sleep(1)
+      }
+    }
+
+    app.swipeDown()
+    app.swipeDown()
+    sleep(1)
+    shot("home-customize-added")
+
+    app.navigationBars.buttons.firstMatch.tap()
+    sleep(3)
+
+    for index in 1...4 {
+      shot("home-cards-\(index)")
+      app.swipeUp()
+      sleep(1)
+    }
+
+    // Put Home back as the demo had it, for the other tours.
+    for _ in 0..<4 where !customize.isHittable { app.swipeUp() }
+
+    customize.tap()
+
+    let reset = app.buttons["Put back the default cards"].firstMatch
+
+    for _ in 0..<5 where !reset.isHittable { app.swipeUp() }
+
+    reset.tap()
+    sleep(1)
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 
