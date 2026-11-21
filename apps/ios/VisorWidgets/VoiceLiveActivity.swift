@@ -1,5 +1,6 @@
 import ActivityKit
 import SwiftUI
+import VisorKit
 import WidgetKit
 
 /// Asking Visor from the Action button: Sentinel and its bars in the Dynamic Island, moving with the
@@ -10,7 +11,7 @@ struct VoiceLiveActivity: Widget {
       VoiceLockScreen(state: context.state)
         .activityBackgroundTint(Palette.panel.opacity(0.85))
         .activitySystemActionForegroundColor(Palette.accent)
-        .widgetURL(URL(string: "visor://sentinel"))
+        .widgetURL(DeepLink.sentinel.url)
     } dynamicIsland: { context in
       let state = context.state
 
@@ -45,7 +46,7 @@ struct VoiceLiveActivity: Widget {
       } minimal: {
         SentinelMark().frame(width: 20)
       }
-      .widgetURL(URL(string: "visor://sentinel"))
+      .widgetURL(DeepLink.sentinel.url)
       .keylineTint(Palette.accent)
     }
   }

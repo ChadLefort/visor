@@ -323,6 +323,9 @@ final class Tour: XCTestCase {
 
     let picture = app.buttons["Open the picture"].firstMatch
 
+    // Other tours add to the chat, so the picture may be further up.
+    for _ in 0..<6 where !picture.exists || picture.frame.minY < 200 { app.swipeDown() }
+
     XCTAssertTrue(picture.waitForExistence(timeout: 5))
     picture.tap()
     XCTAssertTrue(app.buttons["Copy"].waitForExistence(timeout: 5))

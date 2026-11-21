@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import VisorKit
 
 /// Opens Sentinel and starts listening: the Action button, Control Center, the Lock Screen and Siri.
 struct TalkToVisorIntent: AppIntent {
@@ -7,7 +8,7 @@ struct TalkToVisorIntent: AppIntent {
   static let description = IntentDescription("Opens Sentinel and starts listening.")
 
   func perform() async throws -> some IntentResult & OpensIntent {
-    .result(opensIntent: OpenURLIntent(URL(string: "visor://sentinel")!))
+    .result(opensIntent: OpenURLIntent(DeepLink.sentinel.url))
   }
 }
 
@@ -32,7 +33,7 @@ struct OpenNeedsYouIntent: AppIntent {
   static let description = IntentDescription("Opens what's waiting on you.")
 
   func perform() async throws -> some IntentResult & OpensIntent {
-    .result(opensIntent: OpenURLIntent(URL(string: "visor://needs")!))
+    .result(opensIntent: OpenURLIntent(DeepLink.needs.url))
   }
 }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 import WidgetKit
 
 struct SnapshotEntry: TimelineEntry {
@@ -14,9 +15,9 @@ struct SnapshotProvider: TimelineProvider {
     completion(SnapshotEntry(date: .now, snapshot: context.isPreview ? .preview : WidgetStore.read()))
   }
 
-  func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
+  func getTimeline(in context: Context, completion: @escaping (WidgetKit.Timeline<SnapshotEntry>) -> Void) {
     completion(
-      Timeline(
+      WidgetKit.Timeline(
         entries: [SnapshotEntry(date: .now, snapshot: WidgetStore.read())],
         policy: .after(.now.addingTimeInterval(15 * 60))))
   }
@@ -51,13 +52,13 @@ struct NeedsYouWidgetView: View {
           Image(systemName: "checkmark.shield").font(.caption2)
         }
       }
-      .widgetURL(URL(string: "visor://needs"))
+      .widgetURL(DeepLink.needs.url)
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
         Label("\(snapshot.needCount) need you", systemImage: "checkmark.shield").font(.headline)
         if let first = snapshot.needs.first { Text(first.title).font(.caption).lineLimit(2) }
       }
-      .widgetURL(URL(string: "visor://needs"))
+      .widgetURL(DeepLink.needs.url)
     case .accessoryInline:
       Label("\(snapshot.needCount) need you", systemImage: "checkmark.shield")
     case .systemSmall:
@@ -77,7 +78,7 @@ struct NeedsYouWidgetView: View {
         Palette.muted)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .widgetURL(URL(string: "visor://needs"))
+    .widgetURL(DeepLink.needs.url)
   }
 
   private func list(limit: Int) -> some View {
@@ -95,14 +96,14 @@ struct NeedsYouWidgetView: View {
       }
 
       ForEach(snapshot.needs.prefix(limit)) { item in
-        Link(destination: URL(string: item.key.isEmpty ? "visor://needs" : "visor://chat/\(item.key)")!) {
+        Link(destination: (item.key.isEmpty ? DeepLink.needs : .chat(item.key)).url) {
           WidgetRow(item: item)
         }
       }
 
       if limit > 3, let running = snapshot.running.first {
         Divider().overlay(Palette.borderSubtle)
-        Link(destination: URL(string: "visor://chat/\(running.key)")!) { WidgetRow(item: running) }
+        Link(destination: DeepLink.chat(running.key).url) { WidgetRow(item: running) }
       }
 
       Spacer(minLength: 0)
@@ -174,7 +175,7 @@ struct WorkingWidgetView: View {
       }
 
       ForEach(snapshot.running.prefix(family == .systemSmall ? 1 : 3)) { item in
-        Link(destination: URL(string: item.key.isEmpty ? "visor://needs" : "visor://chat/\(item.key)")!) {
+        Link(destination: (item.key.isEmpty ? DeepLink.needs : .chat(item.key)).url) {
           WidgetRow(item: item)
         }
       }

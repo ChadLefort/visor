@@ -56,21 +56,23 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     }
   }
 
-  var path: [Route] {
+  var link: DeepLink {
     switch self {
-    case .home: []
-    case .needs: [.needsYou]
-    case .work: [.work]
-    case .chats: [.chats]
-    case .todos: [.todos]
-    case .calendar: [.calendar]
-    case .code: [.code]
-    case .terminal: [.terminals]
-    case .github: [.github]
-    case .jira: [.jira]
-    case .servers: [.servers]
+    case .home: .home
+    case .needs: .needs
+    case .work: .work
+    case .chats: .chats
+    case .todos: .todos
+    case .calendar: .calendar
+    case .code: .code
+    case .terminal: .terminals
+    case .github: .github
+    case .jira: .jira(nil)
+    case .servers: .servers
     }
   }
+
+  var path: [Route] { link.routes ?? [] }
 
   /// A brand's mark from the asset catalog, drawn in place of the symbol.
   var mark: String? { self == .github ? "Provider-Github" : nil }

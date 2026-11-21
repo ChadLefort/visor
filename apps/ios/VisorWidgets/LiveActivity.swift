@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import SwiftUI
+import VisorKit
 import WidgetKit
 
 /// The running item: its title, its stage among its stages and how long it's been going. In the
@@ -11,7 +12,7 @@ struct VisorLiveActivity: Widget {
       LockScreenActivity(attributes: context.attributes, state: context.state)
         .activityBackgroundTint(Palette.panel.opacity(0.85))
         .activitySystemActionForegroundColor(Palette.accent)
-        .widgetURL(URL(string: "visor://chat/\(context.attributes.key)"))
+        .widgetURL(DeepLink.chat(context.attributes.key).url)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
@@ -40,7 +41,7 @@ struct VisorLiveActivity: Widget {
       } minimal: {
         SentinelMark().frame(width: 18)
       }
-      .widgetURL(URL(string: "visor://chat/\(context.attributes.key)"))
+      .widgetURL(DeepLink.chat(context.attributes.key).url)
       .keylineTint(Palette.accent)
     }
   }

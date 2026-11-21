@@ -144,12 +144,13 @@ struct PictureViewer: View {
   @Environment(\.dismiss) private var dismiss
   let pictures: [Picture]
   @State var selection: Int
+  @State private var loaded: [Int: UIImage] = [:]
 
   var body: some View {
     NavigationStack {
       TabView(selection: $selection) {
         ForEach(Array(pictures.enumerated()), id: \.offset) { index, picture in
-          ZoomablePicture(picture: picture).tag(index)
+          ZoomablePicture(picture: picture) { loaded[index] = $0 }.tag(index)
         }
       }
       .tabViewStyle(.page(indexDisplayMode: pictures.count > 1 ? .always : .never))
@@ -163,7 +164,7 @@ struct PictureViewer: View {
           Button("Close", systemImage: "xmark") { dismiss() }
         }
 
-        if let image = pictures.indices.contains(selection) ? MediaStore.shared.cached(pictures[selection]) : nil {
+        if let image = loaded[selection] {
           ToolbarItem(placement: .topBarTrailing) {
             Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.image = image }
           }
@@ -180,17 +181,30 @@ struct PictureViewer: View {
 private struct ZoomablePicture: View {
   @Environment(AppModel.self) private var app
   let picture: Picture
+  let loaded: (UIImage) -> Void
   @State private var image: UIImage?
+  @State private var failed = false
 
   var body: some View {
     Group {
       if let image {
         ZoomingImage(image: image)
+      } else if failed {
+        Label("Picture unavailable", systemImage: "photo.badge.exclamationmark").foregroundStyle(Palette.muted)
       } else {
         ProgressView().tint(Palette.accent)
       }
     }
-    .task(id: picture) { image = try? await MediaStore.shared.load(picture, app.client) }
+    .task(id: picture) {
+      do {
+        let image = try await MediaStore.shared.load(picture, app.client)
+
+        self.image = image
+        loaded(image)
+      } catch {
+        failed = true
+      }
+    }
   }
 }
 

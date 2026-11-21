@@ -1,0 +1,88 @@
+import SwiftUI
+import VisorKit
+
+enum Route: Hashable {
+  case conversation(String)
+  /// A conversation on another Visor in the owner's linked group.
+  case linked(String, LinkMember)
+  /// A shell Visor runs, by its terminal id: a conversation's key, or `home`.
+  case terminal(String)
+  /// The terminals the phone can open.
+  case terminals
+  case rexTerminal(session: String, block: String, label: String)
+  case needsYou
+  case archived
+  case chats
+  case todos
+  case calendar
+  case code
+  case work
+  /// A folder's files, and one file in it with its git state.
+  case folder(CodeFolder)
+  case file(CodeFolder, String, String?)
+  /// The Jira board, and an issue on it by its key.
+  case jira
+  case jiraIssue(String)
+  /// The owner's pull requests and runs, a pull request, its files, and an Actions run, by repository.
+  case github
+  case pull(String, Int)
+  case pullFiles(String, Int)
+  case run(String, Int)
+  case settings
+  case customizeHome
+  case servers
+  /// A Beszel system's charts, by its id and name.
+  case server(String, String)
+  /// A file in the web app's editor.
+  case editor(CodeFolder, String)
+  case sidebarSettings
+}
+
+extension DeepLink {
+  /// The screens a link opens, from Home; nil for a link that isn't a screen, like Go to or Sentinel.
+  var routes: [Route]? {
+    switch self {
+    case .home: []
+    case .needs: [.needsYou]
+    case .chats: [.chats]
+    case .chat(let key): [.conversation(key)]
+    case .terminal(let id): [.terminal(id)]
+    case .terminals: [.terminals]
+    case .rex(let session, let block): [.terminals, .rexTerminal(session: session, block: block, label: "Rex")]
+    case .settings: [.settings]
+    case .todos: [.todos]
+    case .calendar: [.calendar]
+    case .code: [.code]
+    case .work: [.work]
+    case .servers: [.servers]
+    case .jira(let key): [.jira] + (key.map { [.jiraIssue($0)] } ?? [])
+    case .github: [.github]
+    case .pull(let repository, let number): [.github, .pull(repository, number)]
+    case .run(let repository, let id): [.github, .run(repository, id)]
+    case .editor, .search, .sentinel: nil
+    }
+  }
+}
+
+extension AppModel {
+  /// Opens what a `visor://` link names. Widgets, notifications, intents and the Action button open
+  /// the app through these.
+  func open(_ url: URL) {
+    if let pairing = PairingLink(url) { return pair(pairing) }
+    if let link = DeepLink(url) { open(link) }
+  }
+
+  func open(_ link: DeepLink) {
+    switch link {
+    case .search: paletteOpen = true
+    case .sentinel:
+      // The island's tap: the full voice view takes over the mic.
+      QuickAsk.shared.stop()
+      sentinelOpen = true
+    case .editor(let folder, let file):
+      path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
+    default:
+      if let routes = link.routes { path = routes }
+    }
+  }
+}

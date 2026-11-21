@@ -4,43 +4,6 @@ import SwiftUI
 import UIKit
 import VisorKit
 
-enum Route: Hashable {
-  case conversation(String)
-  /// A conversation on another Visor in the owner's linked group.
-  case linked(String, LinkMember)
-  /// A shell Visor runs, by its terminal id: a conversation's key, or `home`.
-  case terminal(String)
-  /// The terminals the phone can open.
-  case terminals
-  case rexTerminal(session: String, block: String, label: String)
-  case needsYou
-  case archived
-  case chats
-  case todos
-  case calendar
-  case code
-  case work
-  /// A folder's files, and one file in it with its git state.
-  case folder(CodeFolder)
-  case file(CodeFolder, String, String?)
-  /// The Jira board, and an issue on it by its key.
-  case jira
-  case jiraIssue(String)
-  /// The owner's pull requests and runs, a pull request, its files, and an Actions run, by repository.
-  case github
-  case pull(String, Int)
-  case pullFiles(String, Int)
-  case run(String, Int)
-  case settings
-  case customizeHome
-  case servers
-  /// A Beszel system's charts, by its id and name.
-  case server(String, String)
-  /// A file in the web app's editor.
-  case editor(CodeFolder, String)
-  case sidebarSettings
-}
-
 /// The app's connection to Visor and the dashboard it streams, shared by every screen.
 @Observable
 final class AppModel {
@@ -101,6 +64,7 @@ final class AppModel {
   private(set) var homeName: String?
   @ObservationIgnored private var homeURL: String?
   @ObservationIgnored private var linkedPoll: Task<Void, Never>?
+  @ObservationIgnored private var loading: Task<Void, Never>?
   var sentinelOpen = false
   var failure: String?
 
@@ -207,12 +171,36 @@ final class AppModel {
     signedOutReason = reason
     stream?.stop()
     stream = nil
+    loading?.cancel()
+    linkedPoll?.cancel()
     client = nil
-    dashboard = nil
     owner = nil
+    ownerPhoto = nil
+    // A linked Visor being looked at, and the sign-ins to the others, belong to who's signing out.
+    viewing = nil
+    home = nil
+    homeURL = nil
+    linkedClients = [:]
+    link = nil
+    forgetInstance()
+    usage = []
+    weather = nil
     Keychain.delete(Self.cookieAccount)
     Keychain.delete(Self.passwordAccount)
     signedOut = true
+  }
+
+  // What one Visor showed, which another, or nobody signed in, mustn't.
+  private func forgetInstance() {
+    dashboard = nil
+    needs = Needs()
+    forecast = nil
+    servers = nil
+    today = []
+    savedHome = nil
+    models = []
+    linkedNow = []
+    githubInstalled = nil
   }
 
   private func connect(_ server: Server, cookie: SessionCookie?) {
@@ -224,18 +212,11 @@ final class AppModel {
     stream?.stop()
     self.server = client.server
     self.client = client
-    dashboard = nil
-    needs = Needs()
-    forecast = nil
-    servers = nil
-    today = []
-    savedHome = nil
-    models = []
-    linkedNow = []
-    githubInstalled = nil
+    forgetInstance()
     signedOut = false
-
-    Task {
+    // What the last Visor was still loading would land in this one's place.
+    loading?.cancel()
+    loading = Task {
       await loadSession()
       await loadPhoto()
       await loadTools()
@@ -251,7 +232,7 @@ final class AppModel {
     stream.start(
       status: { [weak self] status in await MainActor.run { self?.streamStatus = status } },
       handle: { [weak self] event in
-        guard event.event == "dashboard" else { return }
+        guard event.kind == .dashboard else { return }
 
         do {
           let dashboard = try JSONDecoder().decode(Dashboard.self, from: Data(event.data.utf8))
@@ -581,66 +562,6 @@ final class AppModel {
       } catch {
         failure = error.localizedDescription
       }
-    }
-  }
-
-  /// Opens what a `visor://` link names: a tab, a conversation, Needs you or Sentinel. Widgets,
-  /// notifications and the Action button open the app through these.
-  func open(_ url: URL) {
-    guard url.scheme == "visor" else { return }
-
-    let parts = url.pathComponents.filter { $0 != "/" }
-
-    if let link = PairingLink(url) {
-      pair(link)
-
-      return
-    }
-
-    switch url.host() {
-    case "home": path = []
-    case "needs": path = [.needsYou]
-    case "chats": path = [.chats]
-    case "chat":
-      guard let key = parts.first else { return }
-
-      path = [.conversation(key)]
-    case "terminal": path = [.terminal(parts.first ?? "home")]
-    case "terminals": path = [.terminals]
-    case "rex":
-      guard parts.count == 2 else { return }
-
-      path = [.terminals, .rexTerminal(session: parts[0], block: parts[1], label: "Rex")]
-    case "settings": path = [.settings]
-    case "todos": path = [.todos]
-    case "calendar": path = [.calendar]
-    case "code": path = [.code]
-    case "work": path = [.work]
-    case "jira": path = [.jira] + (parts.first.map { [.jiraIssue($0)] } ?? [])
-    case "github":
-      // visor://github/<owner>/<repo>/pull/<number> or …/runs/<id>, as the web's paths name them.
-      if parts.count == 4, let number = Int(parts[3]) {
-        let repository = "\(parts[0])/\(parts[1])"
-
-        path = [.github, parts[2] == "runs" ? .run(repository, number) : .pull(repository, number)]
-      } else {
-        path = [.github]
-      }
-    case "search": paletteOpen = true
-    case "editor":
-      // `visor://editor?folder=<path>&file=<path>`: a file in the editor.
-      let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-
-      if let folder = items.first(where: { $0.name == "folder" })?.value,
-        let file = items.first(where: { $0.name == "file" })?.value
-      {
-        path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
-      }
-    case "sentinel":
-      // The island's tap: the full voice view takes over the mic.
-      QuickAsk.shared.stop()
-      sentinelOpen = true
-    default: break
     }
   }
 
