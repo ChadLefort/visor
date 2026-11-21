@@ -9,7 +9,7 @@ import { sharedProfilePaths } from '@/server/database/profile-paths';
 import type { Platform } from '@/server/files/entries';
 import { configureLogging } from '@/server/logging/logging';
 
-import { type BackupPlace, createBackup, pruneAutomatic } from './backups';
+import { type BackupPlace, createBackup, pruneAutomatic, removeUnfinished } from './backups';
 import { backupParts, copySize, piLeftOutNote } from './contents';
 import { backupsFolder, piAgentFolder } from './place';
 import { restoreFromBackup, restoreSize } from './restore';
@@ -141,9 +141,10 @@ const takePending = async ({ home, now }: StartupBackups) => {
 };
 
 const isUpdate = ({ build, home }: StartupBackups, last: string | undefined) => {
-  const now = knownBuild(build);
+  const now = knownCommit(build);
+  const before = knownCommit(last);
 
-  return Boolean(now && knownBuild(last) && now !== last && readSettings(home).beforeUpdates);
+  return Boolean(now && before && now !== before && readSettings(home).beforeUpdates);
 };
 
 /** Waits out a backend that's still letting go of the profile, as one restarting into this does. */
@@ -206,6 +207,9 @@ export const backUpAtStart = async (options: StartupBackups) => {
   try {
     const state = readState(options.home);
     const pending = await takePending(options);
+
+    await removeUnfinished(options.home);
+
     const update = isUpdate(options, state.build);
     const build = knownBuild(options.build) ?? state.build;
 

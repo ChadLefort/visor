@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import lockfile from 'proper-lockfile';
 
 import { exists } from '@/server/files/entries';
+import { FROM_SOURCE, UNRECORDED } from '@/server/runtime/build-version';
 
 import { backupNames, createBackup, readBackups } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
@@ -160,8 +161,10 @@ test('a new known build backs up first and keeps only the newest automatic backu
   for (const [last, build] of [
     [undefined, '0.1.0 (aaaaaaa)'],
     ['0.1.0 (aaaaaaa)', '0.1.0 (aaaaaaa)'],
-    ['from source', '0.1.0 (aaaaaaa)'],
-    ['0.1.0 (aaaaaaa)', 'unrecorded'],
+    [FROM_SOURCE, '0.1.0 (aaaaaaa)'],
+    ['0.1.0 (aaaaaaa)', UNRECORDED],
+    // The same commit, described another way, is the same build.
+    ['0.1.0 (aaaaaaa)', 'aaaaaaa'],
   ]) {
     await writeState(home.path, last ? { build: last } : {});
     await backUpAtStart(starting(home.path, { build }));
