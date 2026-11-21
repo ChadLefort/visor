@@ -143,7 +143,7 @@ When an organization pays for your Copilot seat, your own seat reports no limit:
 
 GitHub lets only an organization's owners and billing managers read its billing, and Pi's Copilot sign-in can't read it at all, so Visor reads it with your GitHub CLI login. Each organization says **Uses your GitHub CLI login**, or that it needs an owner or billing manager's login. Without a GitHub CLI login, run `gh auth login` first.
 
-The GitHub Copilot card then shows **Included credits**: what the organization's seats have used of the pool this month, with when it resets at midnight UTC on the first of the month, and **Additional usage**: what's been spent beyond the pool. GitHub doesn't report the pool's size, so Visor works it out from the seats: 1,900 credits for each Copilot Business seat and 3,900 for each Copilot Enterprise seat. For another plan it shows only what's used. `visor usage` and `visor --ai-usage-json` read the same pool.
+The GitHub Copilot card then shows **Included credits**, how much of the pool the organization's seats have used this month. The pool resets at midnight UTC on the first of the month. **Additional usage** is what the organization has spent beyond the pool. GitHub doesn't report the pool's size, so Visor counts 1,900 credits for each Copilot Business seat and 3,900 for each Copilot Enterprise seat. For another plan it shows only what's used. `visor usage` and `visor --ai-usage-json` read the same pool.
 
 Visor turns on pi-usage's Claude extra usage the first time it reads usage, by setting `anthropicExtraUsage` in `~/.pi/agent/pi-usage.json`, unless you've already set it either way.
 
