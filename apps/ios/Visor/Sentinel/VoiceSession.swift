@@ -33,6 +33,8 @@ final class VoiceSession {
     while !Task.isCancelled {
       try? await Task.sleep(for: turn.check)
 
+      guard !Task.isCancelled else { break }
+
       if let failure = engine.failure { return .failed(failure.localizedDescription) }
 
       switch turn.outcome(
