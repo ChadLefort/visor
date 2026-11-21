@@ -11,7 +11,8 @@ final class HomeSources {
   private(set) var weather: HomeWeather?
   private(set) var forecast: Forecast?
   private(set) var servers: ServersOverview?
-  private(set) var today: [Occurrence] = []
+  /// The rest of today, nil until it's read.
+  private(set) var today: [Occurrence]?
   private var saved: [HomeCard]?
   @ObservationIgnored private var savedLanded = false
   @ObservationIgnored private var client: VisorClient?
@@ -22,7 +23,7 @@ final class HomeSources {
     weather = nil
     forecast = nil
     servers = nil
-    today = []
+    today = nil
     saved = nil
   }
 
@@ -75,9 +76,9 @@ final class HomeSources {
       let start = Calendar.current.startOfDay(for: .now)
       let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? .now
 
-      if let sources = try? await client.get(CalendarSources.path(from: start, to: end), as: CalendarSources.self) {
-        today = Occurrence.all(sources).filter { $0.on(start) && ($0.allDay || $0.end > .now) }
-      }
+      let sources = try? await client.get(CalendarSources.path(from: start, to: end), as: CalendarSources.self)
+
+      today = sources.map { Occurrence.all($0).filter { $0.on(start) && ($0.allDay || $0.end > .now) } } ?? today ?? []
     }
   }
 

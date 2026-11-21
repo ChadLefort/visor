@@ -9,6 +9,8 @@ final class LiveDashboard {
   private(set) var dashboard: Dashboard?
   /// Needs you as the server lists it, with its wording and actions.
   private(set) var needs = Needs()
+  /// Whether Needs you has been read from this Visor yet.
+  private(set) var needsLoaded = false
   /// What this version couldn't read from the server, shown rather than leaving Home blank.
   private(set) var problem: String?
   private(set) var status: StreamStatus = .connecting
@@ -29,6 +31,7 @@ final class LiveDashboard {
     self.arrived = arrived
     dashboard = nil
     needs = Needs()
+    needsLoaded = false
     problem = nil
     status = .connecting
 
@@ -102,7 +105,13 @@ final class LiveDashboard {
 
     let path = VisorClient.path("/api/needs", ["timeZone": TimeZone.current.identifier])
 
-    guard let read = try? await client.get(path, as: Needs.self), client === self.client else { return }
+    let read = try? await client.get(path, as: Needs.self)
+
+    guard client === self.client else { return }
+
+    needsLoaded = true
+
+    guard let read else { return }
 
     needs = read
     Surfaces.update(needs: needs, dashboard: dashboard)

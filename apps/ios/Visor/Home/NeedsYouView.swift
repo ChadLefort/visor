@@ -7,6 +7,19 @@ struct NeedsYouView: View {
 
   var body: some View {
     List {
+      if !app.needsLoaded {
+        Section {
+          ForEach(Array(GhostSamples.needs.enumerated()), id: \.offset) { index, row in
+            NeedRowView(row: row)
+              .ghost(index, label: index == 0 ? "Loading what needs you" : nil)
+              .listRowInsets(EdgeInsets())
+              .listRowBackground(Palette.panel)
+          }
+        } header: {
+          Text("Waiting on approval").ghost()
+        }
+      }
+
       section("Waiting on approval", [.approval])
       section("Blocked", [.blocked])
       section("Questions", [.question])
@@ -31,7 +44,7 @@ struct NeedsYouView: View {
     .toolbarTitleDisplayMode(.large)
     .refreshable { await app.refresh() }
     .overlay {
-      if app.needRows.isEmpty && !app.needs.loading {
+      if app.needsLoaded && app.needRows.isEmpty && !app.needs.loading {
         ContentUnavailableView(
           "Nothing needs you", systemImage: "checkmark.circle",
           description: Text("Approvals, blockers and questions land here."))

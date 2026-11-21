@@ -20,8 +20,6 @@ struct HomeView: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .panel(radius: 12)
-        } else if app.dashboard == nil {
-          ProgressView().tint(Palette.accent)
         }
 
         ForEach(HomeGrid.phoneOrder(app.homeCards)) { card in HomeCardView(card: card) }

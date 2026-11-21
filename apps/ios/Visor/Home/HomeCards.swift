@@ -162,6 +162,21 @@ private struct HomeRow<Leading: View>: View {
   }
 }
 
+/// A card's rows on their way: a time or figure at the left, then a title.
+private struct HomeRowsGhost: View {
+  let label: String
+  var rows = 3
+  var leading = "10:00 AM"
+
+  var body: some View {
+    ForEach(0..<rows, id: \.self) { index in
+      HomeRow(leading: { Text(leading).font(.mono(13)) }, title: GhostSamples.line(index))
+        .ghost(index, label: index == 0 ? label : nil)
+    }
+    .padding(.bottom, 4)
+  }
+}
+
 /// The first few things that need the owner, each with its next step when it has one.
 struct NeedsYouCard: View {
   @Environment(AppModel.self) private var app
@@ -170,7 +185,12 @@ struct NeedsYouCard: View {
     HomeCardFrame(
       kind: .needs, link: app.needRows.isEmpty ? nil : ("All \(app.needRows.count)", Route.needsYou)
     ) {
-      if app.needRows.isEmpty {
+      if !app.needsLoaded {
+        ForEach(Array(GhostSamples.needs.prefix(3).enumerated()), id: \.offset) { index, row in
+          Divider().overlay(Palette.borderSubtle)
+          NeedRowView(row: row).ghost(index, label: index == 0 ? "Loading what needs you" : nil)
+        }
+      } else if app.needRows.isEmpty {
         HomeEmpty(symbol: "checkmark.circle", title: "Nothing needs you", detail: "Approvals and questions show here.")
       } else {
         ForEach(app.needRows.prefix(3)) { row in
@@ -188,12 +208,14 @@ struct TodayCard: View {
 
   var body: some View {
     HomeCardFrame(kind: .today, link: ("Calendar", Route.calendar)) {
-      if app.homeSources.today.isEmpty {
-        HomeEmpty(
-          symbol: "calendar.badge.checkmark", title: "Free for the rest of today",
-          detail: "Nothing else on your calendar.")
-      } else {
-        ForEach(app.homeSources.today.prefix(4)) { event in
+      if let today = app.homeSources.today {
+        if today.isEmpty {
+          HomeEmpty(
+            symbol: "calendar.badge.checkmark", title: "Free for the rest of today",
+            detail: "Nothing else on your calendar.")
+        }
+
+        ForEach(today.prefix(4)) { event in
           NavigationLink(value: Route.calendar) {
             HomeRow(
               leading: {
@@ -203,6 +225,8 @@ struct TodayCard: View {
           }
           .buttonStyle(.plain)
         }
+      } else {
+        HomeRowsGhost(label: "Loading today", rows: 2)
       }
     }
   }
@@ -217,7 +241,15 @@ struct TodosCard: View {
       .sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
 
     HomeCardFrame(kind: .todos, link: ("Todos", Route.todos)) {
-      if open.isEmpty {
+      if app.dashboard == nil {
+        ForEach(Array(GhostSamples.todos.prefix(3).enumerated()), id: \.offset) { index, todo in
+          TodoRow(todo: todo, toggle: {}, open: {})
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .ghost(index, label: index == 0 ? "Loading todos" : nil)
+        }
+        .padding(.bottom, 6)
+      } else if open.isEmpty {
         HomeEmpty(symbol: "checkmark.circle", title: "All done", detail: "New todos show here.")
       } else {
         ForEach(open.prefix(4)) { todo in
@@ -242,7 +274,9 @@ struct WorkingCard: View {
       .sorted { ($0.nextRunAt ?? "") < ($1.nextRunAt ?? "") }
 
     HomeCardFrame(kind: .working, link: running.count > 3 ? ("\(running.count) running", Route.work) : nil) {
-      if running.isEmpty && next.isEmpty {
+      if app.dashboard == nil {
+        HomeRowsGhost(label: "Loading what's working")
+      } else if running.isEmpty && next.isEmpty {
         HomeEmpty(
           symbol: "waveform.path.ecg", title: "Nothing running",
           detail: "Agents show here while they work, with the crons that run next.")
@@ -280,21 +314,43 @@ struct WeatherCard: View {
 
   var body: some View {
     HomeCardFrame(kind: .weather, title: shows == .now ? "Weather" : "Weather · \(shows.title)") {
-      if app.dashboard?.homeAssistant?.connected != true {
+      if let dashboard = app.dashboard, dashboard.homeAssistant?.connected != true {
         HomeEmpty(symbol: "cloud", title: "No weather yet", detail: "Connect Home Assistant in Settings, Connectors.")
-      } else if let forecast = app.homeSources.forecast {
+      } else if let forecast = app.homeSources.forecast, app.dashboard != nil {
         switch shows {
         case .now: now(forecast)
         case .hourly: hours(forecast.hourly)
         case .daily: days(forecast.daily)
         }
       } else {
-        ProgressView().tint(Palette.accent).frame(maxWidth: .infinity).padding(.bottom, 16)
+        ghost
       }
     }
   }
 
   private func degrees(_ value: Double) -> String { "\(Int(value.rounded()))°" }
+
+  // The weather now, on its way.
+  private var ghost: some View {
+    HStack(spacing: 16) {
+      Image(systemName: "cloud.sun").font(.system(size: 40))
+
+      VStack(alignment: .leading, spacing: 2) {
+        Text("62°").font(.mono(40, weight: .semibold))
+        Text("Partly cloudy")
+      }
+
+      Spacer()
+
+      VStack(alignment: .trailing, spacing: 4) {
+        Text("H 64°  L 48°").font(.mono(13))
+        Text("Feels 60°").font(.footnote)
+      }
+    }
+    .padding(.horizontal, 16)
+    .padding(.bottom, 16)
+    .ghost(label: "Loading the weather")
+  }
 
   @ViewBuilder private func now(_ forecast: Forecast) -> some View {
     // Without the forecast's own reading, the greeting's weather line stands in.
@@ -462,33 +518,36 @@ struct ServerCard: View {
       if let servers = app.homeSources.servers, !servers.connected {
         HomeEmpty(symbol: "server.rack", title: "Beszel isn't connected", detail: "Connect it in Settings, Connectors.")
       } else if let shown {
-        VStack(alignment: .leading, spacing: 12) {
-          HStack(spacing: 8) {
-            Circle().fill(ServerState.color(shown.status)).frame(width: 8, height: 8)
-            Text(shown.status.capitalized).font(.footnote.weight(.medium)).foregroundStyle(
-              ServerState.color(shown.status))
-            if let uptime = shown.uptime {
-              Text("Up \(Duration.seconds(uptime).formatted(.units(allowed: [.days, .hours], width: .narrow)))")
-                .font(.footnote).foregroundStyle(Palette.dim)
-            }
-          }
-
-          Spark(points: shown.spark ?? []).frame(height: 48)
-
-          HStack(spacing: 14) {
-            Meter(label: "CPU", percent: shown.cpu)
-            Meter(label: "Memory", percent: shown.memoryPercent)
-            Meter(label: "Disk", percent: shown.diskPercent)
-          }
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 16)
-      } else {
-        ProgressView().tint(Palette.accent).frame(maxWidth: .infinity).padding(.bottom, 16)
+        reading(shown)
+      } else if let sample = GhostSamples.systems.first {
+        reading(sample).ghost(label: "Loading the server")
       }
     }
   }
 
+  private func reading(_ shown: ServersOverview.System) -> some View {
+    VStack(alignment: .leading, spacing: 12) {
+      HStack(spacing: 8) {
+        Circle().fill(ServerState.color(shown.status)).frame(width: 8, height: 8)
+        Text(shown.status.capitalized).font(.footnote.weight(.medium)).foregroundStyle(
+          ServerState.color(shown.status))
+        if let uptime = shown.uptime {
+          Text("Up \(Duration.seconds(uptime).formatted(.units(allowed: [.days, .hours], width: .narrow)))")
+            .font(.footnote).foregroundStyle(Palette.dim)
+        }
+      }
+
+      Spark(points: shown.spark ?? []).frame(height: 48)
+
+      HStack(spacing: 14) {
+        Meter(label: "CPU", percent: shown.cpu)
+        Meter(label: "Memory", percent: shown.memoryPercent)
+        Meter(label: "Disk", percent: shown.diskPercent)
+      }
+    }
+    .padding(.horizontal, 16)
+    .padding(.bottom, 16)
+  }
 }
 
 private struct Meter: View {
@@ -529,7 +588,7 @@ struct ContainersCard: View {
         }
         .padding(.bottom, 4)
       } else if app.homeSources.servers == nil {
-        ProgressView().tint(Palette.accent).frame(maxWidth: .infinity).padding(.bottom, 16)
+        HomeRowsGhost(label: "Loading the containers", leading: "1.0%")
       } else {
         HomeEmpty(symbol: "shippingbox", title: "No containers yet")
       }
