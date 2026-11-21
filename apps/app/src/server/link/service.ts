@@ -484,6 +484,59 @@ const peerCalls = (state: LinkState) => ({
     }),
 });
 
+/** Joining, leading and leaving the group, and trusting its members' authorities. */
+const membership = (state: LinkState) => ({
+  invite: ({ origin }: { origin?: string }) => invite(state, origin),
+  accept: (input: unknown) => accept(state, input),
+  join: ({ code, origin }: { code?: string; origin?: string }) => join(state, code, origin),
+  /** Joins with an invite another instance sent after its owner confirmed the matching code. */
+  joinPinned: (code: string, origin: string, ca: string) => join(state, code, origin, ca),
+  pin: (ca: string) => pin(state, ca),
+  /** Asks the instance holding the group's authority to issue this one's certificate. */
+  askCertificate: (holder: string, body: unknown) =>
+    call(state, member(state, holder).url, LINK_CERTIFICATE_PATH, body),
+  receive: (headers: Headers, input: unknown) => receive(state, headers, input),
+  setMaster: ({ url }: { url?: string }) => setMaster(state, url),
+  remove: ({ url }: { url?: string }) => remove(state, url),
+});
+
+/** Who the other linked instances are, as calls to and from them need to know. */
+const peerIdentity = (state: LinkState) => ({
+  /** Where this instance's notices go: the leader, unless this is it. */
+  forward: () => {
+    const { config } = state;
+
+    return config && config.group.master !== config.self
+      ? {
+          url: config.group.master,
+          headers: signature(config),
+          ...pinnedTls(state, config.group.master),
+        }
+      : undefined;
+  },
+  /** What a call to another linked instance trusts, with the authorities pinned on linking. */
+  peerTls: (url: string) => pinnedTls(state, url),
+  /** The linked instance sending a notice, if it is one. */
+  sender: (headers: Headers) => callerOf(state, headers)?.url,
+  /** The linked instance a call comes from, with its name. */
+  caller: (headers: Headers) => {
+    const found = callerOf(state, headers);
+
+    return found ? publicMember(found) : undefined;
+  },
+  /** Another linked instance, by its address or its name as the owner mentions it. */
+  other: (name: string) => {
+    const { config } = state;
+    const handle = instanceHandle(name.replace(/^@/, ''));
+
+    return config
+      ? others(config.group, config.self).find(
+          (item) => item.url === name || instanceHandle(item.name) === handle,
+        )
+      : undefined;
+  },
+});
+
 /**
  * Linked instances: one leads, and every one keeps a copy of what they share, so each works on its
  * own when the leader is away. Whichever side changed a value last wins.
@@ -522,22 +575,11 @@ export const createLinkService = (options: LinkOptions) => {
     ) => extensionRequest(state, url, path, body, signal),
     restartBackend: backends.restart,
     backendFor: backends.receive,
-    invite: ({ origin }: { origin?: string }) => invite(state, origin),
-    accept: (input: unknown) => accept(state, input),
-    join: ({ code, origin }: { code?: string; origin?: string }) => join(state, code, origin),
-    /** Joins with an invite another instance sent after its owner confirmed the matching code. */
-    joinPinned: (code: string, origin: string, ca: string) => join(state, code, origin, ca),
-    pin: (ca: string) => pin(state, ca),
-    /** Asks the instance holding the group's authority to issue this one's certificate. */
-    askCertificate: (holder: string, body: unknown) =>
-      call(state, member(state, holder).url, LINK_CERTIFICATE_PATH, body),
-    receive: (headers: Headers, input: unknown) => receive(state, headers, input),
-    setMaster: ({ url }: { url?: string }) => setMaster(state, url),
+    ...membership(state),
     /** Turns the group's todo or calendar sync on or off, and trades straight away. */
     setSync: (choice: Partial<LinkSync>) => records.setSwitches(choice).then(() => view(state)),
     records: records.receive,
     heldReminders: records.held,
-    remove: ({ url }: { url?: string }) => remove(state, url),
     /** A one-time sign-in here, for a linked instance the owner is switching from. */
     claim: (headers: Headers) =>
       options.issueClaim && callerOf(state, headers) ? { claim: options.issueClaim() } : undefined,
@@ -548,39 +590,7 @@ export const createLinkService = (options: LinkOptions) => {
     ...createLinkedFrameChats(state),
     /** The other linked instances' items on now, asked again every few seconds at most. */
     linkedNow: onNow.read,
-    /** Where this instance's notices go: the leader, unless this is it. */
-    forward: () => {
-      const { config } = state;
-
-      return config && config.group.master !== config.self
-        ? {
-            url: config.group.master,
-            headers: signature(config),
-            ...pinnedTls(state, config.group.master),
-          }
-        : undefined;
-    },
-    /** What a call to another linked instance trusts, with the authorities pinned on linking. */
-    peerTls: (url: string) => pinnedTls(state, url),
-    /** The linked instance sending a notice, if it is one. */
-    sender: (headers: Headers) => callerOf(state, headers)?.url,
-    /** The linked instance a call comes from, with its name. */
-    caller: (headers: Headers) => {
-      const found = callerOf(state, headers);
-
-      return found ? publicMember(found) : undefined;
-    },
-    /** Another linked instance, by its address or its name as the owner mentions it. */
-    other: (name: string) => {
-      const { config } = state;
-      const handle = instanceHandle(name.replace(/^@/, ''));
-
-      return config
-        ? others(config.group, config.self).find(
-            (item) => item.url === name || instanceHandle(item.name) === handle,
-          )
-        : undefined;
-    },
+    ...peerIdentity(state),
     ...peerCalls(state),
   };
 };

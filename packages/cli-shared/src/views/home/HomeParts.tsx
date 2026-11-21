@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import { ProgressBar } from '../ai-usage/ProgressBar';
 import { getProviderStatusMessage } from '../ai-usage/provider-status';
-import { providerStyles } from '../ai-usage/provider-style';
+import { providerStyle } from '../ai-usage/provider-style';
 import { getVisibleUsageLimits, windowLabel } from '../ai-usage/usage-limits';
 import type { RunningWorktree } from './home-data';
 
@@ -88,7 +88,7 @@ const fullestLimit = (result: ProviderResult) =>
 export const UsageRow = ({ result }: { result: ProviderResult }) => {
   const hex = useHex();
 
-  const style = providerStyles[result.family];
+  const style = providerStyle(result.family);
   const limit = fullestLimit(result);
   const message = getProviderStatusMessage(hex, result);
 

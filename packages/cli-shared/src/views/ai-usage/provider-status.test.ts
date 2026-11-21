@@ -7,9 +7,9 @@ import { getProviderStatusMessage } from '@visor/cli-shared/views/ai-usage/provi
 const hex = currentColors();
 
 const makeResult = (overrides: Partial<ProviderResult>): ProviderResult => ({
-  id: 'codex',
-  family: 'codex',
-  name: 'OpenAI/Codex',
+  id: 'openai-codex',
+  family: 'openai-codex',
+  name: 'Codex',
   status: 'success',
   limits: [],
   ...overrides,

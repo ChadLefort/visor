@@ -14,6 +14,7 @@ const modelLogin: ModelLogin = {
   start: async (provider, method) => ({ provider, method, status: 'waiting' }),
   answer: () => {},
   cancel: () => {},
+  signOut: async () => {},
 };
 
 const counted = () => {

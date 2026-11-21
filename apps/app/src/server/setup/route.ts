@@ -2,6 +2,7 @@ import { type Capabilities, SkillSlashOnlySchema } from '@visor/shared/capabilit
 import { parseRequest } from '@visor/shared/responses';
 import {
   ModelLoginAnswerSchema,
+  ModelLoginLogoutSchema,
   ModelLoginStartSchema,
   SkillInstallSchema,
   ToolLinkInputSchema,
@@ -48,6 +49,16 @@ export const createSetupRoutes = (setup: ReturnType<typeof createSetup>) =>
 
         return { ok: true };
       }),
+    )
+    .post(
+      '/models/logout',
+      jsonBody(ModelLoginLogoutSchema, { message: 'Choose a model provider.' }),
+      (c) =>
+        attempt(c, async () => {
+          await setup.models.signOut(c.req.valid('json').provider);
+
+          return { ok: true };
+        }),
     )
     .post('/models/cancel', anyBody, (c) =>
       attempt(c, async () => {

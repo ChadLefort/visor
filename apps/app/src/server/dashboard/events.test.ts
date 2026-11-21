@@ -37,7 +37,7 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
     ttlMs: 120_000,
     transport: async (): Promise<ProviderUsageAccount> => ({
       label: 'Codex',
-      credentialSource: 'codex-cli',
+      credentialSource: 'pi',
       status: 'success',
       observedAt: new Date(now).toISOString(),
       cacheAgeMs: 0,

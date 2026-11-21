@@ -2,13 +2,17 @@ import type { Readable } from 'node:stream';
 
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import { readJsonRequest } from '@visor/cli-shared/utils/json-request';
-import { ProviderUsageRequestSchema } from '@visor/shared/models/provider-usage';
+import {
+  PROVIDER_USAGE_PROTOCOL_VERSION,
+  ProviderUsageRequestSchema,
+} from '@visor/shared/models/provider-usage';
 
 import { createBoundedUsageFetch, queryUsageJson } from './json';
 import type { UsageJsonResponse } from './json-protocol';
+import { closeUsageHost } from './pi-usage/host';
 
 const failure = (code: 'INVALID_REQUEST' | 'USAGE_UNAVAILABLE'): UsageJsonResponse => ({
-  protocolVersion: 2,
+  protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
   ok: false,
   error: {
     code,
@@ -54,6 +58,7 @@ export const runUsageJson = async (readToggles: () => AiUsageConfig) => {
   } catch {
     response = failure(invalid ? 'INVALID_REQUEST' : 'USAGE_UNAVAILABLE');
   } finally {
+    await closeUsageHost();
     process.removeListener('SIGTERM', cancel);
     process.removeListener('SIGINT', cancel);
   }

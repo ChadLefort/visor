@@ -192,7 +192,7 @@ describe("Claude Code's file login refresh", () => {
     expect(readFileSync(credentialsPath, 'utf8')).toBe(before);
 
     const json = await queryUsageJson(
-      { protocolVersion: 2, family: 'claude-code' },
+      { protocolVersion: 3, family: 'claude-code' },
       {
         signal: AbortSignal.timeout(5000),
         fetch: usageFetch('next-access'),

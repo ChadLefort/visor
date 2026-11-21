@@ -27,8 +27,8 @@ export const createModelRoutes = (models: ReturnType<typeof createModelReads>) =
 
       return c.json(ok);
     })
-    .get('/usage', (c) => c.json(models.usage()))
-    .post('/usage/refresh', (c) => c.json(models.refreshUsage()));
+    .get('/usage', async (c) => c.json(await models.usage()))
+    .post('/usage/refresh', async (c) => c.json(await models.refreshUsage()));
 
 export type ModelsApp = ReturnType<typeof createModelRoutes>;
 

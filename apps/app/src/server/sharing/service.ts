@@ -300,40 +300,30 @@ const createMacTrust = (parts: Parts, security: Security) => ({
   },
 });
 
-/**
- * Sharing on the home network as the owner chooses it in Settings: on or off, under which
- * `visor-<name>.local`, and with which certificate. Visor's own authority issues the certificate
- * unless the owner put their own in the profile, which wins.
- */
-export const createSharingService = (options: SharingServiceOptions) => {
-  const parts = createParts(options);
+/** Does `work`, then checks the LAN address and what's advertised, as it may have changed them. */
+const syncAfter = async <T>(parts: Parts, work: Promise<T>) => {
+  const result = await work;
+
+  await sync(parts).catch(() => undefined);
+
+  return result;
+};
+
+/** What the owner changes in Settings: sharing on or off, the keychain, the name and the address. */
+const createSettings = (options: SharingServiceOptions, parts: Parts) => {
   const { prefs, serial, listener } = parts;
   const view = () => viewOf(options, parts);
   const mac = createMacTrust(parts, options.security ?? runSecurity);
-  let watch: ReturnType<typeof setInterval> | undefined;
-
-  const watched = async <T>(work: Promise<T>) => {
-    const result = await work;
-
-    await sync(parts).catch(() => undefined);
-
-    return result;
-  };
-
-  const nearby = createNearby(parts, options.members);
 
   return {
-    view,
-    checkName: parts.checkName,
-    ...nearby,
     /** Turns sharing on, as Settings' switch does, or off. */
     setEnabled: (enabled: boolean) =>
       serial(async () => {
         const saved = await prefs.save({ enabled });
 
-        if (enabled) await watched(parts.start(saved));
+        if (enabled) await syncAfter(parts, parts.start(saved));
         else {
-          await watched(Promise.resolve(listener.unshare()));
+          await syncAfter(parts, Promise.resolve(listener.unshare()));
           await mac.untrust(saved);
         }
 
@@ -355,7 +345,7 @@ export const createSharingService = (options: SharingServiceOptions) => {
 
         const saved = await prefs.save({ name: short });
 
-        if (listener.current()) await watched(parts.start(saved));
+        if (listener.current()) await syncAfter(parts, parts.start(saved));
 
         return view();
       }),
@@ -370,8 +360,52 @@ export const createSharingService = (options: SharingServiceOptions) => {
 
         return view();
       }),
+  };
+};
+
+/** The certificates this instance shares with, and hands linked members and phones. */
+const createIssuing = (parts: Parts) => ({
+  /** The authority behind this server's certificate, for other instances to pin. */
+  issuingAuthority: async () => (await parts.group.issuing())?.certificate,
+  /** Who holds the authority behind this server's certificate, when it's not this instance. */
+  issuingHolder: async () => (await parts.group.issuing())?.holder,
+  /** Signs a linked member's certificate with this instance's authority. */
+  signForMember: parts.group.sign,
+  /** Takes a certificate from the group's authority, after linking. */
+  adoptGroup: (holder: string) => parts.serial(() => parts.group.adopt(holder)),
+  /** The certificate this server shares with, issued by Visor's own authority. */
+  serverCertificate: async (hostname: string) => {
+    const leaf = await parts.certificates.server(hostname, await parts.label());
+
+    return { cert: leaf.certificate, key: leaf.privateKey };
+  },
+  /** A QR code and one-time address for a phone to set itself up with. */
+  addPhone: async () => {
+    const issued = parts.bootstrap.issue();
+
+    if (!issued) throw refuse("Turn on Share on this network with Visor's own certificates first.");
+
+    return { ...issued, svg: renderSVG(issued.url, { border: 2 }) };
+  },
+});
+
+/**
+ * Sharing on the home network as the owner chooses it in Settings: on or off, under which
+ * `visor-<name>.local`, and with which certificate. Visor's own authority issues the certificate
+ * unless the owner put their own in the profile, which wins.
+ */
+export const createSharingService = (options: SharingServiceOptions) => {
+  const parts = createParts(options);
+  const { prefs, serial, listener } = parts;
+  let watch: ReturnType<typeof setInterval> | undefined;
+
+  return {
+    view: () => viewOf(options, parts),
+    checkName: parts.checkName,
+    ...createNearby(parts, options.members),
+    ...createSettings(options, parts),
     fromControl: (requested: Partial<SharingOptions>, launch: boolean) =>
-      serial(() => watched(fromControl(parts, requested, launch))),
+      serial(() => syncAfter(parts, fromControl(parts, requested, launch))),
     /** Shares again after a restart when the owner left it on, and keeps watching. */
     resume: () =>
       serial(async () => {
@@ -387,29 +421,7 @@ export const createSharingService = (options: SharingServiceOptions) => {
         );
         watch.unref?.();
       }),
-    /** The authority behind this server's certificate, for other instances to pin. */
-    issuingAuthority: async () => (await parts.group.issuing())?.certificate,
-    /** Who holds the authority behind this server's certificate, when it's not this instance. */
-    issuingHolder: async () => (await parts.group.issuing())?.holder,
-    /** Signs a linked member's certificate with this instance's authority. */
-    signForMember: parts.group.sign,
-    /** Takes a certificate from the group's authority, after linking. */
-    adoptGroup: (holder: string) => serial(() => parts.group.adopt(holder)),
-    /** The certificate this server shares with, issued by Visor's own authority. */
-    serverCertificate: async (hostname: string) => {
-      const leaf = await parts.certificates.server(hostname, await parts.label());
-
-      return { cert: leaf.certificate, key: leaf.privateKey };
-    },
-    /** A QR code and one-time address for a phone to set itself up with. */
-    addPhone: async () => {
-      const issued = parts.bootstrap.issue();
-
-      if (!issued)
-        throw refuse("Turn on Share on this network with Visor's own certificates first.");
-
-      return { ...issued, svg: renderSVG(issued.url, { border: 2 }) };
-    },
+    ...createIssuing(parts),
     close: () => {
       clearInterval(watch);
       parts.advertiser.close();

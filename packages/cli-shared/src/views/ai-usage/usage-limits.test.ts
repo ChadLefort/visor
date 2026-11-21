@@ -26,7 +26,7 @@ const createResult = (family: ProviderResult['family']): ProviderResult => ({
 
 describe('AI usage limit visibility', () => {
   it('hides Codex Spark usage until expanded', () => {
-    const result = createResult('codex');
+    const result = createResult('openai-codex');
 
     result.limits = [
       { label: '5-hour limit', percentage: 20, resetAt: null },
@@ -71,7 +71,6 @@ const limit = (label: string, percentage: number | null, resetAt: string | null 
 describe('AI usage labels', () => {
   it("names windows as the app's Usage page does", () => {
     expect(windowLabel('5-hour limit')).toBe('5-hour');
-    expect(windowLabel('Organization included AI credits')).toBe('AI credits');
     expect(windowLabel('Extra usage')).toBe('Extra usage');
   });
 
@@ -82,7 +81,10 @@ describe('AI usage labels', () => {
   });
 
   it('notes banked resets and readings kept from cache', () => {
-    const withDetail = (detail: string): ProviderResult => ({ ...createResult('codex'), detail });
+    const withDetail = (detail: string): ProviderResult => ({
+      ...createResult('openai-codex'),
+      detail,
+    });
 
     expect(usageNote(withDetail('Banked: 1 (expires 12-01 4:48 PM)'))).toEqual({
       stale: false,
@@ -91,11 +93,6 @@ describe('AI usage labels', () => {
     expect(usageNote(withDetail('Cached 5m ago · Anthropic rate limited'))).toEqual({
       stale: true,
       text: 'Usage may be out of date · Cached 5m ago · Anthropic rate limited',
-    });
-    expect(usageNote(withDetail('1,990 / 12,000'))).toEqual({
-      stale: false,
-      inline: true,
-      text: '1,990 of 12,000 used',
     });
     expect(usageNote(withDetail('Weekly limit'))).toBeUndefined();
   });
@@ -123,7 +120,7 @@ describe('usageColumns', () => {
     };
   };
 
-  const results = [withResets('anthropic'), withResets('codex')];
+  const results = [withResets('anthropic'), withResets('openai-codex')];
 
   it('sizes the window columns to the pane without splitting providers', () => {
     const wide = usageColumns(results, 190, false);

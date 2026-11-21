@@ -45,6 +45,8 @@ const PROVIDERS = [
     apiKey: true,
     models: [],
   }),
+  provider('fireworks', 'Fireworks', { apiKey: true, models: ['fireworks-model'] }),
+  // A provider Visor can't read usage for, offered only while it's signed in.
   provider('groq', 'Groq', { apiKey: true, models: ['openai/gpt-oss-120b'] }),
   // A custom provider from models.json, with an id setup's routes don't take.
   provider('LM_Studio', 'LM Studio', { apiKey: true, models: ['local'] }),
@@ -81,6 +83,9 @@ const fakeRuntime = () => {
 
       return { type: 'api_key', key: 'unused' };
     },
+    logout: async (id) => {
+      configured.delete(id);
+    },
   };
 
   return { runtime, keys, devices };
@@ -88,15 +93,16 @@ const fakeRuntime = () => {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-test('providers come from Pi with their own names and sign-ins, leaving out the legacy one', async () => {
+test('providers come from Pi with their own names and sign-ins', async () => {
   const { runtime } = fakeRuntime();
   const { providers } = await createModelLogin(async () => runtime).status();
 
   expect(providers.map((item) => item.id)).toEqual([
     'anthropic',
     'openai',
+    'openai-codex',
     'github-copilot',
-    'groq',
+    'fireworks',
   ]);
   expect(providers[0]).toEqual({
     id: 'anthropic',
@@ -105,7 +111,9 @@ test('providers come from Pi with their own names and sign-ins, leaving out the 
     apiKey: true,
     configured: false,
   });
-  expect(providers.find((item) => item.id === 'groq')?.signIn).toBeUndefined();
+  expect(providers.find((item) => item.id === 'fireworks')?.signIn).toBeUndefined();
+  // Pi's older ChatGPT sign-in goes by what it signs in with, beside the newer one.
+  expect(providers.find((item) => item.id === 'openai-codex')?.name).toBe('Codex');
 });
 
 test('a key from the environment runs the models without counting as signed in', async () => {
@@ -194,12 +202,12 @@ test('a second start while the first is still loading replaces it, and the answe
 
   const first = login.start('anthropic', 'oauth').catch((error: unknown) => error);
 
-  await login.start('groq', 'api_key');
+  await login.start('fireworks', 'api_key');
   expect(await first).toBeInstanceOf(Error);
   await settle();
 
   expect((await login.status()).login).toMatchObject({
-    provider: 'groq',
+    provider: 'fireworks',
     prompt: { type: 'secret', message: 'API key' },
   });
 
@@ -213,7 +221,7 @@ test('an API key is asked for step by step, like any other prompt', async () => 
   const { runtime, keys } = fakeRuntime();
   const login = createModelLogin(async () => runtime);
 
-  await login.start('groq', 'api_key');
+  await login.start('fireworks', 'api_key');
   await settle();
 
   expect((await login.status()).login?.prompt).toEqual({ type: 'secret', message: 'API key' });
@@ -222,9 +230,9 @@ test('an API key is asked for step by step, like any other prompt', async () => 
   await settle();
 
   expect(keys).toEqual(['gsk-fixture']);
-  expect((await login.status()).providers.find((item) => item.id === 'groq')).toMatchObject({
+  expect((await login.status()).providers.find((item) => item.id === 'fireworks')).toMatchObject({
     configured: true,
-    defaultModel: 'openai/gpt-oss-120b',
+    defaultModel: 'fireworks-model',
   });
 });
 
@@ -255,12 +263,14 @@ test('a release signs in only to its own providers, and only the ways they suppo
     'github-copilot',
   ]);
   await expect(login.start('openai', 'oauth')).rejects.toThrow();
-  await expect(login.start('groq', 'api_key')).rejects.toThrow();
+  await expect(login.start('fireworks', 'api_key')).rejects.toThrow();
 
   const every = createModelLogin(async () => runtime);
 
-  await expect(every.start('groq', 'oauth')).rejects.toThrow("doesn't sign in that way");
-  await expect(every.start('openai-codex', 'oauth')).rejects.toThrow();
+  await expect(every.start('fireworks', 'oauth')).rejects.toThrow("doesn't sign in that way");
+  await expect(every.start('groq', 'api_key')).rejects.toThrow('signs in elsewhere');
+  await expect(every.start('openai-codex', 'oauth')).resolves.toMatchObject({ status: 'waiting' });
+  every.cancel();
 });
 
 test("Pi's own default model is offered only while its provider is signed in and still has it", async () => {
@@ -310,4 +320,24 @@ test('a sign-in carries the installation’s device id, which Sign in with ChatG
   await settle();
 
   expect(devices).toEqual([device]);
+});
+
+test("a provider Visor can't read usage for shows only while signed in, so it can be signed out", async () => {
+  const { runtime } = fakeRuntime();
+  const login = createModelLogin(async () => runtime);
+  const ids = async () => (await login.status()).providers.map((item) => item.id);
+
+  expect(await ids()).not.toContain('groq');
+
+  await runtime.login('groq', 'api_key', { notify: () => {}, prompt: async () => 'key' });
+
+  expect((await login.status()).providers.find((item) => item.id === 'groq')).toMatchObject({
+    configured: true,
+    signOut: true,
+  });
+
+  await login.signOut('groq');
+
+  expect(await ids()).not.toContain('groq');
+  await expect(login.signOut('groq')).rejects.toThrow("isn't signed in");
 });

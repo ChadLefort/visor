@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { AccountLimits, AccountLimitsContent } from './AccountLimits';
 import { limitsLabel } from './format';
+import { usageMeters } from './usage-warning';
 
 const account: ProviderUsageAccount = {
   label: 'Codex',
@@ -38,7 +39,7 @@ const account: ProviderUsageAccount = {
 const usage: ProviderUsageSnapshot = {
   state: 'ready',
   providerId: 'openai-codex',
-  family: 'codex',
+  family: 'openai-codex',
   label: 'Provider account limits',
   observedAt: '2026-10-16T12:00:00.000Z',
   cacheAgeMs: 12000,
@@ -89,13 +90,13 @@ it('retains usage meters during background refresh without loading text or a lay
 });
 
 it('names the account by its provider alone, without invented account numbers or redundant help', () => {
-  const html = content({ ...usage, account: { ...account, credentialSource: 'codex-cli' } });
+  const html = content({ ...usage, account: { ...account, credentialSource: 'pi' } });
 
   // Where its login came from isn't news.
-  expect(html).toContain('>OpenAI</h2>');
+  expect(html).toContain('>Codex</h2>');
   expect(html).not.toContain('Codex CLI');
 
-  expect(content({ ...usage, providerId: 'openai' })).toContain('>OpenAI</h2>');
+  expect(content({ ...usage, providerId: 'openai', family: 'openai' })).toContain('>OpenAI</h2>');
   expect(content({ ...usage, providerId: null })).toContain('Account limits');
 });
 
@@ -324,8 +325,17 @@ it('shows unavailable, loading and failed states without implying zero quota', (
   );
   expect(content({ ...usage, state: 'loading', account: null })).toContain('Loading usage');
   expect(content({ ...usage, state: 'error', account: null })).toContain(
-    'Check the adapter in Settings',
+    'Visor tries again in a few minutes',
   );
+  expect(
+    content({
+      ...usage,
+      state: 'unavailable',
+      reason: 'cli-outdated',
+      cliPath: '/opt/old/visor',
+      account: null,
+    }),
+  ).toContain('The visor at /opt/old/visor is older than this Visor. Rebuild it.');
 
   const trigger = renderToStaticMarkup(
     <AccountLimits usage={{ ...usage, account: unreported }} unavailableReason="Unknown" />,
@@ -399,4 +409,85 @@ it("shows a Claude Code account's Fable window beside its weekly one, and no res
 
   expect(without).not.toContain('Fable');
   expect(without).not.toContain('limits-banked');
+});
+
+const work: ProviderUsageSnapshot = {
+  ...usage,
+  providerId: 'anthropic',
+  family: 'anthropic',
+  stale: false,
+  account: {
+    ...account,
+    label: 'Anthropic',
+    stale: false,
+    limits: [
+      { ...account.limits[1]!, label: 'Weekly limit', percentage: 70 },
+      {
+        label: 'Extra usage',
+        percentage: 24,
+        percentageMeaning: 'used',
+        resetLabel: null,
+        resetAt: null,
+        amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
+      },
+    ],
+  },
+};
+
+it("leads a work Anthropic account's ring with its extra usage spend, and shows the amounts", () => {
+  expect(usageMeters(work).primary).toEqual({ label: 'Extra usage', percentage: 24 });
+  // Without amounts, extra usage is one window among the rest and the fullest leads.
+  expect(usageMeters(usage).primary).toEqual({ label: 'Weekly window', percentage: 42.5 });
+
+  const html = content(work);
+
+  expect(html).toContain('>Anthropic</h2>');
+  expect(html).toContain('120 USD of 500 USD used');
+});
+
+it('lists balances and spend apart from the limits, and says plainly when to sign in again', () => {
+  const html = content({
+    ...usage,
+    providerId: 'vercel-ai-gateway',
+    family: 'vercel-ai-gateway',
+    stale: false,
+    account: {
+      ...account,
+      label: 'Vercel AI Gateway',
+      stale: false,
+      limits: [],
+      readings: [{ label: 'Balance', value: 12.5, unit: 'currency', currency: 'EUR' }],
+    },
+  });
+
+  expect(html).toContain('<dt>Balance</dt><dd>12.5 EUR</dd>');
+  expect(html).not.toContain('No limits reported');
+
+  const expired = content({
+    ...usage,
+    state: 'error',
+    stale: false,
+    account: {
+      ...account,
+      status: 'error',
+      errorCode: 'SIGN_IN_REQUIRED',
+      limits: [],
+      stale: false,
+    },
+  });
+
+  expect(expired).toContain('Sign in again');
+  expect(expired).not.toContain('out of date');
+  expect(expired).not.toContain('Check the adapter');
+});
+
+it("says why a reading is old, and names the account it's for", () => {
+  const html = content({
+    ...usage,
+    stale: false,
+    account: { ...account, stale: true, errorReason: 'network', accountName: 'work@example.com' },
+  });
+
+  expect(html).toContain('Usage may be out of date: the provider couldn’t be reached.');
+  expect(html).toContain('<span class="limits-account-name">work@example.com</span>');
 });

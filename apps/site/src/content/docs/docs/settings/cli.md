@@ -80,7 +80,7 @@ visor completions > "$ZSH_CACHE_DIR/completions/_visor"
 
 `visor usage` shows provider limits laid out like the app's Usage page: the window closest to its limit, then each provider's windows, most used first, with when each resets. `m` shows the windows hidden by default. Anthropic's rate limits apply across every client on the account, so the CLI caches its last good result for a minute. After a rate limit it backs off and shows the cached numbers.
 
-The CLI refreshes a Codex CLI login and Claude Code's credentials file when they're about to expire, so you don't have to open either app first.
+It lists Anthropic and Claude Code, then every provider you're signed in to in Pi that the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension reads, with balances and spend under their windows. Pi refreshes its own sign-ins, and the CLI refreshes Claude Code's credentials file when it's about to expire, so you don't have to open either app first. `ai_usage` in `config.json` switches off `anthropic` or `claude-code`.
 
 ## What it offers Visor
 

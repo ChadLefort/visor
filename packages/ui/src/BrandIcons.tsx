@@ -11,7 +11,8 @@ export type IconComponent = ComponentType<IconProps>;
 
 // Simple Icons (CC0) marks fill their whole 24px box, so the padded view box keeps them the
 // visual size of the Lucide icons beside them.
-const brandIcon = (name: string, path: string, color: string) => {
+// Lobe Icons marks cut their holes with the even-odd rule.
+const brandIcon = (name: string, path: string, color: string, evenOdd = false) => {
   const Icon = ({ size = 24, className, colored }: BrandIconProps) => (
     <svg
       className={className}
@@ -19,6 +20,7 @@ const brandIcon = (name: string, path: string, color: string) => {
       width={size}
       height={size}
       fill={colored ? color : 'currentColor'}
+      fillRule={evenOdd ? 'evenodd' : undefined}
       aria-hidden="true"
       focusable="false"
     >
@@ -210,10 +212,22 @@ export const XaiIcon = brandIcon(
   'currentColor',
 );
 
-export const KimiIcon = brandIcon(
-  'Kimi',
-  'M19.738 5.776c.163-.209.306-.4.457-.585.07-.087.064-.153-.004-.244-.655-.861-.717-1.817-.34-2.787.283-.73.909-1.072 1.674-1.145.477-.045.945.004 1.379.236.57.305.902.77 1.01 1.412.086.512.07 1.012-.075 1.508-.257.878-.888 1.333-1.753 1.448-.718.096-1.446.108-2.17.157-.056.004-.113 0-.178 0zM17.962 1.844h-4.326l-3.425 7.81H5.369V1.878H1.5V22h3.87v-8.477h6.824a3.025 3.025 0 002.743-1.75V22h3.87v-8.477a3.87 3.87 0 00-3.588-3.86v-.01h-2.125a3.94 3.94 0 002.323-2.12l2.545-5.689z',
+// Model provider marks from Lobe Icons (@lobehub/icons-static-svg 1.104.0, MIT). A brand whose
+// color is black takes the text color, like Anthropic's and OpenAI's.
+export const FireworksIcon = brandIcon(
+  'Fireworks',
+  'M14.8 5l-2.801 6.795L9.195 5H7.397l3.072 7.428a1.64 1.64 0 003.038.002L16.598 5H14.8zm1.196 10.352l5.124-5.244-.699-1.669-5.596 5.739a1.664 1.664 0 00-.343 1.807 1.642 1.642 0 001.516 1.012L16 17l8-.02-.699-1.669-7.303.041h-.002zM2.88 10.104l.699-1.669 5.596 5.739c.468.479.603 1.189.343 1.807a1.643 1.643 0 01-1.516 1.012l-8-.018-.002.002.699-1.669 7.303.042-5.122-5.246z',
+  '#5019C5',
+  true,
+);
+
+export const VercelIcon = brandIcon('Vercel', 'M12 0l12 20.785H0L12 0z', 'currentColor', true);
+
+export const OpenCodeIcon = brandIcon(
+  'OpenCode',
+  'M16 6H8v12h8V6zm4 16H4V2h16v20z',
   'currentColor',
+  true,
 );
 
 // Claude Code's mascot, drawn on the pixel grid it's known for.
@@ -232,7 +246,9 @@ const PROVIDER_ICONS: [RegExp, ComponentType<BrandIconProps>][] = [
   [/^meta/, MetaIcon],
   [/openrouter/, OpenRouterIcon],
   [/xai|grok/, XaiIcon],
-  [/kimi|moonshot/, KimiIcon],
+  [/fireworks/, FireworksIcon],
+  [/vercel/, VercelIcon],
+  [/opencode/, OpenCodeIcon],
 ];
 
 const iconIndex = (provider: string) => PROVIDER_ICONS.findIndex(([match]) => match.test(provider));
@@ -241,11 +257,14 @@ const iconIndex = (provider: string) => PROVIDER_ICONS.findIndex(([match]) => ma
 export const sharesProviderIcon = (first: string, second: string) =>
   iconIndex(first) === iconIndex(second);
 
-type ProviderIconProps = { provider: string; size?: number };
+/** Whether a model provider has a mark of its own. */
+export const hasProviderMark = (provider: string) => iconIndex(provider) >= 0;
 
-/** A model provider's mark in its own color, with a chip for one without a mark. */
-export const ProviderIcon = ({ provider, size = 16 }: ProviderIconProps) => {
+type ProviderIconProps = { provider: string; size?: number; colored?: boolean };
+
+/** A model provider's mark in its own color, or the text's, with a chip for one without a mark. */
+export const ProviderIcon = ({ provider, size = 16, colored = true }: ProviderIconProps) => {
   const Icon = PROVIDER_ICONS.find(([match]) => match.test(provider))?.[1];
 
-  return Icon ? <Icon size={size} colored /> : <Cpu size={size} aria-hidden="true" />;
+  return Icon ? <Icon size={size} colored={colored} /> : <Cpu size={size} aria-hidden="true" />;
 };

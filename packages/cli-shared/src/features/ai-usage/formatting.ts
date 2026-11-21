@@ -10,26 +10,20 @@ export const getUsageColor = (hex: CliColors, pct: number | null): string => {
   return hex.error;
 };
 
-export const formatUsageWindowLabel = (
-  windowSeconds?: number,
-  fallbackWindowSeconds?: number,
-): string => {
-  const safeWindowSeconds =
-    typeof windowSeconds === 'number' && windowSeconds > 0
-      ? windowSeconds
-      : typeof fallbackWindowSeconds === 'number' && fallbackWindowSeconds > 0
-        ? fallbackWindowSeconds
-        : 0;
+/** A rolling window's name from its length in minutes, as the app labels limits. */
+export const usageWindowLabel = (minutes: number) => {
+  if (minutes < 60) return `${Math.max(1, Math.round(minutes))}-minute limit`;
 
-  if (!safeWindowSeconds) return 'Limit';
+  if (minutes < 1440) return `${Math.round(minutes / 60)}-hour limit`;
 
-  const windowHours = Math.round(safeWindowSeconds / 3600);
+  if (minutes === 1440) return 'Daily limit';
 
-  if (windowHours >= 144) return 'Weekly limit';
+  if (minutes === 10_080) return 'Weekly limit';
 
-  if (windowHours >= 24) return 'Daily limit';
+  // Calendar months run 28 to 31 days.
+  if (minutes >= 40_320 && minutes <= 44_640) return 'Monthly limit';
 
-  return `${windowHours}-hour limit`;
+  return `${Math.round(minutes / 1440)}-day limit`;
 };
 
 export const formatResetDate = (raw: string | number | null): string | null => {
@@ -64,10 +58,4 @@ export const formatResetDate = (raw: string | number | null): string | null => {
 
     return null;
   }
-};
-
-export const getNextMonthStart = (): string => {
-  const now = new Date();
-
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
 };

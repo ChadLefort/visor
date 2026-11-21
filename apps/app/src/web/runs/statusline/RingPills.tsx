@@ -87,22 +87,25 @@ export const ContextRing = ({ ticketKey, context }: ContextRingProps) => {
 
 type UsageRingProps = { usage?: ProviderUsageSnapshot; unavailableReason: string };
 
-/** The account's fullest usage window, like the week, as the status line's meters show it. */
+/**
+ * The account's fullest usage window, like the week, as the status line's meters show it, or a
+ * work Anthropic account's extra usage spend against its monthly limit.
+ */
 export const UsageRing = ({ usage, unavailableReason }: UsageRingProps) => {
-  const { meters, peak } = usageMeters(usage);
-  const fullest = meters.find(({ percentage }) => percentage === peak);
+  const { primary } = usageMeters(usage);
+  const percent = primary?.percentage ?? null;
 
   return (
     <RingPill
       className="runtime-usage-ring"
       label={
-        fullest
-          ? `${windowLabel(fullest.label)} usage ${Math.round(fullest.percentage)}%`
+        primary
+          ? `${windowLabel(primary.label)} usage ${Math.round(primary.percentage)}%`
           : 'Usage unavailable'
       }
       title="Account limits"
-      percent={peak}
-      color={usageColor(peak)}
+      percent={percent}
+      color={usageColor(percent)}
     >
       <div className="limits-dialog">
         <AccountLimitsContent usage={usage} unavailableReason={unavailableReason} />

@@ -13,6 +13,17 @@ await mock.module('node:os', async () => {
   return { ...os, homedir: () => home };
 });
 
+// Pi's Anthropic sign-in, as Pi hands its token over.
+let piToken: { token: string } | null = null;
+
+await mock.module('../pi-usage/host', () => ({
+  usageHost: async () => ({
+    anthropicToken: async () => piToken,
+    extraUsage: async () => null,
+    run: <T>(read: () => Promise<T>) => read(),
+  }),
+}));
+
 const fs = await import('node:fs');
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
@@ -25,6 +36,7 @@ beforeEach(() => {
   home = fs.mkdtempSync(join(tmpdir(), 'usage-claude-file-'));
   process.env['HOME'] = home;
   process.env['CLAUDE_CONFIG_DIR'] = '';
+  piToken = null;
 });
 
 afterEach(() => {
@@ -56,7 +68,7 @@ const fetch = mock(async (_url: string | URL | Request, init?: RequestInit) => {
 const options = () => ({ fetch, signal: AbortSignal.timeout(5000) });
 
 it("reads Claude Code's credentials file as its own login, apart from Pi's", async () => {
-  write(join(home, '.pi/agent/auth.json'), { anthropic: { type: 'oauth', access: 'pi-token' } });
+  piToken = { token: 'pi-token' };
   write(join(home, '.claude/.credentials.json'), {
     claudeAiOauth: {
       accessToken: 'claude-token',

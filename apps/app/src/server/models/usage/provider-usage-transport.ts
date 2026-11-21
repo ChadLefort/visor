@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { statSync } from 'node:fs';
 
 import type {
   ProviderUsageAccount,
@@ -7,7 +8,11 @@ import type {
 
 import { killWithGrace } from '@/lib/process-termination.server';
 
-import { parseProviderUsageResponse } from './provider-usage-protocol';
+import {
+  isOutdatedAnswer,
+  OutdatedCliError,
+  parseProviderUsageResponse,
+} from './provider-usage-protocol';
 
 export type ProviderUsageTransport = (
   request: ProviderUsageRequest,
@@ -38,7 +43,7 @@ type UsageRun = {
 
 const unavailable = () => new Error('Usage is unavailable.');
 
-const finishRun = (run: UsageRun, account?: ProviderUsageAccount | null) => {
+const finishRun = (run: UsageRun, account?: ProviderUsageAccount | null, error?: Error) => {
   if (run.finished) return;
 
   run.finished = true;
@@ -46,7 +51,7 @@ const finishRun = (run: UsageRun, account?: ProviderUsageAccount | null) => {
   clearTimeout(run.terminate);
   clearTimeout(run.abandon);
 
-  if (account === undefined) run.reject(unavailable());
+  if (account === undefined) run.reject(error ?? unavailable());
   else run.resolve(account);
 };
 
@@ -127,13 +132,18 @@ const runUsageCommand = (
     });
     watchOutput(run);
     child.on('close', (code) => {
-      if (run.failed || code !== 0 || signal.aborted) return finishRun(run);
+      if (run.failed || signal.aborted) return finishRun(run);
+
+      const text = Buffer.concat(run.chunks).toString('utf8');
+
+      // An older visor turns this version's request down, or answers in its own version.
+      if (isOutdatedAnswer(text))
+        return finishRun(run, undefined, new OutdatedCliError(executable));
+
+      if (code !== 0) return finishRun(run);
 
       try {
-        finishRun(
-          run,
-          parseProviderUsageResponse(Buffer.concat(run.chunks).toString('utf8'), request),
-        );
+        finishRun(run, parseProviderUsageResponse(text, request));
       } catch {
         // Malformed usage output completes this run as unavailable.
 
@@ -157,20 +167,52 @@ const findExecutable = (executable: string | (() => string)) => {
   }
 };
 
-export const createProviderUsageTransport =
-  (
-    executable: string | (() => string),
-    options: { timeoutMs?: number; terminateGraceMs?: number } = {},
-  ): ProviderUsageTransport =>
-  async (request, cancellation) => {
+type TransportOptions = {
+  timeoutMs?: number;
+  terminateGraceMs?: number;
+  /** The app's own visor, for usage when the one named is too old to read it. */
+  fallback?: () => string | undefined;
+  /** Told once for each visor found too old, and the one used instead. */
+  outdated?: (executable: string, fallback: string | undefined) => void;
+};
+
+export const createProviderUsageTransport = (
+  executable: string | (() => string),
+  options: TransportOptions = {},
+): ProviderUsageTransport => {
+  // The visors found too old, by their build, which go straight to the fallback until rebuilt.
+  const outdated = new Set<string>();
+  const build = (path: string) => `${path}\0${statSync(path, { throwIfNoEntry: false })?.mtimeMs}`;
+
+  const run = (path: string, request: ProviderUsageRequest, signal: AbortSignal) =>
+    runUsageCommand(path, request, signal, options.terminateGraceMs ?? 500);
+
+  return async (request, cancellation) => {
     const signal = AbortSignal.any([cancellation, AbortSignal.timeout(options.timeoutMs ?? 12500)]);
 
     signal.throwIfAborted();
 
-    return runUsageCommand(
-      findExecutable(executable),
-      request,
-      signal,
-      options.terminateGraceMs ?? 500,
-    );
+    const named = findExecutable(executable);
+    const fallback = options.fallback?.();
+    const usable = fallback && fallback !== named ? fallback : undefined;
+
+    if (outdated.has(build(named))) {
+      if (usable) return run(usable, request, signal);
+
+      throw new OutdatedCliError(named);
+    }
+
+    try {
+      return await run(named, request, signal);
+    } catch (error) {
+      if (!(error instanceof OutdatedCliError)) throw error;
+
+      outdated.add(build(named));
+      options.outdated?.(named, usable);
+
+      if (!usable) throw error;
+
+      return run(usable, request, signal);
+    }
   };
+};

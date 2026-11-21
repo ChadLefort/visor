@@ -1,17 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { providerLabel } from '@visor/shared/models/model-availability';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
-import { call } from '@visor/ui/api';
+import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { RefreshButton } from '@visor/ui/controls';
 import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
-import { hc } from 'hono/client';
 import { type FC, useEffect, useState } from 'react';
 import { Meter } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import type { ModelsApp } from '@/server/models/route';
 import { formatPercent, limitReset, windowLabel } from '@/web/runs/statusline/account-limit-format';
 import { AccountLimitsContent } from '@/web/runs/statusline/AccountLimits';
 import { usageColor } from '@/web/runs/statusline/color';
@@ -21,10 +18,9 @@ import {
   useRememberedHeights,
   useRememberHeights,
 } from '@/web/shared/remembered-heights';
+import { refreshUsage, usageQuery } from '@/web/usage/usage-query';
 
 import './assets/usage.css';
-
-const models = hc<ModelsApp>('/api');
 
 // Providers without a signed-in account stay hidden, including while they refresh, and so do
 // first reads that have nothing to show yet.
@@ -162,7 +158,7 @@ const TightestLimit: FC<TightestLimitProps> = ({ provider, limit, peak }) => (
   >
     <h2>
       <ProviderIcon provider={provider} size={18} />
-      {providerLabel(provider)} · {windowLabel(limit.label)}
+      {usageAccountLabel(provider)} · {windowLabel(limit.label)}
     </h2>
     <p className="usage-tightest-reset">{limitReset(limit)}</p>
     <Meter
@@ -182,18 +178,12 @@ const TightestLimit: FC<TightestLimitProps> = ({ provider, limit, peak }) => (
 
 // The limit closest to running out, then every provider's limits, most used first.
 const useProviderUsage = () => {
-  const usage = useQuery({
-    queryKey: ['usage'],
-    queryFn: ({ signal }) => call(models.usage.$get(undefined, { init: { signal } })),
-    // The backend caches each provider for minutes, so polling only picks up finished reads.
-    refetchInterval: (query) =>
-      query.state.data?.some((item) => item.state === 'loading') ? 2000 : 60_000,
-  });
+  const usage = useQuery(usageQuery);
 
   const client = useQueryClient();
 
   const refresh = useMutation({
-    mutationFn: () => call(models.usage.refresh.$post()),
+    mutationFn: refreshUsage,
     onSuccess: (data) => client.setQueryData(['usage'], data),
   });
 

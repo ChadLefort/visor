@@ -1,15 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
+import type { PiUsageFamily, ProviderUsageLimitAmount } from '@visor/shared/models/provider-usage';
+
 import { restoreEnv } from '../../env.fixture';
+import type { ProviderResult } from './types';
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 
 const auth = {
-  readPiAnthropicCredentials: mock(),
-  refreshPiAnthropicCredentials: mock(() => {
-    throw new Error('Must never refresh or write Pi auth');
-  }),
   getClaudeKeychainToken: mock(),
   readClaudeCodeFileToken: mock(
     (): { accessToken: string; refreshToken: string; expiresAt: number } | null => null,
@@ -17,9 +16,6 @@ const auth = {
   refreshClaudeKeychainToken: mock(() => {
     throw new Error('Must never refresh or write keychain');
   }),
-  readPiAuthEntry: mock(),
-  findCodexAuth: mock(),
-  readCodexLogin: mock(),
   readAnthropicUsageCache: mock(() => {
     throw new Error('Do not reuse identity-less interactive cache');
   }),
@@ -29,31 +25,30 @@ const auth = {
   recordAnthropicRateLimit: mock(() => {
     throw new Error('Do not write interactive cache');
   }),
-  ghAuthToken: mock((): string => {
-    throw new Error('No gh login');
-  }),
-  // Only gh, for the Copilot billing login.
-  runCapture: mock(async (command: string) => {
-    if (command !== 'gh') throw new Error('Do not invoke credential helpers');
-
-    try {
-      return { exitCode: 0, stdout: auth.ghAuthToken(), stderr: '' };
-    } catch {
-      return { exitCode: 1, stdout: '', stderr: 'not logged in' };
-    }
+  runCapture: mock(async () => {
+    throw new Error('Do not invoke credential helpers');
   }),
 };
 
-await mock.module('@visor/cli-shared/features/ai-usage/auth/pi-agent', () => auth);
-await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => auth);
+// Pi's usage session: its Anthropic sign-in, which Pi refreshes, and pi-usage's providers.
+const pi = {
+  anthropicToken: mock(
+    async (): Promise<{ token: string } | 'sign-in-required' | 'unreachable' | null> => null,
+  ),
+  query: mock(
+    async (_family: PiUsageFamily, _signal: AbortSignal): Promise<ProviderResult | null> => null,
+  ),
+  signedIn: mock((): PiUsageFamily[] => []),
+  run: <T>(read: () => Promise<T>) => read(),
+  extraUsage: mock(async (_signal: AbortSignal): Promise<ProviderUsageLimitAmount | null> => null),
+  close: mock(async () => undefined),
+};
 
-const codexLogin = { ...(await import('@visor/cli-shared/features/ai-usage/auth/codex-refresh')) };
-
-await mock.module('@visor/cli-shared/features/ai-usage/auth/codex-refresh', () => ({
-  ...codexLogin,
-  findCodexAuth: auth.findCodexAuth,
-  readCodexLogin: auth.readCodexLogin,
+await mock.module('@visor/cli-shared/features/ai-usage/pi-usage/host', () => ({
+  usageHost: async () => pi,
+  closeUsageHost: async () => undefined,
 }));
+await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => auth);
 await mock.module('@visor/cli-shared/utils/shell', () => auth);
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic-cache', () => ({
   readAnthropicUsageCache: auth.readAnthropicUsageCache,
@@ -77,19 +72,8 @@ const claudeCodeFile = { ...credentials, expiresAt: Date.now() + 3_600_000 };
 
 const signal = () => AbortSignal.timeout(2000);
 
-// A visor that names a Copilot org, as one of your own can.
-const copilotOn = {
-  openai: true,
-  copilot: true,
-  anthropic: true,
-  'claude-code': true,
-  copilot_credits: { org: 'fixture-org', limit: 12_000 },
-};
-
-const codexBody = (used: number) => ({
-  rate_limit: { primary_window: { used_percent: used, reset_at: 2000000000 } },
-  rate_limit_reset_credits: { available_count: 0 },
-});
+const request = (family: 'anthropic' | 'claude-code' | PiUsageFamily) =>
+  ({ protocolVersion: 3, family }) as const;
 
 beforeEach(() => {
   mock.clearAllMocks();
@@ -100,16 +84,11 @@ beforeEach(() => {
     { preconnect: originalFetch.preconnect },
   );
 
-  for (const read of [
-    auth.readPiAnthropicCredentials,
-    auth.getClaudeKeychainToken,
-    auth.readPiAuthEntry,
-    auth.findCodexAuth,
-    auth.readCodexLogin,
-  ])
-    read.mockReturnValue(null);
-
+  auth.getClaudeKeychainToken.mockReturnValue(null);
   auth.readClaudeCodeFileToken.mockReturnValue(null);
+  pi.anthropicToken.mockResolvedValue(null);
+  pi.query.mockResolvedValue(null);
+  pi.extraUsage.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -118,13 +97,10 @@ afterEach(() => {
 });
 
 describe('read-only usage JSON', () => {
-  it.each(['expired', 'missing', 'network-failure', 'unauthorized'] as const)(
-    'never refreshes or writes credentials for %s auth',
+  it.each(['signed-in', 'missing', 'network-failure', 'unauthorized'] as const)(
+    "reads Pi's Anthropic sign-in through Pi for %s auth, without leaking it",
     async (scenario) => {
-      if (scenario !== 'missing') {
-        auth.readPiAnthropicCredentials.mockReturnValue(credentials);
-        auth.getClaudeKeychainToken.mockResolvedValue(credentials);
-      }
+      if (scenario !== 'missing') pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
 
       const fetch =
         scenario === 'network-failure'
@@ -137,15 +113,9 @@ describe('read-only usage JSON', () => {
                 : Response.json({ five_hour: { utilization: 42 } }),
             );
 
-      const result = await queryUsageJson(
-        { protocolVersion: 2, family: 'anthropic' },
-        { signal: signal(), fetch },
-      );
+      const result = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
 
-      expect(auth.refreshPiAnthropicCredentials).not.toHaveBeenCalled();
       expect(auth.refreshClaudeKeychainToken).not.toHaveBeenCalled();
-      expect(auth.readPiAuthEntry).not.toHaveBeenCalled();
-      expect(auth.ghAuthToken).not.toHaveBeenCalled();
       expect(JSON.stringify(result)).not.toMatch(
         /secret-access|secret-refresh|private|example.com/,
       );
@@ -156,154 +126,192 @@ describe('read-only usage JSON', () => {
       expect(auth.getClaudeKeychainToken).not.toHaveBeenCalled();
       expect(auth.readAnthropicUsageCache).not.toHaveBeenCalled();
       expect(auth.recordAnthropicSuccess).not.toHaveBeenCalled();
-      expect(auth.recordAnthropicRateLimit).not.toHaveBeenCalled();
       expect(auth.runCapture).not.toHaveBeenCalled();
+      expect(pi.query).not.toHaveBeenCalled();
 
       if (result.account) {
         expect(result.account.cacheAgeMs).toBe(0);
         expect(result.account.stale).toBe(false);
-        expect(result.account.status).toBe(
-          scenario === 'network-failure' || scenario === 'unauthorized' ? 'error' : 'success',
-        );
+        expect(result.account.status).toBe(scenario === 'signed-in' ? 'success' : 'error');
       }
     },
   );
 
-  it("returns the Codex account's provenance, used percentages and only reset labels", async () => {
-    auth.readPiAuthEntry.mockImplementation((id: string) =>
-      id === 'openai-codex' ? { type: 'oauth', access: 'pi-secret' } : null,
-    );
-
-    const fetch = mock().mockResolvedValue(
-      Response.json({
-        ...codexBody(23),
-        additional_rate_limits: [
-          {
-            limit_name: 'sk-ant-sensitive-token',
-            rate_limit: { primary_window: { used_percent: 3 } },
-          },
-        ],
-      }),
-    );
-
-    const result = await queryUsageJson(
-      { protocolVersion: 2, family: 'codex' },
-      { signal: signal(), fetch },
-    );
-
-    if (!result.ok) throw new Error('Expected result');
-
-    expect(result.account).toMatchObject({ label: 'Codex', credentialSource: 'pi-oauth' });
-    expect(result.account?.limits[0]).toMatchObject({
-      percentage: 23,
-      percentageMeaning: 'used',
-      resetAt: null,
-      resetLabel: expect.any(String),
-    });
-    expect(result.account?.limits[1]?.label).toBe('Limit 2');
-    expect(JSON.stringify(result)).not.toMatch(/secret|sensitive/);
-    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe(
-      'Bearer pi-secret',
-    );
-    expect(auth.readPiAnthropicCredentials).not.toHaveBeenCalled();
-    expect(auth.ghAuthToken).not.toHaveBeenCalled();
-  });
-
-  it('labels a Codex CLI fallback for a direct Pi login honestly', async () => {
-    auth.readPiAuthEntry.mockReturnValue({
-      type: 'oauth',
-      access: 'pi-secret',
-      scopes: ['chatgpt.tokens.use.direct'],
-    });
-    auth.findCodexAuth.mockReturnValue('/fake/codex');
-    auth.readCodexLogin.mockReturnValue({
-      accessToken: 'cli-secret',
-      accountId: 'different-account',
-    });
-
-    const fetch = mock().mockResolvedValue(Response.json(codexBody(12)));
-
-    const result = await queryUsageJson(
-      { protocolVersion: 2, family: 'codex' },
-      { signal: signal(), fetch },
-    );
-
-    if (!result.ok) throw new Error('Expected result');
-
-    expect(result.account).toMatchObject({ credentialSource: 'codex-cli', status: 'success' });
-    expect(auth.readPiAuthEntry).toHaveBeenCalledWith('openai-codex');
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not treat API keys as OAuth quotas or invoke gh auth', async () => {
-    auth.readPiAuthEntry.mockReturnValue({ type: 'api_key', access: 'not-oauth' });
+  it("asks for a new sign-in when Pi can't refresh its Anthropic one", async () => {
+    pi.anthropicToken.mockResolvedValue('sign-in-required');
 
     const fetch = mock();
-
-    const result = await queryUsageJson(
-      { protocolVersion: 2, family: 'codex' },
-      { signal: signal(), fetch },
-    );
-
-    if (!result.ok) throw new Error('Expected result');
-
-    expect(result.account?.status).toBe('not-configured');
-    expect(fetch).not.toHaveBeenCalled();
-    expect(auth.ghAuthToken).not.toHaveBeenCalled();
-  });
-
-  it('reads Copilot billing with the gh login, never the Pi Copilot token', async () => {
-    auth.readPiAuthEntry.mockReturnValue({ type: 'oauth', access: 'pi-copilot-token' });
-    auth.ghAuthToken.mockReturnValueOnce('gh-token\n');
-
-    const fetch = mock().mockResolvedValue(
-      Response.json({ usageItems: [{ grossQuantity: 3000 }] }),
-    );
-
-    const result = await queryUsageJson(
-      { protocolVersion: 2, family: 'github-copilot' },
-      { signal: signal(), fetch, toggles: copilotOn },
-    );
+    const result = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
 
     if (!result.ok) throw new Error('Expected result');
 
     expect(result.account).toMatchObject({
-      label: 'GitHub Copilot',
-      status: 'success',
-      credentialSource: 'gh-cli',
+      label: 'Anthropic',
+      status: 'error',
+      errorCode: 'SIGN_IN_REQUIRED',
+      limits: [],
     });
-    expect(result.account?.limits[0]?.percentage).toBe(25);
-    expect(auth.ghAuthToken).toHaveBeenCalledTimes(1);
-    expect(auth.runCapture).toHaveBeenCalledWith(
-      'gh',
-      ['auth', 'token', '--hostname', 'github.com'],
-      expect.any(Object),
-    );
-    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe(
-      'Bearer gh-token',
-    );
+    expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('reports Copilot as not configured without a gh login or an org to read', async () => {
-    const fetch = mock();
+  it("returns a pi-usage provider's limits, amounts and readings as Pi's", async () => {
+    pi.query.mockResolvedValue({
+      id: 'openrouter',
+      family: 'openrouter',
+      name: 'OpenRouter',
+      status: 'success',
+      limits: [
+        {
+          label: 'Key limit',
+          percentage: 60,
+          resetAt: null,
+          amount: { used: 6, remaining: 4, limit: 10, unit: 'usd' },
+        },
+        {
+          label: '5-hour limit',
+          percentage: 25,
+          resetAt: '01-02 3:00 PM',
+          resetTime: 1_900_000_000_000,
+        },
+      ],
+      readings: [{ label: 'Usage this month', value: 6, unit: 'usd' }],
+    });
 
-    for (const toggles of [copilotOn, undefined]) {
-      const result = await queryUsageJson(
-        { protocolVersion: 2, family: 'github-copilot' },
-        { signal: signal(), fetch, toggles },
-      );
+    const result = await queryUsageJson(request('openrouter'), { signal: signal(), fetch: mock() });
 
-      if (!result.ok) throw new Error('Expected result');
+    if (!result.ok) throw new Error('Expected result');
 
-      expect(result.account?.status).toBe('not-configured');
-    }
+    expect(pi.query).toHaveBeenCalledWith('openrouter', expect.any(AbortSignal));
+    expect(result).toMatchObject({ protocolVersion: 3, family: 'openrouter' });
+    expect(result.account).toMatchObject({
+      label: 'OpenRouter',
+      credentialSource: 'pi',
+      status: 'success',
+      readings: [{ label: 'Usage this month', value: 6, unit: 'usd' }],
+    });
+    expect(result.account?.limits).toEqual([
+      {
+        label: 'Key limit',
+        percentage: 60,
+        percentageMeaning: 'used',
+        resetLabel: null,
+        resetAt: null,
+        amount: { used: 6, remaining: 4, limit: 10, unit: 'usd' },
+      },
+      {
+        label: '5-hour limit',
+        percentage: 25,
+        percentageMeaning: 'used',
+        resetLabel: '01-02 3:00 PM',
+        resetAt: new Date(1_900_000_000_000).toISOString(),
+      },
+    ]);
+  });
 
-    expect(fetch).not.toHaveBeenCalled();
-    expect(auth.ghAuthToken).toHaveBeenCalledTimes(1);
+  it('reports no account for a provider pi-usage has nothing for, and a sign-in to renew', async () => {
+    const none = await queryUsageJson(request('fireworks'), { signal: signal() });
+
+    if (!none.ok) throw new Error('Expected result');
+
+    expect(none.account).toBeNull();
+
+    pi.query.mockResolvedValue({
+      id: 'openai-codex',
+      family: 'openai-codex',
+      name: 'Codex',
+      status: 'error',
+      limits: [],
+      errorMessage: 'Sign in again',
+      signInRequired: true,
+    });
+
+    const expired = await queryUsageJson(request('openai-codex'), { signal: signal() });
+
+    if (!expired.ok) throw new Error('Expected result');
+
+    expect(expired.account).toMatchObject({
+      label: 'Codex',
+      status: 'error',
+      errorCode: 'SIGN_IN_REQUIRED',
+    });
+  });
+
+  it('banks Codex rate limit resets from pi-usage', async () => {
+    pi.query.mockResolvedValue({
+      id: 'openai-codex',
+      family: 'openai-codex',
+      name: 'Codex',
+      status: 'success',
+      limits: [{ label: 'Weekly limit', percentage: 10, resetAt: null }],
+      detail: 'Banked: 2',
+    });
+
+    const result = await queryUsageJson(request('openai-codex'), { signal: signal() });
+
+    if (!result.ok) throw new Error('Expected result');
+
+    expect(result.account?.banked).toEqual({ count: 2, expiresLabel: null });
+  });
+
+  it("puts the work account's extra usage spend beside its plan windows", async () => {
+    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
+    pi.extraUsage.mockResolvedValue({
+      used: 120,
+      remaining: 380,
+      limit: 500,
+      unit: 'currency',
+      currency: 'USD',
+    });
+
+    const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
+    const result = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+
+    if (!result.ok) throw new Error('Expected result');
+
+    expect(result.account?.limits).toEqual([
+      expect.objectContaining({ label: '5-hour limit', percentage: 42 }),
+      expect.objectContaining({
+        label: 'Extra usage',
+        percentage: 24,
+        amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
+      }),
+    ]);
+  });
+
+  it('names the work account by its profile, and keeps a transient failure apart from a sign-in', async () => {
+    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
+
+    const fetch = mock(async (url: string | URL | Request) =>
+      String(url).endsWith('/profile')
+        ? Response.json({ account: { email: 'work@example.com' } })
+        : new Response(null, { status: 503, statusText: 'Unavailable' }),
+    );
+
+    const failed = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+
+    if (!failed.ok) throw new Error('Expected result');
+
+    expect(failed.account).toMatchObject({
+      status: 'error',
+      errorCode: 'USAGE_UNAVAILABLE',
+      errorReason: 'provider-error',
+      accountName: 'work@example.com',
+    });
+
+    pi.anthropicToken.mockResolvedValue('unreachable');
+
+    const unreachable = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+
+    if (!unreachable.ok) throw new Error('Expected result');
+
+    expect(unreachable.account).toMatchObject({
+      errorCode: 'USAGE_UNAVAILABLE',
+      errorReason: 'network',
+    });
   });
 
   it('reads each Anthropic login as its own family, and never the other', async () => {
-    auth.readPiAnthropicCredentials.mockReturnValue(credentials);
+    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
     auth.readClaudeCodeFileToken.mockReturnValue({
       ...claudeCodeFile,
       accessToken: 'claude-token',
@@ -311,15 +319,8 @@ describe('read-only usage JSON', () => {
 
     const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
-    const anthropic = await queryUsageJson(
-      { protocolVersion: 2, family: 'anthropic' },
-      { signal: signal(), fetch },
-    );
-
-    const claudeCode = await queryUsageJson(
-      { protocolVersion: 2, family: 'claude-code' },
-      { signal: signal(), fetch },
-    );
+    const anthropic = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+    const claudeCode = await queryUsageJson(request('claude-code'), { signal: signal(), fetch });
 
     if (!anthropic.ok || !claudeCode.ok) throw new Error('Expected result');
 
@@ -329,11 +330,12 @@ describe('read-only usage JSON', () => {
       credentialSource: 'claude-code',
     });
     expect(
-      fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get('Authorization')),
+      fetch.mock.calls
+        .filter(([url]) => String(url).endsWith('/api/oauth/usage'))
+        .map(([, init]) => new Headers(init?.headers).get('Authorization')),
     ).toEqual(['Bearer secret-access', 'Bearer claude-token']);
     expect(auth.getClaudeKeychainToken).not.toHaveBeenCalled();
   });
-
   it("reports Claude Code's Fable window by name, numbers other models', and banks nothing", async () => {
     auth.readClaudeCodeFileToken.mockReturnValue(claudeCodeFile);
 
@@ -351,10 +353,7 @@ describe('read-only usage JSON', () => {
       }),
     );
 
-    const result = await queryUsageJson(
-      { protocolVersion: 2, family: 'claude-code' },
-      { signal: signal(), fetch },
-    );
+    const result = await queryUsageJson(request('claude-code'), { signal: signal(), fetch });
 
     if (!result.ok) throw new Error('Expected result');
 
@@ -377,10 +376,7 @@ describe('read-only usage JSON', () => {
 
       const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
-      const result = await queryUsageJson(
-        { protocolVersion: 2, family: 'claude-code' },
-        { signal: signal(), fetch },
-      );
+      const result = await queryUsageJson(request('claude-code'), { signal: signal(), fetch });
 
       if (!result.ok) throw new Error('Expected result');
 
@@ -395,102 +391,74 @@ describe('read-only usage JSON', () => {
   });
 
   it('leaves out what config.json switches off, one switch per Anthropic login', async () => {
-    const toggles = {
-      openai: true,
-      copilot: false,
-      anthropic: true,
-      'claude-code': false,
-    };
+    const toggles = { anthropic: true, 'claude-code': false };
 
-    auth.readPiAnthropicCredentials.mockReturnValue(credentials);
+    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
     auth.readClaudeCodeFileToken.mockReturnValue(claudeCodeFile);
 
     const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
-    const anthropic = await queryUsageJson(
-      { protocolVersion: 2, family: 'anthropic' },
-      { signal: signal(), fetch, toggles },
-    );
+    const anthropic = await queryUsageJson(request('anthropic'), {
+      signal: signal(),
+      fetch,
+      toggles,
+    });
 
     if (!anthropic.ok) throw new Error('Expected result');
 
     expect(anthropic.account?.credentialSource).toBe('pi-oauth');
 
-    const claudeCode = await queryUsageJson(
-      { protocolVersion: 2, family: 'claude-code' },
-      { signal: signal(), fetch, toggles },
-    );
+    const claudeCode = await queryUsageJson(request('claude-code'), {
+      signal: signal(),
+      fetch,
+      toggles,
+    });
 
-    if (!claudeCode.ok) throw new Error('Expected result');
+    expect(claudeCode).toEqual({
+      protocolVersion: 3,
+      ok: true,
+      family: 'claude-code',
+      account: null,
+    });
 
-    expect(claudeCode.account).toBeNull();
-
-    const switchedOn = await queryUsageJson(
-      { protocolVersion: 2, family: 'claude-code' },
-      { signal: signal(), fetch, toggles: { ...toggles, anthropic: false, 'claude-code': true } },
-    );
+    const switchedOn = await queryUsageJson(request('claude-code'), {
+      signal: signal(),
+      fetch,
+      toggles: { anthropic: false, 'claude-code': true },
+    });
 
     if (!switchedOn.ok) throw new Error('Expected result');
 
     expect(switchedOn.account?.credentialSource).toBe('claude-code');
-
-    const copilot = await queryUsageJson(
-      { protocolVersion: 2, family: 'github-copilot' },
-      { signal: signal(), fetch, toggles },
-    );
-
-    expect(copilot).toEqual({
-      protocolVersion: 2,
-      ok: true,
-      family: 'github-copilot',
-      account: null,
-    });
-    expect(auth.ghAuthToken).not.toHaveBeenCalled();
   });
 
-  it('does not synthesize an Anthropic reset date or a Copilot zero for missing data', async () => {
-    auth.readPiAnthropicCredentials.mockReturnValue(credentials);
+  it('does not synthesize an Anthropic reset date for missing data', async () => {
+    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
 
-    const anthropic = await queryUsageJson(
-      { protocolVersion: 2, family: 'anthropic' },
-      {
-        signal: signal(),
-        fetch: mock().mockResolvedValue(
-          Response.json({ extra_usage: { is_enabled: true, utilization: 12 } }),
-        ),
-      },
-    );
+    const anthropic = await queryUsageJson(request('anthropic'), {
+      signal: signal(),
+      fetch: mock().mockResolvedValue(
+        Response.json({ extra_usage: { is_enabled: true, utilization: 12 } }),
+      ),
+    });
 
     if (!anthropic.ok) throw new Error('Expected result');
 
     expect(anthropic.account?.limits[0]).toMatchObject({
       label: 'Extra usage',
       resetLabel: null,
+      resetAt: null,
     });
-    auth.ghAuthToken.mockReturnValueOnce('fake');
-
-    const copilot = await queryUsageJson(
-      { protocolVersion: 2, family: 'github-copilot' },
-      {
-        signal: signal(),
-        fetch: mock().mockResolvedValue(Response.json({})),
-        toggles: copilotOn,
-      },
-    );
-
-    if (!copilot.ok) throw new Error('Expected result');
-
-    expect(copilot.account).toMatchObject({ status: 'error', limits: [] });
   });
 });
 
 describe('bounded machine protocol', () => {
   it.each([
     {},
-    { protocolVersion: 1, family: 'codex' },
-    { protocolVersion: 2, family: 'openai' },
-    { protocolVersion: 2, family: 'codex', token: 'secret' },
-    { protocolVersion: 2, family: 'codex', accountId: 'a'.repeat(24) },
+    { protocolVersion: 2, family: 'anthropic' },
+    { protocolVersion: 3, family: 'codex' },
+    { protocolVersion: 3, family: 'openai-codex', token: 'secret' },
+    { protocolVersion: 3, family: 'openai-codex', accountId: 'a'.repeat(24) },
   ])('rejects malformed or credential-bearing input %j', async (value) => {
     await expect(
       readUsageRequest(Readable.from([JSON.stringify(value)]), signal()),
@@ -498,11 +466,11 @@ describe('bounded machine protocol', () => {
   });
 
   it('accepts exactly one bounded JSON object and rejects multiple or oversized requests', async () => {
-    const request = { protocolVersion: 2, family: 'codex' };
+    const body = { protocolVersion: 3, family: 'openai-codex' };
 
     expect(
-      await readUsageRequest(Readable.from([JSON.stringify(request)]), signal()),
-    ).toEqual<unknown>(request);
+      await readUsageRequest(Readable.from([JSON.stringify(body)]), signal()),
+    ).toEqual<unknown>(body);
     await expect(readUsageRequest(Readable.from(['x'.repeat(4097)]), signal())).rejects.toThrow();
     await expect(readUsageRequest(Readable.from(['{}\n{}']), signal())).rejects.toThrow();
 

@@ -115,6 +115,31 @@
   color: var(--muted);
   font: 13px var(--mono);
 }
+.limits-account-name {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.limits-readings {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font: 13px var(--mono);
+}
+.limits-readings div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.limits-readings dt {
+  color: var(--muted);
+}
+.limits-readings dd {
+  margin: 0;
+}
 .limits-updated {
   padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
