@@ -59,7 +59,8 @@ final class VoiceSession {
   }
 
   /// Says `text` in Visor's own voice, which the server reads with Piper, handing the clip's bars to
-  /// `show` as they move. The phone's own voice stands in when the server says it can't speak.
+  /// `show` as they move. The phone's own voice stands in when the server says it can't speak or its
+  /// clip won't play.
   func speak(
     _ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void
   ) async throws {
@@ -91,7 +92,11 @@ final class VoiceSession {
 
     defer { pulse.cancel() }
 
-    await engine.play(audio)
+    do {
+      try await engine.play(audio)
+    } catch {
+      await engine.say(text)
+    }
   }
 
   /// Stops Visor's voice at once, as when the owner talks over it.

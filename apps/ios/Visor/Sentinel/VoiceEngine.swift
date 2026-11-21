@@ -119,17 +119,22 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     }
   }
 
-  /// Plays Visor's voice through the engine, so the echo canceller knows it; returns when it ends or stops.
-  func play(_ audio: Data) async {
+  /// Plays Visor's voice through the engine, so the echo canceller knows it; returns when it ends or
+  /// stops, and throws when the clip can't be read.
+  func play(_ audio: Data) async throws {
     let file = FileManager.default.temporaryDirectory.appending(path: "visor-voice-\(UUID().uuidString)")
 
     defer { try? FileManager.default.removeItem(at: file) }
 
-    guard (try? audio.write(to: file)) != nil, let clip = try? AVAudioFile(forReading: file),
-      let buffer = AVAudioPCMBuffer(pcmFormat: clip.processingFormat, frameCapacity: AVAudioFrameCount(clip.length)),
-      (try? clip.read(into: buffer)) != nil
-    else { return }
+    try audio.write(to: file)
 
+    let clip = try AVAudioFile(forReading: file)
+
+    guard
+      let buffer = AVAudioPCMBuffer(pcmFormat: clip.processingFormat, frameCapacity: AVAudioFrameCount(clip.length))
+    else { throw CocoaError(.fileReadCorruptFile) }
+
+    try clip.read(into: buffer)
     await play(buffer)
   }
 
