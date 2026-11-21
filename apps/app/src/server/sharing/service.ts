@@ -12,7 +12,7 @@ import { ADVERT_VERSION, createAdvertiser } from './advertise';
 import { createBootstrap } from './bootstrap';
 import { browseVisors, type Found } from './browse';
 import { createCertificates, publicAuthority } from './certificates';
-import { createGroupCertificates } from './group';
+import { createGroupCertificates, type GroupAuthority } from './group';
 import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain';
 import { createListener, type ListenerOptions } from './listener';
 import { type MdnsTools, publishing, systemTools } from './mdns';
@@ -28,12 +28,17 @@ export type SharingServiceOptions = ListenerOptions & {
   row: SecretRow;
   certificates: SecretRow;
   own: () => Promise<Own>;
-  /** Whether this instance is linked, which pins its network name and address. */
+  /** Whether this instance is linked to a group. */
   linked: () => boolean;
   /** The linked group's addresses, which Nearby marks as linked. */
   members: () => string[];
-  /** The address the linked group knows this instance by, which it advertises so others match it. */
+  /**
+   * The address the linked group knows this instance by, which it advertises so others match it.
+   * While it's this instance's network name, the name and address stay as they are.
+   */
   linkedAddress: () => string | undefined;
+  /** The linked group's certificate authority and the instance holding it. */
+  groupAuthority: () => GroupAuthority | undefined;
   tools?: MdnsTools;
   security?: Security;
   /** Starts a long-running mDNS publisher; tests pass a fake. */
@@ -84,9 +89,18 @@ const createParts = (options: SharingServiceOptions) => {
     shortName,
     serial: createSerial(),
     certificates,
-    group: createGroupCertificates({ certificates, listener, ask: options.ask }),
+    group: createGroupCertificates({
+      certificates,
+      listener,
+      ask: options.ask,
+      authority: options.groupAuthority,
+      self: options.linkedAddress,
+      members: options.members,
+      now: options.now ?? Date.now,
+    }),
     linked: options.linked,
     linkedAddress: options.linkedAddress,
+    groupAuthority: options.groupAuthority,
     checkName: createNameCheck(tools, () => listener.current()?.address),
     start: async (saved: Prefs, at?: string) =>
       listener.share(await listener.optionsFor(networkHostname(await shortName(saved)), at)),
@@ -95,6 +109,16 @@ const createParts = (options: SharingServiceOptions) => {
 
 type Parts = ReturnType<typeof createParts>;
 
+/**
+ * The authority browsers and phones trust this instance by: the one behind the certificate it
+ * holds, the group's once it has one, or its own before it shares.
+ */
+const trustedAuthority = async (parts: Parts) => {
+  const issuing = (await parts.group.issuing())?.certificate;
+
+  return issuing ? publicAuthority(issuing) : parts.certificates.existing();
+};
+
 const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<SharingView> => {
   const saved = await parts.prefs.read();
   const status = parts.listener.status();
@@ -102,7 +126,7 @@ const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<Sha
   const problem = parts.listener.problem();
   const url = saved.ownAddress ?? status.url;
   const own = await parts.listener.ownFiles();
-  const authority = await parts.certificates.existing();
+  const authority = await trustedAuthority(parts);
 
   const macTrust =
     parts.tools.platform !== 'darwin' || own
@@ -145,7 +169,8 @@ const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, lau
       address: requested.address ?? (await parts.listener.address()),
     });
 
-    if (!launch) await parts.prefs.save({ enabled: true });
+    // Remembered, so sharing stays on with Visor's own certificate once the files are moved away.
+    if (!launch || saved.enabled === undefined) await parts.prefs.save({ enabled: true });
 
     return shared;
   }
@@ -171,9 +196,7 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
   const own = await parts.own();
   const { hostname, port } = new URL(status.url);
 
-  const authority = (await parts.listener.ownFiles())
-    ? undefined
-    : await parts.certificates.existing();
+  const authority = (await parts.listener.ownFiles()) ? undefined : await trustedAuthority(parts);
 
   return {
     id: saved.id,
@@ -211,19 +234,21 @@ const phoneMaterial = async (
   };
 };
 
-// A linked instance renews the group's certificate before it ends; one that left goes back to its own.
+/**
+ * A linked instance takes its certificate from the group's authority, and renews it before it
+ * ends. One that left, or that holds the group's authority itself now, goes back to its own.
+ */
 const keepGroupCertificate = async (parts: Parts) => {
-  const holder = await parts.certificates.holder();
+  const held = await parts.certificates.held();
 
-  if (!holder) return;
-
-  if (!parts.linked()) {
+  if (held && (!parts.linked() || parts.groupAuthority()?.holder === parts.linkedAddress())) {
     await parts.certificates.leave();
     await parts.listener.restart();
-  } else if (await parts.group.due())
-    await parts.group.adopt(holder).catch((error: unknown) => {
-      logger.warning("The group's certificate could not be renewed: {error}", { error });
-    });
+
+    return;
+  }
+
+  if (parts.linked()) await parts.group.keep();
 };
 
 /**
@@ -283,7 +308,8 @@ const createMacTrust = (parts: Parts, security: Security) => ({
     if (parts.tools.platform !== 'darwin')
       throw refuse('Only a Mac can add Visor to its keychain from here.');
 
-    const authority = await parts.certificates.authority(await parts.label());
+    const authority =
+      (await trustedAuthority(parts)) ?? (await parts.certificates.authority(await parts.label()));
 
     if (!(await trustOnMac(authority.der, security)))
       throw refuse("macOS didn't add Visor's certificates. Try again, and allow it when asked.");
@@ -292,7 +318,12 @@ const createMacTrust = (parts: Parts, security: Security) => ({
   },
   // Turning sharing off takes Visor's authority back out of the keychain, as Settings says.
   untrust: async (saved: Prefs) => {
-    const authority = await parts.certificates.existing();
+    const held = await parts.certificates.held();
+
+    const authority = [
+      await parts.certificates.existing(),
+      held ? publicAuthority(held.authority) : undefined,
+    ].find((candidate) => candidate && candidate.fingerprint === saved.macTrusted);
 
     if (!saved.macTrusted || !authority) return;
 
@@ -310,6 +341,20 @@ const syncAfter = async <T>(parts: Parts, work: Promise<T>) => {
   await sync(parts).catch(() => undefined);
 
   return result;
+};
+
+/**
+ * A linked instance the group knows by its network name keeps the name and address, or the others
+ * would lose it. One the group knows by another address, like a reverse proxy's, may change them.
+ */
+const lockedByGroup = (parts: Parts, what: string) => {
+  const self = parts.linkedAddress();
+  const host = self && URL.canParse(self) ? new URL(self).hostname : undefined;
+
+  if (host?.endsWith('.local'))
+    throw refuse(
+      `The linked group knows this instance as ${host}. Leave it before changing ${what}.`,
+    );
 };
 
 /** What the owner changes in Settings: sharing on or off, the keychain, the name and the address. */
@@ -340,8 +385,7 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
     /** Changes the network name, once it's free, and shares under it if sharing is on. */
     setName: (short: string) =>
       serial(async () => {
-        if (options.linked())
-          throw refuse('Leave the linked group before changing the network name.');
+        lockedByGroup(parts, 'the network name');
 
         if (!(await parts.checkName(short)).available)
           throw refuse(`visor-${short}.local is taken by another device.`);
@@ -355,8 +399,7 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
     /** Sends phones and other Visors to the owner's own address, like a reverse proxy's, or back. */
     setOwnAddress: (address: string | null) =>
       serial(async () => {
-        if (options.linked())
-          throw refuse("Leave the linked group before changing this instance's address.");
+        lockedByGroup(parts, "this instance's address");
 
         await prefs.save({ ownAddress: address ?? undefined });
         await sync(parts).catch(() => undefined);
@@ -370,8 +413,8 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
 const createIssuing = (parts: Parts) => ({
   /** The authority behind this server's certificate, for other instances to pin. */
   issuingAuthority: async () => (await parts.group.issuing())?.certificate,
-  /** Who holds the authority behind this server's certificate, when it's not this instance. */
-  issuingHolder: async () => (await parts.group.issuing())?.holder,
+  /** This instance's own authority, made now if there isn't one, for holding the group's. */
+  holdAuthority: async () => (await parts.certificates.authority(await parts.label())).certificate,
   /** Signs a linked member's certificate with this instance's authority. */
   signForMember: parts.group.sign,
   /** Takes a certificate from the group's authority, after linking. */

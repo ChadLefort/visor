@@ -34,8 +34,11 @@ export type Field = (typeof FIELDS)[number];
 
 export type Shared = Partial<Record<Field, { value: unknown; at: number }>>;
 
-/** A member as the group keeps it: its key's hash, and the authority its certificate is from. */
-export type Member = LinkMember & { keyHash: string; ca?: string };
+/**
+ * A member as the group keeps it: its key's hash, the authority its certificate is from and, on the
+ * one member holding it, the group's authority, which signs the others' certificates.
+ */
+export type Member = LinkMember & { keyHash: string; ca?: string; holds?: string };
 
 /** Who's linked and which one leads; it changes as a whole, newest winning. */
 export type Group = { master: string; members: Member[]; at: number };
@@ -86,6 +89,7 @@ const MemberSchema = z.object({
 const StoredMemberSchema = MemberSchema.extend({
   keyHash: z.string().regex(/^[0-9a-f]{64}$/),
   ca: AuthoritySchema.optional().catch(undefined),
+  holds: AuthoritySchema.optional().catch(undefined),
 });
 
 const memberOf = ({ url, name, color, icon }: z.infer<typeof MemberSchema>): LinkMember => ({
@@ -118,6 +122,7 @@ export const parseGroup = (value: unknown): Group | undefined => {
     ...memberOf(member),
     keyHash: member.keyHash,
     ...(member.ca ? { ca: member.ca } : {}),
+    ...(member.holds ? { holds: member.holds } : {}),
   }));
 
   const master = linkOrigin(parsed.data.master);
@@ -202,6 +207,18 @@ export const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
     }),
     ...(parsed.data.cas?.length ? { cas: parsed.data.cas } : {}),
   };
+};
+
+/**
+ * The instance holding the group's authority and its certificate. Should two claim it, as when
+ * each led while the other was away, the first by address keeps it and the other lets it go.
+ */
+export const groupAuthority = (group: Group) => {
+  const holder = group.members
+    .filter((member) => member.holds)
+    .toSorted((left, right) => left.url.localeCompare(right.url))[0];
+
+  return holder?.holds ? { holder: holder.url, certificate: holder.holds } : undefined;
 };
 
 /** The linked instance a call comes from, by its address and key. */

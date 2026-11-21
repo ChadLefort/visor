@@ -743,6 +743,7 @@ const createSharingParts = (
 
       return view.linked ? view.self : undefined;
     },
+    groupAuthority: link.groupAuthority,
     ask: link.askCertificate,
   });
 
@@ -758,6 +759,7 @@ const createInstanceServices = (
   const link = createApplicationLink({
     row: core.secrets('link'),
     authority: async () => later.sharing?.issuingAuthority(),
+    holdAuthority: async () => later.sharing?.holdAuthority(),
     ...core.late,
     folder: profilePaths(core.config.database).root,
     settings: core.settings,
@@ -830,7 +832,7 @@ const createInstanceServices = (
         ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
       };
     },
-    holder: shared.issuingHolder,
+    holder: async () => link.groupAuthority()?.holder,
     found: shared.found,
     link,
     adoptGroup: shared.adoptGroup,

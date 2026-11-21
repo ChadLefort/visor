@@ -23,6 +23,7 @@ import {
   type Field,
   FIELDS,
   type Group,
+  groupAuthority,
   type LinkConfig,
   memberFrom,
   mergeShared,
@@ -48,6 +49,8 @@ export type LinkOptions = {
   own: () => Promise<Omit<LinkMember, 'url'>>;
   /** The certificate authority this instance's own certificate is from, when it's Visor's. */
   authority?: () => Promise<string | undefined>;
+  /** This instance's own authority, made when first needed, for holding the group's. */
+  holdAuthority?: () => Promise<string | undefined>;
   setInstances: (members: LinkMember[]) => Promise<void>;
   /** A one-time sign-in for another linked instance to open this one with. */
   issueClaim?: () => string;
@@ -88,12 +91,13 @@ export const LINK_BODY_BYTES = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 65_536;
 export const publicMember = ({
   keyHash: _hash,
   ca: _ca,
+  holds: _holds,
   ...member
 }: Group['members'][number]): LinkMember => member;
 
 /**
  * The authorities other instances' certificates may come from: those pinned when linking with a
- * matching code and the ones members say they use, besides the usual public ones. They count only
+ * matching code, the ones members say they use and the group's, besides the usual public ones. They count only
  * for `.local` names, which is all they may vouch for, so an instance at a public address, like
  * behind a reverse proxy, is trusted only as the public authorities say.
  */
@@ -103,7 +107,9 @@ export const pinnedTls = ({ config, pin }: LinkState, url: string) => {
   const pins = [
     ...(pin ? [pin] : []),
     ...(config?.cas ?? []),
-    ...(config?.group.members.flatMap((member) => (member.ca ? [member.ca] : [])) ?? []),
+    ...(config?.group.members.flatMap((member) =>
+      [member.ca, member.holds].filter((ca) => ca !== undefined),
+    ) ?? []),
   ];
 
   return pins.length ? { tls: { ca: [...new Set(pins), ...rootCertificates] } } : {};
@@ -256,19 +262,38 @@ const noticeFields = async (state: LinkState, current: LinkConfig) => {
   }
 };
 
+// The leader holds the group's authority while nobody does, and the holder keeps it after handing
+// the lead on, so members' certificates don't change with the leader.
+const holding = async (state: LinkState, current: LinkConfig) => {
+  const holder = groupAuthority(current.group)?.holder;
+
+  return holder === current.self || (!holder && current.group.master === current.self)
+    ? state.options.holdAuthority?.()
+    : undefined;
+};
+
+const trusted = ({ ca, holds }: Group['members'][number]) => ({
+  ...(ca ? { ca } : {}),
+  ...(holds ? { holds } : {}),
+});
+
 /** Picks up what changed here since the last look, including this instance's own name and badge. */
 export const notice = async (state: LinkState, current: LinkConfig) => {
   await noticeFields(state, current);
 
   const ca = await state.options.authority?.();
-  const own = { url: current.self, ...(await state.options.own()), ...(ca ? { ca } : {}) };
+  const holds = await holding(state, current);
+
+  const own = {
+    url: current.self,
+    ...(await state.options.own()),
+    ...(ca ? { ca } : {}),
+    ...(holds ? { holds } : {}),
+  };
+
   const entry = current.group.members.find((member) => member.url === current.self);
 
-  if (
-    !entry ||
-    Bun.deepEquals({ ...publicMember(entry), ...(entry.ca ? { ca: entry.ca } : {}) }, own)
-  )
-    return;
+  if (!entry || Bun.deepEquals({ ...publicMember(entry), ...trusted(entry) }, own)) return;
 
   current.group = {
     ...current.group,

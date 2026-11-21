@@ -4,6 +4,7 @@ import { X509Certificate } from 'node:crypto';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import type { SharingOptions, SharingStatus } from '@/server/local-backend/sharing/sharing-runtime';
 
+import type { GroupAuthority } from './group';
 import type { SharingControl } from './listener';
 import type { MdnsTools } from './mdns';
 import { createSharingService } from './service';
@@ -41,6 +42,7 @@ const fixture = ({
   ownFiles = false,
   linked = false,
   linkedAddress = undefined as string | undefined,
+  groupAuthority = undefined as GroupAuthority | undefined,
   control = fakeControl(),
   rows = createMemorySecretRows(),
 } = {}) => {
@@ -82,6 +84,7 @@ const fixture = ({
     linked: () => linked,
     members: () => ['https://visor-studio.local:3141'],
     linkedAddress: () => linkedAddress,
+    groupAuthority: () => groupAuthority,
     tools,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => ownFiles,
@@ -169,7 +172,42 @@ test('renaming shares again under the new name, and a linked instance keeps its 
 
   expect((await service.setName('tower')).hostname).toBe('visor-tower.local');
   expect(shared.at(-1)).toEqual({ address: '10.0.1.20', hostname: 'visor-tower.local' });
-  await expect(fixture({ linked: true }).service.setName('tower')).rejects.toThrow('Leave');
+
+  // The group knows this one by its network name, which it keeps.
+  const named = fixture({ linked: true, linkedAddress: 'https://visor-m3.local:3141' });
+
+  await expect(named.service.setName('tower')).rejects.toThrow('knows this instance as');
+  await expect(named.service.setOwnAddress('https://m3.home.example')).rejects.toThrow('Leave');
+});
+
+test('a linked instance the group knows by its proxy address can rename, and its advert follows', async () => {
+  const { service, shared, spawned } = fixture({
+    linked: true,
+    linkedAddress: 'https://m3.home.example',
+  });
+
+  await service.setEnabled(true);
+  expect((await service.setName('tower')).hostname).toBe('visor-tower.local');
+  expect(shared.at(-1)).toEqual({ address: '10.0.1.20', hostname: 'visor-tower.local' });
+  expect((await service.setOwnAddress('https://tower.home.example')).ownAddress).toBe(
+    'https://tower.home.example',
+  );
+  expect(spawned.at(-1)).toContain('url=https://tower.home.example');
+  service.close();
+});
+
+test('sharing started at launch with the owner’s files stays on once the files are moved away', async () => {
+  const withFiles = fixture({ ownFiles: true });
+  const files = { address: '10.0.1.20', certificateFile: '/a.pem', privateKeyFile: '/a-key.pem' };
+
+  expect((await withFiles.service.fromControl(files, true)).state).toBe('advertising');
+
+  const moved = fixture({ rows: withFiles.rows });
+
+  expect((await moved.service.fromControl({ address: '10.0.1.20' }, true)).state).toBe(
+    'advertising',
+  );
+  expect((await moved.service.view()).certificate).toBe('visor');
 });
 
 test('a launch shares only what the owner left on; a share command turns it on', async () => {
@@ -219,6 +257,7 @@ test('without a backend, sharing is unavailable', async () => {
     linked: () => false,
     members: () => [],
     linkedAddress: () => undefined,
+    groupAuthority: () => undefined,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => false,
   });
@@ -279,6 +318,7 @@ test('a new LAN address shares again there', async () => {
     linked: () => false,
     members: () => [],
     linkedAddress: () => undefined,
+    groupAuthority: () => undefined,
     tools: { platform: 'linux', which: () => undefined, run: async () => '' },
     discoverAddress: async () => address,
     exists: async () => false,

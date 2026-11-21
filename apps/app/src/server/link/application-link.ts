@@ -46,6 +46,8 @@ type ApplicationLinkInput = FeatureContext & {
   records?: Parameters<typeof createLinkService>[0]['records'];
   /** The certificate authority this instance's own certificate is from, when it's Visor's. */
   authority?: () => Promise<string | undefined>;
+  /** This instance's own authority, made when first needed, for holding the group's. */
+  holdAuthority?: () => Promise<string | undefined>;
   /** Hears whether this instance is linked to another, as it starts and each time the group changes. */
   onLinked?: (linked: boolean) => void;
 };
@@ -127,6 +129,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     },
     nowItems: input.nowItems,
     ...(input.authority ? { authority: input.authority } : {}),
+    ...(input.holdAuthority ? { holdAuthority: input.holdAuthority } : {}),
     ...(input.frameChat ? { frameChat: input.frameChat } : {}),
     records: input.records,
     backendRestart: input.backendRestart,
