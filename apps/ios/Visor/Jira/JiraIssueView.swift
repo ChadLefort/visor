@@ -36,6 +36,8 @@ struct JiraIssueView: View {
 
         if !detail.subtasks.isEmpty { subtasks(detail) }
 
+        LinkedChats(target: .ticket(key: key, summary: detail.issue.summary))
+
         comments(detail)
       }
     }

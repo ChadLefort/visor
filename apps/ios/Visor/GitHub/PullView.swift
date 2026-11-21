@@ -20,6 +20,8 @@ struct PullView: View {
 
         if !detail.reviewers.isEmpty { reviewers(detail) }
 
+        LinkedChats(target: .pull(url: detail.pull.url))
+
         checks(detail)
 
         Section {
