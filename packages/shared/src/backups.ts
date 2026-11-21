@@ -17,6 +17,8 @@ export const BackupRecordSchema = z.object({
   /** The build that made it, like `0.1.0 (abc123def)`, when that was known. */
   build: z.optional(z.string().check(z.maxLength(200))),
   at: z.iso.datetime({ offset: true }),
+  /** Bytes it held when it was made; cloned files share space, so the disk spends less. */
+  size: z.optional(z.number().check(z.nonnegative())),
 });
 
 export type BackupRecord = z.infer<typeof BackupRecordSchema>;
@@ -46,7 +48,6 @@ export type BackupResult = z.infer<typeof BackupResultSchema>;
 
 export const BackupSchema = z.extend(BackupRecordSchema, {
   name: z.string().check(z.regex(BACKUP_NAME)),
-  /** Bytes it holds; cloned files share space on disk, so the disk spends less. */
   size: z.number(),
 });
 
@@ -56,7 +57,7 @@ export type Backup = z.infer<typeof BackupSchema>;
 export const BackupsViewSchema = z.extend(
   z.extend(
     BackupSettingsSchema,
-    z.pick(BackendStatusSchema, { bootId: true, restarting: true }).shape,
+    z.pick(BackendStatusSchema, { bootId: true, restarting: true, error: true }).shape,
   ),
   {
     /** Only a backend that can restart itself makes and restores backups. */

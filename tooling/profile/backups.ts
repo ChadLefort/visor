@@ -8,6 +8,7 @@ import {
   readBackups,
   refuseDuringTrial,
 } from '../../apps/app/src/server/backups/backups';
+import { piLeftOutNote } from '../../apps/app/src/server/backups/contents';
 import { backupsFolder, PI_AGENT, piAgentFolder } from '../../apps/app/src/server/backups/place';
 import { restoreFromBackup } from '../../apps/app/src/server/backups/restore';
 import { formatBytes } from '../../packages/shared/src/bytes';
@@ -37,8 +38,7 @@ export const backup = async (profile: Profile) => {
 
   profile.say(`== backed up to ${made.folder}`);
 
-  if (made.piLeftOut)
-    profile.say(`   Pi's folder, ${where.agent}, is outside home, so it was left out.`);
+  if (made.piLeftOut) profile.say(`   ${piLeftOutNote(where)}`);
 
   return made.name;
 };
@@ -48,8 +48,10 @@ export const listBackups = async (profile: Profile) => {
 
   if (!backups.length) profile.say(`== no backups in ${backupsFolder(profile.home)}`);
 
-  for (const { name, made } of backups)
-    profile.say(`   ${name}  ${made}  ${formatBytes(await backupSize(profile.home, name))}`);
+  for (const { name, made, size } of backups)
+    profile.say(
+      `   ${name}  ${made}  ${formatBytes(size ?? (await backupSize(profile.home, name)))}`,
+    );
 
   // Clones share their blocks, so the sizes add up to more than the disk spends on them.
   if (backups.length)

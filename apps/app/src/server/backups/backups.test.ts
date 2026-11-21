@@ -13,6 +13,7 @@ import {
   pruneAll,
   pruneAutomatic,
   readBackups,
+  removeUnfinished,
 } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
 import { backupsFolder } from './place';
@@ -60,7 +61,13 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   // A link stays a link, so a backup never copies what it points at.
   expect(await readlink(join(folder, '.pi/agent/prompts'))).toBe('/elsewhere/prompts');
   expect(await readBackups(home.path)).toEqual([
-    { name, made: 'update', build: '0.1.0 (abc123def)', at: expect.any(String) },
+    {
+      name,
+      made: 'update',
+      build: '0.1.0 (abc123def)',
+      at: expect.any(String),
+      size: expect.any(Number),
+    },
   ]);
 });
 
@@ -154,4 +161,23 @@ test('only a backup by its name, inside the backups folder, can be found or dele
   await deleteBackup(home.path, name);
   expect(await lstat(join(backupsFolder(home.path), name)).catch(() => undefined)).toBeUndefined();
   expect(await read(join(home.path, '.config/visor/config.json'))).toBe('{}');
+});
+
+test('an unfinished copy a crash left is removed, and nothing else in the folder', async () => {
+  await using home = await temporaryHome();
+
+  const folder = backupsFolder(home.path);
+
+  await put(join(folder, '20261120-090000-abc123def.partial/.config/visor/a'), 'a');
+
+  for (const kept of ['20261120-090000', 'replaced-20261120-090000', 'notes.partial'])
+    await mkdir(join(folder, kept), { recursive: true });
+
+  await removeUnfinished(home.path);
+
+  expect(await listing(folder)).toEqual([
+    '20261120-090000',
+    'notes.partial',
+    'replaced-20261120-090000',
+  ]);
 });

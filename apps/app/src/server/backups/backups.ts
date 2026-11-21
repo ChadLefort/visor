@@ -85,7 +85,7 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
   const at = place.now();
   const name = [stamp(at), knownCommit(build)].filter(Boolean).join('-');
   const folder = join(backupsFolder(place.home), name);
-  const partial = `${folder}.partial`;
+  const partial = `${folder}${PARTIAL}`;
 
   checkInside(place.home, partial);
   await makePrivateFolder(partial);
@@ -93,7 +93,12 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
   try {
     if (!(await copyParts(place, partial))) throw new Error('There is nothing to back up yet.');
 
-    const record: BackupRecord = { made, at: at.toISOString(), ...(build ? { build } : {}) };
+    const record: BackupRecord = {
+      made,
+      at: at.toISOString(),
+      ...(build ? { build } : {}),
+      size: await sizeOf(partial),
+    };
 
     await writeRecord(join(partial, 'backup.json'), record);
     await moveEntry(partial, folder);
@@ -106,19 +111,37 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
   return { name, folder, piLeftOut: piLeftOut(place) };
 };
 
-const STAMP = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/;
+const STAMP_LENGTH = stamp(new Date(0)).length;
 
-// A backup the profile tool made before backups said who made them: its name has the rest.
+// A backup the profile tool made before backups said who made them: its name has the rest. The
+// stamp is local time, which a date-time with no zone reads as.
 const recordFromName = (name: string): BackupRecord => {
-  const [, ...parts] = STAMP.exec(name) ?? [];
-  const [year = 0, month = 1, day = 1, hours = 0, minutes = 0, seconds = 0] = parts.map(Number);
-  const commit = name.slice(16);
+  const at = name.slice(0, STAMP_LENGTH);
+  const commit = name.slice(STAMP_LENGTH + 1);
+  const local = `${at.slice(0, 4)}-${at.slice(4, 6)}-${at.slice(6, 8)}T${at.slice(9, 11)}:${at.slice(11, 13)}:${at.slice(13, 15)}`;
 
   return {
     made: 'manual',
-    at: new Date(year, month - 1, day, hours, minutes, seconds).toISOString(),
+    at: new Date(local).toISOString(),
     ...(commit ? { build: commit } : {}),
   };
+};
+
+const PARTIAL = '.partial';
+
+/** Removes the unfinished copies a backup that crashed left; nothing else in the folder. */
+export const removeUnfinished = async (home: string) => {
+  const names = await readdir(backupsFolder(home)).catch((): string[] => []);
+
+  for (const name of names) {
+    const folder = join(backupsFolder(home), name);
+
+    if (!name.endsWith(PARTIAL) || !BACKUP_NAME.test(name.slice(0, -PARTIAL.length))) continue;
+
+    checkInside(home, folder);
+
+    if (await isFolder(folder)) await rm(folder, { recursive: true });
+  }
 };
 
 /** Each backup with who made it, from which build and when, oldest first. */
