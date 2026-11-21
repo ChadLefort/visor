@@ -1,11 +1,10 @@
-import { isAbsolute, normalize } from 'node:path';
-
 import {
-  inside,
+  checkInside,
+  checkPlainPath,
   makePrivateFolder,
   moveEntry,
   type Platform,
-} from '../../apps/app/src/server/backups/folders';
+} from '../../apps/app/src/server/files/entries';
 
 /** What was running before the tool stopped Visor, so it starts only that again. */
 export type Stopped = { app: boolean; service: boolean; backend: boolean };
@@ -35,23 +34,18 @@ export const PRACTICE_VISOR: VisorControl = {
   build: async () => undefined,
 };
 
-/** Refuses a path the tool has no business touching: anything outside a pretend home. */
-const checkPath = (profile: Profile, path: string) => {
-  if (!isAbsolute(path) || normalize(path) !== path)
-    throw new Error(`${path} isn't a plain absolute path.`);
-
-  if (profile.practice && !inside(profile.home, path))
-    throw new Error(`${path} is outside the pretend home; a practice run touches nothing else.`);
-};
+// A practice run touches nothing outside its pretend home.
+const guard = (profile: Profile, path: string) =>
+  profile.practice ? checkInside(profile.home, path) : checkPlainPath(path);
 
 /** A rename that refuses to land on anything and checks that it happened. */
 export const move = async (profile: Profile, from: string, to: string) => {
-  checkPath(profile, from);
-  checkPath(profile, to);
+  guard(profile, from);
+  guard(profile, to);
   await moveEntry(from, to);
 };
 
 export const makePrivate = async (profile: Profile, path: string) => {
-  checkPath(profile, path);
+  guard(profile, path);
   await makePrivateFolder(path);
 };

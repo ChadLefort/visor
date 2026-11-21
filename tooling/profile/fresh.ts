@@ -12,17 +12,10 @@ import {
 } from 'node:fs/promises';
 import { delimiter, isAbsolute, join, normalize } from 'node:path';
 
-import {
-  currentStash,
-  exists,
-  freshFolder,
-  inside,
-  PI_AGENT,
-  PI_FOLDER,
-  type Platform,
-  stamp,
-  VISOR_PROFILE,
-} from '../../apps/app/src/server/backups/folders';
+import { PI_AGENT, PI_FOLDER, VISOR_PROFILE } from '../../apps/app/src/server/backups/place';
+import { currentStash, freshFolder, stashName } from '../../apps/app/src/server/backups/trial';
+import { exists, type Platform, stamp } from '../../apps/app/src/server/files/entries';
+import { contains } from '../../apps/app/src/server/files/paths';
 import { makePrivate, move, type Profile } from './files';
 import { MAC_APP_FOLDERS } from './layout';
 
@@ -58,7 +51,7 @@ const piCommands = async (profile: Profile) => {
   for (const folder of folders.map((folder) => normalize(folder).replace(/\/$/, ''))) {
     const file = join(folder, 'pi');
 
-    if (profile.practice && !inside(profile.home, file)) continue;
+    if (profile.practice && !contains(profile.home, file)) continue;
 
     if ((await ownedFolder(folder)) && (await isCommand(file)) && !found.includes(file))
       found.push(file);
@@ -151,7 +144,7 @@ export const stash = async (profile: Profile, scenario: Scenario) => {
 
   await profile.visor.stop();
 
-  const folder = join(freshFolder(profile.home), `stash-${stamp(profile.now())}`);
+  const folder = join(freshFolder(profile.home), stashName(profile.now()));
 
   await makePrivate(profile, folder);
   await writeFile(join(folder, 'scenario'), `${scenario}\n`);

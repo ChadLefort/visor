@@ -2,18 +2,21 @@ import { join } from 'node:path';
 
 import {
   backupFolder,
+  backupSize,
   createBackup,
-  pruneBackups,
+  pruneAll,
   readBackups,
   refuseDuringTrial,
 } from '../../apps/app/src/server/backups/backups';
-import { backupsFolder, PI_AGENT } from '../../apps/app/src/server/backups/folders';
+import { backupsFolder, PI_AGENT, piAgentFolder } from '../../apps/app/src/server/backups/place';
 import { restoreFromBackup } from '../../apps/app/src/server/backups/restore';
+import { formatBytes } from '../../packages/shared/src/bytes';
 import type { Profile } from './files';
 
-const place = (profile: Profile) => ({
+// A practice run keeps Pi's folder inside the pretend home, wherever the real Pi keeps it.
+const place = async (profile: Profile) => ({
   home: profile.home,
-  agent: join(profile.home, PI_AGENT),
+  agent: profile.practice ? join(profile.home, PI_AGENT) : await piAgentFolder(),
   platform: profile.platform,
   now: profile.now,
 });
@@ -21,32 +24,23 @@ const place = (profile: Profile) => ({
 export const backup = async (profile: Profile) => {
   await refuseDuringTrial(profile.home);
 
+  const where = await place(profile);
   const build = await profile.visor.build();
   const stopped = await profile.visor.stop();
   let made: Awaited<ReturnType<typeof createBackup>>;
 
   try {
-    made = await createBackup(place(profile), 'manual', build);
+    made = await createBackup(where, 'manual', build);
   } finally {
     await profile.visor.start(stopped);
   }
 
-  profile.say(
-    `== backed up ~/.config/visor and what Visor uses of ~/${PI_AGENT} to ${made.folder}`,
-  );
+  profile.say(`== backed up to ${made.folder}`);
+
+  if (made.piLeftOut)
+    profile.say(`   Pi's folder, ${where.agent}, is outside home, so it was left out.`);
 
   return made.name;
-};
-
-const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
-
-const formatSize = (bytes: number) => {
-  const power = Math.min(
-    UNITS.length - 1,
-    Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)),
-  );
-
-  return `${power ? (bytes / 1024 ** power).toFixed(1) : bytes} ${UNITS[power]}`;
 };
 
 export const listBackups = async (profile: Profile) => {
@@ -54,7 +48,8 @@ export const listBackups = async (profile: Profile) => {
 
   if (!backups.length) profile.say(`== no backups in ${backupsFolder(profile.home)}`);
 
-  for (const { name, size } of backups) profile.say(`   ${name}  ${formatSize(size)}`);
+  for (const { name, made } of backups)
+    profile.say(`   ${name}  ${made}  ${formatBytes(await backupSize(profile.home, name))}`);
 
   // Clones share their blocks, so the sizes add up to more than the disk spends on them.
   if (backups.length)
@@ -68,14 +63,14 @@ export const listBackups = async (profile: Profile) => {
 export const restoreBackup = async (profile: Profile, name: string) => {
   // Checked before Visor stops, so a wrong name or a trial changes nothing.
   await backupFolder(profile.home, name);
-
   await refuseDuringTrial(profile.home);
 
+  const where = await place(profile);
   const stopped = await profile.visor.stop();
   let restored: Awaited<ReturnType<typeof restoreFromBackup>>;
 
   try {
-    restored = await restoreFromBackup(place(profile), name);
+    restored = await restoreFromBackup(where, name);
   } catch (error) {
     throw new Error(
       `${error instanceof Error ? error.message : String(error)} Visor was left stopped; start it again once you've looked.`,
@@ -89,9 +84,12 @@ export const restoreBackup = async (profile: Profile, name: string) => {
   profile.say(`== restored ${name}. What it replaced is in ${restored.replaced}`);
 };
 
-/** Deletes all but the newest `keep` backups. Replaced folders are kept. */
+/** Deletes all but the newest `keep` backups of either kind. Replaced folders are kept. */
 export const prune = async (profile: Profile, keep: number) => {
-  const { doomed, total } = await pruneBackups(profile.home, keep);
+  if (!Number.isInteger(keep) || keep < 1)
+    throw new Error('Say how many to keep: prune --keep N, with N at least 1.');
+
+  const { doomed, total } = await pruneAll(profile.home, keep);
 
   for (const name of doomed) profile.say(`   deleted ${name}`);
 

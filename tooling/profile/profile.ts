@@ -2,7 +2,8 @@
 import { realpath, stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 
-import { PI_AGENT, type Platform, VISOR_PROFILE } from '../../apps/app/src/server/backups/folders';
+import { PI_AGENT, VISOR_PROFILE } from '../../apps/app/src/server/backups/place';
+import type { Platform } from '../../apps/app/src/server/files/entries';
 import { ROOT } from '../repo';
 import { backup, listBackups, prune, restoreBackup } from './backups';
 import { PRACTICE_VISOR, type Profile } from './files';

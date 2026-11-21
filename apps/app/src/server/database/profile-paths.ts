@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path';
 
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
-import { homeDirectory } from '@/server/runtime/home';
+import { homeDirectory } from '../runtime/home';
 
 // The sandbox and the services use the same private profile layout.
 export const profileFolders = (root: string) => ({

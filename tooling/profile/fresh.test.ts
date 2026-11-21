@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { exists, freshFolder } from '../../apps/app/src/server/backups/folders';
+import { freshFolder } from '../../apps/app/src/server/backups/trial';
+import { exists } from '../../apps/app/src/server/files/entries';
 import { restore, stash } from './fresh';
 import { pretendProfile, recordingVisor, temporaryFolder } from './profile.fixture';
 
