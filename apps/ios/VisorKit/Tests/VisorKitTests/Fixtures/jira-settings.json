@@ -1,0 +1,103 @@
+{
+  "settings": {
+    "jiraBoard": {
+      "id": 1,
+      "name": "TEST Sprint board",
+      "projectKeys": [
+        "TEST",
+        "GEL",
+        "CORE"
+      ],
+      "columns": [
+        {
+          "name": "Backlog",
+          "statuses": [
+            {
+              "id": "10040",
+              "name": "Solutioning"
+            }
+          ]
+        },
+        {
+          "name": "To Do",
+          "statuses": [
+            {
+              "id": "10000",
+              "name": "To Do"
+            }
+          ]
+        },
+        {
+          "name": "In Progress",
+          "statuses": [
+            {
+              "id": "3",
+              "name": "In Progress"
+            }
+          ]
+        },
+        {
+          "name": "Code Review",
+          "statuses": [
+            {
+              "id": "10002",
+              "name": "Code Review"
+            },
+            {
+              "id": "10008",
+              "name": "Ready for QA"
+            }
+          ]
+        },
+        {
+          "name": "QA",
+          "statuses": [
+            {
+              "id": "10003",
+              "name": "In QA"
+            },
+            {
+              "id": "10004",
+              "name": "QA Passed"
+            }
+          ]
+        },
+        {
+          "name": "Ready to Release",
+          "statuses": [
+            {
+              "id": "10005",
+              "name": "Ready to Release"
+            }
+          ]
+        },
+        {
+          "name": "Done",
+          "statuses": [
+            {
+              "id": "10006",
+              "name": "Done"
+            },
+            {
+              "id": "10007",
+              "name": "Won't Do"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "3": "building",
+        "10000": "new",
+        "10002": "review",
+        "10003": "testing",
+        "10004": "approved",
+        "10005": "merged",
+        "10006": "ignore",
+        "10007": "ignore",
+        "10008": "review",
+        "10040": "new"
+      }
+    },
+    "jiraBoards": []
+  }
+}

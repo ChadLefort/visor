@@ -1,0 +1,32 @@
+[
+  {
+    "id": "11",
+    "name": "Move to Solutioning",
+    "status": "Solutioning"
+  },
+  {
+    "id": "12",
+    "name": "Move to To Do",
+    "status": "To Do"
+  },
+  {
+    "id": "14",
+    "name": "Move to Code Review",
+    "status": "Code Review"
+  },
+  {
+    "id": "16",
+    "name": "Move to In QA",
+    "status": "In QA"
+  },
+  {
+    "id": "17",
+    "name": "Move to QA Passed",
+    "status": "QA Passed"
+  },
+  {
+    "id": "18",
+    "name": "Move to Ready to Release",
+    "status": "Ready to Release"
+  }
+]

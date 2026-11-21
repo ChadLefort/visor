@@ -1,0 +1,46 @@
+{
+  "run": {
+    "repository": "aperture/test-chambers",
+    "id": 9001,
+    "title": "Companion cube shows the wrong price at checkout",
+    "workflow": "CI",
+    "branch": "TEST-415-companion-cube-shows-the",
+    "event": "pull_request",
+    "state": "failed",
+    "url": "https://github.com/aperture/test-chambers/actions/runs/9001",
+    "createdAt": "2026-11-21T04:38:03.996Z"
+  },
+  "jobs": [
+    {
+      "id": 71,
+      "name": "verify",
+      "state": "failed",
+      "url": "https://github.com/aperture/test-chambers/actions/runs/9001/job/71",
+      "steps": [
+        {
+          "name": "Set up job",
+          "state": "passed"
+        },
+        {
+          "name": "Install",
+          "state": "passed"
+        },
+        {
+          "name": "Test",
+          "state": "failed"
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "name": "lint",
+      "state": "passed",
+      "steps": [
+        {
+          "name": "Lint",
+          "state": "passed"
+        }
+      ]
+    }
+  ]
+}

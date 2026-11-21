@@ -1,0 +1,143 @@
+{
+  "pull": {
+    "repository": "aperture/test-chambers",
+    "number": 121,
+    "title": "Companion cube shows the wrong price at checkout",
+    "url": "https://github.com/aperture/test-chambers/pull/121",
+    "author": "cjohnson",
+    "draft": false,
+    "state": "open",
+    "branch": "TEST-415-companion-cube-shows-the",
+    "base": "main",
+    "additions": 23,
+    "deletions": 5,
+    "review": "required",
+    "mergeable": "mergeable",
+    "checks": "failed",
+    "labels": [
+      {
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "Something isn't working"
+      },
+      {
+        "name": "checkout",
+        "color": "f9d0c4",
+        "description": "Cart, payment and orders"
+      }
+    ],
+    "updatedAt": "2026-11-21T03:38:03.996Z",
+    "stack": {
+      "number": 7,
+      "position": 2,
+      "size": 3
+    }
+  },
+  "merge": {
+    "methods": [],
+    "preferred": "MERGE",
+    "status": "unknown",
+    "bypass": false,
+    "head": ""
+  },
+  "reviewers": [
+    {
+      "login": "gwheatley",
+      "state": "requested"
+    },
+    {
+      "login": "frontend",
+      "state": "requested",
+      "team": "frontend"
+    },
+    {
+      "login": "drattmann",
+      "state": "commented"
+    }
+  ],
+  "viewer": "cjohnson",
+  "body": "## Summary\n\nCompanion cube shows the wrong price at checkout.\n\n- Adds tests for the new path\n- Keeps the old endpoint until the mobile app moves over",
+  "editable": true,
+  "labelable": true,
+  "threads": [
+    {
+      "id": "demo-thread-121",
+      "path": "src/cart/saved.ts",
+      "side": "new",
+      "line": 4,
+      "resolved": false,
+      "outdated": false,
+      "resolvable": true,
+      "comments": [
+        {
+          "author": "clindqvist",
+          "body": "Could this read from the cart cache instead? It saves a round trip on every page.",
+          "createdAt": "2026-11-21T03:44:49.214Z"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "verify",
+      "workflow": "CI",
+      "state": "failed",
+      "url": "https://github.com/aperture/test-chambers/actions/runs/9001/job/71",
+      "runId": 9001,
+      "jobId": 71
+    },
+    {
+      "name": "e2e",
+      "workflow": "CI",
+      "state": "passed",
+      "url": "https://github.com/aperture/test-chambers/actions/runs/9001/job/72",
+      "runId": 9001,
+      "jobId": 72
+    },
+    {
+      "name": "Preview deploy",
+      "state": "passed",
+      "url": "https://preview.test-chambers.aperture.example"
+    }
+  ],
+  "comments": [
+    {
+      "author": "chayes",
+      "body": "Looks good once CI is green. Greg can take it in QA tomorrow.",
+      "createdAt": "2026-11-21T02:44:49.214Z"
+    }
+  ],
+  "stack": {
+    "number": 7,
+    "base": "main",
+    "pulls": [
+      {
+        "number": 118,
+        "title": "Move checkout copy into the CMS",
+        "branch": "TEST-417-move-checkout-copy-into-",
+        "state": "open",
+        "draft": true,
+        "position": 1,
+        "status": "unknown"
+      },
+      {
+        "number": 121,
+        "title": "Companion cube shows the wrong price at checkout",
+        "branch": "TEST-415-companion-cube-shows-the",
+        "state": "open",
+        "draft": false,
+        "position": 2,
+        "status": "unknown"
+      },
+      {
+        "number": 124,
+        "title": "Show saved carts on the account page",
+        "branch": "TEST-412-show-saved-carts-on-the-",
+        "state": "open",
+        "draft": false,
+        "position": 3,
+        "status": "unknown"
+      }
+    ]
+  }
+}

@@ -69,6 +69,21 @@ public struct Dashboard: Codable, Sendable, Hashable {
     public let cards: [JSONValue]?
   }
 
+  public let jira: JiraState?
+
+  /// Whether Jira can be read, and the assigned tickets ready to start.
+  public struct JiraState: Codable, Sendable, Hashable {
+    public struct Candidate: Codable, Sendable, Hashable {
+      public let key: String
+      public let summary: String
+    }
+
+    /// A Jira API token is set, so the Jira view can read issues.
+    public let panel: Bool?
+    /// Assigned tickets in a building lane that aren't on the board yet, which Start runs.
+    public let candidates: [Candidate]?
+  }
+
   public struct HomeAssistantStatus: Codable, Sendable, Hashable {
     public let connected: Bool
     public let location: String?
@@ -100,6 +115,7 @@ public struct Dashboard: Codable, Sendable, Hashable {
     todos = nil
     doneTodos = nil
     home = nil
+    jira = nil
     sidebar = nil
     pins = nil
   }

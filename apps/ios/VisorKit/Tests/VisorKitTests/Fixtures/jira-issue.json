@@ -1,0 +1,39 @@
+{
+  "key": "TEST-415",
+  "summary": "Companion cube shows the wrong price at checkout",
+  "status": "In Progress",
+  "statusId": "3",
+  "type": "Story",
+  "priority": "Medium",
+  "assignee": {
+    "accountId": "demo-chell",
+    "name": "Chell Johnson",
+    "avatar": "https://jira.aperture.example/avatars/chell.png"
+  },
+  "updated": "2026-11-20T04:38:03.996Z",
+  "url": "https://jira.aperture.example/browse/TEST-415",
+  "description": "Companion cube shows the wrong price at checkout. Acceptance: covered by tests and checked on a phone.",
+  "reporter": {
+    "accountId": "demo-caroline",
+    "name": "Caroline Hayes",
+    "avatar": "https://jira.aperture.example/avatars/caroline.png"
+  },
+  "labels": [
+    "web"
+  ],
+  "subtasks": [],
+  "comments": [
+    {
+      "id": "1",
+      "author": {
+        "accountId": "demo-rick",
+        "name": "Rick Adventure",
+        "avatar": "https://jira.aperture.example/avatars/rick.png"
+      },
+      "body": "Designs are linked in the epic.",
+      "created": "2026-11-20T09:38:03.996Z"
+    }
+  ],
+  "viewer": "demo-chell",
+  "descriptionEditable": true
+}

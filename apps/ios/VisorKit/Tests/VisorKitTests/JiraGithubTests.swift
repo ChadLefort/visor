@@ -1,0 +1,163 @@
+import Foundation
+import Testing
+
+@testable import VisorKit
+
+/// Captured from `bun run dev:demo`, so the Jira and GitHub models keep reading what the server sends.
+private func fixture<T: Decodable>(_ name: String, as type: T.Type = T.self) throws -> T {
+  let url = try #require(Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: nil))
+
+  return try JSONDecoder().decode(type, from: Data(contentsOf: url))
+}
+
+@Test func laysTheDemoBoardOutInItsColumns() throws {
+  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(nil))
+  let issues: [JiraIssue] = try fixture("jira-board.json")
+
+  // Done and Won't Do are mapped off the board, so its Done column leaves with them.
+  #expect(
+    board.shownColumns.map(\.name) == ["Backlog", "To Do", "In Progress", "Code Review", "QA", "Ready to Release"])
+  #expect(board.backlogColumn == "Backlog")
+  #expect(board.column(of: try #require(issues.first { $0.key == "TEST-415" })) == "In Progress")
+  #expect(issues.filter { board.column(of: $0) == "Code Review" }.map(\.key) == ["TEST-412", "TEST-450"])
+}
+
+@Test func showsOnlySubtasksThatLeftTheirParentsColumn() throws {
+  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(1))
+  let issues: [JiraIssue] = try fixture("jira-board.json")
+  let subtasks: [JiraIssue] = try fixture("jira-subtasks.json")
+
+  // TEST-452 is Ready for QA, in Code Review with its parent, so it counts on the parent's card.
+  #expect(board.subtaskCards(issues: issues, subtasks: subtasks).map(\.key) == ["TEST-453", "TEST-454", "TEST-455"])
+  #expect(subtasks.first?.parent?.key == "TEST-450")
+}
+
+@Test func readsAStatusesStageFromTheBoardThenItsName() throws {
+  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(nil))
+
+  #expect(board.stage(status: "In QA", category: nil) == "testing")
+  #expect(board.stage(status: "Ready for QA", category: nil) == "review")
+  #expect(board.stage(status: "Won't Do", category: nil) == "stopped")
+  #expect(board.stage(status: "Triage", category: "indeterminate") == "building")
+  #expect(board.stage(status: "Triage", category: nil) == "new")
+}
+
+@Test func decodesTheDemoIssueAndItsMoves() throws {
+  let detail: JiraIssueDetail = try fixture("jira-issue.json")
+  let moves: [JiraTransition] = try fixture("jira-transitions.json")
+
+  #expect(detail.issue.key == "TEST-415")
+  #expect(detail.issue.assignee?.name == "Chell Johnson")
+  #expect(detail.issue.statusCategory == nil)
+  #expect(detail.viewer == "demo-chell")
+  #expect(detail.reporter?.name == "Caroline Hayes")
+  #expect(detail.comments.map(\.body) == ["Designs are linked in the epic."])
+  #expect(detail.labels == ["web"])
+  #expect(moves.map(\.status).contains("Code Review"))
+}
+
+@Test func readsTheDashboardsJiraAndSidebar() throws {
+  let dashboard = try JSONDecoder().decode(
+    Dashboard.self,
+    from: Data(
+      #"{"tickets":[],"archivedCount":0,"jira":{"enabled":true,"baseline":false,"panel":true,"candidates":[{"key":"TEST-460","summary":"Calibrate the turrets"}]},"sidebar":{"off":["github"]}}"#
+        .utf8))
+
+  #expect(dashboard.jira?.panel == true)
+  #expect(dashboard.jira?.candidates?.map(\.key) == ["TEST-460"])
+  #expect(dashboard.sidebar?.off == ["github"])
+}
+
+@Test func groupsTheDemoPullRequestsByRepository() throws {
+  let pulls: GithubPulls = try fixture("github-pulls.json")
+  let groups = GithubPulls.byRepository(pulls.authored)
+
+  #expect(pulls.login == "cjohnson")
+  #expect(groups.map(\.repository) == ["aperture/test-chambers", "aperture/gel-mobile"])
+  #expect(groups.first?.pulls.map(\.number) == [121, 124, 118])
+  #expect(pulls.authored.first { $0.number == 118 }?.stage == "new")
+  #expect(pulls.authored.first { $0.number == 124 }?.statusLabel == "Approved")
+  #expect(pulls.reviewing.count == 1)
+}
+
+@Test func decodesTheDemoPullAndOrdersItsChecks() throws {
+  let detail: GithubPullDetail = try fixture("github-pull.json")
+  let groups = GithubCheck.byWorkflow(detail.checks)
+
+  #expect(detail.pull.checks == .failed)
+  #expect(groups.map(\.workflow) == ["CI", "Other checks"])
+  #expect(groups.first?.checks.map(\.name) == ["verify", "e2e"])
+  #expect(detail.reviewers.map(\.state) == ["requested", "requested", "commented"])
+  #expect(detail.reviewers.first { $0.team != nil }?.id == "team:frontend")
+  #expect(detail.stack?.pulls.map(\.position) == [1, 2, 3])
+  #expect(detail.threads.first?.path == "src/cart/saved.ts")
+}
+
+@Test func splitsThePullRequestsPatchIntoFiles() throws {
+  nonisolated struct Diff: Decodable { let patch: String }
+
+  let files = PatchFile.parse(try fixture("github-diff.json", as: Diff.self).patch)
+  let saved = try #require(files.first)
+  let lines = try #require(saved.hunks.first?.lines)
+
+  #expect(files.map(\.path) == ["src/cart/saved.ts", "src/account/AccountPage.tsx"])
+  #expect(files.map(\.additions) == [5, 1])
+  #expect(files.map(\.deletions) == [1, 0])
+  #expect(saved.hunks.first?.header == "@@ -1,5 +1,9 @@")
+  #expect(lines.map(\.kind).prefix(4) == [.kept, .kept, .removed, .added])
+  #expect(lines.map(\.number).prefix(4) == [1, 2, nil, 3])
+  #expect(files.last?.hunks.first?.lines.last?.number == 15)
+}
+
+@Test func readsNewDeletedAndRenamedFiles() {
+  let files = PatchFile.parse(
+    """
+    diff --git a/old.txt b/new.txt
+    similarity index 90%
+    rename from old.txt
+    rename to new.txt
+    --- a/old.txt
+    +++ b/new.txt
+    @@ -1 +1 @@
+    -a
+    +b
+    diff --git a/gone.txt b/gone.txt
+    deleted file mode 100644
+    --- a/gone.txt
+    +++ /dev/null
+    @@ -1 +0,0 @@
+    --- a line that looked like a header
+    diff --git a/fresh.txt b/fresh.txt
+    new file mode 100644
+    --- /dev/null
+    +++ b/fresh.txt
+    @@ -0,0 +1 @@
+    +hello
+    \\ No newline at end of file
+    """)
+
+  #expect(files.map(\.path) == ["new.txt", "gone.txt", "fresh.txt"])
+  #expect(files.first?.previousPath == "old.txt")
+  #expect(files[1].deleted && files[1].deletions == 1)
+  #expect(files[1].hunks.first?.lines.first?.text == "-- a line that looked like a header")
+  #expect(files.last?.added == true)
+  #expect(files.last?.hunks.first?.lines.map(\.text) == ["hello"])
+}
+
+@Test func readsTheDemoRunAndItsJobLogByStep() throws {
+  let run: GithubRunDetail = try fixture("github-run.json")
+  let log: GithubJobLog = try fixture("github-job-log.json")
+  let sections = log.sections
+
+  #expect(run.failed)
+  #expect(run.jobs.first?.steps.last?.state == .failed)
+  #expect(sections.map(\.step) == ["Set up job", "Test"])
+  #expect(sections.last?.lines.first == "bun test")
+  #expect(sections.first?.lines.first == "##[group]Run bun install")
+}
+
+@Test func readsAnUnknownCheckStateAsNeutral() throws {
+  let state = try JSONDecoder().decode([GithubCheckState].self, from: Data(#"["passed","stale"]"#.utf8))
+
+  #expect(state == [.passed, .neutral])
+}
