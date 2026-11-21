@@ -58,6 +58,11 @@ export type SharingServiceOptions = ListenerOptions & {
 const WATCH_MS = 30_000;
 const NEARBY_MS = 5000;
 
+// Background work that fails says so in the log; Settings shows the state it left.
+const warn = (what: string) => (error: unknown) => {
+  logger.warning('{what} failed: {error}', { what, error });
+};
+
 const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
 
 /** The service's parts, for the actions beside it. */
@@ -81,7 +86,7 @@ const createParts = (options: SharingServiceOptions) => {
         void prefs
           .read()
           .then((saved) => prefs.save({ phones: saved.phones + 1 }))
-          .catch(() => undefined);
+          .catch(warn('Counting a set-up phone'));
       },
     }),
     label: async () => `Visor on ${(await options.own()).name || machineName()}`,
@@ -262,7 +267,7 @@ const sync = async (parts: Parts) => {
 
     if (address && address !== current.address) {
       logger.info('The LAN address changed; sharing again there.');
-      await parts.start(saved, address).catch(() => undefined);
+      await parts.start(saved, address).catch(warn('Sharing at the new address'));
     }
   }
 
@@ -336,7 +341,7 @@ const createMacTrust = (parts: Parts, security: Security) => ({
 const syncAfter = async <T>(parts: Parts, work: Promise<T>) => {
   const result = await work;
 
-  await sync(parts).catch(() => undefined);
+  await sync(parts).catch(warn('Checking what is advertised'));
 
   return result;
 };
@@ -400,7 +405,7 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
         lockedByGroup(parts, "this instance's address");
 
         await prefs.save({ ownAddress: address ?? undefined });
-        await sync(parts).catch(() => undefined);
+        await sync(parts).catch(warn('Checking what is advertised'));
 
         return view();
       }),
@@ -487,11 +492,11 @@ export const createSharingService = (options: SharingServiceOptions) => {
         const saved = await prefs.read();
 
         if (saved.enabled === true && !listener.current())
-          await parts.start(saved).catch(() => undefined);
+          await parts.start(saved).catch(warn('Sharing again at start'));
 
-        await sync(parts).catch(() => undefined);
+        await sync(parts).catch(warn('Checking what is advertised'));
         watch ??= setInterval(
-          () => void serial(() => sync(parts)).catch(() => undefined),
+          () => void serial(() => sync(parts)).catch(warn('Checking what is advertised')),
           options.watchMs ?? WATCH_MS,
         );
         watch.unref?.();

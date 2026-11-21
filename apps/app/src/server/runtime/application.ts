@@ -80,7 +80,11 @@ import {
   ensureJiraWatcher,
   type TicketAdmission,
 } from '@/server/jira/runtime';
-import { createApplicationLink } from '@/server/link/application-link';
+import {
+  createApplicationLink,
+  linkForSharing,
+  linkIdentity,
+} from '@/server/link/application-link';
 import { linkedItems } from '@/server/link/items';
 import { createPairing } from '@/server/link/pairing';
 import type { LinkService } from '@/server/link/service';
@@ -733,19 +737,7 @@ const createSharingParts = (
         icon: settings.instanceIcon,
       };
     },
-    linked: () => link.view().linked,
-    members: () => {
-      const view = link.view();
-
-      return view.linked ? view.members.map((member) => member.url) : [];
-    },
-    linkedAddress: () => {
-      const view = link.view();
-
-      return view.linked ? view.self : undefined;
-    },
-    groupAuthority: link.groupAuthority,
-    ask: link.askCertificate,
+    ...linkForSharing(link),
   });
 
 // Linking with a matching code, as this instance's sharing and link see it.
@@ -764,15 +756,7 @@ const createPairingParts = (
 
       return url && ca && view.certificate === 'visor' ? { url, ca } : undefined;
     },
-    own: async () => {
-      const settings = await core.readSettings();
-
-      return {
-        name: settings.instanceName ?? 'Visor',
-        ...(settings.instanceColor ? { color: settings.instanceColor } : {}),
-        ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
-      };
-    },
+    own: async () => linkIdentity(await core.readSettings()),
     holder: async () => link.groupAuthority()?.holder,
     found: shared.found,
     link,

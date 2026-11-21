@@ -110,20 +110,49 @@ const instanceList =
     });
   };
 
+type Identity = {
+  instanceName?: string | undefined;
+  instanceColor?: LinkMember['color'];
+  instanceIcon?: LinkMember['icon'];
+};
+
+/** How this instance introduces itself to another: its name, or Visor without one, and its badge. */
+export const linkIdentity = (settings: Identity) => ({
+  name: settings.instanceName ?? 'Visor',
+  ...(settings.instanceColor ? { color: settings.instanceColor } : {}),
+  ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
+});
+
+type LinkService = ReturnType<typeof createLinkService>;
+
+/**
+ * What sharing reads from the link: whether this instance is linked, the members' addresses, the
+ * address the group knows it by, and the group's authority to take a certificate from.
+ */
+export const linkForSharing = (
+  link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate'>,
+) => ({
+  linked: () => link.view().linked,
+  members: () => {
+    const view = link.view();
+
+    return view.linked ? view.members.map((member) => member.url) : [];
+  },
+  linkedAddress: () => {
+    const view = link.view();
+
+    return view.linked ? view.self : undefined;
+  },
+  groupAuthority: () => link.groupAuthority(),
+  ask: (holder: string, body: unknown) => link.askCertificate(holder, body),
+});
+
 /** This instance's side of linking: what it shares, and where that lives here. */
 export const createApplicationLink = (input: ApplicationLinkInput) => {
   const link = createLinkService({
     row: input.row,
     fields: { ...appFields(input), ...input.profile?.fields },
-    own: async () => {
-      const { settings } = await input.settings.read();
-
-      return {
-        name: settings.instanceName ?? 'Visor',
-        ...(settings.instanceColor ? { color: settings.instanceColor } : {}),
-        ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
-      };
-    },
+    own: async () => linkIdentity((await input.settings.read()).settings),
     // Every change to the group's members comes through here, leaving included.
     setInstances: async (members) => {
       input.onLinked?.(members.length > 0);

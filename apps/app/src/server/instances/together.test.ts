@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { plainFingerprint } from '@visor/shared/certificates';
 import {
   LINK_ACCEPT_PATH,
   LINK_BACKEND_PATH,
@@ -20,6 +21,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
+import { linkForSharing } from '@/server/link/application-link';
 import { createPairing } from '@/server/link/pairing';
 import { createLinkService } from '@/server/link/service';
 import { createAuthority, issueOwnLeaf } from '@/server/sharing/authority';
@@ -246,19 +248,7 @@ const sharingFor = (node: Node) =>
     control: lanControl(node),
     root: node.root,
     own: async () => ({ name: node.name }),
-    linked: () => node.link.view().linked,
-    members: () => {
-      const view = node.link.view();
-
-      return view.linked ? view.members.map((member) => member.url) : [];
-    },
-    linkedAddress: () => {
-      const view = node.link.view();
-
-      return view.linked ? view.self : undefined;
-    },
-    groupAuthority: () => node.link.groupAuthority(),
-    ask: (holder, body) => node.link.askCertificate(holder, body),
+    ...linkForSharing(node.link),
     tools: { platform: 'linux', which: () => undefined, run: async () => '' },
     spawn: () => ({ kill: () => undefined }),
     listenBootstrap: () => ({ stop: () => undefined }),
@@ -283,7 +273,7 @@ const pairingFor = (node: Node) =>
       return other && ca
         ? {
             url: other.url,
-            ca: new X509Certificate(ca).fingerprint256.replaceAll(':', '').toLowerCase(),
+            ca: plainFingerprint(new X509Certificate(ca).fingerprint256),
           }
         : undefined;
     },
