@@ -26,7 +26,7 @@ struct CodeView: View {
       .listRowBackground(Palette.panel)
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle("Code")
     .toolbarTitleDisplayMode(.large)
     .paletteButton()
@@ -81,7 +81,7 @@ struct FolderView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Palette.bg)
+    .screenBackground()
     .navigationTitle(folder.name)
     .navigationBarTitleDisplayMode(.inline)
     .searchable(text: $query, prompt: "Files")
