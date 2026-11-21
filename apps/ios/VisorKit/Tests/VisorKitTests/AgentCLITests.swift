@@ -23,12 +23,3 @@ import Testing
   #expect(try encode(.here) == ["kind": "here"])
   #expect(try encode(.project("/work/visor")) == ["kind": "project", "path": "/work/visor"])
 }
-
-@Test func asksRexForANewAgentTab() throws {
-  let body = try JSONEncoder().encode(RexAction(.newAgent, block: "block:a", agent: "pi", place: .home))
-  let read = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
-
-  #expect(read["action"] as? String == "new-agent")
-  #expect(read["agent"] as? String == "pi")
-  #expect((read["place"] as? [String: String]) == ["kind": "home"])
-}

@@ -41,14 +41,6 @@ import Testing
   #expect(rex.popups == ["lazygit"])
 }
 
-@Test func readsAnOlderListWithoutTabs() throws {
-  let json = #"{"available":true,"sessions":[{"id":"session:1","label":"work"}]}"#
-  let rex = try JSONDecoder().decode(RexSessions.self, from: Data(json.utf8))
-
-  #expect(rex.sessions.first?.windows == [])
-  #expect(rex.keys.isEmpty)
-}
-
 @Test func writesTheOwnersKeysShort() {
   #expect(RexKeys.display(["ctrl+b", "shift+5"]) == "^b,%")
   #expect(RexKeys.display(["ctrl+b", "shift+'"]) == "^b,\"")
@@ -60,11 +52,29 @@ import Testing
   #expect(RexKeys.display(["ctrl+b", "shift++"]) == "^b,+")
 }
 
-@Test func asksForAnActionByItsName() throws {
-  let body = try JSONEncoder().encode(RexAction(.popup, block: "block:a", name: "yazi"))
-  let read = try JSONSerialization.jsonObject(with: body) as? [String: String]
+private func sent(_ action: RexAction) throws -> [String: Any] {
+  try #require(
+    try JSONSerialization.jsonObject(with: JSONEncoder().encode(action.request(block: "block:a"))) as? [String: Any])
+}
 
-  #expect(read == ["action": "popup", "block": "block:a", "name": "yazi"])
-  #expect(RexAction(.popup, name: "yazi").keyName == "popup:yazi")
-  #expect(RexAction(.splitRight).keyName == "split-right")
+@Test func asksForAnActionByItsName() throws {
+  #expect(try sent(.popup("yazi")) as? [String: String] == ["action": "popup", "block": "block:a", "name": "yazi"])
+  #expect(try sent(.splitRight) as? [String: String] == ["action": "split-right", "block": "block:a"])
+  #expect(RexAction.popup("yazi").keyName == "popup:yazi")
+  #expect(RexAction.splitRight.keyName == "split-right")
+}
+
+// The server's schema takes no pane for a tab's actions.
+@Test func movesBetweenTabsWithoutAPane() throws {
+  #expect(try sent(.nextTab) as? [String: String] == ["action": "next-tab"])
+  #expect(try sent(.goToTab(3)) as? [String: AnyHashable] == ["action": "go-to-tab", "index": 3])
+}
+
+@Test func asksRexForANewAgentTab() throws {
+  let read = try sent(.newAgent(agent: "pi", place: .home))
+
+  #expect(read["action"] as? String == "new-agent")
+  #expect(read["block"] as? String == "block:a")
+  #expect(read["agent"] as? String == "pi")
+  #expect((read["place"] as? [String: String]) == ["kind": "home"])
 }

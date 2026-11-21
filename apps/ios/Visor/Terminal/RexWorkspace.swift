@@ -121,17 +121,14 @@ final class RexWorkspace {
   // MARK: Acting
 
   func run(_ action: RexAction) {
-    var action = action
-
-    action.block = action.block ?? block
-    acting = action.action
+    acting = action.name
     failure = nil
 
     Task {
       defer { acting = nil }
 
       do {
-        let focus = try await RexConnection.act(client, session: session, action)
+        let focus = try await RexConnection.act(client, session: session, block: block, action)
 
         await load()
 

@@ -10,24 +10,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let active: String?
     public let windows: [Window]
 
-    public init(id: String, label: String, active: String?, windows: [Window]) {
-      self.id = id
-      self.label = label
-      self.active = active
-      self.windows = windows
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try decoder.container(keyedBy: CodingKeys.self)
-
-      id = try container.decode(String.self, forKey: .id)
-      label = try container.decode(String.self, forKey: .label)
-      active = try container.decodeIfPresent(String.self, forKey: .active)
-      windows = try container.decodeIfPresent([Window].self, forKey: .windows) ?? []
-    }
-
-    private enum CodingKeys: String, CodingKey { case id, label, active, windows }
-
     public var name: String { label.isEmpty ? "Session" : label }
   }
 
@@ -38,14 +20,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let focused: String?
     public let zoomed: String?
     public let panes: [Pane]
-
-    public init(id: String, label: String, focused: String?, zoomed: String?, panes: [Pane]) {
-      self.id = id
-      self.label = label
-      self.focused = focused
-      self.zoomed = zoomed
-      self.panes = panes
-    }
   }
 
   /// A terminal in a window, and where it sits as fractions of the window.
@@ -56,13 +30,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let rect: [Double]
     /// Over the layout, like a popup.
     public let floating: Bool
-
-    public init(id: String, label: String, rect: [Double], floating: Bool = false) {
-      self.id = id
-      self.label = label
-      self.rect = rect
-      self.floating = floating
-    }
   }
 
   /// Whether a Rex server answered at all.
@@ -72,24 +39,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
   public let keys: [String: [String]]
   /// The popups the owner's config binds, in its order.
   public let popups: [String]
-
-  public init(available: Bool, sessions: [Session], keys: [String: [String]] = [:], popups: [String] = []) {
-    self.available = available
-    self.sessions = sessions
-    self.keys = keys
-    self.popups = popups
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-
-    available = try container.decode(Bool.self, forKey: .available)
-    sessions = try container.decode([Session].self, forKey: .sessions)
-    keys = try container.decodeIfPresent([String: [String]].self, forKey: .keys) ?? [:]
-    popups = try container.decodeIfPresent([String].self, forKey: .popups) ?? []
-  }
-
-  private enum CodingKeys: String, CodingKey { case available, sessions, keys, popups }
 
   /// Where a pane is: its session, its tab, and its place among the tab's panes.
   public func locate(_ block: String) -> (session: Session, window: Window, index: Int)? {
@@ -154,7 +103,16 @@ public enum RexKeys {
 }
 
 /// What the phone asks Rex to do, as one of the owner's keys does on the Mac.
-public struct RexAction: Encodable, Sendable, Equatable {
+public enum RexAction: Sendable, Equatable {
+  case splitRight, splitDown, close, zoom, balance, nextPane, previousPane, newTab, newSession
+  case nextTab, previousTab
+  /// The tab to go to, from 1.
+  case goToTab(Int)
+  /// The popup to open or close, by its name in the owner's config.
+  case popup(String)
+  /// The agent a new tab runs, and where it starts.
+  case newAgent(agent: String, place: AgentPlace)
+
   public enum Name: String, Encodable, Sendable, CaseIterable {
     case splitRight = "split-right"
     case splitDown = "split-down"
@@ -170,29 +128,52 @@ public struct RexAction: Encodable, Sendable, Equatable {
     case newAgent = "new-agent"
   }
 
-  public let action: Name
-  /// The pane the phone shows, which a pane's action acts on.
-  public var block: String?
-  public var index: Int?
-  public var name: String?
-  /// The agent a new tab runs, and where it starts.
-  public var agent: String?
-  public var place: AgentPlace?
-
-  public init(
-    _ action: Name, block: String? = nil, index: Int? = nil, name: String? = nil, agent: String? = nil,
-    place: AgentPlace? = nil
-  ) {
-    self.action = action
-    self.block = block
-    self.index = index
-    self.name = name
-    self.agent = agent
-    self.place = place
+  public var name: Name {
+    switch self {
+    case .splitRight: .splitRight
+    case .splitDown: .splitDown
+    case .close: .close
+    case .zoom: .zoom
+    case .balance: .balance
+    case .nextPane: .nextPane
+    case .previousPane: .previousPane
+    case .newTab: .newTab
+    case .newSession: .newSession
+    case .nextTab: .nextTab
+    case .previousTab: .previousTab
+    case .goToTab: .goToTab
+    case .popup: .popup
+    case .newAgent: .newAgent
+    }
   }
 
   /// Its key in the owner's keys: the action, or `popup:<name>`.
-  public var keyName: String { action == .popup ? "popup:\(name ?? "")" : action.rawValue }
+  public var keyName: String {
+    if case .popup(let name) = self { return "popup:\(name)" }
+
+    return name.rawValue
+  }
+
+  /// The request for it. A pane's action acts on `block`, the pane the phone shows; a tab's
+  /// doesn't take one.
+  func request(block: String) -> some Encodable {
+    nonisolated struct Request: Encodable {
+      let action: Name
+      var block: String?
+      var index: Int?
+      var name: String?
+      var agent: String?
+      var place: AgentPlace?
+    }
+
+    switch self {
+    case .nextTab, .previousTab: return Request(action: name)
+    case .goToTab(let index): return Request(action: name, index: index)
+    case .popup(let popup): return Request(action: name, block: block, name: popup)
+    case .newAgent(let agent, let place): return Request(action: name, block: block, agent: agent, place: place)
+    default: return Request(action: name, block: block)
+    }
+  }
 }
 
 /// A terminal in a Rex session, through the Visor backend that runs beside it.
@@ -215,7 +196,7 @@ public struct RexConnection: TerminalTransport {
 
   /// Does what one of the owner's Rex keys does, and gives the pane to show after, if any.
   public static func act(
-    _ client: VisorClient, session: String, _ action: RexAction
+    _ client: VisorClient, session: String, block: String, _ action: RexAction
   ) async throws -> (
     session: String, block: String
   )? {
@@ -228,7 +209,8 @@ public struct RexConnection: TerminalTransport {
       let focus: Focus?
     }
 
-    let result: Result = try await client.post("/api/rex/sessions/\(session)/actions", action)
+    let result: Result = try await client.post(
+      "/api/rex/sessions/\(session)/actions", action.request(block: block))
 
     return result.focus.map { ($0.session, $0.block) }
   }

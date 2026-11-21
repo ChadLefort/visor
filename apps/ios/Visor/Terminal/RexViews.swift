@@ -85,7 +85,7 @@ struct RexTitle: View {
 
       Section {
         Button("All sessions", systemImage: "square.grid.2x2") { workspace.switching = true }
-        Button("New session", systemImage: "plus.rectangle.on.rectangle") { workspace.run(RexAction(.newSession)) }
+        Button("New session", systemImage: "plus.rectangle.on.rectangle") { workspace.run(.newSession) }
       }
     } label: {
       HStack(spacing: 5) {
@@ -160,7 +160,7 @@ struct RexSwitcherSheet: View {
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button("New session", systemImage: "plus") {
-            workspace.run(RexAction(.newSession))
+            workspace.run(.newSession)
             dismiss()
           }
         }
@@ -264,32 +264,32 @@ struct RexTiles: View {
 
   private var tiles: [Tile] {
     [
-      Tile(action: RexAction(.splitRight), title: "split right", symbol: "rectangle.split.2x1"),
-      Tile(action: RexAction(.splitDown), title: "split down", symbol: "rectangle.split.1x2"),
-      Tile(action: RexAction(.zoom), title: "zoom", symbol: "arrow.up.left.and.arrow.down.right"),
-      Tile(action: RexAction(.balance), title: "balance", symbol: "equal.square"),
-      Tile(action: RexAction(.previousPane), title: "prev pane", symbol: "arrow.left.square"),
-      Tile(action: RexAction(.nextPane), title: "next pane", symbol: "arrow.right.square"),
-      Tile(action: RexAction(.close), title: "close pane", symbol: "xmark.square", destructive: true),
-      Tile(action: RexAction(.newTab), title: "new tab", symbol: "plus.square.on.square"),
-      Tile(action: RexAction(.previousTab), title: "prev tab", symbol: "chevron.left.square"),
-      Tile(action: RexAction(.nextTab), title: "next tab", symbol: "chevron.right.square"),
-      Tile(action: RexAction(.newSession), title: "new session", symbol: "rectangle.stack.badge.plus"),
+      Tile(action: .splitRight, title: "split right", symbol: "rectangle.split.2x1"),
+      Tile(action: .splitDown, title: "split down", symbol: "rectangle.split.1x2"),
+      Tile(action: .zoom, title: "zoom", symbol: "arrow.up.left.and.arrow.down.right"),
+      Tile(action: .balance, title: "balance", symbol: "equal.square"),
+      Tile(action: .previousPane, title: "prev pane", symbol: "arrow.left.square"),
+      Tile(action: .nextPane, title: "next pane", symbol: "arrow.right.square"),
+      Tile(action: .close, title: "close pane", symbol: "xmark.square", destructive: true),
+      Tile(action: .newTab, title: "new tab", symbol: "plus.square.on.square"),
+      Tile(action: .previousTab, title: "prev tab", symbol: "chevron.left.square"),
+      Tile(action: .nextTab, title: "next tab", symbol: "chevron.right.square"),
+      Tile(action: .newSession, title: "new session", symbol: "rectangle.stack.badge.plus"),
     ]
       + (workspace.rex?.popups ?? []).map { name in
-        Tile(action: RexAction(.popup, name: name), title: name, symbol: Self.popupSymbol(name))
+        Tile(action: .popup(name), title: name, symbol: Self.popupSymbol(name))
       }
   }
 
   var body: some View {
     PanelGrid(items: tiles) { tile($0) }
     // The numbers go to a tab, as the owner's prefix and a number do.
-    NumberRow(label: { "Tab \($0)" }, press: { workspace.run(RexAction(.goToTab, index: $0)) })
+    NumberRow(label: { "Tab \($0)" }, press: { workspace.run(.goToTab($0)) })
   }
 
   private func tile(_ tile: Tile) -> some View {
     let keys = workspace.keys(tile.action)
-    let acting = workspace.acting == tile.action.action && tile.action.action != .popup
+    let acting = workspace.acting == tile.action.name && tile.action.name != .popup
 
     return Button {
       workspace.run(tile.action)
@@ -346,7 +346,7 @@ extension RexWorkspace: TerminalChrome {
   var pausesInBackground: Bool { true }
 
   func startAgent(_ agent: AgentCLI, in place: AgentPlace) {
-    run(RexAction(.newAgent, agent: agent.id, place: place))
+    run(.newAgent(agent: agent.id, place: place))
   }
 
   func terminalEnded() { paneEnded() }
