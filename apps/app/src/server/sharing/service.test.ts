@@ -79,7 +79,7 @@ const fixture = ({
       return true;
     },
     linked: () => linked,
-    members: () => ['https://visor-m1.local:3141'],
+    members: () => ['https://visor-studio.local:3141'],
     tools,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => ownFiles,

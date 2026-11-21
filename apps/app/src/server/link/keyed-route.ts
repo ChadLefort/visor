@@ -1,11 +1,13 @@
 import {
   LINK_ACCEPT_PATH,
   LINK_BACKEND_PATH,
+  LINK_CERTIFICATE_PATH,
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_CLAIM_PATH,
   LINK_FRAME_CHAT_PATH,
   LINK_NOW_PATH,
+  LINK_PAIR_PATH,
   LINK_RECORDS_PATH,
   LINK_REPORT_PATH,
   LINK_REPOSITORY_PATH,
@@ -28,13 +30,28 @@ const known = <T extends object>(c: Context<PublicEnv>, value: T | undefined) =>
   value ? c.json(value) : c.json(UNKNOWN_INSTANCE, 401);
 
 export const createLinkedServerRoutes = (
-  app: Pick<Application, 'link' | 'linkedChats' | 'peerRuns' | 'todos'>,
+  app: Pick<Application, 'link' | 'linkedChats' | 'peerRuns' | 'todos' | 'pairing' | 'sharing'>,
 ) =>
   new Hono<PublicEnv>()
     .post(LINK_ACCEPT_PATH, async (c) => {
       const group = await app.link.accept(await readBody(c.req.raw));
 
       return group ? c.json(group) : c.json({ error: 'That invite is used up or expired.' }, 403);
+    })
+    // Linking with a matching code, before there's a key: limited, and nothing secret until both
+    // owners confirm.
+    .post(LINK_PAIR_PATH, async (c) => {
+      const { status, body } = await app.pairing.receive(await readBody(c.req.raw, 32_768));
+
+      return c.json(body, status);
+    })
+    // Another linked instance asks this one, which holds the group's authority, for its certificate.
+    .post(LINK_CERTIFICATE_PATH, linked(app.link), async (c) => {
+      const caller = app.link.caller(c.req.raw.headers);
+
+      if (!caller) return c.json(UNKNOWN_INSTANCE, 401);
+
+      return c.json(await app.sharing.signForMember(caller.url, await readBody(c.req.raw, 8192)));
     })
     .post(LINK_SYNC_PATH, linked(app.link), async (c) =>
       known(

@@ -3,20 +3,50 @@ import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
-import { type FC, useId } from 'react';
+import { type FC, useId, useState } from 'react';
 
+import { usePairing, useStartPairing } from './pairing-hooks';
+import { PairingDialog } from './PairingDialog';
 import { useNearby, useSharing } from './sharing-hooks';
-
-type NearbySettingsProps = {
-  /** Starts linking with one; without it, Nearby only lists them. */
-  onLink?: (instance: Nearby) => void;
-};
 
 const hostOf = (url: string) => new URL(url).host.replace(/:3141$/, '');
 
+type LinkingProps = {
+  instance: Nearby;
+  start: ReturnType<typeof useStartPairing>;
+  onClose: () => void;
+};
+
+// Linking with one: the code dialog, read again while the other side answers.
+const Linking: FC<LinkingProps> = ({ instance, start, onClose }) => {
+  const pairing = usePairing(true);
+
+  const side =
+    start.data?.outgoing && pairing.data?.outgoing?.id === start.data.outgoing.id
+      ? pairing.data.outgoing
+      : start.data?.outgoing;
+
+  return (
+    <PairingDialog
+      side={side}
+      asked
+      pending={
+        start.error ? (
+          <ErrorNotice>{errorText(start.error)}</ErrorNotice>
+        ) : (
+          <p>Asking {instance.name}…</p>
+        )
+      }
+      onClose={onClose}
+    />
+  );
+};
+
 /** Other Visors sharing on this network, inside Instances, each one a Link away. */
-export const NearbySettings: FC<NearbySettingsProps> = ({ onLink }) => {
+export const NearbySettings: FC = () => {
   const title = useId();
+  const [linking, setLinking] = useState<Nearby>();
+  const start = useStartPairing();
   // Only a backend that can share looks for others; a development server shows nothing.
   const available = useSharing().data?.available === true;
   const nearby = useNearby(available);
@@ -57,20 +87,30 @@ export const NearbySettings: FC<NearbySettingsProps> = ({ onLink }) => {
                 {instance.linked ? (
                   <span className="settings-nearby-linked">Linked</span>
                 ) : (
-                  onLink && (
-                    <Button
-                      className="button"
-                      onPress={() => onLink(instance)}
-                      aria-label={`Link ${instance.name}`}
-                    >
-                      Link
-                    </Button>
-                  )
+                  <Button
+                    className="button"
+                    onPress={() => {
+                      setLinking(instance);
+                      start.reset();
+                      start.mutate(instance.id);
+                    }}
+                    aria-label={`Link ${instance.name}`}
+                  >
+                    Link
+                  </Button>
                 )}
               </div>
             </li>
           ))}
         </ul>
+      )}
+      {linking && (
+        <Linking
+          key={linking.id}
+          instance={linking}
+          start={start}
+          onClose={() => setLinking(undefined)}
+        />
       )}
     </section>
   );

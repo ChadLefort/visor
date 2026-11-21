@@ -10,6 +10,7 @@ import type { SharingOptions } from '@/server/local-backend/sharing/sharing-runt
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
 import { browseVisors, type Found } from './browse';
 import { createCertificates } from './certificates';
+import { createGroupCertificates } from './group';
 import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain';
 import { createListener, type ListenerOptions } from './listener';
 import { type MdnsTools, publishing, systemTools } from './mdns';
@@ -33,6 +34,8 @@ export type SharingServiceOptions = ListenerOptions & {
   security?: Security;
   /** Starts a long-running mDNS publisher; tests pass a fake. */
   spawn?: Parameters<typeof createAdvertiser>[1];
+  /** Calls the instance holding the linked group's authority, signed with this one's link key. */
+  ask?: (holder: string, body: unknown) => Promise<unknown>;
   /** How often to check the LAN address and what's advertised. */
   watchMs?: number;
   now?: () => number;
@@ -50,6 +53,7 @@ const createParts = (options: SharingServiceOptions) => {
   const tools = options.tools ?? systemTools();
   const listener = createListener(options);
   const prefs = createPrefs(options.row);
+  const certificates = createCertificates(options.certificates, options.now);
 
   const shortName = async (saved: Prefs) =>
     saved.name ?? defaultShortName((await options.own()).name);
@@ -63,7 +67,9 @@ const createParts = (options: SharingServiceOptions) => {
     prefs,
     shortName,
     serial: createSerial(),
-    certificates: createCertificates(options.certificates, options.now),
+    certificates,
+    group: createGroupCertificates({ certificates, listener, ask: options.ask }),
+    linked: options.linked,
     checkName: createNameCheck(tools, () => listener.current()?.address),
     start: async (saved: Prefs, at?: string) =>
       listener.share(await listener.optionsFor(networkHostname(await shortName(saved)), at)),
@@ -169,6 +175,21 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
   };
 };
 
+// A linked instance renews the group's certificate before it ends; one that left goes back to its own.
+const keepGroupCertificate = async (parts: Parts) => {
+  const holder = await parts.certificates.holder();
+
+  if (!holder) return;
+
+  if (!parts.linked()) {
+    await parts.certificates.leave();
+    await parts.listener.restart();
+  } else if (await parts.group.due())
+    await parts.group.adopt(holder).catch((error: unknown) => {
+      logger.warning("The group's certificate could not be renewed: {error}", { error });
+    });
+};
+
 /**
  * Keeps what's advertised in step with sharing, and shares again at the new address when the LAN
  * address changes, as it does when a laptop moves between networks.
@@ -187,6 +208,7 @@ const sync = async (parts: Parts) => {
   }
 
   parts.advertiser.update(await advertFor(parts, saved));
+  await keepGroupCertificate(parts);
 };
 
 /** Other Visors sharing on this network, asked once for everyone looking in the next few seconds. */
@@ -329,6 +351,14 @@ export const createSharingService = (options: SharingServiceOptions) => {
         );
         watch.unref?.();
       }),
+    /** The authority behind this server's certificate, for other instances to pin. */
+    issuingAuthority: async () => (await parts.group.issuing())?.certificate,
+    /** Who holds the authority behind this server's certificate, when it's not this instance. */
+    issuingHolder: async () => (await parts.group.issuing())?.holder,
+    /** Signs a linked member's certificate with this instance's authority. */
+    signForMember: parts.group.sign,
+    /** Takes a certificate from the group's authority, after linking. */
+    adoptGroup: (holder: string) => serial(() => parts.group.adopt(holder)),
     /** The certificate this server shares with, issued by Visor's own authority. */
     serverCertificate: async (hostname: string) => {
       const leaf = await parts.certificates.server(hostname, await parts.label());

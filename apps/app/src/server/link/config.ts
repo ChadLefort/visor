@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, X509Certificate } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
 import {
@@ -34,19 +34,35 @@ export type Field = (typeof FIELDS)[number];
 
 export type Shared = Partial<Record<Field, { value: unknown; at: number }>>;
 
-export type Member = LinkMember & { keyHash: string };
+/** A member as the group keeps it: its key's hash, and the authority its certificate is from. */
+export type Member = LinkMember & { keyHash: string; ca?: string };
 
 /** Who's linked and which one leads; it changes as a whole, newest winning. */
 export type Group = { master: string; members: Member[]; at: number };
 
-/** This instance's link, kept in its secrets: its own key, and the invites it has open. */
+/**
+ * This instance's link, kept in its secrets: its own key, the invites it has open, and the
+ * certificate authorities it pinned when it linked with a matching code.
+ */
 export type LinkConfig = {
   self: string;
   key: string;
   group: Group;
   shared: Shared;
   invites: { hash: string; until: number }[];
+  cas?: string[];
 };
+
+/** Whether a PEM is a certificate authority's certificate, as Visor's own authorities are. */
+export const isAuthority = (pem: string) => {
+  try {
+    return new X509Certificate(pem).ca;
+  } catch {
+    return false;
+  }
+};
+
+const AuthoritySchema = z.string().max(8192).refine(isAuthority);
 
 const KEY = /^pil_[\w-]{43}$/;
 
@@ -67,7 +83,10 @@ const MemberSchema = z.object({
   icon: z.optional(InstanceIconSchema).catch(undefined),
 });
 
-const StoredMemberSchema = MemberSchema.extend({ keyHash: z.string().regex(/^[0-9a-f]{64}$/) });
+const StoredMemberSchema = MemberSchema.extend({
+  keyHash: z.string().regex(/^[0-9a-f]{64}$/),
+  ca: AuthoritySchema.optional().catch(undefined),
+});
 
 const memberOf = ({ url, name, color, icon }: z.infer<typeof MemberSchema>): LinkMember => ({
   url,
@@ -98,6 +117,7 @@ export const parseGroup = (value: unknown): Group | undefined => {
   const members = parsed.data.members.map((member) => ({
     ...memberOf(member),
     keyHash: member.keyHash,
+    ...(member.ca ? { ca: member.ca } : {}),
   }));
 
   const master = linkOrigin(parsed.data.master);
@@ -131,6 +151,7 @@ const LinkConfigSchema = z.object({
   group: z.unknown(),
   shared: z.unknown(),
   invites: z.unknown(),
+  cas: z.array(AuthoritySchema).max(16).optional().catch(undefined),
 });
 
 const SavedGroupSchema = z.looseObject({ members: z.array(z.unknown()) });
@@ -179,6 +200,7 @@ export const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
 
       return invite.success ? [{ hash: invite.data.hash, until: invite.data.until }] : [];
     }),
+    ...(parsed.data.cas?.length ? { cas: parsed.data.cas } : {}),
   };
 };
 

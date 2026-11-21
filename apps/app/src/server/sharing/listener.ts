@@ -94,6 +94,15 @@ export const createListener = (options: ListenerOptions) => {
         throw new WorkflowControlError('unavailable', problem);
       }
     },
+    /** Shares again as it is, to serve a certificate that changed. */
+    restart: async () => {
+      const current = options.control?.options();
+
+      if (!current || !options.control) return;
+
+      await options.control.unshare();
+      await options.control.share(current);
+    },
     /** What to share with under `hostname`, at this machine's LAN address unless given one. */
     optionsFor: async (hostname: string, at?: string) => wanted(hostname, at ?? (await address())),
   };

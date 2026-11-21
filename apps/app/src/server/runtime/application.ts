@@ -82,6 +82,7 @@ import {
 } from '@/server/jira/runtime';
 import { createApplicationLink } from '@/server/link/application-link';
 import { linkedItems } from '@/server/link/items';
+import { createPairing } from '@/server/link/pairing';
 import type { LinkService } from '@/server/link/service';
 import { localTaskActions } from '@/server/local-tasks/runtime';
 import { createMemoryActions } from '@/server/memory/actions';
@@ -124,7 +125,7 @@ import type { ReadSettings } from '@/server/settings/repository';
 import { createSettingsFeature, openSettings } from '@/server/settings/runtime';
 import { createCapabilitiesReader } from '@/server/setup/capabilities';
 import { createSetup } from '@/server/setup/setup';
-import { createSharingService } from '@/server/sharing/service';
+import { createSharingService, type SharingService } from '@/server/sharing/service';
 import { setSkillSlashOnly } from '@/server/skills/catalog';
 import { createSpeechActions } from '@/server/speech/actions';
 import { readVoice } from '@/server/speech/chosen-voice';
@@ -711,14 +712,47 @@ const openApplicationCore = async (
 
 type ApplicationCore = Awaited<ReturnType<typeof openApplicationCore>>;
 
+// Sharing and linking each need the other: linked instances pin the authority sharing uses, and
+// a linked instance keeps its network name and takes the group's certificate.
+const createSharingParts = (
+  core: ApplicationCore,
+  link: ReturnType<typeof createApplicationLink>,
+) =>
+  createSharingService({
+    row: core.secrets('sharing'),
+    certificates: core.secrets('sharing-tls'),
+    control: core.options.sharing,
+    root: profilePaths(core.options.config.database).root,
+    own: async () => {
+      const settings = await core.readSettings();
+
+      return {
+        name: settings.instanceName,
+        color: settings.instanceColor,
+        icon: settings.instanceIcon,
+      };
+    },
+    linked: () => link.view().linked,
+    members: () => {
+      const view = link.view();
+
+      return view.linked ? view.members.map((member) => member.url) : [];
+    },
+    ask: link.askCertificate,
+  });
+
 const createInstanceServices = (
   core: ApplicationCore,
   dashboard: () => Promise<Dashboard>,
   commits: CommitCounts,
   snapshot: (key: string) => Promise<{ messages: readonly Message[] }>,
 ) => {
+  // Made once the link is, which it needs.
+  const later: { sharing?: SharingService } = {};
+
   const link = createApplicationLink({
     row: core.secrets('link'),
+    authority: async () => later.sharing?.issuingAuthority(),
     ...core.late,
     folder: profilePaths(core.config.database).root,
     settings: core.settings,
@@ -763,11 +797,39 @@ const createInstanceServices = (
     link: { forward: link.forward, sender: link.sender, held: link.heldReminders },
   });
 
+  // Linked instances' certificates may come from an authority pinned on linking.
   const instanceStatus = createInstanceStatus(
     async () => (await core.readSettings()).instances ?? [],
+    (url, init) => fetch(url, { ...init, ...link.peerTls() }),
   );
 
-  return { link, push, instanceStatus };
+  const shared = createSharingParts(core, link);
+
+  later.sharing = shared;
+
+  const pairing = createPairing({
+    self: async () => {
+      const [view, ca] = await Promise.all([shared.view(), shared.issuingAuthority()]);
+
+      return view.url && ca && view.certificate === 'visor' ? { url: view.url, ca } : undefined;
+    },
+    own: async () => {
+      const settings = await core.readSettings();
+
+      return {
+        name: settings.instanceName ?? 'Visor',
+        ...(settings.instanceColor ? { color: settings.instanceColor } : {}),
+        ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
+      };
+    },
+    holder: shared.issuingHolder,
+    found: shared.found,
+    link,
+    adoptGroup: shared.adoptGroup,
+    notify: push.announce,
+  });
+
+  return { link, push, instanceStatus, sharing: shared, pairing };
 };
 
 // What a folder the owner chooses, for a chat or a project, is checked against.
@@ -952,6 +1014,9 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     heartbeat: core.heartbeat,
     push: parts.push,
     link: parts.link,
+    /** Sharing on the home network, and linking with a Visor nearby by a matching code. */
+    sharing: parts.sharing,
+    pairing: parts.pairing,
     linkedChats: core.linkedChats,
     remoteChats: core.remoteChats,
     handOffs: core.handOffs,
@@ -1221,35 +1286,12 @@ export const openApplication = async (options: ApplicationOptions) => {
       appFolder: profilePaths(options.config.database).frameApp,
     });
 
-    const sharing = createSharingService({
-      row: core.secrets('sharing'),
-      certificates: core.secrets('sharing-tls'),
-      control: options.sharing,
-      root: profilePaths(options.config.database).root,
-      own: async () => {
-        const settings = await core.readSettings();
-
-        return {
-          name: settings.instanceName,
-          color: settings.instanceColor,
-          icon: settings.instanceIcon,
-        };
-      },
-      linked: () => parts.link.view().linked,
-      members: () => {
-        const view = parts.link.view();
-
-        return view.linked ? view.members.map((member) => member.url) : [];
-      },
-    });
-
     return {
       ...opened,
       frame,
-      sharing,
       close: () => {
         frame.close();
-        sharing.close();
+        parts.sharing.close();
 
         return opened.close();
       },

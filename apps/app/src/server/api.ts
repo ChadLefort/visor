@@ -234,7 +234,7 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
     .route('/', createBeszelRoutes(app.beszel))
     .route('/', createFrameOwnerRoutes(app.frame))
     .route('/', createHomepageRoutes(app.homepage))
-    .route('/', createLinkRoutes(app.link, app.instances))
+    .route('/', createLinkRoutes(app.link, app.instances, app.pairing))
     .route('/', createSharingRoutes(app.sharing));
 
 // The owner's own work: Code, terminals, the browser, devices, tasks, the calendar and panels.
