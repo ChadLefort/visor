@@ -98,7 +98,7 @@ public struct FileTree: Sendable {
   }
 
   /// How the web reads what's typed: trimmed, with backslashes as slashes, in lowercase.
-  static func normalize(_ query: String) -> String {
+  public static func normalize(_ query: String) -> String {
     query.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\\", with: "/").lowercased()
   }
 

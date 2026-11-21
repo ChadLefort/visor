@@ -42,29 +42,39 @@ struct CodeView: View {
   }
 }
 
-/// A folder's files, what changed first, then each directory's, tinted by their git state.
+/// A folder's files: what changed first, then the tree as the web draws it, its folders opening and
+/// closing in place, each left as it was for the next visit.
 struct FolderView: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
   @State private var tree = Resource<CodeTree>()
+  @State private var layout: FileTree?
+  @State private var open: Set<String> = []
+  @State private var closedInSearch: Set<String> = []
   @State private var query = ""
+  @ScaledMetric(relativeTo: .body) private var indent = 14
+  @ScaledMetric(relativeTo: .body) private var icon = 22
 
   var body: some View {
-    let files = (tree.value?.files ?? []).filter { query.isEmpty || $0.path.localizedStandardContains(query) }
-    let changed = files.filter { $0.status != nil }
-    let directories = Dictionary(grouping: files.filter { $0.status == nil }, by: \.directory)
+    let search = FileTree.normalize(query)
+    let rows = layout?.rows(open: open, query: query, closedInSearch: closedInSearch) ?? []
+    let changed = (tree.value?.files ?? []).filter {
+      $0.status != nil && (search.isEmpty || $0.path.lowercased().contains(search))
+    }
 
     List {
       if !changed.isEmpty {
         Section("Changes") {
-          ForEach(changed) { row($0, showPath: true) }
+          ForEach(changed) { changeRow($0) }
         }
         .listRowBackground(Palette.panel)
       }
 
-      ForEach(directories.keys.sorted(), id: \.self) { directory in
-        Section(directory.isEmpty ? folder.name : directory) {
-          ForEach(directories[directory] ?? []) { row($0, showPath: false) }
+      if !rows.isEmpty {
+        Section("Files") {
+          ForEach(rows) { row in
+            if row.kind == .folder { folderRow(row, searching: !search.isEmpty) } else { fileRow(row) }
+          }
         }
         .listRowBackground(Palette.panel)
       }
@@ -74,19 +84,95 @@ struct FolderView: View {
     .navigationTitle(folder.name)
     .navigationBarTitleDisplayMode(.inline)
     .searchable(text: $query, prompt: "Files")
-    .overlay { ResourceStatus(resource: tree, failure: "Can't read \(folder.name)") }
-    .task { await load() }
+    .onChange(of: query) { closedInSearch = [] }
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button("Collapse all", systemImage: "rectangle.compress.vertical") { remember([]) }
+          .disabled(open.isEmpty || !search.isEmpty)
+      }
+    }
+    .overlay {
+      if layout != nil, !search.isEmpty, rows.isEmpty, changed.isEmpty {
+        ContentUnavailableView.search(text: query)
+      } else {
+        ResourceStatus(resource: tree, failure: "Can't read \(folder.name)")
+      }
+    }
+    .task {
+      open = OpenFolders.read(folder.path)
+      await load()
+    }
     .refreshable { await load() }
   }
 
-  private func row(_ entry: CodeTree.Entry, showPath: Bool) -> some View {
+  // A tap opens or closes it. During a search that only lasts until the search changes.
+  private func folderRow(_ row: FileTree.Row, searching: Bool) -> some View {
+    Button {
+      withAnimation(.snappy(duration: 0.2)) {
+        if searching {
+          closedInSearch.formSymmetricDifference([row.path])
+        } else {
+          remember(open.symmetricDifference([row.path]))
+        }
+      }
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: "chevron.right")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(Palette.dim)
+          .rotationEffect(.degrees(row.isOpen ? 90 : 0))
+          .frame(width: indent)
+
+        Image(systemName: row.isOpen ? "folder.fill" : "folder")
+          .foregroundStyle(Palette.muted)
+          .frame(width: icon)
+
+        Text(row.name).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.middle)
+
+        Spacer(minLength: 8)
+
+        if row.holdsChanges {
+          Circle().fill(Palette.yellow).frame(width: 7, height: 7).accessibilityHidden(true)
+        }
+      }
+      .padding(.leading, depth(row))
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(row.holdsChanges ? "\(row.name), folder, changed inside" : "\(row.name), folder")
+    .accessibilityValue(row.isOpen ? "Expanded" : "Collapsed")
+    .accessibilityIdentifier("folder:\(row.path)")
+  }
+
+  private func fileRow(_ row: FileTree.Row) -> some View {
+    NavigationLink(value: Route.editor(folder, row.path)) {
+      HStack(spacing: 6) {
+        Color.clear.frame(width: indent, height: 1)
+
+        FileTypeIcon(path: row.name).frame(width: icon)
+
+        Text(row.name).font(.mono(14)).foregroundStyle(FileIcon.tint(row.status, base: Palette.text)).lineLimit(1)
+          .truncationMode(.middle)
+
+        Spacer(minLength: 8)
+
+        if let status = row.status {
+          Text(FileIcon.letter(status)).font(.mono(12, weight: .bold)).foregroundStyle(FileIcon.tint(status))
+        }
+      }
+      .padding(.leading, depth(row))
+    }
+    .accessibilityIdentifier("file:\(row.path)")
+  }
+
+  private func changeRow(_ entry: CodeTree.Entry) -> some View {
     NavigationLink(value: Route.editor(folder, entry.path)) {
       HStack(spacing: 10) {
-        FileTypeIcon(path: entry.name).frame(width: 22)
+        FileTypeIcon(path: entry.name).frame(width: icon)
 
         VStack(alignment: .leading, spacing: 1) {
           Text(entry.name).font(.mono(14)).foregroundStyle(FileIcon.tint(entry.status, base: Palette.text)).lineLimit(1)
-          if showPath, !entry.directory.isEmpty {
+          if !entry.directory.isEmpty {
             Text(entry.directory).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
           }
         }
@@ -100,10 +186,49 @@ struct FolderView: View {
     }
   }
 
+  // Deep folders stop stepping in, so a name still fits on a phone.
+  private func depth(_ row: FileTree.Row) -> CGFloat { CGFloat(min(row.depth, 8)) * indent }
+
+  private func remember(_ folders: Set<String>) {
+    open = folders
+    OpenFolders.keep(folders, for: folder.path)
+  }
+
   private func load() async {
     await tree.load(app.client) {
       try await $0.get(VisorClient.path("/api/code/tree", ["folder": folder.path]), as: CodeTree.self)
     }
+
+    guard let read = tree.value else { return }
+
+    layout = await Task.detached { FileTree(read) }.value
+  }
+}
+
+/// The folders left open in each Code folder's tree, kept on this iPhone across launches for the
+/// folders visited last.
+enum OpenFolders {
+  private struct Kept: Codable {
+    let folder: String
+    let open: [String]
+  }
+
+  private static let limit = 30
+
+  private static var kept: [Kept] {
+    UserDefaults.standard.data(forKey: AppPreferences.openFolders)
+      .flatMap { try? JSONDecoder().decode([Kept].self, from: $0) } ?? []
+  }
+
+  static func read(_ folder: String) -> Set<String> {
+    Set(kept.first { $0.folder == folder }?.open ?? [])
+  }
+
+  static func keep(_ open: Set<String>, for folder: String) {
+    let others = kept.filter { $0.folder != folder }
+    let next = (open.isEmpty ? others : [Kept(folder: folder, open: open.sorted())] + others).prefix(limit)
+
+    UserDefaults.standard.set(try? JSONEncoder().encode(Array(next)), forKey: AppPreferences.openFolders)
   }
 }
 

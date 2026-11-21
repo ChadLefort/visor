@@ -836,6 +836,55 @@ final class Tour: XCTestCase {
     shot("code-saved")
   }
 
+  // The file tree: a folder opens and closes in place, a file inside it opens in the editor, and a
+  // search opens the folders its matches sit in.
+  func testFileTree() {
+    visit("visor://code", "file-tree-folders", wait: 8)
+
+    let folder = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
+
+    XCTAssertTrue(folder.waitForExistence(timeout: 5))
+    folder.tap()
+
+    let source = app.buttons["folder:src"]
+    let nested = app.buttons["file:src/greeting.ts"]
+
+    XCTAssertTrue(source.waitForExistence(timeout: 10))
+    // Closed until the owner opens it, unless an earlier run left it open.
+    if source.value as? String == "Expanded" { source.tap() }
+    XCTAssertFalse(nested.waitForExistence(timeout: 1))
+    shot("file-tree-collapsed")
+
+    source.tap()
+    XCTAssertEqual(source.value as? String, "Expanded")
+    XCTAssertTrue(nested.waitForExistence(timeout: 2))
+    shot("file-tree-expanded")
+
+    source.tap()
+    XCTAssertEqual(source.value as? String, "Collapsed")
+    XCTAssertFalse(nested.waitForExistence(timeout: 1))
+
+    source.tap()
+    nested.tap()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 20))
+    shot("file-tree-editor")
+
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(source.waitForExistence(timeout: 5))
+    // It stays open on the way back.
+    XCTAssertEqual(source.value as? String, "Expanded")
+    source.tap()
+
+    let search = app.searchFields.firstMatch
+
+    XCTAssertTrue(search.waitForExistence(timeout: 5))
+    search.tap()
+    search.typeText("chamb")
+    XCTAssertTrue(app.buttons["file:src/chambers.ts"].waitForExistence(timeout: 3))
+    XCTAssertFalse(app.buttons["file:src/greeting.ts"].exists)
+    shot("file-tree-search")
+  }
+
   // The board, its filters, an issue and its status and assignee pickers, opened without writing to
   // the shared demo.
   func testJira() {

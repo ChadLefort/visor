@@ -15,4 +15,6 @@ enum AppPreferences {
   static let server = "server"
   static let speakReplies = "speakReplies"
   static let handsFree = "sentinelHandsFree"
+  /// The folders left open in each Code folder's file tree.
+  static let openFolders = "codeOpenFolders"
 }
