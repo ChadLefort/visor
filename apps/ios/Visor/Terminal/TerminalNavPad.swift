@@ -1,7 +1,8 @@
 import SwiftUI
 import TerminalCore
 
-/// The floating arrow pad: Backspace, the arrows, Return and clear, each repeating while held. Its grip
+/// The floating arrow pad: a d-pad for the arrows, and Backspace, Return and clear beside it, each
+/// repeating while held. Its grip
 /// drags it anywhere on the screen, and the lock pins it there.
 struct TerminalNavPad: View {
   let keyboard: TerminalKeyboard
@@ -11,7 +12,11 @@ struct TerminalNavPad: View {
   @AppStorage(TerminalSettings.pad) private var showsPad = false
   @GestureState private var drag = CGSize.zero
 
-  fileprivate static let key: CGFloat = 58
+  /// One arm of the d-pad, and a third of its width.
+  fileprivate static let arm: CGFloat = 54
+  fileprivate static let gap: CGFloat = 9
+  /// The round keys beside it, three of which span the d-pad's height.
+  fileprivate static let key: CGFloat = (arm * 3 - gap * 2) / 3
 
   var body: some View {
     VStack(spacing: 6) {
@@ -46,25 +51,19 @@ struct TerminalNavPad: View {
           .frame(width: 30, height: 22)
       }
 
-      Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-        GridRow {
+      HStack(spacing: 12) {
+        DPad(keyboard: keyboard)
+
+        VStack(spacing: Self.gap) {
           PadKey(title: "Backspace", symbol: "delete.left") { keyboard.press(.backspace) }
-          PadKey(title: "Up", symbol: "chevron.up") { keyboard.press(.up) }
+          PadKey(title: "Return", symbol: "return", repeats: false) { keyboard.press(.enter) }
           PadKey(title: "Clear the screen", symbol: "eraser", repeats: false) {
             keyboard.press(.character("l"), [.control])
           }
         }
-        GridRow {
-          PadKey(title: "Left", symbol: "chevron.left") { keyboard.press(.left) }
-          PadKey(title: "Return", symbol: "return", repeats: false) { keyboard.press(.enter) }
-          PadKey(title: "Right", symbol: "chevron.right") { keyboard.press(.right) }
-        }
-        GridRow {
-          Color.clear.frame(width: Self.key, height: Self.key)
-          PadKey(title: "Down", symbol: "chevron.down") { keyboard.press(.down) }
-          Color.clear.frame(width: Self.key, height: Self.key)
-        }
       }
+      .padding(.horizontal, 4)
+      .padding(.bottom, 4)
     }
     .padding(8)
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 26))
@@ -72,20 +71,116 @@ struct TerminalNavPad: View {
   }
 }
 
-/// A key on the pad, sent again and again while it's held, faster the longer.
+/// The arrows as one cross, like a gamepad's: each arm its own key, lit while it's held.
+private struct DPad: View {
+  let keyboard: TerminalKeyboard
+
+  var body: some View {
+    let arm = TerminalNavPad.arm
+
+    ZStack {
+      Cross(arm: arm).fill(Palette.panelLight.opacity(0.8))
+      Cross(arm: arm).stroke(Palette.border.opacity(0.7), lineWidth: 1)
+      Circle().fill(Palette.bg.opacity(0.35)).frame(width: arm * 0.5, height: arm * 0.5)
+
+      VStack(spacing: 0) {
+        Arm(title: "Up", degrees: 0) { keyboard.press(.up) }
+
+        HStack(spacing: 0) {
+          Arm(title: "Left", degrees: -90) { keyboard.press(.left) }
+          Color.clear.frame(width: arm, height: arm)
+          Arm(title: "Right", degrees: 90) { keyboard.press(.right) }
+        }
+
+        Arm(title: "Down", degrees: 180) { keyboard.press(.down) }
+      }
+    }
+    .frame(width: arm * 3, height: arm * 3)
+  }
+}
+
+/// One arm of the d-pad, drawn pointing up and turned to its direction.
+private struct Arm: View {
+  let title: String
+  let degrees: Double
+  let action: () -> Void
+
+  var body: some View {
+    PadButton(title: title, repeats: true, action: action) { held in
+      ZStack {
+        UnevenRoundedRectangle(topLeadingRadius: Cross.radius, topTrailingRadius: Cross.radius)
+          .fill(held ? Palette.accentSoft : .clear)
+          .padding(1)
+        Triangle()
+          .fill(held ? Palette.accent : Palette.text.opacity(0.85))
+          .frame(width: 14, height: 11)
+          .offset(y: -3)
+      }
+      .frame(width: TerminalNavPad.arm, height: TerminalNavPad.arm)
+      .rotationEffect(.degrees(degrees))
+    }
+  }
+}
+
+/// A plus of four arms round a centre, each `arm` wide, with rounded ends.
+private nonisolated struct Cross: Shape {
+  static let radius: CGFloat = 14
+  let arm: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    let across = Path(
+      roundedRect: CGRect(x: rect.minX, y: rect.midY - arm / 2, width: rect.width, height: arm),
+      cornerRadius: Self.radius)
+    let down = Path(
+      roundedRect: CGRect(x: rect.midX - arm / 2, y: rect.minY, width: arm, height: rect.height),
+      cornerRadius: Self.radius)
+
+    return across.union(down)
+  }
+}
+
+/// A filled triangle pointing up.
+private nonisolated struct Triangle: Shape {
+  func path(in rect: CGRect) -> Path {
+    var path = Path()
+
+    path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+    path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+    path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+    path.closeSubpath()
+
+    return path
+  }
+}
+
+/// A round key beside the d-pad.
 private struct PadKey: View {
   let title: String
   let symbol: String
   var repeats = true
   let action: () -> Void
+
+  var body: some View {
+    PadButton(title: title, repeats: repeats, action: action) { held in
+      Image(systemName: symbol)
+        .font(.system(size: 17, weight: .semibold))
+        .foregroundStyle(held ? Palette.accent : Palette.text)
+        .frame(width: TerminalNavPad.key, height: TerminalNavPad.key)
+        .background(held ? Palette.accentSoft : Palette.panelLight.opacity(0.7), in: .circle)
+    }
+  }
+}
+
+/// A key on the pad, sent again and again while it's held, faster the longer.
+private struct PadButton<Label: View>: View {
+  let title: String
+  let repeats: Bool
+  let action: () -> Void
+  @ViewBuilder let label: (_ held: Bool) -> Label
   @State private var held: Task<Void, Never>?
 
   var body: some View {
-    Image(systemName: symbol)
-      .font(.system(size: 19, weight: .semibold))
-      .foregroundStyle(held == nil ? Palette.text : Palette.accent)
-      .frame(width: TerminalNavPad.key, height: TerminalNavPad.key)
-      .background(held == nil ? Palette.panelLight.opacity(0.7) : Palette.accentSoft, in: .circle)
+    label(held != nil)
       .contentShape(.rect)
       .gesture(
         DragGesture(minimumDistance: 0)

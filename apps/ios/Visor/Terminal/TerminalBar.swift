@@ -17,7 +17,7 @@ struct TerminalBar: View {
 
   var body: some View {
     HStack(spacing: 6) {
-      BarIcon(title: "Arrow pad", symbol: "arrow.up.and.down.and.arrow.left.and.right", active: showsPad) {
+      BarIcon(title: "Arrow pad", symbol: "dpad.fill", active: showsPad) {
         showsPad.toggle()
       }
       BarIcon(title: "Snippets", symbol: "curlybraces", active: keyboard.panelOpen) {
