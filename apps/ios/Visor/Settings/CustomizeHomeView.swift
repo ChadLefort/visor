@@ -151,6 +151,7 @@ private struct CardRow: View {
         } label: {
           MenuValue(text: card.shows.title)
         }
+        .accessibilityIdentifier("weather-shows")
       }
 
       if on, card.kind == .server, !systems.isEmpty {

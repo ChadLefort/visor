@@ -385,6 +385,62 @@ final class Tour: XCTestCase {
     shot("linked-conversation")
   }
 
+  func testWeatherCards() {
+    app.launchArguments += ["-VisorFakeForecast", "YES"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
+
+    let customize = app.buttons["Customize Home"].firstMatch
+
+    for _ in 0..<4 where !customize.isHittable { app.swipeUp() }
+
+    customize.tap()
+    XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
+
+    // Three weather cards: the weather now, the hours and the days.
+    for shows in ["Now", "Hours", "Days"] {
+      let add = app.buttons["add-weather"].firstMatch
+
+      for _ in 0..<3 where !add.isHittable { app.swipeUp() }
+
+      add.tap()
+      sleep(1)
+
+      guard shows != "Now" else { continue }
+
+      app.swipeDown()
+      app.swipeDown()
+
+      let menus = app.buttons.matching(identifier: "weather-shows")
+      let menu = menus.element(boundBy: menus.count - 1)
+
+      if menu.waitForExistence(timeout: 3) {
+        menu.tap()
+        app.buttons[shows].firstMatch.tap()
+        sleep(1)
+      }
+    }
+
+    app.navigationBars.buttons.firstMatch.tap()
+    sleep(3)
+
+    for index in 1...3 {
+      app.swipeUp()
+      sleep(1)
+      shot("weather-\(index)")
+    }
+
+    for _ in 0..<4 where !customize.isHittable { app.swipeUp() }
+
+    customize.tap()
+
+    let reset = app.buttons["Put back the default cards"].firstMatch
+
+    for _ in 0..<5 where !reset.isHittable { app.swipeUp() }
+
+    reset.tap()
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 

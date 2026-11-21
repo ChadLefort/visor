@@ -301,7 +301,7 @@ struct WeatherCard: View {
     // Without the forecast's own reading, the greeting's weather line stands in.
     if let now = forecast.now ?? app.weather.map({ Forecast.Now(reading: $0) }) {
       HStack(alignment: .center, spacing: 16) {
-        Image(systemName: HomeWeather.symbol(now.condition)).symbolRenderingMode(.multicolor).font(.system(size: 40))
+        WeatherGlyph(condition: now.condition).font(.system(size: 40))
 
         VStack(alignment: .leading, spacing: 2) {
           Text(degrees(now.temperature)).font(.mono(40, weight: .semibold)).foregroundStyle(Palette.text)
@@ -334,7 +334,7 @@ struct WeatherCard: View {
         ForEach(hours.prefix(12)) { hour in
           VStack(spacing: 6) {
             Text(hour.date.map { $0.formatted(.dateTime.hour()) } ?? "").font(.caption).foregroundStyle(Palette.dim)
-            Image(systemName: HomeWeather.symbol(hour.condition)).symbolRenderingMode(.multicolor).font(.title3)
+            WeatherGlyph(condition: hour.condition).font(.title3)
               .frame(height: 26)
             Text(degrees(hour.temperature)).font(.mono(15, weight: .medium)).foregroundStyle(Palette.text)
             if let rain = hour.precipitation, rain >= 10 {
@@ -362,7 +362,7 @@ struct WeatherCard: View {
           )
           .frame(width: 52, alignment: .leading)
           .foregroundStyle(Palette.text)
-          Image(systemName: HomeWeather.symbol(day.condition)).symbolRenderingMode(.multicolor).frame(width: 28)
+          WeatherGlyph(condition: day.condition).frame(width: 28)
           Text(day.low.map(degrees) ?? "").font(.mono(14)).foregroundStyle(Palette.dim).frame(
             width: 40, alignment: .trailing)
           TemperatureBar(low: day.low ?? day.high, high: day.high, range: low...max(high, low + 1))
@@ -373,6 +373,31 @@ struct WeatherCard: View {
       }
     }
     .padding(.bottom, 10)
+  }
+}
+
+/// A condition's symbol in colour: the cloud in the text's, and the sun, rain, snow or lightning in
+/// their own.
+struct WeatherGlyph: View {
+  let condition: String
+
+  var body: some View {
+    let symbol = HomeWeather.symbol(condition)
+    let accent = Self.accent(condition)
+
+    Image(systemName: symbol)
+      .symbolRenderingMode(.palette)
+      .foregroundStyle(symbol.hasPrefix("cloud") || symbol == "wind" ? Palette.text : accent, accent)
+  }
+
+  private static func accent(_ condition: String) -> Color {
+    switch condition {
+    case "sunny", "partlycloudy", "lightning", "lightning-rainy", "exceptional": Palette.yellow
+    case "rainy", "pouring": Palette.blue
+    case "snowy", "snowy-rainy", "hail": Palette.cyan
+    case "clear-night": Palette.purple
+    default: Palette.muted
+    }
   }
 }
 
