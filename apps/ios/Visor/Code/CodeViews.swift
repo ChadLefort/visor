@@ -52,7 +52,8 @@ struct FolderView: View {
   @State private var open: Set<String> = []
   @State private var closedInSearch: Set<String> = []
   @State private var query = ""
-  @ScaledMetric(relativeTo: .body) private var indent = 14
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @ScaledMetric(relativeTo: .body) private var chevron = 14
   @ScaledMetric(relativeTo: .body) private var icon = 22
 
   var body: some View {
@@ -118,16 +119,20 @@ struct FolderView: View {
     } label: {
       HStack(spacing: 6) {
         Image(systemName: "chevron.right")
-          .font(.caption.weight(.semibold))
+          .font(.system(size: columns.chevron * 0.85, weight: .semibold))
           .foregroundStyle(Palette.dim)
           .rotationEffect(.degrees(row.isOpen ? 90 : 0))
-          .frame(width: indent)
+          .frame(width: columns.chevron)
 
+        // As big as a file's icon, so names line up.
         Image(systemName: row.isOpen ? "folder.fill" : "folder")
+          .resizable()
+          .scaledToFit()
           .foregroundStyle(Palette.muted)
-          .frame(width: icon)
+          .frame(width: 18, height: 18)
+          .frame(width: columns.icon)
 
-        Text(row.name).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.middle)
+        Text(row.name).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(lines).truncationMode(.middle)
 
         Spacer(minLength: 8)
 
@@ -147,12 +152,12 @@ struct FolderView: View {
   private func fileRow(_ row: FileTree.Row) -> some View {
     NavigationLink(value: Route.editor(folder, row.path)) {
       HStack(spacing: 6) {
-        Color.clear.frame(width: indent, height: 1)
+        Color.clear.frame(width: columns.chevron, height: 1)
 
-        FileTypeIcon(path: row.name).frame(width: icon)
+        FileTypeIcon(path: row.name).frame(width: columns.icon)
 
-        Text(row.name).font(.mono(14)).foregroundStyle(FileIcon.tint(row.status, base: Palette.text)).lineLimit(1)
-          .truncationMode(.middle)
+        Text(row.name).font(.mono(14)).foregroundStyle(FileIcon.tint(row.status, base: Palette.text))
+          .lineLimit(lines).truncationMode(.middle)
 
         Spacer(minLength: 8)
 
@@ -168,7 +173,7 @@ struct FolderView: View {
   private func changeRow(_ entry: CodeTree.Entry) -> some View {
     NavigationLink(value: Route.editor(folder, entry.path)) {
       HStack(spacing: 10) {
-        FileTypeIcon(path: entry.name).frame(width: icon)
+        FileTypeIcon(path: entry.name).frame(width: columns.icon)
 
         VStack(alignment: .leading, spacing: 1) {
           Text(entry.name).font(.mono(14)).foregroundStyle(FileIcon.tint(entry.status, base: Palette.text)).lineLimit(1)
@@ -186,8 +191,13 @@ struct FolderView: View {
     }
   }
 
-  // Deep folders stop stepping in, so a name still fits on a phone.
-  private func depth(_ row: FileTree.Row) -> CGFloat { CGFloat(min(row.depth, 8)) * indent }
+  // The chevron and icon grow with the text only so far, and each level steps in the same small
+  // amount at every size, stopping after eight, so a deep name still fits on a phone.
+  private var columns: (chevron: CGFloat, icon: CGFloat) { (min(chevron, 22), min(icon, 30)) }
+
+  private var lines: Int { typeSize.isAccessibilitySize ? 3 : 1 }
+
+  private func depth(_ row: FileTree.Row) -> CGFloat { CGFloat(min(row.depth, 8)) * 12 }
 
   private func remember(_ folders: Set<String>) {
     open = folders

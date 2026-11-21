@@ -836,6 +836,14 @@ final class Tour: XCTestCase {
     shot("code-saved")
   }
 
+  // Scrolls the list until the row is on screen, as rows further down aren't drawn until then.
+  @discardableResult
+  private func reveal(_ row: XCUIElement) -> XCUIElement {
+    for _ in 0..<12 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+
+    return row
+  }
+
   // The file tree: a folder opens and closes in place, a file inside it opens in the editor, and a
   // search opens the folders its matches sit in.
   func testFileTree() {
@@ -849,7 +857,8 @@ final class Tour: XCTestCase {
     let source = app.buttons["folder:src"]
     let nested = app.buttons["file:src/greeting.ts"]
 
-    XCTAssertTrue(source.waitForExistence(timeout: 10))
+    XCTAssertTrue(app.staticTexts["Files"].waitForExistence(timeout: 10))
+    reveal(source)
     // Closed until the owner opens it, unless an earlier run left it open.
     if source.value as? String == "Expanded" { source.tap() }
     XCTAssertFalse(nested.waitForExistence(timeout: 1))
@@ -867,6 +876,7 @@ final class Tour: XCTestCase {
     source.tap()
     nested.tap()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 20))
+    sleep(2)
     shot("file-tree-editor")
 
     app.navigationBars.buttons.firstMatch.tap()
