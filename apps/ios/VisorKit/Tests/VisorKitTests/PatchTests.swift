@@ -31,6 +31,23 @@ struct PatchTests {
     rename to b.txt
     """
 
+  @Test func aLineThatLooksLikeAHeaderInsideAHunkIsKept() throws {
+    let patch = """
+      diff --git a/q.sql b/q.sql
+      --- a/q.sql
+      +++ b/q.sql
+      @@ -1,2 +1,2 @@
+      --- a comment
+      +++ another
+       select 1;
+      """
+
+    let lines = try #require(PatchFile.parse(patch).first?.hunks.first?.lines)
+
+    #expect(lines.map(\.kind) == [.removed, .added, .context])
+    #expect(lines.map(\.text) == ["-- a comment", "++ another", "select 1;"])
+  }
+
   @Test func readsFilesHunksAndLineNumbers() throws {
     let files = PatchFile.parse(patch)
 

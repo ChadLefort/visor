@@ -72,7 +72,7 @@ public struct PatchFile: Sendable, Hashable, Identifiable {
       if file.hunks.isEmpty
         || !(line.hasPrefix(" ") || line.hasPrefix("+") || line.hasPrefix("-") || line.hasPrefix("\\")
           || line.hasPrefix("@@"))
-        || line.hasPrefix("+++ ") || line.hasPrefix("--- ")
+        || (file.hunks.isEmpty && (line.hasPrefix("+++ ") || line.hasPrefix("--- ")))
       {
         if line.hasPrefix("new file mode") {
           file.change = .added

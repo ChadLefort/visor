@@ -76,8 +76,8 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     public let diskPercent: Double
     /// Seconds since it booted.
     public let uptime: Double?
-    /// CPU over the last hour, as `[epochMs, percent]`.
-    public let spark: [[Double]]
+    /// CPU over the last hour, as `[epochMs, percent]`; the overview has it, a system's page doesn't.
+    public let spark: [[Double]]?
   }
 
   public struct Container: Decodable, Sendable, Hashable, Identifiable {
@@ -92,6 +92,36 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
 
   public let connected: Bool
   public let error: String?
+  public let url: String?
   public let systems: [System]
   public let containers: [Container]?
+}
+
+/// One Beszel system's page, `ServerDetailSchema`: its readings over a range and its containers.
+public struct ServerDetail: Decodable, Sendable, Hashable {
+  public struct Series: Decodable, Sendable, Hashable {
+    /// Epoch milliseconds, oldest first; one entry per record in every list.
+    public let at: [Double]
+    public let cpu: [Double]
+    /// Bytes in use.
+    public let memory: [Double]
+    /// Bytes a second.
+    public let recv: [Double]
+    public let sent: [Double]
+    public let read: [Double]
+    public let write: [Double]
+  }
+
+  public struct Container: Decodable, Sendable, Hashable, Identifiable {
+    public let name: String
+    public let cpu: Double
+    public let memory: Double
+
+    public var id: String { name }
+  }
+
+  public let url: String
+  public let system: ServersOverview.System
+  public let series: Series
+  public let containers: [Container]
 }

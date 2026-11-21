@@ -522,6 +522,27 @@ final class Tour: XCTestCase {
     }
   }
 
+  func testServers() {
+    app.launch()
+    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 15))
+    app.buttons["Sidebar"].firstMatch.tap()
+    app.buttons["Servers"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Servers"].waitForExistence(timeout: 5))
+    sleep(3)
+    shot("servers-list")
+
+    let system = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'atlas'")).firstMatch
+
+    if system.waitForExistence(timeout: 5) {
+      system.tap()
+      sleep(4)
+      shot("servers-detail")
+      app.buttons["24h"].firstMatch.tap()
+      sleep(3)
+      shot("servers-detail-day")
+    }
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 

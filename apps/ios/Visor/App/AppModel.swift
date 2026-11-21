@@ -39,6 +39,9 @@ enum Route: Hashable {
   case file(CodeFolder, String, String?)
   case settings
   case customizeHome
+  case servers
+  /// A Beszel system's charts, by its id and name.
+  case server(String, String)
   /// A file in the web app's editor.
   case editor(CodeFolder, String)
   case sidebarSettings

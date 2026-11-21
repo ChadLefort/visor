@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 import VisorKit
 
@@ -463,25 +462,16 @@ struct ServerCard: View {
       } else if let shown {
         VStack(alignment: .leading, spacing: 12) {
           HStack(spacing: 8) {
-            Circle().fill(color(shown.status)).frame(width: 8, height: 8)
-            Text(shown.status.capitalized).font(.footnote.weight(.medium)).foregroundStyle(color(shown.status))
+            Circle().fill(ServerState.color(shown.status)).frame(width: 8, height: 8)
+            Text(shown.status.capitalized).font(.footnote.weight(.medium)).foregroundStyle(
+              ServerState.color(shown.status))
             if let uptime = shown.uptime {
               Text("Up \(Duration.seconds(uptime).formatted(.units(allowed: [.days, .hours], width: .narrow)))")
                 .font(.footnote).foregroundStyle(Palette.dim)
             }
           }
 
-          Chart(shown.spark.compactMap { $0.count == 2 ? ($0[0], $0[1]) : nil }, id: \.0) { point in
-            AreaMark(x: .value("Time", Date(timeIntervalSince1970: point.0 / 1000)), y: .value("CPU", point.1))
-              .foregroundStyle(
-                LinearGradient(colors: [Palette.cyan.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
-            LineMark(x: .value("Time", Date(timeIntervalSince1970: point.0 / 1000)), y: .value("CPU", point.1))
-              .foregroundStyle(Palette.cyan)
-          }
-          .chartXAxis(.hidden)
-          .chartYAxis(.hidden)
-          .chartYScale(domain: 0...100)
-          .frame(height: 48)
+          Spark(points: shown.spark ?? []).frame(height: 48)
 
           HStack(spacing: 14) {
             Meter(label: "CPU", percent: shown.cpu)
@@ -497,13 +487,6 @@ struct ServerCard: View {
     }
   }
 
-  private func color(_ status: String) -> Color {
-    switch status {
-    case "up": Palette.green
-    case "down": Palette.red
-    default: Palette.yellow
-    }
-  }
 }
 
 private struct Meter: View {

@@ -4,7 +4,7 @@ import VisorKit
 
 /// The sidebar's places, which the owner orders and hides in Settings, Sidebar, as the web's rail.
 enum Place: String, CaseIterable, Codable, Identifiable {
-  case home, needs, work, chats, todos, calendar, code, terminal
+  case home, needs, work, chats, todos, calendar, code, terminal, servers
 
   var id: String { rawValue }
 
@@ -18,6 +18,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: "Calendar"
     case .code: "Code"
     case .terminal: "Terminal"
+    case .servers: "Servers"
     }
   }
 
@@ -31,6 +32,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: "calendar"
     case .code: "chevron.left.forwardslash.chevron.right"
     case .terminal: "apple.terminal"
+    case .servers: "server.rack"
     }
   }
 
@@ -44,6 +46,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: Palette.red
     case .code: Palette.orange
     case .terminal: Palette.cyan
+    case .servers: Palette.blue
     }
   }
 
@@ -57,6 +60,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: [.calendar]
     case .code: [.code]
     case .terminal: [.terminals]
+    case .servers: [.servers]
     }
   }
 
@@ -68,6 +72,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .todos: "todos"
     case .calendar: "calendar"
     case .code: "code"
+    case .servers: "servers"
     default: nil
     }
   }
