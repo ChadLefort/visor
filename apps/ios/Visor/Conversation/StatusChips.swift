@@ -15,22 +15,37 @@ struct ProviderMark: View {
   }
 }
 
+/// How full something is, as a ring filling clockwise from the top over the border's track.
+struct Ring: View {
+  let percent: Double?
+  let color: Color
+
+  var body: some View {
+    ZStack {
+      Circle().stroke(Palette.border, lineWidth: 2.5)
+
+      if let percent {
+        Circle()
+          .trim(from: 0, to: min(percent, 100) / 100)
+          .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+          .rotationEffect(.degrees(-90))
+      }
+    }
+  }
+}
+
 /// A ring with its number inside, for a toolbar button, like Home's usage.
 struct RingBadge: View {
   let percent: Double
   let color: Color
 
   var body: some View {
-    ZStack {
-      Circle().stroke(Palette.border, lineWidth: 2.5)
-      Circle()
-        .trim(from: 0, to: min(percent, 100) / 100)
-        .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-        .rotationEffect(.degrees(-90))
-      Text("\(Int(percent.rounded()))").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(
-        Palette.text)
-    }
-    .frame(width: 28, height: 28)
+    Ring(percent: percent, color: color)
+      .overlay {
+        Text("\(Int(percent.rounded()))").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(
+          Palette.text)
+      }
+      .frame(width: 28, height: 28)
   }
 }
 
@@ -41,17 +56,7 @@ struct RingChip: View {
 
   var body: some View {
     HStack(spacing: 5) {
-      ZStack {
-        Circle().stroke(Palette.border, lineWidth: 2.5)
-
-        if let percent {
-          Circle()
-            .trim(from: 0, to: min(percent, 100) / 100)
-            .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-            .rotationEffect(.degrees(-90))
-        }
-      }
-      .frame(width: 15, height: 15)
+      Ring(percent: percent, color: color).frame(width: 15, height: 15)
 
       Text(percent.map { "\(Int($0.rounded()))%" } ?? "n/a").font(.mono(12)).foregroundStyle(color)
     }
@@ -251,6 +256,7 @@ struct ContextSheet: View {
   @State private var focus = ""
   @State private var burden: ContextBurden?
   @State private var measured = false
+  @State private var unmeasured: String?
 
   var body: some View {
     NavigationStack {
@@ -286,6 +292,9 @@ struct ContextSheet: View {
             ForEach(burden.parts) { part in BurdenPart(part: part, total: burden.tokens) }
           }
           .listRowBackground(Palette.panel)
+        } else if let unmeasured {
+          Section { Text("Couldn't measure what's in it: \(unmeasured)").foregroundStyle(Palette.dim) }
+            .listRowBackground(Palette.panel)
         } else if !measured {
           Section { Text("Measuring what's in it…").foregroundStyle(Palette.dim) }.listRowBackground(Palette.panel)
         }
@@ -308,7 +317,12 @@ struct ContextSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .task {
-        burden = try? await model.client?.get(AppModel.path(model.key, "context-burden"), as: ContextBurden.self)
+        do {
+          burden = try await model.client?.get(AppModel.path(model.key, "context-burden"), as: ContextBurden.self)
+        } catch {
+          unmeasured = error.localizedDescription
+        }
+
         measured = true
       }
     }
@@ -316,9 +330,10 @@ struct ContextSheet: View {
   }
 
   private var used: String {
-    guard let tokens = agent.context?.tokens, let window = agent.context?.window, window > 0 else { return "Unknown" }
+    guard let tokens = agent.context?.tokens, let window = agent.context?.window, let percent = agent.contextPercent
+    else { return "Unknown" }
 
-    return "\(Self.short(tokens)) of \(Self.short(window)) · \(Int((tokens / window * 100).rounded()))%"
+    return "\(Self.short(tokens)) of \(Self.short(window)) · \(Int(percent.rounded()))%"
   }
 
   static func short(_ value: Double) -> String {
