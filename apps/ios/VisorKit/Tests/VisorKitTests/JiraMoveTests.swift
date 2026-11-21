@@ -14,20 +14,8 @@ private struct ReachableCase: Decodable, Sendable, CustomTestStringConvertible {
   var testDescription: String { name }
 }
 
-private let cases: [ReachableCase] = {
-  let url = URL(fileURLWithPath: #filePath)
-    .deletingLastPathComponent()
-    .appending(path: "../../../../../apps/app/src/web/jira/reachable.fixtures.json")
-    .standardized
-
-  return (try? JSONDecoder().decode([ReachableCase].self, from: Data(contentsOf: url))) ?? []
-}()
-
-private func fixture<T: Decodable>(_ name: String, as type: T.Type = T.self) throws -> T {
-  let url = try #require(Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: nil))
-
-  return try JSONDecoder().decode(type, from: Data(contentsOf: url))
-}
+private let cases: [ReachableCase] =
+  (try? sharedFixture("apps/app/src/web/jira/reachable.fixtures.json")) ?? []
 
 private func transition(_ id: String, _ status: String) -> JiraTransition {
   JiraTransition(id: id, name: "Move to \(status)", status: status, statusCategory: nil)
