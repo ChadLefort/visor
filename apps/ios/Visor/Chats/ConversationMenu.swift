@@ -24,16 +24,7 @@ private struct ConversationMenu: ViewModifier {
           if item.snoozed != nil {
             Button("Unsnooze", systemImage: "alarm.waves.left.and.right") { app.unsnooze(item.key) }
           } else {
-            Menu("Snooze", systemImage: "alarm") {
-              Button("In an hour") { app.snooze(item.key, until: .now.addingTimeInterval(3600)) }
-              Button("This evening") { app.snooze(item.key, until: ConversationSwipes.today(at: 18)) }
-              Button("Tomorrow morning") {
-                app.snooze(item.key, until: ConversationSwipes.today(at: 9).addingTimeInterval(86_400))
-              }
-              Button("Next week") {
-                app.snooze(item.key, until: ConversationSwipes.today(at: 9).addingTimeInterval(7 * 86_400))
-              }
-            }
+            Menu("Snooze", systemImage: "alarm") { SnoozeOptions(key: item.key) }
           }
 
           Button(
@@ -80,6 +71,26 @@ private struct ConversationMenu: ViewModifier {
       } message: {
         Text("Visor stops it and it leaves the list. Its files stay where they are.")
       }
+  }
+}
+
+/// The times a conversation can snooze until, for a row's menu and its swipe.
+struct SnoozeOptions: View {
+  @Environment(AppModel.self) private var app
+  let key: String
+
+  var body: some View {
+    Button("In an hour") { app.snooze(key, until: .now.addingTimeInterval(3600)) }
+    Button("This evening") { app.snooze(key, until: Self.next(18)) }
+    Button("Tomorrow morning") { app.snooze(key, until: Self.next(9).addingTimeInterval(86_400)) }
+    Button("Next week") { app.snooze(key, until: Self.next(9).addingTimeInterval(7 * 86_400)) }
+  }
+
+  // The hour's next time: today's, unless it has passed.
+  private static func next(_ hour: Int) -> Date {
+    let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
+
+    return date > .now ? date : date.addingTimeInterval(86_400)
   }
 }
 

@@ -71,19 +71,10 @@ struct ConversationSwipes: View {
       .tint(Palette.blue)
 
     Menu {
-      Button("In an hour") { app.snooze(item.key, until: .now.addingTimeInterval(3600)) }
-      Button("This evening") { app.snooze(item.key, until: Self.today(at: 18)) }
-      Button("Tomorrow morning") { app.snooze(item.key, until: Self.today(at: 9).addingTimeInterval(86_400)) }
-      Button("Next week") { app.snooze(item.key, until: Self.today(at: 9).addingTimeInterval(7 * 86_400)) }
+      SnoozeOptions(key: item.key)
     } label: {
       Label("Snooze", systemImage: "alarm")
     }
     .tint(Palette.active)
-  }
-
-  static func today(at hour: Int) -> Date {
-    let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
-
-    return date > .now ? date : date.addingTimeInterval(86_400)
   }
 }
