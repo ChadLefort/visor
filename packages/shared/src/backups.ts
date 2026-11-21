@@ -19,3 +19,26 @@ export const BackupRecordSchema = z.object({
 });
 
 export type BackupRecord = z.infer<typeof BackupRecordSchema>;
+
+/** How many automatic backups a Visor keeps, at least and at most. */
+export const BACKUP_KEEP = { min: 1, max: 20 } as const;
+
+/** The owner's choices for automatic backups, kept on this machine only. */
+export const BackupSettingsSchema = z.object({
+  beforeUpdates: z.boolean(),
+  keep: z.int().check(z.minimum(BACKUP_KEEP.min), z.maximum(BACKUP_KEEP.max)),
+});
+
+export type BackupSettings = z.infer<typeof BackupSettingsSchema>;
+
+export const DEFAULT_BACKUP_SETTINGS: BackupSettings = { beforeUpdates: true, keep: 3 };
+
+/** How the last backup or restore Visor tried as it started went, or why it skipped it. */
+export const BackupResultSchema = z.object({
+  action: z.enum(['backup', 'restore']),
+  ok: z.boolean(),
+  at: z.iso.datetime({ offset: true }),
+  message: z.string().check(z.maxLength(2000)),
+});
+
+export type BackupResult = z.infer<typeof BackupResultSchema>;

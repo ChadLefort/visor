@@ -55,21 +55,38 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     { startDesktopApplication },
     { keepBackendLogRotated },
     { builtFrom },
+    { backUpAtStart },
+    { homeDirectory },
   ] = await Promise.all([
     import('@/server/database/profile-paths'),
     import('../auth/profiles/shared-profile'),
     import('./application'),
     import('./log-file'),
     import('@/server/runtime/build-version'),
+    import('@/server/backups/startup'),
+    import('@/server/runtime/home'),
   ]);
 
   markStartup('daemon code');
 
-  const profilePath = options.root ?? sharedProfilePaths().root;
+  const home = homeDirectory();
+  const profilePath = options.root ?? sharedProfilePaths(home).root;
   const resourcesPath = options.resourcesPath ?? defaultBackendResources();
+  const build = await builtFrom(resourcesPath);
+
+  // Backups and restores happen here, before anything has the profile open, and only for the
+  // profile every Visor on this machine shares.
+  if (profilePath === sharedProfilePaths(home).root)
+    await backUpAtStart({
+      home,
+      platform: process.platform === 'darwin' ? 'darwin' : 'linux',
+      now: () => new Date(),
+      build,
+      agent: async () => (await import('@earendil-works/pi-coding-agent')).getAgentDir(),
+    });
 
   keepBackendLogRotated(profilePath);
-  noteStartupBuild(await builtFrom(resourcesPath));
+  noteStartupBuild(build);
 
   const application = await startDesktopApplication(
     { resourcesPath, profilePath },
