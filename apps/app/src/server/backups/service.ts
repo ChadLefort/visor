@@ -29,14 +29,14 @@ type BackupServiceOptions = {
 };
 
 // A trial has the real files set aside, one request at a time, and only for the page's backend.
-const refuseRestart = async (home: string, status: BackendStatus, bootId: string) => {
+const refuseRestart = async (home: string, status: BackendStatus, bootId: string, now: Date) => {
   if (await currentStash(home))
     throw new RequestError(
       'invalid-request',
       'A fresh-user trial is set aside. Put it back with bun run profile fresh restore first.',
     );
 
-  if (readPending(home) || status.restarting)
+  if (readPending(home, now) || status.restarting)
     throw new RequestError(
       'stale',
       'Visor is already restarting for a backup or restore. Wait for it to come back.',
@@ -90,7 +90,7 @@ export const createBackupService = ({
   // The note goes first, so the start after the restart finds it; a refused restart takes it back.
   const restartFor = async (pending: Pending, bootId: string) => {
     checkAvailable();
-    await refuseRestart(home, status(), bootId);
+    await refuseRestart(home, status(), bootId, now());
     await writePending(home, pending);
 
     try {

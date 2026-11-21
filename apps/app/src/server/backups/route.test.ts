@@ -13,7 +13,7 @@ import { pretendPlace, put, temporaryHome } from './backups.fixture';
 import { backupsFolder } from './place';
 import { createBackupRoutes } from './route';
 import { createBackupService } from './service';
-import { readPending, readSettings } from './state';
+import { readPending, readSettings, writePending } from './state';
 
 const countingRestart = (available = true) => {
   const restarts: string[] = [];
@@ -77,7 +77,7 @@ test('a backend that cannot restart, or another profile, lists nothing and refus
     );
   }
 
-  expect(readPending(home.path)).toBeUndefined();
+  expect(readPending(home.path, new Date())).toBeUndefined();
 });
 
 test('back up now leaves a note and restarts once; a second request waits its turn', async () => {
@@ -97,10 +97,10 @@ test('back up now leaves a note and restarts once; a second request waits its tu
 
   // A page from an earlier start can't restart this one.
   expect((await send('/backups', 'POST', { bootId: 'earlier' })).status).toBe(409);
-  expect(readPending(home.path)).toBeUndefined();
+  expect(readPending(home.path, new Date())).toBeUndefined();
 
   expect((await send('/backups', 'POST', { bootId })).status).toBe(200);
-  expect(readPending(home.path)).toMatchObject({ action: 'backup' });
+  expect(readPending(home.path, new Date())).toMatchObject({ action: 'backup' });
 
   const again = await send(`/backups/${name}/restore`, 'POST', { bootId });
 
@@ -108,7 +108,22 @@ test('back up now leaves a note and restarts once; a second request waits its tu
   expect(await again.json()).toMatchObject({
     error: expect.stringContaining('already restarting'),
   });
-  expect(readPending(home.path)).toMatchObject({ action: 'backup' });
+  expect(readPending(home.path, new Date())).toMatchObject({ action: 'backup' });
+  expect(restarts).toEqual(['restart']);
+});
+
+test('a note from a restart that never came no longer holds new requests back', async () => {
+  await using home = await temporaryHome();
+
+  const { restart, restarts } = countingRestart();
+  const send = backupsApi(home.path, restart);
+
+  await writePending(home.path, {
+    action: 'backup',
+    at: new Date(Date.now() - 11 * 60 * 1000).toISOString(),
+  });
+
+  expect((await send('/backups', 'POST', { bootId: restart.status().bootId })).status).toBe(200);
   expect(restarts).toEqual(['restart']);
 });
 
@@ -127,7 +142,7 @@ test('a restart that refuses takes its note back', async () => {
   const response = await send(`/backups/${name}/restore`, 'POST', { bootId: 'boot' });
 
   expect(response.status).toBe(503);
-  expect(readPending(home.path)).toBeUndefined();
+  expect(readPending(home.path, new Date())).toBeUndefined();
 });
 
 test('names, settings and a trial are checked before anything changes', async () => {

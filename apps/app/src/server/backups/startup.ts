@@ -26,9 +26,6 @@ import {
 
 const logger = getLogger(['visor', 'backend', 'backups']);
 
-/** A request older than this was for a restart that never came, so it's dropped. */
-const PENDING_MS = 10 * 60 * 1000;
-
 /** A backend restarting into this one may still be letting go of the lock for this long. */
 const LOCK_WAIT_MS = PROFILE_LOCK_STALE_MS + 2000;
 
@@ -136,15 +133,11 @@ const attempt = async (
 
 // Taken off disk before anything acts on it, so a request that fails can't run at every start.
 const takePending = async ({ home, now }: StartupBackups) => {
-  const pending = readPending(home);
+  const pending = readPending(home, now());
 
   await clearPending(home);
 
-  if (!pending) return undefined;
-
-  const age = now().getTime() - Date.parse(pending.at);
-
-  return age >= 0 && age <= PENDING_MS ? pending : undefined;
+  return pending;
 };
 
 const isUpdate = ({ build, home }: StartupBackups, last: string | undefined) => {

@@ -140,7 +140,7 @@ test('a profile still held after the wait puts the request back for the next sta
   }
 
   expect(await read(database)).toBe('now');
-  expect(readPending(home.path)).toEqual(request);
+  expect(readPending(home.path, new Date(2026, 10, 20, 9, 0))).toEqual(request);
   // The build waits too, so the backup before this update is tried again.
   expect(readState(home.path)).toMatchObject({
     build: '0.1.0 (aaaaaaa)',
