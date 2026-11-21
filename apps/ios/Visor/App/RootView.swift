@@ -129,6 +129,7 @@ struct Sidebar: View {
             count: (app.dashboard?.todos ?? []).filter { !$0.done && ($0.due.map { $0 < .now } ?? false) }.count
           ) { [.todos] }
           place("Calendar", "calendar", tint: Palette.red) { [.calendar] }
+          place("Code", "chevron.left.forwardslash.chevron.right", tint: Palette.orange) { [.code] }
           Button {
             withAnimation(.snappy) { app.sidebarOpen = false }
             app.paletteOpen = true
@@ -270,6 +271,9 @@ extension View {
       case .chats: ChatsView()
       case .todos: TodosView()
       case .calendar: CalendarView()
+      case .code: CodeView()
+      case .folder(let folder): FolderView(folder: folder)
+      case .file(let folder, let path, let status): FileView(folder: folder, path: path, status: status)
       case .settings: SettingsView()
       }
     }

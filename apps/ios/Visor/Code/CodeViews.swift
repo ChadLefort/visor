@@ -1,0 +1,269 @@
+import SwiftUI
+import VisorKit
+
+/// The folders Visor can show the files of, as the web's Code view lists them: projects, repositories
+/// and each ticket's worktree.
+struct CodeView: View {
+  @Environment(AppModel.self) private var app
+  @State private var folders: [CodeFolder]?
+
+  var body: some View {
+    List {
+      ForEach(folders ?? []) { folder in
+        NavigationLink(value: Route.folder(folder)) {
+          HStack(spacing: 12) {
+            TintedIcon(
+              symbol: folder.detail?.hasPrefix("Worktree") == true ? "arrow.triangle.branch" : "folder",
+              tint: Palette.orange)
+
+            VStack(alignment: .leading, spacing: 1) {
+              Text(folder.name).font(.mono(15)).foregroundStyle(Palette.text).lineLimit(1)
+              if let detail = folder.detail { Text(detail).font(.caption).foregroundStyle(Palette.dim) }
+            }
+          }
+        }
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle("Code")
+    .toolbarTitleDisplayMode(.large)
+    .paletteButton()
+    .overlay {
+      if folders == nil {
+        ProgressView()
+      } else if folders?.isEmpty == true {
+        ContentUnavailableView(
+          "No folders", systemImage: "folder", description: Text("Add a project in Visor to see its files here."))
+      }
+    }
+    .task { folders = (try? await app.client?.get("/api/code/folders", as: [CodeFolder].self)) ?? [] }
+  }
+}
+
+/// A folder's files, what changed first, then each directory's, tinted by their git state.
+struct FolderView: View {
+  @Environment(AppModel.self) private var app
+  let folder: CodeFolder
+  @State private var tree: CodeTree?
+  @State private var query = ""
+
+  var body: some View {
+    let files = (tree?.files ?? []).filter { query.isEmpty || $0.path.localizedStandardContains(query) }
+    let changed = files.filter { $0.status != nil }
+    let directories = Dictionary(grouping: files.filter { $0.status == nil }, by: \.directory)
+
+    List {
+      if !changed.isEmpty {
+        Section("Changes") {
+          ForEach(changed) { row($0, showPath: true) }
+        }
+        .listRowBackground(Palette.panel)
+      }
+
+      ForEach(directories.keys.sorted(), id: \.self) { directory in
+        Section(directory.isEmpty ? folder.name : directory) {
+          ForEach(directories[directory] ?? []) { row($0, showPath: false) }
+        }
+        .listRowBackground(Palette.panel)
+      }
+    }
+    .scrollContentBackground(.hidden)
+    .background(Palette.bg)
+    .navigationTitle(folder.name)
+    .navigationBarTitleDisplayMode(.inline)
+    .searchable(text: $query, prompt: "Files")
+    .overlay { if tree == nil { ProgressView() } }
+    .task { await load() }
+    .refreshable { await load() }
+  }
+
+  private func row(_ entry: CodeTree.Entry, showPath: Bool) -> some View {
+    NavigationLink(value: Route.file(folder, entry.path, entry.status)) {
+      HStack(spacing: 10) {
+        Image(systemName: FileIcon.symbol(entry.name)).foregroundStyle(FileIcon.tint(entry.status)).frame(width: 22)
+
+        VStack(alignment: .leading, spacing: 1) {
+          Text(entry.name).font(.mono(14)).foregroundStyle(FileIcon.tint(entry.status, base: Palette.text)).lineLimit(1)
+          if showPath, !entry.directory.isEmpty {
+            Text(entry.directory).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
+          }
+        }
+
+        Spacer(minLength: 8)
+
+        if let status = entry.status {
+          Text(FileIcon.letter(status)).font(.mono(12, weight: .bold)).foregroundStyle(FileIcon.tint(status))
+        }
+      }
+    }
+  }
+
+  private func load() async {
+    let folderQuery = folder.path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? folder.path
+
+    tree = try? await app.client?.get("/api/code/tree?folder=\(folderQuery)", as: CodeTree.self)
+  }
+}
+
+/// A file's text in JetBrains Mono with line numbers, and for a changed one, its diff against HEAD.
+struct FileView: View {
+  @Environment(AppModel.self) private var app
+  let folder: CodeFolder
+  let path: String
+  let status: String?
+  @State private var text: String?
+  @State private var diff: [DiffLine]?
+  @State private var showsChanges = false
+  @State private var problem: String?
+
+  var body: some View {
+    ScrollView([.vertical, .horizontal]) {
+      LazyVStack(alignment: .leading, spacing: 0) {
+        if showsChanges, let diff {
+          ForEach(diff) { line in
+            CodeLine(number: line.number, text: line.text, kind: line.kind)
+          }
+        } else if let text {
+          ForEach(Array(text.components(separatedBy: "\n").enumerated()), id: \.offset) { index, line in
+            CodeLine(number: index + 1, text: line, kind: .kept)
+          }
+        }
+      }
+      .padding(.vertical, 12)
+      // The lazy stack keeps rows it already drew, so the file and its diff each get their own.
+      .id(showsChanges && diff != nil)
+    }
+    .background(Palette.bg)
+    .navigationTitle(path.split(separator: "/").last.map(String.init) ?? path)
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if status != nil, diff != nil {
+        ToolbarItem(placement: .principal) {
+          Picker("Show", selection: $showsChanges) {
+            Text("File").tag(false)
+            Text("Changes").tag(true)
+          }
+          .pickerStyle(.segmented)
+          .frame(width: 190)
+        }
+      }
+
+      ToolbarItem(placement: .topBarTrailing) {
+        if let text { ShareLink(item: text, preview: SharePreview(path)) }
+      }
+    }
+    .overlay {
+      if let problem {
+        ContentUnavailableView("Can't show this file", systemImage: "doc.questionmark", description: Text(problem))
+      } else if text == nil {
+        ProgressView()
+      }
+    }
+    .task { await load() }
+  }
+
+  private func load() async {
+    guard let client = app.client else { return }
+
+    let query = "folder=\(encode(folder.path))&path=\(encode(path))"
+
+    do {
+      let file = try await client.get("/api/code/file?\(query)", as: CodeFile.self)
+
+      guard let now = file.text else {
+        problem = "It's too large or not text."
+
+        return
+      }
+
+      text = now
+
+      if status != nil, let head = try? await client.get("/api/code/head?\(query)", as: CodeHead.self) {
+        diff = DiffLine.diff(from: head.text ?? "", to: now)
+        showsChanges = true
+      }
+    } catch {
+      problem = error.localizedDescription
+    }
+  }
+
+  private func encode(_ value: String) -> String {
+    value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? value
+  }
+}
+
+/// One line of code: its number in the gutter, and a wash of green or red when the diff changed it.
+struct CodeLine: View {
+  let number: Int?
+  let text: String
+  let kind: DiffLine.Kind
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 10) {
+      Text(number.map(String.init) ?? "").frame(width: 38, alignment: .trailing).foregroundStyle(Palette.dim)
+      Text(marker).frame(width: 10).foregroundStyle(tint)
+      Text(text.isEmpty ? " " : text).foregroundStyle(kind == .removed ? Palette.muted : Palette.text)
+        .fixedSize(horizontal: true, vertical: false)
+        .textSelection(.enabled)
+    }
+    .font(.mono(13))
+    .padding(.trailing, 16)
+    .padding(.vertical, 1)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(kind == .kept ? Color.clear : tint.opacity(0.13))
+  }
+
+  private var marker: String {
+    switch kind {
+    case .kept: ""
+    case .added: "+"
+    case .removed: "-"
+    }
+  }
+
+  private var tint: Color {
+    switch kind {
+    case .kept: .clear
+    case .added: Palette.green
+    case .removed: Palette.red
+    }
+  }
+}
+
+/// A file's icon by its kind, and colours for its git state, as the web's tree shows them.
+enum FileIcon {
+  static func symbol(_ name: String) -> String {
+    switch (name as NSString).pathExtension.lowercased() {
+    case "ts", "tsx", "js", "jsx", "swift", "py", "rs", "go", "kt", "java", "rb", "sh":
+      "chevron.left.forwardslash.chevron.right"
+    case "md", "txt": "doc.text"
+    case "json", "yml", "yaml", "toml", "plist": "curlybraces"
+    case "css", "scss": "paintbrush"
+    case "html": "globe"
+    case "png", "jpg", "jpeg", "gif", "svg", "webp": "photo"
+    default: "doc"
+    }
+  }
+
+  static func tint(_ status: String?, base: Color = Palette.dim) -> Color {
+    switch status {
+    case "modified", "renamed": Palette.yellow
+    case "untracked", "added": Palette.green
+    case "deleted": Palette.red
+    default: base
+    }
+  }
+
+  static func letter(_ status: String) -> String {
+    switch status {
+    case "modified": "M"
+    case "untracked": "U"
+    case "added": "A"
+    case "deleted": "D"
+    case "renamed": "R"
+    default: String(status.prefix(1)).uppercased()
+    }
+  }
+}

@@ -28,6 +28,10 @@ enum Route: Hashable {
   case chats
   case todos
   case calendar
+  case code
+  /// A folder's files, and one file in it with its git state.
+  case folder(CodeFolder)
+  case file(CodeFolder, String, String?)
   case settings
 }
 
@@ -435,6 +439,7 @@ final class AppModel {
     case "settings": path = [.settings]
     case "todos": path = [.todos]
     case "calendar": path = [.calendar]
+    case "code": path = [.code]
     case "search": paletteOpen = true
     case "sentinel": sentinelOpen = true
     default: break

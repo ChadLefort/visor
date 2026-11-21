@@ -251,6 +251,28 @@ final class Tour: XCTestCase {
     shot("calendar-saved")
   }
 
+  func testCode() {
+    visit("visor://code", "code-folders", wait: 8)
+
+    let folder = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
+
+    XCTAssertTrue(folder.waitForExistence(timeout: 5))
+    folder.tap()
+    sleep(2)
+    shot("code-files")
+
+    let changed = app.buttons.matching(NSPredicate(format: "label CONTAINS 'index.html'")).firstMatch
+
+    XCTAssertTrue(changed.waitForExistence(timeout: 5))
+    changed.tap()
+    sleep(2)
+    shot("code-diff")
+
+    app.buttons["File"].firstMatch.tap()
+    sleep(1)
+    shot("code-file")
+  }
+
   func testTitles() {
     visit("visor://needs", "titles-needs")
     visit("visor://chats", "titles-chats")
