@@ -68,13 +68,17 @@ enum Notifications {
   /// This phone's APNs device token, kept across launches, which Live Activity tokens are sent with
   /// so unregistering the phone forgets them too.
   private static let deviceKey = "apnsDevice"
-  private(set) static var device = UserDefaults.standard.string(forKey: deviceKey)
+  private static var device = UserDefaults.standard.string(forKey: deviceKey)
+  private static var waitingForDevice: [CheckedContinuation<String, Never>] = []
+  private static var watching = false
 
   static func register(_ token: Data) {
-    let hex = token.map { String(format: "%02x", $0) }.joined()
+    let hex = hex(token)
 
     device = hex
     UserDefaults.standard.set(hex, forKey: deviceKey)
+    for waiting in waitingForDevice { waiting.resume(returning: hex) }
+    waitingForDevice = []
 
     tell("/api/push/apns/register", ["token": hex, "environment": environment])
   }
@@ -135,24 +139,25 @@ enum Notifications {
   }
 
   // The device token, once APNs has handed it over; a fresh install waits for it.
-  private static func deviceToken() async -> String? {
-    for _ in 0..<120 {
-      if let device { return device }
+  private static func deviceToken() async -> String {
+    if let device { return device }
 
-      try? await Task.sleep(for: .seconds(1))
-    }
-
-    return nil
+    return await withCheckedContinuation { waitingForDevice.append($0) }
   }
 
+  private static func hex(_ token: Data) -> String { token.map { String(format: "%02x", $0) }.joined() }
+
   /// Hands the server each Live Activity's update token, and the token that lets it start one, each
-  /// with this phone's device token.
+  /// with this phone's device token. Signing in again keeps the watch already running.
   static func watchActivityTokens() {
+    guard !watching else { return }
+
+    watching = true
+
     Task {
       for await token in Activity<VisorActivityAttributes>.pushToStartTokenUpdates {
-        let hex = token.map { String(format: "%02x", $0) }.joined()
-
-        guard let device = await deviceToken() else { continue }
+        let hex = hex(token)
+        let device = await deviceToken()
 
         tell("/api/push/apns/activity-start", ["token": hex, "device": device, "environment": environment])
       }
@@ -164,9 +169,8 @@ enum Notifications {
 
         Task {
           for await token in activity.pushTokenUpdates {
-            let hex = token.map { String(format: "%02x", $0) }.joined()
-
-            guard let device = await deviceToken() else { continue }
+            let hex = hex(token)
+            let device = await deviceToken()
 
             tell(
               "/api/push/apns/activity", ["key": key, "token": hex, "device": device, "environment": environment])
