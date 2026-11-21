@@ -1,6 +1,6 @@
 # iOS app
 
-Planned 2026-11-18 and under way on the `ios-app` branch since 2026-11-20. [Where it stands](#where-it-stands) says what's built and what still differs from this plan.
+Planned 2026-11-18 and built since 2026-11-20. [Where it stands](#where-it-stands) says what's built and where it differs from this plan.
 
 Visor has a native iPhone app in SwiftUI, for iOS 27 and later only, built with Xcode 27.2. It's a window onto the same backend as the desktop app and the phone PWA, and it never runs agents itself. The screens are on the [Visor iOS design canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf), which is the visual reference for everything below.
 
@@ -14,7 +14,7 @@ Built in `apps/ios`:
 - Switching to a linked instance shows the whole app for it, as the web's switcher does, with the way back in Home's title.
 - A long press on any conversation offers Pin, Snooze, Archive, Rename, Copy, Stop and Remove, as the web's row menu does.
 - The command palette, from every screen's toolbar, the sidebar, ⌘K and `visor://search`.
-- Conversations: the composer, a slim field that opens into a glass card, then attachments, `/` commands, `@` mentions, tool batches and their sheets, the checklist, Agents and Runs panels, subagent sheets, `/btw`, earlier messages, queued messages, and ticket details.
+- Conversations: the composer, a slim field that opens into a glass card, then attachments, `/` commands, `@` mentions, tool batches and their sheets, the checklist, Agents and Runs panels, subagent sheets, `/btw`, earlier messages, queued messages, and ticket details. A question from the agent takes the composer's place with its options and a field for your own answer, and the replies it suggests sit above the composer.
 - Media in conversations: pictures sent with a message or brought back by a tool, and pictures on the Mac a reply points at, open full screen to zoom, copy or share. Attached files open in the app's own viewers in the theme's colours: audio in a player, video, PDFs, and text in the code font. Voice notes play with their waveform and words. Replies draw Markdown as the web spaces it, with hanging-indent lists.
 - Work, the board of tickets by stage.
 - Todos, grouped as the web groups them, completed with a tap and edited or started from their sheet.
@@ -23,7 +23,7 @@ Built in `apps/ios`:
 - A conversation's changes (`Changes`): the working tree, the branch or against its base, file by file, with Ask Visor about a line.
 - Jira and GitHub: the board, issues with moves, assignees, comments and Start, and pull requests with checks, runs, logs, re-runs and files changed. Diffs are coloured by the server's `/api/code/highlight`, which answers compact runs with an ETag.
 - Servers: Beszel's systems, and each one's CPU, memory and network over a range with its containers.
-- The terminal: Visor's shells and Rex's terminals through `/api/rex` (see [ios-terminal.md](ios-terminal.md)), with Nerd Font glyphs, a floating glass bar, a movable arrow pad and a snippets panel.
+- The terminal: Visor's shells and Rex's terminals through `/api/rex` (see [ios-terminal.md](ios-terminal.md)), with Nerd Font glyphs, a floating glass bar, a movable d-pad and a snippets panel.
 - Linked instances: their items in Chats, the sidebar and Needs you, each opened on its own Visor through a linked sign-in.
 - Sentinel listens while the owner holds its button, or hands-free. The switch is on Sentinel's screen and in Settings, Action button, and holding is the default. Held, letting go sends what was said, and holding while Visor answers cuts it off. Hands-free, a pause ends the owner's turn, talking over Visor cuts it off, and ten quiet seconds put it to rest.
 - One voice-processing audio engine listens and speaks, so its echo canceller keeps Visor from hearing itself. Some phones get no sound from the mic with it on, so with no sound in the first second the engine listens without it. Sentinel then ignores what it hears while it speaks, and hands-free it drops anything that repeats its reply or the owner's last words.
@@ -36,7 +36,7 @@ Where it differs from the plan below:
 - **iOS 27.0, not 27.1.** The 27.1 simulator runtime runs only the iPhone Duo, so the deployment target is 27.0 and the Duo's own layouts wait.
 - **Hand-written wire types.** `VisorKit` decodes only the fields it reads, every new field optional and unknown enum values kept. Captured `bun run dev:demo` data in `VisorKit/Tests/VisorKitTests/Fixtures` keeps them honest, and `packages/shared/src/snapshot-patch.fixtures.json` runs in both patchers. `tooling/ios-contract.ts` writes what the app shares with the web app: the tool catalog, the Sentinel mark, the themes, the provider marks and JetBrains Mono. `check:generated` keeps them current. There is no OpenAPI document.
 - **Linked instances need the group's certificate.** A linked instance's address uses Visor's group CA. The phone trusts it once the CA from Add a phone is installed, or when the app was paired with it.
-- **New server routes need a deploy.** The editor's phone host, `/api/rex` and `/api/code/highlight` are on this branch. Until a Visor runs it, the editor shows the web's own toolbar, Terminals says Rex can't be reached, and diffs stay plain.
+- **Older Visors lack some routes.** On a Visor built before the editor's phone host, `/api/rex` and `/api/code/highlight`, the editor shows the web's own toolbar, Terminals says Rex can't be reached, and diffs stay plain.
 - **Only a phone can prove some of it:** the echo canceller and talking over Visor, the Action button's background intent and how often the island updates, and signing in to a real linked instance.
 - **APNs needs the owner's key.** The app registers its device and Live Activity tokens. The server needs a `.p8` key, its Key ID and the Team ID, entered in Settings, Notifications, before it can send.
 

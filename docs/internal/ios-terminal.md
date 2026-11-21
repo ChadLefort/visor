@@ -1,11 +1,11 @@
 # iPhone terminal
 
-Researched and started 2026-11-20 on the `ios-terminal` branch, which grows from `ios-app`. The iPhone app gets a real terminal: a shell in a conversation's folder, run by Visor's backend, and the terminals in the owner's Rex sessions. A keyboard row above the phone's keyboard makes it comfortable to type in.
+Researched and started 2026-11-20. The iPhone app has a real terminal: a shell in a conversation's folder, run by Visor's backend, and the terminals in the owner's Rex sessions. A bar over the phone's keyboard holds the keys iOS leaves out.
 
-## The recommendation
+## How it works
 
-- **Emulate with libghostty-vt and draw it ourselves.** Full libghostty doesn't build for iOS any more. libghostty-vt does, as an xcframework with device and simulator slices, and it has everything but the drawing: the parser, the screen and scrollback, a render state, key and mouse encoders, selection, search and snapshots.
-- **Draw with Core Text first, Metal later.** A `UIView` walks the render state's dirty rows. It's enough for a phone's 40 to 60 columns, and a Metal renderer can replace it without touching anything else.
+- **libghostty-vt emulates, and the app draws.** Full libghostty doesn't build for iOS any more. libghostty-vt does, as an xcframework with device and simulator slices, and it has everything but the drawing: the parser, the screen and scrollback, a render state, key and mouse encoders, selection, search and snapshots.
+- **Core Text draws, for now.** A `UIView` walks the render state's dirty rows. That's enough for a phone's 40 to 60 columns, and a Metal renderer can replace it without touching anything else.
 - **Visor's shells need no backend change.** `/api/terminals/:id` already runs a login shell on a PTY in a conversation's folder, for the web app. The phone uses the same SSE stream and POSTs, with `VisorClient`'s cookie, `Origin` and paired CA.
 - **Rex goes through Visor.** Rex listens on a Unix socket only, so the backend on the same Mac bridges it, in the same SSE and POST shape as Visor's shells. Rex's stream starts with a snapshot in libghostty-vt's own format, which the phone restores directly.
 
@@ -30,16 +30,16 @@ zig build -Demit-lib-vt -Demit-xcframework=true -Doptimize=ReleaseFast
 
 **Swift.** The xcframework's module is `GhosttyVt`, and Swift calls the C API directly. What the app builds on it:
 
-| Need           | From libghostty-vt                                                                                   | In the app                                                                                          |
-| -------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| State          | `ghostty_terminal_new`, `ghostty_terminal_vt_write`, resize, scroll                                  | One `Terminal` class owning the handle, on the main actor                                           |
-| Drawing        | `render.h`: dirty rows, cells, styles, resolved colors, the cursor, the selection                    | A Core Text `UIView`; Metal later, behind the same view                                             |
-| Keys           | `key.h`'s encoder, which follows cursor-key and Kitty keyboard modes                                 | The keyboard row and hardware keys go through it, never a hand-written escape table                 |
-| Paste          | `ghostty_terminal_paste`, with bracketed paste and the unsafe-paste check                            | Paste on the row and the edit menu                                                                  |
-| Replies        | The effects callback for what a program asks the terminal, like device attributes and cursor reports | Written back to Visor's shells; never to Rex, whose own emulator already answers                    |
-| Selection      | `selection.h` and the selection gesture API: word, line, command output                              | Select mode on the row, with the system's copy menu                                                 |
-| Snapshots      | `snapshot.h`: restore a whole terminal, and where the snapshot ends in a stream                      | How a Rex terminal opens                                                                            |
-| IME, dictation | Nothing; it's the view's job                                                                         | `UITextInput` with marked text is the follow-up. Dictation lands through the system's dictation key |
+| Need           | From libghostty-vt                                                                                   | In the app                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| State          | `ghostty_terminal_new`, `ghostty_terminal_vt_write`, resize, scroll                                  | One `Terminal` class owning the handle, on the main actor                              |
+| Drawing        | `render.h`: dirty rows, cells, styles, resolved colors, the cursor, the selection                    | A Core Text `UIView`; Metal later, behind the same view                                |
+| Keys           | `key.h`'s encoder, which follows cursor-key and Kitty keyboard modes                                 | The bar and hardware keys go through it, never a hand-written escape table             |
+| Paste          | `ghostty_terminal_paste`, with bracketed paste and the unsafe-paste check                            | Paste on the bar and the edit menu                                                     |
+| Replies        | The effects callback for what a program asks the terminal, like device attributes and cursor reports | Written back to Visor's shells; never to Rex, whose own emulator already answers       |
+| Selection      | `selection.h` and the selection gesture API: word, line, command output                              | Selecting from the menu, with Copy on the bar                                          |
+| Snapshots      | `snapshot.h`: restore a whole terminal, and where the snapshot ends in a stream                      | How a Rex terminal opens                                                               |
+| IME, dictation | Nothing; it's the view's job                                                                         | `UITextInput` with marked text is the follow-up. Dictation types through the bar's mic |
 
 The web app already works this way: `ghostty-web` is libghostty-vt in WebAssembly with its own canvas renderer.
 
@@ -59,12 +59,12 @@ The routes the web app's terminal panel uses, unchanged:
 
 `:id` is a conversation's key, `home` or a Code terminal. Authentication is the session cookie, and every POST carries `Origin`, exactly as `VisorClient` already sends them.
 
-- **Reconnecting.** A dropped stream reopens with the same backoff as `LiveStream`. The first `data` event after each connect is the replay, so the terminal resets before writing it.
+- **Reconnecting.** The first `data` event after each connect is the replay, so the terminal resets before writing it.
 - **Replies.** A program's queries get answers written back through `/input`, but not while the replay is being written, or old queries would type into the shell.
 - **Input order.** POSTs go one at a time, and keys typed meanwhile batch into the next one, as `wireInput` does on the web.
 - **Size.** The view's columns and rows go to `/open` and then to `/resize` on every layout change, rotation or font size change.
 
-Each keystroke is an HTTP request over a kept-alive connection. That's what the web app does too, and it's quick on the LAN. A WebSocket would halve the round trip, but Visor's server has no WebSocket routes, so it waits until typing feels slow.
+Each keystroke is an HTTP request over a kept-alive connection, as on the web app, and that's quick on the LAN. A WebSocket would halve the round trip, but Visor's server has no WebSocket routes, so that waits until typing feels slow.
 
 ### Rex
 
@@ -77,7 +77,7 @@ Rex documents its whole API at `/llms.txt` on its socket:
 
 Checked on 2026-11-20 against Rex 0.1.0-preview.19, API revision 14, with a throwaway session: the snapshot restored in this branch's libghostty-vt, `SOURCE_OFFSET` put its end on the first `rex1` message, and the screen read back right.
 
-**Recommended: the Visor backend bridges its own Mac's Rex.**
+**The Visor backend bridges its own Mac's Rex.**
 
 | Route                                        | Does                                                                                                                                    |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -98,41 +98,42 @@ Checked on 2026-11-20 against Rex 0.1.0-preview.19, API revision 14, with a thro
 
 ## On a phone
 
-**The keyboard row** sits on the keyboard, in Liquid Glass like the rest of the chrome:
+**The bar** floats over the terminal's foot in Liquid Glass, and rides up with the keyboard:
 
-- **Keys.** Esc, Tab, and Ctrl and Alt as sticky modifiers: a tap holds the modifier for the next key, a double tap locks it until it's tapped again.
-- **Arrows.** A drag pad: drag from it in a direction and the arrow repeats while held, faster farther out. A tap on it is nothing, so a stray touch never moves the cursor.
-- **Symbols.** `|` `~` `/` `-` `_` `$` and the backtick, the ones the iOS keyboard hides a page away.
-- **Actions.** Paste, hide the keyboard, and select mode, where a drag selects instead of scrolling and Copy appears.
-- **Snippets.** A row of saved commands, each with a name and the text it types, with or without Return. The owner adds, edits and reorders them in a sheet, and they're kept on the phone.
+- **Keys.** Ctrl and Alt hold for the next key, and a long press locks them until they're tapped again. Esc, Tab and Shift Tab sit beside them, all named in words.
+- **Paste, and Copy** while text is selected.
+- **Dictation** types what the owner says straight into the terminal.
+- **The keyboard** shows and hides from the bar's last button.
 
-**Beyond the row:**
+**The d-pad** floats over the terminal and drags anywhere, and the lock pins it there. Each arm repeats its arrow while held, faster the longer it's held. Backspace, Return and clear sit beside it.
 
-- **Dictation** goes straight into the terminal, through the keyboard's own dictation key and the mic on the row.
-- **Pinch** changes the font size between 9 and 24 points. The terminal resizes to the new columns and rows, and the size is remembered.
-- **Colors** follow Visor's theme: its terminal colors when it has them, built from its palette when it doesn't, as the web app does.
-- **Scrolling.** A swipe scrolls the scrollback, and new output returns to the bottom only when the view was already there.
+**The snippets panel** opens from the bar in groups. Shell holds the owner's saved commands, each with a name and the text it types, with or without Return. Agents holds the keys agent CLIs use, like ctrl c to stop and esc, esc to rewind. Rex holds the owner's Rex keys. The owner adds, edits and reorders snippets in a sheet, and the phone keeps them.
+
+**Beyond the bar:**
+
+- **Pinch**, or the menu's Larger and Smaller text, changes the font size between 9 and 24 points. The terminal resizes to the new columns and rows, and the phone remembers the size.
+- **Colors** follow Visor's theme: its terminal colors when it has them, and colors built from its palette when it doesn't, as the web app does.
+- **Scrolling.** A swipe scrolls the scrollback. New output brings the view back to the bottom only when it was already there.
 
 ## Where it stands
 
-Built on `ios-terminal`:
+Built:
 
-- `bun run ios:ghostty` builds the xcframework at a pinned commit, and `apps/ios/GhosttyVT` wraps it as `TerminalCore`, with its own tests that `bun run test:swift` runs.
+- `bun run ios:ghostty` builds the xcframework at a pinned commit, and `apps/ios/GhosttyVT` wraps it as `TerminalCore`, with tests that `bun run test:swift` runs.
 - **Terminal** in the sidebar and the palette lists a shell in Visor's home folder and every Rex terminal on Visor's machine. `visor://terminal/<id>`, `visor://terminals` and `visor://rex/<session>/<block>` open them.
-- A Visor shell resizes to the phone, reconnects with backoff and answers a program's queries. The keyboard row has Esc, Tab, held and locked Ctrl and Alt, the arrow pad, the symbols, snippets, paste, select, dictation and hide. Pinch changes the size, and colors follow the theme.
-- Rex goes through `/api/rex`: the session list, a terminal's stream restored from its snapshot, and typing. The pane on screen takes the phone's size, so it fills the screen, and goes back to the Mac's size when the phone moves on.
-- Rex works as it does on the Mac. The title is a menu of the session's tabs, each drawn as a small picture of its panes, then its panes, then the other sessions. **All sessions** draws every tab, and tapping a pane in a picture puts it on screen. A strip under the title moves between the tab's panes by tap or swipe.
-- The snippets panel's **Rex** group does what the owner's keys do, and shows those keys, like `^b,%` for split right. `client.keymap` reads them from their config, so the tiles follow it. Split, close, zoom, balance, next and previous pane, new, next and previous tab, a numbered session, and the config's popups. The number row goes to a tab.
-- Pane and tab keys are the Rex app's own actions, so the server can't run them for the phone. `POST /api/rex/sessions/:session/actions` does each one with Rex's server methods instead: `session.new_split`, `block.close`, `session.zoom_block`, `session.resize_pane` for balance, `session.focus_*` and `session.new_window`. Config actions, like the popups and `session_new_numbered`, run on the Rex server through `client.action` for whichever client asks, so they work from the phone as they are.
-- **New Pi**, **New Claude Code** and **New Codex**, and any other agent CLI on Visor's machine, start in a new terminal from the Agents group or the terminal list's +. `GET /api/terminals/agents` lists the ones `which` finds on the owner's PATH, Pi first. The owner picks where it starts: here, home or a project, never a folder the phone names itself. A Visor shell starts through `POST /api/terminals/agents`, and a Rex terminal opens a new tab running it.
+- Shells and Rex share one transport (`VisorKit/Terminal/TerminalTransport.swift`). A dropped stream waits a second, doubles up to 30, and starts over once a connection holds. A stream Visor refuses stops with Visor's message.
+- A Visor shell resizes to the phone and answers a program's queries.
+- Rex goes through `/api/rex`: the session list, a terminal's stream restored from its snapshot, and typing. The pane on screen takes the phone's size and fills the screen, and goes back to the Mac's size when the phone moves on.
+- Rex works as it does on the Mac. The title is a menu of the session's tabs, each drawn as a small picture of its panes, then the other sessions. **All sessions** draws every tab, and tapping a pane in a picture opens it. A strip under the title moves between the tab's panes by tap or swipe.
+- The snippets panel's **Rex** group does what the owner's keys do and shows them, like `ctrl b, %` for split right. `client.keymap` reads them from the owner's config, so the tiles follow it: split, close, zoom, balance, next and previous pane, new, next and previous tab, a numbered session, and the config's popups.
+- Pane and tab keys are the Rex app's own actions, so the server can't run them for the phone. `POST /api/rex/sessions/:session/actions` runs each with Rex's server methods instead: `session.new_split`, `block.close`, `session.zoom_block`, `session.resize_pane` for balance, `session.focus_*` and `session.new_window`. Config actions, like the popups and `session_new_numbered`, go through `client.action`, which runs them for whichever client asks.
+- **New Pi**, **New Claude Code**, **New Codex** and any other agent CLI on Visor's machine start in a new terminal from the Agents group or the terminal list's +. `GET /api/terminals/agents` lists the ones `which` finds on the owner's PATH, Pi first. The owner picks where it starts: here, home or a project, never a folder the phone names itself. A Visor shell starts through `POST /api/terminals/agents`, and a Rex terminal opens a new tab running it.
 
 Not yet:
 
-- **Fit to phone** for Rex, through `session.own_block`. It resizes the terminal on the Mac too, so it waits for the owner's call.
-- **IME and marked text.** Typing goes through `UIKeyInput`, so keyboards that compose characters don't work yet.
-- **A mark for Pi.** The app draws π until there's one in the brand's provider marks.
+- **IME and marked text.** Typing goes through `UIKeyInput`, so keyboards that compose characters, like Japanese kana to kanji, don't work yet.
 - **Metal.** Core Text redraws the whole viewport on each change, which is fine at a phone's size.
-- **A conversation's terminal.** `visor://terminal/<key>` opens one, but nothing in a conversation links to it yet; the composer's `>_` stays shell mode for the agent.
+- **A conversation's terminal.** `visor://terminal/<key>` opens one, but nothing in a conversation links to it yet. The composer's `>_` stays shell mode for the agent.
 
 Things that need the owner:
 
