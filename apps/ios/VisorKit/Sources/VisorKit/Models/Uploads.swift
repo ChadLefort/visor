@@ -7,9 +7,6 @@ public struct UploadedFile: Codable, Sendable, Hashable, Identifiable {
   public let size: Double
   public let path: String
 
-  /// Files go to the server whole, 25 MB at most, as base64.
-  public static let maxBytes = 25 * 1024 * 1024
-
   /// Bytes as the web shows them, like "1.2 MB".
   public static func formatSize(_ bytes: Double) -> String {
     if bytes < 1024 { return "\(Int(bytes)) B" }

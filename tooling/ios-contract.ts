@@ -5,8 +5,23 @@ import { join } from 'node:path';
 
 import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
 import { BUILT_IN_THEMES, readablePalette, terminalPalette } from '@visor/shared/appearance/themes';
+import {
+  HEARTBEAT_EVERY,
+  HEARTBEAT_QUIET,
+  MAX_HEARTBEAT_INSTRUCTIONS,
+  MAX_HEARTBEAT_WINDOWS,
+} from '@visor/shared/heartbeat';
+import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
+import { INSTANCE_COLORS } from '@visor/shared/instances';
+import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
+import { JIRA_KEY } from '@visor/shared/jira-panel';
+import { NEED_ROW_KINDS } from '@visor/shared/needs-you-rows';
+import { REX_ACTIONS, REX_EVENTS } from '@visor/shared/rex';
+import { TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
+import { SSE_EVENTS } from '@visor/shared/transport';
+import { MAX_UPLOAD_BYTES, MAX_UPLOADS } from '@visor/shared/uploads';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
 
 import { ROOT } from './repo';
@@ -45,6 +60,24 @@ export const iosContract = () =>
       sentinel: sentinel(),
       providerMarks: PROVIDER_MARKS,
       media: MEDIA_EXTENSIONS,
+      events: [...new Set([...Object.values(SSE_EVENTS), ...Object.values(REX_EVENTS)])],
+      terminal: { limits: TERMINAL_LIMITS, rexActions: REX_ACTIONS },
+      needKinds: NEED_ROW_KINDS,
+      serverRanges: SERVER_RANGES,
+      jiraKey: JIRA_KEY.source,
+      attachments: {
+        images: MAX_IMAGES,
+        imageLength: MAX_IMAGE_LENGTH,
+        files: MAX_UPLOADS,
+        fileBytes: MAX_UPLOAD_BYTES,
+      },
+      heartbeat: {
+        every: HEARTBEAT_EVERY,
+        quiet: HEARTBEAT_QUIET,
+        windows: MAX_HEARTBEAT_WINDOWS,
+        instructions: MAX_HEARTBEAT_INSTRUCTIONS,
+      },
+      instanceColors: INSTANCE_COLORS,
       themes: BUILT_IN_THEMES.map((theme) => ({
         id: theme.id,
         name: theme.name,

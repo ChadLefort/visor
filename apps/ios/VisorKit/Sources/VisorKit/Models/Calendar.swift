@@ -68,6 +68,20 @@ public struct ExternalEvent: Codable, Sendable, Hashable, Identifiable {
 
 /// Every calendar Visor shows for a range, from `GET /api/calendar/sources`.
 public struct CalendarSources: Decodable, Sendable, Hashable {
+  /// Where to read the days from `start` up to `end`, in this phone's time zone.
+  public static func path(from start: Date, to end: Date) -> String {
+    VisorClient.path(
+      "/api/calendar/sources",
+      ["start": day(start), "end": day(end), "timeZone": TimeZone.current.identifier])
+  }
+
+  /// A day as the server writes one, like 2026-11-21.
+  public static func day(_ date: Date) -> String {
+    let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+
+    return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+  }
+
   public let events: [VisorEvent]
   public let home: [ExternalEvent]
   public let homeError: String?

@@ -70,17 +70,15 @@ struct ServerDetailView: View {
   @Environment(AppModel.self) private var app
   let id: String
   let name: String
-  @State private var range = "1h"
+  @State private var range = ServerRanges.all.first ?? "1h"
   @State private var detail: ServerDetail?
   @State private var failure: String?
-
-  private static let ranges = ["1h", "12h", "24h", "1w", "30d"]
 
   var body: some View {
     List {
       Section {
         Picker("Range", selection: $range) {
-          ForEach(Self.ranges, id: \.self) { Text($0).tag($0) }
+          ForEach(ServerRanges.all, id: \.self) { Text($0).tag($0) }
         }
         .pickerStyle(.segmented)
         .listRowBackground(Color.clear)

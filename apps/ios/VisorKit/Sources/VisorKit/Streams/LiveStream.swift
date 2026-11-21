@@ -109,7 +109,7 @@ public final class LiveStream: Sendable {
               await status(.connected)
             }
 
-            if event.event != "ping" { await handle(event) }
+            if event.kind != .ping { await handle(event) }
           }
         } catch {}
       }

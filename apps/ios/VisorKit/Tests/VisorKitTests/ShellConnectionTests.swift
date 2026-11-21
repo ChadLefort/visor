@@ -18,8 +18,11 @@ import Testing
 }
 
 @Test func keepsTheSizeWithinWhatTheServerTakes() {
-  #expect(ShellSize(columns: 1, rows: 9000) == ShellSize(columns: 2, rows: 500))
-  #expect(ShellSize(columns: 48, rows: 30).cols == 48)
+  let limits = Contract.shared.terminal.limits
+
+  #expect(
+    TerminalSize(columns: 1, rows: 99_999) == TerminalSize(columns: limits["cols"]!.min, rows: limits["rows"]!.max))
+  #expect(TerminalSize(columns: 48, rows: 30).cols == 48)
 }
 
 @Test func sendsTypingInOrderOneRequestAtATime() async {

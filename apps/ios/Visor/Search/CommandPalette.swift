@@ -78,9 +78,9 @@ struct CommandPalette: View {
 
       nonisolated struct Page: Decodable { let items: [Ticket] }
 
-      let escaped = typed.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? typed
-
-      archived = (try? await client.get("/api/conversations/archived?q=\(escaped)", as: Page.self))?.items ?? []
+      archived =
+        (try? await client.get(VisorClient.path("/api/conversations/archived", ["q": typed]), as: Page.self))?.items
+        ?? []
     }
   }
 

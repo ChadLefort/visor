@@ -332,9 +332,14 @@ extension VisorClient {
   private static let unreserved = CharacterSet(
     charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 
-  /// A value for a URL's query with everything but letters, digits and `-._~` escaped, so `&`, `+`
-  /// and `=` in a path or a time zone reach the server as they are.
-  public static func queryValue(_ value: String) -> String {
+  /// A value for a URL's path segment or query with everything but letters, digits and `-._~`
+  /// escaped, so `&`, `+`, `=` and `/` in a folder, a time zone or a search reach the server as they are.
+  public static func escape(_ value: String) -> String {
     value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? value
+  }
+
+  /// A path with its query, each value escaped.
+  public static func path(_ base: String, _ query: KeyValuePairs<String, String>) -> String {
+    base + "?" + query.map { "\(escape($0.key))=\(escape($0.value))" }.joined(separator: "&")
   }
 }

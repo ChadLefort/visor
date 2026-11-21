@@ -172,10 +172,8 @@ struct JiraView: View {
 
     defer { searching = false }
 
-    let query = typed.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? typed
-
     do {
-      results = try await client.get("/api/jira/issues/search?q=\(query)", as: [JiraIssue].self)
+      results = try await client.get(VisorClient.path("/api/jira/issues/search", ["q": typed]), as: [JiraIssue].self)
     } catch {
       app.failure = error.localizedDescription
     }

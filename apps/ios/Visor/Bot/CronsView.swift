@@ -64,7 +64,7 @@ struct CronsView: View {
   }
 
   private static func path(_ id: String, _ action: String) -> String {
-    "/api/crons/\(id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id)/\(action)"
+    "/api/crons/\(VisorClient.escape(id))/\(action)"
   }
 }
 

@@ -591,12 +591,12 @@ struct AttachedImages: View {
   }
 }
 
-/// Photos sent inline as base64, each kept under 2 MB as the server allows.
+/// Photos sent inline as base64, each kept as small as the server takes.
 enum ImageAttachments {
   static func load(_ items: [PhotosPickerItem]) async -> [ImageAttachment] {
     var images: [ImageAttachment] = []
 
-    for item in items.prefix(6) {
+    for item in items.prefix(AttachmentLimits.server.images) {
       guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
         continue
       }
@@ -607,19 +607,20 @@ enum ImageAttachments {
     return images
   }
 
-  /// A photo as a JPEG, its quality stepped down until it fits.
+  /// A photo as a JPEG, its quality stepped down until its base64 fits what the server takes.
   static func attachment(_ image: UIImage) -> ImageAttachment? {
+    let limit = AttachmentLimits.server.imageLength
     var quality = 0.85
-    var jpeg = image.jpegData(compressionQuality: quality)
+    var data = image.jpegData(compressionQuality: quality)?.base64EncodedString()
 
-    while let current = jpeg, current.count > 2_000_000, quality > 0.2 {
+    while let current = data, current.count > limit, quality > 0.2 {
       quality -= 0.15
-      jpeg = image.jpegData(compressionQuality: quality)
+      data = image.jpegData(compressionQuality: quality)?.base64EncodedString()
     }
 
-    guard let jpeg, jpeg.count <= 2_000_000 else { return nil }
+    guard let data, data.count <= limit else { return nil }
 
-    return ImageAttachment(mimeType: "image/jpeg", data: jpeg.base64EncodedString())
+    return ImageAttachment(mimeType: "image/jpeg", data: data)
   }
 }
 
@@ -635,13 +636,14 @@ enum Uploads {
 
     var sent: [UploadedFile] = []
 
-    for url in urls.prefix(10) {
+    for url in urls.prefix(AttachmentLimits.server.files) {
       let access = url.startAccessingSecurityScopedResource()
 
       defer { if access { url.stopAccessingSecurityScopedResource() } }
 
-      guard let data = try? Data(contentsOf: url), data.count <= UploadedFile.maxBytes else {
-        app.failure = "\(url.lastPathComponent) is over 25 MB."
+      guard let data = try? Data(contentsOf: url), data.count <= AttachmentLimits.server.fileBytes else {
+        app.failure =
+          "\(url.lastPathComponent) is over \(UploadedFile.formatSize(Double(AttachmentLimits.server.fileBytes)))."
 
         continue
       }

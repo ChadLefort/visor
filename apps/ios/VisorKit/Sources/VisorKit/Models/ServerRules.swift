@@ -1,0 +1,54 @@
+import Foundation
+
+/// How many pictures and files a message carries, and how large, as the server takes them.
+public struct AttachmentLimits: Decodable, Sendable {
+  public let images: Int
+  /// A picture's most base64 characters.
+  public let imageLength: Int
+  public let files: Int
+  public let fileBytes: Int
+
+  public static var server: AttachmentLimits { Contract.shared.attachments }
+}
+
+/// How often the heartbeat may check, how long it may stay quiet, and how much it's told.
+public struct HeartbeatLimits: Decodable, Sendable {
+  public let every: [Int]
+  public let quiet: [Int]
+  public let windows: Int
+  public let instructions: Int
+
+  public static var server: HeartbeatLimits { Contract.shared.heartbeat }
+}
+
+/// What a Needs you row asks of the owner.
+public enum NeedKind: String, Sendable, CaseIterable {
+  case approval, question, review, event, todo, blocked, other
+}
+
+extension NeedRow {
+  public var need: NeedKind { NeedKind(rawValue: kind) ?? .other }
+}
+
+/// The spans a server's charts cover, shortest first.
+public enum ServerRanges {
+  public static var all: [String] { Contract.shared.serverRanges }
+}
+
+/// A Jira issue's key, like TEST-428, as the server reads one.
+public enum JiraKey {
+  public static func matches(_ text: String) -> Bool {
+    (try? Regex(Contract.shared.jiraKey)).map { text.wholeMatch(of: $0) != nil } ?? false
+  }
+}
+
+/// The colour a linked instance without its own takes from its name, as `instanceColor` in
+/// `packages/shared/src/instances.ts` picks it.
+public enum InstanceColors {
+  public static func color(for name: String) -> String {
+    let colors = Contract.shared.instanceColors
+    let sum = name.lowercased().unicodeScalars.reduce(0) { $0 + Int($1.value) }
+
+    return colors[sum % (colors.count - 1)]
+  }
+}

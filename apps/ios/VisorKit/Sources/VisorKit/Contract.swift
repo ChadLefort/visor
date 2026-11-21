@@ -10,6 +10,14 @@ struct Contract: Decodable, Sendable {
   let themes: [VisorTheme]
   let providerMarks: [ProviderMarkRule]
   let media: [String: [String]]
+  let events: [String]
+  let terminal: TerminalContract
+  let needKinds: [String]
+  let serverRanges: [String]
+  let jiraKey: String
+  let attachments: AttachmentLimits
+  let heartbeat: HeartbeatLimits
+  let instanceColors: [String]
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.
@@ -24,6 +32,24 @@ struct Contract: Decodable, Sendable {
       fatalError("contract.json didn't load: \(error)")
     }
   }()
+}
+
+/// What the server takes from a terminal, and the actions Rex runs for the phone.
+struct TerminalContract: Decodable, Sendable {
+  struct Limit: Decodable, Sendable {
+    let min: Int
+    let max: Int
+  }
+
+  let limits: [String: Limit]
+  let rexActions: [String]
+
+  /// A size kept within what the server takes for `cols` or `rows`.
+  static func clamp(_ value: Int, _ key: String) -> Int {
+    guard let limit = Contract.shared.terminal.limits[key] else { return value }
+
+    return min(max(value, limit.min), limit.max)
+  }
 }
 
 /// One tone of the Sentinel mark: its colour, or none for the eye, which glows in the accent,

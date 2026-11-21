@@ -41,7 +41,7 @@ struct HeartbeatSettingsView: View {
 
   private var valid: Bool {
     store.windows.allSatisfy { $0.start < $0.end }
-      && (store.value("instructions")?.string ?? "").utf16.count <= HeartbeatStore.maxInstructions
+      && (store.value("instructions")?.string ?? "").utf16.count <= HeartbeatLimits.server.instructions
   }
 }
 

@@ -4829,6 +4829,96 @@
       "flac"
     ]
   },
+  "events": [
+    "dashboard",
+    "snapshot",
+    "patch",
+    "ping",
+    "error",
+    "browser-extension-control",
+    "browser-extension-pairings",
+    "change",
+    "session",
+    "message",
+    "unavailable",
+    "data",
+    "exit",
+    "resize"
+  ],
+  "terminal": {
+    "limits": {
+      "cols": {
+        "min": 2,
+        "max": 1000
+      },
+      "rows": {
+        "min": 2,
+        "max": 500
+      }
+    },
+    "rexActions": [
+      "split-right",
+      "split-down",
+      "close",
+      "zoom",
+      "balance",
+      "next-pane",
+      "previous-pane",
+      "new-tab",
+      "next-tab",
+      "previous-tab",
+      "go-to-tab",
+      "new-session",
+      "popup",
+      "new-agent"
+    ]
+  },
+  "needKinds": [
+    "approval",
+    "question",
+    "review",
+    "event",
+    "todo",
+    "blocked",
+    "other"
+  ],
+  "serverRanges": [
+    "1h",
+    "12h",
+    "24h",
+    "1w",
+    "30d"
+  ],
+  "jiraKey": "^[A-Z][A-Z0-9]*-\\d+$",
+  "attachments": {
+    "images": 6,
+    "imageLength": 2000000,
+    "files": 10,
+    "fileBytes": 26214400
+  },
+  "heartbeat": {
+    "every": [
+      15,
+      30,
+      60
+    ],
+    "quiet": [
+      60,
+      120,
+      180,
+      240
+    ],
+    "windows": 6,
+    "instructions": 4000
+  },
+  "instanceColors": [
+    "#4ec9b0",
+    "#569cd6",
+    "#c586c0",
+    "#ce9178",
+    "#dcdcaa",
+    "#ff8e87"
+  ],
   "themes": [
     {
       "id": "one-dark",

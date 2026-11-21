@@ -7,11 +7,11 @@ struct NeedsYouView: View {
 
   var body: some View {
     List {
-      section("Waiting on approval", ["approval"])
-      section("Blocked", ["blocked"])
-      section("Questions", ["question"])
-      section("Coming up", ["event", "todo"])
-      section("Everything else", ["review", "other"])
+      section("Waiting on approval", [.approval])
+      section("Blocked", [.blocked])
+      section("Questions", [.question])
+      section("Coming up", [.event, .todo])
+      section("Everything else", [.review, .other])
 
       if let running = app.dashboard?.running, !running.isEmpty {
         Section("Running") {
@@ -40,8 +40,8 @@ struct NeedsYouView: View {
   }
 
   @ViewBuilder
-  private func section(_ title: String, _ kinds: [String]) -> some View {
-    let rows = app.needRows.filter { kinds.contains($0.kind) }
+  private func section(_ title: String, _ kinds: [NeedKind]) -> some View {
+    let rows = app.needRows.filter { kinds.contains($0.need) }
 
     if !rows.isEmpty {
       Section(title) {

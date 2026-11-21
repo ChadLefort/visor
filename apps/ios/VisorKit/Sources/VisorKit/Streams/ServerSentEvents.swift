@@ -11,6 +11,15 @@ public struct ServerSentEvent: Sendable, Equatable {
   }
 }
 
+/// The events the app reads from Visor's streams, named as the server names them.
+public enum StreamEvent: String, Sendable, CaseIterable {
+  case snapshot, patch, ping, data, exit, resize
+}
+
+extension ServerSentEvent {
+  public var kind: StreamEvent? { StreamEvent(rawValue: event) }
+}
+
 /// Reads the `text/event-stream` format a chunk of bytes at a time. Lines end in LF, CR or CRLF.
 public struct ServerSentEventParser: Sendable {
   private var line: [UInt8] = []

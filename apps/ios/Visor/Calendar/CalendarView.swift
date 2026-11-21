@@ -117,11 +117,8 @@ struct CalendarView: View {
 
     let start = days.first ?? .now
     let end = Calendar.current.date(byAdding: .day, value: Self.days, to: start) ?? .now
-    let zone = TimeZone.current.identifier.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "UTC"
-    let path = "/api/calendar/sources?start=\(Self.date(start))&end=\(Self.date(end))&timeZone=\(zone)"
-
     do {
-      let sources = try await client.get(path, as: CalendarSources.self)
+      let sources = try await client.get(CalendarSources.path(from: start, to: end), as: CalendarSources.self)
 
       agenda = Occurrence.all(sources)
       problems = [sources.homeError, sources.googleError].compactMap { $0 }
@@ -132,11 +129,6 @@ struct CalendarView: View {
     loaded = true
   }
 
-  static func date(_ day: Date) -> String {
-    let parts = Calendar.current.dateComponents([.year, .month, .day], from: day)
-
-    return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
-  }
 }
 
 /// An event in the agenda: its time, a bar in its calendar's colour, its title and where.

@@ -4,20 +4,6 @@ import SwiftUI
 import UIKit
 import VisorKit
 
-/// Who's signed in, from `GET /api/session`.
-nonisolated struct Owner: Decodable, Hashable {
-  let username: String
-  let name: String
-
-  var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
-  var initials: String { name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined() }
-}
-
-nonisolated private struct SessionState: Decodable {
-  let authenticated: Bool
-  let owner: Owner?
-}
-
 enum Route: Hashable {
   case conversation(String)
   /// A conversation on another Visor in the owner's linked group.
@@ -164,12 +150,9 @@ final class AppModel {
 
       guard !Task.isCancelled, let client else { return }
 
-      var parts = URLComponents()
+      let path = VisorClient.path("/api/needs", ["timeZone": TimeZone.current.identifier])
 
-      parts.path = "/api/needs"
-      parts.queryItems = [URLQueryItem(name: "timeZone", value: TimeZone.current.identifier)]
-
-      if let read = try? await client.get(parts.string ?? "/api/needs", as: Needs.self) {
+      if let read = try? await client.get(path, as: Needs.self) {
         needs = read
         Surfaces.update(needs: read, dashboard: dashboard)
       }
@@ -368,11 +351,7 @@ final class AppModel {
     if kinds.contains(.today) {
       let start = Calendar.current.startOfDay(for: .now)
       let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? .now
-      let zone = TimeZone.current.identifier.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "UTC"
-      let path =
-        "/api/calendar/sources?start=\(CalendarView.date(start))&end=\(CalendarView.date(end))&timeZone=\(zone)"
-
-      if let sources = try? await client.get(path, as: CalendarSources.self) {
+      if let sources = try? await client.get(CalendarSources.path(from: start, to: end), as: CalendarSources.self) {
         today = Occurrence.all(sources).filter { $0.on(start) && ($0.allDay || $0.end > .now) }
       }
     }
@@ -384,7 +363,7 @@ final class AppModel {
   #endif
 
   func loadServers() async {
-    servers = try? await client?.get("/api/servers?range=1h", as: ServersOverview.self)
+    servers = try? await client?.get("/api/servers?range=\(ServerRanges.all.first ?? "1h")", as: ServersOverview.self)
   }
 
   /// The owner's photo from `/api/profile/photo`, which answers 404 until one's set.
@@ -823,9 +802,9 @@ final class AppModel {
       return path.append(.linked(key, member))
     }
 
-    switch row.kind {
-    case "event": path.append(.calendar)
-    case "todo": path.append(.todos)
+    switch row.need {
+    case .event: path.append(.calendar)
+    case .todo: path.append(.todos)
     default: break
     }
   }
@@ -922,56 +901,6 @@ final class AppModel {
   }
 
   static func path(_ key: String, _ action: String) -> String {
-    "/api/tickets/\(key.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? key)/\(action)"
+    "/api/tickets/\(VisorClient.escape(key))/\(action)"
   }
-}
-
-nonisolated struct ArchiveRequest: Encodable {
-  let key: String
-  let archived: Bool
-}
-
-/// A Jira ticket or pull request to link, as `ItemLinksSchema` takes them.
-nonisolated struct ItemLinks: Encodable, Hashable {
-  struct Ticket: Encodable, Hashable { let key: String }
-
-  var linkedTicket: Ticket?
-  var pullRequest: String?
-
-  /// Reads a typed Jira key, like TEST-428, or a GitHub pull request's address.
-  init?(_ text: String) {
-    let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    if typed.wholeMatch(of: /[A-Z][A-Z0-9]+-\d+/) != nil {
-      linkedTicket = Ticket(key: typed)
-    } else if typed.contains(/^https:\/\/github\.com\/[^\/]+\/[^\/]+\/pull\/\d+/) {
-      pullRequest = typed
-    } else {
-      return nil
-    }
-  }
-
-  var label: String { linkedTicket?.key ?? pullRequest.map { "PR #" + ($0.split(separator: "/").last ?? "") } ?? "" }
-}
-
-nonisolated struct NewChat: Encodable {
-  var content: String
-  var links: ItemLinks?
-  var images: [ImageAttachment]?
-  var folder: String?
-  var mode = "folder"
-  var agent: AgentSettings?
-  var context: String?
-}
-
-nonisolated struct AgentSettings: Codable, Hashable {
-  let provider: String
-  let modelId: String
-  let thinkingLevel: ThinkingLevel
-  var fast: Bool?
-}
-
-nonisolated struct StartedChat: Decodable {
-  let key: String
-  let summary: String
 }

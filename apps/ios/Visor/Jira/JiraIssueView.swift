@@ -363,9 +363,9 @@ struct JiraAssigneeSheet: View {
 
         guard !Task.isCancelled else { return }
 
-        let typed = query.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? query
+        let path = VisorClient.path("/api/jira/issues/\(VisorClient.escape(key))/users", ["q": query])
 
-        people = (try? await app.client?.get("/api/jira/issues/\(key)/users?q=\(typed)", as: [JiraPerson].self)) ?? []
+        people = (try? await app.client?.get(path, as: [JiraPerson].self)) ?? []
       }
     }
     .presentationDetents([.medium, .large])

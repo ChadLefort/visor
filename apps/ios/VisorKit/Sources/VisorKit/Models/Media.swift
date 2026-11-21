@@ -32,7 +32,7 @@ public enum LocalImage {
 
     guard path.hasPrefix("/"), !path.hasPrefix("//"), MediaKind(name: path) == .image else { return nil }
 
-    return "/api/local-image?path=" + VisorClient.queryValue(path.removingPercentEncoding ?? path)
+    return VisorClient.path("/api/local-image", ["path": path.removingPercentEncoding ?? path])
   }
 }
 

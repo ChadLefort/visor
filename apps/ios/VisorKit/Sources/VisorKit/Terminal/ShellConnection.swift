@@ -21,14 +21,14 @@ public struct ShellConnection: Sendable {
   }
 
   private func path(_ action: String) -> String {
-    "/api/terminals/\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(["-", "_", "."])) ?? id)/\(action)"
+    "/api/terminals/\(VisorClient.escape(id))/\(action)"
   }
 
   /// Starts the shell, or finds the one already running, and gives the folder it runs in.
   public func open(columns: Int, rows: Int) async throws -> String {
     nonisolated struct Opened: Decodable { let folder: String }
 
-    return try await client.post(path("open"), ShellSize(columns: columns, rows: rows), as: Opened.self).folder
+    return try await client.post(path("open"), TerminalSize(columns: columns, rows: rows), as: Opened.self).folder
   }
 
   public func output() -> AsyncThrowingStream<Output, any Error> {
@@ -57,9 +57,9 @@ public struct ShellConnection: Sendable {
 
   /// Reads one event of the stream: `data` carries the text as a JSON string.
   static func output(from event: ServerSentEvent) -> Output? {
-    switch event.event {
-    case "data": (try? JSONDecoder().decode(String.self, from: Data(event.data.utf8))).map(Output.data)
-    case "exit": .exit
+    switch event.kind {
+    case .data: (try? JSONDecoder().decode(String.self, from: Data(event.data.utf8))).map(Output.data)
+    case .exit: .exit
     default: nil
     }
   }
@@ -69,7 +69,7 @@ public struct ShellConnection: Sendable {
   }
 
   public func resize(columns: Int, rows: Int) async throws {
-    try await client.send(path("resize"), ShellSize(columns: columns, rows: rows))
+    try await client.send(path("resize"), TerminalSize(columns: columns, rows: rows))
   }
 
   /// Hangs up the shell.
@@ -78,14 +78,14 @@ public struct ShellConnection: Sendable {
   }
 }
 
-/// A shell's size in cells, kept within what the server takes.
-struct ShellSize: Encodable, Equatable {
+/// A terminal's size in cells, kept within what the server takes.
+struct TerminalSize: Encodable, Equatable {
   let cols: Int
   let rows: Int
 
   init(columns: Int, rows: Int) {
-    cols = min(max(columns, 2), 1000)
-    self.rows = min(max(rows, 2), 500)
+    cols = TerminalContract.clamp(columns, "cols")
+    self.rows = TerminalContract.clamp(rows, "rows")
   }
 }
 

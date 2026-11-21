@@ -101,9 +101,7 @@ struct FolderView: View {
   }
 
   private func load() async {
-    let folderQuery = folder.path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? folder.path
-
-    tree = try? await app.client?.get("/api/code/tree?folder=\(folderQuery)", as: CodeTree.self)
+    tree = try? await app.client?.get(VisorClient.path("/api/code/tree", ["folder": folder.path]), as: CodeTree.self)
   }
 }
 
@@ -242,7 +240,7 @@ struct FileView: View {
     }
   }
 
-  private var query: String { "folder=\(encode(folder.path))&path=\(encode(path))" }
+  private var query: String { "folder=\(VisorClient.escape(folder.path))&path=\(VisorClient.escape(path))" }
 
   private func load() async {
     guard let client = app.client else { return }
@@ -303,9 +301,6 @@ struct FileView: View {
     }
   }
 
-  private func encode(_ value: String) -> String {
-    value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? value
-  }
 }
 
 /// One line of code: its number in the gutter, its text in Visor's syntax colors once they're read,

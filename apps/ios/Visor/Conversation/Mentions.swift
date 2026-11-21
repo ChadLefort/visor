@@ -53,12 +53,8 @@ final class MentionSearch {
     var found: [Option] = []
 
     if let folder = ticket?.workspace ?? ticket?.repository, !query.isEmpty, let client {
-      var parts = URLComponents()
-
-      parts.path = "/api/code/search"
-      parts.queryItems = [.init(name: "folder", value: folder), .init(name: "q", value: query)]
-
-      let files = (try? await client.get(parts.string ?? "", as: Files.self))?.files ?? []
+      let path = VisorClient.path("/api/code/search", ["folder": folder, "q": query])
+      let files = (try? await client.get(path, as: Files.self))?.files ?? []
 
       found += files.prefix(4).map { Option(kind: .file, token: $0.path, label: $0.path) }
     }

@@ -62,9 +62,6 @@ struct InstanceBadge: View {
   let instance: LinkMember
   var size: CGFloat = 28
 
-  // The instance colours the web offers first, which a name without its own picks from.
-  private static let colors = ["#4ec9b0", "#569cd6", "#c586c0", "#ce9178", "#dcdcaa", "#ff8e87"]
-
   var body: some View {
     ZStack {
       RoundedRectangle(cornerRadius: size * 0.28).fill(color)
@@ -81,13 +78,7 @@ struct InstanceBadge: View {
     .accessibilityHidden(true)
   }
 
-  private var hex: String {
-    if let color = instance.color { return color }
-
-    let sum = instance.name.lowercased().unicodeScalars.reduce(0) { $0 + Int($1.value) }
-
-    return Self.colors[sum % (Self.colors.count - 1)]
-  }
+  private var hex: String { instance.color ?? InstanceColors.color(for: instance.name) }
 
   private var color: Color { Color(hexString: hex) ?? Palette.accent }
 

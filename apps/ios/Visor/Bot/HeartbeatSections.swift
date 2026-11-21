@@ -78,14 +78,14 @@ struct HeartbeatWhenSection: View {
         store.setWindows(windows)
       }
 
-      if store.windows.count < HeartbeatStore.maxWindows {
+      if store.windows.count < HeartbeatLimits.server.windows {
         Button("Add hours", systemImage: "plus") {
           store.setWindows(store.windows + [HeartbeatWindow(start: "09:00", end: "17:00")])
         }
       }
 
-      pace("Check every", key: "everyMinutes", options: HeartbeatStore.every, fallback: 30)
-      pace("At most one message every", key: "quietMinutes", options: HeartbeatStore.quiet, fallback: 120)
+      pace("Check every", key: "everyMinutes", options: HeartbeatLimits.server.every, fallback: 30)
+      pace("At most one message every", key: "quietMinutes", options: HeartbeatLimits.server.quiet, fallback: 120)
     } header: {
       HStack {
         Text("When")
@@ -186,8 +186,8 @@ struct HeartbeatInstructionsSection: View {
     } header: {
       Text("HEARTBEAT.md")
     } footer: {
-      Text("\(count.formatted()) of \(HeartbeatStore.maxInstructions.formatted()) characters")
-        .foregroundStyle(count > HeartbeatStore.maxInstructions ? Palette.red : Palette.dim)
+      Text("\(count.formatted()) of \(HeartbeatLimits.server.instructions.formatted()) characters")
+        .foregroundStyle(count > HeartbeatLimits.server.instructions ? Palette.red : Palette.dim)
     }
     .listRowBackground(Palette.panel)
   }

@@ -26,9 +26,9 @@ public struct ConversationFeed: Sendable {
   }
 
   public mutating func receive(_ event: ServerSentEvent) -> Outcome {
-    switch event.event {
-    case "snapshot": whole(event.data)
-    case "patch": patch(event.data)
+    switch event.kind {
+    case .snapshot: whole(event.data)
+    case .patch: patch(event.data)
     default: .ignored
     }
   }

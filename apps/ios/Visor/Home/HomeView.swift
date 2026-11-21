@@ -172,7 +172,7 @@ struct NeedRowView: View {
         app.openNeed(row)
       } label: {
         HStack(spacing: 12) {
-          NeedIcon(kind: row.kind)
+          NeedIcon(kind: row.need)
 
           VStack(alignment: .leading, spacing: 2) {
             Text(row.title).font(.body).foregroundStyle(Palette.text).lineLimit(2)
@@ -207,7 +207,7 @@ struct NeedRowView: View {
 
 /// A Needs you row's mark, by what it is.
 struct NeedIcon: View {
-  let kind: String
+  let kind: NeedKind
 
   var body: some View {
     Image(systemName: symbol).font(.system(size: 15, weight: .medium)).foregroundStyle(color).frame(
@@ -216,23 +216,23 @@ struct NeedIcon: View {
 
   private var symbol: String {
     switch kind {
-    case "approval": "checkmark.shield"
-    case "blocked": "exclamationmark.circle"
-    case "question": "questionmark.bubble"
-    case "event": "calendar"
-    case "todo": "checkmark.square"
-    case "review": "eye"
-    default: "info.circle"
+    case .approval: "checkmark.shield"
+    case .blocked: "exclamationmark.circle"
+    case .question: "questionmark.bubble"
+    case .event: "calendar"
+    case .todo: "checkmark.square"
+    case .review: "eye"
+    case .other: "info.circle"
     }
   }
 
   private var color: Color {
     switch kind {
-    case "approval", "question": Palette.yellow
-    case "blocked": Palette.red
-    case "event", "review": Palette.blue
-    case "todo": Palette.accent
-    default: Palette.muted
+    case .approval, .question: Palette.yellow
+    case .blocked: Palette.red
+    case .event, .review: Palette.blue
+    case .todo: Palette.accent
+    case .other: Palette.muted
     }
   }
 }

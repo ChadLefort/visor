@@ -3,12 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-@Test func theBundledContractLoads() {
-  #expect(!Contract.shared.tools.isEmpty)
-  #expect(!Contract.shared.themes.isEmpty)
-  #expect(Contract.shared.media["video"]?.contains("mp4") == true)
-}
-
 @Test func filesOpenInTheViewerTheirTypeTakes() {
   #expect(MediaKind(name: "porch.JPG") == .image)
   #expect(MediaKind(name: "clip.mov") == .video)

@@ -275,14 +275,14 @@ public struct RexConnection: Sendable {
       let rows: Int
     }
 
-    switch event.event {
-    case "snapshot": return Data(base64Encoded: event.data).map(Output.snapshot)
-    case "data": return Data(base64Encoded: event.data).map(Output.data)
-    case "resize":
+    switch event.kind {
+    case .snapshot: return Data(base64Encoded: event.data).map(Output.snapshot)
+    case .data: return Data(base64Encoded: event.data).map(Output.data)
+    case .resize:
       return (try? JSONDecoder().decode(Size.self, from: Data(event.data.utf8))).map {
         .resize(columns: $0.cols, rows: $0.rows)
       }
-    case "exit": return .exit
+    case .exit: return .exit
     default: return nil
     }
   }
@@ -294,6 +294,6 @@ public struct RexConnection: Sendable {
 
   /// Asks for the terminal at the phone's size while the phone reads it; the Mac gets it back after.
   public func fit(columns: Int, rows: Int) async throws {
-    try await client.send(path("fit"), ShellSize(columns: columns, rows: rows))
+    try await client.send(path("fit"), TerminalSize(columns: columns, rows: rows))
   }
 }

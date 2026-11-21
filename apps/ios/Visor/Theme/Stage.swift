@@ -118,7 +118,7 @@ struct PersonPhoto: View {
   private func load() async {
     guard let photo, let client = app.client else { return }
 
-    let path = "/api/\(source)/avatar?u=\(photo.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? photo)"
+    let path = VisorClient.path("/api/\(source)/avatar", ["u": photo])
 
     if let known = Self.cache.object(forKey: path as NSString) {
       image = known

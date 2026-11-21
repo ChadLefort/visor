@@ -14,11 +14,6 @@ final class HeartbeatStore {
   private(set) var checking = false
   private(set) var loadFailure: String?
 
-  static let every = [15, 30, 60]
-  static let quiet = [60, 120, 180, 240]
-  static let maxWindows = 6
-  static let maxInstructions = 4000
-
   func load(_ client: VisorClient?) async {
     guard let client else { return }
 
