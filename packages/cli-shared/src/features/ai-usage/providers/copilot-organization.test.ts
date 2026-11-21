@@ -138,6 +138,19 @@ describe('readCopilotOrganizationUsage', () => {
     expect(requests).toEqual([]);
   });
 
+  it('keeps a GitHub CLI that couldn’t run apart from a missing login, so the last reading stays', async () => {
+    const result = await readCopilotOrganizationUsage('acme', {
+      signal: AbortSignal.timeout(5000),
+      fetch: github({}).fetcher,
+      githubToken: async () => {
+        throw new Error('spawn gh ENOENT');
+      },
+    });
+
+    expect(result).toMatchObject({ status: 'error', errorReason: 'provider-error' });
+    expect(result.signInRequired).toBeUndefined();
+  });
+
   it.each([
     [401, { signInRequired: true }],
     [

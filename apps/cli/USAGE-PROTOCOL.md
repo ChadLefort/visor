@@ -63,7 +63,7 @@ Pi's Copilot sign-in can't read an organization's billing, so visor reads it wit
 - `/organizations/{org}/settings/billing/usage/summary?product=Copilot`, for the month's `copilot_ai_unit` credits: `grossQuantity` is what's used, `netAmount` the dollars spent beyond the pool.
 - `/orgs/{org}/copilot/billing`, for the plan and the seats. GitHub doesn't report the pool's size, so visor counts 1,900 credits for each Copilot Business seat and 3,900 for each Enterprise seat. Without seats, or for another plan, the limit has no `limit` amount and a null percentage.
 
-The account has `accountName` set to the organization and `credentialSource` `unknown`. Its one limit is `Included credits`, with `amount` `{used, limit, unit: "count"}` and `resetAt` at midnight UTC on the first of next month, and its one reading is `Additional usage` in `usd`. No GitHub CLI login, or one GitHub rejects, is `SIGN_IN_REQUIRED`; a login that can't read the organization's billing is `USAGE_UNAVAILABLE` with `provider-error`.
+The account has `accountName` set to the organization and `credentialSource` `unknown`. Its one limit is `Included credits`, with `amount` `{used, limit, unit: "count"}` and `resetAt` at midnight UTC on the first of next month, and its one reading is `Additional usage` in `usd`. No GitHub CLI login, or one GitHub rejects, is `SIGN_IN_REQUIRED`; a login that can't read the organization's billing, or a `gh` that can't run, is `USAGE_UNAVAILABLE` with `provider-error`.
 
 ### Refresh Claude Code's credentials file
 

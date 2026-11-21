@@ -491,3 +491,40 @@ it("says why a reading is old, and names the account it's for", () => {
   expect(html).toContain('Usage may be out of date: the provider couldn’t be reached.');
   expect(html).toContain('<span class="limits-account-name">work@example.com</span>');
 });
+
+it('shows an organization’s Copilot pool as credits used of its limit, with the spend beyond it apart', () => {
+  const copilot: ProviderUsageSnapshot = {
+    ...usage,
+    providerId: 'github-copilot',
+    family: 'github-copilot',
+    stale: false,
+    account: {
+      ...account,
+      label: 'GitHub Copilot',
+      credentialSource: 'unknown',
+      stale: false,
+      accountName: 'acme',
+      limits: [
+        {
+          label: 'Included credits',
+          percentage: 86,
+          percentageMeaning: 'used',
+          resetLabel: '11-30 6:00 PM',
+          resetAt: '2026-12-01T00:00:00.000Z',
+          amount: { used: 6533, limit: 7600, unit: 'count' },
+        },
+      ],
+      readings: [{ label: 'Additional usage', value: 0, unit: 'usd' }],
+    },
+  };
+
+  const html = content(copilot);
+
+  expect(usageMeters(copilot).primary).toEqual({ label: 'Included credits', percentage: 86 });
+  expect(html).toContain('acme');
+  expect(html).toContain('Included credits');
+  expect(html).toContain('6,533 of 7,600 used');
+  expect(html).toContain('Nov 30');
+  expect(html).toContain('Additional usage');
+  expect(html).toContain('$0.00');
+});

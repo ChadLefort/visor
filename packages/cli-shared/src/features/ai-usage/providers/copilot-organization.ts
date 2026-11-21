@@ -1,4 +1,4 @@
-import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import {
@@ -21,23 +21,11 @@ const CREDITS_PER_SEAT: Record<string, number> = { business: 1900, enterprise: 3
 
 const MAX_CHOICE_BYTES = 4096;
 
-// A small regular file only: a FIFO or a link to something else can't stall or redirect the read.
+// A small regular file only, checked before opening, so a FIFO can't stall the read.
 const readChoiceFile = (path: string) => {
-  const descriptor = openSync(path, 'r');
+  const stats = statSync(path);
 
-  try {
-    const stats = fstatSync(descriptor);
-
-    if (!stats.isFile() || stats.size > MAX_CHOICE_BYTES) return null;
-
-    const buffer = Buffer.alloc(stats.size);
-
-    readSync(descriptor, buffer, 0, stats.size, 0);
-
-    return buffer.toString('utf8');
-  } finally {
-    closeSync(descriptor);
-  }
+  return stats.isFile() && stats.size <= MAX_CHOICE_BYTES ? readFileSync(path, 'utf8') : null;
 };
 
 /** The organization whose pool Copilot's usage comes from, or null for the owner's own seat. */
@@ -71,7 +59,14 @@ const readGhToken = async (signal: AbortSignal) => {
     signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
   });
 
-  return (result.exitCode === 0 && result.stdout.trim()) || null;
+  const token = result.exitCode === 0 && result.stdout.trim();
+
+  if (token) return token;
+
+  // gh says so when it has no login; anything else, like no gh or a slow one, may pass.
+  if (/no oauth token|gh auth login|not logged in/i.test(result.stderr)) return null;
+
+  throw new Error('The GitHub CLI could not be run.');
 };
 
 type CopilotOrganizationOptions = Pick<UsageRequestOptions, 'fetch' | 'githubToken'> & {
@@ -171,7 +166,14 @@ export const readCopilotOrganizationUsage = async (
   organization: string,
   { signal, fetch: fetcher = fetch, githubToken = readGhToken }: CopilotOrganizationOptions,
 ): Promise<ProviderResult> => {
-  const login = await githubToken(signal);
+  const login = await githubToken(signal).catch((error: unknown) => {
+    signal.throwIfAborted();
+
+    return error instanceof Error ? error : new Error('The GitHub CLI could not be run.');
+  });
+
+  if (login instanceof Error)
+    return failed('The GitHub CLI could not be run.', { errorReason: 'provider-error' });
 
   if (!login)
     return failed('Sign in to the GitHub CLI with gh auth login to read organization usage.', {
