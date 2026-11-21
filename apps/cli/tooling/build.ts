@@ -40,6 +40,7 @@ const sharedOptions = (entrypoint: string) =>
 
 export const cliBuildOptions = (entrypoint: string, outfile: string): Bun.BuildConfig => ({
   ...sharedOptions(entrypoint),
+  plugins: [noPhoton],
   compile: { outfile },
   // Precompiled bytecode spares each start parsing the whole bundle, most of visor's startup.
   bytecode: true,
@@ -58,6 +59,23 @@ const otherPlatforms: Bun.BunPlugin = {
         return { path, external: true };
       }
     });
+  },
+};
+
+// Pi's image tools load photon from its own folder, which a bundle would bake in as the build
+// machine's path. visor never processes images, so a stand-in that refuses when called takes its place.
+const noPhoton: Bun.BunPlugin = {
+  name: 'no-photon',
+  setup(build) {
+    build.onResolve({ filter: /^@silvia-odwyer\/photon-node$/ }, ({ path }) => ({
+      path,
+      namespace: 'no-photon',
+    }));
+    build.onLoad({ filter: /.*/, namespace: 'no-photon' }, () => ({
+      loader: 'js',
+      contents: `const refuse = () => { throw new Error("visor doesn't process images."); };
+module.exports = new Proxy({}, { get: (_, key) => (key === '__esModule' || key === 'then' ? undefined : refuse) });`,
+    }));
   },
 };
 
@@ -86,7 +104,7 @@ const cliBundleOptions = (entrypoint: string, outdir: string): Bun.BuildConfig =
   ...sharedOptions(entrypoint),
   outdir,
   naming: { entry: 'visor.js' },
-  plugins: [otherPlatforms, besideBundle(outdir)],
+  plugins: [otherPlatforms, noPhoton, besideBundle(outdir)],
 });
 
 // Packages whose module state visor's code and an entry's own have to share, so a second copy of one
