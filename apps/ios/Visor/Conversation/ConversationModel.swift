@@ -289,10 +289,6 @@ final class ConversationModel {
     perform("Couldn't run the command") { [key] in try await $0.send(AppModel.path(key, "shell"), body) }
   }
 
-  func link(_ links: ItemLinks) {
-    perform("Couldn't link it") { [key] in try await $0.send(AppModel.path(key, "links"), links) }
-  }
-
   func messageAgent(_ id: String, _ text: String) {
     let body = ["content": text, "requestId": UUID().uuidString]
 

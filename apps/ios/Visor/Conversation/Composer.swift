@@ -94,7 +94,7 @@ struct Composer: View {
     .onChange(of: text) { _, typed in
       if !typed.isEmpty { open = true }
     }
-    .linkPrompt(isPresented: $linking) { model.link($0) }
+    .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .fileImporter(isPresented: $choosingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
       guard case .success(let urls) = result else { return }
 

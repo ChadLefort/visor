@@ -246,6 +246,7 @@ struct TicketDetailsView: View {
   @Environment(\.openURL) private var openURL
   let ticket: Ticket
   @State private var external: TicketLinks?
+  @State private var linking = false
 
   var body: some View {
     List {
@@ -309,39 +310,41 @@ struct TicketDetailsView: View {
 
       }
 
-      if !linkedTickets.isEmpty || !pulls.isEmpty || !(ticket.links ?? []).isEmpty {
-        Section("Linked") {
-          ForEach(linkedTickets, id: \.key) { linked in
-            Button {
-              if let url = jiraURL(linked.key) { openURL(url) }
-            } label: {
-              linkRow("square.stack.3d.up", Palette.blue, linked.key, linked.summary, mono: true)
-            }
-            .disabled(jiraURL(linked.key) == nil)
+      Section("Linked") {
+        ForEach(ticket.chatTickets, id: \.key) { linked in
+          Button {
+            if let url = jiraURL(linked.key) { openURL(url) }
+          } label: {
+            linkRow("square.stack.3d.up", Palette.blue, linked.key, linked.summary, mono: true)
           }
+          .disabled(jiraURL(linked.key) == nil)
+        }
 
-          ForEach(pulls, id: \.url) { pull in
-            Button {
-              if let url = URL(string: pull.url) { openURL(url) }
-            } label: {
-              linkRow("arrow.triangle.pull", Palette.purple, "#\(pull.number)", Self.repo(pull.url), mono: true)
-            }
-          }
-
-          ForEach(ticket.links ?? [], id: \.target) { link in
-            Button {
-              if let url = link.url { openURL(url) }
-            } label: {
-              linkRow(
-                link.url != nil ? "link" : "shippingbox", Palette.cyan, link.title ?? link.target,
-                link.title == nil ? nil : link.target)
-            }
-            .disabled(link.url == nil)
+        ForEach(ticket.pulls, id: \.url) { pull in
+          Button {
+            if let url = URL(string: pull.url) { openURL(url) }
+          } label: {
+            linkRow("arrow.triangle.pull", Palette.purple, "#\(pull.number)", Self.repo(pull.url), mono: true)
           }
         }
-        .listRowBackground(Palette.panel)
+
+        ForEach(ticket.links ?? [], id: \.target) { link in
+          Button {
+            if let url = link.url { openURL(url) }
+          } label: {
+            linkRow(
+              link.url != nil ? "link" : "shippingbox", Palette.cyan, link.title ?? link.target,
+              link.title == nil ? nil : link.target)
+          }
+          .disabled(link.url == nil)
+        }
+
+        LinkButton { linking = true }
+          .disabled(model.ticket == nil)
       }
+      .listRowBackground(Palette.panel)
     }
+    .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .task { external = try? await model.client?.get(AppModel.path(ticket.key, "links"), as: TicketLinks.self) }
     .scrollContentBackground(.hidden)
     .screenBackground()
@@ -356,16 +359,6 @@ struct TicketDetailsView: View {
     ]
     .compactMap { $0 }.joined(separator: " · ")
   }
-
-  private var linkedTickets: [LinkedTicket] {
-    var seen = Set<String>()
-
-    return ([ticket.linkedTicket].compactMap { $0 } + (ticket.linkedTickets ?? [])).filter {
-      seen.insert($0.key).inserted
-    }
-  }
-
-  private var pulls: [PullRequest] { ticket.pullRequests ?? [ticket.pullRequest].compactMap { $0 } }
 
   // A linked ticket's page on the same Jira site as this ticket's.
   private func jiraURL(_ key: String) -> URL? {

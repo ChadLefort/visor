@@ -21,7 +21,7 @@ struct AttachmentSheet: View {
         }
 
         Section {
-          option("Link", detail: "A ticket or pull request", systemImage: "link") { choose(.link) }
+          option("Link", detail: "A ticket, pull request, todo or event", systemImage: "link") { choose(.link) }
         }
       }
       .navigationTitle("Add attachment")
@@ -79,31 +79,6 @@ struct CameraPicker: UIViewControllerRepresentable {
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
       parent.dismiss()
-    }
-  }
-}
-
-extension View {
-  /// Asks for a Jira key or a pull request's address to link.
-  func linkPrompt(isPresented: Binding<Bool>, link: @escaping (ItemLinks) -> Void) -> some View {
-    modifier(LinkPrompt(isPresented: isPresented, link: link))
-  }
-}
-
-private struct LinkPrompt: ViewModifier {
-  @Binding var isPresented: Bool
-  let link: (ItemLinks) -> Void
-  @State private var typed = ""
-
-  func body(content: Content) -> some View {
-    content.alert("Link a ticket or pull request", isPresented: $isPresented) {
-      TextField("TEST-428 or a pull request link", text: $typed)
-        .textInputAutocapitalization(.characters)
-      Button("Link") {
-        if let links = ItemLinks(typed) { link(links) }
-        typed = ""
-      }
-      Button("Cancel", role: .cancel) { typed = "" }
     }
   }
 }
