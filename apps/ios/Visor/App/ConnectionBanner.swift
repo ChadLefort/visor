@@ -7,6 +7,7 @@ struct ConnectionBanner: View {
   @Environment(AppModel.self) private var app
   let trouble: StreamTrouble?
   let retry: () -> Void
+  @State private var taps = 0
 
   var body: some View {
     if let trouble {
@@ -28,10 +29,14 @@ struct ConnectionBanner: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        Button("Try now", action: retry)
-          .font(.subheadline.weight(.medium))
-          .buttonStyle(.glass)
-          .disabled(trouble.retry == nil)
+        // Always tappable: mid-try, as right after turning a VPN on, it drops the stalled try for a fresh one.
+        Button("Try now") {
+          taps += 1
+          retry()
+        }
+        .font(.subheadline.weight(.medium))
+        .buttonStyle(.glass)
+        .sensoryFeedback(.impact(weight: .light), trigger: taps)
       }
       .padding(14)
       .glassEffect(.regular.tint(Palette.yellow.opacity(0.16)), in: .rect(cornerRadius: 22))

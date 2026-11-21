@@ -147,22 +147,28 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
     ])
 }
 
-@Test func aWakeStartsOverATryThatHasntConnected() async {
-  let script = Script([.sends([], thenQuiet: true), .fails(VisorError(status: 401, message: "Sign in."))])
-  let stream = LiveStream(events: script.open, wait: { _ in })
+@Test func tryNowMidTryStartsAFreshOneAtOnce() async {
+  // The owner turns the VPN on while a try hangs on the old network, then taps Try now.
+  let script = Script([
+    .fails(dropped), .sends([], thenQuiet: true), .fails(VisorError(status: 401, message: "Sign in.")),
+  ])
+  let waits = Mutex<[Duration]>([])
+  let stream = LiveStream(events: script.open, wait: { duration in waits.withLock { $0.append(duration) } })
 
   await withCheckedContinuation { done in
     stream.start(refused: { _ in done.resume() }, handle: { _ in })
 
     Task {
-      while script.opened.withLock({ $0 }) < 2 {
-        stream.reconnect()
+      while script.opened.withLock({ $0 }) < 3 {
+        if script.opened.withLock({ $0 }) == 2 { stream.reconnect() }
+
         try? await Task.sleep(for: .milliseconds(10))
       }
     }
   }
 
-  #expect(script.opened.withLock { $0 } == 2)
+  #expect(script.opened.withLock { $0 } == 3)
+  #expect(waits.withLock { $0 } == [.seconds(2)])
 }
 
 @Test func aWakeLeavesAnOpenStreamAlone() async {
