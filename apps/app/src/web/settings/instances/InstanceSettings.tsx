@@ -10,6 +10,7 @@ import type { SettingsGroupProps } from '../draft';
 import { InstanceBadgePicker } from './InstanceBadgePicker';
 import { useLink } from './link-hooks';
 import { LinkSettings } from './LinkSettings';
+import { NearbySettings } from './NearbySettings';
 import { SharingSettings } from './SharingSettings';
 
 const OwnInstance: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
@@ -152,6 +153,7 @@ export const InstanceSettings: FC<SettingsGroupProps> = (props) => {
       {/* Linked instances keep the list themselves. */}
       {!linked && <OtherInstances {...props} onRestart={restart && (() => restart())} />}
       <SharingSettings />
+      <NearbySettings />
       <LinkSettings />
     </fieldset>
   );

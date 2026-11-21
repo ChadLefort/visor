@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { InstanceColorSchema, InstanceIconSchema } from './instances';
 import { isWebOrigin } from './wire';
 
 /**
@@ -72,3 +73,18 @@ export const SharingNameSchema = z.strictObject({ name: ShortNameSchema });
 export const SharingAddressSchema = z.strictObject({
   address: z.nullable(z.string().check(z.maxLength(2048), z.refine(isOwnAddress))),
 });
+
+/** Another Visor sharing on this network, as Settings, Nearby lists it. */
+export const NearbySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  url: z.string(),
+  color: z.optional(InstanceColorSchema),
+  icon: z.optional(InstanceIconSchema),
+  /** Whether it's in this instance's linked group already. */
+  linked: z.boolean(),
+});
+
+export type Nearby = z.infer<typeof NearbySchema>;
+
+export const NearbyListSchema = z.array(NearbySchema);

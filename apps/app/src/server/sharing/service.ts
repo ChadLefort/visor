@@ -2,12 +2,13 @@ import { hostname as machineName } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { networkHostname, type SharingView, SHORT_NAME } from '@visor/shared/sharing';
+import { type Nearby, networkHostname, type SharingView, SHORT_NAME } from '@visor/shared/sharing';
 
 import type { SecretRow } from '@/server/database/secret-rows';
 import type { SharingOptions } from '@/server/local-backend/sharing/sharing-runtime';
 
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
+import { browseVisors, type Found } from './browse';
 import { createCertificates } from './certificates';
 import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain';
 import { createListener, type ListenerOptions } from './listener';
@@ -26,6 +27,8 @@ export type SharingServiceOptions = ListenerOptions & {
   own: () => Promise<Own>;
   /** Whether this instance is linked, which pins its network name and address. */
   linked: () => boolean;
+  /** The linked group's addresses, which Nearby marks as linked. */
+  members: () => string[];
   tools?: MdnsTools;
   security?: Security;
   /** Starts a long-running mDNS publisher; tests pass a fake. */
@@ -36,6 +39,7 @@ export type SharingServiceOptions = ListenerOptions & {
 };
 
 const WATCH_MS = 30_000;
+const NEARBY_MS = 5000;
 
 const plainFingerprint = (fingerprint: string) => fingerprint.replaceAll(':', '').toLowerCase();
 
@@ -185,6 +189,33 @@ const sync = async (parts: Parts) => {
   parts.advertiser.update(await advertFor(parts, saved));
 };
 
+/** Other Visors sharing on this network, asked once for everyone looking in the next few seconds. */
+const createNearby = (parts: Parts, members: () => string[]) => {
+  let found: Promise<Found[]> | undefined;
+
+  const browse = () => {
+    found ??= parts.prefs
+      .read()
+      .then((saved) => browseVisors(parts.tools, saved.id))
+      .finally(() => setTimeout(() => (found = undefined), NEARBY_MS).unref?.());
+
+    return found;
+  };
+
+  return {
+    nearby: async (): Promise<Nearby[]> => {
+      const linked = new Set(members());
+
+      return (await browse()).map(({ ca: _ca, ...item }) => ({
+        ...item,
+        linked: linked.has(item.url),
+      }));
+    },
+    /** One of the Visors found nearby, by its id, for linking with it. */
+    found: async (id: string) => (await browse()).find((item) => item.id === id),
+  };
+};
+
 /** This Mac's login keychain, trusting Visor's authority as the owner allows. */
 const createMacTrust = (parts: Parts, security: Security) => ({
   trust: async () => {
@@ -231,9 +262,12 @@ export const createSharingService = (options: SharingServiceOptions) => {
     return result;
   };
 
+  const nearby = createNearby(parts, options.members);
+
   return {
     view,
     checkName: parts.checkName,
+    ...nearby,
     /** Turns sharing on, as Settings' switch does, or off. */
     setEnabled: (enabled: boolean) =>
       serial(async () => {

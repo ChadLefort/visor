@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   NameCheckSchema,
+  NearbyListSchema,
   type SharingView,
   SharingViewSchema,
   SHORT_NAME,
@@ -59,3 +60,13 @@ export const useTrustOnThisMac = () => {
     onSuccess: (view: SharingView) => client.setQueryData(SHARING_KEY, view),
   });
 };
+
+/** Other Visors sharing on this network, looked for again now and then. */
+export const useNearby = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...SHARING_KEY, 'nearby'],
+    queryFn: ({ signal }) => request('/api/sharing/nearby', NearbyListSchema, { signal }),
+    enabled,
+    refetchInterval: 15_000,
+    retry: false,
+  });

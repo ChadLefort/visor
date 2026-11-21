@@ -1236,6 +1236,11 @@ export const openApplication = async (options: ApplicationOptions) => {
         };
       },
       linked: () => parts.link.view().linked,
+      members: () => {
+        const view = parts.link.view();
+
+        return view.linked ? view.members.map((member) => member.url) : [];
+      },
     });
 
     return {

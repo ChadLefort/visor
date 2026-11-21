@@ -79,6 +79,7 @@ const fixture = ({
       return true;
     },
     linked: () => linked,
+    members: () => ['https://visor-m1.local:3141'],
     tools,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => ownFiles,
@@ -213,6 +214,7 @@ test('without a backend, sharing is unavailable', async () => {
     root: '/fixture/profile',
     own: async () => ({}),
     linked: () => false,
+    members: () => [],
     discoverAddress: async () => '10.0.1.20',
     exists: async () => false,
   });
@@ -261,6 +263,7 @@ test('a new LAN address shares again there', async () => {
     root: '/fixture/profile',
     own: async () => ({ name: 'Mac M3' }),
     linked: () => false,
+    members: () => [],
     tools: { platform: 'linux', which: () => undefined, run: async () => '' },
     discoverAddress: async () => address,
     exists: async () => false,
