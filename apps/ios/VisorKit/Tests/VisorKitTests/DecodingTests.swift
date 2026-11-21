@@ -150,7 +150,7 @@ private func fixture(_ name: String) throws -> Data {
   func todo(_ id: String, due: String? = nil, done: String? = nil) -> OwnerTodo {
     OwnerTodo(
       id: id, title: id, notes: "", dueAt: due, timeZone: nil, schedule: nil, conversationKeys: nil, urls: nil,
-      ticket: nil, project: nil, revision: 0, completedAt: done, createdAt: "", updatedAt: "")
+      ticket: nil, project: nil, start: nil, revision: 0, completedAt: done, createdAt: "", updatedAt: "")
   }
 
   var calendar = Calendar(identifier: .gregorian)

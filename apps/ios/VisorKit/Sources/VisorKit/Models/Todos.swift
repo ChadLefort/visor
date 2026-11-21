@@ -13,13 +13,15 @@ public struct OwnerTodo: Codable, Sendable, Hashable, Identifiable {
   public let urls: [String]?
   public let ticket: String?
   public let project: String?
+  /// How Start runs it, which the app leaves to the web to change.
+  public let start: JSONValue?
   public let revision: Int
   public let completedAt: String?
   public let createdAt: String
   public let updatedAt: String
 
   enum CodingKeys: String, CodingKey {
-    case id, title, notes, dueAt, timeZone, conversationKeys, urls, ticket, project, revision, completedAt
+    case id, title, notes, dueAt, timeZone, conversationKeys, urls, ticket, project, start, revision, completedAt
     case createdAt, updatedAt
     case schedule = "repeat"
   }

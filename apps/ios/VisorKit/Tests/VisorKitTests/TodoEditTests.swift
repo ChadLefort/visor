@@ -14,7 +14,8 @@ private func todo(_ fields: String) throws -> OwnerTodo {
 
 @Test func anEditSendsBackWhatThePhoneDoesntChange() throws {
   let linked = try todo(
-    #","conversationKeys":["TEST-1"],"urls":["https://example.com"],"ticket":"AP-1","project":"/work/app""#)
+    #","conversationKeys":["TEST-1"],"urls":["https://example.com"],"ticket":"AP-1","project":"/work/app","start":{"mode":"agent"}"#
+  )
   let body = linked.edit(title: "  New title ", notes: "Notes", due: nil)
 
   #expect(body["title"] == .string("New title"))
@@ -23,6 +24,7 @@ private func todo(_ fields: String) throws -> OwnerTodo {
   #expect(body["urls"] == .array([.string("https://example.com")]))
   #expect(body["ticket"] == .string("AP-1"))
   #expect(body["project"] == .string("/work/app"))
+  #expect(body["start"] == .object(["mode": .string("agent")]))
   #expect(body["dueAt"] == nil)
 }
 
