@@ -2,11 +2,11 @@
 import { realpath, stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 
+import { PI_AGENT, type Platform, VISOR_PROFILE } from '../../apps/app/src/server/backups/folders';
 import { ROOT } from '../repo';
 import { backup, listBackups, prune, restoreBackup } from './backups';
-import { type Platform, PRACTICE_VISOR, type Profile } from './files';
+import { PRACTICE_VISOR, type Profile } from './files';
 import { restore, stash, status } from './fresh';
-import { PI_AGENT, VISOR_PROFILE } from './layout';
 import { backendListening, spawnRun, visorControl } from './visor';
 
 const HELP = `Usage: bun run profile <command> [--practice]

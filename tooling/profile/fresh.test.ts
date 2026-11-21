@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { exists } from './files';
-import { freshFolder, restore, stash } from './fresh';
+import { exists, freshFolder } from '../../apps/app/src/server/backups/folders';
+import { restore, stash } from './fresh';
 import { pretendProfile, recordingVisor, temporaryFolder } from './profile.fixture';
 
 const put = async (path: string, text = 'yours') => {

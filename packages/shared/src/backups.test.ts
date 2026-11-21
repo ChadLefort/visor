@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { BACKUP_NAME } from './layout';
+import { BACKUP_NAME } from './backups';
 
 test('a backup is named for when it was made and the build that made it', () => {
   expect(BACKUP_NAME.test('20261121-015217')).toBe(true);

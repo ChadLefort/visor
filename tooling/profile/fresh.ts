@@ -12,13 +12,21 @@ import {
 } from 'node:fs/promises';
 import { delimiter, isAbsolute, join, normalize } from 'node:path';
 
-import { exists, inside, makePrivate, move, type Platform, type Profile, stamp } from './files';
-import { MAC_APP_FOLDERS, PI_AGENT, PI_FOLDER, VISOR_PROFILE } from './layout';
+import {
+  currentStash,
+  exists,
+  freshFolder,
+  inside,
+  PI_AGENT,
+  PI_FOLDER,
+  type Platform,
+  stamp,
+  VISOR_PROFILE,
+} from '../../apps/app/src/server/backups/folders';
+import { makePrivate, move, type Profile } from './files';
+import { MAC_APP_FOLDERS } from './layout';
 
 export type Scenario = 'no-pi' | 'with-pi';
-
-/** Where stashes and kept trials live. */
-export const freshFolder = (home: string) => join(home, '.visor-fresh-user');
 
 /** What a fresh user doesn't have. The Pi command is added for `no-pi`. */
 const statePaths = (home: string, platform: Platform) =>
@@ -57,13 +65,6 @@ const piCommands = async (profile: Profile) => {
   }
 
   return found;
-};
-
-export const currentStash = async (home: string) => {
-  const names = await readdir(freshFolder(home)).catch((): string[] => []);
-  const name = names.filter((entry) => entry.startsWith('stash-')).sort()[0];
-
-  return name ? join(freshFolder(home), name) : undefined;
 };
 
 type Entry = { original: string; name: string };

@@ -2,13 +2,14 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BACKEND_PORT } from '../../apps/app/src/lib/ports.server';
+import type { Platform } from '../../apps/app/src/server/backups/folders';
 import { BUILD_COMMIT } from '../../packages/shared/src/build-version';
 import {
   BUNDLE_ID,
   DEFAULT_APPLICATIONS,
   MAC_APP,
 } from '../../packages/shared/src/desktop-runtime';
-import type { Platform, Stopped, VisorControl } from './files';
+import type { Stopped, VisorControl } from './files';
 
 export type Run = (
   command: string[],

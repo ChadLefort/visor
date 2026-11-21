@@ -2,8 +2,9 @@ import { expect, test } from 'bun:test';
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { backup, backupNames, backupsFolder, listBackups, prune, restoreBackup } from './backups';
-import { exists } from './files';
+import { backupNames } from '../../apps/app/src/server/backups/backups';
+import { backupsFolder, exists } from '../../apps/app/src/server/backups/folders';
+import { backup, listBackups, prune, restoreBackup } from './backups';
 import { pretendProfile, recordingVisor, temporaryFolder } from './profile.fixture';
 
 const put = async (path: string, text: string) => {

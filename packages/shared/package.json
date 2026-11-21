@@ -13,6 +13,7 @@
     "./artifacts": "./src/artifacts.ts",
     "./auth": "./src/auth.ts",
     "./background": "./src/background.ts",
+    "./backups": "./src/backups.ts",
     "./bounded-body": "./src/bounded-body.ts",
     "./browser-extension": "./src/browser-extension.ts",
     "./browser-extension-linked": "./src/browser-extension-linked.ts",
