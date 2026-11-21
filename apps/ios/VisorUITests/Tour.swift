@@ -424,6 +424,8 @@ final class Tour: XCTestCase {
 
     let edit = app.buttons["Edit sidebar"].firstMatch
 
+    for _ in 0..<3 where !edit.exists { app.collectionViews.firstMatch.swipeUp() }
+
     XCTAssertTrue(edit.waitForExistence(timeout: 5))
     edit.tap()
     XCTAssertTrue(app.navigationBars["Sidebar"].waitForExistence(timeout: 5))
@@ -437,6 +439,8 @@ final class Tour: XCTestCase {
     shot("sidebar-edited")
 
     // Put it back for the other tours.
+    for _ in 0..<3 where !edit.exists { app.collectionViews.firstMatch.swipeUp() }
+
     app.buttons["Edit sidebar"].firstMatch.tap()
     sleep(1)
     app.switches["Show Terminal"].firstMatch.tap()
@@ -449,6 +453,8 @@ final class Tour: XCTestCase {
     app.buttons["Sidebar"].firstMatch.tap()
 
     let linked = app.buttons.matching(identifier: "linked-instance").firstMatch
+
+    for _ in 0..<3 where !linked.exists { app.collectionViews.firstMatch.swipeUp() }
 
     XCTAssertTrue(linked.waitForExistence(timeout: 10))
     linked.tap()
