@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { BACKEND_PORT } from '../../apps/app/src/lib/ports.server';
 import { BUILD_COMMIT } from '../../packages/shared/src/build-version';
 import {
   BUNDLE_ID,
@@ -83,7 +84,9 @@ const stopBackend = async ({ run, listening, tick, say, checkout }: Options) => 
   await run([process.execPath, 'run', 'backend:stop'], checkout);
 
   if (!(await waitFor(async () => !(await listening()), 90, tick)))
-    throw new Error('The backend is still running on port 3141. Stop it, then run this again.');
+    throw new Error(
+      `The backend is still running on port ${BACKEND_PORT}. Stop it, then run this again.`,
+    );
 
   return true;
 };
@@ -167,7 +170,7 @@ export const backendListening = async () => {
   try {
     const socket = await Bun.connect({
       hostname: '127.0.0.1',
-      port: 3141,
+      port: BACKEND_PORT,
       socket: { data: () => {} },
     });
 

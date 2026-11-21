@@ -12,11 +12,10 @@ import {
   stamp,
 } from './files';
 import { currentStash } from './fresh';
+import { BACKUP_NAME, PI_AGENT, VISOR_PROFILE } from './layout';
 
 /** What a backup holds, as paths from home. */
-const BACKUP_PARTS = ['.config/visor', '.pi/agent'];
-
-const NAME = /^\d{8}-\d{6}(?:-[0-9a-f]{7,40}(?:-dirty)?)?$/;
+const BACKUP_PARTS = [VISOR_PROFILE, PI_AGENT];
 
 export const backupsFolder = (home: string) => join(home, '.visor-backups');
 
@@ -59,7 +58,7 @@ export const backup = async (profile: Profile) => {
 
   const parts = await presentParts(profile.home);
 
-  if (!parts.length) throw new Error('There is no ~/.config/visor or ~/.pi/agent to back up.');
+  if (!parts.length) throw new Error(`There is no ~/${VISOR_PROFILE} or ~/${PI_AGENT} to back up.`);
 
   const build = await profile.visor.build();
   const name = [stamp(profile.now()), build].filter(Boolean).join('-');
@@ -91,7 +90,7 @@ const isFolder = async (path: string) => {
 /** The finished backups, oldest first. Unfinished ones and replaced folders aren't listed. */
 export const backupNames = async (home: string) => {
   const names = (await readdir(backupsFolder(home)).catch((): string[] => [])).filter((name) =>
-    NAME.test(name),
+    BACKUP_NAME.test(name),
   );
 
   const folders: string[] = [];
@@ -155,7 +154,7 @@ const putInPlace = async (profile: Profile, staged: string[], replaced: string) 
 export const restoreBackup = async (profile: Profile, name: string) => {
   const folder = join(backupsFolder(profile.home), name);
 
-  if (!NAME.test(name) || !(await isFolder(folder)))
+  if (!BACKUP_NAME.test(name) || !(await isFolder(folder)))
     throw new Error(`There is no backup named ${name}.`);
 
   await refuseDuringTrial(profile);
@@ -177,7 +176,7 @@ export const restoreBackup = async (profile: Profile, name: string) => {
     await putInPlace(profile, parts, replaced);
   } catch (error) {
     throw new Error(
-      `${error instanceof Error ? error.message : String(error)} Visor was left stopped; remove ~/.config/visor.restoring or ~/.pi/agent.restoring if either is there before trying again.`,
+      `${error instanceof Error ? error.message : String(error)} Visor was left stopped; remove ~/${VISOR_PROFILE}.restoring or ~/${PI_AGENT}.restoring if either is there before trying again.`,
       { cause: error },
     );
   }

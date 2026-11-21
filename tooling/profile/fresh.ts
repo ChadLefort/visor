@@ -13,6 +13,7 @@ import {
 import { delimiter, isAbsolute, join, normalize } from 'node:path';
 
 import { exists, inside, makePrivate, move, type Platform, type Profile, stamp } from './files';
+import { MAC_APP_FOLDERS, PI_AGENT, PI_FOLDER, VISOR_PROFILE } from './layout';
 
 export type Scenario = 'no-pi' | 'with-pi';
 
@@ -22,17 +23,11 @@ export const freshFolder = (home: string) => join(home, '.visor-fresh-user');
 /** What a fresh user doesn't have. The Pi command is added for `no-pi`. */
 const statePaths = (home: string, platform: Platform) =>
   [
-    '.config/visor',
+    VISOR_PROFILE,
     '.cache/visor',
-    '.pi',
+    PI_FOLDER,
     '.agents',
-    ...(platform === 'darwin'
-      ? [
-          'Library/Application Support/dev.visor.desktop',
-          'Library/WebKit/dev.visor.desktop',
-          'Library/Caches/dev.visor.desktop',
-        ]
-      : []),
+    ...(platform === 'darwin' ? MAC_APP_FOLDERS : []),
   ].map((path) => join(home, path));
 
 const ownedFolder = async (folder: string) =>
@@ -133,7 +128,7 @@ const leavePlainPi = async (profile: Profile, setAside: string | undefined) => {
     return;
   }
 
-  const agent = join(profile.home, '.pi/agent');
+  const agent = join(profile.home, PI_AGENT);
 
   await mkdir(agent, { recursive: true, mode: 0o700 });
 
@@ -142,7 +137,7 @@ const leavePlainPi = async (profile: Profile, setAside: string | undefined) => {
 
     await copyFile(join(setAside, 'agent', file), join(agent, file));
     await chmod(join(agent, file), 0o600);
-    profile.say(`   left for Pi: ~/.pi/agent/${file}`);
+    profile.say(`   left for Pi: ~/${PI_AGENT}/${file}`);
   }
 };
 
@@ -181,7 +176,7 @@ export const stash = async (profile: Profile, scenario: Scenario) => {
   }
 
   if (scenario === 'with-pi') {
-    const pi = itemFor(entries, join(profile.home, '.pi'));
+    const pi = itemFor(entries, join(profile.home, PI_FOLDER));
 
     await leavePlainPi(profile, pi && join(folder, pi));
   }
@@ -264,12 +259,12 @@ export const restore = async (profile: Profile) => {
   await makePrivate(profile, trial);
   await putBack(profile, stashed, trial, entries);
 
-  const pi = itemFor(entries, join(profile.home, '.pi'));
+  const pi = itemFor(entries, join(profile.home, PI_FOLDER));
 
   if ((await readScenario(stashed)) === 'with-pi' && pi)
     await carrySignIns(
       profile,
-      join(profile.home, '.pi/agent/auth.json'),
+      join(profile.home, PI_AGENT, 'auth.json'),
       join(trial, pi, 'agent/auth.json'),
     );
 
