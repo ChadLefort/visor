@@ -24,6 +24,23 @@ struct EditorWebView: UIViewRepresentable {
       UIView.animate(withDuration: 0.2) { webView.alpha = 1 }
     }
 
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+      failed(error)
+    }
+
+    func webView(
+      _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error
+    ) {
+      failed(error)
+    }
+
+    // A load the page itself replaced, like a redirect, isn't a failure.
+    private func failed(_ error: any Error) {
+      guard (error as? URLError)?.code != .cancelled else { return }
+
+      editor.problem = error.localizedDescription
+    }
+
     // The paired Visor CA, trusted beside the system's anchors as the app's own requests trust it.
     func webView(
       _ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge
@@ -47,8 +64,10 @@ struct EditorWebView: UIViewRepresentable {
       switch type {
       case "ready": editor.ready = true
       case "selection": editor.selected = body["selected"] as? Bool ?? false
-      case "log": editor.logs.append(body["text"] as? String ?? "")
-      default: break
+      default:
+        #if DEBUG
+          if type == "log" { editor.logs.append(body["text"] as? String ?? "") }
+        #endif
       }
     }
   }
@@ -102,7 +121,9 @@ struct EditorWebView: UIViewRepresentable {
     web.scrollView.backgroundColor = .clear
     web.alpha = 0
     web.navigationDelegate = context.coordinator
-    web.isInspectable = true
+    #if DEBUG
+      web.isInspectable = true
+    #endif
     editor.web = web
 
     let request = URLRequest(url: url)
@@ -134,11 +155,15 @@ struct EditorWebView: UIViewRepresentable {
 final class EditorBridge {
   var ready = false
   var selected = false
-  var logs: [String] = []
+  /// Why the page didn't load, which otherwise leaves the screen blank.
+  var problem: String?
+  #if DEBUG
+    var logs: [String] = []
+  #endif
   @ObservationIgnored weak var web: WKWebView?
 
   /// The page's commands the app offers, by their ids in `packages/editor/src/tab-commands.ts`.
-  enum Command: String, CaseIterable {
+  enum Command: String {
     case comment = "comment-lines"
     case explain = "explain-this"
     case fix = "fix-this"

@@ -18,13 +18,22 @@ struct EditorScreen: View {
       }
     }
     .background(Palette.bg)
-    .overlay(alignment: .topLeading) {
-      // Tours wait on this: the page said it's hosted and runs commands.
-      Text(editor.logs.joined(separator: " | ")).font(.system(size: 1)).opacity(0.01).accessibilityIdentifier(
-        "editor-log")
-
-      if editor.ready { Text("ready").font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-ready") }
+    .overlay {
+      if let problem = editor.problem {
+        ContentUnavailableView(
+          "Can't open the editor", systemImage: "exclamationmark.triangle",
+          description: Text("\(problem) Plain view, under Actions, shows the file without it."))
+      }
     }
+    #if DEBUG
+      .overlay(alignment: .topLeading) {
+        // Tours wait on this: the page said it's hosted and runs commands.
+        Text(editor.logs.joined(separator: " | ")).font(.system(size: 1)).opacity(0.01).accessibilityIdentifier(
+          "editor-log")
+
+        if editor.ready { Text("ready").font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-ready") }
+      }
+    #endif
     .overlay(alignment: .bottom) {
       if editor.selected {
         HStack(spacing: 4) {
