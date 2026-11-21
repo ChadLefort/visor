@@ -55,6 +55,9 @@ const sharedRead = <T>(
   load: () => Promise<T>,
   ttlMs: number,
   { now, waitMs }: { now: () => number; waitMs: number },
+  // A read whose source keeps its own short cache waits for it every time, rather than answering
+  // with the last one, which with no cache of its own here could be hours old.
+  { alwaysWait = false } = {},
 ) => {
   const cache = createPromiseCache<undefined, T>({ ttlMs, lastGood: true, cacheErrors: true, now });
   let forgotten = false;
@@ -81,7 +84,7 @@ const sharedRead = <T>(
         (value) => ({ value }),
         () => ({ failed: true }),
       ),
-      last === undefined ? waitMs : 0,
+      last === undefined || alwaysWait ? waitMs : 0,
       undefined,
     );
 
@@ -145,7 +148,7 @@ const readInput = async (dependencies: NeedsDependencies, reads: Reads, dashboar
 export const createNeeds = (dependencies: NeedsDependencies) => {
   const now = dependencies.now ?? Date.now;
   const timing = { now, waitMs: dependencies.waitMs ?? WAIT_MS };
-  const linked = sharedRead(dependencies.linked, 0, timing);
+  const linked = sharedRead(dependencies.linked, 0, timing, { alwaysWait: true });
   const pulls = sharedRead(dependencies.pulls, PULLS_FRESH, timing);
   const issues = sharedRead(dependencies.issues, ISSUES_FRESH, timing);
   const reads = { linked: linked.read, pulls: pulls.read, issues: issues.read };
