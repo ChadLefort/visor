@@ -126,22 +126,3 @@ struct SentinelView: View {
     dismiss()
   }
 }
-
-/// The level bars under the mark; dashes while Visor thinks.
-struct Bars: View {
-  let levels: [Float]
-  let color: Color
-  var dashed = false
-
-  var body: some View {
-    HStack(spacing: 6) {
-      ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
-        RoundedRectangle(cornerRadius: 1.5)
-          .fill(color)
-          .frame(width: 8, height: dashed ? 5 : max(6, CGFloat(level) * 40))
-      }
-    }
-    .animation(.easeOut(duration: 0.12), value: levels)
-    .accessibilityHidden(true)
-  }
-}

@@ -11,6 +11,8 @@ struct VisorWidgetsBundle: WidgetBundle {
     NeedsYouWidget()
     WorkingWidget()
     VisorLiveActivity()
+    VoiceLiveActivity()
+    AskVisorControl()
     TalkToVisorControl()
     NeedsYouControl()
   }

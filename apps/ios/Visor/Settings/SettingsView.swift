@@ -169,14 +169,20 @@ struct ActionButtonView: View {
   var body: some View {
     List {
       Section {
+        control(
+          "Ask Visor",
+          "Listens and answers without opening the app. Sentinel's bars move in the Dynamic Island; tap it for the full voice view.",
+          symbol: "waveform.badge.mic")
         control("Talk to Visor", "Opens Sentinel and starts listening", mark: true)
         control("Needs you", "Opens what's waiting on you", symbol: "tray")
       } header: {
-        Text("Visor adds these controls. Pick one for the Action button in iOS Settings, Action Button, Controls.")
-          .textCase(nil)
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-          .padding(.bottom, 8)
+        Text(
+          "Visor adds these controls. Pick one for the Action button in iOS Settings, Action Button, Controls. The Action button runs it when you press and hold."
+        )
+        .textCase(nil)
+        .font(.subheadline)
+        .foregroundStyle(Palette.muted)
+        .padding(.bottom, 8)
       }
       .listRowBackground(Palette.panel)
 

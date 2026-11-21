@@ -115,6 +115,10 @@ final class AppModel {
 
         if let link = UserDefaults.standard.string(forKey: "VisorOpen"), let url = URL(string: link) { open(url) }
 
+        #if DEBUG
+          if UserDefaults.standard.bool(forKey: "VisorQuickAskDemo") { QuickAsk.shared.demo() }
+        #endif
+
         return
       }
     #endif
@@ -561,7 +565,10 @@ final class AppModel {
     case "code": path = [.code]
     case "work": path = [.work]
     case "search": paletteOpen = true
-    case "sentinel": sentinelOpen = true
+    case "sentinel":
+      // The island's tap: the full voice view takes over the mic.
+      QuickAsk.shared.stop()
+      sentinelOpen = true
     default: break
     }
   }

@@ -248,6 +248,31 @@ final class Tour: XCTestCase {
     sleep(1)
   }
 
+  func testQuickAskIsland() {
+    app.launchArguments += ["-VisorQuickAskDemo", "YES"]
+    app.launch()
+    sleep(3)
+    XCUIDevice.shared.press(.home)
+    sleep(2)
+    shot("island-listening")
+
+    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    let island = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025))
+
+    island.press(forDuration: 1.2)
+    sleep(1)
+    shot("island-listening-expanded")
+    sleep(8)
+    shot("island-thinking")
+    sleep(4)
+    island.press(forDuration: 1.2)
+    sleep(1)
+    shot("island-speaking-expanded")
+    XCUIDevice.shared.press(.home)
+    sleep(1)
+    shot("island-speaking")
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 

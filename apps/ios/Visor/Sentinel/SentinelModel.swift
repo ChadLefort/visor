@@ -185,7 +185,7 @@ final class SentinelModel {
     levels.append(max(0.08, level))
   }
 
-  private static func bars(_ waveform: String, count: Int) -> [Float] {
+  static func bars(_ waveform: String, count: Int) -> [Float] {
     guard let data = Data(base64Encoded: waveform), !data.isEmpty else { return Array(repeating: 0.5, count: count) }
 
     return (0..<count).map { index in

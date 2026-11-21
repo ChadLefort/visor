@@ -15,6 +15,19 @@ struct TalkToVisorControl: ControlWidget {
   }
 }
 
+/// Ask Visor without opening the app, for the Action button: Sentinel listens in the Dynamic Island.
+struct AskVisorControl: ControlWidget {
+  var body: some ControlWidgetConfiguration {
+    StaticControlConfiguration(kind: "visor.ask") {
+      ControlWidgetButton(action: AskVisorIntent()) {
+        Label("Ask Visor", systemImage: "waveform.badge.mic")
+      }
+    }
+    .displayName("Ask Visor")
+    .description("Listens and answers out loud, with Sentinel in the Dynamic Island.")
+  }
+}
+
 /// What's waiting on the owner, one press away.
 struct NeedsYouControl: ControlWidget {
   var body: some ControlWidgetConfiguration {

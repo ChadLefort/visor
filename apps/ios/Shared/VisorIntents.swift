@@ -11,6 +11,21 @@ struct TalkToVisorIntent: AppIntent {
   }
 }
 
+/// Asks Visor without opening the app: it listens until the owner pauses, then answers out loud, with
+/// Sentinel's bars in the Dynamic Island. Pressing it again while it runs stops it.
+struct AskVisorIntent: AudioRecordingIntent {
+  static let title: LocalizedStringResource = "Ask Visor"
+  static let description = IntentDescription("Listens and answers out loud, with Sentinel in the Dynamic Island.")
+
+  func perform() async throws -> some IntentResult {
+    #if !WIDGETS
+      try await QuickAsk.shared.toggle()
+    #endif
+
+    return .result()
+  }
+}
+
 /// Opens what's waiting on the owner.
 struct OpenNeedsYouIntent: AppIntent {
   static let title: LocalizedStringResource = "Open Needs you"
