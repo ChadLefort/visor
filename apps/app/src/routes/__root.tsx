@@ -21,6 +21,7 @@ import { lazy, Suspense, useEffect } from 'react';
 
 import { ExtensionReceiver } from '@/web/browser/extension/ExtensionReceiver';
 import { CommandPalette } from '@/web/commands/CommandPalette';
+import { usePhoneHost } from '@/web/commands/phone-host';
 import { useDesktopFrame, useDesktopMenu } from '@/web/commands/useDesktopMenu';
 import { BulkActions } from '@/web/conversation-actions/BulkActions';
 import { InstanceFrame } from '@/web/instances/InstanceFrame';
@@ -49,6 +50,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
 import '@/web/assets/styles/desktop-frame.css';
+import '@/web/assets/styles/phone-host.css';
 import '@/web/shared/layout/assets/scrollbars.css';
 
 // A production build drops the import along with the flag, so none of it ships.
@@ -72,6 +74,7 @@ const RootPage = () => {
   useEffect(markHydrated, []);
   useEffect(animateDetails, []);
   useDesktopMenu();
+  usePhoneHost();
   useWindowLookSync();
 
   const tooltipInset = useDesktopFrame();

@@ -1,0 +1,7 @@
+/*
+ * Inside the iPhone app's editor (commands/phone-host.ts), the app's own bar stands in for the Code
+ * view's toolbar: its back button, the file's name, find and search.
+ */
+:root[data-phone-host] .code-toolbar {
+  display: none;
+}
