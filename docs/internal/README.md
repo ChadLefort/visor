@@ -24,6 +24,7 @@ The user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site/src/c
 | [Sharing](sharing.md)                     | Sharing on the network, Visor's certificates, Nearby and code linking |
 | [Backups and trials](profile.md)          | Backing up before a build and trying Visor as a fresh user            |
 | [iOS app plan](ios-app.md)                | The native iPhone app's first release, backend changes and order      |
+| [iPhone terminal](ios-terminal.md)        | The iPhone app's terminal: libghostty-vt, Visor's shells and Rex      |
 | [Improvements](improvements.md)           | Planned improvements                                                  |
 | [Experiments](experiments/)               | Notes from past experiments                                           |
 

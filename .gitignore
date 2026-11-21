@@ -12,6 +12,9 @@ node_modules/
 /apps/ios/build/
 /apps/ios/VisorKit/.build/
 /apps/ios/Local.xcconfig
+/apps/ios/GhosttyVT/ghostty-vt.xcframework/
+/apps/ios/GhosttyVT/.ghostty-commit
+/apps/ios/GhosttyVT/.build/
 xcuserdata/
 /apps/site/dist/
 /apps/site/.wrangler/

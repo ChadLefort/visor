@@ -42,6 +42,7 @@
     "test:swift": "bun tooling/swift.ts test",
     "swift:format": "bun tooling/swift.ts format",
     "ios:icons": "bun tooling/ios-icons.ts",
+    "ios:ghostty": "bun tooling/ios-ghostty.ts",
     "test:browser:affected": "bun tooling/browser-affected.ts",
     "test:ci": "bun tooling/test-lanes.ts --parallel=1 && bun run frame:test:kotlin && bun run test:swift",
     "test:timings": "bun tooling/test-lanes.ts --parallel=4 --update-timings",
