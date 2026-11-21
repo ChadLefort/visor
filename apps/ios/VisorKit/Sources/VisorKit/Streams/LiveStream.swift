@@ -30,6 +30,7 @@ public final class LiveStream: Sendable {
   private let task: Mutex<Task<Void, Never>?> = Mutex(nil)
   private let nap = Shared<Task<Void, Never>?>(nil)
   private let handlers = Shared<Handlers?>(nil)
+  private let wasRefused = Shared(false)
 
   public convenience init(client: VisorClient, path: String) {
     self.init(events: { client.events(path) })
@@ -63,9 +64,12 @@ public final class LiveStream: Sendable {
     start(handlers)
   }
 
-  /// Retries now, without waiting out the backoff, as on coming to the front or a network change.
-  /// An open stream that has gone quiet is dropped once it has been quiet too long.
+  /// Retries now, without waiting out the backoff, as on coming to the front or a network change,
+  /// and asks again for a stream Visor refused. An open stream that has gone quiet is dropped once
+  /// it has been quiet too long.
   public func reconnect() {
+    if wasRefused.value { return restart() }
+
     nap.value?.cancel()
   }
 
@@ -79,11 +83,13 @@ public final class LiveStream: Sendable {
   private func start(_ handlers: Handlers) {
     stop()
     self.handlers.value = handlers
+    wasRefused.value = false
 
     let events = events
     let staleAfter = staleAfter
     let wait = wait
     let nap = nap
+    let wasRefused = wasRefused
 
     task.withLock {
       $0 = Task {
@@ -96,7 +102,11 @@ public final class LiveStream: Sendable {
 
           if Task.isCancelled { return }
 
-          if case .refused(let error) = ending { return await handlers.refused(error) }
+          if case .refused(let error) = ending {
+            wasRefused.value = true
+
+            return await handlers.refused(error)
+          }
 
           backoff = ending == .heard ? Self.firstWait : min(backoff * 2, Self.longestWait)
           await handlers.status(.reconnecting)

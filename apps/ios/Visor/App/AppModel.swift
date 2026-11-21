@@ -172,8 +172,10 @@ final class AppModel {
     if catalog.models.isEmpty { Task { await catalog.load() } }
   }
 
-  // A session that ended goes the way any other request finding it gone would.
+  // A session that ended goes the way any other request finding it gone would, once the startup
+  // loads, which may be signing in again already, are done.
   private func streamSignedOut() async {
+    await loading?.value
     await loadSession()
   }
 

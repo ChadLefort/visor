@@ -59,7 +59,8 @@ final class LiveDashboard {
     self.stream = stream
   }
 
-  /// Back in front, or the network changed: a quiet stream reopens at once.
+  /// Back in front, or the network changed: a stream waiting to retry, or one Visor refused, tries
+  /// again at once.
   func reconnect() { stream?.reconnect() }
 
   /// Reads the dashboard and Needs you now, for a pull to refresh. A failure keeps what's shown, and

@@ -71,7 +71,7 @@ final class ConversationModel {
     stream.start(
       onOpen: { [weak self] in await MainActor.run { self?.feed.reset() } },
       status: { [weak self] status in await MainActor.run { self?.status = status } },
-      refused: { [weak self] error in await MainActor.run { self?.app?.failure = error.message } },
+      refused: { [weak self] error in await MainActor.run { self?.refused(error) } },
       handle: { [weak self] event in await MainActor.run { self?.receive(event) } })
     self.stream = stream
   }
@@ -86,6 +86,11 @@ final class ConversationModel {
     guard let client, let app else { return }
 
     Task { await app.attempt(what) { _ in try await action(client) } }
+  }
+
+  private func refused(_ error: VisorError) {
+    stop()
+    app?.failure = error.message
   }
 
   private func receive(_ event: ServerSentEvent) {

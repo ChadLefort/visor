@@ -92,6 +92,29 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
   #expect(script.opened.withLock { $0 } == 2)
 }
 
+@Test func aWakeAsksAgainForAStreamVisorRefused() async {
+  let script = Script([
+    .fails(VisorError(status: 404, message: "Gone.")), .fails(VisorError(status: 401, message: "Sign in.")),
+  ])
+  let stream = LiveStream(events: script.open, wait: { _ in })
+  let refusals = Mutex<[VisorError]>([])
+
+  await withCheckedContinuation { done in
+    stream.start(
+      refused: { error in
+        let count = refusals.withLock {
+          $0.append(error)
+
+          return $0.count
+        }
+
+        if count == 1 { stream.reconnect() } else { done.resume() }
+      }, handle: { _ in })
+  }
+
+  #expect(refusals.withLock { $0.map(\.status) } == [404, 401])
+}
+
 @Test func aWakeRetriesWithoutWaitingOutTheBackoff() async {
   let script = Script([.fails(dropped), .fails(VisorError(status: 401, message: "Sign in."))])
   let stream = LiveStream(events: script.open, wait: { _ in try? await Task.sleep(for: .seconds(3600)) })
