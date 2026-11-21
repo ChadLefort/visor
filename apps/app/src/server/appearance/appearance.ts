@@ -65,6 +65,10 @@ export const chooseTheme = async (options: FeatureContext, theme: string) => {
  */
 export const watchAppearance = appearanceDoc.watch;
 
+/** The Shiki theme the owner's Visor theme highlights code with. */
+export const readSyntaxTheme = async (store: FeatureContext) =>
+  resolveTheme(await readAppearance(store)).syntax;
+
 /**
  * The active theme with every color and shadow it draws as a concrete hex or `rgba()` value, for
  * what can't run the app's CSS: the wall frame, and the voice satellite's light ring.

@@ -6,6 +6,7 @@ import { createMiddleware } from 'hono/factory';
 
 import { type ApiEnv, apiHeaders, failure, requestLog } from '@/lib/http/middleware.server';
 import { json, type StreamHooks } from '@/lib/http/response.server';
+import { readSyntaxTheme } from '@/server/appearance/appearance';
 import { createAppearanceRoutes } from '@/server/appearance/route';
 import { createArchiveRoutes } from '@/server/archive/route';
 import {
@@ -30,6 +31,7 @@ import { createFlowRoutes } from '@/server/chats/flow-route';
 import { createProjectRoutes } from '@/server/chats/project-route';
 import { createChatRemovalRoutes, createChatRoutes } from '@/server/chats/route';
 import { createCodeChangeRoutes } from '@/server/code/changes-route';
+import { createHighlightRoutes } from '@/server/code/highlight';
 import { createCopilotServerRoutes } from '@/server/code/lsp/copilot-route';
 import { createLspRoutes } from '@/server/code/lsp/route';
 import { languageServer } from '@/server/code/lsp/servers';
@@ -280,6 +282,10 @@ const codeRoutes = (app: Application, hooks: Hooks) =>
       ),
     )
     .route('/', createCodeChangeRoutes(app.code, hooks))
+    .route(
+      '/',
+      createHighlightRoutes(() => readSyntaxTheme(app.context)),
+    )
     .route('/', createCodeRoutes(app.code));
 
 // Requests from servers bringing a key, the extension and sign-in, each past its own checks.

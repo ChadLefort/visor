@@ -32,6 +32,7 @@
     "./ci/log": "./src/ci/log.ts",
     "./ci/view": "./src/ci/view.ts",
     "./code/code": "./src/code/code.ts",
+    "./code/highlight": "./src/code/highlight.ts",
     "./code/comment-ids": "./src/code/comment-ids.ts",
     "./code/comments": "./src/code/comments.ts",
     "./code/copilot": "./src/code/copilot.ts",

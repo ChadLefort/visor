@@ -16,4 +16,4 @@ export const createHighlighter = createBundledHighlighter({
   engine: () => createJavaScriptRegexEngine(),
 });
 
-export const { codeToHtml } = createSingletonShorthands(createHighlighter);
+export const { codeToHtml, codeToTokens } = createSingletonShorthands(createHighlighter);
