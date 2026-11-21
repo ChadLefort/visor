@@ -1,4 +1,5 @@
 import type {
+  ProviderUsageBanked,
   ProviderUsageErrorReason,
   ProviderUsageFamily,
   ProviderUsageLimitAmount,
@@ -29,6 +30,8 @@ export type ProviderResult = {
   readings?: ProviderUsageReading[];
   errorMessage?: string;
   detail?: string;
+  /** Codex's banked rate limit resets, when it has some. */
+  banked?: ProviderUsageBanked;
   /** Set when the provider rate limited the request; zero when it gave no hint. */
   retryAfterSeconds?: number;
   /** Set when the login can't be refreshed and has to be signed in again. */

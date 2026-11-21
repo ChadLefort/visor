@@ -86,7 +86,12 @@ describe('AI usage labels', () => {
       detail,
     });
 
-    expect(usageNote(withDetail('Banked: 1 (expires 12-01 4:48 PM)'))).toEqual({
+    expect(
+      usageNote({
+        ...createResult('openai-codex'),
+        banked: { count: 1, expiresLabel: '12-01 4:48 PM' },
+      }),
+    ).toEqual({
       stale: false,
       text: '↻ 1 banked reset · expires Dec 1, 4:48 PM',
     });

@@ -266,6 +266,38 @@ export const ProviderUsageRequestSchema = z.strictObject({
 
 export type ProviderUsageRequest = z.infer<typeof ProviderUsageRequestSchema>;
 
+/** The most a usage request and an answer may take on visor's pipes, in bytes. */
+export const PROVIDER_USAGE_REQUEST_MAX_BYTES = 4096;
+
+export const PROVIDER_USAGE_ANSWER_MAX_BYTES = 65_536;
+
+/** How long visor waits for the request on its input, then for the providers to answer. */
+export const PROVIDER_USAGE_REQUEST_MS = 2000;
+
+export const PROVIDER_USAGE_READ_MS = 10_000;
+
+/** How long Visor waits for visor's answer: both of visor's waits, and a moment to write it. */
+export const PROVIDER_USAGE_ANSWER_MS = PROVIDER_USAGE_REQUEST_MS + PROVIDER_USAGE_READ_MS + 500;
+
+/** Why visor turned a request down. A visor that can't read this protocol's request says the first. */
+export const PROVIDER_USAGE_ERROR_CODES = ['INVALID_REQUEST', 'USAGE_UNAVAILABLE'] as const;
+
+export type ProviderUsageErrorCode = (typeof PROVIDER_USAGE_ERROR_CODES)[number];
+
+/** What visor prints for one request. */
+export type ProviderUsageResponse =
+  | {
+      protocolVersion: typeof PROVIDER_USAGE_PROTOCOL_VERSION;
+      ok: true;
+      family: ProviderUsageFamily;
+      account: ProviderUsageAccount | null;
+    }
+  | {
+      protocolVersion: typeof PROVIDER_USAGE_PROTOCOL_VERSION;
+      ok: false;
+      error: { code: ProviderUsageErrorCode; message: string };
+    };
+
 type UsageShape = {
   state: string;
   providerId: string | null;

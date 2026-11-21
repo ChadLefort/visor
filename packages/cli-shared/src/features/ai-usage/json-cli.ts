@@ -3,15 +3,20 @@ import type { Readable } from 'node:stream';
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import { readJsonRequest } from '@visor/cli-shared/utils/json-request';
 import {
+  PROVIDER_USAGE_ANSWER_MAX_BYTES,
   PROVIDER_USAGE_PROTOCOL_VERSION,
+  PROVIDER_USAGE_READ_MS,
+  PROVIDER_USAGE_REQUEST_MAX_BYTES,
+  PROVIDER_USAGE_REQUEST_MS,
+  type ProviderUsageErrorCode,
   ProviderUsageRequestSchema,
+  type ProviderUsageResponse,
 } from '@visor/shared/models/provider-usage';
 
 import { createBoundedUsageFetch, queryUsageJson } from './json';
-import type { UsageJsonResponse } from './json-protocol';
 import { closeUsageHost } from './pi-usage/host';
 
-const failure = (code: 'INVALID_REQUEST' | 'USAGE_UNAVAILABLE'): UsageJsonResponse => ({
+const failure = (code: ProviderUsageErrorCode): ProviderUsageResponse => ({
   protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
   ok: false,
   error: {
@@ -21,11 +26,13 @@ const failure = (code: 'INVALID_REQUEST' | 'USAGE_UNAVAILABLE'): UsageJsonRespon
 });
 
 export const readUsageRequest = async (input: Readable, signal: AbortSignal) =>
-  ProviderUsageRequestSchema.parse(await readJsonRequest(input, signal, 4096));
+  ProviderUsageRequestSchema.parse(
+    await readJsonRequest(input, signal, PROVIDER_USAGE_REQUEST_MAX_BYTES),
+  );
 
 /** Answers one usage request on stdout, leaving out what the CLI's config.json switches off. */
 export const runUsageJson = async (readToggles: () => AiUsageConfig) => {
-  let response: UsageJsonResponse;
+  let response: ProviderUsageResponse;
   let invalid = true;
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -39,13 +46,17 @@ export const runUsageJson = async (readToggles: () => AiUsageConfig) => {
 
     const request = await readUsageRequest(
       process.stdin,
-      AbortSignal.any([controller.signal, AbortSignal.timeout(2000)]),
+      AbortSignal.any([controller.signal, AbortSignal.timeout(PROVIDER_USAGE_REQUEST_MS)]),
     );
 
     invalid = false;
 
     const toggles = readToggles();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(PROVIDER_USAGE_READ_MS),
+    ]);
 
     response = await queryUsageJson(request, {
       signal,
@@ -53,7 +64,7 @@ export const runUsageJson = async (readToggles: () => AiUsageConfig) => {
       toggles,
     });
 
-    if (Buffer.byteLength(JSON.stringify(response)) > 65536)
+    if (Buffer.byteLength(JSON.stringify(response)) > PROVIDER_USAGE_ANSWER_MAX_BYTES)
       throw new Error('Response limit exceeded');
   } catch {
     response = failure(invalid ? 'INVALID_REQUEST' : 'USAGE_UNAVAILABLE');

@@ -126,12 +126,12 @@ const toReading = ({ label, value, unit, currency }: Metric): ProviderUsageReadi
   ];
 };
 
-// Codex's banked rate limit resets, in the form the TUI and JSON mode already read.
-const bankedDetail = (metrics: Metric[]) => {
+// Codex's banked rate limit resets, which pi-usage reports as a metric.
+const bankedResets = (metrics: Metric[]) => {
   const count = metrics.find((metric) => metric.id === 'reset-credits')?.value;
 
   return typeof count === 'number' && Number.isInteger(count) && count > 0
-    ? { detail: `Banked: ${count}` }
+    ? { banked: { count, expiresLabel: null } }
     : {};
 };
 
@@ -197,7 +197,7 @@ export const toProviderResult = (
       limits: limited.map((bucket) => toLimit(bucket, mainGroup)),
       ...(readings.length ? { readings } : {}),
       ...(accountName ? { accountName } : {}),
-      ...bankedDetail(metrics),
+      ...bankedResets(metrics),
     };
   }
 

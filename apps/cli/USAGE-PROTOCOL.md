@@ -173,4 +173,4 @@ bun --no-env-file test --isolate \
 
 The smoke tests create a temporary HOME with fake Pi sign-ins, preload a fake fetch, and invoke the source entry point. They check bounded invalid requests, a Codex account read through pi-usage, Pi renewing an expired Anthropic sign-in and saving it, malformed, oversize, symlinked and FIFO credentials, and pre-aborted queries. No real credentials or providers are needed.
 
-See the [request and response types](../../packages/cli-shared/src/features/ai-usage/json-protocol.ts), the [machine implementation](../../packages/cli-shared/src/features/ai-usage/json.ts) and [the pi-usage host](../../packages/cli-shared/src/features/ai-usage/pi-usage/host.ts).
+See the [request and response types](../../packages/shared/src/models/provider-usage.ts), the [machine implementation](../../packages/cli-shared/src/features/ai-usage/json.ts) and [the pi-usage host](../../packages/cli-shared/src/features/ai-usage/pi-usage/host.ts).

@@ -42,7 +42,7 @@ it("names Codex's windows by their length and keeps a model's own limits apart",
     id: 'openai-codex',
     name: 'Codex',
     status: 'success',
-    detail: 'Banked: 2',
+    banked: { count: 2, expiresLabel: null },
     readings: [{ label: 'Credits', value: 12, unit: 'count' }],
   });
   expect(result?.limits).toEqual([

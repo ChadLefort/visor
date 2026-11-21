@@ -1,9 +1,11 @@
 import { spawn } from 'node:child_process';
 import { statSync } from 'node:fs';
 
-import type {
-  ProviderUsageAccount,
-  ProviderUsageRequest,
+import {
+  PROVIDER_USAGE_ANSWER_MAX_BYTES,
+  PROVIDER_USAGE_ANSWER_MS,
+  type ProviderUsageAccount,
+  type ProviderUsageRequest,
 } from '@visor/shared/models/provider-usage';
 
 import { killWithGrace } from '@/lib/process-termination.server';
@@ -91,7 +93,7 @@ const watchOutput = (run: UsageRun) => {
 
     run.bytes += chunk.length;
 
-    if (run.bytes > 65536) return run.cancel();
+    if (run.bytes > PROVIDER_USAGE_ANSWER_MAX_BYTES) return run.cancel();
 
     run.chunks.push(chunk);
   });
@@ -188,7 +190,10 @@ export const createProviderUsageTransport = (
     runUsageCommand(path, request, signal, options.terminateGraceMs ?? 500);
 
   return async (request, cancellation) => {
-    const signal = AbortSignal.any([cancellation, AbortSignal.timeout(options.timeoutMs ?? 12500)]);
+    const signal = AbortSignal.any([
+      cancellation,
+      AbortSignal.timeout(options.timeoutMs ?? PROVIDER_USAGE_ANSWER_MS),
+    ]);
 
     signal.throwIfAborted();
 

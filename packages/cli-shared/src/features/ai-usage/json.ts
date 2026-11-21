@@ -10,9 +10,9 @@ import {
   type ProviderUsageCredentialSource,
   type ProviderUsageFamily,
   type ProviderUsageRequest,
+  type ProviderUsageResponse,
 } from '@visor/shared/models/provider-usage';
 
-import type { UsageJsonResponse } from './json-protocol';
 import { switchedOff, USAGE_READERS } from './providers';
 import type { UsageFetch, UsageRequestOptions } from './request';
 import type { ProviderResult, UsageLimit } from './types';
@@ -40,14 +40,6 @@ const toLimit = (family: ProviderUsageFamily, limit: UsageLimit, index: number) 
   ...(limit.amount ? { amount: limit.amount } : {}),
 });
 
-const BANKED = /^Banked: (\d{1,4})(?: \(expires (\d{2}-\d{2} \d{1,2}:\d{2} [AP]M)\))?$/;
-
-export const bankedResets = (detail?: string) => {
-  const match = BANKED.exec(detail ?? '');
-
-  return match ? { banked: { count: Number(match[1]), expiresLabel: match[2] ?? null } } : {};
-};
-
 const toAccount = (
   family: ProviderUsageFamily,
   source: ProviderUsageCredentialSource,
@@ -73,7 +65,7 @@ const toAccount = (
     observedAt: new Date().toISOString(),
     cacheAgeMs: 0,
     stale: false,
-    ...(result.status === 'success' ? bankedResets(result.detail) : {}),
+    ...(result.status === 'success' && result.banked ? { banked: result.banked } : {}),
     limits:
       result.status === 'success'
         ? result.limits.map((limit, index) => toLimit(family, limit, index))
@@ -85,7 +77,7 @@ const toAccount = (
 export const queryUsageJson = async (
   request: ProviderUsageRequest,
   options: UsageRequestOptions & { signal: AbortSignal; toggles?: AiUsageConfig },
-): Promise<UsageJsonResponse> => {
+): Promise<ProviderUsageResponse> => {
   options.signal.throwIfAborted();
 
   const { toggles, ...rest } = options;

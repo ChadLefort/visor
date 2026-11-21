@@ -243,7 +243,7 @@ describe('read-only usage JSON', () => {
       name: 'Codex',
       status: 'success',
       limits: [{ label: 'Weekly limit', percentage: 10, resetAt: null }],
-      detail: 'Banked: 2',
+      banked: { count: 2, expiresLabel: null },
     });
 
     const result = await queryUsageJson(request('openai-codex'), { signal: signal() });

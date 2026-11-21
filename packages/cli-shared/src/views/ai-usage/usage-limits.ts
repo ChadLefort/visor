@@ -1,20 +1,16 @@
-import { bankedResets } from '@visor/cli-shared/features/ai-usage/json';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 
 const isCodexSparkLimit = (result: ProviderResult, limit: UsageLimit) =>
   result.family === 'openai-codex' && /codex[-_\s]?spark/i.test(limit.label);
 
-const isHiddenUsageLimit = (result: ProviderResult, limit: UsageLimit) =>
-  isCodexSparkLimit(result, limit);
-
 export const getVisibleUsageLimits = (result: ProviderResult, showMore: boolean): UsageLimit[] => {
   if (result.status !== 'success' || showMore) return result.limits;
 
-  return result.limits.filter((limit) => !isHiddenUsageLimit(result, limit));
+  return result.limits.filter((limit) => !isCodexSparkLimit(result, limit));
 };
 
 export const hasHiddenUsageLimits = (results: ProviderResult[]): boolean =>
-  results.some((result) => result.limits.some((limit) => isHiddenUsageLimit(result, limit)));
+  results.some((result) => result.limits.some((limit) => isCodexSparkLimit(result, limit)));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -46,7 +42,7 @@ type UsageNote = {
 /** What a provider adds to its windows: banked resets, why its reading is old, or credits used. */
 export const usageNote = (result: ProviderResult): UsageNote | undefined => {
   const detail = result.status === 'success' ? result.detail : undefined;
-  const { banked } = bankedResets(detail);
+  const banked = result.status === 'success' ? result.banked : undefined;
 
   if (banked) {
     const { count } = banked;

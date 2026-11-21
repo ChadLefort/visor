@@ -1,7 +1,9 @@
 import {
+  PROVIDER_USAGE_ANSWER_MAX_BYTES,
   PROVIDER_USAGE_PROTOCOL_VERSION,
   type ProviderUsageAccount,
   ProviderUsageAccountSchema,
+  type ProviderUsageErrorCode,
   type ProviderUsageRequest,
 } from '@visor/shared/models/provider-usage';
 import * as z from 'zod';
@@ -30,6 +32,8 @@ export class OutdatedCliError extends Error {
   }
 }
 
+const UNREADABLE: ProviderUsageErrorCode = 'INVALID_REQUEST';
+
 const AnswerSchema = z.looseObject({
   protocolVersion: z.number(),
   ok: z.boolean(),
@@ -44,7 +48,7 @@ export const isOutdatedAnswer = (text: string) => {
     return (
       answer.success &&
       (answer.data.protocolVersion !== PROVIDER_USAGE_PROTOCOL_VERSION ||
-        answer.data.error?.code === 'INVALID_REQUEST')
+        answer.data.error?.code === UNREADABLE)
     );
   } catch {
     // Not JSON at all isn't an answer in another version.
@@ -56,7 +60,7 @@ export const parseProviderUsageResponse = (
   text: string,
   request: ProviderUsageRequest,
 ): ProviderUsageAccount | null => {
-  if (Buffer.byteLength(text) > 65536) return invalid();
+  if (Buffer.byteLength(text) > PROVIDER_USAGE_ANSWER_MAX_BYTES) return invalid();
 
   const response = ResponseSchema.safeParse(JSON.parse(text));
 

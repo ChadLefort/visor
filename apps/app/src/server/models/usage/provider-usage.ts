@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import {
+  PROVIDER_USAGE_ANSWER_MS,
   PROVIDER_USAGE_PROTOCOL_VERSION,
   type ProviderUsageAccount,
   type ProviderUsageFamily,
@@ -43,6 +44,9 @@ type Entry = {
   /** Failed reads in a row; each one doubles the wait, so a rate-limited provider gets a rest. */
   failures: number;
 };
+
+// A read gives up a little after visor would have answered, killed or not.
+const DEADLINE_MS = PROVIDER_USAGE_ANSWER_MS + 1500;
 
 const empty = (
   state: ProviderUsageSnapshot['state'],
@@ -282,7 +286,12 @@ const startRead = (
   current.snapshot = { ...current.snapshot, state: 'loading', stale: current.receivedAt !== null };
 
   const signal = current.controller.signal;
-  const timeout = setTimeout(() => current.controller.abort(), context.options.deadlineMs ?? 14000);
+
+  const timeout = setTimeout(
+    () => current.controller.abort(),
+    context.options.deadlineMs ?? DEADLINE_MS,
+  );
+
   let cancel: () => void;
 
   const cancelled = new Promise<never>((_resolve, reject) => {
