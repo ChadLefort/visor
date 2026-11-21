@@ -31,6 +31,19 @@ const StoredSchema = z.object({
 
 type Stored = z.infer<typeof StoredSchema>;
 
+/**
+ * The profile has certificate data this build can't read. Visor never makes a new authority over
+ * it, since phones, Macs, frames and linked instances trust the one it holds.
+ */
+export class UnreadableCertificatesError extends Error {
+  constructor() {
+    super(
+      "Visor's certificates in this profile can't be read, so it won't replace the authority your devices trust. Restore a backup of the profile to share again.",
+    );
+    this.name = 'UnreadableCertificatesError';
+  }
+}
+
 /** The authority's certificate as phones and keychains take it, with its SHA-256 to show and pin. */
 export const publicAuthority = (certificate: string) => ({
   certificate,
@@ -119,17 +132,32 @@ const leaveGroup = async ({ row, read }: Store) => {
 export const createCertificates = (row: SecretRow, now: () => number = Date.now) => {
   const serial = createSerial();
 
+  // Nothing saved is no authority yet; something saved that doesn't parse is never written over.
   const read = async (): Promise<Stored | undefined> => {
-    const parsed = StoredSchema.safeParse(await row.read());
+    const saved = await row.read();
 
-    return parsed.success ? parsed.data : undefined;
+    if (saved === undefined) return undefined;
+
+    const parsed = StoredSchema.safeParse(saved);
+
+    if (!parsed.success) throw new UnreadableCertificatesError();
+
+    return parsed.data;
   };
+
+  // What Settings and the frames are shown reads as none, so they still load.
+  const peek = () =>
+    read().catch((error: unknown) => {
+      if (error instanceof UnreadableCertificatesError) return undefined;
+
+      throw error;
+    });
 
   const store = { row, read, now };
 
   return {
     existing: async () => {
-      const stored = await read();
+      const stored = await peek();
 
       return stored ? publicAuthority(stored.authority.certificate) : undefined;
     },
@@ -137,7 +165,7 @@ export const createCertificates = (row: SecretRow, now: () => number = Date.now)
       publicAuthority((await serial(() => ownAuthority(store, label))).certificate),
     /** The authority behind the certificate this server holds for `hostname`, and who holds it. */
     issuing: async (hostname: string) => {
-      const stored = await read();
+      const stored = await peek();
       const group = groupServes(stored, hostname, now());
 
       if (group) return { certificate: group.authority, holder: group.holder };
@@ -146,12 +174,12 @@ export const createCertificates = (row: SecretRow, now: () => number = Date.now)
     },
     /** The group's authority and who holds it, while this one has a certificate from it. */
     held: async () => {
-      const group = (await read())?.group;
+      const group = (await peek())?.group;
 
       return group ? { authority: group.authority, holder: group.holder } : undefined;
     },
     /** Whether the group's certificate for `hostname` is missing or nearing its end. */
-    groupDue: async (hostname: string) => !groupServes(await read(), hostname, now()),
+    groupDue: async (hostname: string) => !groupServes(await peek(), hostname, now()),
     /** A certificate for `hostname`, the group's if it serves, else issued here as needed. */
     server: (hostname: string, label: string) => serial(() => serverFor(store, hostname, label)),
     /** Signs another linked instance's certificate with this instance's own authority. */
