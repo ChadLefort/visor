@@ -1,3 +1,4 @@
+import type { RemoteItem } from '@visor/shared/priority';
 import { type Ticket } from '@visor/shared/types';
 import { IconButton } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
@@ -11,7 +12,7 @@ import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 import { SectionToggle } from '@/web/shared/SectionToggle';
 
 import { linkedRowKey } from './attention';
-import { type RemoteItem, useLinkedItems } from './linked-items';
+import { useLinkedItems } from './linked-items';
 import { LinkedRow } from './LinkedRow';
 import { LocalRow } from './PriorityList';
 

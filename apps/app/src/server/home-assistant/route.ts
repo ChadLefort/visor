@@ -21,7 +21,12 @@ export const createHomeAssistantRoutes = (homeAssistant: ReturnType<typeof openH
     .post('/home-assistant/voice-key', async (c) => c.json(await homeAssistant.createVoiceSetup()))
     .post('/home-assistant/voice-key/remove', async (c) =>
       c.json(await homeAssistant.removeVoiceKey()),
-    );
+    )
+    .post('/voice/ask', async (c) => {
+      const answer = await homeAssistant.ask(await readBody(c.req.raw));
+
+      return answer ? c.json(answer) : c.json({ error: 'Send what was said as `text`.' }, 400);
+    });
 
 export type HomeAssistantApp = ReturnType<typeof createHomeAssistantRoutes>;
 

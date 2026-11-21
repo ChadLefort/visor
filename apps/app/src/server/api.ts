@@ -68,6 +68,7 @@ import { sharingClient } from '@/server/local-backend/sharing/sharing';
 import { createLocalTaskRoutes } from '@/server/local-tasks/route';
 import { createMemoryRoutes } from '@/server/memory/route';
 import { createAgentDefinitionRoutes, createModelRoutes } from '@/server/models/route';
+import { createNeedsRoutes } from '@/server/needs/route';
 import { createNoticeRoutes } from '@/server/notices/route';
 import { createPiForkRoutes } from '@/server/pi-handoff/route';
 import { createPinRoutes } from '@/server/pins/route';
@@ -249,6 +250,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createLocalTaskRoutes(app.localTasks))
     .route('/', createCronRoutes(app.crons))
     .route('/', createTodoRoutes(app.todos))
+    .route('/', createNeedsRoutes(app.needs))
     .route('/', createCalendarRoutes(app.calendar))
     .route('/', createPlanningRoutes(app.planning))
     .route('/', createTerminalRoutes(app, app.terminals, hooks))

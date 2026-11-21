@@ -1,0 +1,65 @@
+import type { GithubPull, GithubPulls } from '@visor/shared/github';
+import type { JiraIssue } from '@visor/shared/jira-panel';
+import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
+
+import { dashboard } from '@/server/frame/today.fixture';
+
+import type { NeedsDependencies } from './service';
+
+export const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
+  repository: 'example/storefront',
+  number: 1,
+  title: 'PROJ-1: Fix the checkout',
+  url: 'https://github.com/example/storefront/pull/1',
+  author: 'chad',
+  draft: false,
+  state: 'open',
+  branch: 'PROJ-1-checkout',
+  base: 'main',
+  additions: 1,
+  deletions: 1,
+  review: 'approved',
+  mergeable: 'mergeable',
+  checks: 'failed',
+  labels: [],
+  updatedAt: '2026-11-11T08:00:00.000Z',
+  ...fields,
+});
+
+export const pulls = (authored: GithubPull[], reviewing: GithubPull[] = []): GithubPulls => ({
+  login: 'chad',
+  authored,
+  reviewing,
+});
+
+export const issue = (fields: Partial<JiraIssue> = {}): JiraIssue => ({
+  key: 'PROJ-2',
+  summary: 'Ship the search',
+  status: 'QA Passed',
+  statusCategory: 'indeterminate',
+  type: 'Story',
+  priority: 'Medium',
+  updated: '2026-11-11T07:00:00.000Z',
+  mine: true,
+  ...fields,
+});
+
+/** A dashboard whose rail offers Jira, since its token is set. */
+export const jiraDashboard: typeof dashboard = (overrides = {}) =>
+  dashboard({ jira: { enabled: true, baseline: false, panel: true }, ...overrides });
+
+/** Every source Needs you reads, answering at once with nothing, unless the test says otherwise. */
+export const needsDependencies = (
+  overrides: Partial<NeedsDependencies> = {},
+): NeedsDependencies => ({
+  dashboard: async () => dashboard(),
+  linked: async () => [],
+  pulls: async () => pulls([]),
+  issues: async () => [],
+  board: async () => DELIVERY_BOARD,
+  gh: () => true,
+  todos: async () => [],
+  messages: async () => [],
+  timeZone: () => 'UTC',
+  ...overrides,
+});

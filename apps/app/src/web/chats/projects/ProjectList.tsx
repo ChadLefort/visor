@@ -1,3 +1,4 @@
+import type { RemoteItem } from '@visor/shared/priority';
 import type { Project, Ticket } from '@visor/shared/types';
 import { type ContextMenuItem, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
@@ -19,7 +20,6 @@ import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
 import { SectionToggle } from '@/web/shared/SectionToggle';
 import { linkedRowKey } from '@/web/tickets/attention';
-import type { RemoteItem } from '@/web/tickets/linked-items';
 import { LinkedRow } from '@/web/tickets/LinkedRow';
 
 import { ChatItem } from '../ChatItem';

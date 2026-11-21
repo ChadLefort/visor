@@ -1,5 +1,7 @@
 // Calendar events about to start and todos that came due, for Needs you and the notifications
 // Visor sends at the same moment.
+import * as z from 'zod/mini';
+
 import { DEFAULT_REMINDER, type Reminder, REMINDER_LABELS, REMINDER_MINUTES } from './calendar';
 import { calendarKey, type CalendarSources } from './calendar-sources';
 import type { Todo } from './todo-list';
@@ -12,16 +14,19 @@ const GRACE = 5 * MINUTE;
 // A todo notifies only when it comes due, not when it's made or found already overdue.
 const DUE_NOTICE = 10 * MINUTE;
 
-export type CalendarNeedTarget =
-  | {
-      kind: 'event';
-      source: 'pi' | 'home-assistant' | 'google';
-      id: string;
-      day: string;
-      /** A Home Assistant or Google event's calendar, for its color and icon. */
-      calendar?: { key: string; name: string };
-    }
-  | { kind: 'todo'; id: string };
+export const CalendarNeedTargetSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('event'),
+    source: z.enum(['pi', 'home-assistant', 'google']),
+    id: z.string(),
+    day: z.string(),
+    /** A Home Assistant or Google event's calendar, for its color and icon. */
+    calendar: z.optional(z.object({ key: z.string(), name: z.string() })),
+  }),
+  z.object({ kind: z.literal('todo'), id: z.string() }),
+]);
+
+export type CalendarNeedTarget = z.infer<typeof CalendarNeedTargetSchema>;
 
 export type CalendarNeed = {
   /** Names the event or todo and its time, so a moved one is a new need. */

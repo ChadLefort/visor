@@ -1,16 +1,37 @@
 import { instanceOrigin } from '@visor/shared/instances';
+import {
+  type ApnsEnvironment,
+  type ApnsKey,
+  ApnsKeySchema,
+  ApnsRegisterSchema,
+} from '@visor/shared/push';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
+import { isSigningKey } from './apns';
 import { fromBase64Url, type PushSubscription, type VapidKeys } from './web-push';
 
 /** A subscribed browser, with the page origin it subscribed from as the VAPID contact. */
 export type Device = PushSubscription & { origin: string };
 
+/** An iPhone's APNs device or push-to-start token, with the APNs environment its build uses. */
+export type ApnsDevice = { token: string; environment: ApnsEnvironment };
+
+/** A Live Activity's update token, and when the run it shows started, in ms. */
+export type ApnsActivityToken = ApnsDevice & { key: string; startedAt: number };
+
 /** What the push secret row holds. */
-export type PushConfig = { vapid?: VapidKeys; devices: Device[] };
+export type PushConfig = {
+  vapid?: VapidKeys;
+  devices: Device[];
+  apns?: ApnsKey;
+  apnsDevices: ApnsDevice[];
+  activities: ApnsActivityToken[];
+  activityStarts: ApnsDevice[];
+};
 
 export const MAX_DEVICES = 20;
+export const MAX_ACTIVITIES = 20;
 
 // Only the browsers' own push services, so a subscription can't point the server anywhere else.
 const PUSH_SERVICES = [
@@ -64,8 +85,52 @@ const VapidSchema = z.object({
 });
 
 const StoredSchema = z
-  .object({ vapid: z.unknown().optional(), devices: z.unknown().optional() })
+  .object({
+    vapid: z.unknown().optional(),
+    devices: z.unknown().optional(),
+    apns: z.unknown().optional(),
+    apnsDevices: z.unknown().optional(),
+    activities: z.unknown().optional(),
+    activityStarts: z.unknown().optional(),
+  })
   .catch({});
+
+const ActivityTokenSchema = z.object({
+  token: z.unknown(),
+  environment: z.unknown(),
+  key: z.string().min(1).max(200),
+  startedAt: z.number().int().nonnegative(),
+});
+
+// Each stored item on its own, so one that no longer reads doesn't lose the rest.
+const listOf = <T>(value: unknown, read: (item: unknown) => T | undefined, max: number) => {
+  const list = z.array(z.unknown()).safeParse(value);
+
+  return (list.success ? list.data : [])
+    .flatMap((item) => {
+      const parsed = read(item);
+
+      return parsed ? [parsed] : [];
+    })
+    .slice(0, max);
+};
+
+const apnsDeviceOf = (item: unknown): ApnsDevice | undefined => {
+  const parsed = ApnsRegisterSchema.safeParse(item);
+
+  return parsed.success ? parsed.data : undefined;
+};
+
+const activityOf = (item: unknown): ApnsActivityToken | undefined => {
+  const parsed = ActivityTokenSchema.safeParse(item);
+
+  if (!parsed.success) return undefined;
+
+  const { token, environment, key, startedAt } = parsed.data;
+  const device = apnsDeviceOf({ token, environment });
+
+  return device ? { ...device, key, startedAt } : undefined;
+};
 
 const deviceOf = ({ endpoint, p256dh, auth, origin }: z.infer<typeof DeviceSchema>): Device => ({
   endpoint,
@@ -75,21 +140,29 @@ const deviceOf = ({ endpoint, p256dh, auth, origin }: z.infer<typeof DeviceSchem
 });
 
 export const parsePushConfig = (stored: unknown): PushConfig => {
-  const { vapid, devices } = StoredSchema.parse(stored);
+  const { vapid, devices, apns, apnsDevices, activities, activityStarts } =
+    StoredSchema.parse(stored);
+
   const keys = VapidSchema.safeParse(vapid);
-  const list = z.array(z.unknown()).safeParse(devices);
+  const apnsKey = ApnsKeySchema.safeParse(apns);
 
   return {
     ...(keys.success
       ? { vapid: { publicKey: keys.data.publicKey, privateKey: keys.data.privateKey } }
       : {}),
-    devices: (list.success ? list.data : [])
-      .flatMap((item) => {
+    devices: listOf(
+      devices,
+      (item) => {
         const device = DeviceSchema.safeParse(item);
 
-        return device.success ? [deviceOf(device.data)] : [];
-      })
-      .slice(0, MAX_DEVICES),
+        return device.success ? deviceOf(device.data) : undefined;
+      },
+      MAX_DEVICES,
+    ),
+    ...(apnsKey.success ? { apns: apnsKey.data } : {}),
+    apnsDevices: listOf(apnsDevices, apnsDeviceOf, MAX_DEVICES),
+    activities: listOf(activities, activityOf, MAX_ACTIVITIES),
+    activityStarts: listOf(activityStarts, apnsDeviceOf, MAX_DEVICES),
   };
 };
 
@@ -117,6 +190,20 @@ export const deviceFrom = ({ subscription, origin }: PushSubscribe): Device => (
   auth: subscription.keys.auth,
   origin,
 });
+
+const APNS_KEY_MESSAGE =
+  "Send the APNs .p8 key's text, its 10-character Key ID, your Team ID and the app's bundle id.";
+
+const SigningKeySchema = z.string().refine(isSigningKey);
+
+/** The APNs key to save, checked to be the P-256 key Apple's .p8 files hold. */
+export const parseApnsKey = (input: unknown): ApnsKey => {
+  const saved = parseRequest(ApnsKeySchema, input, APNS_KEY_MESSAGE);
+
+  parseRequest(SigningKeySchema, saved.key, APNS_KEY_MESSAGE);
+
+  return saved;
+};
 
 /** Unsubscribing names the browser's endpoint; anything else matches no browser. */
 export const UnsubscribeSchema = z.object({ endpoint: z.string().optional().catch(undefined) });

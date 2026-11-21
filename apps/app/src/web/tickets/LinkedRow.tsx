@@ -1,3 +1,4 @@
+import type { RemoteItem } from '@visor/shared/priority';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { InstanceMark } from '@visor/ui/InstanceMark';
 import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';
@@ -16,7 +17,6 @@ import { useIsLinked } from '@/web/settings/instances/link-hooks';
 
 import { linkedRowKey, openRemote, remoteInstanceName } from './attention';
 import { AttentionIcon } from './AttentionIcon';
-import type { RemoteItem } from './linked-items';
 
 type LinkedRowProps = {
   item: RemoteItem;

@@ -3,6 +3,11 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
 import type { HeldReminders } from '@visor/shared/needs-you-calendar';
 import {
+  type ApnsActivity,
+  type ApnsActivityStart,
+  type ApnsEnvironment,
+  type ApnsKey,
+  type ApnsRegister,
   PUSH_RELAY_PATH,
   type PushNotice,
   PushNoticeSchema,
@@ -14,8 +19,18 @@ import { parseRequest } from '@visor/shared/responses';
 import type { SecretRow } from '@/server/database/secret-rows';
 import { certificateError } from '@/server/link/tls-errors';
 
+import { createActivitySync } from './activities';
 import {
+  type ApnsMessage,
+  type ApnsTransport,
+  createApnsSender,
+  createHttp2Transport,
+} from './apns';
+import { alertMessage, noticeConversation, relayedMessage } from './apns-alerts';
+import {
+  type ApnsDevice,
   deviceFrom,
+  MAX_ACTIVITIES,
   MAX_DEVICES,
   parsePushConfig,
   type PushConfig,
@@ -53,12 +68,16 @@ type PushOptions = {
   };
   /** The push services and other instances; tests pass a fake. */
   fetch?: typeof fetch;
+  /** How pushes reach APNs; tests pass a fake. */
+  apnsTransport?: ApnsTransport;
 };
 
 type PushState = {
   options: PushOptions;
   watch: ReturnType<typeof createNoticeWatch>;
   presence: ReturnType<typeof createPresence>;
+  apns: ReturnType<typeof createApnsSender>;
+  activities: ReturnType<typeof createActivitySync>;
   config: PushConfig;
   polling: boolean;
   /** Whether anything listened at the last poll; the first poll that has someone only takes stock. */
@@ -74,8 +93,13 @@ type PushState = {
 
 type DevicePayload = { title: string; body: string; url: string; tag: string };
 
-const audience = ({ config, options }: PushState) =>
-  config.devices.length > 0 || Boolean(options.link?.forward());
+const apnsAudience = ({ apns, apnsDevices, activities, activityStarts }: PushConfig) =>
+  Boolean(apns) && apnsDevices.length + activities.length + activityStarts.length > 0;
+
+const audience = (state: PushState) =>
+  state.config.devices.length > 0 ||
+  apnsAudience(state.config) ||
+  Boolean(state.options.link?.forward());
 
 const save = async (state: PushState, next: PushConfig) => {
   state.config = next;
@@ -106,7 +130,8 @@ const view = ({ config, options, startError }: PushState): PushSettingsView => {
 
   return {
     publicKey: config.vapid?.publicKey ?? '',
-    devices: config.devices.length,
+    devices: config.devices.length + config.apnsDevices.length,
+    apns: Boolean(config.apns),
     ...(forward ? { forward } : {}),
     ...(startError ? { error: startError } : {}),
   };
@@ -138,6 +163,28 @@ const sendToDevices = async (state: PushState, payload: DevicePayload) => {
     await save(state, {
       ...state.config,
       devices: state.config.devices.filter((device) => !gone.has(device.endpoint)),
+    });
+};
+
+// Every iPhone gets the push; one Apple says is gone, as when the app was removed, is forgotten.
+const sendToPhones = async (state: PushState, message: ApnsMessage) => {
+  const credentials = state.config.apns;
+  const phones = state.config.apnsDevices;
+
+  if (!credentials || !phones.length) return;
+
+  const results = await Promise.all(
+    phones.map((phone) => state.apns.send(credentials, phone, message)),
+  );
+
+  const gone = new Set(
+    phones.flatMap((phone, index) => (results[index] === 'gone' ? [phone.token] : [])),
+  );
+
+  if (gone.size)
+    await save(state, {
+      ...state.config,
+      apnsDevices: state.config.apnsDevices.filter((phone) => !gone.has(phone.token)),
     });
 };
 
@@ -173,11 +220,48 @@ const forward = async ({ options }: PushState, notice: PushNotice) => {
     });
 };
 
-const notify = (state: PushState, notice: PushNotice) =>
+// A notice of Visor's own, like a link request, has no conversation and so no actions on the phone.
+const notify = (state: PushState, notice: PushNotice, dashboard?: Dashboard) =>
   Promise.allSettled([
     sendToDevices(state, { ...notice, url: notice.path }),
+    sendToPhones(
+      state,
+      alertMessage(notice, dashboard && noticeConversation(dashboard, notice.path)),
+    ),
     forward(state, notice),
   ]);
+
+// Live Activities follow their conversations whether or not the owner is looking.
+const syncActivities = async (state: PushState, dashboard: Dashboard, now: number) => {
+  const credentials = state.config.apns;
+
+  // It looks even with no activity yet, to know when each run began for one registered later.
+  if (!credentials) return;
+
+  const before = state.config;
+
+  const { activities, starts } = await state.activities.sync({
+    dashboard,
+    now,
+    activities: before.activities,
+    starts: before.activityStarts,
+    send: (device, message) => state.apns.send(credentials, device, message),
+  });
+
+  const dropped = new Set(
+    [...before.activities, ...before.activityStarts].flatMap(({ token }) =>
+      [...activities, ...starts].some((kept) => kept.token === token) ? [] : [token],
+    ),
+  );
+
+  // Tokens registered while the pushes were out stay.
+  if (dropped.size)
+    await save(state, {
+      ...state.config,
+      activities: state.config.activities.filter(({ token }) => !dropped.has(token)),
+      activityStarts: state.config.activityStarts.filter(({ token }) => !dropped.has(token)),
+    });
+};
 
 // A snoozed ticket's notice comes back when the snooze ends, with no commit to say so.
 const snoozeEnds = (dashboard: Dashboard, now: number) =>
@@ -249,7 +333,9 @@ const poll = async (state: PushState) => {
     // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
     // While this instance's desktop app is in front, the owner's at it, so nothing goes to a phone.
     if (state.listening && !state.presence.desktopFocused())
-      await Promise.all(notices.map((notice) => notify(state, notice)));
+      await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
+
+    await syncActivities(state, dashboard, now);
 
     state.listening = true;
   } catch (error) {
@@ -290,14 +376,107 @@ const relay = async (state: PushState, headers: Headers, input: unknown) => {
   // Read only once the sender is known to be linked.
   const notice = parseRequest(PushNoticeSchema, input, 'Send a title, body, path and tag.');
 
-  await sendToDevices(state, {
+  const relayed = {
     title: `${instance.name} · ${notice.title}`,
     body: notice.body,
     url: `${instance.url}${notice.path}`,
     tag: `${instance.url} ${notice.tag}`,
-  });
+  };
+
+  await Promise.all([
+    sendToDevices(state, relayed),
+    sendToPhones(
+      state,
+      relayedMessage({ ...notice, title: relayed.title }, relayed.url, relayed.tag),
+    ),
+  ]);
 
   return true;
+};
+
+// Something new to send to, so the next poll reads the dashboard even with no commit since.
+const readAgain = async (state: PushState, next: PushConfig) => {
+  await takeStock(state).catch(() => {
+    // A new token can still be saved when the initial dashboard read fails.
+  });
+  await save(state, next);
+  state.read = undefined;
+};
+
+const registerPhone = async (state: PushState, { token, environment }: ApnsRegister) => {
+  const phone = { token: token.toLowerCase(), environment };
+  const others = state.config.apnsDevices.filter((item) => item.token !== phone.token);
+
+  await readAgain(state, {
+    ...state.config,
+    apnsDevices: [...others, phone].slice(-MAX_DEVICES),
+  });
+
+  return view(state);
+};
+
+const unregisterPhone = async (state: PushState, { token }: { token: string }) => {
+  const gone = token.toLowerCase();
+
+  await save(state, {
+    ...state.config,
+    apnsDevices: state.config.apnsDevices.filter((item) => item.token !== gone),
+  });
+
+  return view(state);
+};
+
+// The app sends activity tokens without an environment; they share the phone's.
+const environmentOf = ({ config }: PushState, environment?: ApnsEnvironment) =>
+  environment ?? config.apnsDevices.at(-1)?.environment ?? 'production';
+
+const registerActivity = async (state: PushState, { key, token, environment }: ApnsActivity) => {
+  const activity = {
+    key,
+    token: token.toLowerCase(),
+    environment: environmentOf(state, environment),
+    startedAt: state.activities.startedAt(key, Date.now()),
+  };
+
+  const others = state.config.activities.filter(
+    (item) => item.key !== key && item.token !== activity.token,
+  );
+
+  await readAgain(state, {
+    ...state.config,
+    activities: [...others, activity].slice(-MAX_ACTIVITIES),
+  });
+};
+
+const registerActivityStart = async (
+  state: PushState,
+  { token, environment }: ApnsActivityStart,
+) => {
+  const start: ApnsDevice = {
+    token: token.toLowerCase(),
+    environment: environmentOf(state, environment),
+  };
+
+  const others = state.config.activityStarts.filter((item) => item.token !== start.token);
+
+  await readAgain(state, {
+    ...state.config,
+    activityStarts: [...others, start].slice(-MAX_DEVICES),
+  });
+};
+
+const saveApnsKey = async (state: PushState, key: ApnsKey) => {
+  await readAgain(state, { ...state.config, apns: key });
+
+  return view(state);
+};
+
+const removeApnsKey = async (state: PushState) => {
+  const { apns: _removed, ...rest } = state.config;
+
+  await save(state, rest);
+
+  return view(state);
 };
 
 /**
@@ -309,7 +488,9 @@ export const createPushService = (options: PushOptions) => {
     options,
     watch: createNoticeWatch(),
     presence: createPresence(),
-    config: { devices: [] },
+    apns: createApnsSender(options.apnsTransport ?? createHttp2Transport()),
+    activities: createActivitySync(),
+    config: { devices: [], apnsDevices: [], activities: [], activityStarts: [] },
     polling: false,
     listening: false,
   };
@@ -338,10 +519,20 @@ export const createPushService = (options: PushOptions) => {
     close: () => {
       closed = true;
       clearInterval(timer);
+      state.apns.close();
     },
     settings: () => view(state),
     subscribe: (input: PushSubscribe) => subscribe(state, input),
     unsubscribe: (input: { endpoint?: string }) => unsubscribe(state, input),
+    /** The iPhone app's APNs device token. */
+    registerPhone: (input: ApnsRegister) => registerPhone(state, input),
+    unregisterPhone: (input: { token: string }) => unregisterPhone(state, input),
+    /** A Live Activity's update token, which the conversation's changes are pushed to. */
+    registerActivity: (input: ApnsActivity) => registerActivity(state, input),
+    /** The token that lets a run that begins while the app is closed start its Live Activity. */
+    registerActivityStart: (input: ApnsActivityStart) => registerActivityStart(state, input),
+    saveApnsKey: (key: ApnsKey) => saveApnsKey(state, key),
+    removeApnsKey: () => removeApnsKey(state),
     /** What one open page is showing, which keeps notices about it, or all of them, off the phone. */
     presence: (report: PushPresence) => state.presence.report(report),
     /** A notice of Visor's own, like another instance asking to link. */

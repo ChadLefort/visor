@@ -67,6 +67,7 @@ export const createIntegrations = (
     // Which provider visor picks for each repository, for Settings and where Jira tickets start.
     repositoryProvider: options.repositoryProvider ?? createRepositoryProvider(),
     jiraBoard,
+    ghInstalled,
     github,
     deploy: createDeploy(commands?.deploy ?? deployJson(), async () =>
       offeredBy(await cliCapabilities()).includes('deploy'),

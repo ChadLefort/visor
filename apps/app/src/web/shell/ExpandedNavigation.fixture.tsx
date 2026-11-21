@@ -37,6 +37,7 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import { setSidebarWidth, useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { holdDockedSidebar } from '@/web/shell/workspace-elements';
+import { seedAgentNeeds } from '@/web/tickets/needs-seed.fixture';
 import '../dashboard/assets/mobile.css';
 import '../dashboard/assets/focus.css';
 
@@ -66,6 +67,7 @@ const pull: GithubPull = {
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
 client.setQueryData(DASHBOARD_KEY, dashboard);
+seedAgentNeeds(client, dashboard);
 client.setQueryData(['github', 'pulls'], {
   login: 'owner',
   authored: [pull],

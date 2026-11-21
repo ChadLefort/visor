@@ -23,6 +23,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 import { Sidebar } from '@/web/shell/Sidebar';
+import { seedAgentNeeds } from '@/web/tickets/needs-seed.fixture';
 
 import { cronFixture, cronSidebarDashboard } from './sidebar-conversations.fixture';
 
@@ -83,6 +84,7 @@ if (element) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
 
   client.setQueryData(DASHBOARD_KEY, data);
+  seedAgentNeeds(client, data);
 
   const root = createRootRoute({
     validateSearch: DashboardSearchSchema,

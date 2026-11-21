@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 
+import { remoteItems } from '@visor/shared/priority';
+
 import { remoteInstanceName } from './attention';
-import { remoteItems } from './linked-items';
 
 const CAKE = { url: 'https://cake.example.test', name: 'Cake' };
 

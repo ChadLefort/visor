@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { ARCHIVED_PAGE } from '@visor/shared/archive';
 import { conversationsOf } from '@visor/shared/dashboard';
+import { priorityItems } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 
 import { createDesktopBrowsers } from '@/server/browser/desktop';
@@ -20,7 +21,6 @@ import {
 import { loadConfig } from '@/server/runtime/config.fixture';
 import type { ApplicationOptions } from '@/server/runtime/options';
 import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
-import { priorityItems } from '@/web/tickets/filters';
 
 import { archiveWhenFinished, autoArchive, parseAutoArchive, setArchived } from './archive';
 

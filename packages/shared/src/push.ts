@@ -9,6 +9,8 @@ export const PushSettingsViewSchema = z.object({
   publicKey: z.string(),
   /** How many browsers and phones get this instance's notifications. */
   devices: z.number(),
+  /** Whether an APNs key is saved, so the iPhone app gets notifications too. */
+  apns: z.boolean(),
   /** The linked instance that leads, which this one's notices go to. */
   forward: z.optional(z.string()),
   /** Why notifications couldn't start, or keep checking for anything new. */
@@ -45,3 +47,53 @@ export const PushPresenceSchema = z.strictObject({
 });
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
+
+/** Hex as Apple hands out device, Live Activity and push-to-start tokens. */
+const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
+
+const ApnsEnvironmentSchema = z.enum(['development', 'production']);
+
+export type ApnsEnvironment = z.infer<typeof ApnsEnvironmentSchema>;
+
+/** The iPhone app's device token, and whether it was built for Apple's sandbox. */
+export const ApnsRegisterSchema = z.strictObject({
+  token: ApnsTokenSchema,
+  environment: ApnsEnvironmentSchema,
+});
+
+export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
+
+export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
+
+/**
+ * A Live Activity's update token for the conversation it shows. The environment defaults to that of
+ * the device registered last.
+ */
+export const ApnsActivitySchema = z.strictObject({
+  key: z.string().check(z.minLength(1), z.maxLength(200)),
+  token: ApnsTokenSchema,
+  environment: z.optional(ApnsEnvironmentSchema),
+});
+
+export type ApnsActivity = z.infer<typeof ApnsActivitySchema>;
+
+/** The app's push-to-start token, which lets the server start a Live Activity. */
+export const ApnsActivityStartSchema = z.strictObject({
+  token: ApnsTokenSchema,
+  environment: z.optional(ApnsEnvironmentSchema),
+});
+
+export type ApnsActivityStart = z.infer<typeof ApnsActivityStartSchema>;
+
+/**
+ * The owner's APNs signing key: the .p8 file's text, its Key ID, the developer Team ID and the
+ * app's bundle id. Saved as a secret and never sent back.
+ */
+export const ApnsKeySchema = z.strictObject({
+  key: z.string().check(z.maxLength(4096), z.includes('BEGIN PRIVATE KEY')),
+  keyId: z.string().check(z.regex(/^[A-Z\d]{10}$/)),
+  teamId: z.string().check(z.regex(/^[A-Z\d]{10}$/)),
+  topic: z.string().check(z.regex(/^[A-Za-z\d-]+(?:\.[A-Za-z\d-]+)+$/), z.maxLength(155)),
+});
+
+export type ApnsKey = z.infer<typeof ApnsKeySchema>;

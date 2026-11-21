@@ -1,5 +1,6 @@
 import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
 import type { NeedDismissal, NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
+import type { priorityItems, RemoteItem } from '@visor/shared/priority';
 import { isChat, type Project, type Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { reflow } from '@visor/ui/disclosure-motion';
@@ -19,8 +20,7 @@ import { SkeletonMore, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
 
 import { linkedRowKey, openRemoteWaiting } from './attention';
 import { DismissedNeeds } from './DismissedNeeds';
-import type { priorityItems } from './filters';
-import type { RemoteItem, useLinkedItems } from './linked-items';
+import type { useLinkedItems } from './linked-items';
 import { LinkedRow } from './LinkedRow';
 import { NeedsYouRow } from './NeedsYouRow';
 import { TicketItem } from './TicketItem';

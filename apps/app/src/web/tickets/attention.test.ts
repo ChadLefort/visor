@@ -1,10 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { priorityItems, type RemoteItem } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 
 import { attentionDetail, attentionPlace, openRemote } from './attention';
-import { priorityItems } from './filters';
-import type { RemoteItem } from './linked-items';
 
 const chat: Ticket = {
   key: 'chat-1',

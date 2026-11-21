@@ -150,7 +150,7 @@ const SECTIONS: {
 }[] = [
   {
     section: 'notifications',
-    answers: { '/api/push': { publicKey: 'fixture-key', devices: 2 } },
+    answers: { '/api/push': { publicKey: 'fixture-key', devices: 2, apns: false } },
     loaded: '2 devices get them.',
   },
   {

@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { JiraBoard } from '@visor/shared/jira-panel';
+import { priorityItems } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -21,7 +22,8 @@ import { layout, setFold } from '@/web/preferences/layout';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { priorityItems, sidebarItems } from '@/web/tickets/filters';
+import { sidebarItems } from '@/web/tickets/filters';
+import { cachedNeedsSources, seedNeeds } from '@/web/tickets/needs-backend.fixture';
 import { todo as todoFixture } from '@/web/todos/todo.fixture';
 
 import { Sidebar } from './Sidebar';
@@ -30,6 +32,9 @@ import { useSidebarLayout } from './useSidebarLayout';
 const renderSidebar = async (entry: string, data?: Dashboard, client = new QueryClient()) => {
   // The rail and the view's lists read which views are offered from the dashboard's own query.
   if (data) client.setQueryData(DASHBOARD_KEY, data);
+
+  // Needs you as the server would list it, since a static render can't wait for its read.
+  if (data) await seedNeeds(client, cachedNeedsSources(client));
 
   const root = createRootRoute({ component: Outlet });
 

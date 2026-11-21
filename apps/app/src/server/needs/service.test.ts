@@ -1,0 +1,201 @@
+import { expect, test } from 'bun:test';
+
+import type { GithubPulls } from '@visor/shared/github';
+import { NeedsSchema } from '@visor/shared/needs-you-rows';
+
+import { NOW, ticket, todo } from '@/server/frame/today.fixture';
+
+import { issue, jiraDashboard, needsDependencies, pull, pulls } from './needs.fixture';
+import { createNeeds } from './service';
+
+const deferred = <T>() => {
+  let resolve: (value: T) => void = () => {};
+  let reject: (error: Error) => void = () => {};
+
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+
+  return { promise, resolve, reject };
+};
+
+test('reads GitHub and Jira once for many requests, and keeps every answer to the contract', async () => {
+  let reads = 0;
+
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () => jiraDashboard(),
+      pulls: async () => {
+        reads += 1;
+
+        return pulls([pull()]);
+      },
+      issues: async () => {
+        reads += 1;
+
+        return [issue()];
+      },
+      now: () => NOW,
+    }),
+  );
+
+  const first = await needs.read();
+
+  await needs.read();
+  await needs.read();
+
+  expect(reads).toBe(2);
+  expect(NeedsSchema.parse(first)).toEqual(first);
+  expect(first.rows.map(({ id }) => id)).toEqual(['pull:PROJ-1:failing', 'jira:PROJ-2:qa-passed']);
+  expect(first.loading).toBe(false);
+});
+
+test('asks GitHub only where the rail offers it, and Jira only with a token', async () => {
+  const asked: string[] = [];
+
+  const read = (gh: boolean, dashboard = jiraDashboard()) =>
+    createNeeds(
+      needsDependencies({
+        dashboard: async () => dashboard,
+        gh: () => gh,
+        pulls: async () => {
+          asked.push('pulls');
+
+          return pulls([pull()]);
+        },
+        issues: async () => {
+          asked.push('issues');
+
+          return [issue()];
+        },
+      }),
+    ).read();
+
+  await read(false);
+  await read(true, jiraDashboard({ sidebar: { off: ['github'] } }));
+  await read(true, jiraDashboard({ jira: { enabled: false, baseline: false, panel: false } }));
+
+  expect(asked).toEqual(['issues', 'issues', 'pulls']);
+});
+
+test("answers while GitHub is still reading, as loading, with everything else's rows", async () => {
+  const reading = deferred<GithubPulls>();
+
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () => jiraDashboard({ tickets: [ticket({ status: 'approval' })] }),
+      pulls: () => reading.promise,
+      waitMs: 0,
+    }),
+  );
+
+  const early = await needs.read();
+
+  expect(early.loading).toBe(true);
+  expect(early.rows.map(({ id }) => id)).toEqual(['TEST-1']);
+
+  reading.resolve(pulls([pull()]));
+
+  const later = await needs.read();
+
+  expect(later.loading).toBe(false);
+  expect(later.rows.map(({ id }) => id)).toEqual(['TEST-1', 'pull:PROJ-1:failing']);
+});
+
+test("a failed read leaves only its own rows out, isn't loading, and isn't asked again at once", async () => {
+  let reads = 0;
+
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () => jiraDashboard({ tickets: [ticket({ status: 'approval' })] }),
+      pulls: async () => {
+        reads += 1;
+
+        throw new Error('gh: rate limited');
+      },
+    }),
+  );
+
+  const answer = await needs.read();
+
+  await needs.read();
+
+  expect(answer.loading).toBe(false);
+  expect(answer.rows.map(({ id }) => id)).toEqual(['TEST-1']);
+  expect(reads).toBe(1);
+});
+
+test("words dates in the client's time zone, or the server's when it names none or no real one", async () => {
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () =>
+        jiraDashboard({ todos: [todo({ dueAt: '2026-11-11T11:00:00.000Z' })] }),
+      timeZone: () => 'UTC',
+      now: () => NOW,
+    }),
+  );
+
+  const due = async (timeZone?: string) => (await needs.read(timeZone)).rows[0]?.ref;
+
+  expect(await due('America/New_York')).toBe('6:00 AM');
+  expect(await due()).toBe('11:00 AM');
+  expect(await due('Mars/Olympus_Mons')).toBe('11:00 AM');
+});
+
+test('reads the answers a question offers, and looks up dismissed todos the dashboard lacks', async () => {
+  const looked: string[][] = [];
+
+  const asking = ticket({
+    key: 'chat-q',
+    kind: 'chat',
+    status: 'waiting',
+    question: 'Which?',
+  });
+
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () =>
+        jiraDashboard({
+          chats: [asking],
+          needDismissals: [
+            {
+              key: 'mute:todo:todo-gone',
+              mode: 'mute',
+              subject: 'todo:todo-gone',
+              kind: 'todo',
+              label: 'Due',
+              title: 'Renew the passport',
+              action: 'Due',
+              at: '2026-11-01T00:00:00.000Z',
+            },
+          ],
+        }),
+      messages: async () => [
+        {
+          id: 'm1',
+          role: 'tool',
+          text: '',
+          toolName: 'ask_question',
+          toolArguments: JSON.stringify({ question: 'Which?', options: [{ label: 'A' }] }),
+        },
+      ],
+      todos: async (ids) => {
+        looked.push(ids);
+
+        return [];
+      },
+      now: () => NOW,
+    }),
+  );
+
+  const answer = await needs.read();
+
+  expect(answer.rows[0]?.actions.map(({ id, answer: text }) => [id, text])).toEqual([
+    ['reply:0', 'A'],
+    ['snooze', undefined],
+  ]);
+  expect(looked).toEqual([['todo-gone']]);
+  expect(answer.stale).toEqual(['mute:todo:todo-gone']);
+  expect(answer.dismissed).toEqual([]);
+});

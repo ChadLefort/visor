@@ -51,9 +51,9 @@ import { useVimNavigation } from '@/web/vim/useVimNavigation';
 import { Sidebar } from './Sidebar';
 import { seedCodeSidebar } from './sidebar-code-data.fixture';
 import {
-  sidebarHandoffIssues,
   sidebarHandoffPulls,
   sidebarLinkedItems,
+  sidebarRouteIssues,
   sidebarRoutesData,
 } from './sidebar-routes-data.fixture';
 
@@ -71,12 +71,7 @@ export const sidebarRoutesClient = (params: URLSearchParams) => {
   // A split's runs on Tower open there, as Tower is linked here.
   if (params.has('runs')) client.setQueryData(['link'], linkedView);
 
-  client.setQueryData(
-    [...boardIssuesOptions().queryKey],
-    params.has('handoffs')
-      ? sidebarHandoffIssues
-      : [{ key: 'PROJ-1', summary: 'Assigned Jira fixture', status: 'In Progress', mine: true }],
-  );
+  client.setQueryData([...boardIssuesOptions().queryKey], sidebarRouteIssues(params));
 
   if (params.has('handoffs')) {
     client.setQueryData(['github', 'pulls'], sidebarHandoffPulls);

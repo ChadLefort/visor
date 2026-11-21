@@ -23,7 +23,8 @@ import {
   staleDismissal,
 } from '@/web/shell/sidebar-routes-data.fixture';
 import { holdDockedSidebar } from '@/web/shell/workspace-elements';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { needsLanded, renderWebComponent } from '@/web/testing/render.fixture';
+import { answerNeeds, cachedNeedsSources } from '@/web/tickets/needs-backend.fixture';
 import { todo } from '@/web/todos/todo.fixture';
 
 type Options = {
@@ -184,6 +185,13 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
 
     if (options.holdReads && path === '/api/dashboard') return new Promise<Response>(() => {});
 
+    const needs = await answerNeeds(request, () => ({
+      ...cachedNeedsSources(queryClient),
+      todos: options.mutedTodo === 'done' ? [mutedTodo] : [],
+    }));
+
+    if (needs) return needs;
+
     if (path.startsWith('/api/'))
       return Response.json({ error: 'No live services in this fixture' }, { status: 404 });
   };
@@ -214,6 +222,8 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
       },
     },
   );
+
+  await needsLanded(queryClient);
 
   return {
     ...view,

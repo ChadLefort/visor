@@ -3,10 +3,9 @@ import { expect, test } from 'bun:test';
 import { applyCompletionView, withCompletionView } from '@visor/shared/completion-views';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { type LinkedNow, LinkedNowSchema } from '@visor/shared/link';
+import { priorityItems } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
-
-import { priorityItems } from '@/web/tickets/filters';
 
 const ticket: Ticket = {
   key: 'PROJ-1',

@@ -23,6 +23,7 @@ import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { seedAgentNeeds } from '@/web/tickets/needs-seed.fixture';
 
 import { linkedView } from './instances-data.fixture';
 import '@/web/assets/styles/styles.css';
@@ -133,6 +134,7 @@ if (container) {
   });
 
   client.setQueryData(DASHBOARD_KEY, listed);
+  seedAgentNeeds(client, listed);
   client.setQueryData(
     snapshotKey(ORCHESTRATOR),
     snapshotOf(orchestrator, { mode: split.chat ? 'chat' : 'orchestrator', runs }),

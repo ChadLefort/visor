@@ -1,4 +1,5 @@
 import type { Dashboard } from '@visor/shared/dashboard';
+import { priorityItems, type RemoteItem } from '@visor/shared/priority';
 import {
   type RemoteWaiting,
   remoteWaitingLabel,
@@ -14,8 +15,7 @@ import { orchestratorReason } from '@/web/orchestration/runs';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 import { useIsLinked } from '@/web/settings/instances/link-hooks';
 
-import { priorityItems } from './filters';
-import { type RemoteItem, useLinkedItems } from './linked-items';
+import { useLinkedItems } from './linked-items';
 
 export type AttentionItem = Ticket | RemoteItem;
 

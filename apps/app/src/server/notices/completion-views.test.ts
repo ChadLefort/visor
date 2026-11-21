@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { priorityItems } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 
 import { readTicketStates } from '@/server/conversations/tickets';
@@ -25,7 +26,6 @@ import {
 } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
-import { priorityItems } from '@/web/tickets/filters';
 
 const context = BACKGROUND_CONTEXT;
 const later = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();

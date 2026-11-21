@@ -11,6 +11,7 @@ import type { ViewId } from '@visor/shared/views';
 import { fixtureEvent } from '@/web/calendar/event.fixture';
 import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
+import { answerNeeds } from '@/web/tickets/needs-backend.fixture';
 import { todo } from '@/web/todos/todo.fixture';
 
 export const MINUTE = 60_000;
@@ -376,6 +377,15 @@ export const homeBackend = ({
 
       return Response.json(done);
     }
+
+    // Needs you waits on the linked instances as the page's own read of them does.
+    const needs = await answerNeeds(request, async () => {
+      await linkedHeld;
+
+      return { dashboard: current, linked: linked ? linkedNow : [] };
+    });
+
+    if (needs) return needs;
 
     return path.startsWith('/api/')
       ? Response.json({ error: 'No live APIs in this fixture' }, { status: 503 })

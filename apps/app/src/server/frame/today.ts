@@ -4,29 +4,30 @@ import {
   FRAME_LIMITS,
   type FrameInstance,
   type FrameNeed,
-  type FrameNeedAction,
   type FrameToday,
   type FrameWeather,
 } from '@visor/shared/frame';
-import { serverNeeds } from '@visor/shared/integrations/beszel';
-import type { LinkedItem, LinkedNow } from '@visor/shared/link';
-import { modelNeeds } from '@visor/shared/models/model-availability';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import type { LinkedNow, LinkMember } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { calendarNeeds, dayOf, dayStart, todayEvents } from '@visor/shared/needs-you-calendar';
-import { undismissedNeeds } from '@visor/shared/needs-you-dismissals';
+import { dayOf, dayStart, todayEvents } from '@visor/shared/needs-you-calendar';
 import { isSnoozed } from '@visor/shared/notices';
-import {
-  isChat,
-  needsOwner,
-  remoteWaitingLabel,
-  stageNameOf,
-  type Ticket,
-} from '@visor/shared/types';
+import { type RemoteItem, remoteItems } from '@visor/shared/priority';
+import { isChat, needsOwner, stageNameOf, type Ticket } from '@visor/shared/types';
 import { sidebarLayout, viewOn } from '@visor/shared/views';
 
 import { clip } from '@/server/chats/text';
 import { badgeOf } from '@/server/frame/badge';
 import { frameReadable } from '@/server/frame/readable';
+import {
+  calendarInput,
+  type Clock,
+  linkedPlace,
+  type NeedEntry,
+  needRows,
+  needView,
+  offeredBy,
+} from '@/server/needs/rows';
 
 /** Where a frame's need came from, so its actions map to the real operation. */
 export type NeedSource =
@@ -39,11 +40,7 @@ export type TodayNeed = { need: FrameNeed; source: NeedSource };
 /** The answers a conversation offered with its question, read from its messages. */
 export type Answers = (ticket: Ticket) => string[];
 
-type Clock = { now: number; timeZone: string };
-
 const TITLE = FRAME_LIMITS.title;
-// Room for a snooze beside the answers, within the four actions a need may offer.
-const MAX_ANSWERS = 3;
 
 // FNV-1a, so a need's id changes when what it asks does without spelling out its contents.
 const signature = (text: string) =>
@@ -67,175 +64,78 @@ export const linkedChatOf = <T extends { url: string }>(value: string, instances
   return found && key ? { instance: found, key } : undefined;
 };
 
-const SNOOZE: FrameNeedAction = { id: 'snooze', label: 'Snooze 1 hr' };
-const DISMISS: FrameNeedAction = { id: 'dismiss', label: 'Dismiss' };
+/**
+ * A linked instance's conversation, by the name and the badge of the instance it waits on, and the
+ * key the frame opens it by when it's a chat the frame may show.
+ */
+type Linked = { item: RemoteItem; on: string; badge: FrameInstance; chat?: string };
 
-const lastResult = (ticket: Ticket) => {
-  const result = ticket.results.at(-1);
-
-  return result && `${stageNameOf(ticket, result.stage)} ${result.outcome}`;
-};
-
-const agentKind = (ticket: Ticket): FrameNeed['kind'] => {
-  if (ticket.status === 'approval') return 'approval';
-
-  if (ticket.status === 'blocked') return 'blocked';
-
-  if (ticket.question) return 'question';
-
-  return 'other';
-};
-
-const agentActions = (ticket: Ticket, answers: string[]): FrameNeedAction[] => {
-  const kind = agentKind(ticket);
-
-  if (kind === 'approval')
-    return [
-      { id: 'approve', label: `Start ${stageNameOf(ticket, ticket.stage)}`, primary: true },
-      SNOOZE,
-    ];
-
-  if (kind === 'question')
-    return [
-      ...answers
-        .slice(0, MAX_ANSWERS)
-        .map((answer, index) => ({ id: `reply:${index}`, label: clip(answer, TITLE) })),
-      SNOOZE,
-    ];
-
-  return [SNOOZE];
-};
-
-const agentDetail = (ticket: Ticket) => {
-  if (ticket.status === 'blocked') return ticket.blocker ?? 'Blocked';
-
-  if (ticket.question) return ticket.question;
-
-  if (ticket.status === 'approval') return lastResult(ticket) ?? 'Waiting for approval';
-
-  return ticket.unseenCompletion ? 'Finished' : 'Replied';
-};
-
-const agentNeed = (ticket: Ticket, answers: string[]): TodayNeed => {
-  const offered = ticket.question ? answers : [];
+// One waiting on the owner on a third instance is named by that one, and doesn't open.
+const linkedAs = (item: RemoteItem, members: readonly LinkMember[]): Linked => {
+  const where = linkedPlace(item);
 
   return {
-    need: {
-      id: `agent:${ticket.key}:${signature(`${ticket.updatedAt}\n${ticket.status}\n${offered.join('\n')}`)}`,
-      kind: agentKind(ticket),
-      title: clip(ticket.summary, TITLE),
-      ...(isChat(ticket) ? {} : { ref: clip(ticket.key, TITLE) }),
-      detail: clip(agentDetail(ticket), TITLE),
-      at: ticket.updatedAt,
-      actions: agentActions(ticket, offered),
-      ...(frameReadable(ticket) ? { chat: ticket.key } : {}),
-    },
-    source: { kind: 'agent', ticket, answers: offered },
+    item,
+    on: where.name,
+    badge: badgeOf(where.url, where.name, members),
+    ...(item.readable && !item.remoteWaiting
+      ? { chat: linkedChatKey(item.instance.url, item.key) }
+      : {}),
   };
 };
 
-/** A reminder, due todo, model or server problem from Needs you. */
-const itemNeed = (item: NeedsYouItem): TodayNeed => ({
-  need: {
-    id: `need:${signature(item.id)}`,
-    kind: item.kind === 'event' || item.kind === 'todo' ? item.kind : 'other',
-    title: clip(item.title, TITLE),
-    ref: clip(item.label, TITLE),
-    detail: clip(`${item.action} · ${item.reason}`, TITLE),
-    actions:
-      item.target.kind === 'todo'
-        ? [{ id: 'done', label: 'Done', primary: true }, DISMISS]
-        : [DISMISS],
-  },
-  source: { kind: 'item', item },
-});
-
-/**
- * A linked instance's conversation, by the name and the badge of the instance it's on, and the key
- * the frame opens it by when it's a chat the frame may show.
- */
-type Linked = { item: LinkedItem; on: string; badge: FrameInstance; chat?: string };
-
 // The linked instances' conversations Today lists, as the sidebar does: none archived or snoozed.
-// One waiting on the owner on a third instance is named by that one, and doesn't open.
 const linkedOf = (linked: LinkedNow, now: number): Linked[] => {
   const members = linked.map(({ instance }) => instance);
 
-  return linked.flatMap(({ instance, items }) =>
-    items
-      .filter((item) => !isSnoozed(item, now))
-      .map((item) => {
-        const where = item.remoteWaiting?.instance ?? instance;
-
-        return {
-          item,
-          on: where.name,
-          badge: badgeOf(where.url, where.name, members),
-          ...(item.readable && !item.remoteWaiting
-            ? { chat: linkedChatKey(instance.url, item.key) }
-            : {}),
-        };
-      }),
-  );
+  return remoteItems(linked)
+    .filter((item) => !isSnoozed(item, now))
+    .map((item) => linkedAs(item, members));
 };
 
-const linkedDetail = ({ item, on }: Linked) => {
-  if (item.remoteWaiting) return remoteWaitingLabel(item.remoteWaiting);
+const frameNeed = (
+  source: NeedEntry,
+  answers: Answers,
+  members: readonly LinkMember[],
+): TodayNeed => {
+  if (source.kind === 'item') {
+    const ticket = source.item;
+    const offered = offeredBy(ticket, answers(ticket));
 
-  if (item.status === 'blocked') return `${on} · Blocked`;
+    return {
+      need: {
+        id: `agent:${ticket.key}:${signature(`${ticket.updatedAt}\n${ticket.status}\n${offered.join('\n')}`)}`,
+        ...needView(source, offered, TITLE),
+        ...(frameReadable(ticket) ? { chat: ticket.key } : {}),
+      },
+      source: { kind: 'agent', ticket, answers: offered },
+    };
+  }
 
-  if (item.question) return `${on} · ${item.question}`;
+  // The frame answers a linked instance's conversation there, so it offers nothing to tap here.
+  if (source.kind === 'linked') {
+    const linked = linkedAs(source.item, members);
 
-  if (item.status === 'approval') return `${on} · Waiting for approval`;
+    return {
+      need: {
+        id: `linked:${signature(`${linked.on}\n${linked.item.key}\n${linked.item.updatedAt}`)}`,
+        ...needView(source, [], TITLE),
+        ...(linked.chat ? { chat: linked.chat } : {}),
+        instance: linked.badge,
+      },
+      source: { kind: 'linked' },
+    };
+  }
 
-  return `${on} · ${item.unseenCompletion ? 'Finished' : 'Replied'}`;
-};
-
-const linkedKind = ({ item }: Linked): FrameNeed['kind'] => {
-  if (item.status === 'approval') return 'approval';
-
-  if (item.status === 'blocked') return 'blocked';
-
-  return item.question ? 'question' : 'other';
+  return {
+    need: { id: `need:${signature(source.need.id)}`, ...needView(source, [], TITLE) },
+    source: { kind: 'item', item: source.need },
+  };
 };
 
 /**
- * A linked instance's conversation that waits on the owner, where it waits. The frame answers it
- * there, so it offers nothing to tap here.
- */
-const linkedNeed = (linked: Linked): TodayNeed => ({
-  need: {
-    id: `linked:${signature(`${linked.on}\n${linked.item.key}\n${linked.item.updatedAt}`)}`,
-    kind: linkedKind(linked),
-    title: clip(linked.item.summary, TITLE),
-    ...(linked.item.kind === 'chat' ? {} : { ref: clip(linked.item.key, TITLE) }),
-    detail: clip(linkedDetail(linked), TITLE),
-    at: linked.item.updatedAt,
-    actions: [],
-    ...(linked.chat ? { chat: linked.chat } : {}),
-    instance: linked.badge,
-  },
-  source: { kind: 'linked' },
-});
-
-/** What waits on the owner, longest waiting first, like the sidebar's agents' rows. */
-const waitingAgents = (dashboard: Dashboard, now: number) =>
-  conversationsOf(dashboard)
-    .filter((item) => !isArchived(item) && !isSnoozed(item, now) && needsOwner(item))
-    .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
-
-const calendarInput = (dashboard: Dashboard, { now, timeZone }: Clock) => ({
-  sources: dashboard.upcoming,
-  todos: dashboard.todos,
-  now,
-  timeZone,
-  off: sidebarLayout(dashboard.sidebar).off,
-});
-
-/**
- * Needs you as the sidebar orders it: what's starting or due, the agents' rows, then models that
- * fell back or stopped and servers that are down or full. Rows the owner dismissed stay hidden. Jira and GitHub handoffs aren't
- * here, since the server doesn't keep those reads.
+ * Needs you as the sidebar orders it, without Jira and GitHub handoffs, since the frame doesn't
+ * read those. Rows the owner dismissed stay hidden.
  */
 export const frameNeeds = (
   dashboard: Dashboard,
@@ -243,29 +143,11 @@ export const frameNeeds = (
   answers: Answers,
   linked: LinkedNow = [],
 ): TodayNeed[] => {
-  const items = undismissedNeeds(
-    [
-      ...calendarNeeds(calendarInput(dashboard, clock)).map(
-        ({ at: _at, notify: _notify, ...need }): NeedsYouItem => ({ ...need, pulls: [] }),
-      ),
-      ...modelNeeds(dashboard.modelAvailability?.fallbacks),
-      ...serverNeeds(dashboard.servers),
-    ],
-    dashboard.needDismissals,
-    clock.now,
+  const members = linked.map(({ instance }) => instance);
+
+  return needRows({ dashboard, clock, linked, jira: false, board: DEFAULT_JIRA_BOARD }).map(
+    (source) => frameNeed(source, answers, members),
   );
-
-  const timely = (item: NeedsYouItem) => item.kind === 'event' || item.kind === 'todo';
-
-  return [
-    ...items.filter(timely).map(itemNeed),
-    ...waitingAgents(dashboard, clock.now).map((ticket) => agentNeed(ticket, answers(ticket))),
-    ...linkedOf(linked, clock.now)
-      .filter(({ item }) => needsOwner(item))
-      .sort((a, b) => a.item.updatedAt.localeCompare(b.item.updatedAt))
-      .map(linkedNeed),
-    ...items.filter((item) => !timely(item)).map(itemNeed),
-  ];
 };
 
 type Occurrence = { key: string; title: string; start: string; end: string };

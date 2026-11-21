@@ -9,6 +9,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import { NeedsSchema } from '@visor/shared/needs-you-rows';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
@@ -191,6 +192,24 @@ it('guards metadata-only global model catalog and favorite writes before touchin
 
   expect(unknown.status).toBe(400);
   expect(await unknown.json()).toMatchObject({ error: expect.stringContaining('Only known') });
+});
+
+it("keeps Needs you behind the owner's session, read from the app's own sources", async () => {
+  const { app, request, login } = await start();
+
+  const reads = spyOn(app.panels.github, 'readPulls').mockResolvedValue({
+    login: 'owner',
+    authored: [],
+    reviewing: [],
+  });
+
+  expect((await request('/api/needs')).status).toBe(401);
+  expect(reads).not.toHaveBeenCalled();
+
+  const response = await request('/api/needs?timeZone=America%2FNew_York', await login());
+
+  expect(response.status).toBe(200);
+  expect(NeedsSchema.safeParse(await response.json())).toMatchObject({ success: true });
 });
 
 it('keeps Beszel and the servers behind the owner’s session', async () => {

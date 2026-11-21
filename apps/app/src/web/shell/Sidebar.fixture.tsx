@@ -18,6 +18,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import { boardIssuesOptions } from '@/web/jira/queries';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
+import { seedAgentNeeds } from '@/web/tickets/needs-seed.fixture';
 
 import { Sidebar } from './Sidebar';
 
@@ -75,6 +76,7 @@ const client = new QueryClient({
 });
 
 client.setQueryData(DASHBOARD_KEY, data);
+seedAgentNeeds(client, data);
 client.setQueryData(
   [...boardIssuesOptions().queryKey],
   [

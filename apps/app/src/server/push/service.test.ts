@@ -6,6 +6,7 @@ import type { Ticket } from '@visor/shared/types';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 
+import { fakeApns, testApnsKey } from './apns.fixture';
 import { parseSubscription } from './config';
 import { createPushService } from './service';
 import { toBase64Url } from './web-push';
@@ -645,4 +646,254 @@ it('a reminder held while the leader is away fires late once this instance is ma
   await push.fire();
   expect(reads).toBe(3);
   expect(forwarded.map((body) => JSON.parse(body).title)).toEqual(['Water the plants is due']);
+});
+
+const phoneToken = 'ab'.repeat(32);
+
+const staged = (status: Ticket['status'], stage: string): Ticket => ({
+  ...chat(status),
+  key: 'PROJ-7',
+  kind: 'coding',
+  summary: 'Add phone pushes',
+  stage,
+  stages: [
+    { id: 'plan', name: 'Plan' },
+    { id: 'implement', name: 'Implement' },
+    { id: 'review', name: 'Review' },
+  ],
+});
+
+const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')]) => {
+  const apns = fakeApns();
+  const row = createMemorySecretRows()('push');
+  let current: Dashboard = {
+    tickets,
+    chats,
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    doneTodos: 0,
+    capabilities: { chrome: false },
+  };
+
+  const push = fakePush({
+    row,
+    dashboard: async () => current,
+    quietChats: async () => new Set(),
+    instances: async () => [],
+    apnsTransport: apns.transport,
+  });
+
+  await push.start();
+
+  const { publicKey: _public, ...key } = testApnsKey();
+
+  await push.saveApnsKey(key);
+
+  return {
+    push,
+    apns,
+    row,
+    key,
+    show: (next: Partial<Dashboard>) => {
+      current = { ...current, ...next };
+    },
+  };
+};
+
+it('sends each notice to iPhones with its actions and conversation, and forgets one Apple says is gone', async () => {
+  const { push, apns, show } = await phones();
+
+  await push.registerPhone({ token: phoneToken.toUpperCase(), environment: 'development' });
+  expect(push.settings()).toMatchObject({ devices: 1, apns: true });
+
+  show({ chats: [{ ...chat('approval') }] });
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(1);
+  expect(apns.requests[0]).toMatchObject({
+    host: 'api.sandbox.push.apple.com',
+    path: `/3/device/${phoneToken}`,
+    headers: {
+      'apns-push-type': 'alert',
+      'apns-topic': 'dev.visor.app',
+      'apns-collapse-id': 'chat-1',
+    },
+  });
+  expect(apns.requests[0]?.payload).toEqual({
+    aps: {
+      alert: { title: 'Morning briefing', body: 'Waiting for your approval' },
+      sound: 'default',
+      'thread-id': 'chat-1',
+      category: 'VISOR_APPROVAL',
+    },
+    key: 'chat-1',
+    path: '/chat/chat-1',
+  });
+
+  apns.answer(() => ({ status: 410, reason: 'Unregistered' }));
+  show({ chats: [chat('running')] });
+  await push.fire();
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(2);
+  expect(push.settings().devices).toBe(0);
+});
+
+it('keeps notices about the conversation in view, or all of them while the desktop is in front, off iPhones', async () => {
+  const { push, apns, show } = await phones();
+
+  await push.registerPhone({ token: phoneToken, environment: 'production' });
+
+  push.presence({ page: 'ios-0123456789abcdef', conversation: 'chat-1', desktopFocused: false });
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  push.presence({ page: 'ios-0123456789abcdef', desktopFocused: false });
+  push.presence({ page: 'desk-page-01', desktopFocused: true });
+  show({ chats: [chat('running')] });
+  await push.fire();
+  show({ chats: [chat('completed')] });
+  await push.fire();
+
+  expect(apns.requests).toEqual([]);
+});
+
+it('keeps the APNs key as a secret, says only whether there is one, and removes it', async () => {
+  const { push, row, key } = await phones();
+
+  expect(JSON.stringify(push.settings())).not.toContain('PRIVATE KEY');
+  expect(push.settings().apns).toBe(true);
+  expect(await row.read()).toMatchObject({ apns: key });
+
+  expect(await push.removeApnsKey()).toMatchObject({ apns: false });
+  expect(await row.read()).not.toHaveProperty('apns');
+});
+
+it('updates a Live Activity as its stage moves, and ends it when the work needs the owner', async () => {
+  const { push, apns, show } = await phones([staged('running', 'plan')], []);
+  const token = 'cd'.repeat(80);
+
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  setSystemTime(new Date('2026-11-20T12:00:00Z'));
+  await push.fire();
+  await push.registerActivity({ key: 'PROJ-7', token, environment: 'development' });
+
+  setSystemTime(new Date('2026-11-20T12:05:00Z'));
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+  // Nothing changed, so nothing goes.
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(1);
+  expect(apns.requests[0]?.headers).toMatchObject({
+    'apns-push-type': 'liveactivity',
+    'apns-topic': 'dev.visor.app.push-type.liveactivity',
+  });
+  expect(apns.requests[0]?.payload).toEqual({
+    aps: {
+      timestamp: Date.parse('2026-11-20T12:05:00Z') / 1000,
+      event: 'update',
+      'content-state': {
+        stage: 'Implement',
+        stageIndex: 1,
+        stageCount: 3,
+        status: 'running',
+        detail: 'Implement',
+        // When the run was first seen, which a first look takes from its last update.
+        startedAt: Date.parse('2026-01-01T00:00:00.000Z') / 1000,
+      },
+    },
+  });
+
+  setSystemTime(new Date('2026-11-20T12:10:00Z'));
+  show({ tickets: [{ ...staged('approval', 'implement'), results: [] }] });
+  await push.fire();
+
+  const live = () =>
+    apns.requests.filter((request) => request.headers['apns-push-type'] === 'liveactivity');
+
+  // The approval's own notification goes too, with its actions.
+  expect(apns.requests.map((request) => request.headers['apns-push-type'])).toEqual([
+    'liveactivity',
+    'alert',
+    'liveactivity',
+  ]);
+  expect(live()[1]?.payload).toEqual({
+    aps: {
+      timestamp: Date.parse('2026-11-20T12:10:00Z') / 1000,
+      event: 'end',
+      'content-state': {
+        stage: 'Implement',
+        stageIndex: 1,
+        stageCount: 3,
+        status: 'approval',
+        detail: 'Needs approval',
+        startedAt: Date.parse('2026-01-01T00:00:00.000Z') / 1000,
+      },
+      'dismissal-date': Date.parse('2026-11-20T12:25:00Z') / 1000,
+    },
+  });
+
+  // An ended activity takes no more pushes.
+  show({ tickets: [staged('running', 'review')] });
+  await push.fire();
+  expect(live()).toHaveLength(2);
+});
+
+it('starts a Live Activity with the push-to-start token when work begins running without one', async () => {
+  const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
+
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerActivityStart({ token: 'ef'.repeat(40) });
+  await push.fire();
+
+  setSystemTime(new Date('2026-11-20T12:00:00Z'));
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+
+  const starts = apns.requests.filter(
+    (request) => request.headers['apns-push-type'] === 'liveactivity',
+  );
+
+  expect(starts).toHaveLength(1);
+  // Its environment follows the phone's.
+  expect(starts[0]?.host).toBe('api.sandbox.push.apple.com');
+  expect(starts[0]?.payload).toEqual({
+    aps: {
+      timestamp: Date.parse('2026-11-20T12:00:00Z') / 1000,
+      event: 'start',
+      'content-state': {
+        stage: 'Implement',
+        stageIndex: 1,
+        stageCount: 3,
+        status: 'running',
+        detail: 'Implement',
+        startedAt: Date.parse('2026-11-20T12:00:00Z') / 1000,
+      },
+      'attributes-type': 'VisorActivityAttributes',
+      attributes: { key: 'PROJ-7', title: 'Add phone pushes', shownKey: 'PROJ-7' },
+      alert: { title: 'Add phone pushes', body: 'Implement' },
+    },
+  });
+
+  // The activity it started registers its own token, which updates go to from then on.
+  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80) });
+  await push.fire();
+  show({ tickets: [staged('running', 'review')] });
+  await push.fire();
+
+  const live = apns.requests.filter(
+    (request) => request.headers['apns-push-type'] === 'liveactivity',
+  );
+
+  expect(live.map((request) => (request.payload as { aps: { event: string } }).aps.event)).toEqual([
+    'start',
+    'update',
+    'update',
+  ]);
+  expect(
+    (live[2]?.payload as { aps: { 'content-state': { startedAt: number } } }).aps['content-state']
+      .startedAt,
+  ).toBe(Date.parse('2026-11-20T12:00:00Z') / 1000);
 });

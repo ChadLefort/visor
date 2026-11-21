@@ -23,10 +23,14 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
     route: '/bot',
     validateSearch: DashboardSearchSchema,
     routes: cronSidebarRoutes,
-    handleRequest: (request) =>
-      new URL(request.url).pathname.startsWith('/api/')
+    // Needs you is left to the render's own answer, from the dashboard.
+    handleRequest: (request) => {
+      const path = new URL(request.url).pathname;
+
+      return path.startsWith('/api/') && path !== '/api/needs'
         ? Response.json({ error: 'No live services in this fixture' }, { status: 404 })
-        : undefined,
+        : undefined;
+    },
   });
 
   const trigger = () => screen.getByRole('button', { name: /^Filter cron conversations/ });

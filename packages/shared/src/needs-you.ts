@@ -1,12 +1,14 @@
 // What needs the owner besides the agents: events about to start and due todos, then Jira
 // handoffs, their own PRs and review requests, one row per ticket.
+import * as z from 'zod/mini';
+
 import { type GithubPull, type GithubPulls, pullId, pullTicket } from './github';
 import { boardStage, boardStatuses, type JiraBoard, type JiraIssue } from './jira-panel';
-import type { ModelFallback } from './models/model-availability';
+import { ModelFallbackSchema } from './models/model-availability';
 import {
   calendarNeeds,
   type CalendarNeedsInput,
-  type CalendarNeedTarget,
+  CalendarNeedTargetSchema,
 } from './needs-you-calendar';
 
 type PullStanding = 'changes' | 'failing' | 'ready' | 'waiting' | 'draft' | 'closed';
@@ -47,39 +49,48 @@ const STATES = [
 
 export type NeedsYouState = (typeof STATES)[number];
 
-export type NeedsYouTarget =
-  | { kind: 'jira'; key: string }
-  | { kind: 'pull'; repository: string; number: number }
-  | { kind: 'model'; view: ModelFallback['view']; label: string }
-  | { kind: 'server'; id: string }
-  | CalendarNeedTarget;
+const NeedsYouTargetSchema = z.union([
+  z.object({ kind: z.literal('jira'), key: z.string() }),
+  z.object({ kind: z.literal('pull'), repository: z.string(), number: z.number() }),
+  z.object({
+    kind: z.literal('model'),
+    view: ModelFallbackSchema.shape.view,
+    label: z.string(),
+  }),
+  z.object({ kind: z.literal('server'), id: z.string() }),
+  CalendarNeedTargetSchema,
+]);
 
-export type NeedsYouItem = {
+export type NeedsYouTarget = z.infer<typeof NeedsYouTargetSchema>;
+
+export const NeedsYouItemSchema = z.object({
   /** Names the need, like a notice's id, so a new need for the same ticket is a new item. */
-  id: string;
-  kind: 'jira' | 'pull' | 'review' | 'event' | 'todo' | 'model' | 'server';
-  state: NeedsYouState;
+  id: z.string(),
+  kind: z.enum(['jira', 'pull', 'review', 'event', 'todo', 'model', 'server']),
+  state: z.enum(STATES),
   /** The Jira ticket, when one is known. */
-  key?: string;
+  key: z.optional(z.string()),
   /** What the row leads with: the ticket, or else the pull request. */
-  label: string;
-  title: string;
+  label: z.string(),
+  title: z.string(),
   /** What to do, like Merge PRs. */
-  action: string;
+  action: z.string(),
   /** Why, like QA passed with the PRs approved and passing. */
-  reason: string;
+  reason: z.string(),
   /** A calendar row's time, calendar and reminder in one line, for its tooltip. */
-  detail?: string;
-  target: NeedsYouTarget;
+  detail: z.optional(z.string()),
+  target: NeedsYouTargetSchema,
   /** The pull requests the row speaks for, by `pullId`, so other lists can leave them to it. */
-  pulls: string[];
+  pulls: z.array(z.string()),
   /**
    * What a dismissal of a ticket or PR row waits on to change: its state, action, PRs and their
    * problems, with the commit checks fail on, so a push that fails again shows again. Calendar rows
    * have none.
    */
-  version?: string;
-};
+  version: z.optional(z.string()),
+});
+
+export type NeedsYouItem = z.infer<typeof NeedsYouItemSchema>;
 
 export type NeedsYouInput = {
   pulls?: GithubPulls;

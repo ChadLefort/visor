@@ -19,6 +19,7 @@ import { SideSheet } from '@/web/dashboard/sheet/SideSheet';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { Sidebar } from '@/web/shell/Sidebar';
+import { seedAgentNeeds } from '@/web/tickets/needs-seed.fixture';
 
 const viewport = document.createElement('meta');
 
@@ -43,6 +44,7 @@ const data = {
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
 client.setQueryData(DASHBOARD_KEY, data);
+seedAgentNeeds(client, data);
 
 const Fixture = () => (
   <div className="app-shell" data-app-shell>

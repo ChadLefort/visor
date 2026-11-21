@@ -1,19 +1,19 @@
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
+
 import { archivedBackend } from '@/web/archive/archived-backend.fixture';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { deliverySettingsFixture, settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { answerNeeds } from '@/web/tickets/needs-backend.fixture';
 
 import {
   sidebarArchived,
-  sidebarLinkedItems,
+  sidebarHandoffPulls,
+  sidebarLinkedNow,
   sidebarRouteDashboard,
+  sidebarRouteIssues,
   sidebarRoutesData,
   staleDismissal,
 } from './sidebar-routes-data.fixture';
-
-// The linked instances as the server sends them, where a ticket carries no kind.
-const linkedOnTheWire = sidebarLinkedItems.map(({ instance, items }) => ({
-  instance,
-  items: items.map(({ kind: _, ...item }) => item),
-}));
 
 const TITLE = /^\/api\/tickets\/([^/]+)\/title$/;
 
@@ -101,8 +101,27 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
 
     if (request.method === 'GET' && path === '/api/link/now')
       return (linkedHeld ?? Promise.resolve()).then(() =>
-        Response.json(params.has('empty') ? [] : linkedOnTheWire),
+        Response.json(params.has('empty') ? [] : sidebarLinkedNow),
       );
+
+    // Needs you waits on the linked instances as the page's own read of them does.
+    const needs = await answerNeeds(request, async () => {
+      await linkedHeld;
+
+      return {
+        dashboard: {
+          ...(titles.size ? renamedDashboard(titles) : sidebarRoutesData(params)),
+          needDismissals: dismissals as NeedDismissal[],
+        },
+        linked: params.has('empty') ? [] : sidebarLinkedNow,
+        issues: sidebarRouteIssues(params),
+        ...(params.has('handoffs')
+          ? { pulls: sidebarHandoffPulls, board: deliverySettingsFixture.settings.jiraBoard }
+          : { board: DEFAULT_JIRA_BOARD }),
+      };
+    });
+
+    if (needs) return needs;
 
     // A project's edit page reads the workflows it can pick from.
     if (request.method === 'GET' && path === '/api/settings') return Response.json(settingsFixture);

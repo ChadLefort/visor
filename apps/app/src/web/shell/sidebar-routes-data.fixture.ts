@@ -1,7 +1,9 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPull, GithubPulls } from '@visor/shared/github';
 import type { JiraIssue } from '@visor/shared/jira-panel';
+import { LinkedNowSchema } from '@visor/shared/link';
 import type { Ticket } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import { manyArchivedChats } from '@/web/archive/archived-backend.fixture';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
@@ -114,6 +116,15 @@ export const sidebarLinkedItems = [
   },
 ];
 
+/** The linked instances as the server sends them, where a ticket carries no kind. */
+export const sidebarLinkedNow = z.parse(
+  LinkedNowSchema,
+  sidebarLinkedItems.map(({ instance, items }) => ({
+    instance,
+    items: items.map(({ kind: _, ...item }) => item),
+  })),
+);
+
 const pull = (fields: Partial<GithubPull>): GithubPull => ({
   repository: 'example/storefront',
   number: 1,
@@ -172,6 +183,12 @@ export const sidebarHandoffIssues = [
   issue({ key: 'PROJ-13', summary: 'QA handoff fixture', status: 'In Review' }),
   issue({ key: 'PROJ-14', summary: 'In QA fixture', status: 'In QA' }),
 ];
+
+/** The board's issues the page reads: every handoff with `handoffs`, else one assigned ticket. */
+export const sidebarRouteIssues = (params: URLSearchParams) =>
+  params.has('handoffs')
+    ? sidebarHandoffIssues
+    : [issue({ key: 'PROJ-1', summary: 'Assigned Jira fixture', status: 'In Progress' })];
 
 /** A dismissal of a PR row whose PR has since gone, from before the hour a new one is kept. */
 export const staleDismissal = {

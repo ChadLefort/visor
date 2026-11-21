@@ -97,6 +97,7 @@ import { createModelReads, createUsageReader } from '@/server/models/runtime';
 import { createPromptCache } from '@/server/models/settings/prompt-cache';
 import { chosenAgentSettings, requireAgentSettings } from '@/server/models/ticket-agent-settings';
 import { createUnattendedAgent } from '@/server/models/unattended-model';
+import { openNeeds } from '@/server/needs/runtime';
 import { startNoticeTracking } from '@/server/notices/cleared';
 import { createNoticeContext } from '@/server/notices/context';
 import { cloneRepository } from '@/server/orchestration/clone';
@@ -1314,6 +1315,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     return {
       ...opened,
       frame,
+      needs: openNeeds(opened, core.integrations.ghInstalled),
       close: () => {
         frame.close();
         parts.sharing.close();

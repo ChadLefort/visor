@@ -43,7 +43,7 @@ import { clip } from '@/server/chats/text';
 import type { SecretRows } from '@/server/database/secret-rows';
 
 import { createFrameActions, type FrameOperations } from './actions';
-import { offeredAnswers } from './answers';
+import { createAnswerCache } from './answers';
 import { createFrameAppFile } from './app-file';
 import { createFrameAppUpdates, type FrameAppUpdates } from './app-update';
 import { authorityFingerprint, type FrameAuthoritiesSource, frameTrust } from './authorities';
@@ -210,27 +210,6 @@ const every = (ms: number, changed: () => void) => {
   const timer = setInterval(changed, ms);
 
   return () => clearInterval(timer);
-};
-
-// The answers a question offered, read from its messages once for each time the conversation changed.
-const createAnswerCache = (messages: FrameDependencies['messages']) => {
-  const held = new Map<string, { at: string; answers: Promise<string[]> }>();
-
-  const read = (ticket: Ticket, fresh = false) => {
-    const found = held.get(ticket.key);
-
-    if (!fresh && found?.at === ticket.updatedAt) return found.answers;
-
-    const answers = messages(ticket.key).then(offeredAnswers, () => []);
-
-    held.set(ticket.key, { at: ticket.updatedAt, answers });
-
-    if (held.size > 64) held.delete(held.keys().next().value ?? '');
-
-    return answers;
-  };
-
-  return read;
 };
 
 // The same source, for telling whether the one read last is still the one shown.

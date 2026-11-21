@@ -7,7 +7,7 @@ import {
   SidebarRoutesProviders,
   sidebarRoutesTree,
 } from '@/web/shell/SidebarRoutes.fixture';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { needsLanded, renderWebComponent } from '@/web/testing/render.fixture';
 
 /**
  * Renders the sidebar at `/development` in process, as `openSidebar` opens it in Chrome, for
@@ -32,6 +32,8 @@ export const renderSidebar = async (
       desktop,
     },
   );
+
+  await needsLanded(view.queryClient);
 
   return { ...view, titles: backend.titles, path: () => view.router.state.location.pathname };
 };

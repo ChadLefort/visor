@@ -286,6 +286,17 @@ describe('home assistant chats', () => {
     ).toHaveLength(3);
   });
 
+  test("the owner's own voice requests, like the iPhone's, join the day's chat without a key", async () => {
+    const { app } = await openHomeApp();
+
+    expect(await app.homeAssistant.ask({ text: 'How warm is it?' })).toEqual({
+      speech: 'It is 68 degrees inside. See the dashboard.',
+      listen: false,
+    });
+    expect(await app.homeAssistant.ask({ check: true })).toBeUndefined();
+    expect((await app.dashboard()).chats).toHaveLength(1);
+  });
+
   test("two of the day's first requests at once share one chat", async () => {
     const { app } = await openHomeApp();
     const key = keyOf((await app.homeAssistant.createVoiceSetup()).setupCode);

@@ -1,7 +1,7 @@
 import { isRecord, MAX_PARSE_LENGTH } from '@visor/shared/json-shape';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
-import type { Message } from '@visor/shared/types';
+import type { Message, Ticket } from '@visor/shared/types';
 
 const parse = (text: string): unknown => {
   if (text.length > MAX_PARSE_LENGTH) return undefined;
@@ -42,4 +42,25 @@ export const offeredAnswers = (messages: readonly Message[]): string[] => {
   return message.toolName === TOOL_NAMES.ask_question
     ? questionOptions(input)
     : (readSuggestedReplies(input)?.replies ?? []);
+};
+
+// The answers a question offered, read from its messages once for each time the conversation changed.
+export const createAnswerCache = (messages: (key: string) => Promise<readonly Message[]>) => {
+  const held = new Map<string, { at: string; answers: Promise<string[]> }>();
+
+  const read = (ticket: Ticket, fresh = false) => {
+    const found = held.get(ticket.key);
+
+    if (!fresh && found?.at === ticket.updatedAt) return found.answers;
+
+    const answers = messages(ticket.key).then(offeredAnswers, () => []);
+
+    held.set(ticket.key, { at: ticket.updatedAt, answers });
+
+    if (held.size > 64) held.delete(held.keys().next().value ?? '');
+
+    return answers;
+  };
+
+  return read;
 };

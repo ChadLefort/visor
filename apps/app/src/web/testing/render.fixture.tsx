@@ -1,3 +1,6 @@
+import { expect } from 'bun:test';
+
+import type { QueryClient } from '@tanstack/react-query';
 import {
   type AnyRootRoute,
   type AnyRoute,
@@ -7,6 +10,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { act, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/dashboard';
 import {
   renderComponent,
@@ -23,6 +27,7 @@ import { dashboard as dashboardFixture } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { forgetRememberedSearch } from '@/web/router/remembered-search';
 import { forgetClocks } from '@/web/shared/useNow';
+import { answerNeeds, cachedNeedsSources } from '@/web/tickets/needs-backend.fixture';
 
 type RootOptions = NonNullable<Parameters<typeof createRootRoute>[0]>;
 
@@ -110,9 +115,21 @@ export const renderWebComponent = async (
 
   const view = renderComponent(<RouterProvider router={router} />, {
     ...options,
+    // Needs you as the server lists it from what the cache holds, unless the test answers it.
+    handleRequest: async (request) =>
+      (await options.handleRequest?.(request)) ??
+      answerNeeds(request, () => cachedNeedsSources(queryClient)),
     queryClient,
     wrapper: PreferencesProvider,
   });
 
   return { ...view, router };
+};
+
+/** Waits for Needs you's first answer to land and render, as it does after a page load. */
+export const needsLanded = async (client: QueryClient) => {
+  await waitFor(() =>
+    expect(client.getQueriesData({ queryKey: ['needs'] }).some(([, data]) => data)).toBe(true),
+  );
+  await act(async () => {});
 };

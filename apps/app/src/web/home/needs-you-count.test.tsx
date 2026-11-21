@@ -26,6 +26,7 @@ import { SETTINGS_KEY } from '@/web/settings/data';
 import { deliverySettingsFixture } from '@/web/settings/fixtures.test-utils';
 import { Sidebar } from '@/web/shell/Sidebar';
 import { sidebarHandoffIssues, sidebarHandoffPulls } from '@/web/shell/sidebar-routes-data.fixture';
+import { cachedNeedsSources, seedNeeds } from '@/web/tickets/needs-backend.fixture';
 
 const data: Dashboard = {
   ...dashboard,
@@ -46,6 +47,8 @@ const render = async (dashboard = data) => {
   client.setQueryData(boardIssuesOptions().queryKey, issues);
   client.setQueryData(pullsOptions.queryKey, pulls);
   client.setQueryData(SETTINGS_KEY, deliverySettingsFixture);
+  // Needs you as the server would list it, since a static render can't wait for its read.
+  await seedNeeds(client, cachedNeedsSources(client));
 
   const root = createRootRoute({ component: Outlet });
 
