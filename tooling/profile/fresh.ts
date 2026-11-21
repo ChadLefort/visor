@@ -256,8 +256,16 @@ export const restore = async (profile: Profile) => {
 
   const trial = join(freshFolder(profile.home), `trial-${stamp(profile.now())}`);
 
-  await makePrivate(profile, trial);
-  await putBack(profile, stashed, trial, entries);
+  try {
+    await makePrivate(profile, trial);
+    await putBack(profile, stashed, trial, entries);
+  } catch (error) {
+    // Half put back isn't a setup to run Visor on; nothing has been deleted.
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)} Visor was left stopped. Nothing was deleted: what isn't back yet is still in ${stashed}, and what the trial made is in ${trial}.`,
+      { cause: error },
+    );
+  }
 
   const pi = itemFor(entries, join(profile.home, PI_FOLDER));
 

@@ -74,6 +74,14 @@ test('gives up, without killing anything, when the backend keeps running', async
   expect(ran.filter((line) => line.endsWith('backend:stop'))).toHaveLength(1);
 });
 
+test('starts the service again when the backend then refuses to stop', async () => {
+  const { ran, run } = fakeRun({});
+  const visor = visorControl({ ...options, platform: 'linux', run, listening: async () => true });
+
+  await expect(visor.stop()).rejects.toThrow('still running');
+  expect(ran.at(-1)).toBe('systemctl --user start visor');
+});
+
 test("on Linux the build is the commit of the service's checkout", async () => {
   await using home = await temporaryFolder();
 
