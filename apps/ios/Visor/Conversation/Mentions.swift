@@ -36,9 +36,9 @@ final class MentionSearch {
 
   /// The word being typed after an `@`, if the cursor's word is one.
   static func query(in text: String) -> String? {
-    guard let word = text.split(separator: " ", omittingEmptySubsequences: false).last, word.hasPrefix("@") else {
-      return nil
-    }
+    guard let word = text.split(omittingEmptySubsequences: false, whereSeparator: \.isWhitespace).last,
+      word.hasPrefix("@")
+    else { return nil }
 
     return String(word.dropFirst())
   }
@@ -48,6 +48,11 @@ final class MentionSearch {
   }
 
   func search(_ query: String, app: AppModel, client: VisorClient?, ticket: Ticket?) async {
+    // A moment after typing stops, so each keystroke doesn't ask Visor twice.
+    try? await Task.sleep(for: .milliseconds(200))
+
+    guard !Task.isCancelled else { return }
+
     let lowered = query.lowercased()
     let matches = { (text: String) in lowered.isEmpty || text.lowercased().contains(lowered) }
     var found: [Option] = []
