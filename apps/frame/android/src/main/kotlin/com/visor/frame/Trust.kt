@@ -1,5 +1,6 @@
 package com.visor.frame
 
+import com.visor.frame.generated.FrameWire
 import java.io.ByteArrayInputStream
 import java.security.GeneralSecurityException
 import java.security.cert.CertificateException
@@ -30,20 +31,18 @@ class Trust(private val pin: String?, private val authorities: List<X509Certific
   }
 
   companion object {
-    /** As many as `FrameAuthoritiesSchema` allows. */
-    const val MAX_AUTHORITIES = 4
-    private val BLOCK = Regex("-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\\s]{1,8192}?-----END CERTIFICATE-----")
+    private val BLOCK = Regex("-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\\s]{1,${FrameWire.PEM_MAX}}?-----END CERTIFICATE-----")
 
     /** The certificate authorities in PEM text, at most four; anything else in it is left out. */
     fun authorities(pem: String?): List<X509Certificate> =
-      if (pem == null) emptyList() else BLOCK.findAll(pem).take(MAX_AUTHORITIES).mapNotNull { authority(it.value) }.toList()
+      if (pem == null) emptyList() else BLOCK.findAll(pem).take(FrameWire.AUTHORITIES_MAX).mapNotNull { authority(it.value) }.toList()
 
     /**
      * What to keep of Visor's answer: its authorities as PEM text, when each one is a certificate
      * authority and, if the setup code named one, that one is among them. Null keeps what's kept.
      */
     fun keep(answer: List<String>, ca: String?): String? {
-      if (answer.isEmpty() || answer.size > MAX_AUTHORITIES) return null
+      if (answer.isEmpty() || answer.size > FrameWire.AUTHORITIES_MAX) return null
       val blocks = answer.map { it.trim() }
       val certificates = blocks.map { block -> authority(block)?.takeIf { BLOCK.matches(block) } ?: return null }
       if (ca != null && certificates.none { Pin.fingerprint(it.encoded) == ca }) return null

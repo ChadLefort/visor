@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { plainFingerprint } from '@visor/shared/certificates';
 import {
   FRAME_LIMITS,
+  FRAME_SETUP_VERSION,
   type FrameDevice,
   type FrameSetup,
   type FrameSetupCreated,
@@ -141,7 +142,7 @@ const createSetup = async (
   const expiresAt = time + FRAME_LIMITS.setupMs;
 
   const setup = encodeFrameSetup({
-    v: 2,
+    v: FRAME_SETUP_VERSION,
     url: lan.url,
     fingerprint: plainFingerprint(lan.fingerprint),
     ...(ca ? { ca } : {}),

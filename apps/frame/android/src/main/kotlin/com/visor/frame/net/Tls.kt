@@ -2,6 +2,7 @@ package com.visor.frame.net
 
 import com.visor.frame.FrameSetup
 import com.visor.frame.Trust
+import com.visor.frame.generated.FrameWire
 import java.io.File
 import java.io.IOException
 import java.security.cert.CertificateException
@@ -65,25 +66,14 @@ class OriginLock(
     val request = chain.request()
     if (!FrameSetup.sameOrigin(origin, request.url.toString())) throw IOException("Blocked a request away from Visor")
     val builder = request.newBuilder().header("Origin", origin).header("Sec-Fetch-Site", "same-origin")
-    version?.let { builder.header(APP_HEADER, it) }
-    code?.let { builder.header(BUILD_HEADER, it) }
-    signer?.let { builder.header(SIGNER_HEADER, it) }
-    Trust.fingerprints(authorities()).takeIf { it.isNotEmpty() }?.let { builder.header(CA_HEADER, it.joinToString(",")) }
+    version?.let { builder.header(FrameWire.APP_HEADER, it) }
+    code?.let { builder.header(FrameWire.BUILD_HEADER, it) }
+    signer?.let { builder.header(FrameWire.SIGNER_HEADER, it) }
+    Trust.fingerprints(authorities()).takeIf { it.isNotEmpty() }?.let { builder.header(FrameWire.CA_HEADER, it.joinToString(",")) }
     return chain.proceed(builder.build())
   }
 
   companion object {
-    /** `FRAME_APP_HEADER`. */
-    const val APP_HEADER = "x-visor-frame-app"
-
-    /** `FRAME_BUILD_HEADER`. */
-    const val BUILD_HEADER = "x-visor-frame-build"
-
-    /** `FRAME_SIGNER_HEADER`. */
-    const val SIGNER_HEADER = "x-visor-frame-signer"
-
-    /** `FRAME_CA_HEADER`. */
-    const val CA_HEADER = "x-visor-frame-ca"
     private val APP = Regex("^[0-9A-Za-z.+-]{1,20}$")
     private val SIGNER = Regex("^[0-9a-f]{64}$")
   }

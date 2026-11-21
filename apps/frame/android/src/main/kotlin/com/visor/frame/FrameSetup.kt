@@ -1,5 +1,6 @@
 package com.visor.frame
 
+import com.visor.frame.generated.FrameWire
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLEncoder
@@ -39,7 +40,7 @@ class FrameSetup private constructor(
       val json = String(base64Url(encoded.trim()), Charsets.UTF_8)
       val fields = SetupJson(json).obj()
       if (fields.keys - CA != FIELDS) throw invalid("the setup code has unexpected fields")
-      if (fields["v"] != 2L) throw invalid("the setup code is from another version of Visor")
+      if (fields["v"] != FrameWire.SETUP_VERSION.toLong()) throw invalid("the setup code is from another version of Visor")
       val origin = origin(text(fields, "url")) ?: throw invalid("the setup code's address isn't an https origin")
       val fingerprint = text(fields, "fingerprint")
       if (!isFingerprint(fingerprint)) throw invalid("the setup code's fingerprint isn't 64 lowercase hex characters")

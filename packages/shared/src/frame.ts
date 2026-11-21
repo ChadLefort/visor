@@ -105,8 +105,11 @@ const instant = z.string().check(z.maxLength(40));
  * fetches at `FRAME_ROUTES.authorities` and trusts from then on, so a renewed certificate needs no
  * new code.
  */
+/** The setup code's version, which a change in its fields bumps; the frame app refuses another. */
+export const FRAME_SETUP_VERSION = 2;
+
 export const FrameSetupSchema = z.strictObject({
-  v: z.literal(2),
+  v: z.literal(FRAME_SETUP_VERSION),
   /** Visor's LAN origin, by IP address: Android 6 resolves no `.local` names. */
   url: z.string().check(z.maxLength(200)),
   /** SHA-256 of the certificate's DER bytes, lowercase hex without separators. */
@@ -1133,8 +1136,13 @@ export const FRAME_CA_HEADER = 'x-visor-frame-ca';
  * Visor's certificate first. Public: the frame fetches them over the connection its pin already
  * trusts, and they're public anyway.
  */
+/** The most authorities Visor hands a frame to trust at once. */
+export const FRAME_AUTHORITIES_MAX = 4;
+
 export const FrameAuthoritiesSchema = z.object({
-  authorities: z.array(z.string().check(z.maxLength(PEM_MAX))).check(z.maxLength(4)),
+  authorities: z
+    .array(z.string().check(z.maxLength(PEM_MAX)))
+    .check(z.maxLength(FRAME_AUTHORITIES_MAX)),
 });
 
 export type FrameAuthorities = z.infer<typeof FrameAuthoritiesSchema>;
