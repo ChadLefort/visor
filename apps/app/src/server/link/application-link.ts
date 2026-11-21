@@ -48,6 +48,8 @@ type ApplicationLinkInput = FeatureContext & {
   authority?: () => Promise<string | undefined>;
   /** This instance's own authority, made when first needed, for holding the group's. */
   holdAuthority?: () => Promise<string | undefined>;
+  /** Which build this is and how it shares, for another instance checking on it. */
+  about?: Parameters<typeof createLinkService>[0]['about'];
   /** Hears whether this instance is linked to another, as it starts and each time the group changes. */
   onLinked?: (linked: boolean) => void;
 };
@@ -130,6 +132,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     nowItems: input.nowItems,
     ...(input.authority ? { authority: input.authority } : {}),
     ...(input.holdAuthority ? { holdAuthority: input.holdAuthority } : {}),
+    ...(input.about ? { about: input.about } : {}),
     ...(input.frameChat ? { frameChat: input.frameChat } : {}),
     records: input.records,
     backendRestart: input.backendRestart,

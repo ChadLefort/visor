@@ -409,6 +409,22 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
   };
 };
 
+/** How this instance shares, in a few words, for another instance checking on it. */
+const describeSharing = async (options: SharingServiceOptions, parts: Parts) => {
+  const view = await viewOf(options, parts);
+
+  if (!view.enabled) return 'off';
+
+  const certificate =
+    view.certificate === 'own'
+      ? "the owner's own certificate files"
+      : (await parts.group.issuing())?.holder
+        ? "the group's certificate"
+        : "this instance's own Visor certificate";
+
+  return `${view.state} as ${view.hostname}${view.url ? ` at ${view.url}` : ''}, with ${certificate}`;
+};
+
 /** The certificates this instance shares with, and hands linked members and phones. */
 const createIssuing = (parts: Parts) => ({
   /** The authority behind this server's certificate, for other instances to pin. */
@@ -447,6 +463,7 @@ export const createSharingService = (options: SharingServiceOptions) => {
 
   return {
     view: () => viewOf(options, parts),
+    describe: () => describeSharing(options, parts),
     checkName: parts.checkName,
     ...createNearby(parts, options.members),
     ...createSettings(options, parts),

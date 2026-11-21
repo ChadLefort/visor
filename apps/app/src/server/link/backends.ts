@@ -65,13 +65,15 @@ const restart = async (state: LinkState, { url, bootId }: { url?: string; bootId
   return response.data;
 };
 
-const receive = (state: LinkState, headers: Headers, input: unknown) => {
+const receive = async (state: LinkState, headers: Headers, input: unknown) => {
   if (!callerOf(state, headers)) return undefined;
 
   // Parsed only once the caller is known to be linked.
   const { action, bootId } = parseRequest(BackendActionSchema, input, 'Choose status or restart.');
 
-  return action === 'status' ? own(state) : request(state, bootId);
+  return action === 'status'
+    ? { ...own(state), ...(await state.options.about?.()) }
+    : request(state, bootId);
 };
 
 export const createLinkedBackends = (state: LinkState) => ({

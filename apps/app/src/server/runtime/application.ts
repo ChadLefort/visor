@@ -115,7 +115,7 @@ import { homeDirectory } from '@/server/runtime/home';
 import { type ApplicationLifecycle } from '@/server/runtime/lifecycle';
 import { type ApplicationOptions } from '@/server/runtime/options';
 import { reviveCutOffTasks } from '@/server/runtime/revive';
-import { timeStartup, timeStartupAsync } from '@/server/runtime/startup-timing';
+import { startupBuild, timeStartup, timeStartupAsync } from '@/server/runtime/startup-timing';
 import { blockedAddresses, profileRules } from '@/server/sandbox/profile';
 import { compileSandboxRules } from '@/server/sandbox/rules';
 import { findSandbox, withBlocked } from '@/server/sandbox/shell';
@@ -747,6 +747,38 @@ const createSharingParts = (
     ask: link.askCertificate,
   });
 
+// Linking with a matching code, as this instance's sharing and link see it.
+const createPairingParts = (
+  core: ApplicationCore,
+  link: ReturnType<typeof createApplicationLink>,
+  shared: SharingService,
+  announce: ReturnType<typeof createPushService>['announce'],
+) =>
+  createPairing({
+    self: async () => {
+      const [view, ca] = await Promise.all([shared.view(), shared.issuingAuthority()]);
+      const linked = link.view();
+      // A linked instance is known to its group by the address it linked with.
+      const url = linked.linked ? linked.self : view.url;
+
+      return url && ca && view.certificate === 'visor' ? { url, ca } : undefined;
+    },
+    own: async () => {
+      const settings = await core.readSettings();
+
+      return {
+        name: settings.instanceName ?? 'Visor',
+        ...(settings.instanceColor ? { color: settings.instanceColor } : {}),
+        ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
+      };
+    },
+    holder: async () => link.groupAuthority()?.holder,
+    found: shared.found,
+    link,
+    adoptGroup: shared.adoptGroup,
+    notify: announce,
+  });
+
 const createInstanceServices = (
   core: ApplicationCore,
   dashboard: () => Promise<Dashboard>,
@@ -760,6 +792,10 @@ const createInstanceServices = (
     row: core.secrets('link'),
     authority: async () => later.sharing?.issuingAuthority(),
     holdAuthority: async () => later.sharing?.holdAuthority(),
+    about: async () => ({
+      ...(startupBuild() ? { build: startupBuild() } : {}),
+      ...(later.sharing ? { sharing: await later.sharing.describe() } : {}),
+    }),
     ...core.late,
     folder: profilePaths(core.config.database).root,
     settings: core.settings,
@@ -814,30 +850,7 @@ const createInstanceServices = (
 
   later.sharing = shared;
 
-  const pairing = createPairing({
-    self: async () => {
-      const [view, ca] = await Promise.all([shared.view(), shared.issuingAuthority()]);
-      const linked = link.view();
-      // A linked instance is known to its group by the address it linked with.
-      const url = linked.linked ? linked.self : view.url;
-
-      return url && ca && view.certificate === 'visor' ? { url, ca } : undefined;
-    },
-    own: async () => {
-      const settings = await core.readSettings();
-
-      return {
-        name: settings.instanceName ?? 'Visor',
-        ...(settings.instanceColor ? { color: settings.instanceColor } : {}),
-        ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
-      };
-    },
-    holder: async () => link.groupAuthority()?.holder,
-    found: shared.found,
-    link,
-    adoptGroup: shared.adoptGroup,
-    notify: push.announce,
-  });
+  const pairing = createPairingParts(core, link, shared, push.announce);
 
   return { link, push, instanceStatus, sharing: shared, pairing };
 };

@@ -72,6 +72,9 @@ export const noteStartupBuild = (build: string) => {
   timing.build ??= build;
 };
 
+/** Which build this process started as, once the daemon noted it. */
+export const startupBuild = () => timing.build;
+
 /** Marks the end of a step; only a start's first mark of each counts. */
 export const markStartup = (step: Step) => {
   if (!timing.logged && !timing.steps.some(([name]) => name === step))

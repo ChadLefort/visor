@@ -67,7 +67,7 @@ export const createLinkedServerRoutes = (
     )
     .post(LINK_NOW_PATH, async (c) => known(c, await app.link.nowFor(c.req.raw.headers)))
     .post(LINK_BACKEND_PATH, linked(app.link), async (c) =>
-      known(c, app.link.backendFor(c.req.raw.headers, await readBody(c.req.raw))),
+      known(c, await app.link.backendFor(c.req.raw.headers, await readBody(c.req.raw))),
     )
     .post(LINK_CLAIM_PATH, (c) => known(c, app.link.claim(c.req.raw.headers)))
     // Another linked instance's agent hands work here as a chat, or carries one on, asks how they

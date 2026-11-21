@@ -61,6 +61,8 @@ export type LinkOptions = {
   /** Where the todos and events the group can sync live here. */
   records?: Partial<Record<RecordKind, RecordStore>>;
   backendRestart?: BackendRestart;
+  /** Which build this is and how it shares, for another instance checking on it. */
+  about?: () => Promise<{ build?: string; sharing?: string }>;
   /** Other instances; tests pass a fake. */
   fetch?: typeof fetch;
   now?: () => number;
@@ -195,6 +197,56 @@ export const post = (
     signal,
   });
 
+/** What Bun says when a certificate doesn't check out, as opposed to nothing answering. */
+const CERTIFICATE_ERRORS = new Set([
+  'CERT_HAS_EXPIRED',
+  'CERT_NOT_YET_VALID',
+  'CERT_SIGNATURE_FAILURE',
+  'CERT_UNTRUSTED',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+]);
+
+/** The TLS failure a fetch failed with, when that's why. */
+export const certificateError = (error: unknown) => {
+  const code =
+    error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined;
+
+  return code && CERTIFICATE_ERRORS.has(code) ? code : undefined;
+};
+
+/** Why another instance couldn't be reached: a certificate this one doesn't trust, or no answer. */
+export const unreachable = (url: string, error: unknown) => {
+  const host = new URL(url).host;
+  const code = certificateError(error);
+
+  return new WorkflowControlError(
+    'unavailable',
+    code
+      ? `${host}'s certificate isn't one this instance trusts (${code}). Run the same Visor on both, or link its .local address by code.`
+      : `${host} isn't answering.`,
+  );
+};
+
+/** What an instance answers a path it has no keyed route for, past its public ones. */
+const SIGN_IN_ERROR = 'Sign in to control agents.';
+
+/**
+ * A request another instance doesn't know, as an older Visor answers one: it finds no such route,
+ * or asks for the owner's sign-in, which a linked call never needs.
+ */
+const unknownRequest = (url: string, status: number, error: string | undefined) =>
+  (status === 404 && (error === undefined || error === 'Endpoint not found.')) ||
+  (status === 401 && error === SIGN_IN_ERROR)
+    ? new WorkflowControlError(
+        'unavailable',
+        `${new URL(url).host} doesn't know this request, so it may run an older Visor. Update it.`,
+      )
+    : undefined;
+
 const send = (
   state: LinkState,
   url: string,
@@ -202,8 +254,8 @@ const send = (
   body: unknown,
   options: { signal: AbortSignal; signedBy?: LinkConfig },
 ) =>
-  post(state, url, path, body, options).catch(() => {
-    throw new WorkflowControlError('unavailable', `${new URL(url).host} isn't answering.`);
+  post(state, url, path, body, options).catch((error: unknown) => {
+    throw unreachable(url, error);
   });
 
 type CallOptions = {
@@ -241,9 +293,12 @@ export const call = async (
   // A 4xx is the other instance refusing it; anything else may be passing.
   const refused = response.status < 500 && response.status !== 408 && response.status !== 429;
 
-  throw new WorkflowControlError(
-    refused ? 'invalid-request' : 'unavailable',
-    failure.success ? failure.data.error : `${new URL(url).host} didn't take the link request.`,
+  throw (
+    unknownRequest(url, response.status, failure.success ? failure.data.error : undefined) ??
+    new WorkflowControlError(
+      refused ? 'invalid-request' : 'unavailable',
+      failure.success ? failure.data.error : `${new URL(url).host} didn't take the link request.`,
+    )
   );
 };
 
@@ -480,9 +535,12 @@ export const callToFile = async (
     // Only the other instance refusing the file itself is final: it isn't this caller's, it's
     // another repository's, or it's too large. A sign-in refused while instances relink, or
     // anything else, may clear up, so the caller tries again.
-    throw new WorkflowControlError(
-      FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
-      failure.success ? failure.data.error : `${new URL(url).host} didn't send it.`,
+    throw (
+      unknownRequest(url, response.status, failure.success ? failure.data.error : undefined) ??
+      new WorkflowControlError(
+        FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
+        failure.success ? failure.data.error : `${new URL(url).host} didn't send it.`,
+      )
     );
   }
 
