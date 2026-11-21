@@ -239,7 +239,6 @@ public struct RexConnection: TerminalTransport {
     }
   }
 
-  /// Types into the terminal on the Mac.
   public func input(_ text: String) async throws {
     try await client.send(path("input"), ["data": text])
   }

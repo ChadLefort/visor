@@ -6,9 +6,7 @@ import UIKit
 /// and a pinch changes the font size.
 final class TerminalCanvas: UIView, UIKeyInput {
   var terminal: Terminal? { didSet { resized(force: true) } }
-  /// The bytes to send the program.
   var send: ([UInt8]) -> Void = { _ in }
-  /// The grid fits the view; this hears each new size.
   var onResize: (_ columns: Int, _ rows: Int) -> Void = { _, _ in }
   /// Modifiers the keyboard row holds for the next key; reading them lets go of a one-shot one.
   var takeModifiers: () -> TerminalModifiers = { [] }
@@ -299,7 +297,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   override var canBecomeFirstResponder: Bool { true }
 
-  /// Whether the keyboard came up or went away.
   var onKeyboard: (Bool) -> Void = { _ in }
 
   override func becomeFirstResponder() -> Bool {

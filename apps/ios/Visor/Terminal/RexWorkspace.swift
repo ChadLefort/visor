@@ -10,7 +10,6 @@ final class RexWorkspace {
   private(set) var rex: RexSessions?
   private(set) var session: String
   private(set) var block: String
-  /// The pane on screen.
   private(set) var terminal: TerminalSession
   let keyboard = TerminalKeyboard()
   /// What went wrong with the last action, shown until the next one.

@@ -144,7 +144,7 @@ private struct StickyKey: View {
   }
 }
 
-/// Paste, select, dictate and hide the keyboard.
+/// Paste or copy, and dictation.
 private struct ActionKey: View {
   let title: String
   let symbol: String

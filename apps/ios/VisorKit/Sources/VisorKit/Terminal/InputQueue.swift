@@ -22,7 +22,6 @@ public actor InputQueue {
     if draining == nil { draining = Task { await drain() } }
   }
 
-  /// Waits until everything typed so far has been sent.
   public func flushed() async { await draining?.value }
 
   private func drain() async {

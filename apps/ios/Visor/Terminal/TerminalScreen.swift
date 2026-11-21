@@ -222,7 +222,6 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
   }
 }
 
-/// The canvas in SwiftUI.
 private struct TerminalSurface: UIViewRepresentable {
   let session: TerminalSession
   let keyboard: TerminalKeyboard
