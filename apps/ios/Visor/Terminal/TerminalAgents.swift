@@ -2,21 +2,25 @@ import Observation
 import SwiftUI
 import VisorKit
 
-/// The agent CLIs on Visor's machine, read once and kept for every terminal.
+/// The agent CLIs on Visor's machine, read once for each Visor and kept for every terminal.
 @Observable
 final class TerminalAgents {
   static let shared = TerminalAgents()
 
   private(set) var installed: [AgentCLI] = []
-  @ObservationIgnored private var loaded = false
+  @ObservationIgnored private var loadedFrom: URL?
 
   func load(_ app: AppModel) async {
-    guard !loaded, let client = app.client else { return }
+    guard let client = app.client, client.server.origin != loadedFrom else { return }
 
-    if let read = try? await AgentCLI.installed(client) {
-      installed = read
-      loaded = true
-    }
+    installed = []
+
+    // A Visor from before agent terminals has no list, and one that didn't answer is asked again
+    // next time, so neither offers an agent.
+    guard let read = try? await AgentCLI.installed(client) else { return }
+
+    installed = read
+    loadedFrom = client.server.origin
   }
 
   /// Starts an agent in a new Visor shell and opens it.
