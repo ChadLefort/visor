@@ -112,7 +112,8 @@ struct EventSheet: View {
   }
 }
 
-/// A new event in Visor's calendar, or a change to one: title, when, where and notes.
+/// A new event in Visor's calendar, or a change to one: title, when, where, notes and the todos and
+/// chats it links.
 struct EventEditor: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
@@ -124,6 +125,8 @@ struct EventEditor: View {
   @State private var end: Date
   @State private var location: String
   @State private var notes: String
+  @State private var links: VisorEvent.Links
+  @State private var linking = false
 
   init(event: VisorEvent?, day: Date, saved: @escaping () -> Void) {
     self.event = event
@@ -141,6 +144,7 @@ struct EventEditor: View {
     _end = State(initialValue: interval?.end ?? first.addingTimeInterval(3600))
     _location = State(initialValue: event?.location ?? "")
     _notes = State(initialValue: event?.body ?? "")
+    _links = State(initialValue: event?.links ?? VisorEvent.Links())
   }
 
   var body: some View {
@@ -164,6 +168,8 @@ struct EventEditor: View {
           TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...10)
         }
         .listRowBackground(Palette.panel)
+
+        LinkedSection(items: linked, remove: { change($0, set: false) }) { linking = true }
       }
       .scrollContentBackground(.hidden)
       .screenBackground()
@@ -179,11 +185,65 @@ struct EventEditor: View {
       }
     }
     .presentationDetents([.large])
+    .sheet(isPresented: $linking) {
+      LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
+        change(choice, set: set)
+
+        return true
+      }
+    }
+  }
+
+  private var todos: [OwnerTodo] { app.dashboard?.todos ?? [] }
+
+  /// What it links, as the web's event shows them: a todo by its open occurrence, and chats.
+  private var linked: [LinkChoice] {
+    let conversations = app.dashboard?.conversations ?? []
+    let todoRows = (links.todoIds ?? []).map { id in
+      LinkChoice.todo(OwnerTodo.linked(todos, id).map(LinkTodo.init) ?? LinkTodo(id: id, title: id))
+    }
+    let chats = (links.conversationKeys ?? []).map { key in
+      LinkChoice.chat(conversations.first { $0.key == key }.map(LinkChat.init) ?? LinkChat(key: key))
+    }
+
+    return todoRows + chats
+  }
+
+  private var offer: LinkOffer {
+    LinkOffer(
+      todos: OwnerTodo.linkable(todos, linked: []).map(LinkTodo.init),
+      chats: (app.dashboard?.conversations ?? []).map(LinkChat.init))
+  }
+
+  /// How many todos or chats one event keeps, `MAX_LINKS`.
+  private static let most = 20
+
+  private var rules: LinkRules {
+    LinkRules(
+      linked: Set(linked.map(\.id)),
+      full: Set(
+        [
+          (links.todoIds ?? []).count >= Self.most ? LinkKind.todo : nil,
+          (links.conversationKeys ?? []).count >= Self.most ? LinkKind.chat : nil,
+        ].compactMap { $0 }))
+  }
+
+  private func change(_ choice: LinkChoice, set: Bool) {
+    switch choice {
+    case .todo(let todo):
+      // A repeating todo is linked by any of its occurrences, so taking it off takes off every one.
+      let series = todos.first { $0.id == todo.id }?.seriesID ?? todo.id
+      let kept = (links.todoIds ?? []).filter { id in (todos.first { $0.id == id }?.seriesID ?? id) != series }
+
+      links.todoIds = set ? kept + [todo.id] : kept
+    case .chat(let chat): links.conversationKeys = TodoLinks.with(links.conversationKeys ?? [], chat.key, set: set)
+    default: break
+    }
   }
 
   private func save() {
     let body = VisorEvent.edit(
-      event, title: title, notes: notes, location: location, allDay: allDay, start: start, end: end)
+      event, title: title, notes: notes, location: location, allDay: allDay, start: start, end: end, links: links)
     let path = event.map { "/api/calendar/\($0.id)/edit" } ?? "/api/calendar"
 
     app.perform("Couldn't save the event") {
