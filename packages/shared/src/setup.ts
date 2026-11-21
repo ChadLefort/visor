@@ -93,7 +93,6 @@ export const ModelLoginStartSchema = z.object({
   method: z.enum(['oauth', 'api_key'], { error: 'Sign in, or use an API key.' }),
 });
 
-/** Signing out of a provider. */
 export const ModelLoginLogoutSchema = z.object({ provider: ProviderIdSchema });
 
 /** What the owner typed or picked; blank is an answer too. */

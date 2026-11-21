@@ -189,7 +189,6 @@ const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, lau
   return parts.start(next, requested.address);
 };
 
-// What this instance advertises while it shares: its name, badge, address and authority.
 const advertFor = async (parts: Parts, saved: Prefs) => {
   const status = parts.listener.status();
   const current = parts.listener.current();
@@ -218,7 +217,6 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
   };
 };
 
-// What a phone gets: the authority behind this server's certificate, when it's Visor's.
 const phoneMaterial = async (
   parts: Parts,
   advert: NonNullable<Awaited<ReturnType<typeof advertFor>>>,
@@ -337,7 +335,6 @@ const createMacTrust = (parts: Parts, security: Security) => ({
   },
 });
 
-/** Does `work`, then checks the LAN address and what's advertised, as it may have changed them. */
 const syncAfter = async <T>(parts: Parts, work: Promise<T>) => {
   const result = await work;
 
@@ -367,7 +364,6 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
   const mac = createMacTrust(parts, options.security ?? runSecurity);
 
   return {
-    /** Turns sharing on, as Settings' switch does, or off. */
     setEnabled: (enabled: boolean) =>
       serial(async () => {
         const saved = await prefs.save({ enabled });
@@ -428,7 +424,6 @@ const describeSharing = async (options: SharingServiceOptions, parts: Parts) => 
   return `${view.state} as ${view.hostname}${view.url ? ` at ${view.url}` : ''}, with ${certificate}`;
 };
 
-/** The certificates this instance shares with, and hands linked members and phones. */
 const createIssuing = (parts: Parts) => ({
   /** The authority behind this server's certificate, for other instances to pin. */
   issuingAuthority: async () => (await parts.group.issuing())?.certificate,

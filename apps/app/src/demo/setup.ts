@@ -38,7 +38,6 @@ const DEMO_MODELS: ModelOption[] = [
   thinkingLevels: ['off', 'low', 'medium', 'high'],
 }));
 
-// What each kind of sign-in shows while it waits: a key to type, a code for GitHub, or a page.
 const waiting = (provider: string, method: LoginMethod, siteOrigin: string): ModelLoginState => {
   const base = { provider, method, status: 'waiting' as const };
 

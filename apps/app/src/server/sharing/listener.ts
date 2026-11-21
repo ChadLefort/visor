@@ -102,7 +102,6 @@ export const createListener = (options: ListenerOptions) => {
       await options.control.unshare();
       await options.control.share(current);
     },
-    /** What to share with under `hostname`, at this machine's LAN address unless given one. */
     optionsFor: async (hostname: string, at?: string) => wanted(hostname, at ?? (await address())),
   };
 };

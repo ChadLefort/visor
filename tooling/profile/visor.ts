@@ -23,7 +23,6 @@ type Options = {
   run: Run;
   /** Whether something answers on the backend's port. */
   listening: () => Promise<boolean>;
-  /** Waits a second between checks. */
   tick: () => Promise<void>;
   say: (line: string) => void;
   /** The Mac app, `/Applications/Visor.app` unless a test names another. */

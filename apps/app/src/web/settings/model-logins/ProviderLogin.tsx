@@ -71,7 +71,6 @@ const AnswerForm: FC<{ prompt: NonNullable<ModelLoginState['prompt']> }> = ({ pr
 const hostOf = (url: string, fallback: string) =>
   URL.canParse(url) ? new URL(url).host : fallback;
 
-// The parts of a sign-in, in the order the owner does them: a page or a code, then any question.
 const LoginSteps: FC<{ login: ModelLoginState; name: string }> = ({ login, name }) => (
   <ol className="setup-login-steps">
     {login.url && (

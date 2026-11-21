@@ -57,7 +57,6 @@ export type LinkConfig = {
   cas?: string[];
 };
 
-/** Whether a PEM is a certificate authority's certificate, as Visor's own authorities are. */
 export const isAuthority = (pem: string) => {
   try {
     return new X509Certificate(pem).ca;
@@ -234,7 +233,6 @@ export const memberFrom = (group: Group, headers: Headers) => {
   return key && KEY.test(key) && member && keyMatches(member.keyHash, key) ? member : undefined;
 };
 
-/** Whether a pasted invite's token is one this instance has open, which it then closes. */
 export const takeInvite = (config: LinkConfig, token: string | undefined, now: number) => {
   const open = config.invites.filter((invite) => invite.until > now);
 

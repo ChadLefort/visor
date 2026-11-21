@@ -77,7 +77,6 @@ const ipv6Bytes = (address: string) => {
   );
 };
 
-/** An address's bytes, four for IPv4 and sixteen for IPv6. */
 const addressBytes = (address: string) =>
   isIP(address) === 4 ? Uint8Array.from(address.split('.').map(Number)) : ipv6Bytes(address);
 
@@ -151,7 +150,6 @@ const pem = (label: string, der: Uint8Array) =>
       .match(/.{1,64}/g) ?? []
   ).join('\n')}\n-----END ${label}-----\n`;
 
-/** A PEM certificate's DER bytes. */
 const certificateDer = (certificate: string) =>
   new Uint8Array(new X509Certificate(certificate).raw);
 

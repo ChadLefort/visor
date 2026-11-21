@@ -30,7 +30,6 @@ export const createSetup = (
   const manifest = readAppManifest();
   const bundle = runningBundle();
 
-  // The tools are checked again after TOOLS_REUSE_MS, or at once once a link has been tried.
   const tools = memoPromise(
     () => checkTools({ run: options.toolRunner, manifest, bundled: bundle.tools }),
     { ttlMs: TOOLS_REUSE_MS },

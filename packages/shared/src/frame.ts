@@ -98,6 +98,9 @@ const id = z.string().check(z.minLength(1), z.maxLength(200));
 const share = z.number().check(z.minimum(0), z.maximum(1));
 const instant = z.string().check(z.maxLength(40));
 
+/** The setup code's version, which a change in its fields bumps; the frame app refuses another. */
+export const FRAME_SETUP_VERSION = 2;
+
 /**
  * What the owner gives a frame once, from Settings, Frame: base64url JSON the kiosk APK takes as
  * `--es setup <code>`. The fingerprint pins Visor's LAN certificate, since Android 6 trusts neither
@@ -105,9 +108,6 @@ const instant = z.string().check(z.maxLength(40));
  * fetches at `FRAME_ROUTES.authorities` and trusts from then on, so a renewed certificate needs no
  * new code.
  */
-/** The setup code's version, which a change in its fields bumps; the frame app refuses another. */
-export const FRAME_SETUP_VERSION = 2;
-
 export const FrameSetupSchema = z.strictObject({
   v: z.literal(FRAME_SETUP_VERSION),
   /** Visor's LAN origin, by IP address: Android 6 resolves no `.local` names. */
@@ -1095,10 +1095,10 @@ export const FramePhotoChoiceSchema = z.strictObject({
 
 export type FramePhotoChoice = z.infer<typeof FramePhotoChoiceSchema>;
 
-/** A Home Assistant entity the owner may pin, for Settings, Frame's picker. */
 /** What the owner's picker offers: an entity the Home tab can show, or a camera. */
 export const FrameEntityOptionKindSchema = z.enum([...FrameEntityKindSchema.options, 'camera']);
 
+/** A Home Assistant entity the owner may pin, for Settings, Frame's picker. */
 export const FrameEntityOptionSchema = z.object({
   id,
   kind: FrameEntityOptionKindSchema,
@@ -1131,14 +1131,14 @@ export const FRAME_APP_HEADER = 'x-visor-frame-app';
 /** The SHA-256 of each certificate authority the native app trusts, comma separated. */
 export const FRAME_CA_HEADER = 'x-visor-frame-ca';
 
+/** The most authorities Visor hands a frame to trust at once. */
+export const FRAME_AUTHORITIES_MAX = 4;
+
 /**
  * The certificate authorities a frame trusts beside its pinned certificate, PEM, the one behind
  * Visor's certificate first. Public: the frame fetches them over the connection its pin already
  * trusts, and they're public anyway.
  */
-/** The most authorities Visor hands a frame to trust at once. */
-export const FRAME_AUTHORITIES_MAX = 4;
-
 export const FrameAuthoritiesSchema = z.object({
   authorities: z
     .array(z.string().check(z.maxLength(PEM_MAX)))

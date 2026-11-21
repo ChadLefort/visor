@@ -54,7 +54,6 @@ const promptOf = (prompt: AuthPrompt): ModelLoginState['prompt'] =>
     ? { type: 'select', message: prompt.message, options: [...prompt.options] }
     : { type: prompt.type, message: prompt.message, placeholder: prompt.placeholder };
 
-// The sign-in under way, and how to answer or stop it.
 type Session = {
   state?: ModelLoginState;
   controller?: AbortController;
@@ -145,7 +144,6 @@ const SUPPORTED: ReadonlySet<string> = new Set([...PROVIDER_USAGE_FAMILIES, IMAG
 // Pi calls its older ChatGPT sign-in "OpenAI Codex"; here it's Codex, as the owner knows it.
 const NAMES: Record<string, string> = { 'openai-codex': providerLabel('openai-codex') };
 
-// A provider as setup shows it: Pi's name and sign-in label, and the model it would start on.
 const describe = (
   provider: PiProvider,
   configured: boolean,
@@ -213,7 +211,6 @@ const start = async (
   return session.state;
 };
 
-// Each offered provider's card, the models the ready ones run, Pi's default and the sign-in going.
 const loginStatus = async (
   models: LoginRuntime,
   offered: (stored: Set<string>) => PiProvider[],

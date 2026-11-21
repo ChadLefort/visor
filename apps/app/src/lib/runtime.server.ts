@@ -197,7 +197,6 @@ export const closeRuntime = (): Promise<void> =>
 
 state.close = closeRuntime;
 
-// Closes after a failure in the background, and exits non-zero if even that fails.
 const closeInBackground = () => {
   void closeRuntime().catch(() => {
     logger.error('Visor could not close its private storage cleanly.');

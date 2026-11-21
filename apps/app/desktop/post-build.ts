@@ -70,7 +70,6 @@ const USAGE_REASONS = {
     'Visor reaches services on your network, like Home Assistant and your other instances.',
 };
 
-// The usage reasons, the notifier, which carries the bundle's identifier, and the login item.
 const finishMacBundle = async () => {
   const infoPlist = join(app, 'Contents/Info.plist');
   const info = await readInfoPlist(infoPlist);

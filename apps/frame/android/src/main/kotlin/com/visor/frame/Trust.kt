@@ -19,7 +19,6 @@ import java.security.cert.X509Certificate
  * certificate the authority signed for any instance of a linked group passes for Visor's origin.
  */
 class Trust(private val pin: String?, private val authorities: List<X509Certificate>) {
-  /** Whether a server certificate, DER, is the pinned one or one an authority signed. */
   fun accepts(der: ByteArray?): Boolean = Pin.matches(pin, der) || signed(der)
 
   private fun signed(der: ByteArray?): Boolean {

@@ -88,7 +88,6 @@ const demoCodex = (drift: number) => ({
   banked: { count: 2, expiresLabel: resetIn(14 * 24 * 60) },
 });
 
-// Made-up usage windows in visor's format that drift upward over the session.
 const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['transport'] => {
   const started = Date.now();
 

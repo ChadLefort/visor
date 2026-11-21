@@ -143,7 +143,6 @@ const cliBundleOptions = (entrypoint: string, outdir: string): Bun.BuildConfig =
 // what they import is caught here as that package.
 const SHARED_ONCE = new Set(['react', '@opentui/core', '@opentui/react', '@tanstack/react-query']);
 
-/** The shared packages a bundle's inputs carry from more than one folder, with those folders. */
 export const duplicatePackages = (inputs: readonly string[]) => {
   const folders = new Map<string, Set<string>>();
 

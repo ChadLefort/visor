@@ -8,5 +8,4 @@ export const aiUsageSchema = z.object({
   'claude-code': z.boolean().default(true),
 });
 
-/** Every provider on, as a new config file lists them. */
 export const AI_USAGE_DEFAULTS = aiUsageSchema.parse({});

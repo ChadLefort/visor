@@ -17,7 +17,7 @@ import { MAC_APP_FOLDERS, PI_AGENT, PI_FOLDER, VISOR_PROFILE } from './layout';
 
 export type Scenario = 'no-pi' | 'with-pi';
 
-/** Where stashes and kept trials live, the same folder the old shell script used. */
+/** Where stashes and kept trials live. */
 export const freshFolder = (home: string) => join(home, '.visor-fresh-user');
 
 /** What a fresh user doesn't have. The Pi command is added for `no-pi`. */

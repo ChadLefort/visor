@@ -88,7 +88,6 @@ const LimitWindow: React.FC<LimitWindowProps> = ({ limit }) => (
 
 type ReadingsProps = { readings: NonNullable<ProviderUsageAccount['readings']> };
 
-// Balances, spend and the like, each in its own unit, apart from the limits.
 const Readings: React.FC<ReadingsProps> = ({ readings }) => (
   <dl className="limits-readings">
     {readings.map((reading) => (
@@ -107,7 +106,6 @@ const REASONS: Record<ProviderUsageErrorReason, string> = {
   'provider-error': 'the provider answered with an error',
 };
 
-// Why the reading shown is old, when the last read said.
 const staleText = (reason?: ProviderUsageErrorReason) =>
   reason ? `Usage may be out of date: ${REASONS[reason]}.` : 'Usage may be out of date.';
 

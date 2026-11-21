@@ -22,7 +22,6 @@ type PairingDialogProps = {
   onClose: () => void;
 };
 
-// What the owner reads at each step, from the side they're on.
 const message = (side: PairingSide, asked: boolean) => {
   if (side.state === 'linked')
     return {

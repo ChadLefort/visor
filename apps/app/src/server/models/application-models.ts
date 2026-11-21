@@ -137,7 +137,6 @@ const checkAvailableModels = async (models: LoadedModels['models'], provider?: s
   }
 };
 
-// Before Pi's models have loaded: no models, and not loaded.
 const unloaded = (): LoadedModels => ({ models: createModels() });
 
 const phaseList = (phases: Map<ModelLoadPhase, number>) =>

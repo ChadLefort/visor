@@ -740,7 +740,6 @@ const createSharingParts = (
     ...linkForSharing(link),
   });
 
-// Linking with a matching code, as this instance's sharing and link see it.
 const createPairingParts = (
   core: ApplicationCore,
   link: ReturnType<typeof createApplicationLink>,
@@ -1023,7 +1022,6 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     heartbeat: core.heartbeat,
     push: parts.push,
     link: parts.link,
-    /** Sharing on the home network, and linking with a Visor nearby by a matching code. */
     sharing: parts.sharing,
     pairing: parts.pairing,
     linkedChats: core.linkedChats,

@@ -102,7 +102,6 @@ const httpsAddress = (address: string | undefined, message: string) => {
   return self;
 };
 
-// The first invite starts a group with this instance leading it.
 const startGroup = async (state: LinkState, address: string | undefined) => {
   const self = httpsAddress(
     address,
@@ -329,7 +328,6 @@ const remove = (state: LinkState, url: string | undefined) =>
     return view(state);
   });
 
-// A page on the other instance to land on after signing in, like a chat; anything else is home.
 const landing = (next: string | undefined) => (next && isSafeNext(next) ? next : undefined);
 
 // Where to open another linked instance so the owner arrives signed in.

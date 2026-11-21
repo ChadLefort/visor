@@ -184,8 +184,6 @@ const enableExtraUsage = async () => {
   await settings.flush();
 };
 
-// A Pi session with only pi-usage and the listener that talks to it: no tools, skills, context
-// files or the owner's other extensions, in a folder of its own, and never prompted.
 const startSession = async (folder: string): Promise<Session & { close: () => void }> => {
   const pi = await import('@earendil-works/pi-coding-agent');
   const { default: piUsage } = await import('@narumitw/pi-usage/dist/index');
@@ -347,7 +345,6 @@ const createHost = async (): Promise<UsageHost> => {
 
 let host: Promise<UsageHost> | undefined;
 
-/** Ends the usage session, if one started. */
 export const closeUsageHost = async () => {
   const started = host;
 

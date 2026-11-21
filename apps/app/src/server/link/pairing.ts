@@ -221,7 +221,6 @@ const start = async (state: PairingState, id: string) => {
   return view(state);
 };
 
-// The owner here saw the same code: send the other an invite to this group, pinned to its authority.
 const confirmOutgoing = async (state: PairingState, id: string) => {
   const outgoing = live(state, state.outgoing);
   const self = await state.options.self();
@@ -243,7 +242,6 @@ const confirmOutgoing = async (state: PairingState, id: string) => {
   return view(state);
 };
 
-// Joins once both owners confirmed: the one here, and the other by sending its invite.
 const joinIfBoth = async (state: PairingState, incoming: Incoming) => {
   const self = await state.options.self();
 

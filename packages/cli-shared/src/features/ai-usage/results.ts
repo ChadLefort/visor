@@ -11,13 +11,11 @@ export type AiUsageProvider = {
   name: string;
 };
 
-/** The accounts visor reads itself, apart from pi-usage's. */
 export const STATIC_USAGE_PROVIDERS = {
   anthropic: { id: 'anthropic', family: 'anthropic', name: LABELS.anthropic },
   'claude-code': { id: 'anthropic-claude-code', family: 'anthropic', name: LABELS['claude-code'] },
 } as const satisfies Record<'anthropic' | 'claude-code', AiUsageProvider>;
 
-/** A provider pi-usage reads, by its Pi id. */
 export const piUsageProvider = (family: PiUsageFamily): AiUsageProvider => ({
   id: family,
   family,

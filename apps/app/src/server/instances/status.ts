@@ -14,10 +14,10 @@ const FRESH_MS = 15_000;
 /** How long one that didn't answer waits before it's checked again, whether anyone polls or not. */
 export const AWAY_MS = 30_000;
 
-// Any answer below 500 is the instance itself; a proxy in front of one that's down says 502 or 504.
 /** Fetches one address; the caller may add what it trusts. */
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
+// Any answer below 500 is the instance itself; a proxy in front of one that's down says 502 or 504.
 const answers = async (url: string, fetcher: Fetcher) => {
   try {
     const response = await fetcher(`${url}/`, {

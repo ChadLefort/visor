@@ -324,10 +324,6 @@ class WebFrame(
     private const val CANCEL_POINTER_IDS = 10
     const val FRAME_COOKIE = "visor_frame"
 
-    /**
-     * Copies the WebView's frame cookie into the native cookie jar: when the owner leaves the web
-     * version, and once after an update from the WebView-only kiosk, so neither needs pairing again.
-     */
     /** Clears the WebView's cookies and storage, as forgetting the pairing does. */
     fun clearWebData() {
       CookieManager.getInstance().removeAllCookies(null)
@@ -335,6 +331,10 @@ class WebFrame(
       WebStorage.getInstance().deleteAllData()
     }
 
+    /**
+     * Copies the WebView's frame cookie into the native cookie jar: when the owner leaves the web
+     * version, and once after an update from the WebView-only kiosk, so neither needs pairing again.
+     */
     fun importCookie(origin: String, cookies: FrameCookies) {
       val url = "$origin/api/frame/".toHttpUrlOrNull() ?: return
       val header = CookieManager.getInstance().getCookie(url.toString()) ?: return

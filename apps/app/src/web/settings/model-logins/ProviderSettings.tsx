@@ -8,7 +8,6 @@ import { usageQuery } from '@/web/usage/usage-query';
 import { useModelLogins } from './api';
 import { ProviderPicker } from './ProviderPicker';
 
-// Which account each provider is, as its usage reading names it; the usage itself isn't shown here.
 const useAccounts = () => {
   const usage = useQuery(usageQuery);
 
@@ -19,7 +18,6 @@ const useAccounts = () => {
   );
 };
 
-/** Every provider Visor can read usage for, to sign in to or out of. */
 export const ProviderSettings: FC = () => {
   const logins = useModelLogins();
   const accounts = useAccounts();

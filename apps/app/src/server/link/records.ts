@@ -119,7 +119,6 @@ export const answerOffer = (
   return { records: batch(records), want: want.slice(0, RECORD_BATCH) };
 };
 
-// Writes records here and remembers the version of each one refused.
 const keep = async (
   store: RecordStore,
   memory: Map<string, string>,

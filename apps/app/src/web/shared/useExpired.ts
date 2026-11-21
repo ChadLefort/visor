@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 
-/** Whether a moment has passed, turning true when it does. */
 export const useExpired = (expiresAt: number) => {
   const [expired, setExpired] = useState(() => expiresAt <= Date.now());
 

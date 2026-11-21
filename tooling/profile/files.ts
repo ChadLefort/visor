@@ -70,7 +70,6 @@ const two = (value: number) => String(value).padStart(2, '0');
 export const stamp = (date: Date) =>
   `${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}-${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}`;
 
-/** A folder of the tool's own, readable only by this account, made fresh. */
 export const makePrivate = async (profile: Profile, path: string) => {
   checkPath(profile, path);
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });

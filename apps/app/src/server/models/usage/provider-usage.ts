@@ -133,7 +133,6 @@ const persistCache = ({ options, cache }: UsageContext) => {
   }
 };
 
-// One entry per supported provider, so the cache stays as small as that list.
 const cachedEntry = (
   { cache }: UsageContext,
   key: string,
@@ -372,7 +371,6 @@ const readSnapshot = (
   return snapshotView(context, entry);
 };
 
-// Providers rate-limit their usage endpoints, so repeated presses share one read.
 const REFRESH_SPACING_MS = 30_000;
 
 // The next read of each provider asks it again, whatever the cache's age or its failures.

@@ -5,7 +5,6 @@ import { join } from 'node:path';
 
 import { capture } from '@/server/processes/capture';
 
-/** Runs `/usr/bin/security` and says whether it succeeded. Tests pass a fake. */
 export type Security = (args: string[]) => Promise<boolean>;
 
 // macOS asks for the owner's password or Touch ID, so this waits for them.

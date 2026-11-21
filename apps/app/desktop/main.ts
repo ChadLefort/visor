@@ -44,7 +44,6 @@ const store = launcherStore(
   keychain,
 );
 
-// Once the login shell, read behind the backend, has answered and the copy is kept: how it went.
 let environmentSettled: Promise<LaunchEnvironment | undefined> = Promise.resolve(undefined);
 
 /**

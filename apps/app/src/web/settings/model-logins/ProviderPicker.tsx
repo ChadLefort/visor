@@ -164,7 +164,6 @@ type AddProps = { providers: ModelProvider[]; featured: boolean } & Pick<
   'busy' | 'onSignIn'
 >;
 
-// The rest to sign in to: in setup, the featured three first, larger, and the others on request.
 const Add: FC<AddProps> = ({ providers, featured, busy, onSignIn }) => {
   const [open, setOpen] = useState(false);
   const rank = (id: string) => FEATURED.indexOf(id);
@@ -211,7 +210,6 @@ const Add: FC<AddProps> = ({ providers, featured, busy, onSignIn }) => {
   );
 };
 
-// The key a provider asks for, in the sheet's own words.
 const KeyForm: FC<{ name: string; onCancel: () => void }> = ({ name, onCancel }) => {
   const [value, setValue] = useState('');
   const answer = useAnswerModelLogin();
@@ -254,8 +252,6 @@ type SheetProps = {
   onUseKey: (provider: ModelProvider) => void;
 };
 
-// A sign-in or a key, over the page: a key asks for itself here, and any other sign-in walks its
-// own steps.
 const Sheet: FC<SheetProps> = ({ provider, login, onClose, onUseKey }) => {
   const cancel = useCancelModelLogin();
   const mine = login?.provider === provider.id ? login : undefined;

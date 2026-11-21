@@ -104,7 +104,6 @@ object VisorHttp {
     return client(origin, pin, cookies, cacheDir, app, authorities).also { shared = key to it }
   }
 
-  /** Ends a client's threads, connections and cache. */
   fun close(client: OkHttpClient) {
     client.dispatcher.executorService.shutdown()
     client.connectionPool.evictAll()

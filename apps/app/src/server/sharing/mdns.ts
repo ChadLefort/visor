@@ -43,7 +43,6 @@ const avahiAddresses = (output: string, hostname: string) =>
     return name === hostname && address && IPV4.test(address) ? [address] : [];
   });
 
-/** The IPv4 addresses answering for a `.local` name on this network right now, asked briefly. */
 export const resolveName = async (hostname: string, tools: MdnsTools) => {
   if (tools.platform === 'darwin')
     return dnsSdAddresses(
@@ -58,7 +57,6 @@ export const resolveName = async (hostname: string, tools: MdnsTools) => {
     : [];
 };
 
-/** How this machine can advertise its name: Bonjour on macOS, Avahi on Linux when it's there. */
 export const publishing = (tools: MdnsTools) => {
   if (tools.platform === 'darwin') return 'bonjour' as const;
 

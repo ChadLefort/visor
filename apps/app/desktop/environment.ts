@@ -61,7 +61,6 @@ const compare = async (
   return { moving, changes: hasChanges(changes) ? changes : undefined };
 };
 
-// Once the login shell has answered: what changed, and a fresh copy for the next launch.
 const settle = async (
   options: LaunchEnvironmentOptions,
   { text, result }: CopyRead,

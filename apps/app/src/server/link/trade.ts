@@ -147,7 +147,6 @@ export const parseExchange = (value: unknown) => {
   return { group, shared: parseShared(parsed.data.shared) };
 };
 
-// Each round saves what it traded, which is mostly what was already there.
 export const save = async (state: LinkState) => {
   const value = JSON.stringify(state.config) ?? '';
 

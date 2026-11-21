@@ -52,7 +52,6 @@ const presentParts = async (folder: string) => {
   return present;
 };
 
-/** Copies the profile and Pi's agent folder into a new backup, with Visor stopped meanwhile. */
 export const backup = async (profile: Profile) => {
   await refuseDuringTrial(profile);
 

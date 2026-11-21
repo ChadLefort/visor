@@ -17,7 +17,6 @@ type LinkingProps = {
   onClose: () => void;
 };
 
-// Linking with one: the code dialog, read again while the other side answers.
 const Linking: FC<LinkingProps> = ({ instance, start, onClose }) => {
   const pairing = usePairing();
 

@@ -10,7 +10,6 @@ const PERSONAL = 'personal';
 
 const organizationKey = (login: string) => `org:${login}`;
 
-// What an organization's row says: whose login reads its pool, or why it can't.
 const organizationNote = (readable: boolean) =>
   readable
     ? 'Uses your GitHub CLI login'

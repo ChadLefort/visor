@@ -30,7 +30,6 @@ export const modelLoginsOptions = queryOptions({
 
 export const useModelLogins = () => useQuery(modelLoginsOptions);
 
-// Starting a sign-in answers with it; answering and cancelling only say they went through.
 const useModelAction = <Input>(send: (input: Input) => Promise<unknown>) => {
   const client = useQueryClient();
 

@@ -35,7 +35,6 @@ export const sequence = (...items: Uint8Array[]) => tlv(0x30, ...items);
 
 export const set = (...items: Uint8Array[]) => tlv(0x31, ...items);
 
-/** A non-negative integer from its big-endian bytes. */
 export const integer = (bytes: Uint8Array) => {
   let start = 0;
 
@@ -77,7 +76,6 @@ export const bitString = (bytes: Uint8Array, unusedBits = 0) =>
 /** A context-specific tag around DER that's already whole: `[n] EXPLICIT`, or a constructed IMPLICIT. */
 export const context = (tag: number, ...content: Uint8Array[]) => tlv(0xa0 | tag, ...content);
 
-/** A primitive `[n] IMPLICIT` value, like a dNSName or an iPAddress. */
 export const contextPrimitive = (tag: number, bytes: Uint8Array) => tlv(0x80 | tag, bytes);
 
 const two = (value: number) => String(value).padStart(2, '0');

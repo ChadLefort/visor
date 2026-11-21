@@ -17,14 +17,12 @@ const sharingOptions = queryOptions({
   queryFn: ({ signal }) => request('/api/sharing', SharingViewSchema, { signal }),
 });
 
-/** Sharing on the home network, read again now and then while it starts or fails. */
 export const useSharing = () =>
   useQuery({
     ...sharingOptions,
     refetchInterval: (query) => (query.state.data?.state === 'starting' ? 2000 : 30_000),
   });
 
-/** Whether a short network name is free. */
 export const useNameCheck = (name: string, current: string | undefined) =>
   useQuery({
     queryKey: [...SHARING_KEY, 'name', name],
@@ -65,7 +63,6 @@ export const useTrustOnThisMac = () => {
   });
 };
 
-/** Other Visors sharing on this network, looked for again now and then. */
 export const useNearby = (enabled: boolean) =>
   useQuery({
     queryKey: [...SHARING_KEY, 'nearby'],

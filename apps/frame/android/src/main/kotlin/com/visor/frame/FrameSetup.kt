@@ -244,7 +244,6 @@ object Pin {
 
   fun fingerprint(der: ByteArray): String = hex(MessageDigest.getInstance("SHA-256").digest(der))
 
-  /** Bytes as lowercase hex digits. */
   fun hex(bytes: ByteArray): String {
     val out = CharArray(bytes.size * 2)
     for (i in bytes.indices) {

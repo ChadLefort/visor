@@ -58,7 +58,6 @@ export type AuthProblem = 'sign-in' | 'transient';
 /** How Pi holds a provider's credential: a sign-in that can expire, a key, or none at all. */
 export type PiSignIn = 'oauth' | 'key' | null;
 
-// One short line of a provider's text, with control and formatting characters taken out.
 const line = (text: string) =>
   text
     .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')

@@ -72,7 +72,6 @@ export const missingReason = (provider: string) =>
 export const refusedReason = (provider: string, why: string) =>
   `${providerLabel(provider)} refused it (${why})`;
 
-/** The mark on a model, if it has one. */
 export const markFor = (
   marks: readonly ModelMark[] | undefined,
   model: { provider: string; modelId: string },

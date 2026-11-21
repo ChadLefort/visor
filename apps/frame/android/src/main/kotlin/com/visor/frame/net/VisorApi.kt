@@ -149,7 +149,6 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     post(FramePaths.cameraSettings(entity), body)
   }
 
-  /** A photo's JPEG bytes, from the disk cache when it has them. */
   /** A pinned vacuum's map, as Visor draws it from Home Assistant's. */
   fun vacuumMap(id: String): String = get(FramePaths.vacuumMap(id))
 
@@ -176,7 +175,6 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
   }
 
   /** A photo's JPEG bytes, from the disk cache when it has them. */
-
   fun photo(id: String): ByteArray = bytes(origin + FramePaths.photo(id))
 
   /**

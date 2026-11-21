@@ -128,13 +128,11 @@ export const createCertificates = (row: SecretRow, now: () => number = Date.now)
   const store = { row, read, now };
 
   return {
-    /** This instance's own authority, if there is one yet. */
     existing: async () => {
       const stored = await read();
 
       return stored ? publicAuthority(stored.authority.certificate) : undefined;
     },
-    /** The authority, made now, named for this instance, if there isn't one yet. */
     authority: async (label: string) =>
       publicAuthority((await serial(() => ownAuthority(store, label))).certificate),
     /** The authority behind the certificate this server holds for `hostname`, and who holds it. */
@@ -159,9 +157,7 @@ export const createCertificates = (row: SecretRow, now: () => number = Date.now)
     /** Signs another linked instance's certificate with this instance's own authority. */
     sign: (publicKey: Uint8Array, hostname: string) =>
       serial(() => signMember(store, publicKey, hostname)),
-    /** Keeps the certificate the group's authority issued this instance. */
     adopt: (group: Parameters<typeof adoptGroup>[1]) => serial(() => adoptGroup(store, group)),
-    /** Goes back to this instance's own authority, as when it leaves its group. */
     leave: () => serial(() => leaveGroup(store)),
   };
 };

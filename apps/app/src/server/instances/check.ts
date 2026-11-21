@@ -70,7 +70,6 @@ const trustOf = async (options: InstancesCheckOptions, url: string) => {
     : { reachable: false, trust: 'no answer' };
 };
 
-// Its status, asked with this instance's link key, says it took the key and which build it runs.
 const linkOf = async (options: InstancesCheckOptions, url: string) => {
   try {
     const status = await options.link.peerStatus(url);

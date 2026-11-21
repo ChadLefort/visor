@@ -30,7 +30,6 @@ export const readUsageRequest = async (input: Readable, signal: AbortSignal) =>
     await readJsonRequest(input, signal, PROVIDER_USAGE_REQUEST_MAX_BYTES),
   );
 
-/** Answers one usage request on stdout, leaving out what the CLI's config.json switches off. */
 export const runUsageJson = async (readToggles: () => AiUsageConfig) => {
   let response: ProviderUsageResponse;
   let invalid = true;

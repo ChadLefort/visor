@@ -49,7 +49,6 @@ export const usageAccountLabel = (provider: string) => {
 export const providerUsageFamily = (provider: string): ProviderUsageFamily | null =>
   isFamily(provider) ? provider : null;
 
-/** A limit window's kind, by its label: hours, days and weeks, paid credits, or anything else. */
 export const usageWindowKind = (label: string) => {
   if (/hour|minute/i.test(label)) return 'clock';
 
@@ -366,7 +365,7 @@ export const ProviderUsageSnapshotSchema = z
         'cli-outdated',
       ]),
     ),
-    /** The visor that's too old to read usage, for a \`cli-outdated\` reason. */
+    /** The visor that's too old to read usage, for a `cli-outdated` reason. */
     cliPath: z.optional(z.string().check(z.maxLength(4096))),
     providerId: z.nullable(z.string().check(z.regex(/^[a-zA-Z0-9_-]{1,100}$/))),
     family: z.nullable(z.enum(PROVIDER_USAGE_FAMILIES)),
