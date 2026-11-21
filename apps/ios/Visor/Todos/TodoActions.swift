@@ -20,8 +20,8 @@ extension AppModel {
     }
   }
 
-  func edit(_ todo: OwnerTodo, title: String, notes: String, due: Date?) {
-    let body = todo.edit(title: title, notes: notes, due: due)
+  func edit(_ todo: OwnerTodo, title: String, notes: String, due: Date?, links: TodoLinks? = nil) {
+    let body = todo.edit(title: title, notes: notes, due: due, links: links)
 
     perform("Couldn't save the todo") { try await $0.send("/api/todos/\(todo.id)/edit", body) }
   }
