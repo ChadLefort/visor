@@ -9,22 +9,33 @@ Visor has a native iPhone app in SwiftUI, for iOS 27 and later only, built with 
 Built in `apps/ios`:
 
 - Sign-in, with in-app QR scanning for an Add a phone code.
-- Home, with Sentinel's greeting typed out, Needs you, and the composer.
-- The sidebar, which swipes out from Home in place of a tab bar: Home, Needs you, Work, Chats, Todos, Calendar, Code, the command palette, linked instances, recent conversations, and the owner with Settings.
+- Home, with Sentinel's greeting typed out, the composer, and the cards Customize Home arranges: Needs you, Today, Todos, Working, Weather (now, the hours or the days), Clock, a Beszel server and the busiest containers. They're the web's `homeCards` setting, so the desktop's Home follows the phone's order. `VisorKit/Models/Home.swift` ports `home-grid.ts`.
+- The sidebar, which swipes out from Home in place of a tab bar. Its places come from `Places.swift`, which the owner orders and hides in Settings, Sidebar. A view turned off on the web stays off. It also lists pinned conversations, linked instances with their own icons, recent conversations, and the owner's profile photo with Settings.
+- Switching to a linked instance shows the whole app for it, as the web's switcher does, with the way back in Home's title.
+- A long press on any conversation offers Pin, Snooze, Archive, Rename, Copy, Stop and Remove, as the web's row menu does.
 - The command palette, from every screen's toolbar, the sidebar, ⌘K and `visor://search`.
 - Conversations: the composer, a slim field that opens into a glass card, then attachments, `/` commands, `@` mentions, tool batches and their sheets, the checklist, Agents and Runs panels, subagent sheets, `/btw`, earlier messages, queued messages, and ticket details.
 - Work, the board of tickets by stage.
 - Todos, grouped as the web groups them, completed with a tap and edited or started from their sheet.
 - Calendar, an agenda of Visor's, Home Assistant's and Google's events, with Visor's own to add, change and delete.
-- Code: folders and worktrees, files by git state, and each file with its diff against HEAD. Read only.
+- Code: folders and worktrees, and files by git state with the web tree's file icons. A file opens in the web's own editor in a web view under the app's bar (`Code/EditorWebView.swift`), signed in with the app's cookie. Inside the app the page hides its own toolbar and lets the app run its commands (`apps/app/src/web/commands/phone-host.ts`). The bar offers Find file, Search, and Comment, Explain, Fix, Definition and Save, and the iPhone's edit menu offers Comment, Explain and Fix. The app's plain file view, with its diff and editing, stays under Actions for a Visor without the phone host.
+- A conversation's changes (`Changes`): the working tree, the branch or against its base, file by file, with Ask Visor about a line.
+- Jira and GitHub: the board, issues with moves, assignees, comments and Start, and pull requests with checks, runs, logs, re-runs and files changed. Diffs are coloured by the server's `/api/code/highlight`, which answers compact runs with an ETag.
+- Servers: Beszel's systems, and each one's CPU, memory and network over a range with its containers.
+- The terminal: Visor's shells and Rex's terminals through `/api/rex` (see [ios-terminal.md](ios-terminal.md)), with Nerd Font glyphs, a floating glass bar, a movable arrow pad and a snippets panel.
 - Linked instances: their items in Chats, the sidebar and Needs you, each opened on its own Visor through a linked sign-in.
-- Sentinel, Settings, the Live Activity, the Needs you and Working widgets, the Talk to Visor and Needs you controls, Siri phrases, and notifications with Approve, Reply and Stop.
+- Sentinel, hands-free: one voice-processing audio engine listens and speaks, so its echo canceller keeps Visor from hearing itself. A pause ends the owner's turn, talking over Visor cuts it off, and ten quiet seconds put it to rest.
+- Ask Visor from the Action button (`QuickAsk.swift`): it listens without opening the app and answers out loud, with Sentinel's bars in the Dynamic Island. A tap on the island opens Sentinel. The Action button fires only on a press and hold, so Talk to Visor, which opens Sentinel, is a separate control.
+- Ticket details read Jira's rich text as Markdown, open the ticket in Jira and its pull request on GitHub, and list linked tickets, pull requests and pages. The context sheet shows what fills the window, as the web's context ring does.
+- Settings, the Live Activity, the Needs you and Working widgets, the controls, Siri phrases, and notifications with Approve, Reply and Stop.
 
 Where it differs from the plan below:
 
 - **iOS 27.0, not 27.1.** The 27.1 simulator runtime runs only the iPhone Duo, so the deployment target is 27.0 and the Duo's own layouts wait.
 - **Hand-written wire types.** `VisorKit` decodes only the fields it reads, every new field optional and unknown enum values kept. Captured `bun run dev:demo` data in `VisorKit/Tests/VisorKitTests/Fixtures` keeps them honest, and `packages/shared/src/snapshot-patch.fixtures.json` runs in both patchers. `tooling/ios-contract.ts` writes what the app shares with the web app: the tool catalog, the Sentinel mark, the themes, the provider marks and JetBrains Mono. `check:generated` keeps them current. There is no OpenAPI document.
 - **Linked instances need the group's certificate.** A linked instance's address uses Visor's group CA. The phone trusts it once the CA from Add a phone is installed, or when the app was paired with it.
+- **New server routes need a deploy.** The editor's phone host, `/api/rex` and `/api/code/highlight` are on this branch. Until a Visor runs it, the editor shows the web's own toolbar, Terminals says Rex can't be reached, and diffs stay plain.
+- **Only a phone can prove some of it:** the echo canceller and talking over Visor, the Action button's background intent and how often the island updates, and signing in to a real linked instance.
 - **APNs needs the owner's key.** The app registers its device and Live Activity tokens. The server needs a `.p8` key, its Key ID and the Team ID, entered in Settings, Notifications, before it can send.
 
 ## Working on it
