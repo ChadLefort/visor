@@ -246,103 +246,9 @@ struct ConversationView: View {
   }
 }
 
-/// A message waiting for the agent's turn to end, which the owner can send now or take back.
-struct PendingBubble: View {
-  let pending: PendingMessage
-  let sendNow: () -> Void
-  let withdraw: () -> Void
-
-  var body: some View {
-    VStack(alignment: .trailing, spacing: 6) {
-      MessageWithFiles(text: pending.text)
-        .foregroundStyle(Palette.muted)
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(Palette.panel.opacity(0.6), in: .rect(cornerRadius: 18))
-        .contextMenu {
-          Button("Send now", systemImage: "paperplane", action: sendNow)
-          Button("Withdraw", systemImage: "arrow.uturn.backward", action: withdraw)
-        }
-
-      HStack(spacing: 14) {
-        Text(pending.mode == "steer" ? "Queued to steer" : "Queued for after this turn").foregroundStyle(Palette.dim)
-        Button("Send now", action: sendNow).foregroundStyle(Palette.accent)
-        Button("Withdraw", action: withdraw).foregroundStyle(Palette.muted)
-      }
-      .font(.caption)
-      .buttonStyle(.plain)
-    }
-    .frame(maxWidth: .infinity, alignment: .trailing)
-  }
-}
-
 private struct SideQuestion: Identifiable {
   let text: String
   var id: String { text }
-}
-
-/// One entry of the transcript, by what it is.
-struct TimelineRow: View {
-  @Environment(ConversationModel.self) private var model
-  let item: TimelineItem
-  let lastBatch: Bool
-
-  var body: some View {
-    switch item {
-    case .batch(_, let calls):
-      ToolBatchView(calls: calls, working: lastBatch && model.working)
-    case .tool(let call):
-      StandaloneTool(call: call)
-    case .message(let message):
-      switch message.role {
-      case .user where message.shell != nil: ShellMessage(shell: message.shell!)
-      case .user where message.source == "agent": NoteMessage(message: message)
-      case .user where message.source == "workflow":
-        InstructionsRow(message: message, stage: message.workflowStage.map { model.ticket?.stageName($0) ?? $0 })
-      case .user: UserBubble(message: message)
-      case .assistant:
-        if !message.text.isEmpty || !(message.images ?? []).isEmpty {
-          AssistantMessage(text: message.text, images: message.images ?? [])
-        }
-      case .system: NoteMessage(message: message)
-      case .tool:
-        if message.toolName == "stage_report" {
-          StageReportCard(message: message, ticket: model.ticket)
-        } else if message.toolPhase == "call" {
-          ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], working: false)
-        }
-      }
-    }
-  }
-}
-
-struct WorkingLabel: LabelStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: 8) {
-      configuration.icon.font(.system(size: 6)).foregroundStyle(Palette.accent).symbolEffect(.pulse)
-      configuration.title
-    }
-  }
-}
-
-/// What the agent asked, with its answers as buttons.
-struct QuestionCard: View {
-  let question: String
-  let options: [String]
-  let answer: (String) -> Void
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Label(question, systemImage: "questionmark.bubble").font(.body.weight(.medium)).foregroundStyle(Palette.text)
-
-      ForEach(options, id: \.self) { option in
-        Button(option) { answer(option) }
-          .buttonStyle(.glass)
-      }
-    }
-    .padding(14)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .panel(radius: 14)
-  }
 }
 
 /// A stage waiting on the owner, with Approve, above the composer.
@@ -373,35 +279,5 @@ struct ApprovalBar: View {
     .padding(.vertical, 10)
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
     .padding(.horizontal, 12)
-  }
-}
-
-/// The stage's instructions Visor sent the agent, folded to one line as the web app shows them.
-struct InstructionsRow: View {
-  let message: Message
-  let stage: String?
-  @State private var open = false
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      Button {
-        withAnimation(.snappy) { open.toggle() }
-      } label: {
-        HStack(spacing: 8) {
-          Image(systemName: "list.bullet.rectangle").foregroundStyle(Palette.dim)
-          Text(stage.map { "\($0) instructions" } ?? "Instructions").font(.subheadline).foregroundStyle(Palette.muted)
-          Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(
-            Palette.dim)
-        }
-      }
-      .buttonStyle(.plain)
-
-      if open {
-        MarkdownText(text: message.text)
-          .padding(14)
-          .background(Palette.panelDark, in: .rect(cornerRadius: 14))
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

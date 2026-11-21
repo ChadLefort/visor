@@ -1,5 +1,4 @@
-import Foundation
-import UIKit
+import SwiftUI
 import VisorKit
 
 /// A `/` command the composer offers, mirroring `composerCommands` in the web app's
@@ -119,5 +118,40 @@ enum SlashCommands {
     command.run(parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : "")
 
     return true
+  }
+}
+
+struct SlashPanel: View {
+  let commands: [SlashCommand]
+  let pick: (SlashCommand) -> Void
+
+  var body: some View {
+    ScrollView {
+      VStack(spacing: 2) {
+        ForEach(commands) { command in
+          Button {
+            pick(command)
+          } label: {
+            HStack(spacing: 14) {
+              Text("/" + command.name + (command.argument == nil ? "" : " …"))
+                .font(.mono(16))
+                .foregroundStyle(command.id == commands.first?.id ? Palette.accent : Palette.text)
+                .frame(width: 110, alignment: .leading)
+              Text(command.description).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+              Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(command.id == commands.first?.id ? Palette.accentSoft : .clear, in: .rect(cornerRadius: 12))
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+        }
+      }
+      .padding(6)
+    }
+    .frame(maxHeight: 300)
+    .fixedSize(horizontal: false, vertical: true)
+    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
   }
 }
