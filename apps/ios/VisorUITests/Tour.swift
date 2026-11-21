@@ -480,6 +480,48 @@ final class Tour: XCTestCase {
     }
   }
 
+  func testConversationMenu() {
+    app.launchArguments += ["-VisorOpen", "visor://chats"]
+    app.launch()
+    XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 15))
+
+    let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-429'")).firstMatch
+
+    XCTAssertTrue(row.waitForExistence(timeout: 10))
+    sleep(2)
+    row.press(forDuration: 1.5)
+    sleep(1)
+    shot("menu-conversation")
+
+    // A run that stopped halfway may have left it pinned.
+    if app.buttons["Unpin"].firstMatch.exists {
+      app.buttons["Unpin"].firstMatch.tap()
+      sleep(2)
+      row.press(forDuration: 1.5)
+      sleep(1)
+    }
+
+    let pin = app.buttons["Pin"].firstMatch
+
+    if pin.waitForExistence(timeout: 3) {
+      pin.tap()
+      sleep(2)
+      app.navigationBars.buttons.firstMatch.tap()
+      sleep(1)
+      app.buttons["Sidebar"].firstMatch.tap()
+      sleep(1)
+      shot("menu-pinned")
+
+      // Unpin it again for the other tours.
+      let pinned = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-429'")).firstMatch
+
+      if pinned.waitForExistence(timeout: 3) {
+        pinned.press(forDuration: 1.2)
+        app.buttons["Unpin"].firstMatch.tap()
+      }
+    }
+  }
+
   func testTodos() {
     visit("visor://todos", "todos-list", wait: 8)
 

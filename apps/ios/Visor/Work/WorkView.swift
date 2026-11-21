@@ -38,6 +38,7 @@ struct WorkView: View {
                 Text(ticket.statusLine).font(.caption).foregroundStyle(Palette.dim).padding(.leading, 30)
               }
             }
+            .conversationMenu(ticket)
           }
         } header: {
           HStack {

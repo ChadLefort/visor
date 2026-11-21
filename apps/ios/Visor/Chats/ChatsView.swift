@@ -141,13 +141,7 @@ struct ChatsView: View {
     }
     .listRowBackground(Palette.panel)
     .swipeActions { ConversationSwipes(item: item) }
-    .contextMenu {
-      ConversationSwipes(item: item)
-
-      if item.status == .running {
-        Button("Stop", systemImage: "stop", role: .destructive) { app.stop(item.key) }
-      }
-    }
+    .conversationMenu(item)
   }
 }
 
@@ -205,6 +199,7 @@ struct ArchivedView: View {
     List(items) { item in
       NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
         .listRowBackground(Palette.panel)
+        .conversationMenu(item)
         .swipeActions {
           Button("Unarchive", systemImage: "tray.and.arrow.up") {
             app.archive(item.key, false)

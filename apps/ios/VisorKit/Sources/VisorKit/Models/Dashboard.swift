@@ -47,6 +47,18 @@ public struct Dashboard: Codable, Sendable, Hashable {
   public let home: Home?
   /// The web rail's order and the views turned off in its Settings, Sidebar.
   public let sidebar: Sidebar?
+  /// Chats, tickets and projects kept at the top of the sidebar, in the order they were pinned.
+  public let pins: [Pin]?
+
+  public struct Pin: Codable, Sendable, Hashable {
+    /// item or project.
+    public let kind: String
+    public let key: String?
+    public let path: String?
+  }
+
+  /// Whether a conversation is pinned.
+  public func pinned(_ key: String) -> Bool { pins?.contains { $0.kind == "item" && $0.key == key } ?? false }
 
   public struct Sidebar: Codable, Sendable, Hashable {
     public let order: [String]?
@@ -89,6 +101,7 @@ public struct Dashboard: Codable, Sendable, Hashable {
     doneTodos = nil
     home = nil
     sidebar = nil
+    pins = nil
   }
 
   /// Every conversation, tickets and chats.

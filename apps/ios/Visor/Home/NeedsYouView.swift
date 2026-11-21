@@ -18,6 +18,7 @@ struct NeedsYouView: View {
           ForEach(running) { item in
             NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
               .listRowBackground(Palette.panel)
+              .conversationMenu(item)
           }
         }
       }

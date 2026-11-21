@@ -154,6 +154,12 @@ struct Sidebar: View {
           .listRowBackground(Color.clear)
         }
 
+        if !pinned.isEmpty {
+          Section("Pinned") {
+            ForEach(pinned) { item in conversation(item) }
+          }
+        }
+
         if let others = app.link?.others, !others.isEmpty {
           Section("Linked") {
             ForEach(others) { instance in
@@ -170,14 +176,7 @@ struct Sidebar: View {
 
         if !recent.isEmpty {
           Section("Recent") {
-            ForEach(recent) { item in
-              Button {
-                go([.conversation(item.key)])
-              } label: {
-                ConversationRow(item: item)
-              }
-              .listRowBackground(Color.clear)
-            }
+            ForEach(recent) { item in conversation(item) }
           }
         }
       }
@@ -210,8 +209,24 @@ struct Sidebar: View {
   }
 
   private var recent: [Ticket] {
-    (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.sorted { $0.updated > $1.updated }.prefix(8)
+    (app.dashboard?.conversations ?? []).filter { !$0.isArchived && !(app.dashboard?.pinned($0.key) ?? false) }
+      .sorted { $0.updated > $1.updated }.prefix(8)
       .map(\.self)
+  }
+
+  // In the order they were pinned, as the web's sidebar keeps them.
+  private var pinned: [Ticket] {
+    (app.dashboard?.pins ?? []).compactMap { pin in pin.key.flatMap { app.dashboard?.conversation($0) } }
+  }
+
+  private func conversation(_ item: Ticket) -> some View {
+    Button {
+      go([.conversation(item.key)])
+    } label: {
+      ConversationRow(item: item)
+    }
+    .listRowBackground(Color.clear)
+    .conversationMenu(item)
   }
 
   private func count(_ place: Place) -> Int {

@@ -518,6 +518,28 @@ final class AppModel {
     perform { try await $0.send("/api/conversations/snooze", ["key": key, "until": ISO8601.string(until)]) }
   }
 
+  /// Wakes a snoozed conversation now.
+  func unsnooze(_ key: String) {
+    perform { try await $0.send("/api/conversations/snooze", ["key": JSONValue.string(key), "seconds": .null]) }
+  }
+
+  func pin(_ key: String, _ pinned: Bool) {
+    perform {
+      try await $0.send(
+        "/api/pins",
+        ["pin": JSONValue.object(["kind": .string("item"), "key": .string(key)]), "pinned": .bool(pinned)])
+    }
+  }
+
+  func rename(_ key: String, to title: String) {
+    perform { try await $0.send(Self.path(key, "title"), ["title": title]) }
+  }
+
+  /// Stops a conversation and takes it out of the lists, as the web's Remove chat does.
+  func remove(_ key: String) {
+    perform { try await $0.send(Self.path(key, "remove")) }
+  }
+
   func archive(_ key: String, _ archived: Bool = true) {
     perform { try await $0.send("/api/conversations/archive", ArchiveRequest(key: key, archived: archived)) }
   }
