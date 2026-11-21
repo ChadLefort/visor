@@ -1,6 +1,8 @@
-import { type QueryClient, QueryObserver, queryOptions } from '@tanstack/react-query';
-import { type BackendStatus, BackendStatusSchema, LinkedBackendsSchema } from '@visor/shared/link';
+import { type QueryClient, queryOptions } from '@tanstack/react-query';
+import { BackendStatusSchema, LinkedBackendsSchema } from '@visor/shared/link';
 import { ApiError, errorText, request } from '@visor/ui/api';
+
+import { waitForNewBoot } from '@/web/shared/reconnect';
 
 type Progress = (url: string, message: string) => void;
 
@@ -15,49 +17,6 @@ const backendOptions = (url: string) =>
         })
       ).find((item) => item.url === url)?.backend ?? null,
     retry: false,
-  });
-
-const RECONNECT_MS = 90_000;
-
-// Reads the backend every second and a half until it answers from a new boot. A read that fails
-// is the restart in progress; the last failure goes in the message if it never comes back.
-const reconnect = (client: QueryClient, url: string, before: BackendStatus, progress: Progress) =>
-  new Promise<void>((resolve, reject) => {
-    progress(url, 'Reconnecting');
-
-    const observer = new QueryObserver(client, {
-      ...backendOptions(url),
-      staleTime: 0,
-      refetchInterval: 1500,
-      // The deadline runs on while the window's hidden, so the reads must too.
-      refetchIntervalInBackground: true,
-    });
-
-    const finish = (error?: Error) => {
-      clearTimeout(deadline);
-      unsubscribe();
-
-      if (error) reject(error);
-      else resolve();
-    };
-
-    const deadline = setTimeout(() => {
-      const last = observer.getCurrentResult().error;
-
-      finish(
-        new Error(
-          `Did not reconnect within 90 seconds. Check the backend on that device.${last ? ` Last read: ${errorText(last)}` : ''}`,
-        ),
-      );
-    }, RECONNECT_MS);
-
-    const unsubscribe = observer.subscribe(({ data: backend }) => {
-      if (backend?.error) finish(new Error(backend.error));
-      else if (backend && backend.bootId !== before.bootId && !backend.restarting) {
-        progress(url, 'Connected');
-        finish();
-      }
-    });
   });
 
 const restartOne = async (client: QueryClient, url: string, progress: Progress) => {
@@ -90,7 +49,13 @@ const restartOne = async (client: QueryClient, url: string, progress: Progress) 
     if (error instanceof ApiError) throw error;
   }
 
-  await reconnect(client, url, before, progress);
+  progress(url, 'Reconnecting');
+  await waitForNewBoot(
+    () => client.fetchQuery({ ...backendOptions(url), staleTime: 0 }),
+    before.bootId,
+    'Did not reconnect within 90 seconds. Check the backend on that device.',
+  );
+  progress(url, 'Connected');
 };
 
 export const restartLinkedBackends = async (

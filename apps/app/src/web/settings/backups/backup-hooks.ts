@@ -1,15 +1,10 @@
-import {
-  type QueryClient,
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BackupSettings, BackupsView } from '@visor/shared/backups';
-import { ApiError, call, errorText } from '@visor/ui/api';
+import { ApiError, call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
 import type { BackupsApp } from '@/server/backups/route';
+import { waitForNewBoot } from '@/web/shared/reconnect';
 
 const api = hc<BackupsApp>('/api');
 
@@ -41,45 +36,15 @@ export const useSetBackupSettings = () =>
 export const useDeleteBackup = () =>
   useBackupChange((name: string) => call(api.backups[':name'].$delete({ param: { name } })));
 
-const RECONNECT_MS = 90_000;
-const READ_EVERY_MS = 1500;
+type Ask = { bootId: string; restore?: string };
 
-/**
- * Reads the backups until a new start answers. A read that fails is the restart in progress; a
- * refused sign-in is a start that answered too, after a restore took sign-ins back.
- */
-const reconnect = async (client: QueryClient, bootId: string) => {
-  const deadline = Date.now() + RECONNECT_MS;
-  let last: unknown;
-
-  while (Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, READ_EVERY_MS));
-
-    try {
-      const view = await client.fetchQuery({ ...backupsOptions, staleTime: 0 });
-
-      if (view.bootId !== bootId && !view.restarting) return;
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) return;
-
-      last = error;
-    }
-  }
-
-  throw new Error(
-    `Visor didn't come back within 90 seconds. Check it's running.${last ? ` Last read: ${errorText(last)}` : ''}`,
-  );
-};
-
-type Restart = { bootId: string; restore?: string };
-
-/** Asks for a backup or a restore, which Visor makes as it restarts, then waits for it back. */
-export const useBackupRestart = () => {
+/** Asks for a backup, or a restore, which Visor makes as it restarts. */
+export const useAskRestart = () => {
   const client = useQueryClient();
 
   return useMutation({
     retry: false,
-    mutationFn: async ({ bootId, restore }: Restart) => {
+    mutationFn: async ({ bootId, restore }: Ask) => {
       try {
         await call(
           restore
@@ -90,10 +55,24 @@ export const useBackupRestart = () => {
         // A dropped answer may have been accepted, so it's never sent twice; only a refusal stops.
         if (error instanceof ApiError) throw error;
       }
-
-      await reconnect(client, bootId);
     },
-    // A restore changes nearly everything, so every read starts again.
+    // A refusal can mean the page is out of date, like another start since it read.
+    onError: () => client.invalidateQueries({ queryKey: BACKUPS_KEY }),
+  });
+};
+
+/** Waits for the start after `bootId`, then reads everything again, as a restore changes it all. */
+export const useReconnect = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    retry: false,
+    mutationFn: (bootId: string) =>
+      waitForNewBoot(
+        () => client.fetchQuery({ ...backupsOptions, staleTime: 0 }),
+        bootId,
+        "Visor didn't come back within 90 seconds. Check it's running.",
+      ),
     onSettled: () => client.invalidateQueries(),
   });
 };

@@ -1,6 +1,6 @@
 import type { Backup, BackupResult, BackupsView } from '@visor/shared/backups';
 import { BACKUP_KEEP } from '@visor/shared/backups';
-import { formatBytes } from '@visor/shared/integrations/beszel-format';
+import { formatBytes } from '@visor/shared/bytes';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
@@ -15,20 +15,17 @@ import { Switch } from 'react-aria-components';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 
 import {
-  useBackupRestart,
+  useAskRestart,
   useBackups,
   useDeleteBackup,
+  useReconnect,
   useSetBackupSettings,
 } from './backup-hooks';
 
-const buildOf = (backup: Backup) => backup.build ?? 'an unknown build';
+const buildOf = (build: string | undefined) => build ?? 'an unknown build';
 
-const SKIPPED = 'Skipped: ';
-
-const lastText = ({ action, at, message }: BackupResult) =>
-  message.startsWith(SKIPPED)
-    ? `The ${action} at ${displayTime(at)} was skipped: ${message.slice(SKIPPED.length)}`
-    : `The ${action} at ${displayTime(at)} failed: ${message}`;
+const lastText = ({ action, at, outcome, message }: BackupResult) =>
+  `The ${action} at ${displayTime(at)} ${outcome === 'skipped' ? 'was skipped' : 'failed'}. ${message}`;
 
 type Choice = { kind: 'backup' } | { kind: 'restore' | 'delete'; backup: Backup };
 
@@ -46,7 +43,7 @@ const BackupRow: FC<{ backup: Backup; busy: boolean; onChoose: (choice: Choice) 
         <strong>{when}</strong>
         <span>
           {[
-            backup.build ?? 'Unknown build',
+            `Made by ${buildOf(backup.build)}`,
             backup.made === 'update' ? 'Before update' : 'Manual',
             formatBytes(backup.size),
           ].join(' · ')}
@@ -77,13 +74,25 @@ const BackupRow: FC<{ backup: Backup; busy: boolean; onChoose: (choice: Choice) 
 type ChoiceProps = {
   choice: Choice | undefined;
   view: BackupsView;
+  ask: ReturnType<typeof useAskRestart>;
   onClose: () => void;
   onRestart: (restore?: string) => void;
 };
 
-const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, onClose, onRestart }) => {
+const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, ask, onClose, onRestart }) => {
   const remove = useDeleteBackup();
-  const open = { isOpen: Boolean(choice), onOpenChange: (next: boolean) => !next && onClose() };
+
+  const open = {
+    isOpen: Boolean(choice),
+    onOpenChange: (next: boolean) => {
+      if (next) return;
+
+      remove.reset();
+      onClose();
+    },
+  };
+
+  const asking = { pending: ask.isPending, error: ask.error, tone: 'primary' } as const;
 
   if (choice?.kind === 'delete')
     return (
@@ -94,7 +103,9 @@ const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, onClose, onRestart }) => 
         pendingLabel="Deleting…"
         pending={remove.isPending}
         error={remove.error}
-        onConfirm={() => remove.mutate(choice.backup.name, { onSuccess: onClose })}
+        onConfirm={() =>
+          remove.mutate(choice.backup.name, { onSuccess: () => open.onOpenChange(false) })
+        }
       >
         <p>It can't be brought back.</p>
       </ConfirmDialog>
@@ -107,14 +118,12 @@ const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, onClose, onRestart }) => 
         title={`Restore the backup from ${displayTime(choice.backup.at)}?`}
         confirmLabel="Restore and restart"
         pendingLabel="Restoring…"
-        pending={false}
-        tone="primary"
+        {...asking}
         onConfirm={() => onRestart(choice.backup.name)}
       >
         <p>
-          It was made by {buildOf(choice.backup)}, and Visor is running{' '}
-          {view.build ?? 'an unknown build'} now. Your sign-ins, linked instances and certificates
-          go back to then too.
+          It was made by {buildOf(choice.backup.build)}, and Visor is running {buildOf(view.build)}{' '}
+          now. Your sign-ins, linked instances and certificates go back to then too.
         </p>
         <p>
           Visor restarts to restore it, which stops replies that are running. What&apos;s there now
@@ -129,8 +138,7 @@ const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, onClose, onRestart }) => 
       title="Back up now?"
       confirmLabel="Back up and restart"
       pendingLabel="Backing up…"
-      pending={false}
-      tone="primary"
+      {...asking}
       onConfirm={() => onRestart()}
     >
       <p>
@@ -189,23 +197,32 @@ const AutomaticBackups: FC<{ view: BackupsView; busy: boolean }> = ({ view, busy
 
 const Backups: FC<{ view: BackupsView }> = ({ view }) => {
   const [choice, setChoice] = useState<Choice>();
-  const restart = useBackupRestart();
-  const busy = restart.isPending || view.restarting;
+  const ask = useAskRestart();
+  const reconnect = useReconnect();
+  const busy = ask.isPending || reconnect.isPending || view.restarting;
 
-  const onRestart = (restore?: string) => {
+  const close = () => {
     setChoice(undefined);
-    restart.mutate(
+    ask.reset();
+  };
+
+  // The dialog stays open until Visor takes the request, and shows a refusal there.
+  const onRestart = (restore?: string) =>
+    ask.mutate(
       { bootId: view.bootId, ...(restore ? { restore } : {}) },
       {
-        onError: (error) =>
-          toast.error(restore ? "Couldn't restore the backup" : "Couldn't back up", { error }),
+        onSuccess: () => {
+          close();
+          reconnect.mutate(view.bootId, {
+            onError: (error) => toast.error("Visor didn't come back", { error }),
+          });
+        },
       },
     );
-  };
 
   return (
     <>
-      {view.last && !view.last.ok && !busy && (
+      {view.last && view.last.outcome !== 'done' && !busy && (
         <div className="notice notice-warning settings-notice" role="status">
           {lastText(view.last)}
         </div>
@@ -237,12 +254,7 @@ const Backups: FC<{ view: BackupsView }> = ({ view }) => {
           No backups yet.
         </p>
       )}
-      <ChoiceDialog
-        choice={choice}
-        view={view}
-        onClose={() => setChoice(undefined)}
-        onRestart={onRestart}
-      />
+      <ChoiceDialog choice={choice} view={view} ask={ask} onClose={close} onRestart={onRestart} />
     </>
   );
 };
@@ -269,7 +281,7 @@ export const BackupSettings: FC = () => {
           <Backups view={backups.data} />
         ) : (
           <p className="settings-section-description">
-            Backups need the Visor app, or a backend started with backend:start.
+            Backups need the Visor app, or a backend started with bun run backend:start.
           </p>
         ))}
     </fieldset>
