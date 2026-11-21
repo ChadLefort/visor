@@ -267,6 +267,7 @@ private struct PaletteButton: ViewModifier {
     content.toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("Go to", systemImage: "magnifyingglass") { app.paletteOpen = true }
+          .accessibilityIdentifier("palette")
       }
     }
   }

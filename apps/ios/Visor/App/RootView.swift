@@ -59,9 +59,27 @@ struct AppStack: View {
         .gesture(pull(width: width), including: app.path.isEmpty ? .all : .subviews)
       }
     }
+    // The stack is clipped for the sidebar's slide, so it has to reach under the status bar and the
+    // home indicator itself, or those strips show the sidebar's colour.
+    .ignoresSafeArea()
     .background(Palette.panelDark.ignoresSafeArea())
     .fullScreenCover(isPresented: $app.sentinelOpen) {
       SentinelView()
+    }
+    .sheet(isPresented: $app.paletteOpen) { CommandPalette() }
+    // A link that asked for the palette at launch, before this stack was on screen, opens it now.
+    .task {
+      guard app.paletteOpen else { return }
+
+      app.paletteOpen = false
+      try? await Task.sleep(for: .milliseconds(400))
+      app.paletteOpen = true
+    }
+    // ⌘K on a keyboard opens the palette from anywhere, as on the desktop.
+    .background {
+      Button("Open the palette") { app.paletteOpen = true }
+        .keyboardShortcut("k", modifiers: .command)
+        .hidden()
     }
   }
 

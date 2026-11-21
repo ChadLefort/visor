@@ -254,6 +254,7 @@ struct ComposerInput: View {
           .contentShape(.rect)
       }
       .accessibilityLabel("Write a message")
+      .accessibilityIdentifier("composer-field")
 
       Button(action: dictate) {
         ComposerGlyph(symbol: "mic").frame(width: 46, height: 48).contentShape(.rect)

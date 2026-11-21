@@ -46,7 +46,7 @@ final class Tour: XCTestCase {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-428"]
     app.launch()
 
-    let compose = app.buttons["Write a message"]
+    let compose = app.buttons["composer-field"]
 
     XCTAssertTrue(compose.waitForExistence(timeout: 15))
     shot("tour-dock")
@@ -97,12 +97,23 @@ final class Tour: XCTestCase {
 
       if call.waitForExistence(timeout: 5) {
         call.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        shot("tour-tool-sheet")
-        app.buttons["Close"].firstMatch.tap()
+
+        let close = app.buttons["Close"].firstMatch
+
+        if close.waitForExistence(timeout: 5) {
+          sleep(1)
+          shot("tour-tool-sheet")
+          close.tap()
+        }
       }
     }
 
-    app.buttons["Write a message"].tap()
+    if !app.buttons["composer-field"].waitForExistence(timeout: 3) {
+      app.swipeDown(velocity: .fast)
+    }
+
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 5))
+    app.buttons["composer-field"].tap()
     app.typeText("/btw does the redirect ever hang?")
     shot("tour-slash-typed")
     app.buttons["Send"].tap()
@@ -111,9 +122,14 @@ final class Tour: XCTestCase {
     app.swipeDown(velocity: .fast)
 
     app.terminate()
-    app.launchArguments = ["-VisorServer", "http://127.0.0.1:3142", "-VisorOpen", "visor://search"]
+    app.launchArguments = ["-VisorServer", "http://127.0.0.1:3142"]
     app.launch()
-    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 15))
+
+    let goTo = app.buttons["palette"].firstMatch
+
+    XCTAssertTrue(goTo.waitForExistence(timeout: 15))
+    goTo.tap()
+    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
     shot("tour-palette")
     app.searchFields.firstMatch.tap()
     app.typeText("login")
@@ -170,6 +186,13 @@ final class Tour: XCTestCase {
     sleep(2)
     shot("sentinel-home-read")
     visit("visor://sentinel", "sentinel-screen", wait: 3)
+  }
+
+  func testPaletteFromALink() {
+    app.launchArguments += ["-VisorOpen", "visor://search"]
+    app.launch()
+    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 15))
+    shot("palette-link")
   }
 
   func testTitles() {
