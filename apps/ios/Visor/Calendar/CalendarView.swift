@@ -30,7 +30,10 @@ struct CalendarView: View {
           let events = agenda.filter { $0.on(day) }
 
           Section {
-            if events.isEmpty {
+            if !loaded, let index = days.firstIndex(of: day), let event = GhostSamples.events.first {
+              EventRow(event: event)
+                .ghost(index, label: index == 0 ? "Loading the calendar" : nil)
+            } else if events.isEmpty {
               Text("Nothing on").font(.subheadline).foregroundStyle(Palette.dim)
             } else {
               ForEach(events) { event in
@@ -59,7 +62,6 @@ struct CalendarView: View {
         Button("New event", systemImage: "plus") { creating = true }
       }
     }
-    .overlay { if !loaded { ProgressView() } }
     .task { await load() }
     .refreshable { await load() }
     .sheet(item: $showing) { EventSheet(event: $0) { Task { await load() } }.failureAlert() }

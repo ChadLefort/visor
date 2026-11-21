@@ -37,7 +37,22 @@ struct TerminalsView: View {
           }
           .listRowBackground(Palette.panel)
         }
-      } else if rex != nil || failure != nil {
+      } else if rex == nil && failure == nil {
+        Section("Rex") {
+          ForEach(0..<3, id: \.self) { index in
+            HStack(spacing: 12) {
+              RoundedRectangle(cornerRadius: 5).fill(Palette.border).frame(width: 44, height: 30)
+
+              VStack(alignment: .leading, spacing: 2) {
+                Text("Tab \(index + 1) · build").font(.body.weight(.medium))
+                Text("2 panes").font(.caption)
+              }
+            }
+            .ghost(index, label: index == 0 ? "Loading Rex's terminals" : nil)
+          }
+        }
+        .listRowBackground(Palette.panel)
+      } else {
         Section("Rex") {
           Text(failure ?? "Rex isn't running on Visor's machine.").font(.subheadline).foregroundStyle(Palette.muted)
         }
@@ -48,9 +63,6 @@ struct TerminalsView: View {
     .screenBackground()
     .navigationTitle("Terminals")
     .toolbar { ToolbarItem(placement: .topBarTrailing) { NewAgentMenu() } }
-    .overlay {
-      if rex == nil && failure == nil { ProgressView() }
-    }
     .task { await load() }
     .refreshable { await load() }
   }

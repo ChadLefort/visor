@@ -85,6 +85,16 @@ struct ChatsView: View {
             .listRowBackground(Palette.panel)
           }
         }
+      } else {
+        Section {
+          ForEach(Array(GhostSamples.tickets.enumerated()), id: \.offset) { index, item in
+            ConversationRow(item: item)
+              .ghost(index, label: index == 0 ? "Loading chats" : nil)
+              .listRowBackground(Palette.panel)
+          }
+        } header: {
+          header("Recent")
+        }
       }
     }
     .navigationLinkIndicatorVisibility(.hidden)
@@ -95,9 +105,6 @@ struct ChatsView: View {
     .paletteButton()
     .toolbarTitleDisplayMode(.large)
     .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic))
-    .overlay {
-      if app.dashboard == nil { ProgressView() }
-    }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("New chat", systemImage: "square.and.pencil") {

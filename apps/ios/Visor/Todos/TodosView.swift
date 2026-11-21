@@ -14,6 +14,15 @@ struct TodosView: View {
     let groups = TodoGroups(app.dashboard?.todos ?? [])
 
     List {
+      if app.dashboard == nil {
+        Section("Today") {
+          ForEach(Array(GhostSamples.todos.enumerated()), id: \.offset) { index, todo in
+            TodoRow(todo: todo, toggle: {}, open: {}).ghost(index, label: index == 0 ? "Loading todos" : nil)
+          }
+        }
+        .listRowBackground(Palette.panel)
+      }
+
       section("Today", groups.today)
 
       ForEach(groups.upcoming, id: \.day) { day in

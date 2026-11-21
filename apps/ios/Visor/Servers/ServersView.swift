@@ -18,26 +18,15 @@ struct ServersView: View {
         .listRowBackground(Color.clear)
       }
 
+      if app.homeSources.servers == nil {
+        ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
+          row(system).ghost(index, label: index == 0 ? "Loading servers" : nil).listRowBackground(Palette.panel)
+        }
+      }
+
       ForEach(app.homeSources.servers?.systems ?? []) { system in
         NavigationLink(value: Route.server(system.id, system.name)) {
-          VStack(alignment: .leading, spacing: 10) {
-            HStack {
-              Circle().fill(ServerState.color(system.status)).frame(width: 8, height: 8)
-              Text(system.name).font(.headline).foregroundStyle(Palette.text)
-              Spacer()
-              Text("\(Int(system.cpu.rounded()))% CPU").font(.mono(12)).foregroundStyle(Palette.muted)
-            }
-
-            Spark(points: system.spark ?? []).frame(height: 36)
-
-            HStack(spacing: 16) {
-              Text("Memory \(Int(system.memoryPercent.rounded()))%")
-              Text("Disk \(Int(system.diskPercent.rounded()))%")
-            }
-            .font(.mono(12))
-            .foregroundStyle(Palette.dim)
-          }
-          .padding(.vertical, 4)
+          row(system)
         }
         .listRowBackground(Palette.panel)
       }
@@ -53,7 +42,6 @@ struct ServersView: View {
         }
       }
     }
-    .overlay { if app.homeSources.servers == nil { ProgressView().tint(Palette.accent) } }
     .task {
       while !Task.isCancelled {
         await app.homeSources.loadServers()
@@ -62,6 +50,27 @@ struct ServersView: View {
     }
     .refreshable { await app.homeSources.loadServers() }
     .paletteButton()
+  }
+
+  private func row(_ system: ServersOverview.System) -> some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        Circle().fill(ServerState.color(system.status)).frame(width: 8, height: 8)
+        Text(system.name).font(.headline).foregroundStyle(Palette.text)
+        Spacer()
+        Text("\(Int(system.cpu.rounded()))% CPU").font(.mono(12)).foregroundStyle(Palette.muted)
+      }
+
+      Spark(points: system.spark ?? []).frame(height: 36)
+
+      HStack(spacing: 16) {
+        Text("Memory \(Int(system.memoryPercent.rounded()))%")
+        Text("Disk \(Int(system.diskPercent.rounded()))%")
+      }
+      .font(.mono(12))
+      .foregroundStyle(Palette.dim)
+    }
+    .padding(.vertical, 4)
   }
 }
 
@@ -122,13 +131,34 @@ struct ServerDetailView: View {
         }
       } else if let problem = reading.problem {
         Text(problem).foregroundStyle(Palette.red).listRowBackground(Palette.panel)
+      } else {
+        Section {
+          Text("Up for a while").font(.subheadline).ghost(label: "Loading \(name)")
+        }
+        .listRowBackground(Palette.panel)
+
+        ForEach(Array(["CPU", "Memory", "Network in", "Network out"].enumerated()), id: \.offset) { index, title in
+          Section {
+            VStack(alignment: .leading, spacing: 8) {
+              HStack {
+                Text(title).font(.subheadline.weight(.semibold))
+                Spacer()
+                Text("12%").font(.mono(13))
+              }
+
+              RoundedRectangle(cornerRadius: 6).fill(Palette.border).frame(height: 110)
+            }
+            .padding(.vertical, 4)
+            .ghost(index + 1)
+          }
+          .listRowBackground(Palette.panel)
+        }
       }
     }
     .scrollContentBackground(.hidden)
     .screenBackground()
     .navigationTitle(name)
     .toolbarTitleDisplayMode(.large)
-    .overlay { if detail == nil, reading.problem == nil { ProgressView().tint(Palette.accent) } }
     .task(id: range) { await load() }
     .refreshable { await load() }
   }

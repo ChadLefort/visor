@@ -29,14 +29,24 @@ struct WorkView: View {
       .listRowBackground(Color.clear)
       .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
 
+      if app.dashboard == nil {
+        ForEach(0..<2, id: \.self) { stage in
+          Section {
+            ForEach(GhostSamples.tickets.indices.filter { $0 / 3 == stage }, id: \.self) { index in
+              row(GhostSamples.tickets[index]).ghost(index, label: index == 0 ? "Loading the board" : nil)
+            }
+          } header: {
+            Text(stage == 0 ? "Building" : "Review").ghost(stage * 3)
+          }
+          .listRowBackground(Palette.panel)
+        }
+      }
+
       ForEach(order, id: \.self) { stage in
         Section {
           ForEach((stages[stage] ?? []).sorted(by: Self.first)) { ticket in
             NavigationLink(value: Route.conversation(ticket.key)) {
-              VStack(alignment: .leading, spacing: 3) {
-                ConversationRow(item: ticket)
-                Text(ticket.statusLine).font(.caption).foregroundStyle(Palette.dim).padding(.leading, 30)
-              }
+              row(ticket)
             }
             .conversationMenu(ticket)
           }
@@ -61,6 +71,13 @@ struct WorkView: View {
         ContentUnavailableView(
           "No tickets", systemImage: "square.grid.2x2", description: Text("Tickets Visor works on show here by stage."))
       }
+    }
+  }
+
+  private func row(_ ticket: Ticket) -> some View {
+    VStack(alignment: .leading, spacing: 3) {
+      ConversationRow(item: ticket)
+      Text(ticket.statusLine).font(.caption).foregroundStyle(Palette.dim).padding(.leading, 30)
     }
   }
 
