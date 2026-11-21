@@ -47,6 +47,8 @@ struct PullView: View {
         .listRowBackground(Palette.panel)
 
         if !detail.comments.isEmpty { comments(detail.comments) }
+      } else if pull.loading {
+        GhostSections(label: "Loading the pull request", rows: [2, 3, 1])
       }
     }
     .scrollContentBackground(.hidden)
@@ -67,7 +69,7 @@ struct PullView: View {
       }
     }
     .overlay {
-      ResourceStatus(resource: pull, failure: "Can't read #\(number)")
+      ResourceStatus(resource: pull, failure: "Can't read #\(number)", ghosted: true)
     }
     .refreshable { await load() }
     .task { await load() }

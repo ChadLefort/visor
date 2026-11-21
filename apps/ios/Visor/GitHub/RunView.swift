@@ -37,6 +37,8 @@ struct RunView: View {
         }
 
         ForEach(detail.jobs) { job in jobSection(job, running: detail.run.state == .running) }
+      } else if run.loading {
+        GhostSections(label: "Loading the run", rows: [1, 4, 3])
       }
     }
     .scrollContentBackground(.hidden)
@@ -45,7 +47,7 @@ struct RunView: View {
     .navigationSubtitle("Run \(id)")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
-    .overlay { ResourceStatus(resource: run, failure: "Can't read this run") }
+    .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
     .refreshable { await load() }
     // A run in progress keeps changing, so it's read again every ten seconds until it finishes.
     .task(id: detail?.run.state) {
@@ -222,6 +224,8 @@ private struct JobLogSheet: View {
             Palette.panel)
         }
 
+        if reading.loading { GhostRows(label: "Loading the log", count: 6) }
+
         ForEach(log?.sections ?? []) { section in
           DisclosureGroup(isExpanded: expanded(section.step)) {
             ScrollView(.horizontal) {
@@ -249,7 +253,7 @@ private struct JobLogSheet: View {
         ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
         if let log { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: log.text) } }
       }
-      .overlay { ResourceStatus(resource: reading, failure: "Can't read the log") }
+      .overlay { ResourceStatus(resource: reading, failure: "Can't read the log", ghosted: true) }
       .task { await load() }
     }
   }

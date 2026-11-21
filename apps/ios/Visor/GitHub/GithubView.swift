@@ -28,6 +28,23 @@ struct GithubView: View {
       .listRowBackground(Color.clear)
       .listRowInsets(EdgeInsets())
 
+      if tab == .actions ? runsRead.loading : pullsRead.loading {
+        Section {
+          if tab == .actions {
+            ForEach(Array(GhostSamples.runs.enumerated()), id: \.offset) { index, run in
+              ActionsRunRow(run: run).ghost(index, label: index == 0 ? "Loading runs" : nil)
+            }
+          } else {
+            ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
+              PullRow(pull: pull).ghost(index, label: index == 0 ? "Loading pull requests" : nil)
+            }
+          }
+        } header: {
+          RepositoryHeader(name: "visor/app", count: 5).ghost()
+        }
+        .listRowBackground(Palette.panel)
+      }
+
       if tab == .actions {
         ForEach(byRepository(shownRuns), id: \.repository) { group in
           Section {
@@ -120,9 +137,9 @@ struct GithubView: View {
 
     if !loaded {
       if tab == .actions {
-        ResourceStatus(resource: runsRead, failure: "Can't read GitHub")
+        ResourceStatus(resource: runsRead, failure: "Can't read GitHub", ghosted: true)
       } else {
-        ResourceStatus(resource: pullsRead, failure: "Can't read GitHub")
+        ResourceStatus(resource: pullsRead, failure: "Can't read GitHub", ghosted: true)
       }
     } else if empty {
       ContentUnavailableView(
