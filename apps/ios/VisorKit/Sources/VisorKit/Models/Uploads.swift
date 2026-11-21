@@ -28,7 +28,7 @@ public struct UploadedFile: Codable, Sendable, Hashable, Identifiable {
   }
 
   /// A file a message lists, as `messageFiles` in `packages/shared/src/uploads.ts` reads it back.
-  public struct Listed: Sendable, Hashable {
+  public struct Listed: Sendable, Hashable, Identifiable {
     public let id: String
     public let name: String
     public let size: String

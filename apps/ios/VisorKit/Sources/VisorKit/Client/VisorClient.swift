@@ -327,3 +327,14 @@ public struct PairingLink: Sendable, Hashable {
     digest.map { String(format: "%02x", $0) }.joined()
   }
 }
+
+extension VisorClient {
+  private static let unreserved = CharacterSet(
+    charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
+  /// A value for a URL's query with everything but letters, digits and `-._~` escaped, so `&`, `+`
+  /// and `=` in a path or a time zone reach the server as they are.
+  public static func queryValue(_ value: String) -> String {
+    value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? value
+  }
+}

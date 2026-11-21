@@ -52,6 +52,41 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
   #expect(Timeline.workingSummary(calls) == "Working")
 }
 
+@Test func aCallStandsApartForThePicturesOrVoiceNoteItBroughtBack() {
+  let picture = ImageAttachment(mimeType: "image/png", data: "iVBORw0KGgo=")
+  let snapshot = Message(
+    id: "rb", role: .tool, text: "Front door", toolName: "home_assistant", toolCallId: "b", toolPhase: "result",
+    images: [picture])
+  let note = result("c", "voice_note", "🎙️ Morning\n\n<!-- voice:0123456789abcdef0123456789abcdef -->")
+  let items = Timeline.items(
+    [call("a", "read"), result("a", "read"), call("b", "home_assistant"), snapshot, call("c", "voice_note"), note],
+    tools: [])
+
+  #expect(items.map(\.id) == ["batch:a", "tool:b", "tool:c"])
+
+  guard case .tool(let shown) = items[1] else {
+    Issue.record("no tool")
+    return
+  }
+
+  #expect(shown.result?.images == [picture])
+}
+
+@Test func aReplyDoesntShowAGeneratedImageTwice() {
+  let generated = Message(
+    id: "rg", role: .tool, text: "Saved the image to /tmp/cat.png.", toolName: "generate_image", toolCallId: "g",
+    toolPhase: "result", images: [ImageAttachment(mimeType: "image/png", data: "")])
+  let reply = Message(id: "2", role: .assistant, text: "Here it is.\n\n![cat](/tmp/cat.png) ![dog](/tmp/dog.png)")
+  let items = Timeline.items([call("g", "generate_image"), generated, reply], tools: [])
+
+  guard case .message(let shown) = items.last else {
+    Issue.record("no reply")
+    return
+  }
+
+  #expect(shown.text == "Here it is.\n\n ![dog](/tmp/dog.png)")
+}
+
 @Test func readsContentParts() {
   #expect(ToolPresentation.readable(#"[{"type":"text","text":"line"}]"#) == "line")
 }

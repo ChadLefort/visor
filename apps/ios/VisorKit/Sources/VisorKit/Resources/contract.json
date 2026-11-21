@@ -4805,6 +4805,30 @@
       "name": "Pi"
     }
   ],
+  "media": {
+    "image": [
+      "png",
+      "jpg",
+      "jpeg",
+      "gif",
+      "webp"
+    ],
+    "video": [
+      "mov",
+      "mp4",
+      "m4v",
+      "webm"
+    ],
+    "audio": [
+      "mp3",
+      "m4a",
+      "aac",
+      "wav",
+      "ogg",
+      "opus",
+      "flac"
+    ]
+  },
   "themes": [
     {
       "id": "one-dark",

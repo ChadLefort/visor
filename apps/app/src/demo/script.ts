@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import type { TextContent, ToolCall, TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import type { Stage } from '@visor/shared/types';
@@ -499,6 +501,33 @@ const slowChatSteps: Step[] = [
 // demo's steady token rate. `bun run bench` measures what streaming an answer that size costs.
 const LONG_REPLY = /explain it at length/i;
 
+const BRIEFING = /morning briefing/i;
+
+// A bot's daily note: headings, lists and a picture on this machine, the design's phone mockup.
+const briefing = () =>
+  [
+    '## ☕ Home',
+    '',
+    '- The chamber lights are on in 09.',
+    '- No coffee yet today. The last pot was brewed Friday evening, and someone left the machine on.',
+    '',
+    '## ☀️ Weather',
+    '',
+    '- Sunny and 60°F, with 91% humidity and a light 7 mph wind.',
+    '- Radar shows no rain in the last 12 hours and none expected in the next 6, so the test track stays dry.',
+    '',
+    `![Chamber board on a phone](${join(process.env.HOME ?? '', 'development/test-chambers/designs/chambers-mobile.png')})`,
+    '',
+    '## 📅 Today',
+    '',
+    '1. Review the chamber layout before lunch.',
+    '2. Approve the sign-in copy once it reads right.',
+    '   It only needs the button label settled.',
+    '',
+    '- [x] Calibrated the portal surfaces',
+    '- [ ] Restock the cake',
+  ].join('\n');
+
 const longReply = Array.from(
   { length: 17 },
   (_, index) =>
@@ -545,6 +574,8 @@ const chatReply = (scenarios: Scenario[], messages: Message[]) => {
   const last = messages.findLast((message) => message.role !== 'system');
 
   if (last?.role === 'user' && LONG_REPLY.test(textOf(last))) return reply(longReply);
+
+  if (last?.role === 'user' && BRIEFING.test(textOf(last))) return reply(briefing());
 
   const slow = owners.some((text) => SLOW_CHAT.test(text));
   const changelog = owners.some((text) => CHANGELOG.test(text));

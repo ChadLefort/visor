@@ -27,7 +27,7 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
 
   public let id: String
   public let role: MessageRole
-  public let text: String
+  public internal(set) var text: String
   public let toolName: String?
   public let toolCallId: String?
   public let toolPhase: String?
@@ -50,7 +50,7 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
 
   public init(
     id: String, role: MessageRole, text: String, toolName: String? = nil, toolCallId: String? = nil,
-    toolPhase: String? = nil, toolArguments: String? = nil, error: Bool? = nil
+    toolPhase: String? = nil, toolArguments: String? = nil, error: Bool? = nil, images: [ImageAttachment]? = nil
   ) {
     self.id = id
     self.role = role
@@ -64,7 +64,7 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
     workflow = nil
     agent = nil
     self.error = error
-    images = nil
+    self.images = images
     shell = nil
   }
 
@@ -73,6 +73,14 @@ public struct Message: Codable, Sendable, Hashable, Identifiable {
   }
 
   public var failed: Bool { error == true }
+
+  func with(text: String) -> Message {
+    var message = self
+
+    message.text = text
+
+    return message
+  }
 
   /// The stage whose instructions a workflow message carries.
   public var workflowStage: String? { workflow?.stage }

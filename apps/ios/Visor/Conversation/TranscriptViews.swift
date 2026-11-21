@@ -10,12 +10,18 @@ struct UserBubble: View {
     HStack(alignment: .top, spacing: 10) {
       Spacer(minLength: 40)
 
-      MessageWithFiles(text: message.text)
-        .foregroundStyle(Palette.text)
-        .textSelection(.enabled)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(Palette.panelLight, in: .rect(cornerRadius: 18))
+      VStack(alignment: .leading, spacing: 10) {
+        if let note = VoiceNote(message.text) {
+          VoiceNoteView(note: note)
+        } else {
+          MessageWithFiles(text: message.text)
+        }
+
+        if let images = message.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
+      }
+      .padding(.horizontal, 14)
+      .padding(.vertical, 10)
+      .background(Palette.panelLight, in: .rect(cornerRadius: 18))
 
       // The owner's photo beside their messages, as Sentinel sits beside Visor's.
       if app.ownerPhoto != nil { AccountAvatar(owner: app.owner, size: 26).padding(.top, 2) }
@@ -23,40 +29,57 @@ struct UserBubble: View {
   }
 }
 
-/// The owner's text, with the files it lists as chips rather than server paths.
+/// The owner's text, with the files it lists shown as pictures and chips rather than server paths.
 struct MessageWithFiles: View {
   let text: String
 
   var body: some View {
     let read = UploadedFile.messageFiles(text)
 
-    VStack(alignment: .leading, spacing: 8) {
-      if !read.text.isEmpty { Text(MarkdownText.inline(read.text)) }
+    VStack(alignment: .leading, spacing: 10) {
+      if !read.text.isEmpty { MarkdownText(text: read.text, pictures: true, hugs: true) }
 
-      ForEach(read.files, id: \.id) { file in
-        Label {
-          HStack(spacing: 8) {
-            Text(file.name).lineLimit(1)
-            Text(file.size).foregroundStyle(Palette.dim)
-          }
-        } icon: {
-          Image(systemName: "doc")
-        }
-        .font(.subheadline)
-      }
+      if !read.files.isEmpty { AttachedFiles(files: read.files) }
     }
   }
 }
 
-/// What Visor said, beside its mark.
+/// What Visor said, beside its mark, with any pictures it sent.
 struct AssistantMessage: View {
   let text: String
+  var images: [ImageAttachment] = []
   var streaming = false
 
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
       SentinelMark().frame(width: 26).padding(.top, 1)
-      MarkdownText(text: text, streaming: streaming)
+
+      VStack(alignment: .leading, spacing: 12) {
+        if !text.isEmpty || streaming { MarkdownText(text: text, streaming: streaming, pictures: true) }
+
+        if !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
+      }
+    }
+  }
+}
+
+/// A call that stands apart for what came back: a voice note to play, or pictures above its row.
+struct StandaloneTool: View {
+  let call: ToolCall
+
+  var body: some View {
+    if call.name == "voice_note", let result = call.result,
+      let note = VoiceNote(ToolPresentation.readable(result.text))
+    {
+      VoiceNoteView(note: note).padding(.leading, 38)
+    } else {
+      VStack(alignment: .leading, spacing: 4) {
+        if let images = call.result?.images, !images.isEmpty {
+          Pictures(pictures: images.map(Picture.attached)).padding(.leading, 38)
+        }
+
+        ToolBatchView(calls: [call], working: false)
+      }
     }
   }
 }
@@ -73,7 +96,9 @@ struct NoteMessage: View {
       )
       .font(.footnote.weight(.semibold))
       .foregroundStyle(Palette.muted)
-      MarkdownText(text: message.text)
+      MarkdownText(text: message.text, pictures: true)
+
+      if let images = message.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
     }
     .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -256,6 +281,8 @@ struct ToolSheet: View {
           }
 
           if !shown.diff.isEmpty { DiffLines(lines: shown.diff) }
+
+          if let images = call.result?.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
 
           if !shown.output.isEmpty {
             Text(shown.output)

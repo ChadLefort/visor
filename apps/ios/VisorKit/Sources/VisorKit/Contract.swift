@@ -1,22 +1,28 @@
 import Foundation
 
 /// What the app shares with the web app, from `contract.json`, which `tooling/ios-contract.ts`
-/// writes: the tool catalog and the Sentinel mark.
+/// writes: the tool catalog, the Sentinel mark, the themes, the provider marks and the file types
+/// each viewer takes.
 struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
   let renamed: [String: String]
   let sentinel: [SentinelLayer]
   let themes: [VisorTheme]
   let providerMarks: [ProviderMarkRule]
+  let media: [String: [String]]
 
+  // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
+  // without.
   static let shared: Contract = {
-    guard
-      let url = Bundle.module.url(forResource: "contract", withExtension: "json"),
-      let data = try? Data(contentsOf: url),
-      let contract = try? JSONDecoder().decode(Contract.self, from: data)
-    else { return Contract(tools: [:], renamed: [:], sentinel: [], themes: [], providerMarks: []) }
+    do {
+      guard let url = Bundle.module.url(forResource: "contract", withExtension: "json") else {
+        throw CocoaError(.fileNoSuchFile)
+      }
 
-    return contract
+      return try JSONDecoder().decode(Contract.self, from: Data(contentsOf: url))
+    } catch {
+      fatalError("contract.json didn't load: \(error)")
+    }
   }()
 }
 

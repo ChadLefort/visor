@@ -290,6 +290,8 @@ struct TimelineRow: View {
     switch item {
     case .batch(_, let calls):
       ToolBatchView(calls: calls, working: lastBatch && model.working)
+    case .tool(let call):
+      StandaloneTool(call: call)
     case .message(let message):
       switch message.role {
       case .user where message.shell != nil: ShellMessage(shell: message.shell!)
@@ -297,7 +299,10 @@ struct TimelineRow: View {
       case .user where message.source == "workflow":
         InstructionsRow(message: message, stage: message.workflowStage.map { model.ticket?.stageName($0) ?? $0 })
       case .user: UserBubble(message: message)
-      case .assistant: if !message.text.isEmpty { AssistantMessage(text: message.text) }
+      case .assistant:
+        if !message.text.isEmpty || !(message.images ?? []).isEmpty {
+          AssistantMessage(text: message.text, images: message.images ?? [])
+        }
       case .system: NoteMessage(message: message)
       case .tool:
         if message.toolName == "stage_report" {

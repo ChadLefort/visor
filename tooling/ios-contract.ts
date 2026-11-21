@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
 import { BUILT_IN_THEMES, readablePalette, terminalPalette } from '@visor/shared/appearance/themes';
+import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
 
@@ -43,6 +44,7 @@ export const iosContract = () =>
       renamed: Object.fromEntries(SAVED_TOOL_NAMES),
       sentinel: sentinel(),
       providerMarks: PROVIDER_MARKS,
+      media: MEDIA_EXTENSIONS,
       themes: BUILT_IN_THEMES.map((theme) => ({
         id: theme.id,
         name: theme.name,

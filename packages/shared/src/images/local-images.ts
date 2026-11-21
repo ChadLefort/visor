@@ -8,6 +8,28 @@ const IMAGE_TYPES: Record<string, string> = {
 
 export const RASTER_IMAGE_TYPES = [...new Set(Object.values(IMAGE_TYPES))];
 
+/**
+ * The file names each of the app's own viewers takes: a picture shows inline, video and audio play
+ * in the player, and anything else opens as a document.
+ */
+export const MEDIA_EXTENSIONS = {
+  image: Object.keys(IMAGE_TYPES),
+  video: ['mov', 'mp4', 'm4v', 'webm'],
+  audio: ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'opus', 'flac'],
+};
+
+export type MediaKind = keyof typeof MEDIA_EXTENSIONS | 'document';
+
+export const mediaKind = (name: string): MediaKind => {
+  const extension = name.split('.').at(-1)?.toLowerCase() ?? '';
+
+  const kind = (Object.keys(MEDIA_EXTENSIONS) as (keyof typeof MEDIA_EXTENSIONS)[]).find((key) =>
+    MEDIA_EXTENSIONS[key].includes(extension),
+  );
+
+  return kind ?? 'document';
+};
+
 /** A picture's type from its file name, or nothing for files that aren't pictures. */
 export const imageType = (path: string) => IMAGE_TYPES[path.split('.').at(-1)?.toLowerCase() ?? ''];
 

@@ -303,6 +303,69 @@ final class Tour: XCTestCase {
   /// A Rex terminal's panes, tabs and sessions, against a Visor whose Rex holds a session to try
   /// things on: `VISOR_REX` is a `visor://rex/<session>/<block>` link in it and `VISOR_SERVER` that
   /// Visor, for a demo started with `REX_SERVER`. It splits a pane and closes it again.
+  /// A chat with a picture and attached files, and a reply with headings, lists and a picture on the
+  /// Mac: `VISOR_MEDIA_CHAT` and `VISOR_BRIEFING_CHAT` name them.
+  func testMedia() throws {
+    let environment = ProcessInfo.processInfo.environment
+
+    guard let media = environment["VISOR_MEDIA_CHAT"], let briefing = environment["VISOR_BRIEFING_CHAT"] else {
+      throw XCTSkip("VISOR_MEDIA_CHAT and VISOR_BRIEFING_CHAT name no chats to open.")
+    }
+
+    app.launchArguments += ["-VisorOpen", "visor://chat/\(briefing)"]
+    app.launch()
+
+    XCTAssertTrue(app.staticTexts["☕ Home"].waitForExistence(timeout: 15))
+    shot("media-briefing")
+    app.swipeUp()
+    sleep(1)
+    shot("media-briefing-more")
+
+    let picture = app.buttons["Open the picture"].firstMatch
+
+    XCTAssertTrue(picture.waitForExistence(timeout: 5))
+    picture.tap()
+    XCTAssertTrue(app.buttons["Copy"].waitForExistence(timeout: 5))
+    shot("media-viewer")
+    app.buttons["Close"].firstMatch.tap()
+
+    app.terminate()
+    app.launchArguments = ["-VisorServer", server, "-VisorOpen", "visor://chat/\(media)"]
+    app.launch()
+
+    let notes = app.buttons["Open chamber notes.txt"].firstMatch
+
+    XCTAssertTrue(notes.waitForExistence(timeout: 15))
+    shot("media-message")
+    app.swipeDown()
+    sleep(1)
+    shot("media-message-top")
+    notes.tap()
+    sleep(4)
+    shot("media-quicklook-text")
+    XCTAssertTrue(app.staticTexts["chamber notes"].exists || app.navigationBars.firstMatch.exists)
+    app.navigationBars.buttons.firstMatch.tap()
+    sleep(1)
+
+    let memo = app.buttons["Open memo.m4a"].firstMatch
+
+    XCTAssertTrue(memo.waitForExistence(timeout: 5))
+    memo.tap()
+    sleep(4)
+    shot("media-quicklook-audio")
+    app.navigationBars.buttons.firstMatch.tap()
+
+    // The demo's chamber research reads the design's mockup, which shows above its call.
+    app.terminate()
+    app.launchArguments = ["-VisorServer", server, "-VisorOpen", "visor://chat/TEST-436"]
+    app.launch()
+    sleep(6)
+
+    for _ in 0..<6 where !app.buttons["Open the picture"].firstMatch.isHittable { app.swipeDown() }
+
+    shot("media-tool-picture")
+  }
+
   func testRex() throws {
     let environment = ProcessInfo.processInfo.environment
 

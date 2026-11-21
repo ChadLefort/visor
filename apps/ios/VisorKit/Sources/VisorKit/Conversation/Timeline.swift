@@ -23,11 +23,15 @@ public struct ToolCall: Sendable, Hashable, Identifiable {
 public enum TimelineItem: Sendable, Hashable, Identifiable {
   case message(Message)
   case batch(id: String, calls: [ToolCall])
+  /// A call that stands apart for what came back: pictures, or something finished to open, like a
+  /// voice note.
+  case tool(ToolCall)
 
   public var id: String {
     switch self {
     case .message(let message): message.id
     case .batch(let id, _): "batch:\(id)"
+    case .tool(let call): "tool:\(call.id)"
     }
   }
 }
@@ -57,7 +61,7 @@ public enum Timeline {
     }
     var items: [TimelineItem] = []
 
-    for message in messages + started {
+    for message in withoutShownImages(messages) + started {
       let info = ToolCatalog.info(message.toolName ?? "")
 
       // Its replies show as buttons above the composer instead; a refused call shows like any failure.
@@ -77,6 +81,12 @@ public enum Timeline {
       let call = ToolCall(
         message: message, live: live[message.toolCallId ?? ""], result: results[message.toolCallId ?? ""])
 
+      if let result = call.result, standsAlone(result) {
+        items.append(.tool(call))
+
+        continue
+      }
+
       if case .batch(let id, let calls) = items.last {
         items[items.count - 1] = .batch(id: id, calls: calls + [call])
       } else {
@@ -85,6 +95,32 @@ public enum Timeline {
     }
 
     return items
+  }
+
+  // A generated image already shows with its call, so a reply that embeds the same file would show
+  // it twice, as `withoutShownImages` in the web app's presentation has it. One the chat couldn't
+  // carry has no copy on its call, so the reply's stays.
+  static func withoutShownImages(_ messages: [Message]) -> [Message] {
+    let shown = Set(
+      messages.compactMap { message -> String? in
+        guard message.toolName == "generate_image", !(message.images ?? []).isEmpty else { return nil }
+
+        return message.text.firstMatch(of: /Saved the image to (.+?\.(?:png|jpg|webp))\./).map { String($0.1) }
+      })
+
+    guard !shown.isEmpty else { return messages }
+
+    return messages.compactMap { message in
+      guard message.role == .assistant else { return message }
+
+      let text = message.text.replacing(/!\[[^\]]*\]\(([^)\s]+)\)/) { shown.contains(String($0.1)) ? "" : String($0.0) }
+
+      guard text != message.text else { return message }
+
+      let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+
+      return trimmed.isEmpty ? nil : message.with(text: trimmed)
+    }
   }
 
   private static let phrases: [String: @Sendable (Int) -> String] = [
