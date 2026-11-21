@@ -2,6 +2,20 @@ import AppIntents
 import Foundation
 import VisorKit
 
+/// What the intents that run in the app's process do there. The app registers it at launch; the
+/// widget extension, which builds the same intents for its buttons, has none.
+@MainActor
+protocol VisorIntentHandler {
+  func ask() async throws
+  func stop(_ key: String) async throws
+  func approve(_ key: String) async throws
+}
+
+@MainActor
+enum VisorIntents {
+  static var handler: (any VisorIntentHandler)?
+}
+
 /// Opens Sentinel and starts listening: the Action button, Control Center, the Lock Screen and Siri.
 struct TalkToVisorIntent: AppIntent {
   static let title: LocalizedStringResource = "Talk to Visor"
@@ -18,10 +32,9 @@ struct AskVisorIntent: AudioRecordingIntent {
   static let title: LocalizedStringResource = "Ask Visor"
   static let description = IntentDescription("Listens and answers out loud, with Sentinel in the Dynamic Island.")
 
+  @MainActor
   func perform() async throws -> some IntentResult {
-    #if !WIDGETS
-      try await QuickAsk.shared.toggle()
-    #endif
+    try await VisorIntents.handler?.ask()
 
     return .result()
   }
@@ -51,10 +64,9 @@ struct StopRunIntent: LiveActivityIntent {
     self.key = key
   }
 
+  @MainActor
   func perform() async throws -> some IntentResult {
-    #if !WIDGETS
-      await AppModel.shared.stopNow(key)
-    #endif
+    try await VisorIntents.handler?.stop(key)
 
     return .result()
   }
@@ -75,10 +87,9 @@ struct ApproveIntent: LiveActivityIntent {
     self.key = key
   }
 
+  @MainActor
   func perform() async throws -> some IntentResult {
-    #if !WIDGETS
-      await AppModel.shared.approveNow(key)
-    #endif
+    try await VisorIntents.handler?.approve(key)
 
     return .result()
   }

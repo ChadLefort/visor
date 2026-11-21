@@ -10,6 +10,7 @@ struct VisorApp: App {
   init() {
     Fonts.register()
     Fonts.styleTitles()
+    VisorIntents.handler = IntentHandler()
   }
 
   var body: some Scene {
