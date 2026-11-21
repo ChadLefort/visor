@@ -177,6 +177,7 @@ struct ConversationRow: View {
 struct ArchivedView: View {
   @Environment(AppModel.self) private var app
   @State private var items: [Ticket] = []
+  @State private var failure: String?
 
   nonisolated struct Page: Decodable { let items: [Ticket] }
 
@@ -196,8 +197,18 @@ struct ArchivedView: View {
     .scrollContentBackground(.hidden)
     .background(Palette.bg)
     .navigationTitle("Archived")
+    .overlay {
+      if let failure {
+        ContentUnavailableView("Couldn't load", systemImage: "exclamationmark.triangle", description: Text(failure))
+      }
+    }
     .task {
-      items = (try? await app.client?.get("/api/conversations/archived", as: Page.self))?.items ?? []
+      do {
+        items = try await app.client?.get("/api/conversations/archived", as: Page.self).items ?? []
+        failure = nil
+      } catch {
+        failure = error.localizedDescription
+      }
     }
   }
 }
