@@ -271,7 +271,7 @@ it('explains unavailable providers and missing account sources without calling u
   for (const [reason, message] of [
     ['provider-not-selected', 'No provider selected'],
     ['unsupported-provider', 'Account limits are unavailable'],
-    ['adapter-not-configured', 'Configure the usage adapter'],
+    ['adapter-not-configured', 'This build of Visor reads no account usage'],
     ['account-not-configured', 'No account configured'],
     ['no-limits-reported', 'No usage percentages reported'],
   ] as const) {

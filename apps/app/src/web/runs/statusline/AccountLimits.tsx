@@ -45,7 +45,7 @@ const WindowName: React.FC<{ label: string }> = ({ label }) => (
 const UNAVAILABLE_REASONS: Record<NonNullable<ProviderUsageSnapshot['reason']>, string> = {
   'provider-not-selected': 'No provider selected.',
   'unsupported-provider': 'Account limits are unavailable for this provider.',
-  'adapter-not-configured': 'Configure the usage adapter in Settings.',
+  'adapter-not-configured': 'This build of Visor reads no account usage.',
   'account-not-configured': 'No account configured for this provider.',
   'no-limits-reported': 'No usage percentages reported.',
   closed: 'Usage reader restarting. Try again shortly.',
