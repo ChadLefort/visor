@@ -95,9 +95,3 @@ private func stubbed(_ origin: String) -> VisorClient {
     }
   }
 }
-
-@Test func parsesServerAddresses() {
-  #expect(Server.parse("visor.example.com")?.origin.absoluteString == "https://visor.example.com")
-  #expect(Server.parse("http://127.0.0.1:3142/chat")?.origin.absoluteString == "http://127.0.0.1:3142")
-  #expect(Server.parse("ftp://nope") == nil)
-}

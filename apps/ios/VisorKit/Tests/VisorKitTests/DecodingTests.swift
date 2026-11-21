@@ -3,11 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-/// Captured from `bun run dev:demo`, so the models keep reading what the server sends.
-private func fixture(_ name: String) throws -> Data {
-  try Data(contentsOf: Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: nil)!)
-}
-
 @Test func decodesTheDemoDashboard() throws {
   let dashboard = try JSONDecoder().decode(Dashboard.self, from: fixture("dashboard.json"))
 

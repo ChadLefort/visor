@@ -13,9 +13,11 @@ struct ForecastTests {
 
     #expect(forecast.now?.temperature == 62.4)
     #expect(forecast.hourly.count == 12)
-    #expect(forecast.hourly[0].date != nil)
+    #expect(forecast.hourly[0].date == ISO8601.date("2026-11-21T09:00:00Z"))
     #expect(forecast.daily.count == 7)
-    #expect(forecast.daily[0].day != nil)
+    #expect(
+      forecast.daily[0].day.map { Calendar.current.dateComponents([.year, .month, .day], from: $0) }
+        == DateComponents(year: 2026, month: 11, day: 21))
     #expect(forecast.daily[0].low == 48)
   }
 }

@@ -3,13 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-/// Captured from `bun run dev:demo`, so the Jira and GitHub models keep reading what the server sends.
-private func fixture<T: Decodable>(_ name: String, as type: T.Type = T.self) throws -> T {
-  let url = try #require(Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: nil))
-
-  return try JSONDecoder().decode(type, from: Data(contentsOf: url))
-}
-
 @Test func laysTheDemoBoardOutInItsColumns() throws {
   let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(nil))
   let issues: [JiraIssue] = try fixture("jira-board.json")
