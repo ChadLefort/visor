@@ -97,7 +97,7 @@ final class QuickAsk {
       state.phase = .speaking
       state.reply = speech
       push(now: true)
-      try await session.speak(speech, client: client, every: .milliseconds(220)) { [weak self] levels in
+      await session.speak(speech, client: client, every: .milliseconds(220)) { [weak self] levels in
         self?.state.levels = levels
         self?.push()
       }

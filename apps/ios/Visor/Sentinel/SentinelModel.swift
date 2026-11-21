@@ -43,8 +43,6 @@ final class SentinelModel {
 
     defer { session.stop() }
 
-    listen()
-
     do {
       try await session.start { [weak self] in self?.hear($0) }
     } catch let error as VoiceSession.MicrophoneOff {
@@ -56,6 +54,8 @@ final class SentinelModel {
 
       return
     }
+
+    listen()
 
     while let ending = await session.turn(.conversation) {
       switch ending {
@@ -124,7 +124,7 @@ final class SentinelModel {
       reply = speech
       phase = .speaking
       _ = session.take()
-      try await session.speak(speech, client: client, every: .milliseconds(80)) { [weak self] in self?.levels = $0 }
+      await session.speak(speech, client: client, every: .milliseconds(80)) { [weak self] in self?.levels = $0 }
     } catch {
       if !Task.isCancelled { phase = .failed(error.localizedDescription) }
     }

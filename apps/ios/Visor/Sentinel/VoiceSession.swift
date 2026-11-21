@@ -61,25 +61,19 @@ final class VoiceSession {
   }
 
   /// Says `text` in Visor's own voice, which the server reads with Piper, handing the clip's bars to
-  /// `show` as they move. The phone's own voice stands in when the server says it can't speak or its
-  /// clip won't play.
-  func speak(
-    _ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void
-  ) async throws {
+  /// `show` as they move. The answer matters more than the voice, so the phone's own says it when
+  /// the clip can't be had or played, and nothing does once the owner has cut in.
+  func speak(_ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void) async {
     let clip: VoiceClip
     let audio: Data
 
     do {
       clip = try await client.post("/api/speech/speak", ["text": text])
       audio = try await client.download("/api/speech/clips/\(VisorClient.escape(clip.id))/audio")
-    } catch is VisorError {
-      guard !Task.isCancelled else { return }
-
-      return await engine.say(text)
     } catch {
       guard !Task.isCancelled else { return }
 
-      throw error
+      return await engine.say(text)
     }
 
     let bars = clip.bars(VoiceLevels.count).map(Float.init)
