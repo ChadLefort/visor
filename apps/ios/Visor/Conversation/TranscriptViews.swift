@@ -3,11 +3,12 @@ import VisorKit
 
 /// What the owner said, on the right in a panel bubble.
 struct UserBubble: View {
+  @Environment(AppModel.self) private var app
   let message: Message
 
   var body: some View {
-    HStack {
-      Spacer(minLength: 48)
+    HStack(alignment: .top, spacing: 10) {
+      Spacer(minLength: 40)
 
       MessageWithFiles(text: message.text)
         .foregroundStyle(Palette.text)
@@ -15,6 +16,9 @@ struct UserBubble: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(Palette.panelLight, in: .rect(cornerRadius: 18))
+
+      // The owner's photo beside their messages, as Sentinel sits beside Visor's.
+      if app.ownerPhoto != nil { AccountAvatar(owner: app.owner, size: 26).padding(.top, 2) }
     }
   }
 }

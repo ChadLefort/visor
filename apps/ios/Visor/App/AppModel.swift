@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 import VisorKit
 
 /// Who's signed in, from `GET /api/session`.
@@ -48,6 +49,8 @@ final class AppModel {
   private(set) var server: Server?
   private(set) var client: VisorClient?
   private(set) var owner: Owner?
+  /// The owner's profile photo, as Settings in Visor took it; nil shows their initials.
+  private(set) var ownerPhoto: UIImage?
   private(set) var dashboard: Dashboard?
   /// Needs you as the server lists it, with its wording and actions.
   private(set) var needs = Needs()
@@ -217,6 +220,7 @@ final class AppModel {
 
     Task {
       await loadSession()
+      await loadPhoto()
       await loadModels()
       await loadWeather()
       await loadUsage()
@@ -279,6 +283,11 @@ final class AppModel {
     } catch let error as VisorError where error.signedOut {
       await renewSession()
     } catch {}
+  }
+
+  /// The owner's photo from `/api/profile/photo`, which answers 404 until one's set.
+  func loadPhoto() async {
+    ownerPhoto = (try? await client?.download("/api/profile/photo")).flatMap(UIImage.init(data:))
   }
 
   func loadUsage() async {
