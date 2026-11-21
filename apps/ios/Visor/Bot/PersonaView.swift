@@ -127,13 +127,11 @@ struct MemoryFileEditor: View {
     saving = true
     defer { saving = false }
 
-    do {
+    await app.attempt("Couldn't save \(file.fileName)") {
       let answer: MemoryFiles = try await client.post("/api/memory", [file.rawValue: text])
 
       files = answer
       text = answer.text(file)
-    } catch {
-      app.failure = "Couldn't save \(file.fileName): \(error.localizedDescription)"
     }
   }
 }

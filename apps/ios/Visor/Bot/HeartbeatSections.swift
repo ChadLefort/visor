@@ -16,7 +16,7 @@ struct HeartbeatStatusSection: View {
       }
 
       Button("Check now", systemImage: "waveform.path.ecg") {
-        Task { await app.attempt("Couldn't start a heartbeat check") { try await store.check($0) } }
+        Task { await app.attempt("Couldn't start a heartbeat check") { try await store.check(app.client) } }
       }
       .disabled(store.dirty || store.saved?.revision == 0)
     } footer: {
@@ -31,7 +31,7 @@ struct HeartbeatStatusSection: View {
   private func toggle(_ on: Bool) {
     Task {
       await app.attempt("Couldn't turn \(on ? "on" : "off") heartbeat messages") {
-        try await store.save($0, now: ["enabled": .bool(on)])
+        try await store.save(app.client, now: ["enabled": .bool(on)])
       }
     }
   }

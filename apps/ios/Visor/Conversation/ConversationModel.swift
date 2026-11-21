@@ -82,15 +82,9 @@ final class ConversationModel {
 
   /// Runs a write against the conversation's own Visor, showing what went wrong instead of throwing.
   func perform(_ action: @escaping (VisorClient) async throws -> Void) {
-    guard let client else { return }
+    guard let client, let app else { return }
 
-    Task {
-      do {
-        try await action(client)
-      } catch {
-        app?.failure = error.localizedDescription
-      }
-    }
+    Task { await app.attempt { try await action(client) } }
   }
 
   private func receive(_ event: ServerSentEvent) {
@@ -156,13 +150,12 @@ final class ConversationModel {
     Task {
       defer { loadingEarlier = false }
 
-      let page: Page
+      var read: Page?
 
-      do {
-        page = try await client.get(path, as: Page.self)
-      } catch {
+      await app?.attempt("Couldn't show earlier messages") { read = try await client.get(path, as: Page.self) }
+
+      guard let page = read else {
         earlierPages -= 1
-        app?.failure = error.localizedDescription
 
         return
       }
@@ -178,11 +171,12 @@ final class ConversationModel {
     }
   }
 
-  // The owner has read the finished reply once it's on screen.
+  // The owner has read the finished reply once it's on screen. It happens on its own, so a failure
+  // isn't the owner's to hear about; the next look marks it again.
   private func markSeen(_ ticket: Ticket) {
-    guard ticket.unseenCompletion == true, let completion = ticket.completion?.id else { return }
+    guard ticket.unseenCompletion == true, let completion = ticket.completion?.id, let client else { return }
 
-    perform { try await $0.send("/api/conversations/seen", ["key": ticket.key, "completion": completion]) }
+    Task { try? await client.send("/api/conversations/seen", ["key": ticket.key, "completion": completion]) }
   }
 
   // MARK: Actions
@@ -233,16 +227,10 @@ final class ConversationModel {
 
   /// Takes back a message the agent hasn't read yet, handing its text and images back to the composer.
   func withdraw(_ pending: PendingMessage, restore: @escaping (Restored) -> Void) {
-    guard let client else { return }
+    perform { [key] client in
+      let restored: Restored = try await client.post(AppModel.path(key, "withdraw"), ["id": pending.id])
 
-    Task {
-      do {
-        let restored: Restored = try await client.post(AppModel.path(key, "withdraw"), ["id": pending.id])
-
-        restore(restored)
-      } catch {
-        app?.failure = error.localizedDescription
-      }
+      restore(restored)
     }
   }
 

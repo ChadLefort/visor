@@ -121,11 +121,7 @@ struct HomeAssistantView: View {
     busy = true
     defer { busy = false }
 
-    do {
-      try await action(client)
-    } catch {
-      app.failure = "\(what): \(error.localizedDescription)"
-    }
+    await app.attempt(what) { try await action(client) }
   }
 }
 

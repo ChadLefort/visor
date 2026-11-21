@@ -25,7 +25,7 @@ struct HeartbeatSettingsView: View {
     .safeAreaInset(edge: .bottom) {
       if store.dirty {
         SaveBar(count: store.pending.count, canSave: valid && !store.busy, discard: store.discard) {
-          await app.attempt("Couldn't save the heartbeat") { try await store.save($0) }
+          await app.attempt("Couldn't save the heartbeat") { try await store.save(app.client) }
         }
       }
     }
@@ -67,15 +67,4 @@ extension HeartbeatStore {
   var sources: [String] { value("sources")?.array?.compactMap(\.string) ?? [] }
 
   func minutes(_ key: String, fallback: Int) -> Int { value(key)?.number.map(Int.init) ?? fallback }
-}
-
-extension AppModel {
-  /// Runs a write and says what went wrong, for a screen that waits on it.
-  func attempt(_ what: String, _ action: (VisorClient?) async throws -> Void) async {
-    do {
-      try await action(client)
-    } catch {
-      failure = "\(what): \(error.localizedDescription)"
-    }
-  }
 }

@@ -188,11 +188,9 @@ enum Uploads {
         continue
       }
 
-      do {
+      await app.attempt("Couldn't upload \(url.lastPathComponent)") {
         sent.append(
           try await client.post("/api/uploads", Body(name: url.lastPathComponent, data: data.base64EncodedString())))
-      } catch {
-        app.failure = error.localizedDescription
       }
     }
 
