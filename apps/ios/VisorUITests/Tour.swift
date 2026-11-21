@@ -592,11 +592,14 @@ final class Tour: XCTestCase {
 
     XCTAssertTrue(changed.waitForExistence(timeout: 5))
     changed.tap()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 20))
     sleep(2)
-    shot("code-diff")
+    shot("code-editor")
 
-    app.buttons["File"].firstMatch.tap()
-    sleep(1)
+    // The app's own view of the file, its diff and its editing.
+    app.buttons["Actions"].firstMatch.tap()
+    app.buttons["Plain view"].firstMatch.tap()
+    sleep(2)
     shot("code-file")
 
     app.buttons["Edit"].firstMatch.tap()
@@ -605,8 +608,6 @@ final class Tour: XCTestCase {
     shot("code-editing")
     app.buttons["Save"].firstMatch.tap()
     sleep(3)
-    app.buttons["Changes"].firstMatch.tap()
-    sleep(1)
     shot("code-saved")
   }
 
