@@ -1,9 +1,10 @@
 // Draws the iPhone app's icons, one per built-in theme, its launch mark, from the Sentinel mark in
-// each theme's panel and accent, and the model providers' marks the web app draws: `bun tooling/ios-icons.ts`. Run it again when the mark or
-// a built-in theme changes.
-import { mkdir, writeFile } from 'node:fs/promises';
+// each theme's panel and accent, the model providers' marks and the Code tree's file icons the web
+// app draws: `bun tooling/ios-icons.ts`. Run it again when the mark, a built-in theme or an icon changes.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
 import { sentinelPaths } from '@visor/brand/svg';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { PROVIDER_MARKS, ProviderIcon } from '@visor/ui/BrandIcons';
@@ -66,6 +67,79 @@ const writeSet = async (
   await writeFile(join(folder, 'Contents.json'), json(contents));
 
   for (const [name, data] of Object.entries(files)) await writeFile(join(folder, name), data);
+};
+
+const FILE_ICONS = join(ROOT, 'apps/ios/Visor/Code/file-icons.json');
+
+// The keys of one of the icon package's lookup tables, which its resolver reads but doesn't export.
+const tableKeys = (source: string, table: string) => {
+  const body = source.split(`const ${table} = {`)[1]?.split('\n};')[0] ?? '';
+
+  return [...body.matchAll(/^\t"?([^":\n]+)"?: "[\w-]+",?$/gm)].map(([, key]) => key ?? '');
+};
+
+/**
+ * The Code tree's file icons as the web's tree draws them: each built-in icon as a template image,
+ * which file names and extensions show which, and each icon's color from the web's CSS.
+ */
+const fileIcons = async () => {
+  const resolver = createFileTreeIconResolver('complete');
+
+  const token = (path: string) =>
+    resolver.resolveIcon('file-tree-icon-file', path).token ?? 'default';
+
+  const source = await readFile(
+    join(ROOT, 'node_modules/@pierre/trees/dist/builtInIcons.js'),
+    'utf8',
+  );
+
+  const names: Record<string, string> = {};
+  const extensions: Record<string, string> = {};
+
+  // Each entry is checked against the resolver, so a table read wrong only leaves the entry out.
+  for (const name of tableKeys(source, 'BUILT_IN_FILE_NAME_TOKENS')) names[name] = token(name);
+
+  for (const extension of [
+    ...tableKeys(source, 'BUILT_IN_FILE_EXTENSION_TOKENS'),
+    ...tableKeys(source, 'COMPLETE_EXTENSION_OVERRIDES'),
+  ]) {
+    const found = token(`file.${extension}`);
+
+    if (found !== 'default') extensions[extension] = found;
+  }
+
+  const css = await readFile(
+    join(ROOT, 'packages/editor/src/tree/assets/file-type-icon.css'),
+    'utf8',
+  );
+
+  const colors: Record<string, string> = {};
+
+  for (const [, tokens = '', color = ''] of css.matchAll(
+    /:is\(([^)]*)\)\s*\{\s*color:\s*var\(--([\w-]+)\)/g,
+  ))
+    for (const [, item] of tokens.matchAll(/data-icon-token='([\w-]+)'/g))
+      if (item) colors[item] = color;
+
+  await writeFile(FILE_ICONS, json({ names, extensions, colors }));
+
+  const sprite = getBuiltInSpriteSheet('complete');
+
+  for (const [, id = '', viewBox = '0 0 16 16'] of sprite.matchAll(
+    /<symbol id="file-tree-builtin-([\w-]+)" viewBox="([^"]+)"/g,
+  )) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" color="#000" width="48" height="48" viewBox="${viewBox}">${sprite}<use href="#file-tree-builtin-${id}"/></svg>`;
+
+    await writeSet(
+      join(ASSETS, `FileType-${id}.imageset`),
+      {
+        images: [{ filename: 'icon.png', idiom: 'universal', scale: '3x' }],
+        info: INFO,
+        properties: { 'template-rendering-intent': 'template' },
+      },
+      { 'icon.png': await render(svg, 48) },
+    );
+  }
 };
 
 const main = async () => {
@@ -145,6 +219,7 @@ const main = async () => {
     await writeSet(join(folder, 'AccentColor.colorset'), colorSet(oneDark.palette.accent));
 
   await writeSet(join(WIDGET_ASSETS, 'WidgetBackground.colorset'), colorSet(oneDark.palette.bg));
+  await fileIcons();
 };
 
 if (import.meta.main) await main();

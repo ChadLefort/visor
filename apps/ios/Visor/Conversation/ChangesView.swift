@@ -57,7 +57,7 @@ struct ChangesView: View {
         Section("Not tracked yet") {
           ForEach(untracked, id: \.self) { path in
             HStack(spacing: 10) {
-              Image(systemName: FileIcon.symbol(path)).foregroundStyle(Palette.green).frame(width: 22)
+              FileTypeIcon(path: path).frame(width: 22)
               Text(path).font(.mono(13)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.head)
             }
           }
@@ -111,7 +111,7 @@ private struct ChangedFileRow: View {
     let folder = (file.path as NSString).deletingLastPathComponent
 
     HStack(spacing: 10) {
-      Image(systemName: FileIcon.symbol(name)).foregroundStyle(tint).frame(width: 22)
+      FileTypeIcon(path: name).frame(width: 22)
 
       VStack(alignment: .leading, spacing: 1) {
         Text(name).font(.mono(14, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
@@ -124,12 +124,23 @@ private struct ChangedFileRow: View {
 
       Spacer(minLength: 6)
 
+      Text(letter).font(.mono(12, weight: .bold)).foregroundStyle(tint)
+
       if file.binary {
         Text("binary").font(.caption).foregroundStyle(Palette.dim)
       } else {
         Text("+\(file.added)").font(.mono(12)).foregroundStyle(Palette.green)
         Text("-\(file.removed)").font(.mono(12)).foregroundStyle(Palette.red)
       }
+    }
+  }
+
+  private var letter: String {
+    switch file.change {
+    case .added: "A"
+    case .deleted: "D"
+    case .renamed: "R"
+    case .modified: "M"
     }
   }
 

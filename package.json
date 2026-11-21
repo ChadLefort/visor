@@ -101,6 +101,7 @@
     "e2e:visual:update": "bun run --cwd apps/app e2e:visual:update"
   },
   "devDependencies": {
+    "@pierre/trees": "1.0.0",
     "@playwright/test": "1.65.1",
     "@types/bun": "^1.4.4",
     "@types/node": "^26.6.6",

@@ -82,7 +82,7 @@ struct FolderView: View {
   private func row(_ entry: CodeTree.Entry, showPath: Bool) -> some View {
     NavigationLink(value: Route.file(folder, entry.path, entry.status)) {
       HStack(spacing: 10) {
-        Image(systemName: FileIcon.symbol(entry.name)).foregroundStyle(FileIcon.tint(entry.status)).frame(width: 22)
+        FileTypeIcon(path: entry.name).frame(width: 22)
 
         VStack(alignment: .leading, spacing: 1) {
           Text(entry.name).font(.mono(14)).foregroundStyle(FileIcon.tint(entry.status, base: Palette.text)).lineLimit(1)
@@ -346,21 +346,65 @@ struct CodeLine: View {
   }
 }
 
-/// A file's icon by its kind, and colours for its git state, as the web's tree shows them.
-enum FileIcon {
-  static func symbol(_ name: String) -> String {
-    switch (name as NSString).pathExtension.lowercased() {
-    case "ts", "tsx", "js", "jsx", "swift", "py", "rs", "go", "kt", "java", "rb", "sh":
-      "chevron.left.forwardslash.chevron.right"
-    case "md", "txt": "doc.text"
-    case "json", "yml", "yaml", "toml", "plist": "curlybraces"
-    case "css", "scss": "paintbrush"
-    case "html": "globe"
-    case "png", "jpg", "jpeg", "gif", "svg", "webp": "photo"
-    default: "doc"
-    }
+/// A file's icon as the web's file tree draws it, in its color, from `file-icons.json`, which
+/// `tooling/ios-icons.ts` writes with the icons.
+struct FileTypeIcon: View {
+  let path: String
+  var size: CGFloat = 18
+
+  var body: some View {
+    let token = Self.token(path)
+
+    Image("FileType-\(token)")
+      .resizable()
+      .renderingMode(.template)
+      .scaledToFit()
+      .frame(width: size, height: size)
+      .foregroundStyle(Self.color(token))
+      .accessibilityHidden(true)
   }
 
+  private struct Table: Decodable {
+    let names: [String: String]
+    let extensions: [String: String]
+    let colors: [String: String]
+  }
+
+  private static let table: Table? = Bundle.main.url(forResource: "file-icons", withExtension: "json")
+    .flatMap { try? Data(contentsOf: $0) }
+    .flatMap { try? JSONDecoder().decode(Table.self, from: $0) }
+
+  /// By its whole name first, then its extensions from the longest, like `d.ts` before `ts`.
+  static func token(_ path: String) -> String {
+    let name = (path as NSString).lastPathComponent.lowercased()
+
+    if let token = table?.names[name] { return token }
+
+    let parts = name.split(separator: ".", omittingEmptySubsequences: false).dropFirst()
+
+    for start in parts.indices {
+      if let token = table?.extensions[parts[start...].joined(separator: ".")] { return token }
+    }
+
+    return "default"
+  }
+
+  static func color(_ token: String) -> Color {
+    switch table?.colors[token] {
+    case "blue": Palette.blue
+    case "orange": Palette.orange
+    case "yellow": Palette.yellow
+    case "green": Palette.green
+    case "cyan": Palette.cyan
+    case "purple": Palette.purple
+    case "red": Palette.red
+    default: Palette.muted
+    }
+  }
+}
+
+/// Colours and letters for a file's git state, as the web's tree shows them.
+enum FileIcon {
   static func tint(_ status: String?, base: Color = Palette.dim) -> Color {
     switch status {
     case "modified", "renamed": Palette.yellow
