@@ -102,12 +102,16 @@ struct EditorWebView: UIViewRepresentable {
     document.addEventListener('selectionchange', report);
     """
 
+  /// One store for every editor screen while the app runs, so a folder's open files carry from one
+  /// file opened in the tree to the next, as the web keeps them.
+  @MainActor private static let storage = WKWebsiteDataStore.nonPersistent()
+
   func makeCoordinator() -> Coordinator { Coordinator(authority: client.server.authority, editor: editor) }
 
   func makeUIView(context: Context) -> EditorWKWebView {
     let configuration = WKWebViewConfiguration()
 
-    configuration.websiteDataStore = .nonPersistent()
+    configuration.websiteDataStore = Self.storage
     configuration.userContentController.add(context.coordinator, name: "visorEditor")
     configuration.userContentController.addUserScript(
       WKUserScript(source: Self.selectionScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
