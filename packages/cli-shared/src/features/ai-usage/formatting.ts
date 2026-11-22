@@ -21,6 +21,7 @@ export const usageWindowLabel = (minutes: number) => {
 
   if (minutes === 10_080) return 'Weekly limit';
 
+  // Calendar months run 28 to 31 days.
   if (minutes >= 40_320 && minutes <= 44_640) return 'Monthly limit';
 
   return `${Math.round(minutes / 1440)}-day limit`;

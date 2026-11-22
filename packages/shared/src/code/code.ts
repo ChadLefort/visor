@@ -101,6 +101,7 @@ export const CodeEditSchema = z
 
 export type CodeEdit = z.infer<typeof CodeEditSchema>;
 
+// In order and apart, which is what makes one offset mean the same to the next.
 const inOrder = (edits: readonly CodeEdit[]) =>
   edits.every((edit, index) => index === 0 || (edits[index - 1]?.to ?? 0) <= edit.from);
 
