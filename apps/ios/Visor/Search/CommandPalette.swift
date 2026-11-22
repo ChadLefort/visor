@@ -49,7 +49,7 @@ struct CommandPalette: View {
           .listRowBackground(Palette.panel)
         }
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle("Go to")
       .navigationBarTitleDisplayMode(.inline)
       .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search or jump to")

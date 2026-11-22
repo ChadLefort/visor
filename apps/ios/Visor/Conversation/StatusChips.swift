@@ -309,7 +309,7 @@ struct ContextSheet: View {
         }
         .listRowBackground(Palette.panel)
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle("Context")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }

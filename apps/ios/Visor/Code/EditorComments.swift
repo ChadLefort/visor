@@ -196,7 +196,7 @@ struct CommentComposer: View {
         }
         .listRowBackground(Palette.panel)
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle(request.draft.whole == true ? "Comment on the file" : "Comment")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -259,7 +259,7 @@ struct CommentThreadView: View {
         ContentUnavailableView("This comment is gone", systemImage: "text.bubble")
       }
     }
-    .listScreen()
+    .scrollContentBackground(.hidden)
     .navigationTitle(thread?.label ?? "Comment")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -385,7 +385,7 @@ struct CommentList: View {
             description: Text("Select lines and choose Comment to leave one."))
         }
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle("Comments")
       .navigationBarTitleDisplayMode(.inline)
       .navigationDestination(for: String.self) { CommentThreadView(id: $0, editor: editor) { dismiss() } }
