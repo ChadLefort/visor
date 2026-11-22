@@ -3,7 +3,7 @@ import Testing
 
 @testable import VisorKit
 
-/// The cases `apps/app/src/web/jira/reachable.test.ts` runs too.
+/// The cases `packages/shared/src/jira-reachable.test.ts` runs too.
 private struct ReachableCase: Decodable, Sendable, CustomTestStringConvertible {
   let name: String
   let statuses: [String]
@@ -18,7 +18,7 @@ private func transition(_ id: String, _ status: String) -> JiraTransition {
   JiraTransition(id: id, name: "Move to \(status)", status: status, statusCategory: nil)
 }
 
-@Test(arguments: try sharedFixture("apps/app/src/web/jira/reachable.fixtures.json", as: [ReachableCase].self))
+@Test(arguments: try sharedFixture("packages/shared/src/jira-reachable.fixtures.json", as: [ReachableCase].self))
 private func reachesLikeTypeScript(_ item: ReachableCase) {
   #expect(
     JiraBoard.reachableStatuses(item.statuses, from: item.current, transitions: item.transitions) == item.expected)

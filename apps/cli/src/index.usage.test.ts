@@ -181,7 +181,7 @@ it("reads Pi's Anthropic sign-in with the token Pi renews and saves, invoking no
   });
 });
 
-it.skipIf(process.platform === 'win32')('rejects FIFO credentials promptly', () => {
+it('rejects FIFO credentials promptly', () => {
   rmSync(authPath);
 
   const fifo = spawnSync('/usr/bin/mkfifo', [authPath], { encoding: 'utf8' });

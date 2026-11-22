@@ -5,10 +5,6 @@ import { restoreEnv } from '../../../env.fixture';
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 
-await mock.module('@visor/cli-shared/utils/shell', () => ({
-  runCapture: mock(),
-}));
-
 // Pi's Anthropic sign-in, as Pi hands it over: refreshed already, or one to sign in again.
 const piAnthropic = mock(async (): Promise<{ token: string } | 'sign-in-required' | null> => null);
 

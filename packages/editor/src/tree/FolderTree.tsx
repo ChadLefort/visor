@@ -31,7 +31,7 @@ import {
 import { EditorLaunchError } from '../open-in/OpenInEditor';
 import { useEditorLaunch } from '../open-in/useEditorLaunch';
 import { copyPath, foldersOf, nameOf, parentOf, plainPath } from './paths';
-import { entriesAt, focusRow, useRowMarking } from './rows';
+import { entriesAt, focusRow, TREE_ROWS, useRowMarking } from './rows';
 import { TREE_CSS } from './tree-css';
 import { TreeDialogs } from './TreeDialogs';
 import { TreeFilter } from './TreeFilter';
@@ -598,8 +598,7 @@ const useTreeModel = ({ editable, files, listing, selected, latest }: TreeOption
     initialExpansion: 'closed',
     initialExpandedPaths: ancestors(selected),
     initialSelectedPaths: selected ? [selected] : [],
-    flattenEmptyDirectories: true,
-    fileTreeSearchMode: 'hide-non-matches',
+    ...TREE_ROWS,
     unsafeCSS: TREE_CSS,
     onSearchChange: (value) => latest().followFilter(value),
     onSelectionChange: (selection) => {

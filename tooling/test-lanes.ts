@@ -139,20 +139,11 @@ export const kotlinLane = (files: readonly string[]): Lane[] =>
     ? [{ name: 'kotlin', args: [], script: 'frame:test:kotlin' }]
     : [];
 
-/** The fixtures the Swift tests share with the TypeScript tests, as their `sharedFixture` calls name them. */
-export const swiftFixtures = (root = ROOT) => {
-  const paths = new Set<string>();
+/** The list of fixtures the Swift tests share with the TypeScript tests. Swift's `sharedFixture` reads only these. */
+const SHARED_FIXTURES = 'packages/shared/shared-fixtures.json';
 
-  for (const file of new Bun.Glob(`${IOS}/VisorKit/Tests/**/*.swift`).scanSync({ cwd: root })) {
-    for (const [, path] of readFileSync(join(root, file), 'utf8').matchAll(
-      /sharedFixture\(\s*"([^"]+)"/g,
-    )) {
-      if (path) paths.add(path);
-    }
-  }
-
-  return paths;
-};
+export const sharedFixtures = (root = ROOT) =>
+  z.array(z.string()).parse(JSON.parse(readFileSync(join(root, SHARED_FIXTURES), 'utf8')));
 
 /**
  * The iPhone app's Swift tests, which Swift runs rather than Bun. They read the app, its tooling and
@@ -162,7 +153,8 @@ const SWIFT_SOURCES = new Set([
   'tooling/swift.ts',
   'tooling/xcode.ts',
   'tooling/ios-contract.ts',
-  ...swiftFixtures(),
+  SHARED_FIXTURES,
+  ...sharedFixtures(),
 ]);
 
 export const swiftLane = (files: readonly string[]): Lane[] =>

@@ -5,6 +5,12 @@ import { type KeyboardEvent, useRef } from 'react';
 
 import { plainPath, topMost } from './paths';
 
+/** How the tree lays out its rows, which the iPhone's `FileTree` follows from `file-tree.fixtures.json`. */
+export const TREE_ROWS = {
+  flattenEmptyDirectories: true,
+  fileTreeSearchMode: 'hide-non-matches',
+} as const;
+
 /** What an action on this row acts on: all that's selected if it's one of several, or just it. */
 export const entriesAt = (model: FileTree, path: string) => {
   const selected = model.getSelectedPaths().map(plainPath);

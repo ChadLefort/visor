@@ -1,7 +1,8 @@
 import { afterEach, expect, it } from 'bun:test';
 
+import { groupTodos } from '@visor/shared/todo-groups';
+
 import { dueTodayCount } from './due-count';
-import { groupTodos } from './todo-groups';
 
 const zone = process.env.TZ;
 

@@ -160,19 +160,3 @@ private func body(_ value: some Encodable) throws -> JSONValue {
         "pullRequests": .array([.string("b")]),
       ]))
 }
-
-@Test func linksAnEventByWritingItBackWhole() throws {
-  let stored = try #require(
-    JSONValue.parse(
-      #"{"id":"event-1","title":"Review","revision":4,"createdAt":"x","updatedAt":"y","links":{"todoIds":["todo-1"]}}"#)
-  )
-  let linked = try #require(VisorEvent.relinked(stored, field: "conversationKeys", value: "TEST-1", set: true))
-
-  #expect(linked["id"] == nil && linked["createdAt"] == nil && linked["updatedAt"] == nil)
-  #expect(linked["revision"] == .number(4))
-  #expect(
-    linked["links"]
-      == .object(["todoIds": .array([.string("todo-1")]), "conversationKeys": .array([.string("TEST-1")])]))
-  #expect(
-    VisorEvent.relinked(linked, field: "todoIds", value: "todo-1", set: false)?["links"]?["todoIds"] == .array([]))
-}

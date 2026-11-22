@@ -172,6 +172,31 @@ export const linkedTodo = <T extends Pick<Todo, 'id' | 'series' | 'completedAt'>
   return todos.find((todo) => !todo.completedAt && todoSeries(todo) === series) ?? named;
 };
 
+/**
+ * The todos an event can still link: one per series, its open occurrence, leaving out a series
+ * already linked through any of its occurrences.
+ */
+export const linkableTodos = <T extends Pick<Todo, 'id' | 'series' | 'completedAt'>>(
+  todos: readonly T[],
+  linkedIds: readonly string[],
+) => {
+  const linked = new Set(
+    linkedIds.map((id) => {
+      const todo = todos.find((item) => item.id === id);
+
+      return todo ? todoSeries(todo) : id;
+    }),
+  );
+
+  return [...new Set(todos.map(todoSeries))]
+    .filter((series) => !linked.has(series))
+    .flatMap((series) => {
+      const todo = linkedTodo(todos, series);
+
+      return todo && !todo.completedAt ? [todo] : [];
+    });
+};
+
 /** How long a completed todo stays in the dashboard, beside the open ones. */
 export const RECENT_DONE_MS = 7 * 24 * 60 * 60_000;
 

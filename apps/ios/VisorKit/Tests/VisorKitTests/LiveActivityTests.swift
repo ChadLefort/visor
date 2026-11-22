@@ -51,13 +51,7 @@ private struct RunsCase: Decodable, Sendable, CustomTestStringConvertible {
   var testDescription: String { name }
 }
 
-private let runsCases: [RunsCase] = {
-  (try? sharedFixture("apps/app/src/server/push/activities.fixtures.json", as: [RunsCase].self)) ?? []
-}()
-
-@Test func theFixtureHasCases() { #expect(runsCases.count > 5) }
-
-@Test(arguments: runsCases)
+@Test(arguments: try sharedFixture("apps/app/src/server/push/activities.fixtures.json", as: [RunsCase].self))
 private func theActivityShowsWhatTheServerPushes(_ item: RunsCase) throws {
   let now = try #require(ISO8601.date(item.now))
   let content = RunsActivity.of(item.tickets, previous: item.previous, now: now) {

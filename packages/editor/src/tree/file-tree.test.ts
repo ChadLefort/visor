@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test';
 import { FileTree } from '@pierre/trees';
 
 import cases from './file-tree.fixtures.json';
+import { TREE_ROWS } from './rows';
 
 // The rows the web's tree shows with every folder open, or for a search, as the iPhone's
 // `FileTree` in VisorKit lays them out from the same fixture.
@@ -17,9 +18,8 @@ const rowsOf = ({
 }) => {
   const tree = new FileTree({
     paths: [...paths, ...folders.map((folder) => `${folder}/`)],
-    flattenEmptyDirectories: true,
+    ...TREE_ROWS,
     initialExpansion: 'open',
-    fileTreeSearchMode: 'hide-non-matches',
   });
 
   if (query) tree.openSearch(query);

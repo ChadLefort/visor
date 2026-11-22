@@ -1,4 +1,5 @@
 import type { Cron } from '@visor/shared/crons';
+import { moveTarget } from '@visor/shared/todo-groups';
 import type { Todo } from '@visor/shared/todo-list';
 import type { Ticket } from '@visor/shared/types';
 import { GripVertical } from 'lucide-react';
@@ -12,7 +13,6 @@ import {
 } from 'react-aria-components';
 
 import { dueLabel } from './todo-dates';
-import { moveTarget } from './todo-groups';
 import type { TodoState } from './todo-state';
 import { useTodoTip } from './todo-tip';
 import { TodoCompletion } from './TodoCompletion';

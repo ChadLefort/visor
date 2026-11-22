@@ -6,22 +6,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { plainFingerprint } from '@visor/shared/certificates';
-import {
-  LINK_ACCEPT_PATH,
-  LINK_BACKEND_PATH,
-  LINK_CERTIFICATE_PATH,
-  LINK_CHAT_PATH,
-  LINK_CLAIM_PATH,
-  LINK_NOW_PATH,
-  LINK_PAIR_PATH,
-  LINK_REPORT_PATH,
-  LINK_SYNC_PATH,
-} from '@visor/shared/link';
-import { RequestError } from '@visor/shared/responses';
+import { LINK_CHAT_PATH, LINK_REPORT_PATH } from '@visor/shared/link';
+import { Hono } from 'hono';
 
+import { failure, type PublicEnv } from '@/lib/http/middleware.server';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 import { linkForSharing } from '@/server/link/application-link';
+import { createLinkedServerRoutes } from '@/server/link/keyed-route';
 import { createPairing } from '@/server/link/pairing';
 import { createLinkService } from '@/server/link/service';
 import { createAuthority, issueOwnLeaf } from '@/server/sharing/authority';
@@ -35,10 +27,6 @@ import { checkInstances } from './check';
 // between them is checked as on a home network: Cake leads, holds the group's authority and
 // serves the owner's own certificate files, reached through a stand-in for its reverse proxy's
 // public address; the two Macs share as visor-<name>.local with Visor's own certificates.
-
-type Reply = unknown;
-
-type Route = (headers: Headers, body: unknown) => Promise<Reply> | Reply;
 
 type Node = {
   name: string;
@@ -107,60 +95,32 @@ const transport = (async (input: string | URL | Request, init?: BunFetchRequestI
   return fetch(url, { ...init, unix, tls: init?.tls ?? { ca: world.publicRoots } });
 }) as typeof fetch;
 
-const answer = async (route: Route | undefined, request: Request) => {
-  if (!route) return Response.json({ error: 'Endpoint not found.' }, { status: 404 });
+// A chat handed over, or how one went, is heard and answered as the instance's chats would.
+const heard = (node: Node, path: string) => (headers: Headers, body: unknown) => {
+  const from = node.link.caller(headers)?.url;
 
-  try {
-    const reply = await route(request.headers, await request.json().catch(() => ({})));
+  if (!from) return undefined;
 
-    return reply === undefined
-      ? Response.json({ error: 'Unknown linked instance.' }, { status: 401 })
-      : Response.json(reply);
-  } catch (error) {
-    const status = error instanceof RequestError ? error.status : 500;
+  node.heard.push({ path, from, body });
 
-    return Response.json({ error: (error as Error).message }, { status });
-  }
+  return path === LINK_CHAT_PATH ? { key: `chat-on-${node.name}` } : { ok: true };
 };
 
-// A chat handed over, or how one went, is heard and answered as the keyed routes would.
-const heard =
-  (node: Node, path: string): Route =>
-  (headers, body) => {
-    const from = node.link.caller(headers)?.url;
+// The routes a linked instance reaches, as the server mounts them, over this node's own pieces.
+const handle = (node: Node) => {
+  const app = {
+    link: {
+      ...node.link,
+      fromLinkedInstance: (headers: Headers) => Boolean(node.link.sender(headers)),
+    },
+    pairing: node.pairing,
+    sharing: node.sharing,
+    linkedChats: { chatFor: heard(node, LINK_CHAT_PATH), reportFor: heard(node, LINK_REPORT_PATH) },
+  } as unknown as Parameters<typeof createLinkedServerRoutes>[0];
 
-    if (!from) return undefined;
+  const routes = new Hono<PublicEnv>().onError(failure).route('/', createLinkedServerRoutes(app));
 
-    node.heard.push({ path, from, body });
-
-    return path === LINK_CHAT_PATH ? { key: `chat-on-${node.name}` } : { ok: true };
-  };
-
-const routes = (node: Node): Record<string, Route> => ({
-  [LINK_ACCEPT_PATH]: (_headers, body) => node.link.accept(body),
-  [LINK_SYNC_PATH]: (headers, body) => node.link.receive(headers, body),
-  [LINK_NOW_PATH]: (headers) => node.link.nowFor(headers),
-  [LINK_BACKEND_PATH]: (headers, body) => node.link.backendFor(headers, body),
-  [LINK_CLAIM_PATH]: (headers) => node.link.claim(headers),
-  [LINK_CERTIFICATE_PATH]: (headers, body) => {
-    const caller = node.link.caller(headers);
-
-    return caller ? node.sharing.signForMember(caller.url, body) : undefined;
-  },
-  [LINK_CHAT_PATH]: heard(node, LINK_CHAT_PATH),
-  [LINK_REPORT_PATH]: heard(node, LINK_REPORT_PATH),
-});
-
-const handle = (node: Node) => async (request: Request) => {
-  const path = new URL(request.url).pathname;
-
-  if (path === LINK_PAIR_PATH) {
-    const { status, body } = await node.pairing.receive(await request.json());
-
-    return Response.json(body, { status });
-  }
-
-  return answer(routes(node)[path], request);
+  return (request: Request) => routes.fetch(request, { address: '127.0.0.1' });
 };
 
 // Serves `host` on a socket of its own with this certificate, replacing what served it before.

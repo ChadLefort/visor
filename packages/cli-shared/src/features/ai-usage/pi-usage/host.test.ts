@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from 'bun:test';
+import { afterAll, afterEach, beforeAll, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,6 +13,7 @@ let folder = '';
 
 const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
 const hour = 3_600_000;
+const mark = (name: string) => join(folder, `ran-${name}`);
 
 const codexUsage = {
   plan_type: 'plus',
@@ -64,8 +65,6 @@ beforeAll(async () => {
 
   // The owner's own Pi setup, none of which the usage session may start: an extension, a listed
   // one and an MCP server, each leaving a mark if it runs.
-  const mark = (name: string) => join(folder, `ran-${name}`);
-
   const extension = (name: string) =>
     `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(mark(name))}, 'x'); export default () => {};`;
 
@@ -100,10 +99,15 @@ beforeAll(async () => {
   );
 });
 
-afterAll(async () => {
+// Each test starts the session for itself.
+afterEach(async () => {
   const { closeUsageHost } = await import('./host');
 
   await closeUsageHost();
+  requests.length = 0;
+});
+
+afterAll(async () => {
   globalThis.fetch = originalFetch;
   restoreEnv(originalEnv);
   await rm(folder, { recursive: true, force: true });
@@ -147,7 +151,13 @@ it("starts none of the owner's extensions or MCP servers, and leaves nothing in 
   const { usageHost } = await import('./host');
 
   await usageHost();
-  await Bun.sleep(200);
+  // A process like the MCP server, started after the session would have started it, has run.
+  await Bun.spawn([
+    process.execPath,
+    '-e',
+    `require('fs').writeFileSync(${JSON.stringify(mark('after'))}, 'x')`,
+  ]).exited;
+  expect(existsSync(mark('after'))).toBe(true);
 
   for (const name of ['found', 'listed', 'mcp'])
     expect(existsSync(join(folder, `ran-${name}`))).toBe(false);

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { reachableStatuses } from './reachable';
-import cases from './reachable.fixtures.json';
+import { reachableStatuses } from './jira-reachable';
+import cases from './jira-reachable.fixtures.json';
 
 // The iPhone app's `JiraBoard.reachableStatuses` runs the same cases.
 for (const { name, statuses, current, transitions, expected } of cases)

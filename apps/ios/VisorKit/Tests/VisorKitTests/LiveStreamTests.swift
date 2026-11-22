@@ -14,6 +14,8 @@ private final class Script: Sendable {
 
   private let connections: Mutex<[Connection]>
   let opened = Mutex(0)
+  /// The first connection left open, for the test to send on later.
+  let held = Mutex<AsyncThrowingStream<ServerSentEvent, any Error>.Continuation?>(nil)
 
   init(_ connections: [Connection]) {
     self.connections = Mutex(connections)
@@ -30,7 +32,11 @@ private final class Script: Sendable {
       case .sends(let events, let quiet):
         for event in events { continuation.yield(event) }
 
-        if !quiet { continuation.finish() }
+        if quiet {
+          self.held.withLock { if $0 == nil { $0 = continuation } }
+        } else {
+          continuation.finish()
+        }
       }
     }
   }
@@ -172,15 +178,20 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
 }
 
 @Test func aWakeLeavesAnOpenStreamAlone() async {
-  let script = Script([.sends([dashboard], thenQuiet: true)])
+  let later = ServerSentEvent(event: "dashboard", data: "later")
+  let reopened = ServerSentEvent(event: "dashboard", data: "reopened")
+  let script = Script([.sends([dashboard], thenQuiet: true), .sends([reopened], thenQuiet: true)])
   let stream = LiveStream(events: script.open, wait: { _ in })
+  let (heard, hear) = AsyncStream.makeStream(of: ServerSentEvent.self)
+  var events = heard.makeAsyncIterator()
 
-  await withCheckedContinuation { done in
-    stream.start(handle: { _ in done.resume() })
-  }
+  stream.start(handle: { hear.yield($0) })
+  #expect(await events.next() == dashboard)
 
+  // What the first stream says after the wake still arrives, so that stream is still the one open.
   stream.reconnect()
-  try? await Task.sleep(for: .milliseconds(50))
+  script.held.withLock { _ = $0?.yield(later) }
+  #expect(await events.next() == later)
   stream.stop()
 
   #expect(script.opened.withLock { $0 } == 1)

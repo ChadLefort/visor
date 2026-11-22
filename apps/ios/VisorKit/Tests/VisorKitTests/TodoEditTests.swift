@@ -59,7 +59,7 @@ private func todo(_ fields: String) throws -> OwnerTodo {
   #expect(open.linking(chat: "TEST-1", set: false)["conversationKeys"] == .array([]))
 }
 
-/// The cases `apps/app/src/web/calendar/event-draft.test.ts` runs too.
+/// The cases `packages/shared/src/planning-links.test.ts` runs too.
 struct PlanningLinks: Decodable {
   struct WithChat: Decodable {
     let name: String
@@ -97,7 +97,7 @@ struct PlanningLinks: Decodable {
   let relinkedEvent: [Relinked]
 
   static func load() throws -> PlanningLinks {
-    try sharedFixture("apps/app/src/web/calendar/planning-links.fixtures.json")
+    try sharedFixture("packages/shared/src/planning-links.fixtures.json")
   }
 }
 

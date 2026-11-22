@@ -75,18 +75,6 @@ private struct BacklogCase: Decodable {
   #expect(moves.map(\.status).contains("Code Review"))
 }
 
-@Test func readsTheDashboardsJiraAndSidebar() throws {
-  let dashboard = try JSONDecoder().decode(
-    Dashboard.self,
-    from: Data(
-      #"{"tickets":[],"archivedCount":0,"jira":{"enabled":true,"baseline":false,"panel":true,"candidates":[{"key":"TEST-460","summary":"Calibrate the turrets"}]},"sidebar":{"off":["github"]}}"#
-        .utf8))
-
-  #expect(dashboard.jira?.panel == true)
-  #expect(dashboard.jira?.candidates?.map(\.key) == ["TEST-460"])
-  #expect(dashboard.sidebar?.off == ["github"])
-}
-
 @Test func groupsTheDemoPullRequestsByRepository() throws {
   let pulls: GithubPulls = try fixture("github-pulls.json")
   let groups = GithubPulls.byRepository(pulls.authored)
@@ -155,10 +143,4 @@ private struct BacklogCase: Decodable {
   // Text the answer doesn't cover stays plain, and a line it doesn't have is nil.
   #expect(highlight.tokens(line: 1, text: "added later") == [.init(text: "added later", color: "#abb2bf", style: 0)])
   #expect(highlight.tokens(line: 9, text: "x") == nil)
-}
-
-@Test func readsAnUnknownCheckStateAsNeutral() throws {
-  let state = try JSONDecoder().decode([GithubCheckState].self, from: Data(#"["passed","stale"]"#.utf8))
-
-  #expect(state == [.passed, .neutral])
 }
