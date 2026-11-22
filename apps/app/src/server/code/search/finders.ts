@@ -1,4 +1,5 @@
-import { realpath } from 'node:fs/promises';
+import { realpath, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import {
   type FileItem,
@@ -15,9 +16,11 @@ import type {
   CodeTree,
   CodeTreeFile,
 } from '@visor/shared/code/code';
+import { isMissing } from '@visor/shared/fs-errors';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { LRUCache } from 'lru-cache';
 
+import { isCodePath, refuseIgnored } from '../files/code-access';
 import { findEmptyFolders } from '../files/empty-folders';
 import {
   createCodeFile,
@@ -343,53 +346,81 @@ const grepLines = (
   };
 };
 
-// Only files FFF indexed, so ignored files like .env stay out of reach.
-const requireListed = (entry: Indexed, path: string) => {
-  if (!isListed(entry, path))
-    throw new WorkflowControlError(
-      'invalid-request',
-      'That file is not in this folder, or Git ignores it.',
-    );
+// A file of the folder's own, not one through a link, which the index wouldn't list either.
+const onDisk = async (folder: string, path: string) => {
+  if (!isCodePath(path)) return false;
+
+  const root = await realpath(folder);
+  const absolute = join(root, path);
+
+  const found = await stat(absolute).catch((error: unknown) => {
+    if (isMissing(error)) return undefined;
+
+    throw error;
+  });
+
+  return (
+    Boolean(found?.isFile()) &&
+    (await realpath(absolute)) === absolute &&
+    !(await refuseIgnored(root, [path])).length
+  );
 };
 
-const readListed = (entry: Indexed, folder: string, path: string) => {
-  requireListed(entry, path);
+// Only files FFF indexed, so ignored files like .env stay out of reach. A file written a moment ago,
+// like one an agent links to, can be on disk before the watcher tells the index, so that one waits.
+const requireListed = async (entry: Indexed, folder: string, path: string) => {
+  if (isListed(entry, path)) return;
+
+  if (await onDisk(folder, path)) {
+    await reindexed(entry, { listed: [path] });
+
+    if (isListed(entry, path)) return;
+  }
+
+  throw new WorkflowControlError(
+    'invalid-request',
+    'That file is not in this folder, or Git ignores it.',
+  );
+};
+
+const readListed = async (entry: Indexed, folder: string, path: string) => {
+  await requireListed(entry, folder, path);
 
   return readCodeFile(folder, path);
 };
 
-const imageListed = (entry: Indexed, folder: string, path: string) => {
-  requireListed(entry, path);
+const imageListed = async (entry: Indexed, folder: string, path: string) => {
+  await requireListed(entry, folder, path);
 
   return readCodeImage(folder, path);
 };
 
-const headOfListed = (entry: Indexed, folder: string, path: string) => {
-  requireListed(entry, path);
+const headOfListed = async (entry: Indexed, folder: string, path: string) => {
+  await requireListed(entry, folder, path);
 
   return readHeadText(folder, path);
 };
 
-const blameListed = (entry: Indexed, folder: string, path: string, line: number) => {
-  requireListed(entry, path);
+const blameListed = async (entry: Indexed, folder: string, path: string, line: number) => {
+  await requireListed(entry, folder, path);
 
   return blameHeadLine(folder, path, line);
 };
 
-const largeListed = (entry: Indexed, folder: string, path: string) => {
-  requireListed(entry, path);
+const largeListed = async (entry: Indexed, folder: string, path: string) => {
+  await requireListed(entry, folder, path);
 
   return readLargeCodeFile(folder, path);
 };
 
-const lintListed = (entry: Indexed, folder: string, path: string, text: string) => {
-  requireListed(entry, path);
+const lintListed = async (entry: Indexed, folder: string, path: string, text: string) => {
+  await requireListed(entry, folder, path);
 
   return lintCodeText(folder, path, text);
 };
 
-const saveListed = (entry: Indexed, folder: string, save: CodeFileSave) => {
-  requireListed(entry, save.path);
+const saveListed = async (entry: Indexed, folder: string, save: CodeFileSave) => {
+  await requireListed(entry, folder, save.path);
 
   return writeCodeFile(folder, save);
 };
@@ -523,7 +554,7 @@ export const createCodeFinders = ({
     duplicate: async (folder: string, path: string) => {
       const entry = await index(folder);
 
-      requireListed(entry, path);
+      await requireListed(entry, folder, path);
 
       const copy = await duplicateCodeFile(folder, path);
 

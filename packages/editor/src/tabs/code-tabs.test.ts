@@ -62,20 +62,14 @@ test('each folder keeps its own tabs', () => {
   expect(folderTabs('/one').paths).toEqual([]);
 });
 
-test('a tab is missing once its file is gone, unless it has edits or is newer than the list', () => {
+test('a tab is missing once its file is gone from the list, unless it has edits', () => {
   const folder = '/missing';
-  const clean = () => false;
 
   openTab(folder, 'gone.ts');
   openTab(folder, 'kept.ts');
 
-  const later = Date.now() + 1000;
-
-  expect(missingTabs(folder, [{ path: 'kept.ts' }], later, clean)).toEqual(['gone.ts']);
-  expect(missingTabs(folder, [{ path: 'kept.ts' }], later, (path) => path === 'gone.ts')).toEqual(
-    [],
-  );
-  expect(missingTabs(folder, [{ path: 'kept.ts' }], Date.now() - 1000, clean)).toEqual([]);
+  expect(missingTabs(folder, [{ path: 'kept.ts' }], () => false)).toEqual(['gone.ts']);
+  expect(missingTabs(folder, [{ path: 'kept.ts' }], (path) => path === 'gone.ts')).toEqual([]);
 });
 
 test('the other tab is the last one showing, or else the one beside this', () => {
