@@ -21,7 +21,6 @@ export type Prefs = z.infer<typeof PrefsSchema>;
 
 /** How the owner set up sharing, kept in the profile's secrets beside Visor's certificates. */
 export const createPrefs = (row: SecretRow) => {
-  // A missing or unreadable id gets a new one; the owner's choices beside it are kept.
   const read = async (): Promise<Prefs> => {
     const saved = await row.read();
     const parsed = PrefsSchema.safeParse(saved);

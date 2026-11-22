@@ -126,8 +126,6 @@ const blockedPath = (path: string) => {
       /^\/api\/local-backend(?:\/|$)/.test(decoded)
     );
   } catch {
-    // Malformed paths are refused before proxying to the private backend.
-
     return true;
   }
 };
@@ -255,7 +253,6 @@ const upstreamHeaders = (
 
   if (keyed && authorization) headers.set('authorization', authorization);
 
-  // A linked instance names itself beside its key.
   if (keyed && instance) headers.set(LINK_INSTANCE_HEADER, instance);
 
   headers.set('host', new URL(privateOrigin).host);

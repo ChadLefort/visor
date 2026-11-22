@@ -48,8 +48,6 @@ export const isSigningKey = (pem: string) => {
 
     return key.asymmetricKeyType === 'ec' && key.asymmetricKeyDetails?.namedCurve === 'prime256v1';
   } catch {
-    // Text that isn't a private key at all is no signing key either.
-
     return false;
   }
 };
@@ -98,10 +96,6 @@ const deadline = <T>(work: Promise<T>) => {
   return Promise.race([work, expired]).finally(() => clearTimeout(timer));
 };
 
-/**
- * Sends pushes through APNs with token-based authentication, making a new provider token every 50
- * minutes, or sooner when Apple says the last one expired or the key changed.
- */
 type Device = { token: string; environment: ApnsEnvironment };
 
 // A push's headers: the provider token, the topic its type needs and how long it may wait.
@@ -139,6 +133,10 @@ const logRefusal = (type: ApnsMessage['type'], response: { status: number; reaso
     });
 };
 
+/**
+ * Sends pushes through APNs with token-based authentication, making a new provider token every 50
+ * minutes, or sooner when Apple says the last one expired or the key changed.
+ */
 export const createApnsSender = (transport: ApnsTransport, now = () => Date.now()) => {
   let cached: { key: ApnsKey; issuedAt: number; token: string } | undefined;
 

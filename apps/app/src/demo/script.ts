@@ -449,7 +449,6 @@ const localDraft = (messages: Message[]) => {
 
 const CHAT_PR = `${WEB}/pull/137`;
 
-// A chat about a ticket reads the code, links the ticket, fixes it in place and links the PR.
 const ticketChatSteps = (key: string, summary: string): Step[] => [
   todo('Taking a look.', [
     ['read', 'Read the redirect code', 'in_progress'],
@@ -534,7 +533,6 @@ const longReply = Array.from(
     `### Step ${index + 1}\n\nThe chamber card wraps its note under the chamber name below 720px, so each column keeps the same height. The status filter stays above the cards, chambers in test move first on phones, and chamber 09 keeps its red border so it never blends in with the cards that are ready.`,
 ).join('\n\n');
 
-// The changelog chat asks how to group the entries before drafting.
 const CHANGELOG = /changelog/i;
 
 const changelogSteps: Step[] = [
@@ -585,7 +583,6 @@ const chatReply = (scenarios: Scenario[], messages: Message[]) => {
   else if (slow) steps = slowChatSteps;
   else if (changelog) steps = changelogSteps;
 
-  // The owner's answer to the question gets the draft, with a few ways to go from there.
   if (changelog && !scenario && owners.length === 2 && last?.role === 'user')
     return reply(
       changelogDraft(textOf(last)),
@@ -594,7 +591,6 @@ const chatReply = (scenarios: Scenario[], messages: Message[]) => {
       }),
     );
 
-  // Once the script is done, later messages get a short reply.
   const answered = messages.some((message) => message.role === 'assistant');
 
   if (answered && results.length >= steps.length && last?.role === 'user')

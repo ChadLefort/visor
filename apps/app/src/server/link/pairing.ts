@@ -248,7 +248,6 @@ const joinIfBoth = async (state: PairingState, incoming: Incoming) => {
   incoming.state = 'waiting';
 
   try {
-    // Only an invite to the instance whose code the owner checked.
     if (parseInviteCode(incoming.invite.code).url !== incoming.url)
       throw refuse("The invite isn't from the instance that asked to link.");
 

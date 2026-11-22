@@ -33,7 +33,6 @@ const param = (name: string, limit: number) => {
   return z.string({ error }).min(1, { error }).max(limit, { error });
 };
 
-// Left out, it reads as empty.
 const optionalParam = (name: string, limit: number) => {
   const error = paramError(name, limit);
 

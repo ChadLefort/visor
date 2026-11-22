@@ -158,7 +158,6 @@ const cachedEntry = (
   return entry;
 };
 
-// Whether an account reported anything to show: limits, or balances and spend beside them.
 const hasReadings = (account: ProviderUsageAccount | null | undefined) =>
   Boolean(account?.limits.length || account?.readings?.length);
 

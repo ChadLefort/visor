@@ -40,7 +40,6 @@ export const certificateHostname = async (file: string) => {
       .map((entry) => /^DNS:(.+)$/.exec(entry)?.[1])
       .find((name) => name !== undefined && LOCAL_HOSTNAME.test(name));
   } catch {
-    // An unreadable certificate cannot supply a verified sharing hostname.
     return undefined;
   }
 };

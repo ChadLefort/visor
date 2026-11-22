@@ -123,7 +123,6 @@ type Reads = {
   issues: () => Promise<Read<JiraIssue[]>>;
 };
 
-// Whether every linked instance answered.
 const peersAnswered = (peers: Read<LinkedNeedsNow>) =>
   peers.value !== undefined && peers.value.every((entry) => !entry.error);
 
@@ -154,7 +153,6 @@ const readSources = async (dependencies: NeedsDependencies, reads: Reads, dashbo
   };
 };
 
-// Each linked instance's own rows, marked with the instance that listed them.
 const sharedBy = (linked: LinkedNeedsNow) =>
   linked.flatMap(({ instance, needs = [] }) => needs.map((need) => ({ ...need, instance })));
 

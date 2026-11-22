@@ -18,7 +18,6 @@ export const createPresence = (now = () => Date.now()) => {
 
   return {
     report: (report: PushPresence) => {
-      // A page showing nothing and not in front has nothing to keep.
       if (!report.conversation && !report.desktopFocused) {
         pages.delete(report.page);
 

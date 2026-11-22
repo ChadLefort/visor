@@ -92,7 +92,6 @@ export const parsedBody = <T extends object>(
     await next();
   });
 
-/** A body that's read, and bounded, like any other, for an action that takes no input. */
 /** Calls `wrote` once a POST is answered, whether it worked or not, before the response goes. */
 export const afterWrites =
   (wrote: () => void): MiddlewareHandler<ApiEnv> =>
@@ -104,6 +103,7 @@ export const afterWrites =
     }
   };
 
+/** A body that's read, and bounded, like any other, for an action that takes no input. */
 export const anyBody = createMiddleware(async (c, next) => {
   await readBody(c.req.raw);
   await next();

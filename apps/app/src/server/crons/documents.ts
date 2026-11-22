@@ -48,7 +48,6 @@ export const publicCron = ({
 const CRON_ERROR =
   'Provide a name (1–100 characters), a prompt (up to 20000 characters), a schedule, a time zone, an optional project, script and model, and whether the cron is on.';
 
-// Unset fields and switches that are off are left out, and a DM only goes with Discord.
 const normalized = ({ discordDm, ...input }: CronInput) =>
   Object.fromEntries(
     Object.entries({ ...input, ...(input.discord ? { discordDm } : {}) }).filter(

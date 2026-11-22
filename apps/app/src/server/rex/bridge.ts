@@ -203,7 +203,6 @@ export const createRexBridge = (socket: string | undefined) => {
   const path = () => {
     if (!socket) throw new RexError('unavailable', "Rex isn't set up on this machine.");
 
-    // One that failed, like a link that couldn't be made, is tried again next time.
     reachable ??= reachableSocket(socket).catch((error: unknown) => {
       reachable = undefined;
 

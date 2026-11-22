@@ -59,8 +59,6 @@ const pushService = (endpoint: string) => {
       PUSH_SERVICES.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))
     );
   } catch {
-    // Malformed endpoints cannot pass the push-service allowlist.
-
     return false;
   }
 };

@@ -201,7 +201,6 @@ const RUNTIME =
 
 const writesWith = (option: string) => `can write or run a program with ${option}`;
 
-// A yes-or-no check, as a reason.
 const unless =
   (reads: (args: string[]) => boolean, reason = CAN_WRITE): Check =>
   (args) =>

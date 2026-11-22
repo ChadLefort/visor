@@ -116,7 +116,6 @@ const checkoutOf = async (item: Item) =>
     ? await chatCheckout(item.sourceRepo, item.linkedTicket)
     : undefined);
 
-// Only the conversation's own pull requests: the current one unless another is named.
 const chosenPull = (item: Item, pull?: string) =>
   pull ? pullRequestsOf(item).find((known) => known.url === pull) : item.pullRequest;
 

@@ -18,7 +18,6 @@ const uuid = (seed: string) => {
 
 type Value = string | number | boolean | { data: Uint8Array };
 
-// A plist dictionary from plain values, each escaped.
 const dict = (entries: Record<string, Value | string>, inner = '') =>
   `<dict>\n${Object.entries(entries)
     .map(([key, value]) => {

@@ -102,7 +102,6 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
     await writeRecord(join(partial, 'backup.json'), record);
     await moveEntry(partial, folder);
   } catch (error) {
-    // Only the unfinished copy this call made.
     await rm(partial, { recursive: true, force: true });
     throw error;
   }

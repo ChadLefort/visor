@@ -145,7 +145,6 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
   const { row, backendRestart, nowItems, frameChat, records, authority, holdAuthority, about } =
     input;
 
-  // Linked means there's another instance in the group, not only this one.
   const announce = (others: LinkMember[]) => input.onLinked?.(others.length > 0);
 
   const link = createLinkService({

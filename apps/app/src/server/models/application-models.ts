@@ -23,7 +23,6 @@ const logger = getLogger(['visor', 'models']);
 // Beside the backend's startup line, which has the same category.
 const timingLogger = getLogger(['visor', 'runtime']);
 
-// The owner's default model: the one saved in Settings, else Pi's own.
 const defaultModel = ({ globalDefaults }: ApplicationModels, saved: SettingsValues) => {
   const provider = saved.provider ?? globalDefaults?.defaultProvider;
 

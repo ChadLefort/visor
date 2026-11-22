@@ -141,7 +141,6 @@ export const folderInstructionFiles = async (
 
 const CUT = '\n\n[Cut here: the file is longer than Visor loads.]';
 
-// Two full files' worth for each of the project's section and the folders'.
 const SECTION_LIMIT = INSTRUCTIONS_LIMIT * 2;
 
 const LEFT_OUT =

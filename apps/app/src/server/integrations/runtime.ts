@@ -53,7 +53,6 @@ export const createIntegrations = (
         offers(offered, capability) || (capability === 'deploy' && commands?.deploy !== undefined),
     );
 
-  // The board with Jira's id `id` when one is saved, else the default board.
   const jiraBoard = async (id?: number) => {
     const settings = await readSettings();
 

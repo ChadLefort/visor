@@ -141,7 +141,6 @@ export const parseEditProject = (input: unknown) =>
 
 const refused = (message: string) => new WorkflowControlError('invalid-request', message);
 
-// The paths whose real folders the rules allow, kept as named; a path that's gone is left out.
 const allowedPaths = async (paths: readonly string[], rules: FolderRules) => {
   const refusal = await folderRefusals(rules);
 
@@ -180,7 +179,6 @@ const projectOf = (path: string, entry: ProjectEntry): Project => ({
   ...(entry.workflow ? { workflow: entry.workflow } : {}),
 });
 
-// The projects work may happen in, by name.
 const usableProjects = (projects: Record<string, ProjectEntry>) =>
   Object.entries(projects)
     .flatMap(([path, entry]) => (entry.refused ? [] : [projectOf(path, entry)]))
