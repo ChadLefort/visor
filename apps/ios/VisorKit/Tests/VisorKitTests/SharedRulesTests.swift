@@ -3,20 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-private struct ScheduleCase: Decodable {
-  let name: String
-  let schedule: Cron.Schedule
-  let summary: String
-}
-
-@Test func describesSchedulesLikeTypeScript() throws {
-  let cases = try sharedFixture("packages/shared/src/cron-schedule.fixtures.json", as: [ScheduleCase].self)
-
-  try #require(!cases.isEmpty)
-
-  for item in cases { #expect(item.schedule.summary == item.summary, "\(item.name)") }
-}
-
 private struct UploadCases: Decodable {
   struct Size: Decodable {
     let bytes: Double

@@ -11,6 +11,7 @@ const cron = (run: CronRun, enabled = true): Cron => ({
   prompt: 'Remind me about the plants.',
   schedule: { kind: 'weekly', days: [1], times: ['09:00'] },
   timeZone: 'UTC',
+  summary: 'Mondays at 9:00 AM',
   enabled,
   runs: [run],
   createdAt: '2026-01-01T00:00:00.000Z',

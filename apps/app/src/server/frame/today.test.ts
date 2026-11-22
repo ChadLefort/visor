@@ -249,6 +249,7 @@ describe("the frame's Today", () => {
       updatedAt: '2026-11-01T00:00:00.000Z',
       nextRunAt: '2026-11-12T07:00:00.000Z',
       runs: [],
+      summary: 'Weekdays at 7:00 AM',
     };
 
     const today = buildToday(

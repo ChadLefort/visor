@@ -22,6 +22,7 @@ const cron = (name: string, index: number): Cron => ({
   schedule: { kind: 'interval', every: 24, unit: 'hours' },
   enabled: true,
   nextRunAt: NEXT,
+  summary: 'Every 24 hours',
   revision: 0,
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',

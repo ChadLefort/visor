@@ -75,7 +75,7 @@ struct CronRow: View {
     Toggle(isOn: $enabled) {
       VStack(alignment: .leading, spacing: 3) {
         Text(cron.title)
-        Text(cron.schedule?.summary ?? "").font(.footnote).foregroundStyle(Palette.muted)
+        Text(cron.summary ?? "").font(.footnote).foregroundStyle(Palette.muted)
         Text(next).font(.footnote).foregroundStyle(Palette.dim)
       }
     }

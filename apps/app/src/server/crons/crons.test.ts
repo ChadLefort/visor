@@ -140,6 +140,7 @@ describe('cron schedule', () => {
       origin: 'cron',
     });
     expect(cronIn(dashboard, cron.id).nextRunAt).toBe(new Date(due + 24 * HOUR).toISOString());
+    expect(cronIn(dashboard, cron.id).summary).toStartWith('Every day at ');
   });
 
   test('switching a cron off cancels the run it was waiting for', async () => {
