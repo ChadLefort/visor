@@ -101,8 +101,8 @@ final class SentinelModel {
 
     endPauseWatch()
     answering = Task {
-      // The transcriber's last words land a moment after the button comes up, and nothing says
-      // when it has handed back all it will for the audio so far.
+      // The transcriber's last words land a moment after the button comes up. SpeechAnalyzer's
+      // finalize says when they're published, but not when the results loop has read them.
       try? await Task.sleep(for: .milliseconds(500))
 
       guard !Task.isCancelled else { return }
