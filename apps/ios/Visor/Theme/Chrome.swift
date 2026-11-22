@@ -47,6 +47,23 @@ struct TintedIcon: View {
   }
 }
 
+extension View {
+  /// The page fades out behind a composer and the chips above it, as the web's composer fades it, so
+  /// they stay readable over whatever scrolls under them.
+  func composerFade() -> some View {
+    background(alignment: .bottom) {
+      VStack(spacing: 0) {
+        LinearGradient(colors: [Palette.bg.opacity(0), Palette.bg], startPoint: .top, endPoint: .bottom)
+          .frame(height: 44)
+        Palette.bg
+      }
+      .padding(.top, -44)
+      .ignoresSafeArea(edges: .bottom)
+      .allowsHitTesting(false)
+    }
+  }
+}
+
 enum Chrome {
   /// Segmented pickers mark the chosen segment as the tab bar marks its tab: a dark pill with the
   /// accent, instead of the system's light grey. The colors read the theme each time they draw.

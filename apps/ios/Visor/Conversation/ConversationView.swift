@@ -45,6 +45,7 @@ struct ConversationView: View {
               .environment(model)
             }
           }
+          .composerFade()
         }
         // A Live Activity's Reply: an intent there can't take text, so the composer opens here.
         .task(id: app.replying) {

@@ -25,10 +25,13 @@ final class BoardDrag {
   /// Each card's transitions, by its key and the status they were read from.
   private var reads: [String: [JiraTransition]] = [:]
 
-  // A dialog doesn't open while the system's drag is still settling the drop.
+  /// Whether the dialog for a drop with several moves is up: a dialog doesn't open while the system's
+  /// drag is still settling the drop. A view reads this in its body, so it hears `carrying` end.
+  var asking: Bool { choice != nil && !carrying }
+
   var choosing: Binding<Bool> {
     Binding {
-      self.choice != nil && !self.carrying
+      self.asking
     } set: {
       if !$0 { self.choice = nil }
     }

@@ -46,7 +46,8 @@ struct JiraView: View {
       }
       .confirmationDialog(
         drag.choice.map { "Move \($0.issue.key) to" } ?? "", isPresented: drag.choosing, titleVisibility: .visible,
-        presenting: drag.choice
+        // Read here, not only in the binding, so the dialog opens once the drag stops carrying.
+        presenting: drag.asking ? drag.choice : nil
       ) { choice in
         ForEach(choice.moves) { move in
           Button(move.status) { Task { await take(move, for: choice.issue, noting: choice.column) } }

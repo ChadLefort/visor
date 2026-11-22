@@ -189,6 +189,7 @@ struct ChipLabel: View {
     .foregroundStyle(active ? Palette.accent : Palette.muted)
     .padding(.horizontal, 10)
     .frame(minHeight: 30)
+    .fixedSize()
     .glassEffect(Palette.glass.interactive(), in: .capsule)
     .contentShape(.capsule)
   }

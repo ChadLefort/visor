@@ -155,6 +155,7 @@ struct ModelChipLabel: View {
     }
     .padding(.horizontal, 10)
     .frame(minHeight: 30)
+    .fixedSize()
     .glassEffect(Palette.glass.interactive(), in: .capsule)
   }
 }
