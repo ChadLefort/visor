@@ -19,7 +19,8 @@ struct ComposerInput: View {
         Button {
           app.sentinelOpen = true
         } label: {
-          ComposerGlyph(symbol: "waveform").frame(width: 48, height: 48).contentShape(.circle)
+          // Sentinel, as on the button beside the tabs.
+          SentinelMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
         }
         .foregroundStyle(Palette.accent)
         .glassEffect(Palette.glass.interactive(), in: .circle)
