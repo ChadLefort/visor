@@ -30,7 +30,9 @@ struct NeedsSnippet: View {
             Button(approve.label, intent: ApproveIntent(key: key)).buttonStyle(.borderedProminent).tint(Palette.accent)
           }
 
-          Button("Open", intent: OpenURLIntent((row.link ?? .needs).url))
+          // A link opens on this phone's own Visor, so another instance's row opens Needs you, where a
+          // tap takes it to that instance.
+          Button("Open", intent: OpenURLIntent(((row.instance == nil ? row.link : nil) ?? .needs).url))
         }
         .buttonStyle(.bordered)
         .controlSize(.small)

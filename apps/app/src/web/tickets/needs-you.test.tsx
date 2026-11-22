@@ -5,6 +5,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { NeedDismissalsRequest } from '@visor/shared/needs-you-dismissals';
+import type { LinkedNeedsNow } from '@visor/shared/needs-you-rows';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
@@ -43,6 +44,9 @@ const Probe = () => {
           handoffs: needs.handoffs.map(({ id }) => id),
           attention: [...needs.attentionKeys],
           dismissed: needs.dismissed.map(({ key }) => key),
+          places: needs.handoffs.flatMap(({ id, instance }) =>
+            instance ? [`${id} on ${instance.name}`] : [],
+          ),
           loading: needs.loading,
         })}
       </output>
@@ -57,6 +61,7 @@ type Shown = {
   handoffs: string[];
   attention: string[];
   dismissed: string[];
+  places: string[];
   loading: boolean;
 };
 
@@ -78,13 +83,23 @@ type Backend = {
   fail: boolean;
   /** Answers as the server does while it waits on a source. */
   loading: boolean;
+  /** What the linked instances have on now, and the Needs you rows they share. */
+  linked: LinkedNeedsNow;
 };
 
 // Answers Needs you from whatever the dashboard holds when it's asked, as `state` says, and keeps
 // the dismissals a write sends.
 const renderNeeds = async (start: Partial<Backend> = {}) => {
   const requests: URL[] = [];
-  const state: Backend = { hold: false, fail: false, loading: false, ...start };
+
+  const state: Backend = {
+    hold: false,
+    fail: false,
+    loading: false,
+    linked: sidebarLinkedNow,
+    ...start,
+  };
+
   const queryClient = testQueryClient();
 
   queryClient.setQueryData(['instances', 'now'], sidebarLinkedItems);
@@ -109,7 +124,7 @@ const renderNeeds = async (start: Partial<Backend> = {}) => {
 
     const answer = await answerNeeds(request, () => ({
       dashboard: queryClient.getQueryData<Dashboard>(DASHBOARD_KEY) ?? dashboard,
-      linked: sidebarLinkedNow,
+      linked: state.linked,
       pulls: sidebarHandoffPulls,
       issues: sidebarHandoffIssues.map((issue) => ({ ...issue, mine: true })),
       board: deliverySettingsFixture.settings.jiraBoard,
@@ -313,6 +328,39 @@ it("follows a linked instance's waiting rows before the server answers again", a
   await waitFor(() => expect(shown().remote).toEqual(['remote-question']));
   expect(shown().all).toContain('https://fixture.invalid:remote-question');
   expect(shown().all).not.toContain('https://fixture.invalid:remote-approval');
+});
+
+it("lists a linked instance's own rows with where they live, a todo there included", async () => {
+  const cake = { url: 'https://cake.example.test', name: 'Cake' };
+
+  const due = {
+    id: 'todo:todo-cake:2026-11-11T11:00:00.000Z',
+    kind: 'todo' as const,
+    state: 'due' as const,
+    label: 'Due',
+    title: 'Renew the passport',
+    action: 'Due',
+    reason: 'Today',
+    target: { kind: 'todo' as const, id: 'todo-cake' },
+    pulls: [],
+  };
+
+  const review = {
+    ...due,
+    id: 'review:example/cake#4:review',
+    kind: 'review' as const,
+    state: 'review' as const,
+    label: 'cake#4',
+    action: 'Review PR',
+    target: { kind: 'pull' as const, repository: 'example/cake', number: 4 },
+    pulls: ['example/cake#4'],
+  };
+
+  await renderNeeds({
+    linked: [...sidebarLinkedNow, { instance: cake, items: [], needs: [due, review] }],
+  });
+
+  expect(shown().places).toEqual([`${due.id} on Cake`, `${review.id} on Cake`]);
 });
 
 it('asks again after a pull request or Jira issue changes in Visor', async () => {

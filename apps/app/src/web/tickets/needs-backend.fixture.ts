@@ -3,6 +3,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPulls } from '@visor/shared/github';
 import { DEFAULT_JIRA_BOARD, type JiraBoard, type JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNow } from '@visor/shared/link';
+import type { LinkedNeedsNow } from '@visor/shared/needs-you-rows';
 import type { Todo } from '@visor/shared/todo-list';
 
 import { needsDependencies } from '@/server/needs/needs.fixture';
@@ -16,7 +17,7 @@ import { browserTimeZone } from '@/web/shared/time-zone';
 /** What a fixture's Needs you is made from; anything left out answers with nothing. */
 export type NeedsSources = {
   dashboard: Dashboard;
-  linked?: LinkedNow;
+  linked?: LinkedNeedsNow;
   pulls?: GithubPulls;
   issues?: JiraIssue[];
   board?: JiraBoard;
