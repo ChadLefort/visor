@@ -462,11 +462,11 @@
 }
 
 /*
- * A phone's composer is one row in a pill: the + menu, the field, the mic and Send (`data-compact`,
- * from ComposerForm). While it's in use (`data-typing`) one thin row of chips shows above it: the
- * model, its effort and the folder. A new chat shows them at rest (`data-chips`), since it needs
- * its folder first, and so does a composer whose model can't run or whose model list failed, since
- * those stop a send. The chips only hide, so the model picker stays there for + to open.
+ * A phone's composer is one slim row in a pill at rest: the + menu, the field, the mic and Send
+ * (`data-compact`, from ComposerForm). In use (`data-typing`), or when its model can't run or its
+ * model list failed, since those stop a send, it opens out as the iPhone app's does: the field on
+ * top, full width, and under it +, the chips, the mic and Send. The chips scroll sideways, fading at
+ * an end only while there's more past it.
  */
 @media (--phone) {
   .composer-wrap[data-compact] .composer {
@@ -581,20 +581,72 @@
 
   .composer-wrap[data-compact]:not(
       [data-typing],
-      [data-chips],
       :has(.composer-chips :is([data-unavailable], .runtime-error))
     )
     .composer-chips {
     display: none;
   }
 
-  .composer-chips {
-    display: flex;
+  .composer-wrap[data-compact]:is(
+      [data-typing],
+      :has(.composer-chips :is([data-unavailable], .runtime-error))
+    )
+    .composer-row {
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 6px;
+  }
+
+  .composer-wrap[data-compact]:is(
+      [data-typing],
+      :has(.composer-chips :is([data-unavailable], .runtime-error))
+    )
+    .composer-row
+    > .composer-editor {
+    flex-basis: 100%;
+    order: -1;
+  }
+
+  .composer-wrap[data-compact]:is(
+      [data-typing],
+      :has(.composer-chips :is([data-unavailable], .runtime-error))
+    )
+    .composer-row
+    > .composer-editor
+    .cm-content {
+    padding-left: var(--space-3);
+  }
+
+  .composer-chips {
+    --fade-before: 0px;
+    --fade-after: 0px;
+
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 6px;
     min-width: 0;
-    padding-left: 2px;
+    padding-inline: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-before),
+      #000 calc(100% - var(--fade-after)),
+      transparent
+    );
+  }
+
+  .composer-chips[data-more-before] {
+    --fade-before: 20px;
+  }
+
+  .composer-chips[data-more-after] {
+    --fade-after: 28px;
+  }
+
+  .composer-chips > * {
+    flex-shrink: 0;
   }
 
   .composer-chips .runtime-statusline-container {
@@ -611,15 +663,16 @@
   }
 
   .composer-chips .runtime-statusline {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex: none;
   }
 
   /* The folder is under +. */
   .composer-chips :is(.runtime-group-workspace, .lucide-chevron-down, .where-chip) {
     display: none;
+  }
+
+  .composer-chips .runtime-error {
+    flex: 0 0 100%;
   }
 
   .composer-chips .runtime-segment {
@@ -669,10 +722,6 @@
     content: '';
   }
 
-  .composer-chips .runtime-error {
-    flex-basis: 100%;
-  }
-
   /* A command runs in the shell, so its row is shell mode's badge and exit, not the model's. */
   .composer:has(.composer-editor[data-bash]) .composer-chips .runtime-statusline-container {
     display: none;
@@ -702,11 +751,14 @@
     min-height: 0;
   }
 
-  /* A new chat's links wrap under the model; its folder is under +. */
+  /* A new chat's links follow the model in the same row; its folder is under +. */
   .composer-chips .new-chat-links {
-    flex-basis: 100%;
-    min-width: 0;
+    flex: none;
     padding: 0;
+  }
+
+  .composer-chips .new-chat-links .link-chips {
+    flex-wrap: nowrap;
   }
 
   .composer-chips .new-chat-links:not(:has(.link-chip, .new-chat-finding, .where-error)) {
@@ -738,7 +790,7 @@
   }
 }
 
-/* The chips fade in over the field they grew from. */
+/* The chips fade in under the field as it opens out. */
 @media (--phone) and (prefers-reduced-motion: no-preference) {
   .composer-wrap[data-compact] .composer-chips {
     animation: fade-in var(--motion-fast) var(--ease-out);

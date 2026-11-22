@@ -77,14 +77,24 @@ const expectOneRow = async (page: Page) => {
   expect(box?.height).toBeLessThan(60);
 };
 
-// The chips show as one thin row, over the field.
+// The chips show as one thin row inside the pill, under the field and beside +, as the iPhone
+// app's do.
 const expectChips = async (page: Page) => {
   await expect(chips(page)).toBeVisible();
 
-  const [row, box] = await Promise.all([chips(page).boundingBox(), pill(page).boundingBox()]);
+  const [row, input, box, plus] = await Promise.all([
+    chips(page).boundingBox(),
+    page.locator('.composer-wrap .cm-editor').boundingBox(),
+    pill(page).boundingBox(),
+    more(page).boundingBox(),
+  ]);
 
   expect(row?.height).toBeLessThanOrEqual(48);
-  expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual((box?.y ?? 0) + 1);
+  expect(row?.y ?? 0).toBeGreaterThanOrEqual((input?.y ?? 0) + (input?.height ?? 0) - 1);
+  expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual(
+    (box?.y ?? 0) + (box?.height ?? 0),
+  );
+  expect(row?.x ?? 0).toBeGreaterThanOrEqual((plus?.x ?? 0) + (plus?.width ?? 0) - 1);
 };
 
 const openMore = async (page: Page) => {
@@ -92,14 +102,18 @@ const openMore = async (page: Page) => {
   await sheetSettled(page);
 };
 
-test('a new chat is one row, with its model, effort and usage chips at rest', async ({
+test('a new chat is one slim row at rest, and opens out to its model, effort and usage chips', async ({
   page,
   openFixture,
 }) => {
   await openNewChat(page, openFixture);
   await expectOneRow(page);
-  await expectChips(page);
+  await expect(chips(page)).toBeHidden();
   await expect(field(page)).toHaveAttribute('aria-label', 'First message');
+  await screenshot(page, 'home-compact');
+
+  await field(page).tap();
+  await expectChips(page);
   await expect(chips(page).locator(model(page))).toBeVisible();
   await expect(chips(page).getByRole('button', { name: /^Thinking level/ })).toBeVisible();
   await expect(chips(page).getByRole('button', { name: /usage/i })).toBeVisible();
@@ -108,12 +122,11 @@ test('a new chat is one row, with its model, effort and usage chips at rest', as
   await expect(
     page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   ).toBeHidden();
-  await screenshot(page, 'home-compact');
+  await screenshot(page, 'home-open');
 
-  // Left, the chips stay: a new chat's model matters before its first message.
-  await field(page).tap();
+  // Left empty, it folds back to one row.
   await tapAway(page);
-  await expectChips(page);
+  await expect(chips(page)).toBeHidden();
 });
 
 test("a new chat's + attaches, links and picks its folder, and its usage ring opens the limits", async ({
@@ -121,6 +134,7 @@ test("a new chat's + attaches, links and picks its folder, and its usage ring op
   openFixture,
 }) => {
   await openNewChat(page, openFixture, '?usage');
+  await field(page).tap();
 
   // The account's fullest window, as a ring the chip's height.
   const usage = chips(page).getByRole('button', { name: 'Weekly usage 100%' });
@@ -170,7 +184,7 @@ test("a new chat's + attaches, links and picks its folder, and its usage ring op
   await expect(page.locator('.composer-wrap .composer-pill .image-chips')).toBeVisible();
 });
 
-test('a conversation is one row at rest, and typing grows the field under one row of chips', async ({
+test('a conversation is one row at rest, and typing grows the field over one row of chips', async ({
   page,
   openFixture,
 }) => {

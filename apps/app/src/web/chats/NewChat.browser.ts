@@ -306,9 +306,10 @@ test.describe('on a phone, while the model and limits load', () => {
 
       await page.evaluate('window.releaseAgent()');
       await expect(page.locator('.composer-skeleton-status')).toHaveCount(0);
-      await expect(
-        page.getByRole('button', { name: near ? /usage \d+%/ : 'Usage unavailable' }),
-      ).toBeVisible();
+      await expect(page.locator('.runtime-usage-ring')).toHaveAttribute(
+        'aria-label',
+        near ? /usage \d+%/ : 'Usage unavailable',
+      );
       expect(await composerBox(page)).toEqual(loading);
     });
 });
@@ -452,14 +453,15 @@ test.describe('the Link row', () => {
   test.describe('on a phone', () => {
     test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-    test('shows links in the chips over the field, wrapping a todo and a ticket', async ({
+    test('shows links in the chips under the field, beside the model, for a todo and a ticket', async ({
       page,
       openFixture,
     }) => {
       await fakeNewChatBackend(page);
 
-      // A todo linked from its "Do with an agent" shows in the chips the idle composer keeps.
+      // A todo linked from its "Do with an agent" shows in the chips once the composer opens.
       await navigate(page, openFixture, `?link=${PLAN}`, 390, 844);
+      await page.locator('.composer-wrap .cm-content').tap();
       await expect(page.locator('.composer-wrap .composer-chips')).toBeVisible();
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
       await expectOnlyInLinkRow(page, 'Plan the release');

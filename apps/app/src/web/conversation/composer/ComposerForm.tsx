@@ -44,6 +44,7 @@ import type { ComposerPicker } from './composer-pickers';
 import { ComposerAttachments } from './ComposerAttachments';
 import { ComposerEditor, type ComposerField } from './ComposerEditor';
 import { ComposerMore } from './ComposerMore';
+import { markScrollEdges } from './scroll-edges';
 import { matchingCommands, parseCommand, type SlashCommand } from './slash-commands';
 import { toolbarKey } from './toolbar-keys';
 import {
@@ -322,9 +323,8 @@ const isBusy = (props: ComposerFormProps, composer: ComposerState, voice: Voice)
   );
 
 /**
- * A phone's composer is always one row (`data-compact`); while it's in use its chips show above it
- * (`data-typing`), and a composer with chips of its own, like a new chat's, shows them at rest
- * (`data-chips`), as what it starts with matters first. See composer.css.
+ * A phone's composer is one slim row at rest (`data-compact`); while it's in use (`data-typing`) the
+ * field takes the top and its chips the row under it. See composer.css.
  */
 const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
   const quote = useMessageQuote();
@@ -337,15 +337,14 @@ const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
       ? {
           'data-compact': true,
           'data-typing': typing || undefined,
-          'data-chips': props.chips ? true : undefined,
         }
       : {},
   };
 };
 
 /**
- * Whether a phone's composer is in use, which shows its chips over the field. A press or focus in it
- * opens it, and one that lands outside it folds the chips away. Focus alone can't say: iOS doesn't focus a tapped button, so the
+ * Whether a phone's composer is in use, which opens it out to the field over its chips. A press or
+ * focus in it opens it, and one that lands outside it folds it back. Focus alone can't say: iOS doesn't focus a tapped button, so the
  * editor's blur would fold the box away under the finger. What the composer opens in a portal, like
  * a menu or a sheet, counts as in it, since React passes their events up to it.
  */
@@ -461,9 +460,10 @@ const boxProps = ({ composer, field }: ComposerParts) => ({
 });
 
 /**
- * The box itself. A phone's is one row of +, the field, the mic and Send, with one thin row of chips
- * over it, like the model, its effort and the folder; wider, the toolbar under the field holds them.
- * The field sits in the same place in both, so crossing the breakpoint never remounts it.
+ * The box itself. A phone's is one row of +, the field, the mic and Send; in use, the field goes on top
+ * and its chips, like the model, its effort and the rings, sit between + and the mic. Wider, the
+ * toolbar under the field holds them. The field sits in the same place in both, so crossing the
+ * breakpoint never remounts it.
  */
 const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
   const { props, composer, field, voice, onVoice, compact } = parts;
@@ -473,7 +473,6 @@ const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
     <div className="composer" {...boxProps(parts)}>
       <SlashMenu menu={composer.menu} />
       <MentionMenu menu={composer.mentions} />
-      {compact && <ComposerChips {...parts} />}
       <div className="composer-pill">
         {!shell?.mode && (
           <>
@@ -491,6 +490,7 @@ const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
         <div className="composer-row">
           {compact && <CompactMore {...parts} />}
           <ComposerInput {...props} composer={composer} field={field} />
+          {compact && <ComposerChips {...parts} />}
           {compact && !shell?.mode && onVoice && <RecordButton voice={voice} />}
           {compact && <SendOrStop {...props} composer={composer} />}
         </div>
@@ -502,9 +502,11 @@ const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
   );
 };
 
-// A phone's chips over the field: the status line's, a new chat's folder and links, or shell mode.
+// A phone's chips beside +: the status line's, a new chat's links, or shell mode. They only hide at
+// rest, so the model picker stays there for a blocked send to open.
 const ComposerChips = ({ props, composer }: ComposerParts) => (
   <div
+    ref={markScrollEdges}
     className="composer-chips"
     role="group"
     aria-label="Message settings"
