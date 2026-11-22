@@ -54,12 +54,10 @@ struct SentinelView: View {
 
       VStack(spacing: 14) {
         switch model.phase {
+        case .ready where model.unsaid != nil, .listening where model.heard.isEmpty && model.unsaid != nil:
+          Text(model.unsaid ?? "").font(.title3.weight(.medium)).foregroundStyle(Palette.text)
         case .ready:
-          Text(model.reply.isEmpty ? "Hold the button and talk" : model.reply)
-            .font(.title3)
-            .foregroundStyle(Palette.muted)
-        case .listening where model.heard.isEmpty && !model.reply.isEmpty:
-          Text(model.reply).font(.title3).foregroundStyle(Palette.muted)
+          Text("Hold the button and talk").font(.title3).foregroundStyle(Palette.muted)
         case .listening:
           (Text(model.heard.isEmpty ? "Listening" : model.heard) + Text(" |").foregroundStyle(Palette.accent))
             .font(.title2.weight(.semibold))

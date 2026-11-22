@@ -22,6 +22,8 @@ final class SentinelModel {
   private(set) var phase: Phase = .listening
   private(set) var heard = ""
   private(set) var reply = ""
+  /// A reply Speak replies left unsaid, which stays up until the owner talks again.
+  private(set) var unsaid: String?
   /// The bars under the mark, from the mic while listening and the clip while speaking.
   private(set) var levels = VoiceLevels.resting
   /// A turn the Action button started, which a pause ends rather than the button.
@@ -101,6 +103,7 @@ final class SentinelModel {
     endPauseWatch()
     resting?.cancel()
     answering?.cancel()
+    unsaid = nil
     session.hush()
     _ = session.take()
     listen()
@@ -291,6 +294,7 @@ final class SentinelModel {
     saidAt = Date()
     heard = text
     reply = ""
+    unsaid = nil
     phase = .thinking
     levels = VoiceLevels.thinking
 
@@ -308,7 +312,11 @@ final class SentinelModel {
       reply = speech
       phase = .speaking
       _ = session.take()
-      await session.speak(speech, client: client, every: .milliseconds(80)) { [weak self] in self?.levels = $0 }
+      let spoke = await session.speak(speech, client: client, every: .milliseconds(80)) { [weak self] in
+        self?.levels = $0
+      }
+
+      if !spoke { unsaid = speech }
     } catch {
       if !Task.isCancelled { phase = .failed(error.localizedDescription) }
     }

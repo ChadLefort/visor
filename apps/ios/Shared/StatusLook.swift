@@ -3,7 +3,7 @@ import VisorKit
 
 /// Which of a surface's colours a status draws in.
 enum ColorRole {
-  case text, muted, accent, attention, danger, completed
+  case text, muted, accent, attention, danger
 }
 
 /// The colours one surface draws statuses with: the theme's in the app, on the Lock Screen and in
@@ -14,7 +14,6 @@ struct SurfaceColors {
   let accent: Color
   let yellow: Color
   let red: Color
-  let teal: Color
   /// The empty part of a ring or a stage bar.
   let track: Color
   /// A quiet button's ground.
@@ -25,7 +24,7 @@ struct SurfaceColors {
   static var theme: SurfaceColors {
     SurfaceColors(
       text: Palette.text, muted: Palette.muted, accent: Palette.accent, yellow: Palette.yellow, red: Palette.red,
-      teal: Palette.teal, track: Palette.panelDark, button: Palette.panelLight, onAccent: Palette.onAccent)
+      track: Palette.panelDark, button: Palette.panelLight, onAccent: Palette.onAccent)
   }
 
   /// For what's drawn on black: the Dynamic Island, which stays black on every theme, and StandBy. A
@@ -39,7 +38,7 @@ struct SurfaceColors {
       text: light ? Color("text", in: .oneDark) : Palette.text,
       muted: light ? Color("muted", in: .oneDark) : Palette.muted,
       accent: lifted(Palette.accent), yellow: lifted(Palette.yellow), red: lifted(Palette.red),
-      teal: lifted(Palette.teal), track: .white.opacity(0.16), button: .white.opacity(0.1),
+      track: .white.opacity(0.16), button: .white.opacity(0.1),
       // A lifted accent is pale, so a light theme's own dark text reads on it.
       onAccent: light ? Palette.text : Palette.onAccent)
   }
@@ -51,7 +50,6 @@ struct SurfaceColors {
     case .accent: accent
     case .attention: yellow
     case .danger: red
-    case .completed: teal
     }
   }
 }
@@ -85,8 +83,7 @@ extension ActivityStatus {
     case .running, .reply: .accent
     case .approval, .question: .attention
     case .blocked: .danger
-    case .done: .completed
-    case .other: .muted
+    case .done, .other: .muted
     }
   }
 }

@@ -61,10 +61,13 @@ final class VoiceSession {
 
   /// Says `text` in Visor's own voice, which the server reads with Piper, handing the clip's bars to
   /// `show` as they move. The answer matters more than the voice, so the phone's own says it when
-  /// the clip can't be had or played, and nothing does once the owner has cut in. With Speak replies
-  /// off, the reply is only shown.
-  func speak(_ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void) async {
-    guard AppPreferences.speaksReplies else { return }
+  /// the clip can't be had or played, and nothing does once the owner has cut in. Says nothing, and
+  /// returns false, with Speak replies off.
+  @discardableResult
+  func speak(
+    _ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void
+  ) async -> Bool {
+    guard AppPreferences.speaksReplies else { return false }
 
     let clip: VoiceClip
     let audio: Data
@@ -73,9 +76,11 @@ final class VoiceSession {
       clip = try await client.speak(text)
       audio = try await client.voiceClipAudio(clip.id)
     } catch {
-      guard !Task.isCancelled else { return }
+      guard !Task.isCancelled else { return true }
 
-      return await engine.say(text)
+      await engine.say(text)
+
+      return true
     }
 
     let bars = clip.bars(VoiceLevels.count).map(Float.init)
@@ -95,6 +100,8 @@ final class VoiceSession {
     } catch {
       await engine.say(text)
     }
+
+    return true
   }
 
   /// Stops Visor's voice at once, as when the owner talks over it.

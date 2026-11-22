@@ -42,7 +42,7 @@ final class Dictation {
       do {
         try await session.start { if !$0.text.isEmpty { heard($0.text) } }
       } catch {
-        failure = error
+        if !Task.isCancelled { failure = error }
 
         return
       }
