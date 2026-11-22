@@ -194,6 +194,18 @@ Also note, for slice 0's open question about `clearBrowser`: set a cookie with `
 
 **Done** when the result is written into this file under slice 0b. Checks 1, 2, 3 and 5 holding means build as planned, with the detail's shape from check 1 written into slice 3. If check 1 fails and check 6 shows a native event that carries the nonce, the binding stays and only the check page changes: it commits, and the backend has to put the start page back. Rework slice 5 before building. If only check 7 holds, the binding becomes a secret cookie that the backend's check address sets in answer to a view the host makes in the partition, read with `Network.getCookies`. That is per partition, costs a hidden view per partition, and needs the binding section reworked. If none hold, stop and send request 2 under "What to ask Electrobun for".
 
+**Result, 2026-11-22: holds. Build as planned.** One run of a staged copy of the packaged app on the M3, against the owner's running backend (log kept beside the probe as `probe-0b.jsonl`):
+
+1. **Heard.** `Page.navigate` to the check address on `b-2` and `c-2` reached the host as that view's `will-navigate`, and no other view's, 4 ms after sending. The detail is JSON text, `{ "url": "<full address>", "allowed": true }`, which is the shape slice 3 parses. `Page.navigate` answered in about 8 ms with `errorText: "net::ERR_ABORTED"`, since the 204 never commits.
+2. **Unchanged.** Title, address, history length and index were the same after each check, with no new `dom-ready` or commit.
+3. **First.** In five rounds, the host heard `b-2` first every time. The main page's replay on `c-2` came 8 to 10 ms later.
+4. **Forged.** A page posting `will-navigate` through `__electrobunEventBridge` is heard for its own view only. Naming another view's id is not heard. The main page's forged `did-commit-navigation` for itself is heard, which confirms the host can't trust the main view's committed origin.
+5. **Two at once.** Each nonce was heard first from its own view.
+6. **A page that commits.** `will-navigate`, `did-commit-navigation` and `did-navigate` all reach the host for that view, with the address.
+7. **A mark.** A view the host made in `persist:pane-probe-a` loaded `/mark/<nonce>` on the first try, and its HTTP cookie showed over CDP on `a-2` only. The fallback works too, if it's ever needed.
+
+`clearStorageData('all')` left a cookie set over CDP in a CEF partition in place. So `clearBrowser` doesn't clear a pane's sign-ins on macOS today. That's a separate bug, outside this plan.
+
 ### Slice 1: contract and setting
 
 **Goal.** Everything both sides parse, and the switch.
