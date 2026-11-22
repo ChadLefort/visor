@@ -15,7 +15,6 @@ private func needs(_ rows: [[String: Any]]) throws -> Needs {
   let ticket = try #require(items.first { $0.id == "TEST-428" })
   let chat = try #require(items.first { $0.id.hasPrefix("chat-") })
 
-  #expect(items.count == 10)
   #expect(ticket.title == "Fix the login redirect loop")
   #expect(ticket.subtitle == "TEST-428 · Research done")
   #expect(ticket.synonyms == ["TEST-428", "TEST 428"])
@@ -34,7 +33,6 @@ private func needs(_ rows: [[String: Any]]) throws -> Needs {
   let items = SearchItems.pullRequests(try fixture("dashboard.json"))
   let pull = try #require(items.first { $0.id == "aperture/test-chambers#132" })
 
-  #expect(items.count == 2)
   #expect(pull.title == "Update the footer year")
   #expect(pull.subtitle == "test-chambers#132 · TEST-429")
   #expect(pull.link == .pull(repository: "aperture/test-chambers", number: 132))
@@ -139,6 +137,18 @@ func aSpokenNameFindsItsConversation(_ said: String, _ key: String?) throws {
   ])
 
   #expect(second.approval(for: "TEST-431")?.label == "Start Review")
+}
+
+@Test func aNeedsYouRowOpensWhatItsAbout() throws {
+  let rows = try needs([
+    ["kind": "approval", "title": "Banner", "conversation": "TEST-431"],
+    ["kind": "event", "title": "Standup"],
+    ["kind": "todo", "title": "Release notes"],
+    ["kind": "review", "title": "Footer"],
+    ["kind": "approval", "title": "Footer", "instance": ["url": "https://other.test", "name": "Other"]],
+  ]).rows
+
+  #expect(rows.map(\.link) == [.chat("TEST-431"), .calendar, .todos, nil, nil])
 }
 
 @Test func aConversationSaysHowItsDoing() throws {

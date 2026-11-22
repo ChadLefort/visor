@@ -388,9 +388,7 @@ final class AppModel {
   /// Opens what a Needs you row is about: its conversation here or on the instance it lives on, or
   /// the calendar or todos for a meeting or a todo.
   func openNeed(_ row: NeedRow) {
-    if let key = row.conversation { return path.append(.conversation(key)) }
-
-    if let instance = row.instance, let key = row.linkedKey {
+    if row.conversation == nil, let instance = row.instance, let key = row.linkedKey {
       // A conversation on this phone's own Visor while another instance is shown: back home to it.
       if ownVisor != nil, instance.url == ownURL {
         switchHome()
@@ -404,11 +402,7 @@ final class AppModel {
       return path.append(.linked(key, member))
     }
 
-    switch row.need {
-    case .event: path.append(.calendar)
-    case .todo: path.append(.todos)
-    default: break
-    }
+    path += row.link?.routes ?? []
   }
 
   /// Opens a linked item where the web would: on the instance whose chat waits on the owner when

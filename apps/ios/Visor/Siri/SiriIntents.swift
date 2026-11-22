@@ -98,14 +98,12 @@ struct ApproveConversationIntent: AppIntent {
     }
 
     try await requestConfirmation(actionName: .continue, dialog: "\(action.label) for \(name)?")
-    try await SiriData.client().send(AppModel.path(target.id, "approve"))
-    AppModel.shared.live.refreshNeeds()
+    try await AppModel.shared.approve(target.id, on: SiriData.client())
 
     return .result(dialog: "Approved. \(name) carries on.")
   }
 }
 
-/// Opens a conversation Spotlight or Siri found.
 struct OpenConversationIntent: OpenIntent {
   static let title: LocalizedStringResource = "Open Visor Conversation"
   static let allowedExecutionTargets: IntentExecutionTargets = .main
@@ -120,7 +118,6 @@ struct OpenConversationIntent: OpenIntent {
   }
 }
 
-/// Opens a pull request Spotlight found on GitHub's screen.
 struct OpenPullRequestIntent: OpenIntent {
   static let title: LocalizedStringResource = "Open Visor Pull Request"
   static let allowedExecutionTargets: IntentExecutionTargets = .main
@@ -135,7 +132,6 @@ struct OpenPullRequestIntent: OpenIntent {
   }
 }
 
-/// Opens Todos for a todo Spotlight found.
 struct OpenTodoIntent: OpenIntent {
   static let title: LocalizedStringResource = "Open Visor Todo"
   static let allowedExecutionTargets: IntentExecutionTargets = .main

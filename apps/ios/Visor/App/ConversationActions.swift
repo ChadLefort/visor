@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import VisorKit
 
@@ -10,7 +11,7 @@ extension AppModel {
   /// Does what a Needs you row's action says.
   func act(_ action: NeedRow.Action, on row: NeedRow) {
     switch action.id {
-    case "approve":
+    case NeedRow.Action.approve:
       if let key = row.conversation { approve(key) }
     case "snooze":
       if let key = row.conversation { snooze(key, until: .now.addingTimeInterval(3600)) }
@@ -32,7 +33,16 @@ extension AppModel {
   }
 
   func approve(_ key: String) {
-    perform("Couldn't approve") { try await $0.send(Self.path(key, "approve")) }
+    perform("Couldn't approve") { try await self.approve(key, on: $0) }
+  }
+
+  /// Starts the stage a conversation waits on, then reads Needs you again. Every Approve comes here:
+  /// Needs you, the conversation, the Live Activity, Siri and notifications.
+  func approve(_ key: String, on client: VisorClient) async throws {
+    try await client.send(Self.path(key, "approve"))
+    // Siri's Needs you snippet draws again without the row.
+    NeedsSnippetIntent.reload()
+    live.refreshNeeds()
   }
 
   func stop(_ key: String) {

@@ -14,9 +14,8 @@ struct IntentHandler: VisorIntentHandler {
   func stop(_ key: String) async throws { try await AppModel.shared.ownClient().send(AppModel.path(key, "stop")) }
 
   func approve(_ key: String) async throws {
-    try await AppModel.shared.ownClient().send(AppModel.path(key, "approve"))
-    // Approve from Siri's Needs you snippet draws it again without the row.
-    NeedsSnippetIntent.reload()
-    AppModel.shared.live.refreshNeeds()
+    let app = AppModel.shared
+
+    try await app.approve(key, on: app.ownClient())
   }
 }

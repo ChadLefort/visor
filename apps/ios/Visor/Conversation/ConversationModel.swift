@@ -221,7 +221,7 @@ final class ConversationModel {
     }
   }
 
-  func approve() { perform("Couldn't approve") { [key] in try await $0.send(AppModel.path(key, "approve")) } }
+  func approve() { perform("Couldn't approve") { [key, app] in try await app?.approve(key, on: $0) } }
   func stopTurn() { perform("Couldn't stop") { [key] in try await $0.send(AppModel.path(key, "stop")) } }
 
   func setMode(_ mode: WorkflowMode) {

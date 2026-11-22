@@ -80,7 +80,7 @@ struct StopRunIntent: LiveActivityIntent {
   }
 }
 
-/// Approves the stage waiting on the owner, from a Live Activity that ended needing approval.
+/// Approves the stage waiting on the owner, from the Live Activity or Siri's Needs you snippet.
 struct ApproveIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Approve"
   static let isDiscoverable = false

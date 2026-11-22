@@ -105,14 +105,14 @@ enum Notifications {
 
     switch response.actionIdentifier {
     case approve:
-      if let key { await act("Couldn't approve", AppModel.path(key, "approve")) }
+      if let key { await act("Couldn't approve") { try await app.approve(key, on: $0) } }
     case stop:
-      if let key { await act("Couldn't stop", AppModel.path(key, "stop")) }
+      if let key { await act("Couldn't stop") { try await $0.send(AppModel.path(key, "stop")) } }
     case reply:
       if let key, let text = (response as? UNTextInputNotificationResponse)?.userText, !text.isEmpty {
         let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
 
-        await act("Couldn't reply", AppModel.path(key, "messages"), body)
+        await act("Couldn't reply") { try await $0.send(AppModel.path(key, "messages"), body) }
       }
     default:
       if let key {
@@ -128,10 +128,9 @@ enum Notifications {
   }
 
   // The notice came from this phone's own Visor, so its actions go there even while another is shown.
-  private static func act(_ what: String, _ path: String, _ body: some Encodable & Sendable = [String: String]()) async
-  {
+  private static func act(_ what: String, _ action: (VisorClient) async throws -> Void) async {
     do {
-      try await AppModel.shared.ownClient().send(path, body)
+      try await action(AppModel.shared.ownClient())
     } catch {
       AppModel.shared.failure = "\(what): \(error.localizedDescription)"
     }

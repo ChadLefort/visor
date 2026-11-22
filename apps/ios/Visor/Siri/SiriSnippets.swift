@@ -26,11 +26,11 @@ struct NeedsSnippet: View {
 
           Spacer(minLength: 0)
 
-          if let key = row.conversation, let approve = row.actions.first(where: { $0.id == "approve" }) {
+          if let key = row.conversation, let approve = row.approval {
             Button(approve.label, intent: ApproveIntent(key: key)).buttonStyle(.borderedProminent).tint(Palette.accent)
           }
 
-          Button("Open", intent: OpenURLIntent(Self.link(row).url))
+          Button("Open", intent: OpenURLIntent((row.link ?? .needs).url))
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
@@ -42,17 +42,6 @@ struct NeedsSnippet: View {
       }
     }
     .padding()
-  }
-
-  /// Where a row opens, as Home's Needs you opens it.
-  static func link(_ row: NeedRow) -> DeepLink {
-    if let key = row.conversation { return .chat(key) }
-
-    return switch row.need {
-    case .event: .calendar
-    case .todo: .todos
-    default: .needs
-    }
   }
 }
 
