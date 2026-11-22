@@ -241,7 +241,7 @@ it('takes a snoozed, archived or dismissed row away before the server answers ag
   expect(shown().dismissed).toHaveLength(1);
 });
 
-it('brings an unsnoozed conversation back from the stream, without asking again', async () => {
+it('brings an unsnoozed conversation back at once, without asking again', async () => {
   const { queryClient, reads } = await renderNeeds();
   const asked = reads.length;
 

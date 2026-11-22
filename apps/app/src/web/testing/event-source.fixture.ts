@@ -48,8 +48,10 @@ class FetchedSource extends EventTarget {
       const decoder = new TextDecoder();
       let text = '';
 
-      for await (const chunk of response.body) {
-        text += decoder.decode(chunk, { stream: true });
+      const reader = response.body.getReader();
+
+      for (let read = await reader.read(); !read.done; read = await reader.read()) {
+        text += decoder.decode(read.value, { stream: true });
 
         for (let end = text.indexOf('\n\n'); end !== -1; end = text.indexOf('\n\n')) {
           this.#dispatch(text.slice(0, end));

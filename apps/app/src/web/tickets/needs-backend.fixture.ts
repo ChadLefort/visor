@@ -51,12 +51,20 @@ const STREAM_TICK_MS = 100;
 
 const encoder = new TextEncoder();
 
+// happy-dom in a parallel test worker takes only its own realm's ReadableStream as a body, reading
+// any other as text, so the stream is made from the class one of its own bodies has.
+const bodyStream = (): typeof ReadableStream => {
+  const made: unknown = new Response('-').body?.constructor;
+
+  return typeof made === 'function' ? (made as typeof ReadableStream) : ReadableStream;
+};
+
 // Needs you's stream over `sources`: the answer at once, and again whenever it changes.
 const streamNeeds = (sources: Sources, timeZone: string | null) => {
   let timer: ReturnType<typeof setInterval> | undefined;
 
   return new Response(
-    new ReadableStream<Uint8Array>({
+    new (bodyStream())<Uint8Array>({
       start(controller) {
         let sent = '';
         let reading = false;
