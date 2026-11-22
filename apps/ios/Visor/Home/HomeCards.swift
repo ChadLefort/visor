@@ -221,7 +221,7 @@ struct TodayCard: View {
           NavigationLink(value: Route.calendar) {
             HomeRow(
               leading: {
-                Text(event.allDay ? "All day" : event.start.formatted(date: .omitted, time: .shortened))
+                Text(event.startTime)
                   .font(.mono(13)).foregroundStyle(EventRow.tint(event))
               }, title: event.title, detail: event.location)
           }
