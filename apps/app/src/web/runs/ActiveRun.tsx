@@ -96,7 +96,7 @@ type ActiveRunProps = {
 type RunCommandsOptions = {
   zen: boolean;
   onZenChange: (enabled: boolean) => void;
-  desktop: boolean;
+  offersBrowser: boolean;
   browserVisibility: SidePaneVisibility;
   /** Left out on phones, which don't offer the device panel. */
   deviceVisibility?: SidePaneVisibility;
@@ -109,7 +109,7 @@ type RunCommandsOptions = {
 const useRunCommands = ({
   zen,
   onZenChange,
-  desktop,
+  offersBrowser,
   browserVisibility,
   deviceVisibility,
   detailsColumn,
@@ -134,7 +134,7 @@ const useRunCommands = ({
       keys: 'app.focus',
       run: focus.toggle,
     },
-    ...(desktop
+    ...(offersBrowser
       ? [
           {
             id: 'browser',
@@ -197,12 +197,12 @@ const useActiveRun = ({
   const panes = useSidePanes({ ticketKey, browser: listed?.browser, isMobile, workspace, width });
   // Side panes, phones and narrow workspaces replace the details column with a sheet.
   const detailsColumn = !panes.shown && !isMobile && !narrow;
-  const { desktop, browserVisibility, deviceVisibility } = panes;
+  const { offersBrowser, browserVisibility, deviceVisibility } = panes;
 
   useRunCommands({
     zen,
     onZenChange,
-    desktop,
+    offersBrowser,
     browserVisibility,
     deviceVisibility,
     detailsColumn,
@@ -232,9 +232,9 @@ const RunActions = ({ run: { panes } }: Pick<RunActionsProps, 'run'>) => {
       >
         <terminal.icon size={18} />
       </IconButton>
-      {(panes.desktop || panes.deviceVisibility) && (
+      {(panes.offersBrowser || panes.deviceVisibility) && (
         <span className="run-toolbar-previews">
-          {panes.desktop && (
+          {panes.offersBrowser && (
             <SidePaneToggle visibility={panes.browserVisibility} icon={<Globe size={18} />} />
           )}
           {panes.deviceVisibility && (

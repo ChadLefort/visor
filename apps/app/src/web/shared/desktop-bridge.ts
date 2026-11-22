@@ -9,6 +9,16 @@ export const desktopBridge = (): DesktopBrowserBridge | undefined =>
 /** Whether this page is in the desktop app, its own or another instance's page framed inside it. */
 export const inDesktopApp = () => desktopBridge() !== undefined;
 
+/**
+ * Whether this page is another instance's, shown in this computer's desktop window. Every version of
+ * the app gives the backend controls to this computer's own pages only.
+ */
+export const onAnotherInstance = () => {
+  const bridge = desktopBridge();
+
+  return bridge !== undefined && !bridge.restartBackend;
+};
+
 const unchanging = () => () => {};
 
 /**

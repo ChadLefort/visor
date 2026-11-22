@@ -1,7 +1,7 @@
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import type { Ticket } from '@visor/shared/types';
 
-import { desktopBridge } from '@/web/shared/desktop-bridge';
+import { desktopBridge, onAnotherInstance } from '@/web/shared/desktop-bridge';
 
 import {
   confirmScript,
@@ -188,9 +188,12 @@ const watchLoads = (element: WebviewElement) => {
   });
 };
 
-// Only the Electrobun desktop window defines the tag; a normal browser has no inline pane.
+// Only the Electrobun desktop window defines the tag; a normal browser has no inline pane. Nor does
+// another instance's page in it: that backend drives the pane over its own loopback, not this one's.
 export const desktopBrowserSupport = () =>
-  typeof customElements !== 'undefined' && Boolean(customElements.get('electrobun-webview'));
+  typeof customElements !== 'undefined' &&
+  Boolean(customElements.get('electrobun-webview')) &&
+  !onAnotherInstance();
 
 /**
  * What a view's page can ask of the pane: a link that wants a new window opens a new tab, a

@@ -95,7 +95,7 @@ Visor doesn't open VS Code workspace files as selected files, because that would
 
 ## Conversation browser
 
-The globe button or ⌘B toggles a conversation's browser pane. It opens at half the conversation's width and keeps its page, sign-ins and scroll while hidden. The toolbar's X closes it. The next pane opens on a new tab, still signed in. To use a tab in your own Chrome instead, see the [browser extension](/docs/using/browser-extension/).
+The globe button or ⌘B toggles a conversation's browser pane. It opens at half the conversation's width and keeps its page, sign-ins and scroll while hidden. The toolbar's X closes it. The next pane opens on a new tab, still signed in. The pane works only for this computer's own Visor. A linked instance's chats, shown in the same window, can't reach it. To use a tab in your own Chrome instead, see the [browser extension](/docs/using/browser-extension/).
 
 The pane has tabs with page icons. **+** opens one, as does a link that asks for a new window. As in Chrome, a page calling `window.close()` closes its tab only when a page opened that tab. Visor's browser tools see every tab and open pages in the visible one. When an agent opens a page and the pane isn't showing, as when the chat isn't open in the window, the tools use the Chrome debugging address from Settings, Browser until the conversation has a pane. If that Chrome isn't running, the agent hears that neither browser answered, and its next page tries the pane again. Without an address, Visor tells the agent to open the chat in the window or set one.
 

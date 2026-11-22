@@ -1,17 +1,20 @@
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { Ticket } from '@visor/shared/types';
+import { toast } from '@visor/ui/toast';
 import { createContext, type CSSProperties, useContext, useEffect, useState } from 'react';
 
 import { desktopBrowserSupport } from '@/web/browser/views';
 import { useBrowserVisibility } from '@/web/browser/visibility';
 import { CONVERSATION_ROOM } from '@/web/dashboard/resize/divider';
 import { useDeviceVisibility } from '@/web/devices/state';
+import { onAnotherInstance } from '@/web/shared/desktop-bridge';
 
 import {
   fitPaneWidth,
   SIDE_PANE_MIN,
   type SidePaneKind,
   sidePaneRoom,
+  type SidePaneVisibility,
   useSidePaneWidth,
 } from './state';
 
@@ -104,6 +107,16 @@ const arrange = ({ width, browser, device }: Arrangement) => {
   };
 };
 
+// The pane is this computer's, and only its own Visor can reach it.
+const BROWSER_ELSEWHERE: SidePaneVisibility = {
+  shown: false,
+  label: 'Open browser',
+  toggle: () =>
+    toast.info("The browser pane works only on this computer's own Visor", {
+      detail: "Another instance's chats can't reach it from here.",
+    }),
+};
+
 /** Which of a conversation's side panes show, at what widths, and the workspace's columns. */
 export const useSidePanes = ({
   ticketKey,
@@ -114,6 +127,7 @@ export const useSidePanes = ({
 }: SidePanesOptions) => {
   const [expanded, setExpanded] = useState(false);
   const desktop = desktopBrowserSupport();
+  const elsewhere = onAnotherInstance();
   const browserVisibility = useBrowserVisibility(ticketKey, desktop ? browser : undefined);
   const deviceToggle = useDeviceVisibility(ticketKey);
   // Phones don't offer it: a phone's screen inside a phone's screen leaves no room for either.
@@ -131,9 +145,10 @@ export const useSidePanes = ({
   });
 
   return {
-    desktop,
+    /** The toolbar offers the browser in the desktop app, where another instance's page explains it. */
+    offersBrowser: desktop || elsewhere,
     browser: desktop ? browser : undefined,
-    browserVisibility,
+    browserVisibility: elsewhere ? BROWSER_ELSEWHERE : browserVisibility,
     deviceVisibility,
     showBrowser,
     showDevice,

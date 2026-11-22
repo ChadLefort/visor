@@ -9,6 +9,7 @@ import { generalTicket } from '@/web/local-tasks/test-fixtures';
 
 import { keepBrowserProfile, projectProfile } from './profiles';
 import {
+  desktopBrowserSupport,
   desktopBrowserView,
   forgetDesktopTab,
   openDesktopTab,
@@ -569,4 +570,14 @@ it("lets Firebase's retry through when an answer is late, counting from the prel
   post({ reply: '2'.repeat(32) });
   confirm();
   expect(frames).toHaveLength(2);
+});
+
+it("offers the pane on this computer's own page only, not on another instance's in its window", () => {
+  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
+  Object.assign(window, { visorDesktop: { restartBackend: () => {} } });
+  expect(desktopBrowserSupport()).toBe(true);
+
+  // Another instance's backend would drive the pane over its own loopback, where there's none.
+  Object.assign(window, { visorDesktop: {} });
+  expect(desktopBrowserSupport()).toBe(false);
 });
