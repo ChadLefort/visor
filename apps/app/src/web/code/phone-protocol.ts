@@ -118,6 +118,8 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('changes'),
     scope: DiffScopeSchema,
+    /** The comparisons to pick from, in order, as the web names them. */
+    scopes: z.array(z.object({ id: DiffScopeSchema, label: z.string() })),
     files: z.array(ChangedFileSchema),
     active: z.optional(z.string()),
   }),

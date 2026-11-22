@@ -13,7 +13,7 @@ struct EditorScreen: View {
   init(folder: CodeFolder, path: String) {
     self.folder = folder
     self.path = path
-    _editor = State(initialValue: EditorBridge(folder: folder.path))
+    _editor = State(initialValue: EditorBridge(folder: folder.path, menu: [.comment, .explain, .fix]))
   }
 
   var body: some View {
@@ -32,22 +32,7 @@ struct EditorScreen: View {
           description: Text("\(problem) Plain view, under Actions, shows the file without it."))
       }
     }
-    #if DEBUG
-      .overlay(alignment: .topLeading) {
-        // Tours wait on this: the page said it's hosted and runs commands.
-        Text(editor.logs.joined(separator: " | ")).font(.system(size: 1)).opacity(0.01).accessibilityIdentifier(
-          "editor-log")
-
-        if editor.ready { Text("ready").font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-ready") }
-
-        // Each thread's messages and whether it's open, like "threads 2-open".
-        Text(
-          "threads "
-            + editor.threads.map { "\($0.count)-\($0.isResolved ? "resolved" : "open")" }.joined(separator: ",")
-        )
-        .font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-threads")
-      }
-    #endif
+    .bridgeProbes(editor)
     .overlay(alignment: .bottom) {
       // A Visor without the phone host runs none of these, so they wait for it.
       if editor.selected && editor.ready {
@@ -82,11 +67,7 @@ struct EditorScreen: View {
       if editor.ready && !editor.tabs.isEmpty { OpenFilesMenu(editor: editor) }
     }
     .toolbar(.hidden, for: .tabBar)
-    .sheet(item: $editor.composing) { CommentComposer(request: $0, editor: editor).failureAlert() }
-    .sheet(item: Binding(get: { editor.reading.map(Reading.init) }, set: { editor.reading = $0?.id })) {
-      CommentThreadSheet(id: $0.id, editor: editor).failureAlert()
-    }
-    .sheet(isPresented: $editor.listing) { CommentList(editor: editor).failureAlert() }
+    .commentSheets(editor)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
         if editor.ready {
@@ -173,9 +154,4 @@ private struct OpenFilesMenu: View {
 
     if let folder = tab.folder { Text(folder) }
   }
-}
-
-/// A thread to show in a sheet, by its id.
-private struct Reading: Identifiable {
-  let id: String
 }

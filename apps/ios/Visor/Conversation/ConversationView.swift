@@ -151,7 +151,11 @@ struct ConversationView: View {
           .transition(.move(edge: .top).combined(with: .opacity))
       }
     }
-    .navigationDestination(isPresented: $showsChanges) { ChangesView().environment(model) }
+    .navigationDestination(isPresented: $showsChanges) {
+      if let folder = model.ticket?.workspace ?? model.ticket?.repository {
+        DiffScreen(folder: folder).environment(model)
+      }
+    }
     .navigationDestination(isPresented: $showsDetails) {
       if let ticket = model.ticket { TicketDetailsView(ticket: ticket).environment(model) }
     }

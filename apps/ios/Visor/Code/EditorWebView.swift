@@ -2,9 +2,10 @@ import SwiftUI
 import VisorKit
 import WebKit
 
-/// The web app's code editor in a web view, signed in as the app is: a cookie of its own in a store
-/// that doesn't outlive the screen, shown only once the page has drawn, so it never flashes white.
-/// What the page says and what the app asks of it go through `EditorBridge`.
+/// A page of the web app the app hosts, the code editor or a conversation's diff, in a web view signed
+/// in as the app is: a cookie of its own in a store that doesn't outlive the app, shown only once the
+/// page has drawn, so it never flashes white. What the page says and what the app asks of it go
+/// through `EditorBridge`.
 struct EditorWebView: UIViewRepresentable {
   let url: URL
   let client: VisorClient
@@ -53,7 +54,7 @@ struct EditorWebView: UIViewRepresentable {
     }
   }
 
-  /// One store for every editor screen while the app runs, so a folder's open files carry from one
+  /// One store for every hosted screen while the app runs, so a folder's open files carry from one
   /// file opened in the tree to the next, as the web keeps them.
   @MainActor private static let storage = WKWebsiteDataStore.nonPersistent()
 

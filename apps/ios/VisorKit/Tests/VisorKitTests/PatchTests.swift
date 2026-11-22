@@ -52,10 +52,9 @@ struct PatchTests {
     let files = PatchFile.parse(patch)
 
     #expect(files.map(\.path) == ["src/login.ts", "docs/new.md", "old.png", "b.txt"])
-    #expect(files.map(\.change) == [.modified, .added, .deleted, .renamed])
     #expect(files[0].added == 2)
     #expect(files[0].removed == 1)
-    #expect(files[2].binary)
+    #expect(files[2].hunks.isEmpty)
     #expect(files[3].oldPath == "a.txt")
 
     let lines = try #require(files[0].hunks.first?.lines)

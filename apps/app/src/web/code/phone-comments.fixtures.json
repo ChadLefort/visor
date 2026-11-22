@@ -208,5 +208,121 @@
         "replyable": true
       }
     ]
+  },
+  {
+    "name": "a diff's threads across files, one on an old side",
+    "cards": {
+      "sent": [
+        {
+          "comment": {
+            "id": "b2",
+            "path": "src/b.ts",
+            "line": 2,
+            "endLine": 2,
+            "text": "const gone = 1;",
+            "note": "Why did this go?",
+            "oldSide": "working",
+            "scope": "working",
+            "sentTo": "Add the greeting banner",
+            "sentKey": "TEST-431",
+            "sentAt": "2026-11-20T10:00:00.000Z"
+          },
+          "thread": {
+            "replies": []
+          }
+        },
+        {
+          "comment": {
+            "id": "b1",
+            "path": "src/b.ts",
+            "line": 1,
+            "endLine": 1,
+            "text": "export {};",
+            "note": "nit",
+            "scope": "working",
+            "sentTo": "Add the greeting banner",
+            "sentKey": "TEST-431",
+            "sentAt": "2026-11-20T09:00:00.000Z"
+          },
+          "thread": {
+            "replies": []
+          }
+        }
+      ],
+      "agent": [
+        {
+          "comment": {
+            "id": "a9",
+            "path": "src/a.ts",
+            "line": 9,
+            "endLine": 9,
+            "text": "Unused.",
+            "at": "2026-11-20T11:00:00.000Z"
+          },
+          "conversation": {
+            "key": "TEST-431",
+            "summary": "Add the greeting banner"
+          },
+          "thread": {
+            "replies": []
+          }
+        }
+      ]
+    },
+    "order": ["a9", "b1", "b2"],
+    "resolvable": ["a9"],
+    "threads": [
+      {
+        "id": "b2",
+        "by": "owner",
+        "path": "src/b.ts",
+        "first": 2,
+        "last": 2,
+        "label": "src/b.ts:2 (old)",
+        "text": "Why did this go?",
+        "quote": "const gone = 1;",
+        "at": "2026-11-20T10:00:00.000Z",
+        "conversation": {
+          "key": "TEST-431",
+          "summary": "Add the greeting banner"
+        },
+        "replies": [],
+        "replyable": false
+      },
+      {
+        "id": "b1",
+        "by": "owner",
+        "path": "src/b.ts",
+        "first": 1,
+        "last": 1,
+        "label": "src/b.ts:1",
+        "text": "nit",
+        "quote": "export {};",
+        "at": "2026-11-20T09:00:00.000Z",
+        "conversation": {
+          "key": "TEST-431",
+          "summary": "Add the greeting banner"
+        },
+        "replies": [],
+        "replyable": false
+      },
+      {
+        "id": "a9",
+        "by": "agent",
+        "path": "src/a.ts",
+        "first": 9,
+        "last": 9,
+        "label": "src/a.ts:9",
+        "text": "Unused.",
+        "quote": "",
+        "at": "2026-11-20T11:00:00.000Z",
+        "conversation": {
+          "key": "TEST-431",
+          "summary": "Add the greeting banner"
+        },
+        "replies": [],
+        "replyable": true
+      }
+    ]
   }
 ]

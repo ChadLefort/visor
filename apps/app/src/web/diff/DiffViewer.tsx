@@ -18,6 +18,7 @@ import { useDiffComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';
 import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
+import { SCOPE_LABELS, SCOPES } from './scopes';
 import { useDiffThreads } from './useDiffThreads';
 import { useWorkspaceDiff } from './useWorkspaceDiff';
 
@@ -103,15 +104,6 @@ export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen, p
 };
 
 const NO_FILES: FileDiffMetadata[] = [];
-
-const SCOPES: DiffScope[] = ['working', 'branch', 'base'];
-
-// Phones show the short label so the scopes, Files and Refresh share one row.
-const SCOPE_LABELS: Record<DiffScope, { full: string; short: string }> = {
-  working: { full: 'Working tree', short: 'Working' },
-  branch: { full: 'Against main', short: 'Main' },
-  base: { full: 'Against base', short: 'Base' },
-};
 
 const SCOPE_DESCRIPTIONS: Record<DiffScope, (base: string) => string> = {
   working: () => 'Staged and unstaged tracked changes against HEAD',

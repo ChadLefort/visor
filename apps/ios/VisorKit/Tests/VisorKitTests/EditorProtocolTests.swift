@@ -27,6 +27,8 @@ private func protocolCases() throws -> ProtocolCases {
     case .compose(let request): kinds.insert("compose \(request.label)")
     case .open(let ids): kinds.insert("open \(ids)")
     case .tabs(let report): kinds.insert("tabs \(report.tabs.count)")
+    case .changes(let report):
+      kinds.insert("changes \(report.scope) \(report.files.map(\.name)) \(report.scopes.count)")
     case .log: kinds.insert("log")
     }
   }
@@ -34,6 +36,8 @@ private func protocolCases() throws -> ProtocolCases {
   #expect(kinds.count == messages.count)
   #expect(kinds.contains(#"comments ["src/banner.ts:3-4", "src/banner.ts"]"#))
   #expect(kinds.contains("compose src/banner.ts:2-4"))
+  #expect(kinds.contains("compose src/cart.ts:7-8 (old)"))
+  #expect(kinds.contains(#"changes branch ["cart.ts", "README.md"] 3"#))
 }
 
 @Test func callsOnlyThePagesMethodsAndCommands() throws {

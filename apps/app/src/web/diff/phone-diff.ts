@@ -15,6 +15,7 @@ import { refreshDashboard } from '@/web/data/update-dashboard';
 
 import type { DiffComments } from './comment-diff-threads';
 import type { DiffSurface } from './DiffBrowser';
+import { SCOPE_LABELS, SCOPES } from './scopes';
 
 type Changes = Omit<Extract<PhoneMessage, { type: 'changes' }>, 'type'>;
 
@@ -79,7 +80,11 @@ export const phoneDiff = (
 ) => {
   const browser = held<Pick<DiffActions, 'showFile' | 'reveal'>>();
   const view = held<Pick<DiffActions, 'scope' | 'refresh'>>();
-  let changes: Changes = { scope: 'working', files: [] };
+  let changes: Changes = {
+    scope: 'working',
+    scopes: SCOPES.map((id) => ({ id, label: SCOPE_LABELS[id].full })),
+    files: [],
+  };
 
   const showChanges = (next: Partial<Changes>) => {
     changes = { ...changes, ...next };

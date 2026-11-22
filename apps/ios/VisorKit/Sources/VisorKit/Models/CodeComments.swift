@@ -13,7 +13,7 @@ public struct CodeConversation: Codable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// A comment thread on a file in the editor, as its page reports it (`code/phone-comments.ts`):
+/// A comment thread in the editor or a diff, as its page reports it (`code/phone-comments.ts`):
 /// one the owner sent, or one the agent left, with what's been said under it since. The page names
 /// it and says whether the owner can answer in it.
 public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
@@ -59,20 +59,22 @@ public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
 }
 
 extension [CodeThread] {
-  /// Down the file: by the line each starts on, then the oldest first.
+  /// File by file, then down each: by the line each starts on, then the oldest first.
   public func ordered() -> [CodeThread] {
-    sorted { ($0.first, $0.at ?? "") < ($1.first, $1.at ?? "") }
+    sorted { ($0.path, $0.first, $0.at ?? "") < ($1.path, $1.first, $1.at ?? "") }
   }
 
   /// How many are still open.
   public var open: Int { count(where: { !$0.isResolved }) }
 }
 
-/// What the editor's page says about comments on the open file, with every sent comment in its
-/// folder for the app to keep, since the page's storage goes with its screen.
+/// What the editor's page says about comments on the open file, or a diff's about those on its lines,
+/// with every sent comment in its folder for the app to keep, since the page's storage goes with its
+/// screen.
 public struct CodeCommentReport: Decodable, Sendable {
   public let folder: String
-  public let path: String
+  /// The open file, in the editor.
+  public let path: String?
   public let threads: [CodeThread]
   public let kept: JSONValue
 }
@@ -99,6 +101,9 @@ public struct CodeCommentDraft: Codable, Sendable, Hashable, Identifiable {
   /// What's already written, like a question with nowhere to go yet.
   public let note: String
   public let whole: Bool?
+  /// On a diff: the comparison it was written in, and that again when it's on the old side.
+  public let oldSide: String?
+  public let scope: String?
 
-  public var id: String { "\(path):\(first)-\(last)" }
+  public var id: String { "\(path):\(first)-\(last)\(oldSide == nil ? "" : " old")" }
 }

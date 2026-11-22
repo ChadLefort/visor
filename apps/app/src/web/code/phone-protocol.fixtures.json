@@ -168,6 +168,20 @@
     {
       "type": "changes",
       "scope": "branch",
+      "scopes": [
+        {
+          "id": "working",
+          "label": "Working tree"
+        },
+        {
+          "id": "branch",
+          "label": "Against main"
+        },
+        {
+          "id": "base",
+          "label": "Against base"
+        }
+      ],
       "files": [
         {
           "path": "src/cart.ts",

@@ -654,21 +654,18 @@ final class Tour: XCTestCase {
 
     XCTAssertTrue(changes.waitForExistence(timeout: 15))
     changes.tap()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The diff never said it's hosted")
+    shot("changes-diff")
+
+    app.buttons["More"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["Against main"].waitForExistence(timeout: 5))
+    app.buttons["Against main"].tap()
     sleep(3)
-    shot("changes-list")
+    shot("changes-branch")
 
-    let file = app.cells.firstMatch
-
-    for scope in ["Branch", "Base"] where !file.exists {
-      app.buttons[scope].firstMatch.tap()
-      sleep(3)
-    }
-
-    if file.exists {
-      file.tap()
-      sleep(2)
-      shot("changes-file")
-    }
+    app.buttons["Comments"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Comments"].waitForExistence(timeout: 5))
+    shot("changes-comments")
   }
 
   /// The tab bar, Sentinel beside it, the slide-out with the places that aren't tabs, links that

@@ -1,7 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// What the owner does with comments in the editor, through the routes the web uses. The page writes
+/// What the owner does with comments in the editor or a diff, through the routes the web uses. The page writes
 /// a comment's message as the web would and keeps it as sent once the app has posted it.
 extension EditorBridge {
   nonisolated private struct Written: Decodable {
@@ -23,6 +23,8 @@ extension EditorBridge {
     let note: String
     var whole: Bool?
     var replyTo: Quoted?
+    var oldSide: String?
+    var scope: String?
   }
 
   nonisolated private struct Quoted: Encodable {
@@ -38,7 +40,8 @@ extension EditorBridge {
   /// A new comment on these lines, to a conversation or to a new chat in this folder.
   func send(_ draft: CodeCommentDraft, note: String, to: CodeConversation?, app: AppModel) async -> Bool {
     let lines = Lines(
-      path: draft.path, first: draft.first, last: draft.last, text: draft.text, note: note, whole: draft.whole)
+      path: draft.path, first: draft.first, last: draft.last, text: draft.text, note: note, whole: draft.whole,
+      oldSide: draft.oldSide, scope: draft.scope)
 
     return await post(lines, to: to, app: app)
   }
@@ -71,9 +74,9 @@ extension EditorBridge {
     _ = try? await call(.dismiss, ["folder": folder, "id": thread.id])
   }
 
-  /// Scrolls the page to a thread's lines.
+  /// Scrolls the page to a thread's lines. A diff finds them by its id.
   func reveal(_ thread: CodeThread) async {
-    _ = try? await call(.reveal, ["line": max(thread.first, 1)])
+    _ = try? await call(.reveal, ["line": max(thread.first, 1), "id": thread.id])
   }
 
   private func post(_ lines: Lines, to: CodeConversation?, app: AppModel) async -> Bool {
@@ -116,6 +119,26 @@ extension EditorBridge {
   private static func decoded<T: Decodable>(_ type: T.Type, _ value: Any?) throws -> T {
     try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: value ?? [:]))
   }
+}
+
+extension View {
+  /// The app's own sheets for the page's comments: writing one on the lines it picked, a thread its
+  /// marker opened, and every thread.
+  func commentSheets(_ editor: EditorBridge) -> some View {
+    @Bindable var editor = editor
+
+    return
+      sheet(item: $editor.composing) { CommentComposer(request: $0, editor: editor).failureAlert() }
+      .sheet(item: Binding(get: { editor.reading.map(Reading.init) }, set: { editor.reading = $0?.id })) {
+        CommentThreadSheet(id: $0.id, editor: editor).failureAlert()
+      }
+      .sheet(isPresented: $editor.listing) { CommentList(editor: editor).failureAlert() }
+  }
+}
+
+/// A thread to show in a sheet, by its id.
+private struct Reading: Identifiable {
+  let id: String
 }
 
 /// Who said something in a thread, with the faces the conversation uses.
@@ -382,7 +405,9 @@ struct CommentList: View {
         if editor.threads.isEmpty {
           ContentUnavailableView(
             "No comments", systemImage: "text.bubble",
-            description: Text("Select lines and choose Comment to leave one."))
+            description: Text(
+              editor.menu.isEmpty
+                ? "Drag over line numbers to leave one." : "Select lines and choose Comment to leave one."))
         }
       }
       .scrollContentBackground(.hidden)

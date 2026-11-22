@@ -2,12 +2,14 @@ import SwiftUI
 import VisorKit
 import WebKit
 
-/// The editor page as the app drives it, through the page's own protocol (`code/phone-protocol.ts`):
-/// whether it's ready and has a selection, running its commands and calling its methods, the
-/// comments on the open file and the open files.
+/// The editor's or a diff's page as the app drives it, through the page's own protocol
+/// (`code/phone-protocol.ts`): whether it's ready and has a selection, running its commands and
+/// calling its methods, the comments it shows, and the open files or the diff's changed ones.
 @Observable
 final class EditorBridge {
   let folder: String
+  /// The page's commands the web view's edit menu offers on a selection.
+  let menu: [EditorCommand]
   var ready = false
   var selected = false
   /// Why the page didn't load, which otherwise leaves the screen blank.
@@ -23,6 +25,8 @@ final class EditorBridge {
   /// The open files, in place of the page's tab row, and the one showing.
   var tabs: [EditorTabsReport.Tab] = []
   var active: String?
+  /// A diff's comparison and changed files.
+  var changes: DiffChangesReport?
   #if DEBUG
     var logs: [String] = []
   #endif
@@ -32,8 +36,9 @@ final class EditorBridge {
   // page would write over them.
   @ObservationIgnored private var seeded = false
 
-  init(folder: String) {
+  init(folder: String, menu: [EditorCommand]) {
     self.folder = folder
+    self.menu = menu
   }
 
   /// Opens the page in `web`, signed in as `client` is.
@@ -65,6 +70,7 @@ final class EditorBridge {
 
       tabs = report.tabs
       active = report.active
+    case .changes(let report): changes = report
     case .log(let text):
       #if DEBUG
         logs.append(text)
@@ -103,8 +109,21 @@ final class EditorBridge {
 
   func closeOtherTabs(_ path: String) { tabCall(.closeOtherTabs, path) }
 
+  /// Shows one of a diff's files.
+  func showFile(_ path: String) { tabCall(.showFile, path) }
+
   private func tabCall(_ method: EditorMethod, _ path: String) {
     Task { _ = try? await call(method, ["path": path]) }
+  }
+
+  /// Compares a diff another way.
+  func compare(_ scope: String) {
+    Task { _ = try? await call(.scope, scope) }
+  }
+
+  /// Reads the page's comments, and a diff, again.
+  func refresh() async {
+    _ = try? await call(.refresh)
   }
 
   private func open(_ ids: [String]) {
@@ -160,21 +179,44 @@ private struct SentComments {
   private func key(_ folder: String) -> String { "editor.sentComments.\(origin).\(folder)" }
 }
 
-/// The editor's web view, whose edit menu adds the page's own actions on a selection.
+/// The hosted page's web view, whose edit menu adds the page's own actions on a selection.
 final class EditorWKWebView: WKWebView {
   weak var editor: EditorBridge?
 
   override func buildMenu(with builder: any UIMenuBuilder) {
     super.buildMenu(with: builder)
 
-    guard builder.system == .context else { return }
+    guard builder.system == .context, let menu = editor?.menu, !menu.isEmpty else { return }
 
-    let actions = [EditorCommand.comment, .explain, .fix].map { command in
+    let actions = menu.map { command in
       UIAction(title: command.title, image: UIImage(systemName: command.symbol)) { [weak self] _ in
         self?.editor?.run(command)
       }
     }
 
     builder.insertSibling(UIMenu(title: "Visor", options: .displayInline, children: actions), beforeMenu: .standardEdit)
+  }
+}
+
+extension View {
+  /// What tours wait on in debug builds: the page's log, that it said it's hosted, and each thread's
+  /// messages and whether it's open, like "threads 2-open".
+  func bridgeProbes(_ editor: EditorBridge) -> some View {
+    #if DEBUG
+      overlay(alignment: .topLeading) {
+        Text(editor.logs.joined(separator: " | ")).font(.system(size: 1)).opacity(0.01).accessibilityIdentifier(
+          "editor-log")
+
+        if editor.ready { Text("ready").font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-ready") }
+
+        Text(
+          "threads "
+            + editor.threads.map { "\($0.count)-\($0.isResolved ? "resolved" : "open")" }.joined(separator: ",")
+        )
+        .font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-threads")
+      }
+    #else
+      self
+    #endif
   }
 }

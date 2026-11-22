@@ -22,31 +22,24 @@ const conversation: Ticket = {
   updatedAt: '2026-11-20T08:00:00.000Z',
 };
 
-type Reply = { id: string; by: string; text: string; at: string };
+// JSON's types are too loose for the cards, so the fixture says what they are.
+type FixtureCards = {
+  sent: SentCard[];
+  agent: (Omit<AgentCard, 'conversation'> & { conversation: { key: string; summary: string } })[];
+};
 
-const repliesOf = (replies: readonly Reply[]) =>
-  replies.map((reply) => ({
-    ...reply,
-    by: reply.by === 'agent' ? ('agent' as const) : ('owner' as const),
-  }));
-
-const cardsOf = ({ sent, agent }: (typeof fixtures)[number]['cards']) => ({
-  sent: sent.map(({ comment: { whole, ...comment }, thread }): SentCard => ({
-    comment: { ...comment, ...(whole ? { whole } : {}) },
-    thread: { replies: repliesOf(thread.replies) },
-  })),
-  agent: agent.map(({ comment, conversation: { key, summary }, thread }): AgentCard => ({
-    comment,
-    conversation: { ...conversation, key, summary },
-    thread: {
-      ...(thread.resolved ? { resolved: thread.resolved } : {}),
-      replies: repliesOf(thread.replies),
-    },
+const cardsOf = ({ sent, agent }: FixtureCards) => ({
+  sent,
+  agent: agent.map((card): AgentCard => ({
+    ...card,
+    conversation: { ...conversation, ...card.conversation },
   })),
 });
 
 // The iPhone app decodes the same threads, and its tests order them.
 for (const { name, cards, threads } of fixtures)
   test(`hands the app ${name}, labelled and saying which take a reply`, () => {
-    expect(phoneThreads(cardsOf(cards))).toEqual(threads as ReturnType<typeof phoneThreads>);
+    expect(phoneThreads(cardsOf(cards as unknown as FixtureCards))).toEqual(
+      threads as ReturnType<typeof phoneThreads>,
+    );
   });

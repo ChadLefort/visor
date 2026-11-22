@@ -1,23 +1,7 @@
 import Foundation
 
-/// A conversation's changes as the server diffs its worktree, `WorkspaceDiffSchema`.
-public struct WorkspaceDiff: Decodable, Sendable, Hashable {
-  /// working, branch or base.
-  public let scope: String
-  public let available: Bool
-  public let reason: String?
-  public let patch: String?
-  public let branch: String?
-  public let base: String?
-  /// For `base`: the branch compared against.
-  public let baseBranch: String?
-  public let untracked: [String]?
-}
-
-/// One file in a unified diff: where it was and is, what happened to it, and its hunks.
+/// One file in a unified diff: where it was and is, and its hunks.
 public struct PatchFile: Sendable, Hashable, Identifiable {
-  public enum Change: String, Sendable { case added, deleted, renamed, modified }
-
   public struct Line: Sendable, Hashable {
     public enum Kind: Sendable { case context, added, removed, note }
 
@@ -34,8 +18,6 @@ public struct PatchFile: Sendable, Hashable, Identifiable {
 
   public var path: String
   public var oldPath: String?
-  public var change: Change = .modified
-  public var binary = false
   public var hunks: [Hunk] = []
 
   public var id: String { path }
@@ -74,17 +56,10 @@ public struct PatchFile: Sendable, Hashable, Identifiable {
           || line.hasPrefix("@@"))
         || (file.hunks.isEmpty && (line.hasPrefix("+++ ") || line.hasPrefix("--- ")))
       {
-        if line.hasPrefix("new file mode") {
-          file.change = .added
-        } else if line.hasPrefix("deleted file mode") {
-          file.change = .deleted
-        } else if line.hasPrefix("rename from ") {
+        if line.hasPrefix("rename from ") {
           file.oldPath = String(line.dropFirst("rename from ".count))
-          file.change = .renamed
         } else if line.hasPrefix("rename to ") {
           file.path = String(line.dropFirst("rename to ".count))
-        } else if line.hasPrefix("Binary files") {
-          file.binary = true
         } else if line.hasPrefix("+++ "), file.hunks.isEmpty, let to = path(line.dropFirst(4), dropping: "b/") {
           file.path = to
         } else if !line.hasPrefix("@@") {
