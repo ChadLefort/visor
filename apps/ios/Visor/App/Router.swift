@@ -87,7 +87,8 @@ extension AppModel {
       path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
     case .reply(let key):
       replying = ReplyRequest(key: key)
-      show([.conversation(key)])
+
+      if path.last == .conversation(key) { sidebarOpen = false } else { show([.conversation(key)]) }
     default:
       if let routes = link.routes { show(routes) }
     }
