@@ -199,11 +199,11 @@ struct CommandPalette: View {
     ]
   }
 
-  // Home, then every other place in the slide-out's order, tabs and the ones the owner hid too, then
-  // the ones it keeps elsewhere. A place turned off on the web or not set up isn't there to go to.
+  // Every place, then the ones the app keeps elsewhere. A place turned off on the web or not set up
+  // isn't there to go to.
   private var places: [Entry] {
     let off = app.dashboard?.sidebar?.off ?? []
-    let reachable = ([.home] + PlaceStore.shared.order).filter { !$0.isOff(off) && app.available($0) }
+    let reachable = Place.allCases.filter { !$0.isOff(off) && app.available($0) }
     var entries = reachable.map { place in
       Entry(
         id: place.rawValue, label: place.title, detail: detail(place), symbol: place.symbol,

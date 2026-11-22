@@ -1,0 +1,67 @@
+[
+  {
+    "name": "the default rail, everything on",
+    "off": [],
+    "gh": true,
+    "jira": true,
+    "groups": [
+      ["chat", "bot"],
+      ["conversation", "todos", "calendar", "jira"],
+      ["projects", "code", "github"],
+      ["servers", "usage"]
+    ]
+  },
+  {
+    "name": "GitHub and Jira leave without what they read",
+    "off": [],
+    "gh": false,
+    "jira": false,
+    "groups": [
+      ["chat", "bot"],
+      ["conversation", "todos", "calendar"],
+      ["projects", "code"],
+      ["servers", "usage"]
+    ]
+  },
+  {
+    "name": "leading, doubled and trailing dividers and empty groups collapse",
+    "order": ["divider", "chat", "divider", "divider", "bot", "divider"],
+    "off": ["bot", "usage", "jira"],
+    "gh": true,
+    "jira": true,
+    "groups": [
+      ["chat"],
+      ["projects", "conversation", "todos", "calendar", "code", "github", "servers"]
+    ]
+  },
+  {
+    "name": "views it never listed go at the end, each view once, unknown ones dropped",
+    "order": ["servers", "divider", "todos", "todos", "ghost", "chat"],
+    "off": [],
+    "gh": true,
+    "jira": true,
+    "groups": [
+      ["servers"],
+      [
+        "todos",
+        "chat",
+        "projects",
+        "conversation",
+        "calendar",
+        "code",
+        "github",
+        "jira",
+        "bot",
+        "usage"
+      ]
+    ]
+  },
+  {
+    "name": "Chats and Development stay on",
+    "order": ["chat", "divider", "conversation", "divider", "calendar"],
+    "off": ["chat", "conversation", "calendar"],
+    "gh": false,
+    "jira": false,
+    "groups": [["chat"], ["conversation"], ["projects", "todos", "code", "bot", "servers", "usage"]]
+  }
+]

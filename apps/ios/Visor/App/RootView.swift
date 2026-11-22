@@ -283,26 +283,31 @@ struct Sidebar: View {
       }
       .padding(.horizontal, 14)
 
+      // One section with dividers and Pinned's heading as rows, as the web's rail splits its groups: a
+      // plain list's headers stick to the top, and the scroll edge's blur would smear the rows under it.
       List {
-        // Each group's name is its first row: a plain list's headers stick to the top and blur the
-        // rows scrolling under them.
-        ForEach(groups, id: \.group) { group, places in
-          Section {
-            heading(group.rawValue)
-            ForEach(places) { place($0) }
-          }
+        ForEach(Array(groups.enumerated()), id: \.offset) { index, places in
+          if index > 0 { divider }
+          ForEach(places) { place($0) }
         }
 
         if !pinned.isEmpty {
-          Section {
-            heading("Pinned")
-            ForEach(pinned) { item in conversation(item) }
-          }
+          divider
+
+          Text("Pinned")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Palette.dim)
+            .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 2, trailing: 20))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .accessibilityAddTraits(.isHeader)
+
+          ForEach(pinned) { item in conversation(item) }
         }
       }
       .listStyle(.plain)
-      .listSectionSpacing(0)
       .scrollContentBackground(.hidden)
+      .scrollEdgeEffectHidden(true, for: .top)
       .environment(\.defaultMinListRowHeight, 36)
 
       Button {
@@ -331,16 +336,20 @@ struct Sidebar: View {
 
   private var counts: some View {
     HStack(spacing: 8) {
-      count(app.needRows.count, "need you", tint: Palette.yellow, opens: .needsYou)
-      count(app.dashboard?.running.count ?? 0, "running", tint: Palette.accent, opens: .work)
+      count(app.needRows.count, "need you", symbol: Place.needs.symbol, tint: Palette.yellow, opens: .needsYou)
+      count(
+        app.dashboard?.running.count ?? 0, "running", symbol: "waveform.path.ecg", tint: Palette.accent, opens: .work)
     }
   }
 
-  private func count(_ number: Int, _ label: String, tint: Color, opens route: Route) -> some View {
+  /// A count with its glyph in front, as the desktop's header shows them.
+  private func count(_ number: Int, _ label: String, symbol: String, tint: Color, opens route: Route) -> some View {
     Button {
       go([route])
     } label: {
-      (Text("\(number)").foregroundStyle(tint).fontWeight(.semibold) + Text(" \(label)").foregroundStyle(Palette.text))
+      (Text(Image(systemName: symbol)).foregroundStyle(tint)
+        + Text(" \(number)").foregroundStyle(tint).fontWeight(.semibold)
+        + Text(" \(label)").foregroundStyle(Palette.text))
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
@@ -350,14 +359,9 @@ struct Sidebar: View {
     .buttonStyle(.plain)
   }
 
-  private var groups: [(group: PlaceGroup, places: [Place])] {
-    let places = PlaceStore.shared.slideOut(off: app.dashboard?.sidebar?.off ?? []).filter(app.available)
-
-    return PlaceGroup.allCases.compactMap { group in
-      let inGroup = places.filter { $0.group == group }
-
-      return inGroup.isEmpty ? nil : (group, inGroup)
-    }
+  private var groups: [[Place]] {
+    PlaceStore.shared.slideOut(
+      app.dashboard?.sidebar, gh: app.githubInstalled == true, jira: app.dashboard?.jira?.panel == true)
   }
 
   // In the order they were pinned, as the web's sidebar keeps them.
@@ -395,15 +399,14 @@ struct Sidebar: View {
     }
   }
 
-  private func heading(_ title: String) -> some View {
-    Text(title)
-      .font(.footnote.weight(.semibold))
-      .foregroundStyle(Palette.dim)
-      .padding(.top, 10)
-      .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 2, trailing: 20))
+  private var divider: some View {
+    Rectangle()
+      .fill(Palette.borderSubtle)
+      .frame(height: 1)
+      .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
       .listRowSeparator(.hidden)
       .listRowBackground(Color.clear)
-      .accessibilityAddTraits(.isHeader)
+      .accessibilityHidden(true)
   }
 
   private func place(_ item: Place) -> some View {

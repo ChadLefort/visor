@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { keyActions } from './keybindings';
+import fixtures from './rail.fixtures.json';
 import {
   DEFAULT_RAIL,
   DIVIDER,
@@ -85,4 +86,14 @@ test('the dashboard’s layout drops what this build doesn’t know rather than 
     off: ['todos'],
   });
   expect(sidebarLayout(undefined)).toEqual({ order: undefined, off: [] });
+});
+
+// The iPhone app's slide-out groups the rail with the same cases, in RailTests.swift.
+test.each(fixtures)('$name', ({ order, off, gh, jira, groups }) => {
+  const layout = sidebarLayout({ order, off });
+  const shown = (view: View) => viewShown(view, { off: layout.off, gh, jira });
+
+  const actual: string[][] = ids(railGroups(layout.order, shown));
+
+  expect(actual).toEqual(groups);
 });

@@ -107,29 +107,14 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     }
   }
 
-  func isOff(_ off: [String]) -> Bool { view.map(off.contains) ?? false }
+  /// The place that shows one of the web's views, for those the phone has.
+  init?(view: String) {
+    guard let place = Place.allCases.first(where: { $0.view == view }) else { return nil }
 
-  /// Chats can't be hidden, as Chats and Development are always on the web's rail.
-  var hideable: Bool { self != .home && self != .chats }
-
-  /// The slide-out's heading for it.
-  var group: PlaceGroup {
-    switch self {
-    case .home, .needs, .work, .chats: .agents
-    case .todos, .calendar: .plan
-    case .github, .jira, .code, .terminal: .ship
-    case .servers: .watch
-    }
+    self = place
   }
-}
 
-enum PlaceGroup: String, CaseIterable, Identifiable {
-  case agents = "Agents"
-  case plan = "Plan"
-  case ship = "Ship"
-  case watch = "Watch"
-
-  var id: String { rawValue }
+  func isOff(_ off: [String]) -> Bool { view.map(off.contains) ?? false }
 }
 
 /// A place's glyph as the nav draws it: plain, in the muted text colour, or the accent where it's open.
@@ -161,7 +146,7 @@ struct PlaceGlyph: View {
   }
 }
 
-/// Which places are tabs, the slide-out's order, and the ones hidden from it, kept on this iPhone.
+/// Which places are tabs, kept on this iPhone, and the slide-out, which follows the web's rail.
 @Observable
 final class PlaceStore {
   static let shared = PlaceStore()
@@ -170,40 +155,44 @@ final class PlaceStore {
   static let tabLimit = 3
 
   private(set) var tabs: [Place]
-  /// Every place but Home, in the slide-out's order, tabs included for when they come back to it.
-  private(set) var order: [Place]
-  private(set) var hidden: Set<Place>
 
   init() {
-    let defaults = UserDefaults.standard
-    let saved = (defaults.stringArray(forKey: AppPreferences.sidebarOrder) ?? []).compactMap(Place.init)
-      .filter { $0 != .home }
-
-    order = saved + Place.allCases.filter { $0 != .home && !saved.contains($0) }
     tabs =
-      defaults.stringArray(forKey: AppPreferences.tabPlaces).map {
+      UserDefaults.standard.stringArray(forKey: AppPreferences.tabPlaces).map {
         Array($0.compactMap(Place.init).filter { $0 != .home }.prefix(Self.tabLimit))
       } ?? Self.defaultTabs
-    hidden = Set((defaults.stringArray(forKey: AppPreferences.sidebarHidden) ?? []).compactMap(Place.init))
   }
 
   /// The tab bar: Home, then the picked tabs that aren't turned off on the web.
   func bar(off: [String]) -> [Place] { [.home] + tabs.filter { !$0.isOff(off) } }
 
-  /// The slide-out's places, in order: the ones that aren't tabs, hidden here or turned off on the web.
-  func slideOut(off: [String]) -> [Place] {
-    order.filter { !tabs.contains($0) && !hidden.contains($0) && !$0.isOff(off) }
-  }
+  /// The slide-out: the web rail's views in the owner's order, split where they put dividers, without
+  /// the tabs. Needs you and Terminal, which the web has no views for, go before Work and after Code.
+  func slideOut(_ rail: Dashboard.Sidebar?, gh: Bool, jira: Bool) -> [[Place]] {
+    var groups = Rail.groups(rail?.order) { Rail.shown($0, off: rail?.off ?? [], gh: gh, jira: jira) }
+      .map { $0.compactMap(Place.init(view:)) }
 
-  /// The places Settings lists under the slide-out, hidden ones too.
-  var rest: [Place] { order.filter { !tabs.contains($0) } }
+    if let at = groups.firstIndex(where: { $0.contains(.work) }) {
+      groups[at].insert(.needs, at: groups[at].firstIndex(of: .work) ?? 0)
+    } else if !groups.isEmpty {
+      groups[0].insert(.needs, at: 0)
+    }
+
+    if let at = groups.firstIndex(where: { $0.contains(.code) }) {
+      groups[at].insert(.terminal, at: (groups[at].firstIndex(of: .code) ?? 0) + 1)
+    } else if !groups.isEmpty {
+      groups[groups.count - 1].append(.terminal)
+    }
+
+    return groups.map { $0.filter { !tabs.contains($0) } }.filter { !$0.isEmpty }
+  }
 
   func moveTabs(from source: IndexSet, to destination: Int) {
     tabs.move(fromOffsets: source, toOffset: destination)
     saveTabs()
   }
 
-  /// Back to the slide-out, where it keeps its place in the order.
+  /// Back to the slide-out.
   func removeTabs(at offsets: IndexSet) {
     tabs.remove(atOffsets: offsets)
     saveTabs()
@@ -216,32 +205,12 @@ final class PlaceStore {
     if tabs.count >= Self.tabLimit { tabs.removeLast() }
 
     tabs.append(place)
-    set(place, shown: true)
     saveTabs()
-  }
-
-  func moveRest(from source: IndexSet, to destination: Int) {
-    var rest = rest
-
-    rest.move(fromOffsets: source, toOffset: destination)
-    order = rest + tabs
-    UserDefaults.standard.set(order.map(\.rawValue), forKey: AppPreferences.sidebarOrder)
-  }
-
-  func set(_ place: Place, shown: Bool) {
-    if shown { hidden.remove(place) } else if place.hideable { hidden.insert(place) }
-
-    UserDefaults.standard.set(hidden.map(\.rawValue), forKey: AppPreferences.sidebarHidden)
   }
 
   func reset() {
     tabs = Self.defaultTabs
-    order = Place.allCases.filter { $0 != .home }
-    hidden = []
-
-    for key in [AppPreferences.tabPlaces, AppPreferences.sidebarOrder, AppPreferences.sidebarHidden] {
-      UserDefaults.standard.removeObject(forKey: key)
-    }
+    UserDefaults.standard.removeObject(forKey: AppPreferences.tabPlaces)
   }
 
   private func saveTabs() {
@@ -249,8 +218,8 @@ final class PlaceStore {
   }
 }
 
-/// Settings, Navigation: the three tabs beside Home, in order, and the slide-out's places, each one
-/// tap from the tab bar, ordered and hidden here.
+/// Settings, Navigation: the three tabs beside Home, in order, and the other places, each a tap from
+/// swapping into the tab bar. The slide-out's order is the web rail's.
 struct NavigationSettingsView: View {
   @Environment(AppModel.self) private var app
   @State private var places = PlaceStore.shared
@@ -283,36 +252,25 @@ struct NavigationSettingsView: View {
       .listRowBackground(Palette.panel)
 
       Section {
-        ForEach(places.rest) { place in
+        ForEach(Place.allCases.filter { $0 != .home && !places.tabs.contains($0) }) { place in
           let offOnWeb = place.isOff(off)
 
           row(place, offOnWeb: offOnWeb) {
-            HStack(spacing: 14) {
-              if place.hideable {
-                Toggle(
-                  "Show \(place.title)",
-                  isOn: Binding(get: { !places.hidden.contains(place) }, set: { places.set(place, shown: $0) })
-                )
-                .labelsHidden()
-                .disabled(offOnWeb)
-              }
-
-              Button("Add \(place.title) to the tab bar", systemImage: "plus.circle.fill") { places.addTab(place) }
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .foregroundStyle(Palette.green)
-                .buttonStyle(.borderless)
-                .disabled(offOnWeb)
-            }
+            Button("Add \(place.title) to the tab bar", systemImage: "plus.circle.fill") { places.addTab(place) }
+              .labelStyle(.iconOnly)
+              .font(.title3)
+              .foregroundStyle(Palette.green)
+              .buttonStyle(.borderless)
+              .disabled(offOnWeb)
           }
+          .moveDisabled(true)
           .deleteDisabled(true)
         }
-        .onMove { places.moveRest(from: $0, to: $1) }
       } header: {
         Text("Slide-out")
       } footer: {
         Text(
-          "Add one to the tab bar to swap it with the last tab. Hide any you don't use. A view turned off on the web is off here too."
+          "The slide-out follows Visor's Settings, Sidebar. Add a place to the tab bar to swap it with the last tab. A view turned off on the web is off here too."
         )
       }
       .listRowBackground(Palette.panel)
