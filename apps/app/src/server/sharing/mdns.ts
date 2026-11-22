@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
 import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
 
@@ -5,6 +6,8 @@ import { capture } from '@/server/processes/capture';
 import { searchPath } from '@/server/setup/search-path';
 
 import { avahiFound, browsedNames, lookedUpPairs } from './browse';
+
+const logger = getLogger(['visor', 'sharing', 'mdns']);
 
 /** What this instance tells the network about itself, besides its name's address. */
 export type Advert = {
@@ -86,10 +89,17 @@ const literal = (text: string) => text.replaceAll(/[.[\]()*+?{}|^$\\]/g, '\\$&')
  * backend shares at a time, so any other Visor publisher of ours is stale.
  */
 const stopStale = (pattern: string) => {
-  const found = Bun.spawnSync(
-    ['/usr/bin/pgrep', '-u', String(process.getuid?.() ?? ''), '-f', pattern],
-    { env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' } },
-  );
+  const pgrep = Bun.which('pgrep', { PATH: '/usr/bin:/bin' });
+
+  if (!pgrep) {
+    logger.warning("pgrep isn't installed, so publishers a stopped backend left keep advertising.");
+
+    return;
+  }
+
+  const found = Bun.spawnSync([pgrep, '-u', String(process.getuid?.() ?? ''), '-f', pattern], {
+    env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' },
+  });
 
   for (const pid of found.stdout.toString().split('\n').map(Number)) {
     if (!Number.isSafeInteger(pid) || pid <= 0) continue;
