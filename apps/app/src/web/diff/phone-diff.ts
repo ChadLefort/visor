@@ -10,12 +10,12 @@ import {
   type PhoneMessage,
   type PhoneMethods,
 } from '@/web/code/phone-protocol';
-import { createPhoneHost, type PhoneHost } from '@/web/commands/phone-host';
+import { createPhoneHost, held, type PhoneHost } from '@/web/commands/phone-host';
 import { refreshDashboard } from '@/web/data/update-dashboard';
 
 import type { DiffComments } from './comment-diff-threads';
 import type { DiffSurface } from './DiffBrowser';
-import { SCOPE_LABELS, SCOPES } from './scopes';
+import { DEFAULT_SCOPE, SCOPE_LABELS, SCOPES } from './scopes';
 
 type Changes = Omit<Extract<PhoneMessage, { type: 'changes' }>, 'type'>;
 
@@ -52,22 +52,6 @@ type DiffActions = {
   refresh: () => Promise<unknown>;
 };
 
-/** Actions a part of the page hands over while it's up, and lets go of after. */
-const held = <Actions>() => {
-  let actions: Actions | undefined;
-
-  return {
-    get: () => actions,
-    handle: (given: Actions) => {
-      actions = given;
-
-      return () => {
-        if (actions === given) actions = undefined;
-      };
-    },
-  };
-};
-
 /**
  * A conversation's diff as the iPhone app hosts it, one for the page: the app's sheets in place of the
  * comment cards and box, its title menu in place of the file tree, and its own menu for the
@@ -81,7 +65,7 @@ export const phoneDiff = (
   const browser = held<Pick<DiffActions, 'showFile' | 'reveal'>>();
   const view = held<Pick<DiffActions, 'scope' | 'refresh'>>();
   let changes: Changes = {
-    scope: 'working',
+    scope: DEFAULT_SCOPE,
     scopes: SCOPES.map((id) => ({ id, label: SCOPE_LABELS[id].full })),
     files: [],
   };
