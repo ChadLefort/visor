@@ -5,7 +5,6 @@ import VisorKit
 /// frame's phases.
 struct SentinelView: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
   @State private var model = SentinelModel()
   @State private var eye = SentinelEye()
   @State private var holding = false
@@ -117,11 +116,15 @@ struct SentinelView: View {
     }
     .screenBackground()
     .sensoryFeedback(.start, trigger: model.phase == .listening)
-    // The Action button counts its presses here, so each one is taken by resetting it.
+    // The Action button counts its presses here, so each one is taken by resetting it. Held from the
+    // button beside the tabs, it listens until that's let go.
     .task {
-      model.start(app, handsFree: handsFree, listening: app.sentinelCalled > 0)
+      model.start(
+        app, handsFree: handsFree,
+        opening: app.sentinelHeld ? .whileHeld : app.sentinelCalled > 0 ? .untilPause : .waiting)
       app.sentinelCalled = 0
     }
+    .onChange(of: app.sentinelHeld) { _, held in if !held { model.release() } }
     .onChange(of: app.sentinelCalled) { _, called in
       guard called > 0 else { return }
 
@@ -144,11 +147,11 @@ struct SentinelView: View {
   private var holdButton: some View {
     Image(systemName: "mic.fill")
       .font(.system(size: 30, weight: .semibold))
-      .foregroundStyle(holding ? Palette.onAccent : Palette.accent)
+      .foregroundStyle(held ? Palette.onAccent : Palette.accent)
       .frame(width: 88, height: 88)
-      .background(holding ? Palette.accent : Palette.accentSoft, in: .circle)
-      .scaleEffect(holding ? 1.08 : 1)
-      .animation(.snappy, value: holding)
+      .background(held ? Palette.accent : Palette.accentSoft, in: .circle)
+      .scaleEffect(held ? 1.08 : 1)
+      .animation(.snappy, value: held)
       .contentShape(.circle)
       .gesture(
         DragGesture(minimumDistance: 0)
@@ -168,6 +171,9 @@ struct SentinelView: View {
       .accessibilityLabel("Hold to talk")
       .accessibilityAddTraits(.isButton)
   }
+
+  // This button, or Sentinel's beside the tabs that opened it.
+  private var held: Bool { holding || app.sentinelHeld }
 
   private func note(_ text: String) -> some View {
     Text(text).font(.footnote).foregroundStyle(Palette.dim)
@@ -189,6 +195,7 @@ struct SentinelView: View {
 
   private func close() {
     model.stop()
-    dismiss()
+    app.sentinelHeld = false
+    app.sentinelOpen = false
   }
 }

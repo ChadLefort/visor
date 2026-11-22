@@ -40,9 +40,11 @@ final class AppModel {
   var paths: [Place: [Route]] = [:]
   var sidebarOpen = false
   var paletteOpen = false
-  /// A new chat the palette asked Home's composer to start, perhaps in a project.
+  /// The new chat composer, open over the tab shown while this is set, perhaps in a project.
   var compose: NewChatRequest?
   var sentinelOpen = false
+  /// Sentinel's button is held down: Sentinel listens until it's let go, then sends.
+  var sentinelHeld = false
   /// The Action button asked Sentinel to listen, once it opens or again while it's open.
   var sentinelCalled = 0
   /// The conversation whose composer opens once it shows, as a Live Activity's Reply asks.

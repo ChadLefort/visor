@@ -1,13 +1,12 @@
 import SwiftUI
 
 /// Where Sentinel's pupil looks, a whole mark pixel at a time, as the web's `sentinel-eye` moves it:
-/// along typed text, after the owner's typing, and around while it listens and talks.
+/// along typed text, and around while it listens and talks.
 @Observable
 final class SentinelEye {
   private(set) var look: CGPoint = .zero
   @ObservationIgnored private var target: CGPoint = .zero
   @ObservationIgnored private var walker: Task<Void, Never>?
-  @ObservationIgnored private var idle: Task<Void, Never>?
 
   /// How far the pupil looks, in mark pixels, keeping it inside the lens.
   static let reach: CGFloat = 3
@@ -55,20 +54,6 @@ final class SentinelEye {
 
     try? await Task.sleep(for: Self.idleAfter)
     look(0, 0)
-  }
-
-  /// Follows the owner's typing to the end of the line they're on, then looks back up after a second.
-  func follow(_ text: String, across perLine: Int = 34) {
-    let line = text.split(separator: "\n", omittingEmptySubsequences: false).last ?? ""
-    let along = CGFloat(line.count % perLine) / CGFloat(perLine)
-
-    look(-Self.reach + 2 * Self.reach * along, Self.reach)
-    idle?.cancel()
-    idle = Task { @MainActor [weak self] in
-      try? await Task.sleep(for: Self.idleAfter)
-
-      if !Task.isCancelled { self?.look(0, 0) }
-    }
   }
 
   /// Glances around while listening or talking, and scans side to side while thinking, until cancelled.

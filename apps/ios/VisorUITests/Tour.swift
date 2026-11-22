@@ -673,8 +673,13 @@ final class Tour: XCTestCase {
   func testNavigation() {
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
-    XCTAssertTrue(app.buttons["composer-field"].exists)
-    XCTAssertFalse(app.buttons["Ask Visor"].exists)
+    XCTAssertFalse(app.buttons["composer-field"].exists)
+
+    let sentinel = app.buttons["sentinel-button"]
+
+    // One element for Sentinel's slot: the button, not the tab under it.
+    XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Sentinel'")).count, 0)
+    XCTAssertEqual(sentinel.label, "Ask Visor")
     shot("nav-home")
 
     for tab in ["Chats", "Work", "Terminal"] {
@@ -682,20 +687,37 @@ final class Tour: XCTestCase {
       let picked = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.tabBars.buttons[tab])
 
       wait(for: [picked], timeout: 5)
-      XCTAssertFalse(app.buttons["composer-field"].isHittable)
+      XCTAssertTrue(sentinel.isHittable)
     }
 
-    shot("nav-terminal")
-    app.tabBars.buttons["Home"].tap()
-    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 5))
+    // A tap on Sentinel's button opens the new chat composer over the tab shown, and a swipe down puts it away.
+    sentinel.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Send"].exists)
+    XCTAssertTrue(app.tabBars.buttons["Terminal"].isSelected)
+    shot("nav-terminal-composer")
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+      .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
+    XCTAssertTrue(app.buttons["Send"].waitForNonExistence(timeout: 5))
 
-    // Sentinel's button opens Sentinel and leaves Home's tab picked.
-    app.buttons["Sentinel"].firstMatch.tap()
+    app.tabBars.buttons["Home"].tap()
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
+
+    // Holding it opens Sentinel and leaves Home's tab picked.
+    sentinel.press(forDuration: 1.5)
     XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
     shot("nav-sentinel")
     app.buttons["Close"].tap()
-    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
+
+    // The … menu holds Customize Home and the usage.
+    app.buttons["home-more"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["Customize Home"].waitForExistence(timeout: 5))
+    shot("nav-home-more")
+    app.buttons["Customize Home"].tap()
+    XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
+    app.navigationBars.buttons.firstMatch.tap()
 
     app.buttons["Sidebar"].firstMatch.tap()
     sleep(1)
@@ -710,14 +732,14 @@ final class Tour: XCTestCase {
     XCTAssertTrue(app.navigationBars["Todos"].waitForExistence(timeout: 5))
     app.navigationBars.buttons.firstMatch.tap()
 
-    // Chats' New chat goes to Home's composer, open.
+    // Chats' New chat opens the composer over Chats, and a tap outside it puts it away.
     app.tabBars.buttons["Chats"].tap()
     app.buttons["New chat"].firstMatch.tap()
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-    XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
+    XCTAssertTrue(app.tabBars.buttons["Chats"].isSelected)
     shot("nav-new-chat")
-    app.swipeDown()
-    sleep(1)
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+    XCTAssertTrue(app.buttons["Send"].waitForNonExistence(timeout: 5))
 
     // A swipe from the edge of a tab's first screen pulls the slide-out too.
     app.tabBars.buttons["Chats"].tap()
@@ -760,23 +782,24 @@ final class Tour: XCTestCase {
     XCTAssertTrue(app.tabBars.buttons["Terminal"].waitForExistence(timeout: 5))
   }
 
-  /// The running bar above Home's composer: one run opens its conversation, several open the list of
+  /// The running bar above Home's tab bar: one run opens its conversation, several open the list of
   /// them all. It shows only while the demo has something running.
   func testRunningBar() throws {
     app.launch()
-    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
 
     let bar = app.otherElements["running-accessory"]
 
     // Two chats of the demo's own, which run while its scripted model answers.
     if !bar.waitForExistence(timeout: 5) {
       for ask in ["Draft this week's changelog", "Look over the chamber board"] {
-        app.buttons["composer-field"].firstMatch.tap()
+        app.buttons["sentinel-button"].tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
         app.typeText(ask)
         app.buttons["Send"].firstMatch.tap()
         _ = app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 10)
         app.navigationBars.buttons.firstMatch.tap()
-        _ = app.buttons["composer-field"].waitForExistence(timeout: 5)
+        _ = app.staticTexts["Needs you"].waitForExistence(timeout: 5)
       }
     }
 
@@ -1490,10 +1513,11 @@ final class Tour: XCTestCase {
     app.launchArguments = ["-VisorServer", server, "-VisorOpen", "visor://home"]
     app.launch()
 
-    let compose = app.buttons["composer-field"].firstMatch
+    let sentinel = app.buttons["sentinel-button"]
 
-    XCTAssertTrue(compose.waitForExistence(timeout: 15))
-    compose.tap()
+    XCTAssertTrue(sentinel.waitForExistence(timeout: 15))
+    sentinel.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
     app.typeText("Draft this week's changelog")
     app.buttons["Send"].firstMatch.tap()
   }

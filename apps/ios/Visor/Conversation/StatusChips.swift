@@ -34,20 +34,6 @@ struct Ring: View {
   }
 }
 
-struct RingBadge: View {
-  let percent: Double
-  let color: Color
-
-  var body: some View {
-    Ring(percent: percent, color: color)
-      .overlay {
-        Text("\(Int(percent.rounded()))").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(
-          Palette.text)
-      }
-      .frame(width: 28, height: 28)
-  }
-}
-
 /// How full something is, as a ring with its percent, in the status line's colors.
 struct RingChip: View {
   let percent: Double?

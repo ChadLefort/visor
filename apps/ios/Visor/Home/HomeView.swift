@@ -1,12 +1,11 @@
 import SwiftUI
 import VisorKit
 
-/// Sentinel's greeting, what needs the owner, and the composer that starts a chat.
+/// Sentinel's greeting and the cards. A new chat starts from Sentinel's button beside the tabs.
 struct HomeView: View {
   @Environment(AppModel.self) private var app
   @State private var showsUsage = false
   @State private var eye = SentinelEye()
-  @FocusState private var typing: Bool
 
   var body: some View {
     ScrollView {
@@ -23,22 +22,12 @@ struct HomeView: View {
         }
 
         ForEach(HomeGrid.phoneOrder(app.homeCards)) { card in HomeCardView(card: card) }
-
-        if app.dashboard != nil {
-          NavigationLink(value: Route.customizeHome) {
-            Label("Customize Home", systemImage: "slider.horizontal.3").font(.subheadline.weight(.medium))
-          }
-          .buttonStyle(.glass)
-          .tint(Palette.muted)
-        }
-
       }
       // Full width even when nothing needs the owner, so the background reaches both edges.
       .frame(maxWidth: .infinity)
       .padding(.horizontal, 16)
       .padding(.bottom, 24)
     }
-    .scrollDismissesKeyboard(.immediately)
     .safeAreaInset(edge: .top) { ConnectionBanner(trouble: app.live.status.trouble) { app.live.reconnect() } }
     .animation(.snappy, value: app.live.status.trouble == nil)
     .refreshable {
@@ -54,16 +43,15 @@ struct HomeView: View {
         try? await Task.sleep(for: .seconds(60))
       }
     }
-    .simultaneousGesture(TapGesture().onEnded { typing = false })
     .background(Palette.bg.ignoresSafeArea())
     .safeAreaInset(edge: .bottom) {
-      VStack(spacing: 8) {
-        if app.dashboard?.running.isEmpty == false { RunningAccessory() }
-        NewChatComposer(focused: $typing) { eye.follow($0) }
+      if app.dashboard?.running.isEmpty == false {
+        RunningAccessory()
+          // Lined up with the tab bar's edges.
+          .padding(.horizontal, SentinelButton.inset)
+          .padding(.bottom, 6)
+          .composerFade()
       }
-      // The tab bar floats 21 points in from each side, measured on an iPhone 17; the composer lines up with it.
-      .padding(.horizontal, 21)
-      .padding(.bottom, 6)
     }
     .sheet(isPresented: $showsUsage) { UsageSheet(all: app.catalog.usage).failureAlert() }
     .toolbar {
@@ -90,24 +78,26 @@ struct HomeView: View {
           .accessibilityLabel("Showing \(instance.name)")
         }
       }
-
-      if let usage = app.catalog.defaultUsage, let percent = usage.primary?.percentage {
-        ToolbarItem(placement: .topBarTrailing) {
-          // A plain view keeps its number; a toolbar button would draw it as a one-color symbol.
-          RingBadge(percent: percent, color: RingChip.usage(percent))
-            .frame(width: 44, height: 44)
-            .glassEffect(Palette.glass.interactive(), in: .circle)
-            .onTapGesture { showsUsage = true }
-            .accessibilityElement()
-            .accessibilityLabel("Usage \(Int(percent))%")
-            .accessibilityAddTraits(.isButton)
-        }
-        .sharedBackgroundVisibility(.hidden)
-      }
-
     }
     .toolbarTitleDisplayMode(.inline)
     .paletteButton()
+    // After the palette's search, at the end of the bar.
+    .toolbar {
+      ToolbarSpacer(.fixed, placement: .topBarTrailing)
+      ToolbarItem(placement: .topBarTrailing) { more }
+    }
+  }
+
+  private var more: some View {
+    Menu("More", systemImage: "ellipsis") {
+      Button("Customize Home", systemImage: "slider.horizontal.3") { app.path.append(.customizeHome) }
+        .disabled(app.dashboard == nil)
+
+      if let percent = app.catalog.defaultUsage?.primary?.percentage {
+        Button("Usage · \(Int(percent))%", systemImage: "gauge.with.dots.needle.33percent") { showsUsage = true }
+      }
+    }
+    .accessibilityIdentifier("home-more")
   }
 
   private var greeting: some View {
@@ -120,7 +110,7 @@ struct HomeView: View {
       .buttonStyle(.plain)
       .accessibilityLabel("Talk to Visor")
 
-      // Sentinel reads its greeting as it types out, then watches what the owner types.
+      // Sentinel reads its greeting as it types out.
       TypedText(text: salutation, size: 32)
         .task(id: salutation) { await eye.readAlong(salutation.count) }
 
@@ -240,7 +230,7 @@ struct NeedIcon: View {
   }
 }
 
-/// What's running, above Home's composer: one run with Stop, or the latest of several with how many
+/// What's running, above the tab bar on Home: one run with Stop, or the latest of several with how many
 /// more, which opens them all.
 struct RunningAccessory: View {
   @Environment(AppModel.self) private var app

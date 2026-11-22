@@ -1,15 +1,14 @@
 import SwiftUI
 import VisorKit
 
-/// Home's composer, the same as a conversation's: a slim field at rest that opens into the glass card.
-/// A new chat's folder, links and model ride as chips along the card's bottom, since it needs its
-/// folder before it starts.
+/// The new chat composer, over whichever tab is shown with the keyboard up, from Sentinel's button
+/// beside the tabs, the palette's New chat and Chats' New chat. A new chat's folder, links and model
+/// ride as chips along the card's bottom, since it needs its folder before it starts. Sending, a tap
+/// outside it or a swipe down puts it away, and what was typed waits for the next time.
 struct NewChatComposer: View {
   @Environment(AppModel.self) private var app
-  var focused: FocusState<Bool>.Binding
-  /// What's typed, as it changes, for Sentinel to watch.
-  var typed: (String) -> Void = { _ in }
-  @State private var open = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @FocusState private var focused: Bool
   @State private var text = ""
   @State private var folder: Project?
   @State private var model: ModelOption?
@@ -21,31 +20,45 @@ struct NewChatComposer: View {
   @State private var dictation = Dictation()
 
   var body: some View {
-    VStack(spacing: 8) {
-      if open || !text.isEmpty {
+    // Always here, though empty while it's put away, so the draft and the sheets outlive it.
+    ZStack(alignment: .bottom) {
+      if app.compose != nil {
+        Palette.bg.opacity(0.55)
+          .ignoresSafeArea()
+          .onTapGesture { dismiss() }
+          .accessibilityHidden(true)
+          .transition(.opacity)
+
         ComposerCard(
-          text: $text, focused: focused, placeholder: "Ask Visor anything", dictation: dictation,
+          text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
           canSend: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, attach: { linking = true },
-          chips: AnyView(chips), send: send)
-      } else {
-        ComposerInput(placeholder: "Ask Visor anything", asks: false) {
-          compose()
-        } dictate: {
-          compose()
-          dictation.toggle(into: $text)
-        }
+          chips: AnyView(chips), send: send
+        )
+        .disabled(sending)
+        // The tab bar's edges, measured on an iPhone 17.
+        .padding(.horizontal, SentinelButton.inset)
+        .padding(.bottom, 8)
+        .composerFade()
+        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+        .accessibilityAddTraits(.isModal)
       }
     }
-    .animation(.snappy, value: open)
-    .disabled(sending)
-    .sheet(isPresented: $linking, onDismiss: { if !links.isEmpty { compose() } }) {
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    .simultaneousGesture(
+      DragGesture(minimumDistance: 20).onEnded { swipe in
+        if swipe.translation.height > 40 && abs(swipe.translation.width) < swipe.translation.height { dismiss() }
+      },
+      isEnabled: app.compose != nil
+    )
+    .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy, value: app.compose != nil)
+    .sheet(isPresented: $linking, onDismiss: { focused = true }) {
       LinkPicker(offer: links.offer(app.dashboard?.todos), client: app.client, rules: links.rules) { choice, set in
         links.change(choice, set: set)
 
         return true
       }
     }
-    .sheet(isPresented: $picking) {
+    .sheet(isPresented: $picking, onDismiss: { focused = true }) {
       ModelPickerSheet(current: current, thinking: thinking) { picked in
         model = picked
         thinking = picked.settings(thinking: thinking).thinkingLevel
@@ -54,14 +67,7 @@ struct NewChatComposer: View {
       }
       .failureAlert()
     }
-    .onChange(of: text) { _, now in typed(now) }
-    // The palette's New chat, or New chat in a project, opens the composer here, also when it
-    // switched to Home's tab to ask.
-    .onChange(of: app.compose) { _, request in take(request) }
-    .onAppear { take(app.compose) }
-    .onChange(of: focused.wrappedValue) { _, isFocused in
-      if !isFocused && text.isEmpty && links.isEmpty && !dictation.listening { open = false }
-    }
+    .onChange(of: app.compose, initial: true) { _, request in take(request) }
   }
 
   private var chips: some View {
@@ -101,13 +107,14 @@ struct NewChatComposer: View {
 
     if let project = request.folder { folder = project }
 
-    compose()
-    app.compose = nil
+    focused = true
   }
 
-  private func compose() {
-    open = true
-    focused.wrappedValue = true
+  private func dismiss() {
+    if dictation.listening { dictation.toggle(into: $text) }
+
+    focused = false
+    app.compose = nil
   }
 
   private func send() {
@@ -130,8 +137,7 @@ struct NewChatComposer: View {
 
       text = ""
       links = NewChatDraft()
-      open = false
-      focused.wrappedValue = false
+      dismiss()
       app.path.append(.conversation(key))
     }
   }

@@ -106,6 +106,8 @@ struct AppStack: View {
     // indicator, or those strips would show the slide-out's colour; the slide-out keeps clear of them
     // by the window's own insets.
     .ignoresSafeArea()
+    // Outside what ignores the safe area, so it stays above the keyboard.
+    .overlay { NewChatComposer() }
     .background(Palette.panelDark.ignoresSafeArea())
     .fullScreenCover(isPresented: $app.sentinelOpen) {
       SentinelView()
@@ -153,11 +155,11 @@ struct AppStack: View {
   }
 }
 
-/// The tab bar's tabs, each with its own stack, and Sentinel in the search tab's round slot: picking it
-/// opens Sentinel and leaves the tab on screen as it was.
+/// The tab bar's tabs, each with its own stack, and Sentinel's button in the search tab's round slot.
 private struct AppTabs: View {
   @Environment(AppModel.self) private var app
-  // Set for a moment when Sentinel's slot is tapped, so the bar picks the tab shown again after.
+  // Set for a moment when Sentinel's slot is picked without its button, as VoiceOver or a keyboard
+  // can, so the bar picks the tab shown again after.
   @State private var sentinelPicked = false
 
   private enum Slot: Hashable {
@@ -197,10 +199,28 @@ private struct AppTabs: View {
         } icon: {
           Image(uiImage: UIImage.sentinelTab)
         }
+        // Sentinel's button over it is the one VoiceOver reads.
+        .accessibilityHidden(true)
       }
-      .accessibilityIdentifier("tab-sentinel")
     }
     .tint(Palette.accent)
+    .overlay(alignment: .bottomTrailing) {
+      if !barHidden {
+        SentinelButton()
+          .padding([.trailing, .bottom], SentinelButton.inset)
+          .ignoresSafeArea()
+          .transition(.opacity)
+      }
+    }
+    .animation(.snappy, value: barHidden)
+  }
+
+  // The screens that hide the tab bar for bars of their own hide Sentinel's button with it.
+  private var barHidden: Bool {
+    switch app.path.last {
+    case .conversation, .linked, .terminal, .rexTerminal, .editor: true
+    default: false
+    }
   }
 
   private var selection: Binding<Slot> {
@@ -211,7 +231,7 @@ private struct AppTabs: View {
       case .place(let place): app.tab = place
       case .sentinel:
         sentinelPicked = true
-        app.sentinelOpen = true
+        if app.compose == nil { app.compose = NewChatRequest() }
         Task { sentinelPicked = false }
       }
     }

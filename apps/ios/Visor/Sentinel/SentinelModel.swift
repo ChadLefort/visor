@@ -33,7 +33,7 @@ final class SentinelModel {
   /// What the owner last said and when, since its final words can land again a moment later.
   @ObservationIgnored private var lastSaid = ""
   @ObservationIgnored private var saidAt = Date.distantPast
-  @ObservationIgnored private var listenOnStart = false
+  @ObservationIgnored private var opening = Opening.waiting
   @ObservationIgnored private var pauseWatch: Task<Void, Never>?
   @ObservationIgnored private var resting: Task<Void, Never>?
 
@@ -41,11 +41,20 @@ final class SentinelModel {
   /// `VoiceTurn.conversation`'s patience instead.
   private static let heldRest: Duration = .seconds(60)
 
-  /// `listening` starts the first turn at once, as the Action button opens Sentinel ready to talk.
-  func start(_ app: AppModel, handsFree: Bool, listening: Bool = false) {
+  /// How a held talk begins once the mic is on.
+  enum Opening {
+    /// Waiting for the button.
+    case waiting
+    /// Listening until a pause, as the Action button opens Sentinel ready to talk.
+    case untilPause
+    /// Listening until `release()`, as holding Sentinel's button beside the tabs does.
+    case whileHeld
+  }
+
+  func start(_ app: AppModel, handsFree: Bool, opening: Opening = .waiting) {
     self.app = app
     self.handsFree = handsFree
-    listenOnStart = listening
+    self.opening = opening
     stop()
     talking = Task { await talk(app) }
   }
@@ -97,6 +106,12 @@ final class SentinelModel {
 
   /// Sends what was said to Visor.
   func release() {
+    // Let go before the mic was on, so there's nothing to send and nothing to start.
+    if opening == .whileHeld {
+      opening = .waiting
+      return
+    }
+
     guard let session, let app, phase == .listening, !handsFree else { return }
 
     endPauseWatch()
@@ -220,9 +235,14 @@ final class SentinelModel {
   private func hold() {
     ready()
 
-    if listenOnStart {
-      listenOnStart = false
-      listenUntilPause()
+    let opening = opening
+
+    self.opening = .waiting
+
+    switch opening {
+    case .waiting: break
+    case .untilPause: listenUntilPause()
+    case .whileHeld: press()
     }
   }
 

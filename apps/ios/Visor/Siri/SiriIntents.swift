@@ -34,7 +34,7 @@ struct NeedsSnippetIntent: SnippetIntent {
   }
 }
 
-/// "Start a Visor chat": asks what about, then starts it as Home's composer does.
+/// "Start a Visor chat": asks what about, then starts it as the new chat composer does.
 struct StartChatIntent: AppIntent {
   static let title: LocalizedStringResource = "Start a Visor Chat"
   static let description = IntentDescription("Starts a chat in Visor about what you say.")

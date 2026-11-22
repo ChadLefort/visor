@@ -1,13 +1,11 @@
 import SwiftUI
 import VisorKit
 
-/// The resting composer every screen shares: a slim glass field with the mic, which opens into the
-/// card when touched, and beside it Ask Visor, which brings up Sentinel to talk. Home leaves Ask
-/// Visor to the Sentinel button beside the tabs.
+/// The resting composer screens share: a slim glass field with the mic, which opens into the card
+/// when touched, and beside it Ask Visor, which brings up Sentinel to talk.
 struct ComposerInput: View {
   @Environment(AppModel.self) private var app
   let placeholder: String
-  var asks = true
   let write: () -> Void
   let dictate: () -> Void
 
@@ -15,17 +13,15 @@ struct ComposerInput: View {
     HStack(spacing: 10) {
       field
 
-      if asks {
-        Button {
-          app.sentinelOpen = true
-        } label: {
-          // Sentinel, as on the button beside the tabs.
-          SentinelMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
-        }
-        .foregroundStyle(Palette.accent)
-        .glassEffect(Palette.glass.interactive(), in: .circle)
-        .accessibilityLabel("Ask Visor")
+      Button {
+        app.sentinelOpen = true
+      } label: {
+        // Sentinel, as on the button beside the tabs.
+        SentinelMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
       }
+      .foregroundStyle(Palette.accent)
+      .glassEffect(Palette.glass.interactive(), in: .circle)
+      .accessibilityLabel("Ask Visor")
     }
   }
 

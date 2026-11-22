@@ -181,7 +181,6 @@ struct CommandPalette: View {
       Entry(
         id: "project:\(project.path)", label: "New chat in \(project.name)", detail: "Project", symbol: "folder"
       ) {
-        app.show([])
         app.compose = NewChatRequest(folder: project)
       }
     }
@@ -190,7 +189,6 @@ struct CommandPalette: View {
   private var actions: [Entry] {
     [
       Entry(id: "new-chat", label: "New chat", symbol: "square.and.pencil") {
-        app.show([])
         app.compose = NewChatRequest()
       },
       Entry(id: "ask-visor", label: "Ask Visor", detail: "Voice", symbol: "waveform") {
@@ -266,7 +264,7 @@ struct CommandPalette: View {
   }
 }
 
-/// A chat to start from Home, perhaps in a project, which the palette asks for.
+/// A chat to start in the new chat composer, perhaps in a project.
 struct NewChatRequest: Equatable {
   var folder: Project?
 }
