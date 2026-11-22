@@ -509,7 +509,7 @@ private struct VisorSwitcher: View {
     if let error = now.error { return error }
 
     let working = now.items.filter { $0.status == .running }.count
-    let waiting = now.items.filter { $0.status == .approval || $0.status == .blocked || $0.question != nil }.count
+    let waiting = now.items.filter { ActivityStatus($0).needsOwner }.count
 
     return (["Online"] + [working > 0 ? "\(working) working" : nil, waiting > 0 ? "\(waiting) need you" : nil])
       .compactMap { $0 }.joined(separator: " · ")

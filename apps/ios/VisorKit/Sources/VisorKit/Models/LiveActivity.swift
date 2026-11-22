@@ -8,12 +8,17 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
   case running, approval, blocked, question, reply, done
   case other(String)
 
-  public init(_ ticket: Ticket) {
-    switch ticket.status {
+  public init(_ ticket: Ticket) { self.init(ticket.status, asking: ticket.question != nil) }
+
+  public init(_ item: LinkedItem) { self.init(item.status, asking: item.question != nil) }
+
+  /// A conversation in `status`, `asking` when it has a question for the owner.
+  public init(_ status: TicketStatus, asking: Bool) {
+    switch status {
     case .running: self = .running
     case .approval: self = .approval
     case .blocked: self = .blocked
-    default: self = ticket.question != nil ? .question : .done
+    default: self = asking ? .question : .done
     }
   }
 

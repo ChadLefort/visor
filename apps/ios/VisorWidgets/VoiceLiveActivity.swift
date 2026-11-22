@@ -26,12 +26,15 @@ struct VoiceLiveActivity: Widget {
           VoiceMark(state: state).frame(width: 52).padding(.leading, 6).padding(.top, 4)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Text(state.phase.label).font(.caption.weight(.semibold)).foregroundStyle(Self.color(state))
-            .padding(.trailing, 6).padding(.top, 6)
+          Text(state.phase.label).font(.caption.weight(.semibold)).foregroundStyle(
+            SurfaceColors.onBlack(state.phase.role)
+          )
+          .padding(.trailing, 6).padding(.top, 6)
         }
         DynamicIslandExpandedRegion(.center) {
           Bars(
-            levels: state.levels, color: Self.color(state), dashed: state.phase == .thinking, width: 5, spacing: 4,
+            levels: state.levels, color: SurfaceColors.onBlack(state.phase.role), dashed: state.phase == .thinking,
+            width: 5, spacing: 4,
             height: 30
           )
           .padding(.top, 8)
@@ -49,22 +52,14 @@ struct VoiceLiveActivity: Widget {
         VoiceMark(state: state).frame(width: 22)
       } compactTrailing: {
         Bars(
-          levels: Array(state.levels.suffix(5)), color: Self.color(state), dashed: state.phase == .thinking, width: 3,
+          levels: Array(state.levels.suffix(5)), color: SurfaceColors.onBlack(state.phase.role),
+          dashed: state.phase == .thinking, width: 3,
           spacing: 2, height: 16)
       } minimal: {
         VoiceMark(state: state).frame(width: 20)
       }
       .widgetURL(DeepLink.sentinel.url)
       .keylineTint(OnBlack.accent)
-    }
-  }
-
-  /// The bars' and the phase's color on the island's black.
-  static func color(_ state: VoiceActivityAttributes.ContentState) -> Color {
-    switch state.phase {
-    case .speaking: OnBlack.accent
-    case .listening: OnBlack.text
-    case .thinking, .done: OnBlack.muted
     }
   }
 }
@@ -105,12 +100,5 @@ struct VoiceLockScreen: View {
     .padding(16)
   }
 
-  // The theme's own colors, since the Lock Screen follows it.
-  private var color: Color {
-    switch state.phase {
-    case .speaking: Palette.accent
-    case .listening: Palette.text
-    case .thinking, .done: Palette.muted
-    }
-  }
+  private var color: Color { SurfaceColors.theme(state.phase.role) }
 }

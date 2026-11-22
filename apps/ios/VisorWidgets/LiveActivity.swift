@@ -38,7 +38,7 @@ struct VisorLiveActivity: Widget {
           IslandBody(state: state).padding(.horizontal, 6)
         }
       } compactLeading: {
-        SentinelMark(glow: OnBlack.accent, look: CGPoint(x: 3, y: 0), halo: 1.5).frame(width: 22)
+        SentinelMark(glow: OnBlack.accent, look: VoiceActivityAttributes.Gaze.atBars.point, halo: 1.5).frame(width: 22)
       } compactTrailing: {
         CompactTrailing(state: state)
       } minimal: {
@@ -55,9 +55,10 @@ struct VisorLiveActivity: Widget {
   /// Whether the island turns to a run waiting on the owner, as it does until they answer.
   static func asks(_ state: RunsActivity) -> Bool { state.lead?.status.needsOwner == true }
 
-  static func tint(_ state: RunsActivity) -> Color { state.lead.map { OnBlack.color($0.status) } ?? OnBlack.accent }
+  static func tint(_ state: RunsActivity) -> Color {
+    state.lead.map { SurfaceColors.onBlack($0.status.role) } ?? OnBlack.accent
+  }
 
-  // A tap opens the run it's about, or Needs you or Home when it's about several.
   static func link(_ state: RunsActivity) -> URL {
     if asks(state), let lead = state.lead { return DeepLink.chat(lead.key).url }
 
@@ -73,7 +74,8 @@ private struct IslandMark: View {
 
   var body: some View {
     // A square of its own, since the region proposes less height than the mark wants.
-    SentinelMark(glow: OnBlack.accent, look: CGPoint(x: 3, y: 0), halo: 2).frame(width: size, height: size)
+    SentinelMark(glow: OnBlack.accent, look: VoiceActivityAttributes.Gaze.atBars.point, halo: 2).frame(
+      width: size, height: size)
   }
 }
 
@@ -83,8 +85,8 @@ private struct CompactTrailing: View {
   var body: some View {
     if VisorLiveActivity.asks(state), let lead = state.lead {
       HStack(spacing: 5) {
-        Circle().fill(OnBlack.color(lead.status)).frame(width: 8, height: 8)
-        Text(lead.status.word).font(.caption.weight(.semibold)).foregroundStyle(OnBlack.color(lead.status))
+        Circle().fill(SurfaceColors.onBlack(lead.status.role)).frame(width: 8, height: 8)
+        Text(lead.status.word).font(.caption.weight(.semibold)).foregroundStyle(SurfaceColors.onBlack(lead.status.role))
       }
     } else if state.running > 1 {
       HStack(spacing: 5) {
@@ -94,7 +96,8 @@ private struct CompactTrailing: View {
       }
     } else if let run = state.runs.first {
       StageRing(
-        progress: run.progress, color: OnBlack.color(run.status), number: run.ringNumber, symbol: run.ringSymbol,
+        progress: run.progress, color: SurfaceColors.onBlack(run.status.role), number: run.ringNumber,
+        symbol: run.ringSymbol,
         lineWidth: 2.5
       )
       .frame(width: 22)
@@ -110,7 +113,7 @@ private struct IslandTrailing: View {
       EmptyView()
     } else if state.runs.count > 1 {
       if state.needs > 0 {
-        Text("\(state.needs) need\(state.needs == 1 ? "s" : "") you").font(.caption).foregroundStyle(OnBlack.yellow)
+        Text(state.needsLine).font(.caption).foregroundStyle(OnBlack.yellow)
       }
     } else if let run = state.runs.first {
       RunTime(run: run, font: .system(size: 14, weight: .semibold, design: .monospaced), width: 96)
@@ -154,9 +157,9 @@ private struct IslandBody: View {
       VStack(alignment: .leading, spacing: 10) {
         Text(state.detail).font(.subheadline).foregroundStyle(OnBlack.muted).lineLimit(2)
 
-        if !lead.isChat { StageBar(run: lead, color: OnBlack.color(lead.status)) }
+        if !lead.isChat { StageBar(run: lead, color: SurfaceColors.onBlack(lead.status.role)) }
 
-        AskButtons(run: lead)
+        AskButtons(run: lead, colors: .onBlack)
       }
     } else if state.runs.count > 1 {
       // One line each, so three fit the island's height.
@@ -185,8 +188,7 @@ private struct IslandBody: View {
 /// its composer ready, since an intent can't take text; and Open.
 private struct AskButtons: View {
   let run: RunsActivity.Run
-  var quiet: Color = OnBlack.button
-  var text: Color = OnBlack.text
+  let colors: SurfaceColors
 
   var body: some View {
     HStack(spacing: 10) {
@@ -198,10 +200,10 @@ private struct AskButtons: View {
       }
 
       Link(destination: DeepLink.reply(run.key).url) {
-        ActivityButtonLabel(title: "Reply", tint: text, ground: quiet, height: 32)
+        ActivityButtonLabel(title: "Reply", tint: colors.text, ground: colors.button, height: 32)
       }
       Link(destination: DeepLink.chat(run.key).url) {
-        ActivityButtonLabel(title: "Open", tint: text, ground: quiet, height: 32)
+        ActivityButtonLabel(title: "Open", tint: colors.text, ground: colors.button, height: 32)
       }
     }
   }
@@ -215,7 +217,7 @@ private struct RunTime: View {
 
   var body: some View {
     Text(timerInterval: run.started...Date.distantFuture, countsDown: false)
-      .font(font).monospacedDigit().foregroundStyle(OnBlack.color(run.status))
+      .font(font).monospacedDigit().foregroundStyle(SurfaceColors.onBlack(run.status.role))
       .lineLimit(1)
       .multilineTextAlignment(.trailing)
       .frame(maxWidth: width, alignment: .trailing)
@@ -243,7 +245,7 @@ private struct IslandRunRow: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      StageRing(progress: run.progress, color: OnBlack.color(run.status)).frame(width: 20, height: 20)
+      StageRing(progress: run.progress, color: SurfaceColors.onBlack(run.status.role)).frame(width: 20, height: 20)
       (Text(run.title).foregroundStyle(OnBlack.text)
         + Text(" · \(run.status.needsOwner && !run.isChat ? run.key : run.stage)").foregroundStyle(OnBlack.muted))
         .font(.subheadline).lineLimit(1)
@@ -252,7 +254,7 @@ private struct IslandRunRow: View {
       if run.status == .running {
         RunTime(run: run)
       } else {
-        Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(OnBlack.color(run.status))
+        Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(SurfaceColors.onBlack(run.status.role))
       }
     }
   }
@@ -261,20 +263,17 @@ private struct IslandRunRow: View {
 /// One run among several: its ring, title, key and stage, and its time or what it needs.
 private struct RunRow: View {
   let run: RunsActivity.Run
-  let text: Color
-  let muted: Color
-  let track: Color
-  var color: Color?
+  let colors: SurfaceColors
 
   var body: some View {
-    let tint = color ?? OnBlack.color(run.status)
+    let tint = colors(run.status.role)
 
     HStack(spacing: 10) {
-      StageRing(progress: run.progress, color: tint, track: track).frame(width: 22, height: 22)
+      StageRing(progress: run.progress, color: tint, track: colors.track).frame(width: 22, height: 22)
 
       VStack(alignment: .leading, spacing: 0) {
-        Text(run.title).font(.subheadline.weight(.medium)).foregroundStyle(text).lineLimit(1)
-        Text(run.line).font(.caption2.monospaced()).foregroundStyle(muted).lineLimit(1)
+        Text(run.title).font(.subheadline.weight(.medium)).foregroundStyle(colors.text).lineLimit(1)
+        Text(run.line).font(.caption2.monospaced()).foregroundStyle(colors.muted).lineLimit(1)
       }
 
       Spacer(minLength: 4)
@@ -307,30 +306,21 @@ struct ActivityLockScreen: View {
     }
   }
 
-  private func color(_ status: ActivityStatus) -> Color {
-    switch status {
-    case .running, .reply: Palette.accent
-    case .approval, .question: Palette.yellow
-    case .blocked: Palette.red
-    case .done, .other: Palette.muted
-    }
-  }
-
   @ViewBuilder private var content: some View {
     if state.runs.count > 1 {
       VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 10) {
-          SentinelMark(look: CGPoint(x: 3, y: 0)).frame(width: 26)
+          SentinelMark(look: VoiceActivityAttributes.Gaze.atBars.point).frame(width: 26)
           Text(state.running > 0 ? "\(state.running) running" : "Visor").font(.headline).foregroundStyle(Palette.text)
           Spacer()
 
           if state.needs > 0 {
-            Text("\(state.needs) need\(state.needs == 1 ? "s" : "") you").font(.caption).foregroundStyle(Palette.yellow)
+            Text(state.needsLine).font(.caption).foregroundStyle(Palette.yellow)
           }
         }
 
         ForEach(state.runs) { run in
-          RunRow(run: run, text: Palette.text, muted: Palette.muted, track: Palette.panelDark, color: color(run.status))
+          RunRow(run: run, colors: .theme)
         }
 
         MoreRuns(count: state.more, color: Palette.muted)
@@ -338,7 +328,7 @@ struct ActivityLockScreen: View {
     } else if let run = state.runs.first {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 12) {
-          SentinelMark(look: CGPoint(x: 3, y: 0)).frame(width: 36)
+          SentinelMark(look: VoiceActivityAttributes.Gaze.atBars.point).frame(width: 36)
 
           VStack(alignment: .leading, spacing: 2) {
             Text(run.status.needsOwner ? run.ask : run.title).font(.headline).foregroundStyle(Palette.text)
@@ -354,11 +344,11 @@ struct ActivityLockScreen: View {
           if run.status == .running {
             RunTime(run: run, font: .subheadline.weight(.semibold).monospaced()).foregroundStyle(Palette.accent)
           } else {
-            Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(color(run.status))
+            Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(SurfaceColors.theme(run.status.role))
           }
         }
 
-        if !run.isChat { StageBar(run: run, color: color(run.status), track: Palette.panelDark) }
+        if !run.isChat { StageBar(run: run, color: SurfaceColors.theme(run.status.role), track: Palette.panelDark) }
 
         if run.status == .running {
           HStack(spacing: 10) {
@@ -369,7 +359,7 @@ struct ActivityLockScreen: View {
           }
         } else if run.status.needsOwner {
           Text(state.detail).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
-          AskButtons(run: run, quiet: Palette.panelLight, text: Palette.text)
+          AskButtons(run: run, colors: .theme)
         } else {
           Text(state.detail).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
         }

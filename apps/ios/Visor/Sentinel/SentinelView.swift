@@ -179,7 +179,17 @@ struct SentinelView: View {
     Text(text).font(.footnote).foregroundStyle(Palette.dim)
   }
 
-  private var barColor: Color { model.phase == .speaking ? Palette.accent : Palette.muted }
+  private var barColor: Color {
+    let phase: VoiceActivityAttributes.Phase =
+      switch model.phase {
+      case .listening: .listening
+      case .thinking: .thinking
+      case .speaking: .speaking
+      case .ready, .resting, .failed: .done
+      }
+
+    return SurfaceColors.theme(phase.role)
+  }
 
   /// The latest voice chat, where the answers land.
   private var voiceChat: Ticket? {
