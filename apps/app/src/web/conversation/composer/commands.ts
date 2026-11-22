@@ -2,6 +2,7 @@ import type { SkillInfo } from '@visor/shared/capabilities';
 import type { AgentStatus } from '@visor/shared/conversation';
 import { BRANCH_NAME } from '@visor/shared/github';
 import { findModel } from '@visor/shared/models/model-search';
+import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import {
   hasRepository,
   isChat,
@@ -81,7 +82,7 @@ const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand
       : []),
     {
       name: auto ? 'manual' : 'auto',
-      description: auto ? 'Pause after each stage' : 'Continue through stages',
+      ...SLASH_COMMANDS[auto ? 'manual' : 'auto'],
       run: () => actions.setMode(auto ? 'manual' : 'auto'),
     },
   ];
@@ -143,7 +144,7 @@ const openCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] =
   const coding = hasRepository(ticket);
 
   return [
-    { name: 'copy', description: "Copy Visor's last reply", run: actions.copyReply },
+    { name: 'copy', ...SLASH_COMMANDS.copy, run: actions.copyReply },
     {
       name: 'context',
       description: "Show what's in the context window",
@@ -209,36 +210,31 @@ export const composerCommands = (
   actions: CommandActions,
   skills: SkillInfo[] = [],
 ): SlashCommand[] => [
-  ...(actions.newChat
-    ? [{ name: 'new', description: 'Start a new chat', run: actions.newChat }]
-    : []),
+  ...(actions.newChat ? [{ name: 'new', ...SLASH_COMMANDS.new, run: actions.newChat }] : []),
   ...workflowCommands(ticket, actions),
   {
     name: 'todo',
-    argument: '<text>',
-    description: 'Add an item to the checklist above the conversation',
+    ...SLASH_COMMANDS.todo,
     run: (subject) => {
       if (subject) actions.addTodo(subject);
     },
   },
   {
     name: 'btw',
-    argument: '<question>',
-    description: 'Ask a side question in a side chat, without interrupting',
+    ...SLASH_COMMANDS.btw,
     run: (question) => {
       if (question) actions.btw(question);
     },
   },
   {
     name: 'compact',
-    argument: '[focus]',
-    description: 'Summarize the conversation so far to free up context',
+    ...SLASH_COMMANDS.compact,
     run: actions.compact,
   },
   thinkingCommand(agent.model.thinkingLevels, agent.thinkingLevel, actions.setThinking),
   ...modelCommands(agent, actions),
   ...(ticket.status === 'running'
-    ? [{ name: 'stop', description: 'Stop the current response', run: actions.stop }]
+    ? [{ name: 'stop', ...SLASH_COMMANDS.stop, run: actions.stop }]
     : []),
   ...openCommands(ticket, actions),
   progressCommand(),

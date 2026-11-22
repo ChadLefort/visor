@@ -22,6 +22,7 @@ import Testing
   #expect(WorkspaceRuntime.allCases.map(\.rawValue) == Contract.shared.workspaceRuntimes)
   #expect(Set(WorkflowMode.allCases.map(\.rawValue)) == Set(Contract.shared.workflowModes))
   #expect(Set(GithubCheckState.allCases.map(\.rawValue)) == Set(Contract.shared.checkStates.keys))
+  #expect(ReviewerState.allCases.map(\.rawValue) == Contract.shared.reviewerStates)
 }
 
 @Test func aBadgeTakesDarkInkWhenLightAndWhiteWhenDark() {

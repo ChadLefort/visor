@@ -169,8 +169,8 @@ public struct GithubComment: Decodable, Sendable, Hashable {
   public let avatar: String?
   public let body: String
   public let createdAt: String
-  /// `approved`, `changes` or `commented` when the comment is a review's.
-  public let review: String?
+  /// What the review said, when the comment is a review's.
+  public let review: ReviewerState?
 }
 
 /// An inline review thread on the diff.
@@ -184,12 +184,19 @@ public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let comments: [GithubComment]
 }
 
+/// Where someone's review stands: owed while `requested`, else what they said; anything a newer
+/// server adds reads as a comment.
+public enum ReviewerState: String, OpenEnum, Sendable, CaseIterable {
+  case requested, approved, changes, commented
+
+  public init(unknown: String) { self = .commented }
+}
+
 /// Someone asked to review, or who has.
 public struct GithubReviewer: Decodable, Sendable, Hashable, Identifiable {
   public let login: String
   public let avatar: String?
-  /// `requested` while their review is owed, else `approved`, `changes` or `commented`.
-  public let state: String
+  public let state: ReviewerState
   public let team: String?
 
   public var id: String { team.map { "team:\($0)" } ?? login }

@@ -18,7 +18,7 @@ import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
-import { PULL_REQUEST_URL } from '@visor/shared/github';
+import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import {
   HEARTBEAT_DEFAULTS,
   HEARTBEAT_EVERY,
@@ -48,6 +48,7 @@ import { LIVE_ACTIVITY_DISMISS_S, PRESENCE_EVERY_MS } from '@visor/shared/push';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
+import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import { VOICE_MARKER } from '@visor/shared/speech';
 import { STAGE_COLORS } from '@visor/shared/stage-colors';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
@@ -130,6 +131,8 @@ const tables = () => ({
   workspaceRuntimes: WorkspaceRuntimeSchema.options,
   workflowModes: SETTINGS.workflowDefaultMode.schema.options,
   jiraInterval: jiraInterval(),
+  slashCommands: SLASH_COMMANDS,
+  reviewerStates: GithubReviewerSchema.shape.state.options,
 });
 
 export const iosContract = () =>

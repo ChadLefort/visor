@@ -149,6 +149,7 @@
     "./shell-command": "./src/shell-command.ts",
     "./shell-quote": "./src/shell-quote.ts",
     "./snapshot-patch": "./src/snapshot-patch.ts",
+    "./slash-commands": "./src/slash-commands.ts",
     "./snooze": "./src/snooze.ts",
     "./speech": "./src/speech.ts",
     "./stage-agents": "./src/stage-agents.ts",
