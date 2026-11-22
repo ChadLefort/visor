@@ -32,6 +32,7 @@ import {
   capture,
   mutate,
   navigatePage,
+  newPageMemory,
   nodeParameter,
   output,
   type PageMemory,
@@ -237,12 +238,14 @@ const navigateTool = ({ config, privateValues, observations }: Scope) =>
     }),
     executionMode: 'sequential',
     execute: async (args, _api, context) => {
-      webUrl(args.url, config);
-      observations.delete(pageOf(args.screen));
-
       return output(
         privateValues,
-        await navigatePage(config, pageOf(args.screen), args.url, context.abortSignal),
+        await navigatePage(
+          { config, observations },
+          pageOf(args.screen),
+          args.url,
+          context.abortSignal,
+        ),
       );
     },
   });
@@ -349,8 +352,7 @@ export const createBrowserTools = (
     rules,
     devices,
     shown,
-    observations: new LRUCache({ max: 16 }),
-    numbering: new LRUCache({ max: 16 }),
+    ...newPageMemory(),
   });
 
   if (!resolveScope) return tools;
@@ -373,7 +375,7 @@ export const createBrowserTools = (
       let memory = scopes.get(key);
 
       if (!memory) {
-        memory = { observations: new LRUCache({ max: 16 }), numbering: new LRUCache({ max: 16 }) };
+        memory = newPageMemory();
         scopes.set(key, memory);
       }
 

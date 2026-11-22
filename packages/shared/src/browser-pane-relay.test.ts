@@ -41,6 +41,11 @@ test('a pane reply carries only a partition a page could have been made with', (
   expect(
     accepts(PANE_OPERATIONS.open.response, { browser: { ...browser, partition: 'persist:other' } }),
   ).toBe(false);
+  expect(
+    accepts(PANE_OPERATIONS.open.response, {
+      browser: { ...browser, partition: 'persist:visor-_general' },
+    }),
+  ).toBe(false);
 });
 
 test('a screenshot is the type it says it is, PNG or JPEG', () => {

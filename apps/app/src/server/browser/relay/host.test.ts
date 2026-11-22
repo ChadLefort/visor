@@ -8,7 +8,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { SCREENSHOT_BYTES } from '@/server/browser/page';
 
-import { createPaneHost } from './host';
+import { createLentPanes } from './host';
 import { CAKE, fakeLink, fakePane, MAC, OTHER } from './pane.fixture';
 import { linkedPartition } from './partition';
 
@@ -28,7 +28,7 @@ const setup = ({ on = true } = {}) => {
 
   stops.push(pane.stop);
 
-  const host = createPaneHost({
+  const host = createLentPanes({
     endpoint: pane.endpoint,
     origin: MAC,
     readSettings: async () => settings,
@@ -337,6 +337,21 @@ test("a tab that moved to this computer's own pages shows no address or title", 
   expect(browsers['chat-a']?.tabs).toEqual([
     { id: browsers['chat-a']?.active, url: '', title: '' },
   ]);
+});
+
+test('a navigate turned down for its address still makes the earlier numbers stale', async () => {
+  const { host, cake, signal, opened } = setup();
+  const { view } = await opened();
+  const page = { conversation: 'chat-a', screen: view.id };
+
+  reply(await host.snapshot(cake, page, signal()));
+
+  expect(await host.navigate(cake, { ...page, url: 'http://127.0.0.1:3141/' }, signal())).toEqual({
+    refusal: { code: 'refused', reason: 'address' },
+  });
+  expect(await host.click(cake, { ...page, node: 'e1' }, signal())).toEqual({
+    refusal: { code: 'refused', reason: 'stale' },
+  });
 });
 
 const chunk = (type: string, data: Buffer) => {

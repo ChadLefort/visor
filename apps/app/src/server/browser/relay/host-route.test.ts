@@ -17,7 +17,7 @@ import { createLocalFixture } from '@/server/auth/local.fixture';
 import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 
-import { createPaneHost } from './host';
+import { createLentPanes } from './host';
 import { createPaneLinkedRoutes } from './host-route';
 import { CAKE, fakeLink, fakePane, MAC } from './pane.fixture';
 import { linkedPartition } from './partition';
@@ -86,7 +86,7 @@ const routes = () => {
 
   cleanups.push(pane.stop);
 
-  const host = createPaneHost({
+  const host = createLentPanes({
     endpoint: pane.endpoint,
     origin: MAC,
     readSettings: async () => ({ linkedBrowserPane: true }),

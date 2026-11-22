@@ -1,5 +1,11 @@
 import { getLogger } from '@logtape/logtape';
-import type { PaneOperation, PaneRequest, PaneResponse } from '@visor/shared/browser-pane-relay';
+import {
+  type PANE_OPERATIONS,
+  PANE_STATE_BATCH,
+  type PaneOperation,
+  type PaneRequest,
+  type PaneResponse,
+} from '@visor/shared/browser-pane-relay';
 import type { BrowserTabInput } from '@visor/shared/conversation';
 import type { LinkMember } from '@visor/shared/link';
 
@@ -19,12 +25,11 @@ type PaneBrowser = PaneResponse<'open'>['browser'];
 type Placed = { host: string; browser?: PaneBrowser };
 
 /** The operations a tool sends for a page. */
-export type PageOperation = Exclude<PaneOperation, 'open' | 'state' | 'tab' | 'close'>;
+export type PageOperation = {
+  [O in PaneOperation]: (typeof PANE_OPERATIONS)[O]['kind'] extends 'page' ? O : never;
+}[PaneOperation];
 
 export type PaneHost = { url: string; name: string };
-
-// What the state operation takes at once.
-const STATE_BATCH = 50;
 
 const MAX_ADDRESS = 2048;
 
@@ -104,7 +109,7 @@ const refreshHost = async (
 ) => {
   const asked = new Map(conversations.map((id) => [id, placed.get(id)]));
 
-  for (const batch of chunks(conversations, STATE_BATCH)) {
+  for (const batch of chunks(conversations, PANE_STATE_BATCH)) {
     const { browsers } = await link().paneRequest(host, 'state', { conversations: batch }, signal);
 
     for (const conversation of batch) {

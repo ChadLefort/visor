@@ -1,4 +1,8 @@
-import type { PaneResponse } from '@visor/shared/browser-pane-relay';
+import {
+  PANE_IMAGE_CHARS,
+  PANE_SNAPSHOT_CHARS,
+  type PaneResponse,
+} from '@visor/shared/browser-pane-relay';
 
 import {
   capture,
@@ -14,10 +18,6 @@ import {
 } from '@/server/browser/page';
 import { replyTooLarge } from '@/server/browser/refusal';
 import { sizedScreenshot } from '@/server/images/screenshot';
-
-const MAX_SNAPSHOT_CHARS = 512 * 1024;
-
-const MAX_IMAGE_CHARS = 1_280_000;
 
 const textOf = ({ output }: { output: { text: string }[] }) =>
   output.map((item) => item.text).join('\n');
@@ -46,9 +46,10 @@ export const navigateScreen = async (
   url: string,
   signal: AbortSignal,
 ): Promise<PaneResponse<'navigate'>> => {
+  // Cleared before the address is checked, so a refused one also retires the old numbers.
   scope.observations.delete(screen);
 
-  return { text: await navigatePage(scope.config, screen, url, signal) };
+  return { text: await navigatePage(scope, screen, url, signal) };
 };
 
 export const snapshotScreen = async (
@@ -67,7 +68,7 @@ export const snapshotScreen = async (
     ),
   );
 
-  if (text.length > MAX_SNAPSHOT_CHARS) throw replyTooLarge();
+  if (text.length > PANE_SNAPSHOT_CHARS) throw replyTooLarge();
 
   return { text };
 };
@@ -79,7 +80,7 @@ export const screenshotScreen = async (
   signal: AbortSignal,
 ): Promise<PaneResponse<'screenshot'>> => {
   const data = await withPage(scope.config, screen, signal, capture, SCREENSHOT_BYTES);
-  const { result, size } = await sizedScreenshot(data, 'Chrome', MAX_IMAGE_CHARS);
+  const { result, size } = await sizedScreenshot(data, 'Chrome', PANE_IMAGE_CHARS);
   const image = result.output?.[0];
 
   if (result.isError || image?.type !== 'image' || !size)
@@ -88,7 +89,7 @@ export const screenshotScreen = async (
   if (image.mimeType !== 'image/png' && image.mimeType !== 'image/jpeg')
     throw new Error('Chrome returned a screenshot of an unexpected type.');
 
-  if (image.data.length > MAX_IMAGE_CHARS) throw replyTooLarge();
+  if (image.data.length > PANE_IMAGE_CHARS) throw replyTooLarge();
 
   return { image: image.data, mimeType: image.mimeType, width: size.width, height: size.height };
 };

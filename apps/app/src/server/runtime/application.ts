@@ -18,7 +18,7 @@ import { createBrowserExtension } from '@/server/browser-extension/service';
 import { type ConnectedTabControl } from '@/server/browser-extension/tools';
 import { createBrowserActions } from '@/server/browser/actions';
 import { createRelayedPanes } from '@/server/browser/relay/client';
-import { createPaneHost } from '@/server/browser/relay/host';
+import { createLentPanes } from '@/server/browser/relay/host';
 import { createCalendarActions } from '@/server/calendar/actions';
 import {
   createCalendarFeature,
@@ -911,7 +911,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   opened.connectedTabs = browserExtension.control;
 
-  const paneHost = createPaneHost({
+  const lentPanes = createLentPanes({
     endpoint: core.tools.desktopBrowsers.endpoint,
     origin: core.config.origin,
     readSettings: core.readSettings,
@@ -952,7 +952,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     dashboard,
     ...instances,
     browserExtension,
-    paneHost,
+    lentPanes,
     homepage,
   };
 };
@@ -1348,7 +1348,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     return {
       ...opened,
       frame,
-      paneHost: parts.paneHost,
+      lentPanes: parts.lentPanes,
       needs,
       close: () => {
         frame.close();

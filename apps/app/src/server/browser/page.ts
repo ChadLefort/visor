@@ -5,7 +5,7 @@ import { getLogger } from '@logtape/logtape';
 import type { PanePageRefusal } from '@visor/shared/browser-pane-refusal';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import escapeStringRegexp from 'escape-string-regexp';
-import type { LRUCache } from 'lru-cache';
+import { LRUCache } from 'lru-cache';
 
 import { type DeviceScreens, parseScreen } from '@/server/devices/screens';
 import type { ShownSize } from '@/server/images/screenshot';
@@ -32,7 +32,7 @@ import { changedLines, formatTree, MAX_LINES, type Numbering } from './snapshot'
 
 // The pages an item owns: its desktop browser pane, or its private context in configured Chrome.
 export type OwnedPages = {
-  list: (signal?: AbortSignal) => Promise<Set<string>>;
+  list: () => Promise<Set<string>>;
   open: (url: string, signal?: AbortSignal) => Promise<string>;
 };
 
@@ -57,6 +57,11 @@ export type PageMemory = {
   observations: LRUCache<string, Observed>;
   numbering: LRUCache<string, Numbering>;
 };
+
+export const newPageMemory = (): PageMemory => ({
+  observations: new LRUCache({ max: 16 }),
+  numbering: new LRUCache({ max: 16 }),
+});
 
 export type ScopeState = PageMemory & {
   /** This machine's simulators and emulators, which open after the tools register. */
@@ -99,12 +104,13 @@ const MUTATION_RESULTS = {
   'new-password': 'filled new password',
 } as const;
 
-const refuseLocal = (url: URL) => {
-  if (!['http:', 'https:'].includes(url.protocol) || isThisComputer(url.hostname))
-    throw new BrowserRefusal(
-      'A pane on another computer opens only web addresses, never its files or loopback.',
-      { code: 'refused', reason: 'address' },
-    );
+/** A web address that isn't this computer's own, the only kind a linked instance's pane reaches. */
+export const offThisComputer = (value: string) => {
+  const url = URL.parse(value);
+
+  return (
+    url !== null && ['http:', 'https:'].includes(url.protocol) && !isThisComputer(url.hostname)
+  );
 };
 
 // Chrome runs outside the sandbox, so only a conversation outside it opens local files.
@@ -114,7 +120,11 @@ export const webUrl = (
 ) => {
   const url = new URL(value);
 
-  if (relayed) refuseLocal(url);
+  if (relayed && !offThisComputer(url.href))
+    throw new BrowserRefusal(
+      'A pane on another computer opens only web addresses, never its files or loopback.',
+      { code: 'refused', reason: 'address' },
+    );
 
   const file = url.protocol === 'file:' && !sandboxed;
 
@@ -299,7 +309,7 @@ export const browserEndpoint = (config: BrowserConfig) => {
 
 export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promise<Page[]> => {
   const endpoint = browserEndpoint(config);
-  const owned = await config.owned?.list(signal);
+  const owned = await config.owned?.list();
 
   if (owned?.size === 0) return [];
 
@@ -417,15 +427,19 @@ export const timedStep = async <T>(tool: string, work: () => Promise<T>, url: st
   }
 };
 
-/** Navigates one of the conversation's pages; neither where it was nor where it goes may be refused. */
+/**
+ * Navigates one of the conversation's pages, forgetting what was seen on it; neither where it was
+ * nor where it goes may be refused.
+ */
 export const navigatePage = async (
-  config: BrowserConfig,
+  { config, observations }: Pick<Scope, 'config' | 'observations'>,
   pageId: string,
   value: string,
   signal: AbortSignal | undefined,
 ) => {
   const { href: url } = webUrl(value, config);
 
+  observations.delete(pageId);
   browserEndpoint(config);
 
   return withPage(config, pageId, signal, async (cdp) => {

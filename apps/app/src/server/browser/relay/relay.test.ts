@@ -211,7 +211,7 @@ const setup = async ({ on = true, chrome = false } = {}) => {
 
   if (!pane) throw new Error("The Mac's pane never started.");
 
-  seen = mac.app.paneHost.seen;
+  seen = mac.app.lentPanes.seen;
 
   const api = createApiHandler(mac.app, mac.config, mac.auth);
 

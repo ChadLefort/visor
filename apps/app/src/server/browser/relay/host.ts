@@ -12,7 +12,13 @@ import type * as z from 'zod/mini';
 import { bearerKey, hashKey } from '@/server/auth/key-hash';
 import { ResponseTooLarge } from '@/server/browser/cdp';
 import { createDesktopBrowsers } from '@/server/browser/desktop';
-import { type PageMemory, type Scope, webUrl } from '@/server/browser/page';
+import {
+  newPageMemory,
+  offThisComputer,
+  type PageMemory,
+  type Scope,
+  webUrl,
+} from '@/server/browser/page';
 import { BrowserRefusal, replyTooLarge } from '@/server/browser/refusal';
 import type { LinkService } from '@/server/link/service';
 
@@ -72,17 +78,6 @@ const tooLarge = (operation: PaneOperation, reply: object) => {
     throw replyTooLarge();
 };
 
-// A tab that moved to this computer's own pages keeps its address and title here.
-const onTheWeb = (url: string) => {
-  try {
-    webUrl(url, RELAYED);
-
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 const partitionOf = (owner: Owner) =>
   linkedPartition(new URL(owner.url).origin, owner.conversation);
 
@@ -132,10 +127,7 @@ const opening = (panes: Panes, caller: Caller, conversation: string) => {
 };
 
 const scopeOf = ({ endpoint, registry, memories, counter }: Panes, { key }: Owner): Scope => {
-  const memory = memories.get(key) ?? {
-    observations: new LRUCache({ max: 16 }),
-    numbering: new LRUCache({ max: 16 }),
-  };
+  const memory = memories.get(key) ?? newPageMemory();
 
   memories.set(key, memory);
 
@@ -164,8 +156,9 @@ const browserOf = ({ registry }: Panes, owner: Owner) => {
     browser && {
       id: browser.id,
       url: browser.url,
+      // A tab that moved to this computer's own pages keeps its address and title here.
       tabs: browser.tabs.map(({ id, url, title }) =>
-        onTheWeb(url) ? { id, url, title } : { id, url: '', title: '' },
+        offThisComputer(url) ? { id, url, title } : { id, url: '', title: '' },
       ),
       active: browser.active,
       partition: partitionOf(owner),
@@ -318,7 +311,7 @@ const pageOperations = (panes: Panes, answer: Answer): Omit<PaneHandlers, Browse
  * chats get panes of their own, which it reaches only once the desktop host says a target is a view
  * made in that chat's partition.
  */
-export const createPaneHost = (options: Options) => {
+export const createLentPanes = (options: Options) => {
   const checks = createPaneChecks({
     origin: options.origin,
     ...(options.checkWaitMs ? { waitMs: options.checkWaitMs } : {}),
