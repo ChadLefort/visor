@@ -132,6 +132,13 @@ const createParts = (options: SharingServiceOptions) => {
 
 type Parts = ReturnType<typeof createParts>;
 
+/** Where phones and other instances reach this one, as Settings shows it and the advert sends it. */
+const reachedAt = <Url extends string | undefined>(
+  parts: Parts,
+  saved: Prefs,
+  url: Url,
+): string | Url => saved.ownAddress ?? parts.linkedAddress() ?? url;
+
 /**
  * The authority browsers and phones trust this instance by: the one behind the certificate it
  * holds, the group's once it has one, or its own before it shares.
@@ -147,7 +154,7 @@ const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<Sha
   const status = parts.listener.status();
   const name = await parts.shortName(saved);
   const problem = parts.listener.problem();
-  const url = saved.ownAddress ?? status.url;
+  const url = reachedAt(parts, saved, status.url);
   const own = await parts.listener.ownFiles();
   const authority = await trustedAuthority(parts);
 
@@ -207,13 +214,13 @@ const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, lau
 };
 
 const advertFor = async (parts: Parts, saved: Prefs) => {
-  const status = parts.listener.status();
+  const { state, url } = parts.listener.status();
   const current = parts.listener.current();
 
-  if (status.state !== 'advertising' || !status.url || !current) return undefined;
+  if (state !== 'advertising' || !url || !current) return undefined;
 
   const own = await parts.own();
-  const { hostname, port } = new URL(status.url);
+  const { hostname, port } = new URL(url);
 
   const authority = (await parts.listener.ownFiles()) ? undefined : await trustedAuthority(parts);
 
@@ -227,7 +234,7 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
     port: Number(port || 443),
     txt: {
       v: ADVERT_VERSION,
-      url: saved.ownAddress ?? parts.linkedAddress() ?? status.url,
+      url: reachedAt(parts, saved, url),
       ...(own.name ? { name: own.name } : {}),
       color: instanceColor({ name, color: own.color }),
       ...(own.icon ? { icon: own.icon } : {}),

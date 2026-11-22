@@ -1,4 +1,5 @@
 import {
+  hostnameOf,
   LOCAL_SUFFIX,
   NAME_PREFIX,
   networkHostname,
@@ -75,7 +76,7 @@ const NameCheck: FC<{ status: NameStatus; onUse: (name: string) => void }> = ({
 
 // The address a new name would give, when others reach this one by its network name.
 const renamedAddress = (view: SharingView, name: string) =>
-  view.url && SHORT_NAME.test(name) && !view.ownAddress
+  view.url && SHORT_NAME.test(name) && hostnameOf(view.url) === view.hostname
     ? ` Others will reach ${machine(view)} at ${withHostname(view.url, networkHostname(name))}.`
     : '';
 
