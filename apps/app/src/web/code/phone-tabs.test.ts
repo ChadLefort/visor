@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { phoneTabMethods, phoneTabs } from './phone-tabs';
+import { phoneTabMethods, phoneTabs, retellTabs } from './phone-tabs';
 
 const TABS = [
   { path: 'src/a.ts', name: 'a.ts' },
@@ -41,4 +41,19 @@ test("the app's picks reach the tabs while they're up, and nothing after", () =>
   phoneTabMethods.openTab({ path: 'src/c.ts' });
 
   expect(done).toEqual(['open src/a.ts', 'close src/b.ts', 'others src/a.ts']);
+});
+
+test('tells the app again what the tabs said before it was listening', () => {
+  const told: unknown[] = [];
+  let listening = false;
+  const tabs = phoneTabs((message) => listening && told.push(message));
+
+  tabs.show('/repo', TABS, 'src/a.ts');
+  tabs.show('/repo', TABS, 'src/a.ts');
+  expect(told).toEqual([]);
+
+  listening = true;
+  retellTabs();
+
+  expect(told).toEqual([{ type: 'tabs', folder: '/repo', tabs: TABS, active: 'src/a.ts' }]);
 });

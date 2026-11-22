@@ -43,8 +43,10 @@ export const startPhoneHost = (win: PhoneWindow, methods: PhoneMethods) => {
 // Comments and tabs come with the Code view's code, which the root doesn't load.
 const hostEditor = (win: PhoneWindow, client: QueryClient, reveal: (line: number) => void) =>
   void Promise.all([import('@/web/code/phone-comments'), import('@/web/code/phone-tabs')]).then(
-    ([{ phoneCommentMethods }, { phoneTabMethods }]) =>
-      startPhoneHost(win, { ...phoneCommentMethods(client, reveal), ...phoneTabMethods }),
+    ([{ phoneCommentMethods }, { phoneTabMethods, retellTabs }]) => {
+      if (startPhoneHost(win, { ...phoneCommentMethods(client, reveal), ...phoneTabMethods }))
+        retellTabs();
+    },
   );
 
 export const PhoneHostContext = createContext(false);

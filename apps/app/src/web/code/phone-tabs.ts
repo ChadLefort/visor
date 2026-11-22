@@ -1,8 +1,13 @@
 import type { NativeTabs, TabActions } from '@visor/editor/host';
 import * as z from 'zod/mini';
 
-// What the editor's tabs do, while they're up. There's one page in the app's web view.
+// What the editor's tabs do, while they're up, and the last report. There's one page in the app's
+// web view.
 let actions: TabActions | undefined;
+let reported: { report: string; tell: (message: unknown) => void } | undefined;
+
+/** Tells the app the open files again, which the tabs may have reported before it could hear. */
+export const retellTabs = () => reported?.tell(JSON.parse(reported.report));
 
 /** The open files, handed to the iPhone app for the menu in its title, in place of the tab row. */
 export const phoneTabs = (tell: (message: unknown) => void): NativeTabs => {
@@ -15,6 +20,7 @@ export const phoneTabs = (tell: (message: unknown) => void): NativeTabs => {
       if (report === last) return;
 
       last = report;
+      reported = { report, tell };
       tell(JSON.parse(report));
     },
     handle: (given) => {
