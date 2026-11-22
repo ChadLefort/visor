@@ -142,6 +142,16 @@ Also note whether the main view's `did-commit-navigation` or `did-navigate` deta
 
 **Done** when all three hold and the result is written into this file under slice 0, or the plan is marked blocked with what failed.
 
+**Result, 2026-11-22: blocked.** Three probe runs of a staged copy of the packaged app on the M3 (Electrobun 2.0.6), against the owner's running backend, with throwaway partitions `persist:pane-probe-a` to `-d`:
+
+1. **Holds.** `BrowserView.on('created')` fires in the packaged app for every tag's view, with `partition`, `hostWebviewId` 1 and `renderer: 'cef'`. A tag only starts on an animation frame, so in a hidden window the probe had to call `initWebview()` itself.
+2. **Holds only on paper.** `Session.fromPartition(p).cookies.set(...)` returns true before and after the partition's first view, and `cookies.get` reads the mark back. But the store it writes isn't the one the CEF pane uses. `libNativeWrapper.dylib`'s cookie calls are WebKit's (`httpCookieStore`, `cookieWithProperties:`, `setCookie:completionHandler:`), so on macOS `Session` reaches the WebKit data store for that partition name. `cookies.get({ name })` also seemed to ignore the name.
+3. **Fails.** Each CEF partition is its own CDP browser context (four partitions, four `browserContextId`s). `Network.getCookies` (with and without URLs, before and after `Network.enable`) and `Network.getAllCookies` return no cookies on any probe target, including those whose partition the host marked. `Storage.getCookies` with a target's `browserContextId` answers "Failed to find browser context". In reverse, `Network.setCookie` on a target reads back over CDP, and the host's `cookies.get` never sees it. The two stores are disjoint both ways.
+
+Also seen: only a partition's second view was listed at `127.0.0.1:9433`. The first view in a fresh partition never showed up as a target. On macOS, `did-commit-navigation` and `did-navigate` both carry the committed address as a string, here `http://127.0.0.1:3141/`.
+
+So the host can't write a mark the backend reads over CDP, and the binding above doesn't work on this Electrobun. The next step is the Electrobun request: a hook before a tag's view is made that can refuse it or set its partition, or `Session` reaching CEF's cookie manager for a CEF partition. Item 2 also means `clearBrowser` in [`electrobun-host.ts`](../../apps/app/desktop/electrobun-host.ts), which calls `Session.clearStorageData`, probably leaves a pane's sign-ins in place on macOS. Nobody has checked that yet.
+
 ### Slice 1: contract and setting
 
 **Goal.** Everything both sides parse, and the switch.
