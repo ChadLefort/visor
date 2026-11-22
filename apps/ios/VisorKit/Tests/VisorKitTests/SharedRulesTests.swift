@@ -74,7 +74,7 @@ private struct TodoCase: Decodable {
 }
 
 @Test func groupsTodosLikeTypeScript() throws {
-  let cases = try sharedFixture("apps/app/src/web/todos/todo-groups.fixtures.json", as: [TodoCase].self)
+  let cases = try sharedFixture("packages/shared/src/todo-groups.fixtures.json", as: [TodoCase].self)
 
   try #require(!cases.isEmpty)
 

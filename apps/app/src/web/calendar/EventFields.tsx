@@ -2,7 +2,7 @@ import { getLocalTimeZone } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
 import { useNavigate } from '@tanstack/react-router';
 import { MAX_LINKS } from '@visor/shared/links';
-import { linkedTodo } from '@visor/shared/todo-list';
+import { linkableTodos, linkedTodo } from '@visor/shared/todo-list';
 import type { Ticket } from '@visor/shared/types';
 import { Input } from '@visor/ui/controls';
 import { PropertyChip, PropertyChips } from '@visor/ui/PropertyChip';
@@ -19,7 +19,7 @@ import { useSelectedTicket } from '@/web/router/workspace-state';
 import { useTodosWith } from '@/web/todos/data';
 
 import { CalendarChip } from './CalendarChip';
-import { eventProblems, linkableTodos, type TodoChoice, whenLabel } from './event-draft';
+import { eventProblems, type TodoChoice, whenLabel } from './event-draft';
 import { EventTimeFields } from './EventTimeFields';
 import { useCalendars } from './hooks';
 import { ReminderChip } from './ReminderChip';

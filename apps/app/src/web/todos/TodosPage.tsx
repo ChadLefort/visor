@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { groupTodos } from '@visor/shared/todo-groups';
 import { type Todo } from '@visor/shared/todo-list';
 import { todoConversationKeys } from '@visor/shared/todo-start';
 import type { Project } from '@visor/shared/types';
@@ -29,7 +30,6 @@ import {
   membershipKey,
   type TodoFilters,
 } from './todo-filters';
-import { groupTodos } from './todo-groups';
 import { projectName } from './todo-start';
 import { useStateAnswers, useTicketProjects, useTodoStates } from './todo-state';
 import { CompletionStatus } from './TodoCompletion';

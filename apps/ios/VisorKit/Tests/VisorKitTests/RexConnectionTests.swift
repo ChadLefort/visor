@@ -54,30 +54,46 @@ import Testing
   #expect(RexKeys.display(["ctrl+b", "shift++"]) == "ctrl b, +")
 }
 
-private func sent(_ action: RexAction) throws -> [String: Any] {
-  try #require(
-    try JSONSerialization.jsonObject(with: JSONEncoder().encode(action.request(block: "block:a"))) as? [String: Any])
+/// The bodies `packages/shared/src/rex.test.ts` checks the server keeps whole.
+private struct RexBodies: Decodable {
+  let block: String
+  let sent: [JSONValue]
 }
 
-@Test func asksForAnActionByItsName() throws {
-  #expect(try sent(.popup("yazi")) as? [String: String] == ["action": "popup", "block": "block:a", "name": "yazi"])
-  #expect(
-    try sent(.command(.splitRight)) as? [String: String] == ["action": "split-right", "block": "block:a"])
+/// The action a body asks for, as the app makes it.
+private func action(_ body: JSONValue) throws -> RexAction {
+  let name = try #require(body["action"]?.string)
+
+  switch name {
+  case "go-to-tab": return .goToTab(Int(try #require(body["index"]?.number)))
+  case "popup": return .popup(try #require(body["name"]?.string))
+  case "new-agent":
+    let place = try #require(body["place"])
+    let at: AgentPlace =
+      switch place["kind"]?.string {
+      case "home": .home
+      case "here": .here
+      default: .project(try #require(place["path"]?.string))
+      }
+
+    return .newAgent(agent: try #require(body["agent"]?.string), place: at)
+  default: return .command(try #require(RexCommand(rawValue: name)))
+  }
+}
+
+@Test func asksForEachActionAsTheServerReadsIt() throws {
+  let bodies = try sharedFixture("packages/shared/src/rex-actions.fixtures.json", as: RexBodies.self)
+
+  for body in bodies.sent {
+    let request = try action(body).request(block: bodies.block)
+
+    #expect(try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(request)) == body)
+  }
+
+  #expect(Set(bodies.sent.compactMap { $0["action"]?.string }) == Set(Contract.shared.terminal.rexActions))
+}
+
+@Test func namesAPopupKeyByItsPopup() {
   #expect(RexAction.popup("yazi").keyName == "popup:yazi")
   #expect(RexAction.command(.splitRight).keyName == "split-right")
-}
-
-// The server's schema takes no pane for a tab's actions.
-@Test func movesBetweenTabsWithoutAPane() throws {
-  #expect(try sent(.command(.nextTab)) as? [String: String] == ["action": "next-tab"])
-  #expect(try sent(.goToTab(3)) as? [String: AnyHashable] == ["action": "go-to-tab", "index": 3])
-}
-
-@Test func asksRexForANewAgentTab() throws {
-  let read = try sent(.newAgent(agent: "pi", place: .home))
-
-  #expect(read["action"] as? String == "new-agent")
-  #expect(read["block"] as? String == "block:a")
-  #expect(read["agent"] as? String == "pi")
-  #expect((read["place"] as? [String: String]) == ["kind": "home"])
 }

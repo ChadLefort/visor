@@ -7,6 +7,7 @@ import {
   type JiraLane,
   onLane,
 } from '@visor/shared/jira-panel';
+import { reachableStatuses } from '@visor/shared/jira-reachable';
 import { errorText } from '@visor/ui/api';
 import { Link2, ListChecks } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -17,7 +18,6 @@ import { BoardCardList, BoardMoveControls } from '@/web/board/BoardColumn';
 import { JiraStatus, JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { transitionsOptions } from './queries';
-import { reachableStatuses } from './reachable';
 import { useJiraBoard } from './useJiraBoard';
 
 const CARD_TYPE = 'application/x-visor-jira-card';

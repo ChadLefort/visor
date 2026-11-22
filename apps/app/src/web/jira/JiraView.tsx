@@ -10,6 +10,7 @@ import {
   onLane,
   subtaskCards,
 } from '@visor/shared/jira-panel';
+import { reachableStatuses } from '@visor/shared/jira-reachable';
 import { call } from '@visor/ui/api';
 import { JiraIcon } from '@visor/ui/BrandIcons';
 import { IconButton } from '@visor/ui/controls';
@@ -57,7 +58,6 @@ import { type JiraBoardColumn, JiraStack } from './JiraStack';
 import { JiraStatus, JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { issues, searchOptions, transitionsOptions } from './queries';
-import { reachableStatuses } from './reachable';
 import type { JiraSearch } from './search';
 import { useBoardIssuesOptions, useBoardSubtasksOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';

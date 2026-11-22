@@ -1,4 +1,4 @@
-import type { JiraTransition } from '@visor/shared/jira-panel';
+import type { JiraTransition } from './jira-panel';
 
 /**
  * The statuses an issue in `current` can move to, of those given, in their order: the ones its

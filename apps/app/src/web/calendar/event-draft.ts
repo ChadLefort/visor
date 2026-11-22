@@ -14,7 +14,7 @@ import {
   type Reminder,
 } from '@visor/shared/calendar';
 import type { GoogleEventInput } from '@visor/shared/calendar-sources';
-import { linkedTodo, type Todo, todoSeries } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 
 import { tryParse } from '@/web/shared/try-parse';
 
@@ -211,25 +211,3 @@ export const googleInput = (draft: EventDraft): GoogleEventInput | undefined => 
 };
 
 export type TodoChoice = Pick<Todo, 'id' | 'title' | 'series' | 'completedAt'>;
-
-/**
- * The todos an event can still link: one per series, its open occurrence, leaving out a series
- * already linked through any of its occurrences.
- */
-export const linkableTodos = (todos: readonly TodoChoice[], linkedIds: readonly string[]) => {
-  const linked = new Set(
-    linkedIds.map((id) => {
-      const todo = todos.find((item) => item.id === id);
-
-      return todo ? todoSeries(todo) : id;
-    }),
-  );
-
-  return [...new Set(todos.map(todoSeries))]
-    .filter((series) => !linked.has(series))
-    .flatMap((series) => {
-      const todo = linkedTodo(todos, series);
-
-      return todo && !todo.completedAt ? [todo] : [];
-    });
-};

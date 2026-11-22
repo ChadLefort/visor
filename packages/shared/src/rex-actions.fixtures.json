@@ -1,0 +1,81 @@
+{
+  "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c",
+  "sent": [
+    {
+      "action": "split-right",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c"
+    },
+    {
+      "action": "split-down",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c"
+    },
+    {
+      "action": "close",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c"
+    },
+    {
+      "action": "zoom",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c"
+    },
+    {
+      "action": "balance",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c"
+    },
+    {
+      "action": "next-pane",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c"
+    },
+    {
+      "action": "previous-pane",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c"
+    },
+    {
+      "action": "new-tab",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c"
+    },
+    {
+      "action": "new-session",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c"
+    },
+    {
+      "action": "next-tab"
+    },
+    {
+      "action": "previous-tab"
+    },
+    {
+      "action": "go-to-tab",
+      "index": 3
+    },
+    {
+      "action": "popup",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c",
+      "name": "lazygit"
+    },
+    {
+      "action": "new-agent",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c",
+      "agent": "pi",
+      "place": {
+        "kind": "project",
+        "path": "/work/visor"
+      }
+    },
+    {
+      "action": "new-agent",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c",
+      "agent": "pi",
+      "place": {
+        "kind": "home"
+      }
+    },
+    {
+      "action": "new-agent",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c",
+      "agent": "pi",
+      "place": {
+        "kind": "here"
+      }
+    }
+  ]
+}
