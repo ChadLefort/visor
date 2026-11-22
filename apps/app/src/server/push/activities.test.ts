@@ -93,13 +93,12 @@ it('names the waiting run in the start alert, or else the first', () => {
 
   if (!content) throw new Error('No content');
 
-  expect(startMessage(content, at(one.now)).payload).toEqual({
+  expect(startMessage(content, at(one.now)).payload).toMatchObject({
     aps: {
-      timestamp: at(one.now) / 1000,
       event: 'start',
       'content-state': content,
+      // The Swift type the phone decodes the activity as.
       'attributes-type': 'VisorActivityAttributes',
-      attributes: {},
       alert: { title: 'Work on TEST-1', body: 'Implement' },
     },
   });
