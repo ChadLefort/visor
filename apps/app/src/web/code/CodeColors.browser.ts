@@ -1,12 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-// The editor opens in the server's colors rather than plain until the browser's own Shiki answers.
-// No worker is served here, so the browser's never does: any color is the server's.
+// The editor opens in the colors that came with the file rather than plain until the browser's own
+// Shiki answers. No worker is served here, so the browser's never does: any color is the server's.
 
 const FOLDER = '/repo/test-chambers';
 
-const serve = async (page: Page, revision: string) => {
+// `theme` stands for colors worked out before this device's theme changed.
+const serve = async (page: Page, theme?: string) => {
   await fakeBackend(page, (request) => {
     const { pathname, searchParams } = new URL(request.url);
 
@@ -29,16 +30,13 @@ const serve = async (page: Page, revision: string) => {
         size: 16,
         text: '# Test Chambers\n',
         revision: 'r1',
-      });
-
-    if (pathname === '/api/code/highlight')
-      return Response.json({
-        language: 'markdown',
-        theme: searchParams.get('theme'),
-        background: '#1e1e1e',
-        colors: ['#d4d4d4', '#569cd6'],
-        lines: [[[15, 1]], []],
-        revision,
+        highlight: {
+          language: 'markdown',
+          theme: theme ?? searchParams.get('theme'),
+          background: '#1e1e1e',
+          colors: ['#d4d4d4', '#569cd6'],
+          lines: [[[15, 1]], []],
+        },
       });
 
     return undefined;
@@ -46,7 +44,7 @@ const serve = async (page: Page, revision: string) => {
 };
 
 test('a file opens already in the colors the server gave it', async ({ page, openFixture }) => {
-  await serve(page, 'r1');
+  await serve(page);
   await openFixture(new URL('./CodeLoading.fixture.tsx', import.meta.url));
 
   await expect(page.locator('.cm-line').first()).toHaveText('# Test Chambers');
@@ -56,8 +54,8 @@ test('a file opens already in the colors the server gave it', async ({ page, ope
   );
 });
 
-test("colors for another revision of the file aren't used", async ({ page, openFixture }) => {
-  await serve(page, 'r0');
+test("colors in another theme aren't used", async ({ page, openFixture }) => {
+  await serve(page, 'solarized-light');
   await openFixture(new URL('./CodeLoading.fixture.tsx', import.meta.url));
 
   await expect(page.locator('.cm-line').first()).toHaveText('# Test Chambers');

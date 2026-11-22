@@ -1,5 +1,4 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
-import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import {
   CodeBlameSchema,
   CodeCopySchema,
@@ -18,9 +17,9 @@ import {
   CodeTextFileSchema,
   CodeTreeSchema,
 } from '@visor/shared/code/code';
-import { CodeHighlightSchema } from '@visor/shared/code/highlight';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { post, request } from '@visor/ui/api';
+import { currentSyntaxTheme } from '@visor/ui/themes/syntax';
 
 const params = (values: Record<string, string>) => new URLSearchParams(values).toString();
 
@@ -91,29 +90,20 @@ export const codeSearchOptions = (
     retry: false,
   });
 
+/**
+ * A file, with its colors in this device's theme when the server has them quickly. The theme stays
+ * out of the key, which saves and reloads write to, so colors are checked against it as they're used.
+ */
 export const codeFileOptions = (folder: string, path: string) =>
   queryOptions({
     queryKey: [...codeKeys.files(folder), path],
     queryFn: ({ signal }) =>
-      request(`${editorApiPath('file')}?${params({ folder, path })}`, CodeFileSchema, { signal }),
-    placeholderData: keepPreviousData,
-    staleTime: 5_000,
-    retry: false,
-  });
-
-/**
- * A file's colors from the server's Shiki, for the editor to open in. The theme is this device's,
- * which may not be the owner's. The answer names the revision it colored.
- */
-export const codeHighlightOptions = (folder: string, path: string, theme: SyntaxTheme) =>
-  queryOptions({
-    queryKey: ['code', 'highlight', folder, path, theme],
-    queryFn: ({ signal }) =>
       request(
-        `${editorApiPath('highlight')}?${params({ folder, path, theme })}`,
-        CodeHighlightSchema,
+        `${editorApiPath('file')}?${params({ folder, path, theme: currentSyntaxTheme() })}`,
+        CodeFileSchema,
         { signal },
       ),
+    placeholderData: keepPreviousData,
     staleTime: 5_000,
     retry: false,
   });
