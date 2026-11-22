@@ -18,38 +18,59 @@ Three parties take part:
 
 - **Cake's backend** owns the chat. Its `screen_` tools and its pane routes send operations to the Mac instead of to a local registry.
 - **Cake's page**, in the Mac's window, draws the pane: it makes the `electrobun-webview` views, as this computer's own page does today ([`views.ts`](../../apps/app/src/web/browser/views.ts)).
-- **The Mac's backend** finds those views over loopback CDP and runs the operations. The Mac's desktop host vouches for which views belong to Cake.
+- **The Mac's backend** finds those views over loopback CDP and runs the operations. The Mac's desktop host tells it which view a target is and what partition that view was made with.
 
 ## What the code says, and what was decided
 
 ### How a pane is bound to its instance
 
-This was the main open question. The answer: it can be done soundly without changing Electrobun, with one native behaviour to prove on the real app first (slice 0).
+This was the main open question. The first answer was a cookie the host writes and the backend reads over CDP. It failed on the real app (slice 0): the host's cookies go to WebKit's store, not the pane's. The answer now needs no cookie and no Electrobun change. The backend asks the target itself to try a one-time address, and the host says which view tried it. One native behaviour has to be proven on the real app first (slice 0b).
 
 What Electrobun 2.0.6 gives, read from the devkit Hutch projects into `apps/app/.hutch/devkit/api` (the npm package is only a bootstrap, so there is nothing under `node_modules` to read or patch):
 
 - The window has one main view, and `load()` in [`electrobun-host.ts`](../../apps/app/desktop/electrobun-host.ts) navigates it between instances. Every page, this Mac's and Cake's, sends `webviewTagInit` with the same `hostWebviewId`, which the page supplies itself (`preload/webviewTag.ts`). `internalBridgeHandler` in `sdks/main/proc/native.ts` is handed the sending view's native id and never compares it with the message.
-- There is no hook before a view is made. `BrowserView.on('created', handler)` (`sdks/main/core/BrowserView.ts`) runs in the host process right after `new BrowserView`, with the view's `id`, `partition` and `hostWebviewId`. The host can't refuse the view or change its partition, and views are never removed ([`views.ts`](../../apps/app/src/web/browser/views.ts) says why).
-- Nothing orders a bridge message against the main view's navigation events. A page that makes a tag and then switches instance can have its tag counted under the next page's origin.
-- `Session.fromPartition(partition).cookies.set(cookie)` writes a cookie into a partition from the host process. `Cookie` takes `name`, `value`, `domain`, `path`, `secure`, `httpOnly`, `sameSite` and `expirationDate`.
+- There is no hook before a view is made. `BrowserView.on('created', handler)` (`sdks/main/core/BrowserView.ts`) runs in the host process right after `new BrowserView`, before the tag's request is answered. It hands over the view itself: its `id`, its `partition`, and `on(...)` for that view's own events. The host can't refuse the view or change its partition, and views are never removed ([`views.ts`](../../apps/app/src/web/browser/views.ts) says why).
+- A view's events reach the host in two ways. Electrobun's native side sends some itself, with the view's native id. `will-navigate` is one: its name is among the dylib's strings, and no preload sends it. A page can also post any event name and any detail for its own view through `__electrobunEventBridge`, sandboxed or not. `parseWebviewEventBridgeMessage` (`sdks/main/proc/eventBridge.ts`) checks only that the id is the sender's. So an event is sure about which view it concerns, and about nothing else.
+- `webviewEventHandler` in `sdks/main/proc/native.ts` hands a tag view's event to the page that holds the tag and, in the same turn, runs the host's own listeners. That page can only act on it later, through the bridge, which the host handles after.
+- Nothing orders a bridge message against the main view's navigation events, and the main page can post `did-commit-navigation` for its own view. So "the origin the main view had committed" can be raced and forged. The host can't know which page made a tag.
+- `Session.fromPartition(partition).cookies` writes WebKit's store for that name, not the CEF pane's (slice 0). Over CDP each partition is its own browser context, but nothing there names the partition or the view.
 - The backend finds a pane by the title its start page carries, `visor:<tab id>` ([`start-page.ts`](../../apps/app/src/web/browser/start-page.ts), `findTarget` in `desktop.ts`). The page that made the view writes that title, and any site shown in any pane can set its own title. `/json` lists no partition.
+- The host reaches the backend over the control socket ([`control.ts`](../../apps/app/src/server/local-backend/control.ts)), one authenticated POST per call. The backend never calls the host.
 
-So "the host knows which page made the tag" only means "the origin the main view had committed when the message arrived", and on its own that can be raced. A title alone can be forged by a site in one of this Mac's own panes that is told the marker. Neither is enough alone. The binding uses three checks together:
+A title alone can be forged by a site in one of this Mac's own panes that is told the marker. The binding has three parts:
 
-1. **A namespace per instance.** A relayed pane's partition is `persist:visor-linked-<origin hash>-<conversation hash>`. Each hash is the first 16 hex characters of a SHA-256, of the instance's origin and of the conversation id. This Mac's own partitions are `persist:visor-<ticket key>`, `persist:visor-_general` and `persist:visor-_project-<hash>` ([`profiles.ts`](../../apps/app/src/web/browser/profiles.ts)). Ticket keys can't be `linked-...`; slice 3 adds a test that says so.
-2. **The host marks the partition.** On `created`, the host looks at the view's partition. If it is in the linked namespace, and its origin hash is the hash of the origin the main view has committed, the host writes a cookie into that partition: name `__Secure-visor-pane`, domain `visor-pane.invalid`, path `/`, `secure`, `httpOnly`, value the partition's name. No page can read it (`httpOnly`, another site's). No page or network can write it: `.invalid` never resolves, and a `__Secure-` cookie is only accepted from HTTPS, which needs a certificate nobody can get for that name. The host is the only writer.
-3. **The backend reads the mark from the target itself.** After finding a target by its marker, the Mac's backend sends `Network.getCookies` with `urls: ['https://visor-pane.invalid/']` on that target's own CDP connection, and takes the target only when the cookie's value is exactly the partition it expects for that member and conversation. A target in one of this Mac's own partitions has no such cookie, whatever its title says. A target in another instance's or another conversation's partition has a different value.
+1. **A namespace per instance.** A relayed pane's partition is `persist:visor-linked-<origin hash>-<conversation hash>`. Each hash is the first 16 hex characters of a SHA-256, of the instance's origin and of the conversation id. Only the Mac's backend builds these names. This Mac's own partitions are `persist:visor-<ticket key>`, `persist:visor-_general` and `persist:visor-_project-<hash>` ([`profiles.ts`](../../apps/app/src/web/browser/profiles.ts)). Ticket keys can't be `linked-...`; slice 7 adds a test that says so.
+2. **The host knows every view.** On `created` it records the view's id and the partition it was made with, and listens for that view's `will-navigate`. It listens on the main view too. When any view tries an address of the form `<this Mac's origin>/api/pane-check/<32 hex>`, the host tells the backend `{ nonce, view, partition }` with the control action `pane-seen`. It reports a nonce once, for the first view that showed it.
+3. **The backend asks the target itself.** After finding a target by its marker, the Mac's backend makes a nonce of 16 random bytes, starts waiting for it, and sends `Page.navigate` to the check address on that target's own CDP connection. It takes the target only when the host reports that nonce within 3 seconds, with exactly the partition it expects for that member and conversation. The check address answers 204 to anyone, so nothing commits and the marked start page stays. The answer is remembered per target id, since a view never changes partition.
 
 The marker stays what it is today, a random UUID, but for a relayed pane the Mac's backend makes it and sends it to Cake only in a signed reply.
 
-Why the race doesn't matter: the cookie's value is the partition's own name, and the host writes it only when the name's origin hash matches the committed origin. A view of this Mac's page counted under Cake's origin has a partition outside the namespace, so nothing is written. A view of Cake's page counted under this Mac's origin, or another instance's, gets no cookie, and the pane just doesn't appear. Every wrong guess fails closed.
+Why it holds:
 
-What this proves and what it doesn't. The proof is per partition: "a page at this instance's origin made a view in this partition, in this window, at some time". It is not per view. That is enough here, because the marker picks the view and the partition decides what it can see. The cookie outlives the app, which is right: the name-to-origin tie never changes.
+- Until Chrome starts that navigation, the nonce is only in the backend's memory. The first place it appears outside is the native `will-navigate` of the view the target is. So the first view the host hears it from is the target's view.
+- The page in the target never sees the address. A page can read a navigation's address only once it commits, and a 204 never commits.
+- The page that holds the tags does see the event, after the host. It can try the same address in another view, or post a forged event. Both come later, and the host reports only the first.
+- A page can forge events only for its own view, and can't guess a nonce.
+- The partition in a report is the host's own record of how the view was made, not something a page said.
+- Every failure refuses. No report in time (an older app, a target that isn't an Electrobun view, a navigation that never started), a report with another partition, and a host that has gone quiet (slice 3) all end as "not found", so `PaneMissing`.
+
+What this proves and what it doesn't. It proves "this CDP target is the view that was made with exactly this partition", per view, on this run of the app. That keeps Cake's backend out of this Mac's own panes, and out of other instances' and other chats' panes, whatever a title says. It does not prove which page made the view. Electrobun 2.0.6 can't tell the host that. So a view that another page in the window made in Cake's partition would pass. That is the first gap below, and it gives that page nothing it doesn't already have. Closing it needs the first request under "What to ask Electrobun for".
+
+Two more things to know. A target carrying a forged marker gets one navigation attempt, which changes nothing, before it is refused. And a program running on this Mac is outside what this guards, as it can already reach CDP at `127.0.0.1:9433`.
 
 Two gaps exist today and this plan leaves them alone, since they concern what a linked instance's page may do in the window, not what its backend may do over the link:
 
-- Any page in the window can make a view in any partition, with a preload of its choosing, so a linked instance's page can already read what this Mac's panes are signed in to. Closing that needs a veto before creation, which is an Electrobun change worth asking for upstream.
+- Any page in the window can make a view in any partition, with a preload of its choosing, so a linked instance's page can already read what this Mac's panes are signed in to. Closing that needs a veto before creation, which is the first request under "What to ask Electrobun for".
 - `clear-browser` accepts the switching token for any `persist:visor-*` partition ([`interaction-host.ts`](../../apps/app/src/desktop/interaction-host.ts)), so another instance's page can clear this Mac's sign-ins.
+
+### What to ask Electrobun for
+
+None of this is needed to build the plan if slice 0b holds. Request 1 is worth sending either way. Request 2 is the next step if slice 0b fails. Nothing has been filed.
+
+1. **Tell the host who asked for a view, before it is made.** `internalBridgeHandler` in `sdks/main/proc/native.ts` is handed the sending view's native id and drops it. `webviewTagInit` then trusts the `hostWebviewId` the page sent, and every other `webviewTag*` message acts on whatever view id the page names. Ask for a hook that runs before a tag's view is made, gets the request and the sender (its native id, and its committed address read natively at that moment), and can refuse. For example `BrowserView.on('will-create', ({ params, senderId, senderUrl }) => boolean)`. Why: a window that shows more than one origin can't keep one origin's page from making a view in another's partition with its own preload, or from driving another page's views by id. The smallest change: pass the sender id that is already there to `created` and to the `webviewTag*` handlers, and refuse a message about a view that isn't the sender's.
+2. **Tie a view to its DevTools target.** With `remote-debugging-port` on, nothing links a `BrowserView` to its entry at `/json`. Ask for `view.devToolsTargetId()`, or a per-view `view.sendDevToolsMessage(method, params)` over CEF's `CefBrowserHost::ExecuteDevToolsMethod`. Why: an app that drives its own views over CDP has to find them by title or address, and the page controls both. `nm` on `libNativeWrapper.dylib` shows no export that returns a target id. Its strings ("Remote DevTools: no targets", `RemoteDevToolsWindowDelegate.target_id`) suggest Electrobun's own remote DevTools picks from the same list.
+3. **`Session` and CEF on macOS.** `Session.fromPartition(p).cookies` acts on WebKit's data store for the name (`createDataStoreForPartition` and `setCookie:completionHandler:` are in the dylib) even when the partition's views are CEF ones. Their store is the request context from `getOrCreateRequestContextForPartition`. `clearStorageData` probably does the same; slice 0b checks. Ask for both to reach CEF's cookies and storage when CEF views use the partition. This is a bug report.
+4. **The first view in a partition gets no browser.** Each run, the first CEF view made in a saved partition never becomes a browser ([`views.ts`](../../apps/app/src/web/browser/views.ts) works around it, and slice 0 saw it as a missing target). Also a bug report.
 
 ### The other open questions
 
@@ -102,7 +123,7 @@ Refusals are one shape, `{ code }` with nothing from a page in it:
 | Code           | Status | Meaning                                                                                                                                                                     | What Cake does                                                      |
 | -------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `off`          | 403    | The Mac's setting is off                                                                                                                                                    | Tells the agent and the owner to turn it on in the Mac's Settings   |
-| `pane-missing` | 409    | No marked view appeared, or the view failed the binding check                                                                                                               | Throws `PaneMissing`, so `scope.ts` falls back to configured Chrome |
+| `pane-missing` | 409    | No view with the marker appeared, or the view failed the binding check                                                                                                      | Throws `PaneMissing`, so `scope.ts` falls back to configured Chrome |
 | `not-found`    | 404    | That screen or tab isn't this conversation's                                                                                                                                | Tells the agent to list screens again                               |
 | `refused`      | 422    | The page or the address policy refused, with `reason`, one of `REFUSALS`' keys in [`page.ts`](../../apps/app/src/server/browser/page.ts) or `address`, `stale`, `too-large` | Says it in Visor's words, picked by the reason                      |
 | `failed`       | 502    | Anything else                                                                                                                                                               | A plain failure message                                             |
@@ -111,22 +132,23 @@ Refusals are one shape, `{ code }` with nothing from a page in it:
 
 ## Slices
 
-Order: 0 first, since it can stop the plan. Then 1. Then 2, 3 and 4 side by side: they touch different files. Then 5 and 6 side by side, each after 1 and 2. Then 7, then 8. Slice 9 is last. Each slice ends with `bun run check` and `bun run test:affected` from the repository root, and one commit.
+Order: 0b first, since it can stop the plan. Then 1. Then 2, 3 and 4 side by side: they touch different files. Then 5 and 6 side by side: 5 after 1, 2 and 3, and 6 after 1 and 2. Then 7, then 8. Slice 9 is last. Each slice ends with `bun run check` and `bun run test:affected` from the repository root, and one commit.
 
-| Slice                            | Needs   | Touches                                                                                             |
-| -------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| 0 Prove the mark on the real app | nothing | nothing kept                                                                                        |
-| 1 Contract and setting           | 0       | `packages/shared`                                                                                   |
-| 2 Page calls without a tool call | 1       | `server/browser/page.ts`, `tools.ts`, `vault-tools.ts`, `scope.ts`, `context.ts`                    |
-| 3 The host marks partitions      | 1       | `apps/app/desktop`, `src/desktop`, `local-backend/control.ts`                                       |
-| 4 Settings UI                    | 1       | `web/settings`                                                                                      |
-| 5 The Mac's side                 | 1, 2    | `server/browser/relay/host.ts`, `desktop.ts`, `cdp.ts`, `keyed-routes.ts`                           |
-| 6 Cake's side                    | 1, 2    | `server/browser/relay/client.ts`, `link/pane.ts`, `scope.ts`, `tools.ts`, `actions.ts`, `dashboard` |
-| 7 The page                       | 3, 6    | `web/browser`, `web/runs/side-panes`, `web/dashboard`                                               |
-| 8 Two backends in one test       | 5, 6    | one new test file                                                                                   |
-| 9 Docs                           | all     | `apps/site`, this file                                                                              |
+| Slice                              | Needs   | Touches                                                                                                                              |
+| ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 0 Prove the mark on the real app   | nothing | done: blocked, kept as history                                                                                                       |
+| 0b Prove the check on the real app | nothing | nothing kept                                                                                                                         |
+| 1 Contract and setting             | 0b      | `packages/shared`                                                                                                                    |
+| 2 Page calls without a tool call   | 1       | `server/browser/page.ts`, `tools.ts`, `vault-tools.ts`, `scope.ts`, `context.ts`                                                     |
+| 3 The host reports checks          | 1       | `apps/app/desktop`, `src/desktop`, `local-backend/control.ts`                                                                        |
+| 4 Settings UI                      | 1       | `web/settings`                                                                                                                       |
+| 5 The Mac's side                   | 1, 2, 3 | `server/browser/relay/host.ts`, `partition.ts`, `check-route.ts`, `desktop.ts`, `api.ts`, `keyed-routes.ts`, `lib/runtime.server.ts` |
+| 6 Cake's side                      | 1, 2    | `server/browser/relay/client.ts`, `link/pane.ts`, `scope.ts`, `tools.ts`, `actions.ts`, `dashboard`                                  |
+| 7 The page                         | 3, 6    | `web/browser`, `web/runs/side-panes`, `web/dashboard`                                                                                |
+| 8 Two backends in one test         | 5, 6    | one new test file                                                                                                                    |
+| 9 Docs                             | all     | `apps/site`, this file                                                                                                               |
 
-Slices 2 and 6 both edit `scope.ts` and `tools.ts`, so 6 starts after 2 lands. Slices 5 and 6 share only slice 1's contract.
+Slices 2 and 6 both edit `scope.ts` and `tools.ts`, so 6 starts after 2 lands. Slices 3 and 5 both edit `runtime.server.ts`, so 5 starts after 3 lands. Slices 5 and 6 share only slice 1's contract.
 
 ### Slice 0: prove the mark on the real app
 
@@ -152,18 +174,38 @@ Also seen: only a partition's second view was listed at `127.0.0.1:9433`. The fi
 
 So the host can't write a mark the backend reads over CDP, and the binding above doesn't work on this Electrobun. The next step is the Electrobun request: a hook before a tag's view is made that can refuse it or set its partition, or `Session` reaching CEF's cookie manager for a CEF partition. Item 2 also means `clearBrowser` in [`electrobun-host.ts`](../../apps/app/desktop/electrobun-host.ts), which calls `Session.clearStorageData`, probably leaves a pane's sign-ins in place on macOS. Nobody has checked that yet.
 
+### Slice 0b: prove the check on the real app
+
+**Goal.** Show on the packaged Mac app that a navigation started over CDP is heard by the host, for the right view, without changing the page. It is one run, since the owner's app is quit and reopened for it. If the main checks fail, the same run says which fallback is left.
+
+**How.** Reuse the slice 0 probe (`pane-probe.ts` and `probe-host.patch`, kept outside the repository): the staged copy of the packaged app, the owner's running backend, the revealed window, the forced `initWebview()`, two views per throwaway partition (`persist:pane-probe-a` to `-d`, since a partition's first view is dead), the JSONL log and the cleanup. Nothing is committed. New in the probe: a `Bun.serve` on `127.0.0.1`, port 0, in the host process, since the owner's backend has no check address yet. It answers `/check/<nonce>` with 204, `/page/<nonce>` with a small titled page, and `/mark/<nonce>` with 204 and `Set-Cookie: visor-pane-probe=<random>; HttpOnly; SameSite=Strict; Path=/mark`. In `created`, the probe records each view's id and partition, and listens with `created.on(...)` for `will-navigate`, `did-commit-navigation`, `did-navigate` and `dom-ready`. It logs the view id, the event and the detail's shape.
+
+**What to check**, in this order, so a native failure late in the run costs nothing earlier:
+
+1. **Heard.** On the targets of `b-2` and `c-2`, send `Page.navigate` to `/check/<nonce>`. The host's `will-navigate` listener for that view, and no other, fires with that address. Log the detail's shape (run 1 saw JSON text with `url` and `allowed` on the main view), the milliseconds from sending to hearing, and what `Page.navigate` answers and how fast (`errorText`, or no reply).
+2. **Unchanged.** After each, the target's title and address at `/json` are the same, `Page.getNavigationHistory` has the same entries, and the page got no new `dom-ready`.
+3. **First.** The main page listens for `b-2`'s `will-navigate` and at once calls `loadURL` with the same address on `c-2`. Then check `b-2` with a new nonce, five times. The host hears `b-2`'s view first every time. This is evidence. The proof is the code path in `webviewEventHandler`.
+4. **Forged.** With `Runtime.evaluate` on `c-2`, post a `webviewEvent` message for `will-navigate` through `window.__electrobunEventBridge`, once with `c-2`'s own view id and once with `b-2`'s. Expected: the first is heard as `c-2`'s, and the second is not heard. From the main view, post a forged `did-commit-navigation` for itself carrying `<home origin>/pane-probe`, and note whether the host hears it. On macOS the session code listens only to `dom-ready`, so this touches nothing.
+5. **Two at once.** Check `b-2` and `c-2` together with different nonces. Each nonce is first heard from its own view.
+6. **Fallback: a page that commits.** On `d-2`, send `Page.navigate` to `/page/<nonce>`. Log which events the host hears, for which view, with what detail.
+7. **Fallback: a mark.** Last, since it makes views from the host. `new BrowserView({ renderer: 'cef', partition: 'persist:pane-probe-a', sandbox: true, url: '<responder>/mark/<nonce>', windowId, autoResize: false, startTransparent: true, startPassthrough: true, frame: <parked> })`, up to three times a second apart, until the responder is asked. Then `Network.getCookies` with `urls: ['<responder>/mark/x']` on `a-2`'s target and on `b-2`'s. Log how many tries it took, and whether the cookie shows on `a-2` only.
+
+Also note, for slice 0's open question about `clearBrowser`: set a cookie with `Network.setCookie` on `c-2`, call `Session.fromPartition('persist:pane-probe-c').clearStorageData('all')`, and read it back over CDP.
+
+**Done** when the result is written into this file under slice 0b. Checks 1, 2, 3 and 5 holding means build as planned, with the detail's shape from check 1 written into slice 3. If check 1 fails and check 6 shows a native event that carries the nonce, the binding stays and only the check page changes: it commits, and the backend has to put the start page back. Rework slice 5 before building. If only check 7 holds, the binding becomes a secret cookie that the backend's check address sets in answer to a view the host makes in the partition, read with `Network.getCookies`. That is per partition, costs a hidden view per partition, and needs the binding section reworked. If none hold, stop and send request 2 under "What to ask Electrobun for".
+
 ### Slice 1: contract and setting
 
 **Goal.** Everything both sides parse, and the switch.
 
 **Files.**
 
-- Add `packages/shared/src/browser-pane-relay.ts`: `PANE_LINK_PATH`, the schemas above, `PANE_OPERATIONS` (suffix, request, response, request limit, reply limit, deadline per operation), `PaneRefusalSchema`, `PANE_COOKIE = { name: '__Secure-visor-pane', domain: 'visor-pane.invalid', url: 'https://visor-pane.invalid/' }`, and `LINKED_PARTITION = /^persist:visor-linked-([0-9a-f]{16})-([0-9a-f]{16})$/`. Types `PaneOperation`, `PaneRequest<O>`, `PaneResponse<O>`, as `browser-extension-linked.ts` does.
+- Add `packages/shared/src/browser-pane-relay.ts`: `PANE_LINK_PATH`, the schemas above, `PANE_OPERATIONS` (suffix, request, response, request limit, reply limit, deadline per operation), `PaneRefusalSchema`, `PANE_CHECK_PATH = '/api/pane-check'`, `PaneNonce` (`/^[0-9a-f]{32}$/`), `PaneSeenSchema = z.object({ nonce: PaneNonce, view: z.int().nonnegative(), partition: z.nullable(z.string().max(200)) })`, `PANE_CHECK_WAIT_MS = 3000`, `PANE_SEEN_KEEP_MS = 10_000`, and `LINKED_PARTITION = /^persist:visor-linked-([0-9a-f]{16})-([0-9a-f]{16})$/`. Types `PaneOperation`, `PaneRequest<O>`, `PaneResponse<O>`, as `browser-extension-linked.ts` does.
 - [`packages/shared/src/settings.ts`](../../packages/shared/src/settings.ts): add `linkedBrowserPane: { schema: z.optional(z.boolean()), restart: 'live' }`. Absent means off.
 - [`packages/shared/src/types.ts`](../../packages/shared/src/types.ts), the ticket's `browser`: add optional `partition` (`BrowserPartitionSchema`'s pattern, moved or repeated in shared so the server doesn't import from `src/desktop`) and optional `host` (`{ name: string }`, the computer the pane is on).
 - `BrowserPartitionSchema` in [`interactions.ts`](../../apps/app/src/desktop/interactions.ts) already accepts the linked names; don't loosen it.
 
-**Tests.** `packages/shared/src/browser-pane-relay.test.ts`: each request schema turns down bad input (a `screen` with a slash, a `node` that isn't `e` and digits, a `conversation` with a colon, a `url` past 8192, 51 conversations), `LINKED_PARTITION` matches a built name and not `persist:visor-_general`, `persist:visor-linked` or a ticket key's profile.
+**Tests.** `packages/shared/src/browser-pane-relay.test.ts`: each request schema turns down bad input (a `screen` with a slash, a `node` that isn't `e` and digits, a `conversation` with a colon, a `url` past 8192, 51 conversations), `LINKED_PARTITION` matches a built name and not `persist:visor-_general`, `persist:visor-linked` or a ticket key's profile. `PaneSeenSchema` turns down a nonce of the wrong length or case and a partition past 200 characters; `PANE_SEEN_KEEP_MS` is more than `PANE_CHECK_WAIT_MS`.
 
 **Done** when the shared package type checks with no importer yet and the settings tests pass with the new key.
 
@@ -182,30 +224,32 @@ So the host can't write a mark the backend reads over CDP, and the binding above
 
 **Done** when the existing browser tool tests pass unchanged in what they assert.
 
-### Slice 3: the host marks partitions
+### Slice 3: the host reports checks
 
-**Goal.** The desktop host writes the mark, and tells an instance's page where this Mac is in the link.
+**Goal.** The desktop host tells the backend which view tried a check address, and tells an instance's page where this Mac is in the link.
 
 **Files.**
 
-- Add `apps/app/src/desktop/pane-partitions.ts`, with no Electrobun import so it tests plainly:
-  - `originHash(origin)` and `conversationHash(id)`: first 16 hex of SHA-256, with `node:crypto`.
-  - `linkedPartition(origin, conversation)`: the name in the namespace.
-  - `createPaneMarks({ home, instances, setCookie })` returning `{ committed(url), created(partition) }`. `committed` records the main view's origin, or nothing while the address isn't this Mac's or a listed instance's. `created` calls `setCookie(partition)` only when `LINKED_PARTITION` matches, the committed origin is not `home`, is a listed instance, and `originHash(committed)` equals the name's first hash.
-- [`electrobun-host.ts`](../../apps/app/desktop/electrobun-host.ts), in `createHostWindow`: import `BrowserView` from `electrobun/main`; call `marks.committed` from the main view's navigation event slice 0 found reliable, and set it to nothing on `will-navigate` to another origin; subscribe `BrowserView.on('created', (created) => { if (created.hostWebviewId === view.id) marks.created(created.partition) })`; unsubscribe on `close`. `setCookie` is `Session.fromPartition(partition).cookies.set({...PANE_COOKIE fields, value: partition})`.
-- Where this Mac is in the link: add a control action `pane-host` in [`control.ts`](../../apps/app/src/server/local-backend/control.ts) (`ControlAction`, `allowedRequest`, the handler, `OwnerInput.paneHost`, `BackendClient.paneHost`), answering `{ address?: string }`: the link's `self` when this instance is linked and `linkedBrowserPane` is on, else nothing. Wire `OwnerInput.paneHost` where `launchTiming` is wired. Pass it through [`client.ts`](../../apps/app/desktop/client.ts) and `DesktopApplication` in [`host.ts`](../../apps/app/src/desktop/host.ts) to a new `paneHost: () => Promise<string | undefined>` window option.
+- Add `apps/app/src/desktop/pane-views.ts`, with no Electrobun import so it tests plainly: `createPaneViews({ home, report, now })` returning `{ created(view), navigating(id, detail) }`.
+  - `created({ id, partition })` records the partition the view was made with, or `null` when it had none.
+  - `navigating(id, detail)` reads the address from the detail, in the shape slice 0b found. It goes on only when the address's origin is `home` and its path is `PANE_CHECK_PATH` plus one `PaneNonce`.
+  - A nonce is burned the moment it is first seen, before anything else is decided, and stays burned for `PANE_SEEN_KEEP_MS`. A nonce already burned is ignored.
+  - Then it calls `report({ nonce, view: id, partition })`, with `partition: null` for a view it has no record of. Reports don't wait for each other: the host has already picked the first view.
+  - At most 256 burned nonces and 16 reports in flight. Past either, the sighting is dropped and the host goes quiet: it reports nothing until `PANE_SEEN_KEEP_MS` after the last dropped sighting. It never makes room by forgetting a burned nonce. So a flood of forged events can only make panes go missing. It can't turn a later sighting into the first one reported.
+- [`electrobun-host.ts`](../../apps/app/desktop/electrobun-host.ts), in `createHostWindow`: import `BrowserView` from `electrobun/main`. Subscribe `BrowserView.on('created', (created) => { panes.created({ id: created.id, partition: created.partition }); created.on('will-navigate', (event) => panes.navigating(created.id, eventData(event)?.detail)); })`, and put the same `will-navigate` listener on the main view. Unsubscribe from `created` on `close`. `report` is a new window option, `paneSeen`, whose failures are swallowed.
+- [`control.ts`](../../apps/app/src/server/local-backend/control.ts): two actions, each added to `ControlAction`, `allowedRequest`, the handlers, `ControlExtra` and `BackendClient`. `pane-host` answers `{ address?: string }`: the link's `self` when this instance is linked and `linkedBrowserPane` is on, else nothing. `pane-seen` carries `seen`, parsed with `PaneSeenSchema`, to `OwnerInput.paneSeen`, and answers nothing. Wire `OwnerInput.paneHost` where `launchTiming` is wired; slice 5 wires `paneSeen`. Pass both through [`client.ts`](../../apps/app/desktop/client.ts) and `DesktopApplication` in [`host.ts`](../../apps/app/src/desktop/host.ts) to the window options `paneHost: () => Promise<string | undefined>` and `paneSeen`.
 - The bridge: in [`interaction-preload.ts`](../../apps/app/src/desktop/interaction-preload.ts) add `paneHost: () => Promise<string | undefined>` for pages that are not `home`, answered through `__durableDesktopReceive` by request id as `chooseFolder` is, with a 5 second fallback to nothing. In [`interaction-host.ts`](../../apps/app/src/desktop/interaction-host.ts) add kind `pane-host` to the kinds the switching token may send, a `paneHost` adapter, and a delivery that reaches the page the window shows, not only this Mac's (`desktopInteractionDelivery` checks for the home origin, so this needs a delivery bound to the origin that asked). Add `paneHost?` to `DesktopBrowserBridge` in [`interactions.ts`](../../apps/app/src/desktop/interactions.ts).
 
-**Security checks here.** The mark is written only for a partition whose name carries the committed origin's hash. The address handed to a page is not a secret, and naming a host that isn't one only gets Cake a refusal from that member.
+**Security checks here.** The partition in a report is the host's own record from `created`, never something a page said. A nonce is reported once, for the first view. A dropped sighting silences the host for longer than the backend waits. The address handed to a page is not a secret, and naming a host that isn't one only gets Cake a refusal from that member.
 
 **Tests.**
 
-- `apps/app/src/desktop/pane-partitions.test.ts`: `created` writes for Cake's partition while Cake's page is committed; writes nothing for `persist:visor-_general`, for a ticket's own profile, for another instance's namespace, while this Mac's page is committed, between `will-navigate` and the next commit, and for an origin not in `instances`. No ticket key gives a name `LINKED_PARTITION` matches (`ownProfile` in `profiles.ts` over keys shaped like real ones, and over `linked-0123456789abcdef-0123456789abcdef`, which the test must show is not a key the board can hold, or else slice 7 must refuse it).
-- [`electrobun-host.test.ts`](../../apps/app/desktop/electrobun-host.test.ts): extend the `electrobun/main` mock with `BrowserView.on` and `Session.fromPartition().cookies.set`; a created view with another `hostWebviewId` is ignored; the cookie's fields are `PANE_COOKIE`'s.
+- `apps/app/src/desktop/pane-views.test.ts`: a view's check is reported with its recorded partition; the same nonce from a second view is not reported; another origin, another path and a malformed nonce are ignored; a view never recorded reports `null`; a failed `report` leaves the nonce burned. The flood: fill the burned list from one view, then a real first sighting, then the same nonce from a second view. Nothing is reported for that nonce, and nothing at all until the quiet time has passed (use `now`).
+- [`electrobun-host.test.ts`](../../apps/app/desktop/electrobun-host.test.ts): extend the `electrobun/main` mock with `BrowserView.on`; a created view's `will-navigate` reaches `paneSeen` with its id and partition; the main view's reaches it with `null`; `close` unsubscribes.
 - [`interactions.test.ts`](../../apps/app/src/desktop/interactions.test.ts): `pane-host` is answered for the switching token and the answer reaches an instance's page; run the generated preload, as the file already does.
-- `control` tests beside the existing ones: `pane-host` answers nothing with the setting off, and nothing when unlinked.
+- `control` tests beside the existing ones: `pane-seen` hands a parsed report to `paneSeen` and refuses a malformed one; `pane-host` answers nothing with the setting off, and nothing when unlinked.
 
-**Done** when those pass and `bun run check`'s desktop type check accepts the `BrowserView` and `Session` uses against the devkit.
+**Done** when those pass and `bun run check`'s desktop type check accepts the `BrowserView` use against the devkit.
 
 ### Slice 4: settings UI
 
@@ -219,15 +263,18 @@ So the host can't write a mark the backend reads over CDP, and the binding above
 
 ### Slice 5: the Mac's side
 
-**Goal.** The Mac's backend serves the operations, for a linked member, on that member's marked panes only.
+**Goal.** The Mac's backend serves the operations, for a linked member, on that member's own panes only.
 
 **Files.**
 
-- [`cdp.ts`](../../apps/app/src/server/browser/cdp.ts): add `Network.getCookies` to the methods `send` accepts.
+- [`cdp.ts`](../../apps/app/src/server/browser/cdp.ts) needs nothing new: `Page.navigate` is already among the methods `send` accepts.
 - [`desktop.ts`](../../apps/app/src/server/browser/desktop.ts): `createDesktopBrowsers(endpoint, { admit? })`. `admit(target, owner, signal)` runs in `findTarget`'s two callers, `shownTarget` and `changeTab`, before a target id is recorded; a target it turns down is treated as not found, so the wait ends in `PaneMissing`. Export `Target`. Admitted target ids are remembered per owner, so a reused view isn't asked twice. This Mac's own registry passes no `admit` and is unchanged.
+- Add `apps/app/src/server/browser/relay/partition.ts`: `originHash(origin)`, `conversationHash(id)` (first 16 hex of SHA-256, with `node:crypto`) and `linkedPartition(origin, conversation)`. Only the Mac's backend builds these names. The host and Cake only pass them on.
+- Add `apps/app/src/server/browser/relay/check-route.ts`: `GET PANE_CHECK_PATH/:nonce` answers 204 with `Cache-Control: no-store` for any `PaneNonce`, the same whether or not anyone waits, and 404 for anything else. It takes no session and no key, holds no state and says nothing. Mount it in [`api.ts`](../../apps/app/src/server/api.ts) before `signedIn`, where a cross-site top-level GET from a pane (no cookie, no `Origin`, `Sec-Fetch-Site: cross-site`, `Sec-Fetch-Mode: navigate`) passes the host, foreign-origin and cross-origin gates. A refusal page there would replace the marked start page.
 - Add `apps/app/src/server/browser/relay/host.ts`: `createPaneHost({ endpoint, readSettings, link })`.
   - Its own registry, `createDesktopBrowsers(endpoint, { admit })`, apart from this Mac's. The owner key is `<member key hash>:<conversation>`, never something the request names beyond the conversation.
-  - `admit`: connect to the target, `Network.getCookies` for `PANE_COOKIE.url`, and accept only one cookie named `PANE_COOKIE.name` whose value equals `linkedPartition(new URL(member.url).origin, conversation)`.
+  - `admit`: make a nonce, register a wait for it of `PANE_CHECK_WAIT_MS`, then connect to the target and send `Page.navigate` to this backend's own origin plus `PANE_CHECK_PATH` and the nonce. Use `cdp.send` directly, not the navigate helper that turns `errorText` into `NavigationFailed`. Decide on the host's report alone, however the command settles or fails. Accept only a report whose partition equals `linkedPartition(new URL(member.url).origin, conversation)`. Close the connection and drop the wait either way.
+  - `seen(report)` resolves the wait for that nonce, once. A report for a nonce nobody waits for is ignored. Wire it to `OwnerInput.paneSeen` in `apps/app/src/lib/runtime.server.ts`, where `launchTiming` is wired.
   - One method per operation, each taking `(headers, input, signal)` and answering nothing for an unknown caller, as `linkedList` and `linkedExecute` do in the extension's service. Each starts with: the caller is a member (`link.caller(headers)`), and the setting is on, else `off`.
   - The page operations call slice 2's `pages`, `withPage`, `snapshotPage`, `capture`, `mutate` and the navigate steps from `tools.ts` (move `navigateTool`'s body into an exported `navigatePage(config, pageId, url, signal)` in `page.ts` so both use it), with `config = { chromeEndpoint: endpoint, relayed: true, owned: { list: () => registry.pages(owner), open: ... } }`. `privateValues` is an empty set. `observations` and `numbering` live here, in an `LRUCache` keyed by owner, so snapshot numbers work across calls; the counter is one per process, as in `createBrowserTools`.
   - `screenshot` shrinks with `sizedScreenshot` before answering, and answers `refused` with `too-large` past the reply limit.
@@ -237,13 +284,16 @@ So the host can't write a mark the backend reads over CDP, and the binding above
 - Add `apps/app/src/server/browser/relay/host-route.ts`: `createPaneLinkedRoutes(host, authorized)`, a Hono app like [`linked-route.ts`](../../apps/app/src/server/browser-extension/linked-route.ts): `noQuery`, the `authorized(headers)` gate, then one `post` per `PANE_OPERATIONS` entry with `operationBody` (move `operationBody` from `browser-extension/route.ts` to a shared place if its types allow, else write the same few lines here). Mount it in [`keyed-routes.ts`](../../apps/app/src/server/keyed-routes.ts) under `PANE_LINK_PATH`.
 - [`application.ts`](../../apps/app/src/server/runtime/application.ts): build the pane host and put it on `Application`.
 
-**Security checks here.** The link's key and member check (`linked` and `link.caller`), the setting, the route table as allowlist, Zod on every body with its size limit, the owner key from the caller's key hash, the cookie check in `admit`, `relayed` addresses, and reply sizes. A screen id from the wire is used only to look up the owner's own set (`registry.pages(owner)`).
+**Security checks here.** The link's key and member check (`linked` and `link.caller`), the setting, the route table as allowlist, Zod on every body with its size limit, the owner key from the caller's key hash, the check in `admit`, `relayed` addresses, and reply sizes. A screen id from the wire is used only to look up the owner's own set (`registry.pages(owner)`).
 
 **Tests**, in `apps/app/src/server/browser/relay/host.test.ts` and `host-route.test.ts`, with a fake CDP endpoint as `desktop.test.ts` and `tools.test.ts` build one:
 
-- A target with the right title and no cookie is never admitted, and `open` ends in `pane-missing`.
-- A target with the right title and another conversation's partition in its cookie, or another member's, is not admitted.
-- With the right cookie, `open` navigates, and `list`, `snapshot`, `click`, `type`, `navigate` and `screenshot` work on it.
+- A target with the right title that the fake host never reports is never admitted, and `open` ends in `pane-missing`.
+- A report with another conversation's partition, another member's, one of this Mac's own, or `null` is not admitted.
+- A report for a nonce nobody waits for, a second report for the same nonce, and a report after the wait are ignored.
+- A report that arrives before `Page.navigate` settles still admits, and so does one when the command fails.
+- With the right report, `open` navigates, and `list`, `snapshot`, `click`, `type`, `navigate` and `screenshot` work on it. The target isn't checked again.
+- The check route answers 204 to a cross-site navigation with no session, the same for any nonce, and 404 for a malformed one.
 - A screen id of one of this Mac's own panes, or of another member's, answers `not-found`.
 - The setting off answers `off` for every operation; an unknown key answers 401 before the body is read.
 - `open` and `navigate` to `file:`, `http://127.0.0.1:9433/json` and `http://localhost:3141/` answer `refused`, `address`. A page that has moved to loopback can't be snapshotted.
@@ -304,7 +354,7 @@ So the host can't write a mark the backend reads over CDP, and the binding above
 - [`BrowserPane.tsx`](../../apps/app/src/web/browser/BrowserPane.tsx): when `browser.host` is set, a chip in the pane's toolbar, "<instance>'s agent is using this pane" while a tool ran in the last few seconds and "On this Mac for <instance>" otherwise, styled as the extension's control chip is and announced politely. Hide the picker and its shortcuts for such a pane.
 - `hooks.ts`, `useBrowserTabs.ts`: nothing new on the wire; they already post to the conversation's routes, which slice 6 forwards. Favicons for a relayed pane fall back to the letter.
 
-**Tests.** `views.test.ts`: a ticket with `browser.partition` gets a view with that `partition` attribute on another instance and is ignored at home; no host address means no view and no `paneHost` on the stream. `hooks.test.tsx` or a new component test for the chip and the hidden picker. `layout`'s test for the two toasts. No broad browser run; if one Chromium file is needed, extend [`views.browser.ts`](../../apps/app/src/web/browser/views.browser.ts) alone.
+**Tests.** `views.test.ts`: a ticket with `browser.partition` gets a view with that `partition` attribute on another instance and is ignored at home; no host address means no view and no `paneHost` on the stream. `hooks.test.tsx` or a new component test for the chip and the hidden picker. `layout`'s test for the two toasts. `profiles.test.ts`: no ticket key gives a name `LINKED_PARTITION` matches (`ownProfile` over keys shaped like real ones, and over `linked-0123456789abcdef-0123456789abcdef`, which the test must show is not a key the board can hold, or else `syncDesktopBrowsers` must refuse it). No broad browser run; if one Chromium file is needed, extend [`views.browser.ts`](../../apps/app/src/web/browser/views.browser.ts) alone.
 
 **Done** when the fixture page, told it is another instance with a host address, renders a pane for a ticket whose board carries a partition.
 
@@ -312,15 +362,15 @@ So the host can't write a mark the backend reads over CDP, and the binding above
 
 **Goal.** The whole path, with nothing live.
 
-**File.** `apps/app/src/server/browser/relay/relay.test.ts`. Two applications from [`application.fixture.ts`](../../apps/app/src/server/runtime/application.fixture.ts), linked through a `fetch` that hands each one's link calls to the other's keyed routes, as the link tests' fake `fetch` does. The Mac has a fake CDP endpoint whose targets carry titles and per-target cookies. If the fixture loads the whole server, add the file to `HEAVY_TESTS` (see [testing](testing.md)).
+**File.** `apps/app/src/server/browser/relay/relay.test.ts`. Two applications from [`application.fixture.ts`](../../apps/app/src/server/runtime/application.fixture.ts), linked through a `fetch` that hands each one's link calls to the other's keyed routes, as the link tests' fake `fetch` does. The Mac has a fake CDP endpoint whose targets carry titles, and a fake host: when a target is sent to a check address, it calls the Mac's `paneSeen` with that target's partition. If the fixture loads the whole server, add the file to `HEAVY_TESTS` (see [testing](testing.md)).
 
-**Cases.** With the setting on and a marked target, Cake's `screen_open`, `screen_snapshot` and `screen_click`, called through the registered tools with a scripted provider, act on the Mac's fake pane. With the setting off the agent hears `off`'s message. With no target, the tool falls back to Cake's configured Chrome fixture. A target in one of the Mac's own partitions, given Cake's marker as its title, is never driven. After the Mac removes Cake from the link, every call is refused.
+**Cases.** With the setting on and a target the fake host reports in Cake's partition, Cake's `screen_open`, `screen_snapshot` and `screen_click`, called through the registered tools with a scripted provider, act on the Mac's fake pane. With the setting off the agent hears `off`'s message. With no target, the tool falls back to Cake's configured Chrome fixture. A target in one of the Mac's own partitions, given Cake's marker as its title, is never driven. After the Mac removes Cake from the link, every call is refused.
 
 **Done** when it passes in `bun run test:affected`.
 
 ### Slice 9: docs
 
-**Files.** [`settings/desktop.md`](../../apps/site/src/content/docs/docs/settings/desktop.md): replace "The pane works only for this computer's own Visor..." with what the setting does, that each instance and chat has its own sign-ins, that credentials and vault logins are never filled in a pane on another computer, that local addresses and files don't open there, and that the agent uses the instance's Chrome when the chat isn't open in the window. The settings page that lists the browser section gets the new switch. Update this file: status, slice 0's result, and what was built. Run the `unslop` skill on the prose.
+**Files.** [`settings/desktop.md`](../../apps/site/src/content/docs/docs/settings/desktop.md): replace "The pane works only for this computer's own Visor..." with what the setting does, that each instance and chat has its own sign-ins, that credentials and vault logins are never filled in a pane on another computer, that local addresses and files don't open there, and that the agent uses the instance's Chrome when the chat isn't open in the window. The settings page that lists the browser section gets the new switch. Update this file: status, slice 0b's result, and what was built. Run the `unslop` skill on the prose.
 
 **Done** when `bun run check` passes, since it checks the commands docs name.
 
@@ -331,7 +381,9 @@ Rebuild and install the Mac app on the Mac whose window is used, since the host'
 ## Known gaps
 
 - A public name that resolves to a loopback address passes the address check. The pane is then on the Mac's loopback, which the Mac's Visor trusts. Checking the resolved address needs CDP's network events or a resolver, and is left for later.
-- The mark is per partition, not per view, and the two window-level gaps under "How a pane is bound" stay.
+- The check proves which view a target is and what partition it was made with, not which page made the view. The two window-level gaps under "How a pane is bound" stay.
+- A page that floods the host with forged events can make relayed panes go missing for a while. It can't get a pane accepted.
+- A target with a forged marker gets one navigation attempt that changes nothing before it is refused.
 - Picking, popup frame messages and favicons are off for a relayed pane.
 - A saved screenshot from a relayed pane is the shrunk image.
 - Linked partitions' sign-ins are never cleared when the chat is deleted on Cake, only by the pane's sign-out.
