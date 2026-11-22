@@ -1,0 +1,152 @@
+import { describe, expect, mock, test } from 'bun:test';
+
+import { parsePatchFiles } from '@pierre/diffs';
+import { QueryClient } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/types';
+
+import { PhoneMessageSchema } from '@/web/code/phone-protocol';
+import { recordingPhone } from '@/web/commands/phone-host.fixture';
+import { DASHBOARD_KEY } from '@/web/data/query-keys';
+
+import { changedFile, phoneDiff } from './phone-diff';
+
+const PATCH = [
+  'diff --git a/src/app.ts b/src/app.ts',
+  '--- a/src/app.ts',
+  '+++ b/src/app.ts',
+  '@@ -1,3 +1,4 @@',
+  ' const a = 1;',
+  '-const b = 2;',
+  '+const b = 3;',
+  '+const d = 5;',
+  ' const c = 4;',
+  'diff --git a/old.md b/docs/new.md',
+  'similarity index 100%',
+  'rename from old.md',
+  'rename to docs/new.md',
+  '',
+].join('\n');
+
+const conversation = (key: string, summary: string): Ticket => ({
+  key,
+  source: 'jira',
+  kind: 'coding',
+  summary,
+  description: '',
+  conversationId: key,
+  mode: 'manual',
+  status: 'running',
+  stage: 'implement',
+  stages: [{ id: 'implement', name: 'Implement' }],
+  results: [],
+  workspace: '/repo',
+  createdAt: '2026-11-20T08:00:00.000Z',
+  updatedAt: '2026-11-20T08:00:00.000Z',
+});
+
+const hosted = () => {
+  const client = new QueryClient();
+
+  client.setQueryData(DASHBOARD_KEY, {
+    tickets: [conversation('TEST-1', 'Another'), conversation('TEST-2', 'This diff')],
+    chats: [],
+  });
+
+  const phone = recordingPhone();
+
+  return { ...phone, diff: phoneDiff(client, 'TEST-2', phone.host) };
+};
+
+test('lists each changed file with its folder and how many lines came and went', () => {
+  const files = parsePatchFiles(PATCH, { throwOnError: true }).flatMap((item) => item.files);
+
+  expect(files.map(changedFile)).toEqual([
+    {
+      path: 'src/app.ts',
+      name: 'app.ts',
+      folder: 'src',
+      from: undefined,
+      change: 'modified',
+      added: 2,
+      removed: 1,
+    },
+    {
+      path: 'docs/new.md',
+      name: 'new.md',
+      folder: 'docs',
+      from: 'old.md',
+      change: 'renamed',
+      added: 0,
+      removed: 0,
+    },
+  ]);
+});
+
+test("asks the app to write a comment on old lines, to this diff's conversation first", () => {
+  const { told, diff } = hosted();
+
+  diff.surface.compose('/repo', {
+    id: 'c1',
+    scope: 'branch',
+    oldSide: 'branch',
+    path: 'src/app.ts',
+    line: 2,
+    endLine: 3,
+    text: 'const b = 2;\nconst c = 4;',
+    note: '',
+  });
+
+  const [message] = told.map((item) => PhoneMessageSchema.parse(item));
+
+  expect(message).toMatchObject({
+    type: 'compose',
+    draft: { path: 'src/app.ts', first: 2, last: 3, oldSide: 'branch', scope: 'branch' },
+    label: 'src/app.ts:2-3 (old)',
+    conversations: [
+      { key: 'TEST-2', summary: 'This diff' },
+      { key: 'TEST-1', summary: 'Another' },
+    ],
+  });
+});
+
+describe("the app's calls", () => {
+  test('reach the diff while it is up, each checked as it comes in', () => {
+    const { win, diff } = hosted();
+    const showFile = mock();
+    const reveal = mock();
+    const scope = mock();
+
+    diff.serve();
+
+    const release = diff.surface.handle({ showFile, reveal });
+
+    diff.handle({ scope, refresh: async () => {} });
+    win.visorPhone?.showFile?.({ path: 'src/app.ts' });
+    win.visorPhone?.reveal?.({ line: 3, id: 'd1' });
+    win.visorPhone?.scope?.('base');
+
+    expect(() => win.visorPhone?.scope?.('everything')).toThrow();
+
+    release();
+    win.visorPhone?.showFile?.({ path: 'README.md' });
+
+    expect(showFile.mock.calls).toEqual([['src/app.ts']]);
+    expect(reveal.mock.calls).toEqual([['d1']]);
+    expect(scope.mock.calls).toEqual([['base']]);
+  });
+
+  test("write a diff's comment as the diff's own, naming its side", () => {
+    const { win, diff } = hosted();
+
+    diff.serve();
+
+    const lines = { path: 'src/app.ts', first: 2, last: 2, text: 'const b = 2;', note: 'Why?' };
+    const written = (input: object) => win.visorPhone?.message?.(input) as { content: string };
+
+    expect(written({ ...lines, oldSide: 'working', scope: 'working' }).content).toContain(
+      'old line 2',
+    );
+    expect(written(lines).content).toContain('src/app.ts:2');
+    expect(written(lines).content).not.toContain('old line');
+  });
+});

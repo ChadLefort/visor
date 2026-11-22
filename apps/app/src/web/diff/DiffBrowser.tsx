@@ -31,6 +31,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  MessageSquare,
   PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
@@ -94,7 +95,25 @@ export type DiffThread = {
   file: string;
   side: 'old' | 'new';
   line: number;
-  content: ReactNode;
+  content?: ReactNode;
+};
+
+/**
+ * An app that draws comments and lists the files itself, like the iPhone app's sheets and title menu.
+ * The diff then marks the lines threads are on, and hands writing and reading them to the app.
+ */
+export type DiffSurface = {
+  /** Lines picked for a comment, for the app's own box. */
+  compose: (folder: string, comment: CodeComment) => void;
+  /** A marker was tapped: the threads on its line. */
+  open: (ids: readonly string[]) => void;
+  /** The file picked last, each time it changes. */
+  pick: (name: string | undefined) => void;
+  /** What the app's picks do while the diff is up. What it returns lets go of them. */
+  handle: (actions: {
+    showFile: (name: string) => void;
+    reveal: (id: string) => void;
+  }) => () => void;
 };
 
 /** Where a comment can go at once, besides waiting with the rest of the review. */
@@ -128,6 +147,8 @@ type DiffBrowserProps = {
   sendNow?: DiffSendNow;
   /** Covering the window, where the sidebar's toggle hides its file tree instead, as Code's does. */
   fullScreen?: boolean;
+  /** An app that shows the comments, the files and the controls itself, in place of the page's. */
+  surface?: DiffSurface;
 };
 
 const countComments = (comments: CodeComment[], scope: DiffScope, threads: DiffThread[]) => {
@@ -188,16 +209,28 @@ const useFileJump = (
   const pickedName = picked?.arrival === firstFile ? picked?.name : undefined;
   const selected = files.find((file) => file.name === pickedName) ?? arrival ?? files[0];
   // Unfolding changes the file's height, so scroll once the viewer has the unfolded file.
-  const [jump, setJump] = useState<{ name: string }>();
+  const [jump, setJump] = useState<{ name: string; spot?: Pick<DiffThread, 'side' | 'line'> }>();
 
   useEffect(() => {
-    if (jump) view.current?.scrollTo({ type: 'item', id: jump.name, align: 'start' });
+    if (!jump) return;
+
+    view.current?.scrollTo(
+      jump.spot
+        ? {
+            type: 'line',
+            id: jump.name,
+            lineNumber: jump.spot.line,
+            side: jump.spot.side === 'old' ? 'deletions' : 'additions',
+            align: 'center',
+          }
+        : { type: 'item', id: jump.name, align: 'start' },
+    );
   }, [jump]);
 
-  const jumpTo = (name: string) => {
+  const jumpTo = (name: string, spot?: Pick<DiffThread, 'side' | 'line'>) => {
     setPicked({ name, arrival: firstFile });
     fold(name, false);
-    setJump({ name });
+    setJump({ name, ...(spot ? { spot } : {}) });
   };
 
   const arrivalName = arrival?.name;
@@ -242,25 +275,35 @@ const useDiffTree = () => {
   };
 };
 
-export const DiffBrowser: FC<DiffBrowserProps> = ({
-  files,
-  firstFile,
-  firstLine,
-  folder,
-  scope,
-  review,
-  toolbar,
-  trailing,
-  notices,
-  empty,
-  ready,
-  threads = [],
-  sendNow,
-  fullScreen = false,
-}) => {
-  const [layout, setLayout] = useState<Layout>('unified');
-  const tree = useDiffTree();
+// The app's picks show a file or a thread's lines, and it hears which file was picked last.
+const useSurfacePicks = (
+  surface: DiffSurface | undefined,
+  threads: DiffThread[],
+  selected: string | undefined,
+  jumpTo: (name: string, spot?: Pick<DiffThread, 'side' | 'line'>) => void,
+) => {
+  const showFile = useEffectEvent((name: string) => jumpTo(name));
 
+  const reveal = useEffectEvent((id: string) => {
+    const thread = threads.find((item) => item.id === id);
+
+    if (thread) jumpTo(thread.file, thread);
+  });
+
+  useEffect(
+    () =>
+      surface?.handle({
+        showFile: (name) => showFile(name),
+        reveal: (id) => reveal(id),
+      }),
+    [surface],
+  );
+
+  useEffect(() => surface?.pick(selected), [surface, selected]);
+};
+
+// Covering the window, the sidebar's key shows and hides the file tree.
+const useTreeCommand = (fullScreen: boolean, tree: ReturnType<typeof useDiffTree>) =>
   useCommands(
     fullScreen
       ? [
@@ -276,31 +319,56 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
       : [],
   );
 
+export const DiffBrowser: FC<DiffBrowserProps> = ({
+  files,
+  firstFile,
+  firstLine,
+  folder,
+  scope,
+  review,
+  toolbar,
+  trailing,
+  notices,
+  empty,
+  ready,
+  threads = [],
+  sendNow,
+  fullScreen = false,
+  surface,
+}) => {
+  const [layout, setLayout] = useState<Layout>('unified');
+  const tree = useDiffTree();
+
+  useTreeCommand(fullScreen, tree);
+
   const folding = useFileFolding(firstFile);
   const { view, selected, jumpTo } = useFileJump(files, folding.fold, { firstFile, firstLine });
 
+  useSurfacePicks(surface, threads, selected?.name, jumpTo);
+
   return (
     <div data-diff-browser style={{ display: 'contents' }}>
-      <DiffToolbar
-        files={files}
-        isViewed={folding.isViewed}
-        fileTreeVisible={tree.desktopVisible}
-        onToggleTree={tree.toggle}
-        layout={layout}
-        onLayout={setLayout}
-        toolbar={toolbar}
-        trailing={
-          <>
-            {folder && <OpenInEditor folder={folder} path={selected?.name} compact />}
-            {trailing}
-          </>
-        }
-      />
+      {!surface && (
+        <DiffToolbar
+          files={files}
+          isViewed={folding.isViewed}
+          fileTreeVisible={tree.desktopVisible}
+          onToggleTree={tree.toggle}
+          layout={layout}
+          onLayout={setLayout}
+          toolbar={toolbar}
+          trailing={trailing}
+          folder={folder}
+          path={selected?.name}
+        />
+      )}
       {notices}
       {ready && selected && (
         <DiffContent
           view={view}
           files={files}
+          folder={folder}
+          surface={surface}
           layout={layout}
           scope={scope}
           review={review}
@@ -308,7 +376,7 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
           sendNow={sendNow}
           selected={selected}
           grid={tree.grid}
-          fileTreeVisible={tree.visible}
+          fileTreeVisible={!surface && tree.visible}
           treeDrawerOpen={tree.drawerOpen}
           onTreeDrawer={tree.setDrawerOpen}
           treeWidth={tree.width}
@@ -322,7 +390,9 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
   );
 };
 
-type DiffToolbarProps = Pick<DiffBrowserProps, 'toolbar' | 'trailing'> & {
+type DiffToolbarProps = Pick<DiffBrowserProps, 'toolbar' | 'trailing' | 'folder'> & {
+  /** The file picked last, which Open in opens. */
+  path: string | undefined;
   files: FileDiffMetadata[];
   isViewed: (file: FileDiffMetadata) => boolean;
   fileTreeVisible: boolean;
@@ -340,6 +410,8 @@ const DiffToolbar: FC<DiffToolbarProps> = ({
   onLayout,
   toolbar,
   trailing,
+  folder,
+  path,
 }) => (
   <div className="diff-toolbar" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
     <Button
@@ -372,13 +444,14 @@ const DiffToolbar: FC<DiffToolbarProps> = ({
       <SegmentToggle id="unified">Unified</SegmentToggle>
       <SegmentToggle id="split">Side by side</SegmentToggle>
     </ToggleButtonGroup>
+    {folder && <OpenInEditor folder={folder} path={path} compact />}
     {trailing}
   </div>
 );
 
 type DiffContentProps = Pick<
   DiffFilesProps,
-  'view' | 'files' | 'layout' | 'scope' | 'review' | 'threads' | 'sendNow'
+  'view' | 'files' | 'folder' | 'surface' | 'layout' | 'scope' | 'review' | 'threads' | 'sendNow'
 > & {
   selected: FileDiffMetadata;
   grid: RefObject<HTMLDivElement | null>;
@@ -456,6 +529,8 @@ type ReviewLine = { side: 'old' | 'new'; line: number };
 type DiffFilesProps = {
   view: RefObject<CodeViewHandle<ReviewLine, undefined> | null>;
   files: FileDiffMetadata[];
+  folder?: string | undefined;
+  surface?: DiffSurface | undefined;
   layout: Layout;
   scope: DiffScope;
   review: ReviewDraftState;
@@ -565,7 +640,14 @@ const useDiffScrollKeys = (
   }, [readScrollKey.reset]);
 };
 
-const useLineComments = (files: FileDiffMetadata[], scope: DiffScope, review: ReviewDraftState) => {
+/** With a surface, the app's own box takes the picked lines' comment in place of the page's. */
+const useLineComments = (
+  files: FileDiffMetadata[],
+  scope: DiffScope,
+  review: ReviewDraftState,
+  surface?: DiffSurface,
+  folder?: string,
+) => {
   const [editing, setEditing] = useState<CodeComment>();
   const [selection, setSelection] = useState<{ id: string; range: SelectedLineRange } | null>(null);
   const [rangeError, setRangeError] = useState('');
@@ -588,7 +670,7 @@ const useLineComments = (files: FileDiffMetadata[], scope: DiffScope, review: Re
     }
 
     setRangeError('');
-    setEditing({
+    (surface && folder ? (comment: CodeComment) => surface.compose(folder, comment) : setEditing)({
       id: crypto.randomUUID(),
       scope,
       path: name,
@@ -652,6 +734,8 @@ const useDiffOptions = (
 const DiffFiles: FC<DiffFilesProps> = ({
   view,
   files,
+  folder,
+  surface,
   layout,
   scope,
   review,
@@ -663,7 +747,7 @@ const DiffFiles: FC<DiffFilesProps> = ({
   const preview = useRef<HTMLDivElement>(null);
 
   const { editing, setEditing, selectedLines, setSelection, rangeError, comments, startComment } =
-    useLineComments(files, scope, review);
+    useLineComments(files, scope, review, surface, folder);
 
   const options = useDiffOptions(layout, startComment);
   const fileOf = (id: string) => files.find((file) => file.name === id);
@@ -707,6 +791,7 @@ const DiffFiles: FC<DiffFilesProps> = ({
               editing={editing}
               review={review}
               sendNow={sendNow}
+              surface={surface}
               onEdit={setEditing}
             />
           )}
@@ -763,15 +848,9 @@ const FileViewed: FC<FileViewedProps> = ({ file, viewed, onViewed }) => (
   </Checkbox>
 );
 
-type LineThreadProps = {
-  id: string;
-  metadata?: ReviewLine;
+type LineThreadProps = DraftCommentsProps & {
   threads: DiffThread[];
-  comments: CodeComment[];
-  editing?: CodeComment;
-  review: ReviewDraftState;
-  sendNow?: DiffSendNow;
-  onEdit: (comment: CodeComment | undefined) => void;
+  surface?: DiffSurface | undefined;
 };
 
 // With somewhere to go, the same way out of the box as a comment on a file.
@@ -788,57 +867,96 @@ const sendNowButtons = (sendNow: DiffSendNow | undefined, comment: CodeComment, 
     },
   };
 
-const LineThread: FC<LineThreadProps> = ({
+const LineThread: FC<LineThreadProps> = ({ threads, surface, ...drafts }) => {
+  const { id, metadata } = drafts;
+
+  const here = threads.filter(
+    (thread) =>
+      thread.file === id && thread.side === metadata?.side && thread.line === metadata.line,
+  );
+
+  return (
+    <div className="review-line-thread">
+      {surface ? (
+        <ThreadMarker ids={here.map((thread) => thread.id)} onOpen={surface.open} />
+      ) : (
+        here.map((thread) => (
+          <div key={thread.id} className="review-line-existing">
+            {thread.content}
+          </div>
+        ))
+      )}
+      <DraftComments {...drafts} />
+    </div>
+  );
+};
+
+type DraftCommentsProps = {
+  id: string;
+  metadata?: ReviewLine | undefined;
+  comments: CodeComment[];
+  editing?: CodeComment | undefined;
+  review: ReviewDraftState;
+  sendNow?: DiffSendNow | undefined;
+  onEdit: (comment: CodeComment | undefined) => void;
+};
+
+// The owner's comments on this line still waiting in the review, and the one being written.
+const DraftComments: FC<DraftCommentsProps> = ({
   id,
   metadata,
-  threads,
   comments,
   editing,
   review,
   sendNow,
   onEdit,
-}) => (
-  <div className="review-line-thread">
-    {threads
-      .filter(
-        (thread) =>
-          thread.file === id && thread.side === metadata?.side && thread.line === metadata.line,
-      )
-      .map((thread) => (
-        <div key={thread.id} className="review-line-existing">
-          {thread.content}
-        </div>
-      ))}
-    {comments
-      .filter(
-        (comment) =>
-          comment.path === id &&
-          (comment.oldSide ? 'old' : 'new') === metadata?.side &&
-          commentEndLine(comment) === metadata.line,
-      )
-      .map((comment) =>
-        editing?.id === comment.id ? (
-          <ReviewCommentEditor
-            key={comment.id}
-            label={`Comment on ${commentLocation(editing)}`}
-            initialText={editing.note ?? ''}
-            compact
-            {...sendNowButtons(sendNow, editing, () => onEdit(undefined))}
-            onSave={(text) => {
-              review.save({ ...editing, note: text });
-              onEdit(undefined);
-            }}
-            onCancel={() => onEdit(undefined)}
-          />
-        ) : (
-          <ReviewCommentCard
-            key={comment.id}
-            label={commentLocation(comment)}
-            text={comment.note ?? ''}
-            onEdit={() => onEdit(comment)}
-            onDelete={() => review.remove(comment.id)}
-          />
-        ),
-      )}
-  </div>
-);
+}) =>
+  comments
+    .filter(
+      (comment) =>
+        comment.path === id &&
+        (comment.oldSide ? 'old' : 'new') === metadata?.side &&
+        commentEndLine(comment) === metadata.line,
+    )
+    .map((comment) =>
+      editing?.id === comment.id ? (
+        <ReviewCommentEditor
+          key={comment.id}
+          label={`Comment on ${commentLocation(editing)}`}
+          initialText={editing.note ?? ''}
+          compact
+          {...sendNowButtons(sendNow, editing, () => onEdit(undefined))}
+          onSave={(text) => {
+            review.save({ ...editing, note: text });
+            onEdit(undefined);
+          }}
+          onCancel={() => onEdit(undefined)}
+        />
+      ) : (
+        <ReviewCommentCard
+          key={comment.id}
+          label={commentLocation(comment)}
+          text={comment.note ?? ''}
+          onEdit={() => onEdit(comment)}
+          onDelete={() => review.remove(comment.id)}
+        />
+      ),
+    );
+
+type ThreadMarkerProps = {
+  ids: string[];
+  onOpen: (ids: readonly string[]) => void;
+};
+
+// Where the app's sheets show a line's threads, in place of their cards.
+const ThreadMarker: FC<ThreadMarkerProps> = ({ ids, onOpen }) =>
+  ids.length > 0 && (
+    <Button
+      className="review-line-marker"
+      aria-label={ids.length === 1 ? 'Open the comment' : `Open ${ids.length} comments`}
+      onPress={() => onOpen(ids)}
+    >
+      <MessageSquare size={14} aria-hidden="true" />
+      {ids.length > 1 && <span>{ids.length}</span>}
+    </Button>
+  );

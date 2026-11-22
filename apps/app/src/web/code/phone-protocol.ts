@@ -8,11 +8,11 @@ import {
   SEARCH_CODE,
 } from '@visor/editor/tab-commands';
 import { CodeCommentSchema } from '@visor/shared/code/comments';
-import { ResolvedCommentSchema } from '@visor/shared/types';
+import { DiffScopeSchema, ResolvedCommentSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 /**
- * What the page and the iPhone app say to each other while the app hosts the Code view: the messages
+ * What the page and the iPhone app say to each other while the app hosts the Code view or a diff: the messages
  * the page posts to its `visorEditor` handler, the methods the app calls on `window.visorPhone` and
  * the commands it runs. VisorKit decodes `phone-protocol.fixtures.json` to stay in step.
  */
@@ -31,7 +31,7 @@ const ReplySchema = z.object({
   at: z.string(),
 });
 
-/** A comment thread on the open file, with what the app shows of it worked out already. */
+/** A comment thread on the open file or the diff, with what the app shows of it worked out already. */
 const PhoneThreadSchema = z.object({
   id: z.string(),
   by: z.enum(['agent', 'owner']),
@@ -39,7 +39,7 @@ const PhoneThreadSchema = z.object({
   first: z.int(),
   last: z.int(),
   whole: z.optional(z.literal(true)),
-  /** Where it is, as the web names it: `src/app.ts`, `src/app.ts:4` or `src/app.ts:4-6`. */
+  /** Where it is, as the web names it: `src/app.ts`, `src/app.ts:4`, `src/app.ts:4-6` or `src/app.ts:4 (old)`. */
   label: z.string(),
   text: z.string(),
   /** The lines it's about, as they read when it was written. The agent's don't carry them. */
@@ -54,6 +54,24 @@ const PhoneThreadSchema = z.object({
 
 export type PhoneThread = z.infer<typeof PhoneThreadSchema>;
 
+/** Lines in a diff are on its old side in this comparison, or its new side when this is left out. */
+const DiffSideFields = {
+  oldSide: z.optional(DiffScopeSchema),
+  scope: z.optional(DiffScopeSchema),
+};
+
+/** A file the diff changed, for the app's list of them. */
+const ChangedFileSchema = z.object({
+  path: z.string(),
+  name: z.string(),
+  folder: z.optional(z.string()),
+  /** Where a renamed file was. */
+  from: z.optional(z.string()),
+  change: z.enum(['added', 'deleted', 'renamed', 'modified']),
+  added: z.int(),
+  removed: z.int(),
+});
+
 const PhoneTabSchema = z.object({
   path: z.string(),
   name: z.string(),
@@ -63,11 +81,12 @@ const PhoneTabSchema = z.object({
 export const PhoneMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('selection'), selected: z.boolean() }),
-  /** The threads on the open file, and every sent comment in its folder for the app to keep. */
+  /** The threads on the open file or the diff, and every sent comment in its folder for the app to keep. */
   z.object({
     type: z.literal('comments'),
     folder: z.string(),
-    path: z.string(),
+    /** The open file, in the editor. */
+    path: z.optional(z.string()),
     threads: z.array(PhoneThreadSchema),
     kept: z.array(SentCodeCommentSchema),
   }),
@@ -82,6 +101,7 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
       text: z.string(),
       note: z.string(),
       whole: z.optional(z.literal(true)),
+      ...DiffSideFields,
     }),
     label: z.string(),
     conversations: z.array(ConversationSchema),
@@ -92,6 +112,13 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('tabs'),
     folder: z.string(),
     tabs: z.array(PhoneTabSchema),
+    active: z.optional(z.string()),
+  }),
+  /** The diff's comparison and the files it changed, with the one picked last. */
+  z.object({
+    type: z.literal('changes'),
+    scope: DiffScopeSchema,
+    files: z.array(ChangedFileSchema),
     active: z.optional(z.string()),
   }),
   /** The page's errors, which the app's debug builds post for tours to read. */
@@ -114,22 +141,34 @@ export const PhoneInputs = {
     note: z.string().check(z.trim(), z.minLength(1)),
     whole: z.optional(z.literal(true)),
     replyTo: z.optional(z.object({ id: z.string(), text: z.string() })),
+    ...DiffSideFields,
   }),
   sent: z.object({ folder: FolderSchema, comment: CodeCommentSchema, to: ConversationSchema }),
   dismiss: z.object({ folder: FolderSchema, id: z.string() }),
   /** The sent comments the app kept from before, back in a page whose storage went with its screen. */
   seed: z.object({ folder: FolderSchema, sent: z.array(SentCodeCommentSchema) }),
   refresh: z.unknown(),
-  reveal: z.object({ line: z.int().check(z.gt(0)) }),
+  /** A thread's lines: the editor goes to the line, a diff finds the thread by its id. */
+  reveal: z.object({ line: z.int().check(z.gt(0)), id: z.optional(z.string()) }),
   openTab: TabInputSchema,
   closeTab: TabInputSchema,
   closeOtherTabs: TabInputSchema,
+  /** Shows one of the diff's files. */
+  showFile: TabInputSchema,
+  /** Compares the diff another way. */
+  scope: DiffScopeSchema,
   run: z.string(),
 };
 
 export type PhoneMethod = keyof typeof PhoneInputs;
 
 export type PhoneMethods = Record<PhoneMethod, (input: unknown) => unknown>;
+
+/** What only a diff serves. */
+export type DiffMethod = 'showFile' | 'scope';
+
+/** What only the editor serves. */
+export type EditorMethod = 'openTab' | 'closeTab' | 'closeOtherTabs';
 
 /** The page's commands the app offers in its bar and edit menu. */
 export const PHONE_COMMANDS = [

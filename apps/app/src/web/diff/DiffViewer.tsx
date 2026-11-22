@@ -1,3 +1,4 @@
+import type { FileDiffMetadata } from '@pierre/diffs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import type { DiffScope } from '@visor/shared/types';
@@ -13,22 +14,26 @@ import { useSnapshot } from '@/web/data/snapshots';
 import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import { useReviewDraft } from '@/web/shared/review/draft';
 
-import { useCommentDiffThreads } from './comment-diff-threads';
+import { useDiffComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';
+import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
+import { useDiffThreads } from './useDiffThreads';
 import { useWorkspaceDiff } from './useWorkspaceDiff';
 
 type DiffViewerProps = {
   ticketKey: string;
   file?: string;
   fullScreen?: boolean;
+  /** The iPhone app hosting the diff, which shows its comments, files and controls itself. */
+  phone?: PhoneDiff;
 };
 
 type WorkspaceDiff = ReturnType<typeof useWorkspaceDiff>;
 
 type Snapshot = NonNullable<WorkspaceDiff['data']>['snapshot'];
 
-export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen }) => {
+export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen, phone }) => {
   const [scope, setScope] = useState<DiffScope>('working');
   const query = useWorkspaceDiff(ticketKey, scope);
   const data = query.data?.snapshot;
@@ -37,7 +42,17 @@ export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen })
   const folder = snapshot.data?.ticket.workspace ?? snapshot.data?.ticket.repository;
   const summary = snapshot.data?.ticket.summary ?? ticketKey;
   const client = useQueryClient();
-  const threads = useCommentDiffThreads(folder, query.data?.files ?? [], scope);
+  const files = query.data?.files ?? NO_FILES;
+  const comments = useDiffComments(folder, files, scope);
+
+  const threads = useDiffThreads(phone, {
+    folder,
+    scope,
+    files,
+    comments,
+    setScope,
+    refetch: query.refetch,
+  });
 
   // The same as from a file: this comment and whatever else is waiting, to this ticket.
   const sendNow = useMutation({
@@ -49,13 +64,14 @@ export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen })
   return (
     <>
       <DiffBrowser
-        files={query.data?.files ?? []}
+        files={files}
         firstFile={file}
         fullScreen={fullScreen}
         folder={folder}
         scope={scope}
         review={review}
         threads={threads}
+        surface={phone?.surface}
         sendNow={{
           target: (
             <>
@@ -79,10 +95,14 @@ export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen })
         }
       />
       {data?.available && data.untracked.length > 0 && <UntrackedFiles paths={data.untracked} />}
-      <ReviewFooter ticketKey={ticketKey} review={review} folder={folder} summary={summary} />
+      {!phone && (
+        <ReviewFooter ticketKey={ticketKey} review={review} folder={folder} summary={summary} />
+      )}
     </>
   );
 };
+
+const NO_FILES: FileDiffMetadata[] = [];
 
 const SCOPES: DiffScope[] = ['working', 'branch', 'base'];
 

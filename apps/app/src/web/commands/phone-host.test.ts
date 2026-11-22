@@ -20,9 +20,9 @@ describe('the iPhone editor host', () => {
     const { told, win, host } = recordingPhone();
 
     expect(host.serve(methods)).toBe(true);
-    expect(win.visorPhone?.run('no-such-command')).toBe(false);
-    expect(() => win.visorPhone?.run(7)).toThrow();
-    expect(win.visorPhone?.message({})).toBe('written');
+    expect(win.visorPhone?.run?.('no-such-command')).toBe(false);
+    expect(() => win.visorPhone?.run?.(7)).toThrow();
+    expect(win.visorPhone?.message?.({})).toBe('written');
     expect(told).toEqual([{ type: 'ready' }]);
   });
 
