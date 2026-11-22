@@ -8,7 +8,7 @@ import { useState } from 'react';
 
 import { pullOptions, pullsOptions } from '@/web/github/queries';
 import { issueOptions } from '@/web/jira/queries';
-import type { LinkChoice } from '@/web/link-picker/useLinkSearch';
+import type { LinkChoice } from '@/web/link-picker/link-choice';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
 
 import { rememberFolder } from './folders';

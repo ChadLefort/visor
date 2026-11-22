@@ -29,6 +29,7 @@ import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
 import { PullStatus } from '@/web/github/parts';
 import { JiraStatus } from '@/web/jira/JiraStatus';
 
+import type { LinkChoice, LinkKind, PullResult, TicketResult } from './link-choice';
 import { itemChoice, linkGroups, type LinkItem } from './link-groups';
 import {
   type ChatResult,
@@ -39,13 +40,7 @@ import {
   offered,
   type TodoResult,
 } from './offer';
-import {
-  type LinkChoice,
-  type LinkKind,
-  type PullResult,
-  type TicketResult,
-  useLinkSearch,
-} from './useLinkSearch';
+import { useLinkSearch } from './useLinkSearch';
 
 const pullName = ({ repository, number }: PullResult) =>
   `${repository.split('/').at(-1) ?? repository}#${number}`;

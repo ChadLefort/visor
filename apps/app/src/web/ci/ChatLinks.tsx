@@ -17,9 +17,9 @@ import type { FC, ReactNode } from 'react';
 
 import { calendarEventOptions, useCalendarEvent } from '@/web/calendar/hooks';
 import { useDashboardPart } from '@/web/data/dashboard';
+import type { LinkChoice } from '@/web/link-picker/link-choice';
 import { LinkPicker, LinkSheet } from '@/web/link-picker/LinkPicker';
 import type { LinkSearchProps } from '@/web/link-picker/LinkSearch';
-import type { LinkChoice } from '@/web/link-picker/useLinkSearch';
 import { type ChatPlanningLinks, useChatPlanningLinks } from '@/web/planning/chat-planning-links';
 import { eventSearch } from '@/web/planning/event-search';
 import { useTodosWith } from '@/web/todos/data';

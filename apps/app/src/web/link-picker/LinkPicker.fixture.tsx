@@ -14,9 +14,9 @@ import { dashboard } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { useVimNavigation } from '@/web/vim/useVimNavigation';
 
+import type { LinkChoice } from './link-choice';
 import { LinkPicker } from './LinkPicker';
 import { type Linked, linkedValue, type LinkOffer } from './offer';
-import type { LinkChoice } from './useLinkSearch';
 
 import '@/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';

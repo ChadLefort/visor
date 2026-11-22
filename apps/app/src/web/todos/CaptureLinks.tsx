@@ -4,9 +4,9 @@ import type { FC } from 'react';
 
 import { useConversationsWith } from '@/web/archive/archive';
 import { useDashboard } from '@/web/data/dashboard';
+import type { LinkChoice } from '@/web/link-picker/link-choice';
 import { LinkPicker } from '@/web/link-picker/LinkPicker';
 import { linkedId } from '@/web/link-picker/offer';
-import type { LinkChoice } from '@/web/link-picker/useLinkSearch';
 import { conversationChip, webLinkChip } from '@/web/planning/link-chip-data';
 import { type LinkChip, LinkChips } from '@/web/planning/LinkChips';
 

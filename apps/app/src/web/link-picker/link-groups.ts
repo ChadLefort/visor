@@ -5,11 +5,14 @@ import type { PlanningEvent } from '@visor/shared/planning';
 import type { Project } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
+import {
+  type LinkChoice,
+  type LinkKind,
+  type PullResult,
+  SUGGESTED,
+  type TicketResult,
+} from './link-choice';
 import { type ChatResult, type LinkOffer, offered, type TodoResult } from './offer';
-import type { LinkChoice, LinkKind, PullResult, TicketResult } from './useLinkSearch';
-
-/** How many of a kind the picker suggests, before typing and from a search alike. */
-export const SUGGESTED = 8;
 
 /** Something the picker lists, with what its row shows. */
 export type LinkItem =
