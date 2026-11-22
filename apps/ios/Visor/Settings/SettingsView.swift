@@ -61,19 +61,7 @@ struct SettingsView: View {
         }
       }
 
-      section(
-        "This iPhone",
-        [
-          SettingsRow("Action button", "iphone.gen3", tint: Palette.orange, value: "Talk to Visor") {
-            ActionButtonView()
-          },
-          SettingsRow("Notifications", "bell", tint: Palette.red, value: "Approvals, blockers") { NotificationsView() },
-          SettingsRow("Voice", "mic", tint: Palette.accent, value: voiceName) { VoiceView() },
-          SettingsRow("Appearance", "paintpalette", tint: Palette.purple, value: ThemeStore.shared.theme.name) {
-            AppearanceView()
-          },
-          SettingsRow("Terminal", "apple.terminal", tint: Palette.green) { TerminalSettingsView() },
-        ])
+      section("This iPhone", thisIPhone)
 
       if let problem = store.read.problem, store.read.value == nil {
         Section("Can't read Visor's settings") {
@@ -82,49 +70,15 @@ struct SettingsView: View {
         .listRowBackground(Palette.panel)
       }
 
-      section(
-        "AI",
-        [
-          SettingsRow("Models", "brain", tint: Palette.string, value: defaultModel?.shortName ?? "") {
-            ModelsView(store: store)
-          }
-        ])
-
-      section(
-        "Work",
-        [
-          SettingsRow(
-            "Workflow", "point.topleft.down.to.point.bottomright.curvepath", tint: Palette.blue,
-            value: store.value(.workflowDefaultMode)?.string?.capitalized ?? ""
-          ) {
-            WorkflowView(store: store)
-          },
-          SettingsRow("Projects", "folder", tint: Palette.yellow, value: "\(app.dashboard?.projects?.count ?? 0)") {
-            ProjectsView()
-          },
-        ])
-
-      section(
-        "Visor",
-        [
-          SettingsRow("Home", "house", tint: Palette.accent, value: "\(app.homeCards.count) cards") {
-            CustomizeHomeView()
-          },
-          SettingsRow("Navigation", "dock.rectangle", tint: Palette.purple) { NavigationSettingsView() },
-          SettingsRow("Persona", "person.text.rectangle", tint: Palette.cyan) { PersonaView() },
-          SettingsRow("Heartbeat", "waveform.path.ecg", tint: Palette.red) { HeartbeatSettingsView() },
-          SettingsRow(
-            "Crons", "clock.arrow.circlepath", tint: Palette.green, value: "\(app.dashboard?.crons?.count ?? 0)"
-          ) {
-            CronsView()
-          },
-          SettingsRow("Connectors", "powerplug", tint: Palette.orange) { ConnectorsView() },
-        ])
+      section("AI", ai)
+      section("Work", work)
+      section("Visor", visor)
     }
     .navigationLinkIndicatorVisibility(.visible)
     .listScreen()
     .navigationTitle("Settings")
     .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search settings")
+    .overlay { if nothingFound { ContentUnavailableView.search(text: query) } }
     .paletteButton()
     .toolbarTitleDisplayMode(.large)
     .task {
@@ -151,8 +105,87 @@ struct SettingsView: View {
     return app.catalog.models.first { $0.provider == provider && $0.id == id } ?? app.catalog.defaultModel
   }
 
+  private var thisIPhone: [SettingsRow] {
+    [
+      SettingsRow(
+        "Action button", "iphone.gen3", tint: Palette.orange, value: "Talk to Visor",
+        terms: ["Speak replies", "Sentinel listens", "Siri"]
+      ) {
+        ActionButtonView()
+      },
+      SettingsRow("Notifications", "bell", tint: Palette.red, value: "Approvals, blockers") { NotificationsView() },
+      SettingsRow("Voice", "mic", tint: Palette.accent, value: voiceName) { VoiceView() },
+      SettingsRow(
+        "Appearance", "paintpalette", tint: Palette.purple, value: ThemeStore.shared.theme.name,
+        terms: ["Themes", "App icon matches the theme"]
+      ) {
+        AppearanceView()
+      },
+      SettingsRow("Terminal", "apple.terminal", tint: Palette.green) { TerminalSettingsView() },
+    ]
+  }
+
+  private var ai: [SettingsRow] {
+    [
+      SettingsRow(
+        "Models", "brain", tint: Palette.string, value: defaultModel?.shortName ?? "", terms: ["New chats start on"]
+      ) {
+        ModelsView(store: store)
+      }
+    ]
+  }
+
+  private var work: [SettingsRow] {
+    [
+      SettingsRow(
+        "Workflow", "point.topleft.down.to.point.bottomright.curvepath", tint: Palette.blue,
+        value: store.value(.workflowDefaultMode)?.string?.capitalized ?? "", terms: ["Stages", "Jira"]
+      ) {
+        WorkflowView(store: store)
+      },
+      SettingsRow("Projects", "folder", tint: Palette.yellow, value: "\(app.dashboard?.projects?.count ?? 0)") {
+        ProjectsView()
+      },
+    ]
+  }
+
+  private var visor: [SettingsRow] {
+    [
+      SettingsRow(
+        "Home", "house", tint: Palette.accent, value: "\(app.homeCards.count) cards",
+        terms: ["Customize Home", "cards"]
+      ) {
+        CustomizeHomeView()
+      },
+      SettingsRow("Navigation", "dock.rectangle", tint: Palette.purple) { NavigationSettingsView() },
+      SettingsRow("Persona", "person.text.rectangle", tint: Palette.cyan) { PersonaView() },
+      SettingsRow("Heartbeat", "waveform.path.ecg", tint: Palette.red, terms: ["Watch", "Recent checks"]) {
+        HeartbeatSettingsView()
+      },
+      SettingsRow("Crons", "clock.arrow.circlepath", tint: Palette.green, value: "\(app.dashboard?.crons?.count ?? 0)")
+      {
+        CronsView()
+      },
+      SettingsRow(
+        "Connectors", "powerplug", tint: Palette.orange, terms: ["Home Assistant", "Home channel"]
+      ) {
+        ConnectorsView()
+      },
+    ]
+  }
+
+  private var nothingFound: Bool {
+    let instances = app.group.link.map { $0.linked ? $0.members.map(\.name) : [] } ?? []
+    let sections = [("This iPhone", thisIPhone), ("AI", ai), ("Work", work), ("Visor", visor)]
+
+    return !shows("Account") && !instances.contains { shows("Linked instances", $0) }
+      && !sections.contains { title, rows in shows(title) || rows.contains { shows([$0.title] + $0.terms) } }
+  }
+
   /// Whether search leaves something titled any of `titles`, as everything is with nothing typed.
-  private func shows(_ titles: String...) -> Bool {
+  private func shows(_ titles: String...) -> Bool { shows(titles) }
+
+  private func shows(_ titles: [String]) -> Bool {
     let term = query.trimmingCharacters(in: .whitespaces)
 
     return term.isEmpty || titles.contains { $0.localizedCaseInsensitiveContains(term) }
@@ -161,7 +194,7 @@ struct SettingsView: View {
   /// A section with the rows search leaves: all of them when its own title matches.
   @ViewBuilder
   private func section(_ title: String, _ rows: [SettingsRow]) -> some View {
-    let shown = shows(title) ? rows : rows.filter { shows($0.title) }
+    let shown = shows(title) ? rows : rows.filter { shows([$0.title] + $0.terms) }
 
     if !shown.isEmpty {
       Section(title) {
@@ -190,18 +223,21 @@ private struct SettingsRow: Identifiable {
   let icon: String
   let tint: Color
   let value: String
+  /// Other words it's found by, like the settings on its page.
+  let terms: [String]
   let destination: () -> AnyView
 
   var id: String { title }
 
   init<Destination: View>(
-    _ title: String, _ icon: String, tint: Color, value: String = "",
+    _ title: String, _ icon: String, tint: Color, value: String = "", terms: [String] = [],
     @ViewBuilder destination: @escaping () -> Destination
   ) {
     self.title = title
     self.icon = icon
     self.tint = tint
     self.value = value
+    self.terms = terms
     self.destination = { AnyView(destination()) }
   }
 }
