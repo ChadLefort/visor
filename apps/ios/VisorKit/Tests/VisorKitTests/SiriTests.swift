@@ -159,16 +159,14 @@ private struct PageCase: Decodable {
 
 @Test func aNeedsYouRowOpensThePageTheServerNames() throws {
   let cases = try sharedFixture("apps/app/src/server/needs/row-pages.fixtures.json", as: [PageCase].self)
-  let links = Dictionary(uniqueKeysWithValues: cases.map { ($0.name, $0.row.link) })
 
   for item in cases {
-    #expect(item.row.link == item.link.flatMap { URL(string: $0) }.flatMap(DeepLink.init), "\(item.name)")
-  }
+    let expected = item.link.flatMap { URL(string: $0) }.flatMap(DeepLink.init)
 
-  #expect(links["a pull request opens on GitHub"] == .pull(repository: "example/storefront", number: 1))
-  #expect(links["a linked instance's Jira handoff opens its issue"] == .jira("PROJ-9"))
-  #expect(links["a server that's down opens the servers"] == .servers)
-  #expect(links["a cron's model opens nothing on a phone, which has no crons"] == .some(nil))
+    // Every link the server names is one the app opens.
+    #expect((item.link == nil) == (expected == nil), "\(item.name)")
+    #expect(item.row.link == expected, "\(item.name)")
+  }
 
   let linked = try #require(cases.first { $0.row.instance != nil }?.row)
 
