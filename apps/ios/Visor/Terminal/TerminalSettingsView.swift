@@ -12,6 +12,7 @@ struct TerminalSettingsView: View {
       Section {
         ForEach(items) { item in
           HStack(spacing: 12) {
+            badge(round: item == items.first) { KeyBarGlyph(item: item) }
             Text(item.title)
             Spacer()
 
@@ -27,6 +28,7 @@ struct TerminalSettingsView: View {
         .deleteDisabled(true)
 
         HStack(spacing: 12) {
+          badge(round: true) { Image(systemName: "keyboard") }
           Text("Keyboard")
           Spacer()
           Text("Always right end").font(.footnote).foregroundStyle(Palette.dim)
@@ -51,5 +53,15 @@ struct TerminalSettingsView: View {
     .listScreen()
     .navigationTitle("Terminal")
     .toolbarTitleDisplayMode(.large)
+  }
+
+  // The item as the bar draws it, small: a circle at an end, a rounded key between.
+  private func badge(round: Bool, @ViewBuilder glyph: () -> some View) -> some View {
+    glyph()
+      .font(.system(size: 13, weight: .medium))
+      .foregroundStyle(Palette.text)
+      .frame(width: 30, height: 30)
+      .keyCap(round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 8)))
+      .accessibilityHidden(true)
   }
 }

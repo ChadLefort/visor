@@ -97,8 +97,10 @@ struct TerminalBar: View {
         keyboard.composing = true
       }
     case .panes:
-      IconKey(title: "Panes", symbol: "rectangle.split.2x1", active: showsPanes, round: round) {
+      IconKey(title: "Panes", active: showsPanes, round: round) {
         showsPanes.toggle()
+      } glyph: {
+        PanesGlyph()
       }
     case .snippets:
       IconKey(title: "Snippets", symbol: "curlybraces", active: keyboard.panelOpen, round: round) {
@@ -135,22 +137,72 @@ private func keyShape(_ round: Bool) -> AnyShape {
 private let endSize: CGFloat = 38
 private let keyHeight: CGFloat = 32
 
-private struct IconKey: View {
+private struct IconKey<Glyph: View>: View {
   let title: String
-  let symbol: String
   var active = false
   let round: Bool
   let action: () -> Void
+  @ViewBuilder let glyph: () -> Glyph
 
   var body: some View {
-    Button(title, systemImage: symbol, action: action)
-      .labelStyle(.iconOnly)
-      .font(.system(size: round ? 15 : 14, weight: .medium))
-      .foregroundStyle(active ? Palette.accent : Palette.text)
-      .frame(width: round ? endSize : 34, height: round ? endSize : keyHeight)
-      .keyCap(keyShape(round), on: active)
-      .buttonStyle(.plain)
-      .sensoryFeedback(.selection, trigger: active)
+    Button(action: action) {
+      glyph()
+        .font(.system(size: round ? 15 : 14, weight: .medium))
+        .foregroundStyle(active ? Palette.accent : Palette.text)
+        .frame(width: round ? endSize : 34, height: round ? endSize : keyHeight)
+        .keyCap(keyShape(round), on: active)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(title)
+    .sensoryFeedback(.selection, trigger: active)
+  }
+}
+
+extension IconKey where Glyph == Image {
+  init(title: String, symbol: String, active: Bool = false, round: Bool, action: @escaping () -> Void) {
+    self.init(title: title, active: active, round: round, action: action) { Image(systemName: symbol) }
+  }
+}
+
+/// The Panes key's mark, as the pager draws a tab: one tall pane on the left and two stacked on the
+/// right. No SF Symbol draws that split, so it's stroked at the symbols' weight.
+struct PanesGlyph: View {
+  var body: some View {
+    PanesShape().stroke(style: StrokeStyle(lineWidth: 1.6, lineJoin: .round)).frame(width: 17, height: 14)
+  }
+}
+
+private nonisolated struct PanesShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    var path = Path(roundedRect: rect.insetBy(dx: 0.8, dy: 0.8), cornerRadius: 3)
+
+    path.move(to: CGPoint(x: rect.midX, y: rect.minY + 0.8))
+    path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - 0.8))
+    path.move(to: CGPoint(x: rect.midX, y: rect.midY))
+    path.addLine(to: CGPoint(x: rect.maxX - 0.8, y: rect.midY))
+
+    return path
+  }
+}
+
+/// An item's mark in the Settings sort list: its symbol, the Panes mark, or the key's own text.
+struct KeyBarGlyph: View {
+  let item: KeyBarItem
+
+  var body: some View {
+    switch item {
+    case .pad: Image(systemName: "dpad.fill")
+    case .composer: Image(systemName: "text.bubble")
+    case .panes: PanesGlyph()
+    case .snippets: Image(systemName: "curlybraces")
+    case .clipboard: Image(systemName: "doc.on.clipboard")
+    case .dictation: Image(systemName: "mic")
+    case .control: Text("ctrl").font(.mono(10, weight: .semibold))
+    case .alt: Text("alt").font(.mono(10, weight: .semibold))
+    case .escape: Text("esc").font(.mono(10, weight: .medium))
+    case .tab: Text("tab").font(.mono(10, weight: .medium))
+    case .shiftTab: Text("⇧tab").font(.mono(9, weight: .medium))
+    }
   }
 }
 
