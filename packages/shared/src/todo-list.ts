@@ -44,10 +44,14 @@ const TodoStartSchema = z.strictObject({
 
 export type TodoStart = z.infer<typeof TodoStartSchema>;
 
+/** The longest title and notes a todo keeps. */
+export const MAX_TODO_TITLE = 300;
+export const MAX_TODO_NOTES = 30000;
+
 export const TODO_FIELDS = {
-  title: z.string().check(z.maxLength(300), z.trim(), z.minLength(1)),
+  title: z.string().check(z.maxLength(MAX_TODO_TITLE), z.trim(), z.minLength(1)),
   /** Markdown text. */
-  notes: z.string().check(z.maxLength(30000)),
+  notes: z.string().check(z.maxLength(MAX_TODO_NOTES)),
   dueAt: z.optional(InstantSchema),
   timeZone: z.optional(TimeZoneSchema),
   repeat: z.optional(TodoRepeatSchema),

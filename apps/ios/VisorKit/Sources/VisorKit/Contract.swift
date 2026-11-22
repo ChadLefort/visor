@@ -1,8 +1,8 @@
 import Foundation
 
 /// What the app shares with the web app, from `contract.json`, which `tooling/ios-contract.ts`
-/// writes: the tool catalog, the Sentinel mark, the themes, the provider marks and the file types
-/// each viewer takes.
+/// writes: the tool catalog, the Sentinel mark, the themes, the provider marks, the file types each
+/// viewer takes, and the limits and patterns the server checks that the app mirrors.
 struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
   let renamed: [String: String]
@@ -16,7 +16,11 @@ struct Contract: Decodable, Sendable {
   let serverRanges: [String]
   let jiraKey: String
   let pullRequestUrl: String
+  let jiraAttachment: String
+  let githubImages: [String: String]
+  let jiraStages: JiraStages
   let attachments: AttachmentLimits
+  let limits: ServerLimits
   let heartbeat: HeartbeatLimits
   let instanceColors: [String]
   let visorService: String
@@ -34,6 +38,19 @@ struct Contract: Decodable, Sendable {
       fatalError("contract.json didn't load: \(error)")
     }
   }()
+}
+
+extension Contract {
+  /// A pattern from the contract read as the server's JavaScript reads it, with `\d` and `\w` ASCII only.
+  static func regex(_ source: String) -> Regex<AnyRegexOutput>? {
+    (try? Regex(source))?.asciiOnlyDigits().asciiOnlyWordCharacters()
+  }
+}
+
+/// The stages Jira's common status names and its status categories stand for, as the web guesses them.
+struct JiraStages: Decodable, Sendable {
+  let named: [String: String]
+  let categories: [String: String]
 }
 
 /// What the server takes from a terminal, and the actions Rex runs for the phone.

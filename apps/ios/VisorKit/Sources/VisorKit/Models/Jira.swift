@@ -278,22 +278,11 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
   /// category's, and not started without one.
   public static func stage(status: String, category: String?) -> String {
     let name = status.trimmingCharacters(in: .whitespaces).lowercased()
+    let stages = Contract.shared.jiraStages
 
-    return namedStages[name] ?? category.flatMap { categoryStages[$0] } ?? "new"
+    return stages.named[name] ?? category.flatMap { stages.categories[$0] } ?? "new"
   }
 
-  private static let categoryStages = ["new": "new", "indeterminate": "building", "done": "done"]
-
-  // The names Jira's common workflows give their steps, as the web's board guesses them.
-  private static let namedStages: [String: String] = [
-    "to do": "new", "backlog": "new", "open": "new", "ready for dev": "new", "selected for development": "new",
-    "on-deck": "new", "in progress": "building", "developing": "building", "in development": "building",
-    "blocked": "building", "code review": "review", "in review": "review", "reviewing": "review",
-    "testing": "testing", "in qa": "testing", "qa": "testing", "passed qa": "approved", "qa passed": "approved",
-    "ready to deploy": "merged", "ready to release": "merged", "done": "done", "closed": "done",
-    "resolved": "done", "won't do": "stopped", "won't fix": "stopped", "cancelled": "stopped",
-    "canceled": "stopped", "rejected": "stopped",
-  ]
 }
 
 /// The boards saved in Settings, from `/api/settings`: the default first, then each one opened.

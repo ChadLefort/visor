@@ -4,7 +4,8 @@ const ATTACHMENT =
 const UPLOADED_IMAGE = /^\/\d+\/[\w.-]+\.(?:png|jpe?g|gif|webp)$/i;
 const CAMO_IMAGE = /^\/[\da-f]{40,64}\/[\da-f]+$/i;
 
-const IMAGE_PATHS = new Map([
+/** The paths GitHub serves pictures at, by host. */
+export const GITHUB_IMAGE_PATHS = new Map([
   ['github.com', ATTACHMENT],
   ['user-images.githubusercontent.com', UPLOADED_IMAGE],
   ['private-user-images.githubusercontent.com', UPLOADED_IMAGE],
@@ -23,7 +24,7 @@ export const githubImageUrl = (src: string) => {
     return undefined;
   }
 
-  if (!IMAGE_PATHS.get(url.hostname)?.test(url.pathname)) {
+  if (!GITHUB_IMAGE_PATHS.get(url.hostname)?.test(url.pathname)) {
     return undefined;
   }
 

@@ -73,8 +73,8 @@ export type JiraBoardRead = Omit<JiraBoard, 'columns' | 'stages' | 'id'> & {
   backlogUnread?: true;
 };
 
-// The names Jira's common workflows give their steps.
-const COMMON_STAGES = new Map<string, JiraStage>([
+/** The names Jira's common workflows give their steps. */
+export const COMMON_STAGES = new Map<string, JiraStage>([
   ['to do', 'new'],
   ['backlog', 'new'],
   ['open', 'new'],
@@ -105,7 +105,8 @@ const COMMON_STAGES = new Map<string, JiraStage>([
   ['rejected', 'stopped'],
 ]);
 
-const CATEGORY_STAGES: Record<JiraStatusCategory, JiraStage> = {
+/** The stage each Jira status category guesses. */
+export const CATEGORY_STAGES: Record<JiraStatusCategory, JiraStage> = {
   new: 'new',
   indeterminate: 'building',
   done: 'done',

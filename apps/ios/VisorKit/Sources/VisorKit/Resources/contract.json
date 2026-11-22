@@ -4915,11 +4915,62 @@
   ],
   "jiraKey": "^[A-Z][A-Z0-9]*-\\d+$",
   "pullRequestUrl": "^https:\\/\\/github\\.com\\/([\\w.-]+)\\/([\\w.-]+)\\/pull\\/(\\d+)$",
+  "jiraAttachment": "^\\/api\\/jira\\/attachments\\/(\\d{1,20})$",
+  "githubImages": {
+    "github.com": "(?i)^\\/(?:user-attachments\\/assets|[\\w.-]+\\/[\\w.-]+\\/assets\\/\\d+)\\/[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}$",
+    "user-images.githubusercontent.com": "(?i)^\\/\\d+\\/[\\w.-]+\\.(?:png|jpe?g|gif|webp)$",
+    "private-user-images.githubusercontent.com": "(?i)^\\/\\d+\\/[\\w.-]+\\.(?:png|jpe?g|gif|webp)$",
+    "camo.githubusercontent.com": "(?i)^\\/[\\da-f]{40,64}\\/[\\da-f]+$"
+  },
+  "jiraStages": {
+    "named": {
+      "to do": "new",
+      "backlog": "new",
+      "open": "new",
+      "ready for dev": "new",
+      "selected for development": "new",
+      "on-deck": "new",
+      "in progress": "building",
+      "developing": "building",
+      "in development": "building",
+      "blocked": "building",
+      "code review": "review",
+      "in review": "review",
+      "reviewing": "review",
+      "testing": "testing",
+      "in qa": "testing",
+      "qa": "testing",
+      "passed qa": "approved",
+      "qa passed": "approved",
+      "ready to deploy": "merged",
+      "ready to release": "merged",
+      "done": "done",
+      "closed": "done",
+      "resolved": "done",
+      "won't do": "stopped",
+      "won't fix": "stopped",
+      "cancelled": "stopped",
+      "canceled": "stopped",
+      "rejected": "stopped"
+    },
+    "categories": {
+      "new": "new",
+      "indeterminate": "building",
+      "done": "done"
+    }
+  },
   "attachments": {
     "images": 6,
     "imageLength": 2000000,
     "files": 10,
     "fileBytes": 26214400
+  },
+  "limits": {
+    "todoTitle": 300,
+    "todoNotes": 30000,
+    "webLink": 2048,
+    "links": 20,
+    "ticketSummary": 300
   },
   "heartbeat": {
     "every": [

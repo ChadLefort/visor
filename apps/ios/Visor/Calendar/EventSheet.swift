@@ -213,16 +213,13 @@ struct EventEditor: View {
       chats: (app.dashboard?.conversations ?? []).map(LinkChat.init))
   }
 
-  /// How many todos or chats one event keeps, `MAX_LINKS`.
-  private static let most = 20
-
   private var rules: LinkRules {
     LinkRules(
       linked: Set(linked.map(\.id)),
       full: Set(
         [
-          (links.todoIds ?? []).count >= Self.most ? LinkKind.todo : nil,
-          (links.conversationKeys ?? []).count >= Self.most ? LinkKind.chat : nil,
+          (links.todoIds ?? []).count >= ServerLimits.server.links ? LinkKind.todo : nil,
+          (links.conversationKeys ?? []).count >= ServerLimits.server.links ? LinkKind.chat : nil,
         ].compactMap { $0 }))
   }
 

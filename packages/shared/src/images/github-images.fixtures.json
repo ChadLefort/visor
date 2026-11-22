@@ -1,0 +1,62 @@
+{
+  "allowed": [
+    {
+      "source": "https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc",
+      "expected": "https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc"
+    },
+    {
+      "source": "https://github.com/example/site/assets/123/12345678-1234-1234-1234-123456789abc",
+      "expected": "https://github.com/example/site/assets/123/12345678-1234-1234-1234-123456789abc"
+    },
+    {
+      "source": "https://user-images.githubusercontent.com/123/456-screen-shot.png",
+      "expected": "https://user-images.githubusercontent.com/123/456-screen-shot.png"
+    },
+    {
+      "source": "https://private-user-images.githubusercontent.com/123/456-screen.jpg?jwt=fixture-signature",
+      "expected": "https://private-user-images.githubusercontent.com/123/456-screen.jpg?jwt=fixture-signature"
+    },
+    {
+      "source": "https://camo.githubusercontent.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/123abc",
+      "expected": "https://camo.githubusercontent.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/123abc"
+    },
+    {
+      "source": "https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc#image",
+      "expected": "https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc"
+    },
+    {
+      "source": "HTTPS://GitHub.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc",
+      "expected": "https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc"
+    },
+    {
+      "source": "https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789ABC",
+      "expected": "https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789ABC"
+    }
+  ],
+  "refused": [
+    "",
+    "//user-images.githubusercontent.com/123/456.png",
+    "/tmp/private.png",
+    "file:///tmp/private.png",
+    "data:image/png;base64,abc",
+    "javascript:alert(1)",
+    "https://constructor/path.png",
+    "https://__proto__/path.png",
+    "http://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc",
+    "https://github.com.evil.test/user-attachments/assets/12345678-1234-1234-1234-123456789abc",
+    "https://github.com@evil.test/user-attachments/assets/12345678-1234-1234-1234-123456789abc",
+    "https://owner:secret@github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc",
+    "https://github.com:8443/user-attachments/assets/12345678-1234-1234-1234-123456789abc",
+    "https://127.0.0.1/user-attachments/assets/12345678-1234-1234-1234-123456789abc",
+    "https://github.com/user-attachments/assets/../12345678-1234-1234-1234-123456789abc",
+    "https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc/extra",
+    "https://github.com/owner/repo/blob/main/image.png",
+    "https://github.com/octo/app/pull/7",
+    "https://user-images.githubusercontent.com/123/payload.svg",
+    "https://private-user-images.githubusercontent.com/123/%2fsecret.png",
+    "https://user-images.githubusercontent.com/١٢٣/screen.png",
+    "https://avatars.githubusercontent.com/u/1",
+    "https://github.com\\@evil.test/user-attachments/assets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    " https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc"
+  ]
+}

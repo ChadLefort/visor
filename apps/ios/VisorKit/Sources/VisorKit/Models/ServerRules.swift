@@ -11,6 +11,19 @@ public struct AttachmentLimits: Decodable, Sendable {
   public static var server: AttachmentLimits { Contract.shared.attachments }
 }
 
+/// How long a todo's text and a linked ticket's summary may be, and how many links one todo or event
+/// keeps, as the server takes them.
+public struct ServerLimits: Decodable, Sendable {
+  public let todoTitle: Int
+  public let todoNotes: Int
+  /// A web link's most characters, counted in UTF-16 as JavaScript counts them.
+  public let webLink: Int
+  public let links: Int
+  public let ticketSummary: Int
+
+  public static var server: ServerLimits { Contract.shared.limits }
+}
+
 /// How often the heartbeat may check, how long it may stay quiet, and how much it's told.
 public struct HeartbeatLimits: Decodable, Sendable {
   public let every: [Int]
@@ -38,7 +51,7 @@ public enum ServerRanges {
 /// A Jira issue's key, like TEST-428, as the server reads one.
 public enum JiraKey {
   public static func matches(_ text: String) -> Bool {
-    (try? Regex(Contract.shared.jiraKey)).map { text.wholeMatch(of: $0) != nil } ?? false
+    Contract.regex(Contract.shared.jiraKey).map { text.wholeMatch(of: $0) != nil } ?? false
   }
 }
 

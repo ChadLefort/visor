@@ -395,10 +395,10 @@ public struct LinkRules: Sendable {
 }
 
 /// A link a todo or event can keep, as `WebUrlsSchema` checks one: http or https, with a host, no
-/// spaces, control characters or credentials, and at most 2048 characters.
+/// spaces, control characters or credentials, and no longer than the server takes.
 public enum WebLink {
   public static func valid(_ text: String) -> Bool {
-    guard text.utf16.count <= 2048,
+    guard text.utf16.count <= ServerLimits.server.webLink,
       !text.unicodeScalars.contains(where: {
         CharacterSet.whitespacesAndNewlines.contains($0) || CharacterSet.controlCharacters.contains($0)
       }),
@@ -415,7 +415,7 @@ public enum WebLink {
 public enum PullRequestURL {
   /// Its owner, repository and number, when `text` is one whole.
   public static func parts(_ text: String) -> (owner: String, name: String, number: Int)? {
-    guard let regex = try? Regex(Contract.shared.pullRequestUrl), let match = text.wholeMatch(of: regex),
+    guard let regex = Contract.regex(Contract.shared.pullRequestUrl), let match = text.wholeMatch(of: regex),
       match.count == 4, let owner = match[1].substring, let name = match[2].substring,
       let number = match[3].substring.flatMap({ Int($0) })
     else { return nil }

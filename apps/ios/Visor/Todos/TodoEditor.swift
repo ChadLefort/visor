@@ -148,11 +148,8 @@ struct TodoEditor: View {
   private var rules: LinkRules {
     LinkRules(
       linked: Set(linked.map(\.id)), single: [.ticket, .project],
-      full: links.conversationKeys.count >= Self.most ? [.chat] : [])
+      full: links.conversationKeys.count >= ServerLimits.server.links ? [.chat] : [])
   }
-
-  /// How many chats one todo keeps, `MAX_LINKS`.
-  private static let most = 20
 
   private func change(_ choice: LinkChoice, set: Bool) {
     Task { await linkAsync(choice, set: set) }

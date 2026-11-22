@@ -78,7 +78,10 @@ struct Composer: View {
       }
       .ignoresSafeArea()
     }
-    .photosPicker(isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: 6, matching: .images)
+    .photosPicker(
+      isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: AttachmentLimits.server.images,
+      matching: .images
+    )
     .onChange(of: picked) { _, items in
       Task {
         images += await ImageAttachments.load(items)

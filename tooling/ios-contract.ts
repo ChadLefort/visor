@@ -1,5 +1,5 @@
-// Writes what the iPhone app shares with the web app, the tool catalog, the Sentinel mark and the
-// built-in themes with their terminal colors, and copies the app's JetBrains Mono and Nerd Font glyphs from the design system:
+// Writes what the iPhone app shares with the web app, the tool catalog, the Sentinel mark, the
+// built-in themes with their terminal colors and the server's limits and patterns the app mirrors, and copies the app's JetBrains Mono and Nerd Font glyphs from the design system:
 // `bun tooling/ios-contract.ts`. `ios-contract.test.ts` checks what's written is what this makes.
 import { join } from 'node:path';
 
@@ -11,6 +11,7 @@ import {
   readablePalette,
   terminalPalette,
 } from '@visor/shared/appearance/themes';
+import { MAX_TICKET_SUMMARY } from '@visor/shared/chats';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 import {
   HEARTBEAT_EVERY,
@@ -19,14 +20,19 @@ import {
   MAX_HEARTBEAT_WINDOWS,
 } from '@visor/shared/heartbeat';
 import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
+import { GITHUB_IMAGE_PATHS } from '@visor/shared/images/github-images';
 import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
 import { INSTANCE_COLORS } from '@visor/shared/instances';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
+import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira-attachments';
+import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira-boards';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
+import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
 import { NEED_ROW_KINDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
+import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import { SSE_EVENTS } from '@visor/shared/transport';
 import { MAX_UPLOAD_BYTES, MAX_UPLOADS } from '@visor/shared/uploads';
@@ -56,6 +62,9 @@ const sentinel = () =>
 const terminalFromPalette = () =>
   terminalPalette({}, Object.fromEntries(PALETTE_KEYS.map((key) => [key, key])) as Palette);
 
+// A pattern as Swift's Regex reads it, its case-insensitive flag written inline.
+const pattern = (regex: RegExp) => `${regex.flags.includes('i') ? '(?i)' : ''}${regex.source}`;
+
 // Only how a call shows: what a conversation may use stays the server's business.
 const SHOWN = ['label', 'kind', 'icon', 'batch', 'role', 'standalone', 'hidden', 'attachment'];
 
@@ -82,11 +91,23 @@ export const iosContract = () =>
       serverRanges: SERVER_RANGES,
       jiraKey: JIRA_KEY.source,
       pullRequestUrl: PULL_REQUEST_URL.source,
+      jiraAttachment: pattern(JIRA_ATTACHMENT_PATH),
+      githubImages: Object.fromEntries(
+        [...GITHUB_IMAGE_PATHS].map(([host, path]) => [host, pattern(path)]),
+      ),
+      jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
       attachments: {
         images: MAX_IMAGES,
         imageLength: MAX_IMAGE_LENGTH,
         files: MAX_UPLOADS,
         fileBytes: MAX_UPLOAD_BYTES,
+      },
+      limits: {
+        todoTitle: MAX_TODO_TITLE,
+        todoNotes: MAX_TODO_NOTES,
+        webLink: MAX_WEB_URL,
+        links: MAX_LINKS,
+        ticketSummary: MAX_TICKET_SUMMARY,
       },
       heartbeat: {
         every: HEARTBEAT_EVERY,

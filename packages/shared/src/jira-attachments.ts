@@ -16,10 +16,11 @@ export const JIRA_ATTACHMENT_ROUTE = `${ATTACHMENTS}/:id` as const;
 /** Where the backend serves an attachment's image. */
 export const jiraAttachmentPath = (id: string) => `/api${ATTACHMENTS}/${id}`;
 
-const PATH = new RegExp(`^${jiraAttachmentPath(`(${ID})`)}$`);
+/** An address of the backend's own for an attachment's image. */
+export const JIRA_ATTACHMENT_PATH = new RegExp(`^${jiraAttachmentPath(`(${ID})`)}$`);
 
 /** The attachment an image address names, when it's the backend's own. */
-export const jiraAttachmentId = (src: string) => PATH.exec(src)?.[1];
+export const jiraAttachmentId = (src: string) => JIRA_ATTACHMENT_PATH.exec(src)?.[1];
 
 /** The image address for a media node's attributes, when it's one of the issue's images. */
 export type JiraImages = (attrs: Raw) => string | undefined;

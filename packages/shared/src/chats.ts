@@ -14,9 +14,12 @@ import { withError } from './wire';
 /** The most tickets or pull requests one request links, and the most tickets a chat holds. */
 export const MAX_CHAT_LINKS = 20;
 
+/** The longest summary a linked ticket keeps. */
+export const MAX_TICKET_SUMMARY = 300;
+
 const TicketLinkSchema = z.object({
   key: z.string().check(z.regex(JIRA_KEY)),
-  summary: z.optional(z.string().check(z.maxLength(300))),
+  summary: z.optional(z.string().check(z.maxLength(MAX_TICKET_SUMMARY))),
 });
 
 const PullLinkSchema = z.pipe(

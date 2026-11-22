@@ -51,9 +51,9 @@ public enum ChatLinkChange: Encodable, Sendable, Hashable {
   }
 }
 
-// A ticket's summary as a link keeps it: at most 300 characters, and none when it's empty.
+// A ticket's summary as a link keeps it: no longer than the server takes, and none when it's empty.
 private func shortSummary(_ summary: String?) -> String? {
-  summary.flatMap { $0.isEmpty ? nil : String($0.prefix(300)) }
+  summary.flatMap { $0.isEmpty ? nil : String($0.prefix(ServerLimits.server.ticketSummary)) }
 }
 
 /// The Jira tickets and pull requests a new chat starts with, as `ItemLinksSchema` takes them: the

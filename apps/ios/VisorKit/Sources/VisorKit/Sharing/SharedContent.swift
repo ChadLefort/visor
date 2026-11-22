@@ -87,12 +87,13 @@ public struct SharedContent: Sendable, Hashable {
 
     guard let title else { return nil }
 
-    let urls = links.map(\.url.absoluteString).filter { $0.count <= SharedTodo.urlLength }
+    let limits = ServerLimits.server
+    let urls = links.map(\.url.absoluteString).filter { $0.utf16.count <= limits.webLink }
 
     return SharedTodo(
-      title: String(title.prefix(SharedTodo.titleLength)),
-      notes: String(texts.joined(separator: "\n\n").prefix(SharedTodo.notesLength)),
-      urls: urls.isEmpty ? nil : Array(urls.prefix(SharedTodo.links)), project: project)
+      title: String(title.prefix(limits.todoTitle)),
+      notes: String(texts.joined(separator: "\n\n").prefix(limits.todoNotes)),
+      urls: urls.isEmpty ? nil : Array(urls.prefix(limits.links)), project: project)
   }
 
   private static func webAddress(_ text: String) -> URL? {
@@ -106,11 +107,6 @@ public struct SharedContent: Sendable, Hashable {
 
 /// A todo to add, as `TodoInputSchema` takes one.
 public struct SharedTodo: Encodable, Sendable, Hashable {
-  static let titleLength = 300
-  static let notesLength = 30000
-  static let urlLength = 2048
-  static let links = 20
-
   public let title: String
   public let notes: String
   public let urls: [String]?
