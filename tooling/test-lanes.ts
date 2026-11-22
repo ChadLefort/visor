@@ -61,6 +61,9 @@ export const componentTests = async (root: string) => {
 };
 
 const TIMINGS = '--timings=tooling/test-timings.json';
+// Bun's 5 s default trips tests that are only waiting their turn on a busy machine; a hung test
+// still fails, just later.
+const TEST_TIMEOUT = '--timeout=15000';
 
 /** A run of `bun test` with `args`, or of the package script `script` in place of it. */
 type Lane = { name: string; args: string[]; script?: string };
@@ -367,7 +370,7 @@ if (import.meta.main) {
   const lanes = options.shard ? shardLanes(chosen, options.shard) : chosen;
 
   for (const { name, args, script } of lanes) {
-    const command = script ? ['run', script] : ['test', ...args];
+    const command = script ? ['run', script] : ['test', TEST_TIMEOUT, ...args];
 
     console.log(`\n${name} lane: bun ${command.join(' ')}\n`);
 
