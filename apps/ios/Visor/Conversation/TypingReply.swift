@@ -61,7 +61,7 @@ final class ReplyTyping {
   }
 
   /// The gap between the settled head and the tail still typing, as one `MarkdownText` would space
-  /// them, with the head's last block read again only when the head grows.
+  /// them.
   func gap(_ headText: String, _ tail: String) -> CGFloat {
     if head.text != headText { head = (headText, MarkdownBlocks.read(headText).last) }
 
@@ -148,7 +148,6 @@ struct ThinkingRow: View {
     HStack(alignment: .center, spacing: 12) {
       SentinelMark().frame(width: 26)
 
-      // Once a second is enough for the time; the shimmer needs every frame.
       TimelineView(.animation(minimumInterval: shimmers ? nil : 1)) { context in
         HStack(spacing: 8) {
           Text("Visor").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)

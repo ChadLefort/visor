@@ -86,7 +86,7 @@ struct PictureView: View {
 }
 
 extension Resource where Value == UIImage {
-  /// A picture from the media store, at once when it's cached.
+  /// A picture from the media store.
   func load(_ picture: Picture, _ client: VisorClient?) async {
     if let cached = MediaStore.shared.cached(picture) { return set(cached) }
 

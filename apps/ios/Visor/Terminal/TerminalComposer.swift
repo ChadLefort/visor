@@ -95,7 +95,6 @@ struct TerminalComposer: View {
         paths.append(file.path)
       }
 
-      // Each path as a paste of its own, with a space typed after it, then the text and Return.
       let session = host.session
       let terminal = session.terminal
       var pieces = paths.flatMap { [terminal.paste($0), Array(" ".utf8)] }

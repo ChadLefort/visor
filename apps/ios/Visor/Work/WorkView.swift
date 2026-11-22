@@ -81,7 +81,6 @@ struct WorkView: View {
     }
   }
 
-  // What needs the owner is what Needs you lists.
   private func matches(_ ticket: Ticket, _ waiting: Set<String>) -> Bool {
     switch filter {
     case .open: ticket.status != .completed
@@ -91,7 +90,6 @@ struct WorkView: View {
     }
   }
 
-  // Stages in the order the tickets' own workflows list them, so the board reads left to right.
   private func stageOrder(_ tickets: [Ticket]) -> [String] {
     var seen: [String] = []
 

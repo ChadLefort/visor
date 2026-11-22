@@ -353,7 +353,6 @@ struct WeatherCard: View {
   }
 
   @ViewBuilder private func now(_ forecast: Forecast) -> some View {
-    // Without the forecast's own reading, the greeting's weather line stands in.
     if let now = forecast.now ?? app.homeSources.weather.map({ Forecast.Now(reading: $0) }) {
       HStack(alignment: .center, spacing: 16) {
         WeatherGlyph(condition: now.condition).font(.system(size: 40))

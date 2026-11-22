@@ -72,7 +72,6 @@ public struct Reveal: Sendable {
     return units.filter { $0.end <= split } + TypingUnits.units(next, progress, from: split)
   }
 
-  // The first unit that hasn't all typed.
   private static func typing(_ units: [TypingUnit], _ shown: Int) -> Int {
     var low = 0
     var high = units.count
@@ -86,8 +85,6 @@ public struct Reveal: Sendable {
     return low
   }
 
-  /// Words a second: toward what keeps the words waiting about `lagMs` behind, between the base and
-  /// the most, eased so it never jumps; then faster if any word would otherwise wait past its deadline.
   private func pace(_ next: Int, _ now: Double) -> Double {
     let waiting = Double(units.count - next)
     let wanted = min(Self.maxPace, max(Self.basePace, waiting * 1000 / Self.lagMs))
@@ -99,7 +96,6 @@ public struct Reveal: Sendable {
     }
   }
 
-  // The reveal with what arrived and whether its text is finished brought up to `now`.
   private func following(_ now: Double, ended: Bool) -> Reveal {
     var next = self
     let textLength = length(text)
@@ -126,8 +122,7 @@ public struct Reveal: Sendable {
     return next
   }
 
-  /// What shows at `now`. Each unit takes a word's share of a second at the pace, its letters spread
-  /// evenly over it, so a burst of text types out as an even run rather than landing at once.
+  /// What shows at `now`.
   public func step(_ now: Double, ended: Bool = false) -> Reveal {
     var current = following(now, ended: ended)
     let units = current.units

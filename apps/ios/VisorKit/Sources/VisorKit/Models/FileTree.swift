@@ -166,7 +166,6 @@ public struct FileTree: Sendable {
       return folderNodes + fileNodes
     }
 
-    // A folder whose only child is a folder shares that folder's row, which opens to what it holds.
     func node() -> Node {
       let children = nodes()
       let holdsChanges = children.contains(where: \.holdsChanges)

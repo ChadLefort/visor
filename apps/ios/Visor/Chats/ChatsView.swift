@@ -131,7 +131,6 @@ struct ChatsView: View {
     .textCase(nil)
   }
 
-  /// When a snooze ends: a time today, a weekday this week, else a date.
   static func when(_ date: Date) -> String {
     DayTime.text(
       date,

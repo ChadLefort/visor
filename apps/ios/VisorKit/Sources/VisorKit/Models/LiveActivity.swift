@@ -48,7 +48,7 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
     }
   }
 
-  /// It waits on the owner: an approval, a blocker or a question.
+  /// It waits on the owner.
   public var needsOwner: Bool { self == .approval || self == .blocked || self == .question }
 }
 
@@ -118,7 +118,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   /// The runs it has no row for: `running` and `needs` count every run, `runs` only those that fit.
   public var more: Int { max(running + needs - runs.count, 0) }
 
-  /// The run the island turns to: the first waiting on the owner, or else the first.
+  /// The run the island turns to.
   public var lead: Run? { runs.first { $0.status.needsOwner } ?? runs.first }
 
   /// How far the runs are through their stages together, for the one ring the island shows.
@@ -190,7 +190,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     return !inBackground && ticket.runOf == nil && !ticket.isArchived && !snoozed
   }
 
-  // A chat has no stages, so its one stage is what it's doing, like "Working".
   private static func run(_ ticket: Ticket, startedAt: TimeInterval) -> Run {
     if ticket.isChat {
       return Run(

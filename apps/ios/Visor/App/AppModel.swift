@@ -394,7 +394,6 @@ final class AppModel {
     show(ownVisor)
   }
 
-  /// Another Visor's places start afresh, on Home.
   private func leaveTabs() {
     paths = [:]
     tab = .home

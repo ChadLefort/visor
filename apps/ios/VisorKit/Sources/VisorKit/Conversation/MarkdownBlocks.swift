@@ -31,7 +31,6 @@ public enum MarkdownBlocks {
   }
 }
 
-/// Reads Markdown a line at a time into blocks.
 private struct BlockReader {
   private(set) var blocks: [MarkdownBlock] = []
   private var paragraph: [String] = []
@@ -108,7 +107,6 @@ private struct BlockReader {
     paragraph = []
   }
 
-  // A paragraph's line, a picture in it standing apart as a block of its own.
   private mutating func text(_ line: String) {
     var rest = Substring(line)
 
@@ -153,7 +151,6 @@ private struct BlockReader {
     }
   }
 
-  // A table's row, its separator row dropped, joined to the table before it.
   private mutating func row(_ line: String) {
     let cells = line.trimmingCharacters(in: CharacterSet(charactersIn: "|")).components(separatedBy: "|")
       .map { $0.trimmingCharacters(in: .whitespaces) }

@@ -8,7 +8,6 @@ extension LinkView {
 }
 
 extension URL {
-  /// Same scheme, host and port, a missing port read as the scheme's default.
   func sameOrigin(as other: URL) -> Bool {
     let port = { (url: URL) in url.port ?? (url.scheme == "https" ? 443 : 80) }
 

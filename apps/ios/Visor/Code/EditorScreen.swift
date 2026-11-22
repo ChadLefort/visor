@@ -118,7 +118,6 @@ struct EditorScreen: View {
 
 /// The title, as a menu of the open files in place of the page's tab row: the one showing is checked,
 /// a pick shows another, and Close closes one or the rest.
-/// The open files, in the title's menu in place of the page's tab row.
 private struct OpenFilesMenu: View {
   let editor: EditorBridge
 

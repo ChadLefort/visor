@@ -378,7 +378,6 @@ struct TicketDetailsView: View {
 
   private func jiraURL(_ key: String) -> URL? { external?.linkedJira?[key]?.available }
 
-  // Its page in Visor when there's one, which links on to Jira or GitHub; else the site itself.
   private func open(_ title: String, _ symbol: String, _ url: URL, page: Route? = nil, tint: Color) -> some View {
     Button {
       if inApp, let page { app.path.append(page) } else { openURL(url) }

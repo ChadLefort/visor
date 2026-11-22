@@ -36,7 +36,6 @@ public struct LinkView: Decodable, Sendable, Hashable {
     members = try container.decodeIfPresent([LinkMember].self, forKey: .members) ?? []
   }
 
-  /// The other instances, this one left out.
   public var others: [LinkMember] { members.filter { $0.url != selfURL } }
 }
 

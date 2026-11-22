@@ -48,7 +48,6 @@ struct RunView: View {
     .toolbar { toolbar }
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
     .refreshable { await load() }
-    // A run in progress keeps changing, so it's read again every ten seconds until it finishes.
     .task(id: detail?.run.state) {
       await run.poll(app.client, every: .seconds(10), while: detail?.run.state == .running) {
         try await $0.run(repository, id)

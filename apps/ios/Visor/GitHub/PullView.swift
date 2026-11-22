@@ -402,15 +402,12 @@ struct PullFilesView: View {
       async let detail = client.pull(repository, number)
       let files = try await patch
 
-      // The diff shows without its review threads when those don't read.
       return Diff(files: files, threads: (try? await detail)?.threads ?? [])
     }
 
     if let files { await color(files) }
   }
 
-  // Each file's lines, old and new as the diff lists them, colored as one text by its path's
-  // language, a file at a time so the first ones color first.
   private func color(_ files: [PatchFile]) async {
     for file in files where !file.hunks.isEmpty {
       let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")

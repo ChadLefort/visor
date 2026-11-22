@@ -18,7 +18,6 @@ final class ShareViewController: UIViewController {
     }
     let host = UIHostingController(rootView: ShareView(model: model))
 
-    // The sheet and its bar take the theme's light or dark, as the app does.
     overrideUserInterfaceStyle = ThemeStore.shared.theme.light ? .light : .dark
     addChild(host)
     host.view.frame = view.bounds

@@ -311,7 +311,6 @@ struct FileView: View {
     }
   }
 
-  // The file as text to change, in the code face, with nothing the keyboard would "fix".
   private var editor: some View {
     TextEditor(text: $draft)
       .font(.mono(14))

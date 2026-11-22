@@ -61,7 +61,6 @@ private struct TerminalContent: View {
     @Bindable var keyboard = host.keyboard
     let session = host.session
 
-    // The canvas's own color fills the inset, so the grid doesn't touch the screen's edge.
     TerminalSurface(host: host, fontSize: $fontSize)
       .padding(.horizontal, 6)
       // The bar floats over the terminal's foot, which stays the terminal's own colour under its glass,
@@ -213,7 +212,6 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.takeModifiers = { [weak keyboard] in keyboard?.takeModifiers() ?? [] }
     canvas.onFontSize = { size in fontSize = Double(size) }
     canvas.fixedGrid = session.transport.mirrored
-    // A pane that opens under the snippets panel leaves the keyboard down, as the panel left it.
     canvas.focusesOnAppear = !keyboard.panelOpen
     canvas.onKeyboard = { [weak keyboard] in keyboard?.keyboardShown = $0 }
     session.canvas = canvas

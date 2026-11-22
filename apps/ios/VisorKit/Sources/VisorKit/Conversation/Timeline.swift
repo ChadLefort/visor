@@ -67,7 +67,6 @@ public enum Timeline {
       // Its replies show as buttons above the composer instead; a refused call shows like any failure.
       if info?.hidden == true && !message.failed { continue }
 
-      // A result shows with its call, unless its call is gone from what's loaded.
       if message.role == .tool, message.toolPhase == "result", let id = message.toolCallId, called.contains(id) {
         continue
       }
