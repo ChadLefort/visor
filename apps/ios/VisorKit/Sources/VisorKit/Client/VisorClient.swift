@@ -349,12 +349,14 @@ public enum ServerTrust {
   }
 }
 
-/// What an "Add a phone" code carries: `visor://pair?origin=…&ca=…&code=…`.
+/// What an "Add a phone" code carries: `visor://pair?origin=…&ca=…&code=…&caUrl=…`.
 public struct PairingLink: Sendable, Hashable {
   public let origin: URL
   /// The CA certificate's SHA-256, as hex.
   public let caHash: String
   public let code: String
+  /// Where the setup page serves the CA, on the LAN over plain HTTP, before anything is trusted.
+  public let caURL: URL
 
   public init?(_ url: URL) {
     guard
@@ -364,31 +366,19 @@ public struct PairingLink: Sendable, Hashable {
       origin.scheme == "https",
       let hash = items.first(where: { $0.name == "ca" })?.value?.lowercased(), hash.count == 64,
       hash.allSatisfy(\.isHexDigit),
-      let code = items.first(where: { $0.name == "code" })?.value, !code.isEmpty
+      let code = items.first(where: { $0.name == "code" })?.value, !code.isEmpty,
+      let caURL = items.first(where: { $0.name == "caUrl" })?.value.flatMap(URL.init(string:)),
+      caURL.scheme == "http", caURL.host() != nil
     else { return nil }
 
     self.origin = origin
     caHash = hash
     self.code = code
-  }
-
-  /// Where the setup page serves the CA, on the LAN over plain HTTP, before anything is trusted.
-  public var caURL: URL? {
-    var parts = URLComponents()
-
-    parts.scheme = "http"
-    parts.host = origin.host()
-    parts.port = 3140
-    parts.path = "/phone/ca.der"
-    parts.queryItems = [URLQueryItem(name: "code", value: code)]
-
-    return parts.url
+    self.caURL = caURL
   }
 
   /// Fetches the CA and keeps it only when its SHA-256 is the one the code named.
   public func fetchAuthority(using session: URLSession = .shared) async throws -> Data {
-    guard let caURL else { throw VisorError(status: 0, message: "The pairing code has no address.") }
-
     let host = origin.host() ?? origin.absoluteString
     let data: Data
 

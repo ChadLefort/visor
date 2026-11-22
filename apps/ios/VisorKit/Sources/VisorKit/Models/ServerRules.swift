@@ -77,6 +77,21 @@ struct Levels: Decodable, Sendable {
   let context: FullnessLevels
 }
 
+/// The buttons on each kind of notification the server sends, by the id the app gives each.
+public struct NotificationButtons: Decodable, Sendable {
+  public struct Actions: Decodable, Sendable {
+    public let approve: String
+    public let reply: String
+    public let stop: String
+  }
+
+  public let actions: Actions
+  /// Each category's buttons in order, by their names in `actions`.
+  public let categories: [String: [String]]
+
+  public static var server: NotificationButtons { Contract.shared.notifications }
+}
+
 /// What a Needs you row asks of the owner.
 public enum NeedKind: String, Sendable, CaseIterable {
   case approval, question, review, event, todo, blocked, other
@@ -95,16 +110,5 @@ public enum ServerRanges {
 public enum JiraKey {
   public static func matches(_ text: String) -> Bool {
     Contract.regex(Contract.shared.jiraKey).map { text.wholeMatch(of: $0) != nil } ?? false
-  }
-}
-
-/// The colour a linked instance without its own takes from its name, as `instanceColor` in
-/// `packages/shared/src/instances.ts` picks it.
-public enum InstanceColors {
-  public static func color(for name: String) -> String {
-    let colors = Contract.shared.instanceColors
-    let sum = name.lowercased().unicodeScalars.reduce(0) { $0 + Int($1.value) }
-
-    return colors[sum % (colors.count - 1)]
   }
 }

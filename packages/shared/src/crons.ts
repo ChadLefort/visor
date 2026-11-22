@@ -173,6 +173,8 @@ export const CronSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   nextRunAt: z.optional(z.string()),
+  /** When it runs, in words, as `describeSchedule` writes it. */
+  summary: z.string(),
   /** Newest first. */
   runs: z.array(CronRunSchema),
 });

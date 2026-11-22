@@ -112,11 +112,12 @@ public enum Timeline {
   // it twice, as `withoutShownImages` in the web app's presentation has it. One the chat couldn't
   // carry has no copy on its call, so the reply's stays.
   static func withoutShownImages(_ messages: [Message]) -> [Message] {
+    let saved = Contract.regex(Contract.shared.savedImage)
     let shown = Set(
       messages.compactMap { message -> String? in
-        guard message.toolName == "generate_image", !(message.images ?? []).isEmpty else { return nil }
+        guard message.toolName == "generate_image", !(message.images ?? []).isEmpty, let saved else { return nil }
 
-        return message.text.firstMatch(of: /Saved the image to (.+?\.(?:png|jpg|webp))\./).map { String($0.1) }
+        return message.text.firstMatch(of: saved)?.output[1].substring.map(String.init)
       })
 
     guard !shown.isEmpty else { return messages }

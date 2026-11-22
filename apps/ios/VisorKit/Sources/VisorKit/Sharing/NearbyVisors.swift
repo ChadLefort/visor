@@ -21,16 +21,35 @@ public struct NearbyVisor: Sendable, Hashable, Identifiable {
   public init?(service: String, txt: [String: String]) {
     guard
       let id = txt["id"], id.wholeMatch(of: /[0-9a-f]{16}/) != nil, txt["v"] != nil,
-      let address = txt["url"], address.count <= 2048, let url = URL(string: address),
-      url.scheme == "https" || url.scheme == "http", url.host() != nil
+      let address = txt["url"], address.utf16.count <= 2048, let url = URL(string: address),
+      let host = url.host(), Self.ownAddress(address, host: host, port: url.port)
     else { return nil }
 
     self.id = id
     self.url = url
-    name = (txt["name"] ?? service).trimmingCharacters(in: .whitespaces).prefix(40).description
+    name =
+      txt["name"].flatMap(Self.validName) ?? String(service.utf16.prefix(40)).flatMap {
+        Self.validName($0.trimmingCharacters(in: .whitespacesAndNewlines))
+      } ?? host
     color = txt["color"].flatMap { $0.wholeMatch(of: /#[0-9a-fA-F]{6}/) != nil ? $0 : nil }
-    icon = txt["icon"].flatMap { $0.wholeMatch(of: /[a-z0-9-]{1,40}/) != nil ? $0 : nil }
+    icon = txt["icon"].flatMap { Contract.shared.instanceIcons.contains($0) ? $0 : nil }
     caHash = txt["ca"].flatMap { $0.wholeMatch(of: /[0-9a-f]{64}/) != nil ? $0 : nil }
+  }
+
+  // An HTTPS origin and nothing more, written as a browser writes one, as the server's `isOwnAddress`.
+  private static func ownAddress(_ address: String, host: String, port: Int?) -> Bool {
+    port != 443 && address == "https://\(host.lowercased())\(port.map { ":\($0)" } ?? "")"
+  }
+
+  // One to 40 characters with no control characters and nothing to trim, as `InstanceNameSchema` takes.
+  private static func validName(_ name: String) -> String? {
+    let scalars = name.unicodeScalars
+
+    guard (1...40).contains(scalars.count), !scalars.contains(where: { $0.properties.generalCategory == .control }),
+      name.trimmingCharacters(in: .whitespacesAndNewlines) == name
+    else { return nil }
+
+    return name
   }
 
   /// What the phone needs to trust it: nothing when its certificate is one iOS already trusts, else

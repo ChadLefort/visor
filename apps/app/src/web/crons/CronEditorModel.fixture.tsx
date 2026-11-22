@@ -41,6 +41,7 @@ export const cronModelFixture = (missing: boolean) => {
     prompt: 'Summarize the day.',
     schedule: { kind: 'interval', every: 24, unit: 'hours' },
     timeZone: 'UTC',
+    summary: 'Every 24 hours',
     enabled: true,
     model: missing
       ? { provider: 'google', modelId: 'gemini-3.1-pro', thinkingLevel: 'high' }

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
+import { instanceColor } from '@visor/shared/instances';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import type { LinkedNow } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
@@ -130,6 +131,23 @@ describe('Needs you on the server', () => {
     });
   });
 
+  test('marks a todo due on an earlier day as overdue', () => {
+    const due = rows(
+      input({
+        dashboard: jiraDashboard({
+          todos: [
+            todo({ id: 'todo-late', dueAt: '2026-11-09T11:00:00.000Z' }),
+            todo({ id: 'todo-today', dueAt: '2026-11-11T11:00:00.000Z' }),
+          ],
+        }),
+        linked: [],
+        pulls: undefined,
+      }),
+    ).filter(({ kind }) => kind === 'todo');
+
+    expect(due.map(({ overdue }) => overdue)).toEqual([true, undefined]);
+  });
+
   test('says who a chat that asked another instance waits on, and marks review requests', () => {
     const asked = ticket({
       key: 'chat-ask',
@@ -230,7 +248,10 @@ describe("linked instances' own rows", () => {
       instance: CAKE,
       source: { kind: 'need', need: { instance: CAKE } },
     });
-    expect(found.find(({ id }) => id === 'review:example/api#4:review')?.instance).toEqual(CAKE);
+    expect(found.find(({ id }) => id === 'review:example/api#4:review')?.instance).toEqual({
+      ...CAKE,
+      color: instanceColor(CAKE),
+    });
   });
 
   test('show once: what this instance lists, or an agent here stands for, keeps its own row', () => {

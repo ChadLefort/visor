@@ -348,12 +348,7 @@ struct TicketDetailsView: View {
     .compactMap { $0 }.joined(separator: " · ")
   }
 
-  // A linked ticket's page on the same Jira site as this ticket's.
-  private func jiraURL(_ key: String) -> URL? {
-    guard let site = external?.jira.available, let range = site.absoluteString.range(of: "/browse/") else { return nil }
-
-    return URL(string: site.absoluteString[..<range.upperBound] + key)
-  }
+  private func jiraURL(_ key: String) -> URL? { external?.linkedJira?[key]?.available }
 
   static func repo(_ url: String) -> String? {
     let parts = URL(string: url)?.pathComponents ?? []
@@ -442,7 +437,6 @@ struct StageRow: View {
 
 /// `/btw`: a side question in its own chat, with this conversation as background.
 struct SideChatSheet: View {
-  @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var parentModel
   let question: String
   let parent: Ticket?
@@ -453,7 +447,7 @@ struct SideChatSheet: View {
     NavigationStack {
       Group {
         if let key {
-          ConversationView(key: key)
+          ConversationView(key: key, instance: parentModel.instance)
         } else if let failed {
           ContentUnavailableView(
             "Couldn't start the side chat", systemImage: "exclamationmark.triangle", description: Text(failed))
@@ -467,11 +461,12 @@ struct SideChatSheet: View {
     .task {
       guard key == nil else { return }
 
+      // It starts on the Visor its conversation is on, which reads that conversation as its background.
       do {
-        key = try await app.newChat(
-          NewChat(
-            content: question, folder: parent?.repository,
-            context: parent.map { SideChatContext.make($0, messages: parentModel.snapshot?.messages ?? []) }))
+        guard let client = parentModel.client else { throw VisorError(status: 0, message: "Not connected.") }
+
+        key = try await client.startChat(NewChat(content: question, folder: parent?.repository, sideOf: parent?.key))
+          .key
       } catch {
         failed = error.localizedDescription
       }

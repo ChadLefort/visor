@@ -8,6 +8,7 @@ import { JIRA_KEY } from './jira-panel';
 import { MessageMentionsSchema } from './mentions';
 import { MAX_MESSAGE_LENGTH } from './messages';
 import { type PlanningSource, PlanningSourceSchema } from './planning';
+import { isTaskKey } from './tasks/local-tasks';
 import { AgentSettingsSchema } from './types';
 import { withError } from './wire';
 
@@ -154,11 +155,10 @@ export const NewChatSchema = z
     /** Models the first message names in passing, which the agent reads about. */
     mentions: z.optional(MessageMentionsSchema),
     planningSource: z.optional(PlanningSourceSchema),
-    /**
-     * Background Visor reads with the first message and the page doesn't show, like the conversation
-     * a side chat was opened from.
-     */
+    /** Background Visor reads with the first message and the page doesn't show. */
     context: z.optional(ContentSchema),
+    /** The conversation a side chat is asked from, whose latest messages it reads as background. */
+    sideOf: z.optional(z.string().check(z.maxLength(200), z.refine(isTaskKey))),
   })
   .check(
     z.refine(saysSomething),

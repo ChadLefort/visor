@@ -142,6 +142,8 @@ const pull = (fields: Partial<GithubPull>): GithubPull => ({
   checks: 'passed',
   labels: [],
   updatedAt: '2026-11-01T12:00:00.000Z',
+  stage: 'approved',
+  statusLabel: 'Approved',
   ...fields,
 });
 

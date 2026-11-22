@@ -48,12 +48,6 @@ import Testing
   #expect(!JiraKey.matches("TEST-428 and more"))
 }
 
-// The web's instanceColor gives these for the same names.
-@Test func picksAnInstanceColourAsTheWebDoes() {
-  #expect(InstanceColors.color(for: "GLaDOS") == "#dcdcaa")
-  #expect(InstanceColors.color(for: "visor") == "#ce9178")
-}
-
 @Test func theRexActionsAreTheServers() {
   let carrying: [RexAction] = [.goToTab(1), .popup("lazygit"), .newAgent(agent: "pi", place: .home)]
   let names = RexCommand.allCases.map { RexAction.command($0).name } + carrying.map(\.name)

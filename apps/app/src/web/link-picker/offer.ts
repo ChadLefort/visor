@@ -73,8 +73,19 @@ export const linkedId = (choice: LinkChoice) => `${choice.kind}:${linkedValue(ch
 export const offered = (offer: LinkOffer) => KINDS.filter(({ kind }) => OFFERS[kind](offer));
 
 /** "a, b or c" and "a, b and c". */
-export const listed = (words: string[], last: string) =>
+const listed = (words: string[], last: string) =>
   words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} ${last} ${words.at(-1)}`;
+
+/** "tickets and pull requests": what the picker searches. */
+export const linkNoun = (offer: LinkOffer) =>
+  listed(
+    offered(offer).map(({ many }) => many),
+    'and',
+  );
+
+/** The search field's prompt. A phone fits two kinds; with more, the title above already names them. */
+export const linkPrompt = (offer: LinkOffer) =>
+  offered(offer).length > 2 ? 'Search' : `Search ${linkNoun(offer)}`;
 
 /** "Link a chat", "Link an event, ticket or project": what the "+ Link" button does. */
 export const linkTitle = (offer: LinkOffer) => {

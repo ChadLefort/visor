@@ -5038,14 +5038,6 @@
       "near": 85
     }
   },
-  "instanceColors": [
-    "#4ec9b0",
-    "#569cd6",
-    "#c586c0",
-    "#ce9178",
-    "#dcdcaa",
-    "#ff8e87"
-  ],
   "visorService": "_visor._tcp",
   "themes": [
     {
@@ -5830,5 +5822,45 @@
     "peak": 0.65,
     "rise": 0.18,
     "fall": 0.36
-  }
+  },
+  "instanceIcons": [
+    "laptop",
+    "desktop",
+    "server",
+    "home",
+    "cloud",
+    "apple",
+    "ubuntu",
+    "debian",
+    "fedora",
+    "arch",
+    "nixos",
+    "linux",
+    "raspberry-pi"
+  ],
+  "notifications": {
+    "actions": {
+      "approve": "VISOR_APPROVE",
+      "reply": "VISOR_REPLY",
+      "stop": "VISOR_STOP"
+    },
+    "categories": {
+      "VISOR_APPROVAL": [
+        "approve",
+        "reply",
+        "stop"
+      ],
+      "VISOR_QUESTION": [
+        "reply"
+      ],
+      "VISOR_BLOCKED": [
+        "reply",
+        "stop"
+      ],
+      "VISOR_FINISHED": [
+        "reply"
+      ]
+    }
+  },
+  "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\."
 }

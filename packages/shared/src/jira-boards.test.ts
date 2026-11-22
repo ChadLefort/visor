@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import backlogs from './jira-backlog.fixtures.json';
 import {
   boardBacklog,
   boardWarnings,
@@ -8,7 +9,12 @@ import {
   reconcileBoard,
   savedBoard,
 } from './jira-boards';
-import { DEFAULT_JIRA_BOARD, type JiraBoard, type JiraMapping } from './jira-panel';
+import {
+  DEFAULT_JIRA_BOARD,
+  type JiraBoard,
+  JiraBoardSchema,
+  type JiraMapping,
+} from './jira-panel';
 
 // Aperture's TEST Sprint board as Jira's board configuration reads it.
 const read: JiraBoardRead = {
@@ -215,6 +221,11 @@ test('a backlog Jira names is kept on the board and wins over the guesses', () =
   expect(reconcileBoard(waiting, board).board.backlog).toBeUndefined();
   // A column Jira names that Visor doesn't show is no backlog.
   expect(boardBacklog(mapColumn(board, 'To Do', 'ignore'))).toBeUndefined();
+});
+
+// The iPhone app reads the same cases to hide the same column.
+test.each(backlogs)('the backlog column: $name', ({ board, backlog }) => {
+  expect(boardBacklog(JiraBoardSchema.parse(board))).toBe(backlog ?? undefined);
 });
 
 test('a read that couldn’t learn the backlog keeps the one saved, and a new board has none', () => {

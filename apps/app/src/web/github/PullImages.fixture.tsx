@@ -33,6 +33,8 @@ const detail: GithubPullDetail = {
     checks: 'none',
     labels: [],
     updatedAt: '',
+    stage: 'review',
+    statusLabel: 'Open',
   },
   merge: {
     methods: ['SQUASH'],

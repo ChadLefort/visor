@@ -1,0 +1,337 @@
+[
+  {
+    "name": "a coding run running says its stage",
+    "ticket": {
+      "key": "TEST-1",
+      "source": "local",
+      "kind": "coding",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "running",
+      "stage": "implement",
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        }
+      ],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": []
+    },
+    "line": "Implement"
+  },
+  {
+    "name": "a chat running is working",
+    "ticket": {
+      "key": "chat-1",
+      "source": "local",
+      "kind": "chat",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "running",
+      "stage": "implement",
+      "stages": [],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": []
+    },
+    "line": "Working"
+  },
+  {
+    "name": "an approval with nothing done yet",
+    "ticket": {
+      "key": "TEST-1",
+      "source": "local",
+      "kind": "coding",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "approval",
+      "stage": "implement",
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        }
+      ],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": []
+    },
+    "line": "Needs approval"
+  },
+  {
+    "name": "an approval says what stage finished",
+    "ticket": {
+      "key": "TEST-1",
+      "source": "local",
+      "kind": "coding",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "approval",
+      "stage": "implement",
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        }
+      ],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": [
+        {
+          "stage": "plan",
+          "outcome": "completed",
+          "summary": "Planned.",
+          "recordedAt": "2026-11-20T11:00:00.000Z"
+        }
+      ]
+    },
+    "line": "Plan done"
+  },
+  {
+    "name": "blocked says where",
+    "ticket": {
+      "key": "TEST-1",
+      "source": "local",
+      "kind": "coding",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "blocked",
+      "stage": "implement",
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        }
+      ],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": [],
+      "blocker": "Needs a token"
+    },
+    "line": "Blocked in Implement"
+  },
+  {
+    "name": "stopped",
+    "ticket": {
+      "key": "TEST-1",
+      "source": "local",
+      "kind": "coding",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "stopped",
+      "stage": "implement",
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        }
+      ],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": []
+    },
+    "line": "Stopped"
+  },
+  {
+    "name": "completed",
+    "ticket": {
+      "key": "TEST-1",
+      "source": "local",
+      "kind": "coding",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "completed",
+      "stage": "implement",
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        }
+      ],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": []
+    },
+    "line": "Done"
+  },
+  {
+    "name": "a question",
+    "ticket": {
+      "key": "TEST-1",
+      "source": "local",
+      "kind": "coding",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "waiting",
+      "stage": "implement",
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        }
+      ],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": [],
+      "question": "Which branch?"
+    },
+    "line": "Asked a question"
+  },
+  {
+    "name": "a chat waiting",
+    "ticket": {
+      "key": "chat-2",
+      "source": "local",
+      "kind": "chat",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "waiting",
+      "stage": "implement",
+      "stages": [],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": []
+    },
+    "line": "Waiting for you"
+  },
+  {
+    "name": "a coding run waiting",
+    "ticket": {
+      "key": "TEST-1",
+      "source": "local",
+      "kind": "coding",
+      "summary": "Work on TEST-1",
+      "description": "",
+      "conversationId": "c-TEST-1",
+      "mode": "manual",
+      "status": "waiting",
+      "stage": "implement",
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        }
+      ],
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "updatedAt": "2026-11-20T11:00:00.000Z",
+      "results": []
+    },
+    "line": "Implement · waiting"
+  }
+]

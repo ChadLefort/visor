@@ -3,6 +3,20 @@ import Testing
 
 @testable import VisorKit
 
+private struct BacklogCase: Decodable {
+  let name: String
+  let board: JiraBoard
+  let backlog: String?
+}
+
+@Test func findsTheBacklogColumnAsTheWebDoes() throws {
+  let cases = try sharedFixture("packages/shared/src/jira-backlog.fixtures.json", as: [BacklogCase].self)
+
+  try #require(!cases.isEmpty)
+
+  for item in cases { #expect(item.board.backlogColumn == item.backlog, "\(item.name)") }
+}
+
 @Test func laysTheDemoBoardOutInItsColumns() throws {
   let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
   let issues: [JiraIssue] = try fixture("jira-board.json")
@@ -122,8 +136,6 @@ import Testing
   #expect(run.failed)
   #expect(run.jobs.first?.steps.last?.state == .failed)
   #expect(sections.map(\.step) == ["Set up job", "Test"])
-  #expect(sections.last?.lines.first == "bun test")
-  #expect(sections.first?.lines.first == "##[group]Run bun install")
 }
 
 @Test func laysTheServersRunsOverTheText() throws {

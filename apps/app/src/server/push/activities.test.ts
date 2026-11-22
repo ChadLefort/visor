@@ -9,8 +9,10 @@ import {
   endedContent,
   MAX_RUNS,
   startMessage,
+  statusLine,
 } from './activities';
 import cases from './activities.fixtures.json';
+import lines from './status-lines.fixtures.json';
 
 const at = (date: string) => Date.parse(date);
 
@@ -101,4 +103,9 @@ it('names the waiting run in the start alert, or else the first', () => {
       alert: { title: 'Work on TEST-1', body: 'Implement' },
     },
   });
+});
+
+// The iPhone app reads the same cases for the line it shows under a conversation.
+it.each(lines)('a status line: $name', ({ ticket, line }) => {
+  expect(statusLine(z.parse(TicketSchema, ticket))).toBe(line);
 });

@@ -4,8 +4,10 @@ import {
   type RemoveConversation,
   RemoveConversationSchema,
 } from '@visor/shared/chats';
+import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
 import { WorkflowControlError } from '@visor/shared/responses';
+import { sideChatContext } from '@visor/shared/side-chat';
 import { Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
@@ -13,11 +15,22 @@ import { TICKET } from '@/server/conversations/paths';
 
 import { type ChatStarter, NEW_CHAT_ERROR } from './actions';
 
-export const createChatRoutes = (app: { createChat: ChatStarter }) =>
+export const createChatRoutes = (app: {
+  createChat: ChatStarter;
+  snapshot: (key: string) => Promise<Pick<ConversationSnapshot, 'ticket' | 'messages'>>;
+}) =>
   new Hono<ApiEnv>().post(
     '/chats',
     jsonBody(NewChatSchema, { message: NEW_CHAT_ERROR, limit: MAX_IMAGE_BODY_BYTES }),
-    async (c) => c.json(await app.createChat(c.req.valid('json'), c.var.session.owner), 201),
+    async (c) => {
+      const { sideOf, ...input } = c.req.valid('json');
+      const context = sideOf ? sideChatContext(await app.snapshot(sideOf)) : input.context;
+
+      return c.json(
+        await app.createChat({ ...input, ...(context ? { context } : {}) }, c.var.session.owner),
+        201,
+      );
+    },
   );
 
 /**

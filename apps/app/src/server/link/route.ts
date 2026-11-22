@@ -1,3 +1,4 @@
+import { withInstanceColor } from '@visor/shared/instances';
 import {
   LinkInviteSchema,
   LinkJoinSchema,
@@ -37,8 +38,19 @@ export const createLinkRoutes = (
 
       return c.json(await instances.all(c.req.query('refresh') === 'true'));
     })
-    .get('/link', (c) => c.json(link.view()))
-    .get('/link/now', async (c) => c.json(await link.linkedNow()))
+    .get('/link', (c) => {
+      const view = link.view();
+
+      return c.json(view.linked ? { ...view, members: view.members.map(withInstanceColor) } : view);
+    })
+    .get('/link/now', async (c) =>
+      c.json(
+        (await link.linkedNow()).map((now) => ({
+          ...now,
+          instance: withInstanceColor(now.instance),
+        })),
+      ),
+    )
     .get('/link/backends', async (c) => c.json(await link.backends(c.req.query('url'))))
     .post('/link/restart', jsonBody(LinkRestartSchema), async (c) =>
       c.json(await link.restartBackend(c.req.valid('json'))),

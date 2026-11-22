@@ -1322,6 +1322,9 @@ describe('links', () => {
     expect(requests).toEqual([
       'What is left here?\n\nThis chat is about Jira PROJ-7. Read it with the jira CLI when you need details.',
     ]);
+    expect(
+      Object.keys((await app.ticketCi.links(chat.key, BACKGROUND_CONTEXT)).linkedJira ?? {}),
+    ).toEqual(['PROJ-7']);
 
     const url = 'https://github.com/example/site/pull/9';
 

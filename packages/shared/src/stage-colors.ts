@@ -1,4 +1,5 @@
 import type { PaletteKey } from './appearance/themes';
+import type { WorkStage } from './work-stage';
 
 /**
  * Each work stage's palette colour, shared by Jira's lanes and pull requests, which the design
@@ -14,4 +15,4 @@ export const STAGE_COLORS = {
   merged: 'purple',
   done: 'green',
   stopped: 'red',
-} as const satisfies Record<string, PaletteKey>;
+} as const satisfies Record<WorkStage, PaletteKey>;

@@ -1,3 +1,4 @@
+import { logSections } from '@visor/shared/ci/log';
 import {
   GITHUB_MERGEABLE,
   GITHUB_PULL_STATES,
@@ -32,6 +33,7 @@ import {
   statusState,
   uniquePulls,
 } from '@visor/shared/github';
+import { withStage } from '@visor/shared/github-stage';
 import { githubImageUrl } from '@visor/shared/images/github-images';
 import { count, list, type Raw, record, text } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -112,7 +114,7 @@ const parsePull = (node: Raw): GithubPull | undefined => {
   const stack = stackPlace(node);
   const head = text(node.headRefOid);
 
-  return {
+  return withStage({
     repository,
     number: node.number,
     title: text(node.title),
@@ -131,7 +133,7 @@ const parsePull = (node: Raw): GithubPull | undefined => {
     updatedAt: text(node.updatedAt),
     ...(head ? { head } : {}),
     ...(stack ? { stack } : {}),
-  };
+  });
 };
 
 // The whole stack, listed from the base branch up.
@@ -1008,7 +1010,9 @@ const readJobLog = async (
   signal?: AbortSignal,
 ): Promise<GithubJobLog> => {
   try {
-    return cleanJobLog(await readRestJobLog(github, repository, job, signal));
+    const log = cleanJobLog(await readRestJobLog(github, repository, job, signal));
+
+    return { ...log, sections: logSections(log.text) };
   } catch (error) {
     throw githubError(error, { subject: 'job' });
   }

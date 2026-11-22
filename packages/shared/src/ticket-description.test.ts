@@ -1,6 +1,12 @@
 import { expect, it } from 'bun:test';
 
 import { adfMarkdown, ticketDescription } from './ticket-description';
+import descriptions from './ticket-description.fixtures.json';
+
+// The iPhone app reads the same cases, since it writes a ticket's description itself.
+it.each(descriptions)('writes a description as Markdown: $name', ({ raw, markdown }) => {
+  expect(ticketDescription(raw).text).toBe(markdown);
+});
 
 it('recognizes only a validated ADF document and keeps the original JSON', () => {
   const raw = JSON.stringify({

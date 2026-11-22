@@ -1,0 +1,258 @@
+[
+  {
+    "name": "the column Jira names",
+    "board": {
+      "name": "Delivery",
+      "projectKeys": ["PROJ"],
+      "columns": [
+        {
+          "name": "Ideas",
+          "statuses": [
+            {
+              "id": "1",
+              "name": "Status 1"
+            }
+          ]
+        },
+        {
+          "name": "Doing",
+          "statuses": [
+            {
+              "id": "2",
+              "name": "Status 2"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "1": "new",
+        "2": "building"
+      },
+      "backlog": "Ideas"
+    },
+    "backlog": "Ideas"
+  },
+  {
+    "name": "Jira's column when the board hides it",
+    "board": {
+      "name": "Delivery",
+      "projectKeys": ["PROJ"],
+      "columns": [
+        {
+          "name": "Ideas",
+          "statuses": [
+            {
+              "id": "1",
+              "name": "Status 1"
+            }
+          ]
+        },
+        {
+          "name": "Doing",
+          "statuses": [
+            {
+              "id": "2",
+              "name": "Status 2"
+            }
+          ]
+        },
+        {
+          "name": "Done",
+          "statuses": [
+            {
+              "id": "3",
+              "name": "Status 3"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "1": "ignore",
+        "2": "building",
+        "3": "done"
+      },
+      "backlog": "Ideas"
+    },
+    "backlog": null
+  },
+  {
+    "name": "a first column called Backlog",
+    "board": {
+      "name": "Delivery",
+      "projectKeys": ["PROJ"],
+      "columns": [
+        {
+          "name": " Backlog ",
+          "statuses": [
+            {
+              "id": "1",
+              "name": "Status 1"
+            }
+          ]
+        },
+        {
+          "name": "Doing",
+          "statuses": [
+            {
+              "id": "2",
+              "name": "Status 2"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "1": "building",
+        "2": "building"
+      }
+    },
+    "backlog": " Backlog "
+  },
+  {
+    "name": "a first column all To do, with another To do after it",
+    "board": {
+      "name": "Delivery",
+      "projectKeys": ["PROJ"],
+      "columns": [
+        {
+          "name": "Waiting",
+          "statuses": [
+            {
+              "id": "1",
+              "name": "Status 1"
+            }
+          ]
+        },
+        {
+          "name": "Selected",
+          "statuses": [
+            {
+              "id": "2",
+              "name": "Status 2"
+            }
+          ]
+        },
+        {
+          "name": "Doing",
+          "statuses": [
+            {
+              "id": "3",
+              "name": "Status 3"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "1": "new",
+        "2": "new",
+        "3": "building"
+      }
+    },
+    "backlog": "Waiting"
+  },
+  {
+    "name": "a first column all To do, and no other",
+    "board": {
+      "name": "Delivery",
+      "projectKeys": ["PROJ"],
+      "columns": [
+        {
+          "name": "Waiting",
+          "statuses": [
+            {
+              "id": "1",
+              "name": "Status 1"
+            }
+          ]
+        },
+        {
+          "name": "Doing",
+          "statuses": [
+            {
+              "id": "2",
+              "name": "Status 2"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "1": "new",
+        "2": "building"
+      }
+    },
+    "backlog": null
+  },
+  {
+    "name": "a board that shows one column",
+    "board": {
+      "name": "Delivery",
+      "projectKeys": ["PROJ"],
+      "columns": [
+        {
+          "name": "Backlog",
+          "statuses": [
+            {
+              "id": "1",
+              "name": "Status 1"
+            }
+          ]
+        },
+        {
+          "name": "Hidden",
+          "statuses": [
+            {
+              "id": "2",
+              "name": "Status 2"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "1": "new",
+        "2": "ignore"
+      }
+    },
+    "backlog": null
+  },
+  {
+    "name": "a first column the board hides",
+    "board": {
+      "name": "Delivery",
+      "projectKeys": ["PROJ"],
+      "columns": [
+        {
+          "name": "Backlog",
+          "statuses": [
+            {
+              "id": "1",
+              "name": "Status 1"
+            }
+          ]
+        },
+        {
+          "name": "Doing",
+          "statuses": [
+            {
+              "id": "2",
+              "name": "Status 2"
+            }
+          ]
+        },
+        {
+          "name": "Done",
+          "statuses": [
+            {
+              "id": "3",
+              "name": "Status 3"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "1": "ignore",
+        "2": "building",
+        "3": "done"
+      }
+    },
+    "backlog": null
+  }
+]

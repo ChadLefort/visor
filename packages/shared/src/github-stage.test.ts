@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { pullIconStage, pullStage } from './stage';
+import { pullIconStage, pullStage } from './github-stage';
 
 test('a pull request reads in GitHub’s colors', () => {
   expect(pullStage({ state: 'open', draft: true })).toBe('new');

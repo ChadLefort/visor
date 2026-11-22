@@ -1,23 +1,25 @@
 import type { GithubPull, GithubPulls } from '@visor/shared/github';
+import { withStage } from '@visor/shared/github-stage';
 
-const pull = (number: number, state: GithubPull['state'], draft = false): GithubPull => ({
-  repository: 'example/site',
-  number,
-  title: `${state} change ${number}`,
-  url: `https://github.com/example/site/pull/${number}`,
-  author: 'owner',
-  draft,
-  state,
-  branch: `change-${number}`,
-  base: 'main',
-  additions: 1,
-  deletions: 0,
-  review: 'approved',
-  mergeable: 'mergeable',
-  checks: 'passed',
-  labels: [{ name: 'bug' }],
-  updatedAt: '2026-11-01T12:00:00Z',
-});
+const pull = (number: number, state: GithubPull['state'], draft = false): GithubPull =>
+  withStage({
+    repository: 'example/site',
+    number,
+    title: `${state} change ${number}`,
+    url: `https://github.com/example/site/pull/${number}`,
+    author: 'owner',
+    draft,
+    state,
+    branch: `change-${number}`,
+    base: 'main',
+    additions: 1,
+    deletions: 0,
+    review: 'approved',
+    mergeable: 'mergeable',
+    checks: 'passed',
+    labels: [{ name: 'bug' }],
+    updatedAt: '2026-11-01T12:00:00Z',
+  });
 
 const DATA: Record<string, GithubPulls> = {
   open: {

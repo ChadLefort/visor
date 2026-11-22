@@ -4,6 +4,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
+import { chatTickets } from '@visor/shared/chats';
 import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/external-links';
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
@@ -183,14 +184,19 @@ const readLinks = async (
     result.repository = repositoryLink(`${pr[1]}/${pr[2]}`);
   }
 
-  if (isChat(item) && item.linkedTicket) {
-    const linked = item.linkedTicket.key;
+  if (isChat(item)) {
+    const tickets = chatTickets(item);
 
-    result.jira = jiraBrowseLink(
-      linked,
-      { key: linked },
-      await dependencies.readJiraSite?.(context.abortSignal),
-    );
+    const site = tickets.length
+      ? await dependencies.readJiraSite?.(context.abortSignal)
+      : undefined;
+
+    const link = (linked: string) => jiraBrowseLink(linked, { key: linked }, site);
+
+    if (item.linkedTicket) result.jira = link(item.linkedTicket.key);
+
+    if (tickets.length)
+      result.linkedJira = Object.fromEntries(tickets.map(({ key }) => [key, link(key)]));
   } else if (item.source === 'jira') {
     const source = await dependencies.harness.snapshot(JiraSourceLinkDoc, owner, context);
 

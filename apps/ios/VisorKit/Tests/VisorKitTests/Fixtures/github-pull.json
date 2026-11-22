@@ -31,7 +31,9 @@
       "number": 7,
       "position": 2,
       "size": 3
-    }
+    },
+    "stage": "review",
+    "statusLabel": "Review required"
   },
   "merge": {
     "methods": [],

@@ -83,6 +83,7 @@ const page = (material: PhoneMaterial, code: string, request: Request) => {
       url: material.url,
       code,
       fingerprint: plainFingerprint(material.authority.fingerprint),
+      authorityUrl: `http://${material.hostname}:${BOOTSTRAP_PORT}/phone/ca.der?code=${encodeURIComponent(code)}`,
       fileName: `${localLabel(material.hostname)}.crt`,
       nonce,
     }),

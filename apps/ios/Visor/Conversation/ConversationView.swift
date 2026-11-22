@@ -198,11 +198,14 @@ struct ConversationView: View {
       }
     #endif
     .task(id: model.key) {
-      // The server forgets a page that stops saying what it shows, so this repeats while open.
+      // The server forgets a page that stops saying what it shows, so this repeats while open, as
+      // often as the server asks, and every 15 s until it answers.
       // Presence tells this Visor what's on screen; a linked conversation is another's to know.
+      var every = Duration.seconds(15)
+
       while !Task.isCancelled, model.instance == nil {
-        Presence.show(model.key)
-        try? await Task.sleep(for: .seconds(25))
+        every = await Presence.report(model.key) ?? every
+        try? await Task.sleep(for: every)
       }
     }
     .onDisappear {

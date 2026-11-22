@@ -70,6 +70,8 @@ const pull: GithubPull = {
   checks: 'passed',
   labels: [{ name: 'bug', color: 'ff0000', description: '' }],
   updatedAt: '2026-11-01T12:00:00Z',
+  stage: 'approved',
+  statusLabel: 'Approved',
 };
 
 const pulls: GithubPull[] = [

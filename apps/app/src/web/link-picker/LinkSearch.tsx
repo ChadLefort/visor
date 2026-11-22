@@ -35,8 +35,9 @@ import {
   type ChatResult,
   type Linked,
   linkedId,
+  linkNoun,
   type LinkOffer,
-  listed,
+  linkPrompt,
   offered,
   type TodoResult,
 } from './offer';
@@ -232,18 +233,16 @@ export const LinkSearch: FC<LinkSearchProps> = (props) => {
   const { groups, searching } = useGroups(offer, query);
   const disabled = disabledKeys(groups, props);
 
-  const noun = listed(
-    offered(offer).map(({ many }) => many),
-    'and',
-  );
-
-  // A phone fits two kinds in the prompt; with more, the title above already names them.
-  const placeholder = offered(offer).length > 2 ? 'Search' : `Search ${noun}`;
+  const noun = linkNoun(offer);
 
   return (
     <Autocomplete inputValue={query} onInputChange={setQuery}>
       <SearchField className="picker-search field-ring" aria-label={`Search ${noun}`} autoFocus>
-        <Input noPasswordManager placeholder={placeholder} onKeyDownCapture={keepDeleteKeys} />
+        <Input
+          noPasswordManager
+          placeholder={linkPrompt(offer)}
+          onKeyDownCapture={keepDeleteKeys}
+        />
       </SearchField>
       <Menu
         className="run-actions-menu link-picker-menu"

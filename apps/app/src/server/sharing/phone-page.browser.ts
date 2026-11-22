@@ -11,6 +11,7 @@ test('the phone setup page fits a phone and walks through the three steps', asyn
       url: 'https://visor-m3.local:3141',
       code: 'abcdefghijklmnop',
       fingerprint: 'f'.repeat(64),
+      authorityUrl: 'http://visor-m3.local:3140/phone/ca.der?code=abcdefghijklmnop',
       fileName: 'visor-m3.crt',
       nonce: 'fixture',
     }),
@@ -25,7 +26,7 @@ test('the phone setup page fits a phone and walks through the three steps', asyn
   );
   await expect(page.getByRole('link', { name: 'Open in the Visor app' })).toHaveAttribute(
     'href',
-    /^visor:\/\/pair\?origin=https%3A%2F%2Fvisor-m3\.local%3A3141&ca=f{64}&code=abcdefghijklmnop$/,
+    /^visor:\/\/pair\?origin=https%3A%2F%2Fvisor-m3\.local%3A3141&ca=f{64}&code=abcdefghijklmnop&caUrl=http%3A%2F%2Fvisor-m3\.local%3A3140%2Fphone%2Fca\.der%3Fcode%3Dabcdefghijklmnop$/,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,

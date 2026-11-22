@@ -29,6 +29,8 @@ export type NewChat = {
   planningSource?: PlanningSource;
   /** Background Visor reads with the first message, which the page doesn't show. */
   context?: string;
+  /** The conversation a side chat is asked from, which Visor reads as its background. */
+  sideOf?: string;
 };
 
 export const useCreateChat = (onCreated: (key: string) => void) => {

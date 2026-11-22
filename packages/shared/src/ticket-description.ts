@@ -253,6 +253,13 @@ const RENDERERS: Partial<Record<string, Render>> = {
     `${'#'.repeat(headingLevel(node))} ${renderInline(node, options).replace(/(^|\s)(#+)$/, '$1\\$2')}\n\n`,
   blockquote: (node, options) => `${renderChildren(node, options).trim().replace(/^/gm, '> ')}\n\n`,
   mention: renderMention,
+  emoji: (node) => {
+    const { text, shortName } = node.attrs ?? {};
+
+    if (typeof text === 'string') return text;
+
+    return typeof shortName === 'string' ? shortName : '';
+  },
   inlineCard: renderCard,
   mediaSingle: renderImage,
 };

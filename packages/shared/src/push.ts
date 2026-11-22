@@ -48,6 +48,26 @@ export const PushPresenceSchema = z.strictObject({
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
+/** A notification's buttons on the iPhone, by the id the app gives each. */
+export const APNS_ACTIONS = {
+  approve: 'VISOR_APPROVE',
+  reply: 'VISOR_REPLY',
+  stop: 'VISOR_STOP',
+} as const;
+
+/** The notification categories the iPhone app defines, each with its buttons in order. */
+export const APNS_CATEGORIES = {
+  VISOR_APPROVAL: ['approve', 'reply', 'stop'],
+  VISOR_QUESTION: ['reply'],
+  VISOR_BLOCKED: ['reply', 'stop'],
+  VISOR_FINISHED: ['reply'],
+} as const satisfies Record<string, readonly (keyof typeof APNS_ACTIONS)[]>;
+
+export type ApnsCategory = keyof typeof APNS_CATEGORIES;
+
+/** How often an open page says again what it shows, which the presence route tells the phone. */
+export const PRESENCE_EVERY_MS = 20_000;
+
 /** Hex as Apple hands out device, Live Activity and push-to-start tokens. */
 export const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
 

@@ -6,6 +6,7 @@ import { defineExtension, defineTool, section } from '@earendil-works/pi-durable
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import { MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
 import { imageType } from '@visor/shared/images/local-images';
+import { savedImageSentence } from '@visor/shared/images/saved-image';
 import { TOOL_NAMES, toolRegistration } from '@visor/shared/tool-catalog';
 
 import type { SandboxRule } from '@/server/sandbox/rules';
@@ -89,7 +90,7 @@ const readInput = async (path: string, { api, context, rules }: InputOptions) =>
 
 const savedImageText = (path: string, revisedPrompt: string | undefined, shown: boolean) =>
   [
-    `Saved the image to ${path}. The owner already sees it above your reply, so don't embed it again.`,
+    `${savedImageSentence(path)} The owner already sees it above your reply, so don't embed it again.`,
     revisedPrompt && `ChatGPT revised the prompt to: ${revisedPrompt}`,
     !shown && "It's too large to show in the chat, so open the file to see it.",
   ]

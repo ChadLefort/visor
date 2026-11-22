@@ -1,4 +1,5 @@
 import { defineDoc, type TaskId } from '@earendil-works/pi-durable';
+import { describeSchedule } from '@visor/shared/cron-schedule';
 import {
   type Cron,
   type CronContext,
@@ -17,7 +18,7 @@ import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 /** Runs kept per cron; each one links to its chat. */
 const MAX_RUNS = 20;
 
-export type StoredCron = Cron & {
+export type StoredCron = Omit<Cron, 'summary'> & {
   owner: OwnerPrincipal;
   /** The background task that waits for the next run, while enabled. */
   task?: TaskId;
@@ -38,9 +39,11 @@ export const publicCron = ({
   task: _task,
   last: _last,
   ...cron
-}: StoredCron): Cron =>
+}: StoredCron): Cron => ({
   // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone -- The JSON round trip also drops undefined fields, so the result is plain JSON.
-  JSON.parse(JSON.stringify(cron));
+  ...JSON.parse(JSON.stringify(cron)),
+  summary: describeSchedule(cron.schedule),
+});
 
 const CRON_ERROR =
   'Provide a name (1–100 characters), a prompt (up to 20000 characters), a schedule, a time zone, an optional project, script and model, and whether the cron is on.';

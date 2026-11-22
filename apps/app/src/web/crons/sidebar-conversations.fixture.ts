@@ -21,6 +21,7 @@ export const cronFixture: Cron = {
   prompt: 'Summarize fixture notes',
   timeZone: 'UTC',
   schedule: { kind: 'interval', every: 24, unit: 'hours' },
+  summary: 'Every 24 hours',
   enabled: true,
   revision: 0,
   createdAt: '2026-05-01T00:00:00Z',

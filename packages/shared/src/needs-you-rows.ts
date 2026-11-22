@@ -89,6 +89,8 @@ export const NeedRowSchema = z.object({
   instance: z.optional(LinkMemberSchema),
   /** A linked instance's conversation it's about, by its key there. */
   linkedKey: z.optional(z.string()),
+  /** A todo due on an earlier day, as its words also say. */
+  overdue: z.optional(z.literal(true)),
   actions: z.array(NeedActionSchema),
   source: NeedSourceSchema,
 });

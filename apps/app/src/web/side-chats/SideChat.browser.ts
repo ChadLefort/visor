@@ -35,12 +35,8 @@ test('/btw opens a side chat about the conversation without sending it anything'
     content: 'why three retries?',
     folder: '/project-a',
     mode: 'folder',
+    sideOf: 'chat-parent',
   });
-  expect(started?.body?.context).toContain('"Fix the flaky deploy" (chat-parent, /chat/');
-  expect(started?.body?.context).toContain(
-    'Owner: The deploy keeps failing on Tower.\n\nVisor: It retries the upload three times',
-  );
-  expect(started?.body?.context).not.toContain('Stage instructions');
   // The running conversation gets nothing: no message, no stop.
   expect(
     sent.filter(

@@ -32,7 +32,8 @@ import {
 import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import { GITHUB_IMAGE_PATHS, MAX_GITHUB_IMAGE_URL } from '@visor/shared/images/github-images';
 import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
-import { INSTANCE_COLORS } from '@visor/shared/instances';
+import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
+import { INSTANCE_ICONS } from '@visor/shared/instances';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import { ServerStatusSchema } from '@visor/shared/integrations/beszel-system';
 import { MIN_HOME_ASSISTANT_TOKEN, WEATHER_WORDS } from '@visor/shared/integrations/home-assistant';
@@ -44,7 +45,7 @@ import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
-import { LIVE_ACTIVITY_DISMISS_S } from '@visor/shared/push';
+import { APNS_ACTIONS, APNS_CATEGORIES, LIVE_ACTIVITY_DISMISS_S } from '@visor/shared/push';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
@@ -190,7 +191,6 @@ export const iosContract = () =>
       },
       // The usage and context rings' colour thresholds.
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
-      instanceColors: INSTANCE_COLORS,
       visorService: VISOR_SERVICE,
       themes: BUILT_IN_THEMES.map((theme) => ({
         id: theme.id,
@@ -200,6 +200,12 @@ export const iosContract = () =>
         terminal: terminalPalette(theme, readablePalette(theme)),
       })),
       ...tables(),
+      // What the app reads for itself before any Visor answers: the badges a nearby one may advertise,
+      // the buttons on each kind of notification the server sends, and where generate_image says it
+      // saved a picture.
+      instanceIcons: INSTANCE_ICONS,
+      notifications: { actions: APNS_ACTIONS, categories: APNS_CATEGORIES },
+      savedImage: pattern(SAVED_IMAGE),
     },
     null,
     2,

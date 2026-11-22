@@ -1,8 +1,7 @@
-import type { PushPresence } from '@visor/shared/push';
+import { PRESENCE_EVERY_MS, type PushPresence } from '@visor/shared/push';
 
-// A page says again every 20 seconds while it's open, so one that closed or crashed stops counting
-// soon after.
-const FRESH_MS = 45_000;
+// A page that closed or crashed stops counting once it misses two reports.
+const FRESH_MS = PRESENCE_EVERY_MS * 2 + 5_000;
 const MAX_PAGES = 32;
 
 /** The open pages' last reports: which conversations are in view, and whether the desktop's in front. */

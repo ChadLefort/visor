@@ -29,6 +29,8 @@ const pull = (number: number, fields: Partial<GithubPull> = {}): GithubPull => (
   checks: number % 4 ? 'passed' : 'failed',
   labels: [],
   updatedAt: at(-number),
+  stage: number % 3 ? 'approved' : 'changes',
+  statusLabel: number % 3 ? 'Approved' : 'Changes requested',
   ...fields,
 });
 

@@ -62,6 +62,8 @@ const pull: GithubPull = {
   checks: 'passed',
   labels: [],
   updatedAt: '2026-10-29T12:00:00Z',
+  stage: 'approved',
+  statusLabel: 'Approved',
 };
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });

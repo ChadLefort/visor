@@ -105,11 +105,12 @@ public struct NewChat: Encodable, Sendable {
   public var folder: String?
   public var mode = "folder"
   public var agent: AgentSettings?
-  public var context: String?
+  /// The conversation a side chat is asked from, which the server reads as its background.
+  public var sideOf: String?
 
   public init(
     content: String, links: NewChatLinks? = nil, planningSource: PlanningSource? = nil,
-    images: [ImageAttachment]? = nil, folder: String? = nil, agent: AgentSettings? = nil, context: String? = nil
+    images: [ImageAttachment]? = nil, folder: String? = nil, agent: AgentSettings? = nil, sideOf: String? = nil
   ) {
     self.content = content
     self.links = links
@@ -117,7 +118,7 @@ public struct NewChat: Encodable, Sendable {
     self.images = images
     self.folder = folder
     self.agent = agent
-    self.context = context
+    self.sideOf = sideOf
   }
 }
 

@@ -78,40 +78,9 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   public var updated: Date { ISO8601.date(updatedAt) ?? .distantPast }
   public var conflicts: Bool { state == .open && mergeable == "conflicting" }
 
-  /// Its stage in Visor's colours: a review's while open, a draft not started, merged or stopped.
-  public var stage: String { Self.stage(state: state, draft: draft, review: review) }
-
-  /// What its stage says in words.
-  public var statusLabel: String { Self.statusLabel(state: state, draft: draft, review: review) }
-
-  static func stage(state: PullState, draft: Bool, review: PullReview) -> String {
-    switch state {
-    case .merged: return "merged"
-    case .closed: return "stopped"
-    case .open where draft: return "new"
-    case .open:
-      switch review {
-      case .approved: return "approved"
-      case .changes: return "changes"
-      case .required, .none: return "review"
-      }
-    }
-  }
-
-  static func statusLabel(state: PullState, draft: Bool, review: PullReview) -> String {
-    switch state {
-    case .merged: return "Merged"
-    case .closed: return "Closed"
-    case .open where draft: return "Draft"
-    case .open:
-      switch review {
-      case .approved: return "Approved"
-      case .changes: return "Changes requested"
-      case .required: return "Review required"
-      case .none: return "Open"
-      }
-    }
-  }
+  /// Its stage in Visor's colours and what that says, as the server reads them.
+  public let stage: String
+  public let statusLabel: String
 }
 
 /// The owner's open pull requests and the ones waiting on their review.
@@ -271,35 +240,15 @@ public struct GithubRunDetail: Decodable, Sendable, Hashable {
   public var failed: Bool { run.state == .failed || jobs.contains { $0.state == .failed } }
 }
 
-/// A job's log, from `/api/github/jobs/:owner/:name/:id/log`; `truncated` when only its end fit.
+/// A job's log, from `/api/github/jobs/:owner/:name/:id/log`, whole and by step as the server splits
+/// it; `truncated` when only its end fit.
 public struct GithubJobLog: Decodable, Sendable, Hashable {
-  public struct Section: Sendable, Hashable, Identifiable {
+  public struct Section: Decodable, Sendable, Hashable {
     public let step: String
     public let lines: [String]
-
-    public var id: String { step }
   }
 
   public let text: String
   public let truncated: Bool
-
-  /// The log by step. gh writes each line as `job<TAB>step<TAB>time text`, which reads as the text.
-  public var sections: [Section] {
-    var order: [String] = []
-    var lines: [String: [String]] = [:]
-
-    for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
-      let parts = line.split(separator: "\t", maxSplits: 2, omittingEmptySubsequences: false)
-      let step = parts.count == 3 ? String(parts[1]) : ""
-      var shown = String(parts.count == 3 ? parts[2] : line).replacingOccurrences(of: "\u{FEFF}", with: "")
-
-      if let stamp = shown.firstMatch(of: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/) { shown.removeSubrange(stamp.range) }
-
-      if lines[step] == nil { order.append(step) }
-
-      lines[step, default: []].append(shown)
-    }
-
-    return order.map { Section(step: $0, lines: lines[$0] ?? []) }
-  }
+  public let sections: [Section]
 }

@@ -2,6 +2,7 @@ import { hostname as machineName } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
 import { plainFingerprint } from '@visor/shared/certificates';
+import { instanceColor } from '@visor/shared/instances';
 import {
   isLocalHostname,
   localLabel,
@@ -210,9 +211,11 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
 
   const authority = (await parts.listener.ownFiles()) ? undefined : await trustedAuthority(parts);
 
+  const name = own.name || localLabel(hostname);
+
   return {
     id: saved.id,
-    name: own.name || localLabel(hostname),
+    name,
     hostname,
     address: current.address,
     port: Number(port || 443),
@@ -220,7 +223,7 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
       v: ADVERT_VERSION,
       url: saved.ownAddress ?? parts.linkedAddress() ?? status.url,
       ...(own.name ? { name: own.name } : {}),
-      ...(own.color ? { color: own.color } : {}),
+      color: instanceColor({ name, color: own.color }),
       ...(own.icon ? { icon: own.icon } : {}),
       ...(authority ? { ca: plainFingerprint(authority.fingerprint) } : {}),
     },

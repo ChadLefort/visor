@@ -79,6 +79,8 @@ test('pull request lists map review, merge and check states, and skip unknown an
       mergeable: 'conflicting',
       checks: 'passed',
       stack: { number: 7, position: 2, size: 3 },
+      stage: 'changes',
+      statusLabel: 'Changes requested',
     }),
   ]);
   expect(pulls.reviewing[0]).toMatchObject({
@@ -1192,6 +1194,7 @@ test('the job log reads one job through the REST API, grouped by step, without c
     // The step's first line carries gh's step marker, which the log view splits on and hides.
     text: 'verify\tTest\t\uFEFF2026-10-20T10:00:04.1000000Z Expected 3',
     truncated: false,
+    sections: [{ step: 'Test', lines: ['2026-10-20T10:00:04.1000000Z Expected 3'] }],
   });
   expect(paths.sort()).toEqual([
     'repos/example/site/actions/jobs/7',

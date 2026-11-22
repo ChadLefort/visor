@@ -24,7 +24,6 @@ struct Contract: Decodable, Sendable {
   let limits: ServerLimits
   let heartbeat: HeartbeatLimits
   let levels: Levels
-  let instanceColors: [String]
   let visorService: String
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String
@@ -46,6 +45,9 @@ struct Contract: Decodable, Sendable {
   let slashCommands: [String: SlashCommandWords]
   let reviewerStates: [String]
   let shimmer: ThinkingLabel.Shimmer
+  let instanceIcons: [String]
+  let notifications: NotificationButtons
+  let savedImage: String
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.

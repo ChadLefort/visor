@@ -58,6 +58,7 @@
         "projects": []
       },
       "title": "Link a todo, event, ticket or pull request",
+      "prompt": "Search",
       "groups": [
         {
           "name": "Todos",
@@ -131,6 +132,7 @@
         "projects": []
       },
       "title": "Link a todo",
+      "prompt": "Search todos",
       "groups": [
         {
           "name": "Todos",
@@ -187,6 +189,7 @@
         "projects": []
       },
       "title": "Link a todo or event",
+      "prompt": "Search todos and events",
       "groups": [
         {
           "name": "Todos",
@@ -216,6 +219,7 @@
         "projects": []
       },
       "title": "Link a ticket or pull request",
+      "prompt": "Search tickets and pull requests",
       "groups": [
         {
           "name": "Tickets",
@@ -241,6 +245,7 @@
         "projects": []
       },
       "title": "Link a ticket or pull request",
+      "prompt": "Search tickets and pull requests",
       "groups": [
         {
           "name": "Tickets",
@@ -261,6 +266,7 @@
         "projects": []
       },
       "title": "Link a ticket or pull request",
+      "prompt": "Search tickets and pull requests",
       "groups": []
     },
     {
@@ -277,6 +283,7 @@
         "projects": []
       },
       "title": "Link a ticket, pull request or web link",
+      "prompt": "Search",
       "groups": [
         {
           "name": "Pull requests",
@@ -308,6 +315,7 @@
         "projects": []
       },
       "title": "Link a ticket or pull request",
+      "prompt": "Search tickets and pull requests",
       "groups": [
         {
           "name": "Pull requests",
@@ -330,6 +338,7 @@
         "projects": []
       },
       "title": "Link a ticket or web link",
+      "prompt": "Search tickets and web links",
       "groups": [
         {
           "name": "Web link",
@@ -350,6 +359,7 @@
         "projects": []
       },
       "title": "Link a web link",
+      "prompt": "Search web links",
       "groups": [
         {
           "name": "Web link",
@@ -370,6 +380,7 @@
         "projects": []
       },
       "title": "Link a web link",
+      "prompt": "Search web links",
       "groups": []
     },
     {
@@ -385,6 +396,7 @@
         "projects": []
       },
       "title": "Link a web link",
+      "prompt": "Search web links",
       "groups": []
     },
     {
@@ -400,6 +412,7 @@
         "projects": []
       },
       "title": "Link a web link",
+      "prompt": "Search web links",
       "groups": []
     },
     {
@@ -415,6 +428,7 @@
         "projects": []
       },
       "title": "Link a web link",
+      "prompt": "Search web links",
       "groups": []
     },
     {
@@ -436,6 +450,7 @@
         "projects": []
       },
       "title": "Link a ticket, pull request or web link",
+      "prompt": "Search",
       "groups": [
         {
           "name": "Web link",
@@ -523,6 +538,7 @@
         "projects": []
       },
       "title": "Link a chat",
+      "prompt": "Search chats",
       "groups": [
         {
           "name": "Chats",
@@ -563,6 +579,7 @@
         ]
       },
       "title": "Link a project",
+      "prompt": "Search projects",
       "groups": [
         {
           "name": "Projects",
@@ -609,6 +626,7 @@
         ]
       },
       "title": "Link a chat",
+      "prompt": "Search chats",
       "groups": []
     }
   ]
