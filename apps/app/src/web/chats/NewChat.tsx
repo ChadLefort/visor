@@ -9,6 +9,7 @@ import { type FC, type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { useAuthenticated, useSession } from '@/web/auth/queries';
 import { newChatCommands } from '@/web/conversation/composer/commands';
+import { folderPicker, linkPicker } from '@/web/conversation/composer/composer-pickers';
 import type { ComposerField } from '@/web/conversation/composer/ComposerEditor';
 import { ComposerForm } from '@/web/conversation/composer/ComposerForm';
 import { useNewChatPlaceholder } from '@/web/conversation/composer/placeholders';
@@ -23,8 +24,10 @@ import { capabilitiesOptions } from '@/web/settings/data';
 import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
 
 import { useCreateChat } from './hooks';
-import { NewChatLinks } from './links/NewChatLinks';
+import { NewChatLinks, NewChatLinkSheet } from './links/NewChatLinks';
+import { useFolderChoice } from './links/useFolderChoice';
 import { placeLabel, useNewChatLinks } from './links/useNewChatLinks';
+import { WhereSheet } from './links/WhereChip';
 import { NewChatSplash } from './NewChatSplash';
 import { NewChatStarting } from './NewChatStarting';
 import { NewChatStatusline, useNewChatAgent } from './NewChatStatusline';
@@ -201,9 +204,8 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const draft = useNewChatDraft(props);
   const { chat } = draft;
   const placeholder = useNewChatPlaceholder(project?.name);
-  // A phone's + menu opens the same "+ Link" picker and folder menu.
-  const [linking, setLinking] = useState(false);
-  const [choosing, setChoosing] = useState(false);
+  const folder = useFolderChoice(chat.links.choosePlace);
+  const where = { project, place: chat.links.place, onChange: chat.links.choosePlace, folder };
 
   // It stays after the chat is made, until the chat it opens takes its place.
   const started =
@@ -247,21 +249,18 @@ export const NewChat: FC<NewChatProps> = (props) => {
           error={chat.create.error}
           placeholder={placeholder}
           label="First message"
-          chipsAtRest
-          folder={{
-            label: placeLabel(chat.links.place, project),
-            onOpen: () => setChoosing(true),
-          }}
-          onLink={() => setLinking(true)}
+          pickers={[
+            linkPicker((sheet) => <NewChatLinkSheet links={chat.links} {...sheet} />),
+            folderPicker(placeLabel(chat.links.place, project), (sheet) => (
+              <WhereSheet {...where} {...sheet} />
+            )),
+          ]}
           chips={
             <NewChatLinks
               project={project}
               links={chat.links}
+              folder={folder}
               isDisabled={!draft.authenticated || Boolean(started)}
-              linking={linking}
-              onLinkingChange={setLinking}
-              choosing={choosing}
-              onChoosingChange={setChoosing}
             />
           }
           images={{ value: draft.images, onChange: draft.setImages }}

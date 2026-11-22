@@ -10,11 +10,13 @@ import { useDashboardPart } from '@/web/data/dashboard';
 import { PullStatus } from '@/web/github/parts';
 import { pullStatusLabel } from '@/web/github/stage';
 import { JiraStatus } from '@/web/jira/JiraStatus';
-import { LinkPicker } from '@/web/link-picker/LinkPicker';
+import { LinkPicker, LinkSheet } from '@/web/link-picker/LinkPicker';
+import type { LinkSearchProps } from '@/web/link-picker/LinkSearch';
 import { linkedId } from '@/web/link-picker/offer';
 import { useSourceTitle } from '@/web/planning/hooks';
 import { type LinkChip, LinkChips } from '@/web/planning/LinkChips';
 
+import type { FolderChoice } from './useFolderChoice';
 import type { NewChatLinks as Links } from './useNewChatLinks';
 import { WhereChip } from './WhereChip';
 import './assets/new-chat-links.css';
@@ -72,39 +74,54 @@ const FindingPull = () => (
   </span>
 );
 
+// What "+ Link" offers a new chat, and what it has linked so far.
+const useNewChatLinkSearch = (links: Links): LinkSearchProps => {
+  const todos = useDashboardPart(({ todos }) => todos ?? []).data ?? [];
+
+  const linkedTodoId =
+    links.source?.kind === 'todo'
+      ? (linkedTodo(todos, links.source.id)?.id ?? links.source.id)
+      : undefined;
+
+  return {
+    offer: { work: true, events: true, todos: todos.filter((todo) => !todo.completedAt) },
+    linked: {
+      ticket: links.tickets.map(({ key }) => key),
+      pull: links.pulls.map(({ url }) => url),
+      todo: linkedTodoId ? [linkedTodoId] : [],
+      event: links.source?.kind === 'event' ? [links.source.id] : [],
+    },
+    single: ['todo', 'event'],
+    onLink: links.add,
+    onUnlink: (choice) => links.remove(removal(linkedId(choice))),
+  };
+};
+
+type NewChatLinkSheetProps = {
+  links: Links;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+/** A new chat's link picker as a phone's sheet, which its composer's + menu opens. */
+export const NewChatLinkSheet: FC<NewChatLinkSheetProps> = ({ links, ...open }) => (
+  <LinkSheet {...open} {...useNewChatLinkSearch(links)} />
+);
+
 type NewChatLinksProps = {
   project?: Project;
   links: Links;
+  folder: FolderChoice;
   isDisabled: boolean;
-  /** Whether "+ Link" is open, which a phone's + menu opens too. */
-  linking: boolean;
-  onLinkingChange: (open: boolean) => void;
-  /** Whether the folder menu is open, which a phone's + menu opens too. */
-  choosing: boolean;
-  onChoosingChange: (open: boolean) => void;
 };
 
 /**
  * Where a new chat works and everything it starts linked to, as chips at the top of the composer:
  * what "+ Link" picked, and what came with the page, like the todo a chat was started from.
  */
-export const NewChatLinks: FC<NewChatLinksProps> = ({
-  project,
-  links,
-  isDisabled,
-  linking,
-  onLinkingChange,
-  choosing,
-  onChoosingChange,
-}) => {
-  const todos = useDashboardPart(({ todos }) => todos ?? []).data;
+export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, folder, isDisabled }) => {
   const source = useSourceTitle(links.source);
-  const open = (todos ?? []).filter((todo) => !todo.completedAt);
-
-  const linkedTodoId =
-    links.source?.kind === 'todo'
-      ? (linkedTodo(todos ?? [], links.source.id)?.id ?? links.source.id)
-      : undefined;
+  const search = useNewChatLinkSearch(links);
 
   const chips = [
     ...(links.source ? [sourceChip(links.source, source.title)] : []),
@@ -121,9 +138,8 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({
             project={project}
             place={links.place}
             onChange={links.choosePlace}
+            folder={folder}
             isDisabled={isDisabled}
-            isOpen={choosing}
-            onOpenChange={onChoosingChange}
           />
         }
         links={chips}
@@ -136,18 +152,7 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({
               className="filter-chip"
               placement="top start"
               isDisabled={isDisabled}
-              isOpen={linking}
-              onOpenChange={onLinkingChange}
-              offer={{ work: true, events: true, todos: open }}
-              linked={{
-                ticket: links.tickets.map(({ key }) => key),
-                pull: links.pulls.map(({ url }) => url),
-                todo: linkedTodoId ? [linkedTodoId] : [],
-                event: links.source?.kind === 'event' ? [links.source.id] : [],
-              }}
-              single={['todo', 'event']}
-              onLink={links.add}
-              onUnlink={(choice) => links.remove(removal(linkedId(choice)))}
+              {...search}
             />
           </>
         }

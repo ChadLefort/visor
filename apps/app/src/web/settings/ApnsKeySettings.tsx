@@ -13,30 +13,8 @@ import { InlineBone } from './SettingsBones';
 
 const EMPTY: ApnsKey = { key: '', keyId: '', teamId: '', topic: '' };
 
-const PROBLEMS: Record<keyof ApnsKey, string> = {
-  key: 'Paste the whole .p8 file, from BEGIN PRIVATE KEY to END PRIVATE KEY.',
-  keyId: 'The Key ID is 10 letters and digits.',
-  teamId: 'The Team ID is 10 letters and digits.',
-  topic: "The bundle ID looks like com.example.visor, as the iPhone app's is.",
-};
-
-const trimmed = (draft: ApnsKey): ApnsKey => ({
-  key: draft.key.trim(),
-  keyId: draft.keyId.trim(),
-  teamId: draft.teamId.trim(),
-  topic: draft.topic.trim(),
-});
-
-// The first field the shared schema refuses, in the order they're asked for.
-const keyProblem = (draft: ApnsKey) => {
-  const value = trimmed(draft);
-
-  const field = (['key', 'keyId', 'teamId', 'topic'] as const).find(
-    (name) => !ApnsKeySchema.shape[name].safeParse(value[name]).success,
-  );
-
-  return field && PROBLEMS[field];
-};
+// What to fix in the first field the shared schema refuses, in the order they're asked for.
+const keyProblem = (draft: ApnsKey) => ApnsKeySchema.safeParse(draft).error?.issues[0]?.message;
 
 const useApnsKeyForm = () => {
   const save = useSaveApnsKey();
@@ -45,7 +23,7 @@ const useApnsKeyForm = () => {
     ...draftForm(EMPTY, keyProblem),
     // The key is never shown again, so a saved draft starts over empty; a refused one stays.
     onSubmit: async ({ value, formApi }) => {
-      await save.mutateAsync(trimmed(value));
+      await save.mutateAsync(ApnsKeySchema.parse(value));
       resetDraft(formApi);
       toast.success('Push key saved');
     },

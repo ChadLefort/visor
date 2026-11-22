@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useEffectEvent } from 'react';
 
-import { observeEach, sizeOf } from '@/web/shared/remembered-heights';
+import { observeEach, sizeOf } from '@/web/shared/element-size';
 
 const CARD = '[data-board-card]';
 

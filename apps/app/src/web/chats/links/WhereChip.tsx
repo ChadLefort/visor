@@ -25,7 +25,7 @@ import { worktreesOptions } from '@/web/repositories/worktrees';
 
 import { ChooseFolder } from './ChooseFolder';
 import { GlobalPlaces } from './GlobalPlaces';
-import { useFolderChoice } from './useFolderChoice';
+import type { FolderChoice } from './useFolderChoice';
 import { type Place, placeLabel, worktreePull } from './useNewChatLinks';
 import '@/web/runs/assets/toolbar.css';
 
@@ -145,55 +145,50 @@ const ProjectPlaces: FC<PlaceMenuProps & { project: Project }> = ({ project, pla
   );
 };
 
-type WhereChipProps = {
-  project?: Project;
-  place: Place;
-  onChange: (place: Place) => void;
-  isDisabled?: boolean;
-  /** Open from elsewhere too, like a phone composer's + menu. */
-  isOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
+type WhereProps = PlaceMenuProps & {
+  /** A folder typed or picked, which the chip and a phone's sheet share. */
+  folder: FolderChoice;
 };
 
+const whereTitle = (project?: Project) => (project ? 'Where Visor edits' : 'Where Visor works');
+
+const WherePopover: FC<WhereProps> = ({ project, place, onChange, folder }) => (
+  <ResponsivePopover
+    title={whereTitle(project)}
+    className="run-actions-popover where-popover"
+    placement="top start"
+  >
+    {project ? (
+      <ProjectPlaces project={project} place={place} onChange={onChange} />
+    ) : (
+      <GlobalPlaces place={place} onChange={folder.change} onChoose={folder.open} />
+    )}
+  </ResponsivePopover>
+);
+
+type WhereChipProps = WhereProps & { isDisabled?: boolean };
+
 /** The composer's first chip: where a new chat works, from a menu that opens upward. */
-export const WhereChip: FC<WhereChipProps> = ({
-  project,
-  place,
-  onChange,
-  isDisabled,
-  isOpen,
-  onOpenChange,
-}) => {
+export const WhereChip: FC<WhereChipProps> = ({ isDisabled, ...where }) => {
+  const { project, place, folder } = where;
   const trigger = useRef<HTMLButtonElement>(null);
-  const folder = useFolderChoice(onChange);
-  const title = project ? 'Where Visor edits' : 'Where Visor works';
   const label = placeLabel(place, project);
   const Icon = PLACE_ICONS[place.kind];
 
   return (
     <>
-      <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
+      <MenuTrigger>
         <Button
           ref={trigger}
           className="filter-chip where-chip"
-          aria-label={`${title}: ${label}`}
+          aria-label={`${whereTitle(project)}: ${label}`}
           isDisabled={isDisabled}
         >
           <Icon size={15} aria-hidden="true" />
           <span className={place.kind === 'existing' ? 'mono' : undefined}>{label}</span>
           <ChevronDown size={14} className="where-chevron" aria-hidden="true" />
         </Button>
-        <ResponsivePopover
-          title={title}
-          className="run-actions-popover where-popover"
-          placement="top start"
-        >
-          {project ? (
-            <ProjectPlaces project={project} place={place} onChange={onChange} />
-          ) : (
-            <GlobalPlaces place={place} onChange={folder.change} onChoose={folder.open} />
-          )}
-        </ResponsivePopover>
+        <WherePopover {...where} />
       </MenuTrigger>
       {!project && (
         <ChooseFolder
@@ -212,3 +207,12 @@ export const WhereChip: FC<WhereChipProps> = ({
     </>
   );
 };
+
+type WhereSheetProps = WhereProps & { isOpen: boolean; onOpenChange: (open: boolean) => void };
+
+/** The same places as a phone's sheet with no chip of its own, for a + menu to open. */
+export const WhereSheet: FC<WhereSheetProps> = ({ isOpen, onOpenChange, ...where }) => (
+  <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
+    <WherePopover {...where} />
+  </MenuTrigger>
+);

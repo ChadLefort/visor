@@ -33,7 +33,9 @@ const Ring = ({ percent }: { percent: number | null }) => (
   </svg>
 );
 
-type RingPillProps = {
+type OpenState = { isOpen?: boolean; onOpenChange?: (open: boolean) => void };
+
+type RingPillProps = OpenState & {
   className: string;
   label: string;
   title: string;
@@ -46,8 +48,16 @@ type RingPillProps = {
  * A phone composer's chip for how full something is: a ring with its percent, opening the same
  * details the status line's segment does. Wider, the status line shows those segments instead.
  */
-const RingPill = ({ className, label, title, percent, color, children }: RingPillProps) => (
-  <DialogTrigger>
+const RingPill = ({
+  className,
+  label,
+  title,
+  percent,
+  color,
+  children,
+  ...open
+}: RingPillProps) => (
+  <DialogTrigger {...open}>
     <Button className={`runtime-ring-pill ${className}`} aria-label={label} style={{ color }}>
       <Ring percent={percent} />
       <span className="runtime-ring-text" aria-hidden="true">
@@ -65,9 +75,9 @@ const RingPill = ({ className, label, title, percent, color, children }: RingPil
   </DialogTrigger>
 );
 
-type ContextRingProps = { ticketKey: string; context: AgentStatus['context'] };
+type ContextRingProps = OpenState & { ticketKey: string; context: AgentStatus['context'] };
 
-export const ContextRing = ({ ticketKey, context }: ContextRingProps) => {
+export const ContextRing = ({ ticketKey, context, ...open }: ContextRingProps) => {
   const percent = contextPercent(context);
 
   return (
@@ -77,6 +87,7 @@ export const ContextRing = ({ ticketKey, context }: ContextRingProps) => {
       title="Context"
       percent={percent}
       color={contextColor(percent)}
+      {...open}
     >
       <ContextDetails context={context} />
       <ContextBurdenList ticketKey={ticketKey} />

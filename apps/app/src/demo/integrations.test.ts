@@ -95,7 +95,7 @@ it("starts one of Chell's tickets moved to In Progress on the next poll", async 
 it("suggests TEST-436 in the Link picker's first eight board tickets", async () => {
   const board = await createJiraPanel(demoJiraRest, async () => DEMO_JIRA_BOARD).board();
 
-  // The picker suggests the board's first eight tickets (`SUGGESTED` in useLinkSearch).
+  // The picker suggests the board's first eight tickets (`SUGGESTED` in link-choice).
   expect(board.slice(0, 8).map(({ key }) => key)).toEqual([
     'TEST-412',
     'TEST-415',

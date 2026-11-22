@@ -1,16 +1,16 @@
 import type { PairingSide } from '@visor/shared/link';
+import { hostnameOf } from '@visor/shared/network-names';
 import { errorText } from '@visor/ui/api';
-import { Button, Modal } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import type { FC, ReactNode } from 'react';
-import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Heading } from 'react-aria-components';
 
+import { InstancesDialog } from './InstancesDialog';
 import { useCancelPairing, useConfirmPairing } from './pairing-hooks';
 
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
-
-const hostOf = (url: string) => new URL(url).hostname;
 
 type PairingDialogProps = {
   /** The other side, once there's one to show. */
@@ -49,8 +49,8 @@ const Code: FC<{ side: PairingSide; asked: boolean }> = ({ side, asked }) =>
   side.code && side.state !== 'linked' ? (
     <>
       <p>
-        {asked ? '' : `${side.name} at ${hostOf(side.url)} wants to link. `}Check this code matches
-        on {side.name}:
+        {asked ? '' : `${side.name} at ${hostnameOf(side.url)} wants to link. `}Check this code
+        matches on {side.name}:
       </p>
       <p className="settings-pairing-code" aria-label={`Code ${side.code.split('').join(' ')}`}>
         {spaced(side.code)}
@@ -73,46 +73,41 @@ export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, on
   };
 
   return (
-    <ModalOverlay
-      className="confirm-overlay dialog-overlay"
-      isOpen
-      isDismissable
-      onOpenChange={(open) => !open && close()}
+    <InstancesDialog
+      onClose={close}
+      className="settings-pairing"
+      aria-label={shown?.title ?? 'Link a Visor'}
     >
-      <Modal className="confirm-modal dialog-modal">
-        <Dialog className="settings-pairing" aria-label={shown?.title ?? 'Link a Visor'}>
-          {side && (
-            <div className="settings-pairing-badge">
-              <InstanceBadge {...side} />
-            </div>
-          )}
-          <Heading slot="title">{shown?.title ?? 'Link a Visor'}</Heading>
-          {side ? <Code side={side} asked={asked} /> : pending}
-          {shown && <p>{shown.body}</p>}
-          {side?.error && <ErrorNotice>{side.error}</ErrorNotice>}
-          {confirm.error && <ErrorNotice>{errorText(confirm.error)}</ErrorNotice>}
-          <div className="confirm-actions">
-            {done ? (
-              <Button className="button button-primary" autoFocus onPress={close}>
-                Done
-              </Button>
-            ) : (
-              <>
-                <Button className="button button-quiet" onPress={close}>
-                  Cancel
-                </Button>
-                <Button
-                  className="button button-primary"
-                  isDisabled={!side?.code || side.state !== 'confirm' || confirm.isPending}
-                  onPress={() => side && confirm.mutate(side.id)}
-                >
-                  Confirm
-                </Button>
-              </>
-            )}
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      {side && (
+        <div className="settings-pairing-badge">
+          <InstanceBadge {...side} />
+        </div>
+      )}
+      <Heading slot="title">{shown?.title ?? 'Link a Visor'}</Heading>
+      {side ? <Code side={side} asked={asked} /> : pending}
+      {shown && <p>{shown.body}</p>}
+      {side?.error && <ErrorNotice>{side.error}</ErrorNotice>}
+      {confirm.error && <ErrorNotice>{errorText(confirm.error)}</ErrorNotice>}
+      <div className="confirm-actions">
+        {done ? (
+          <Button className="button button-primary" autoFocus onPress={close}>
+            Done
+          </Button>
+        ) : (
+          <>
+            <Button className="button button-quiet" onPress={close}>
+              Cancel
+            </Button>
+            <Button
+              className="button button-primary"
+              isDisabled={!side?.code || side.state !== 'confirm' || confirm.isPending}
+              onPress={() => side && confirm.mutate(side.id)}
+            >
+              Confirm
+            </Button>
+          </>
+        )}
+      </div>
+    </InstancesDialog>
   );
 };

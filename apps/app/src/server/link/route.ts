@@ -61,3 +61,5 @@ export const createLinkRoutes = (
     .post('/link/sign-in', jsonBody(LinkMemberChoiceSchema), async (c) =>
       c.json(await link.signIn(c.req.valid('json'))),
     );
+
+export type LinkApp = ReturnType<typeof createLinkRoutes>;

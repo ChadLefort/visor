@@ -306,7 +306,9 @@ test.describe('on a phone, while the model and limits load', () => {
 
       await page.evaluate('window.releaseAgent()');
       await expect(page.locator('.composer-skeleton-status')).toHaveCount(0);
-      await expect(page.locator('.runtime-quota[data-warning]')).toHaveCount(near ? 1 : 0);
+      await expect(
+        page.getByRole('button', { name: near ? /usage \d+%/ : 'Usage unavailable' }),
+      ).toBeVisible();
       expect(await composerBox(page)).toEqual(loading);
     });
 });

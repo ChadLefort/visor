@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { InstanceColorSchema, InstanceIconSchema } from './instances';
+import type { InstanceColor, InstanceIcon } from './instances';
 import { SHORT_NAME } from './network-names';
 import { isWebOrigin } from './wire';
 
@@ -13,39 +13,32 @@ export const isOwnAddress = (address: string) =>
 export const SHARING_STATES = ['off', 'starting', 'advertising', 'failed', 'closed'] as const;
 
 /** LAN sharing as Settings shows it. Keys and certificates' private halves never leave the server. */
-export const SharingViewSchema = z.object({
+export type SharingView = {
   /** Whether this backend can share at all; development servers and the demo can't. */
-  available: z.boolean(),
+  available: boolean;
   /** Whether the owner turned sharing on. */
-  enabled: z.boolean(),
-  state: z.enum(SHARING_STATES),
+  enabled: boolean;
+  state: (typeof SHARING_STATES)[number];
   /** Where phones and other instances reach this one: the owner's own address when set. */
-  url: z.optional(z.string()),
+  url?: string;
   /** The short network name, and the `.local` name it makes. */
-  name: z.string(),
-  hostname: z.string(),
-  ownAddress: z.optional(z.string()),
+  name: string;
+  hostname: string;
+  ownAddress?: string;
   /** Visor's own certificates, or the owner's from the profile's `credentials/tls`. */
-  certificate: z.enum(['visor', 'own']),
+  certificate: 'visor' | 'own';
   /** How many phones have been set up with Add a phone. */
-  phones: z.number(),
+  phones: number;
   /** How the name is advertised: Bonjour on macOS, Avahi on Linux, or not at all. */
-  publishing: z.enum(['bonjour', 'avahi', 'none']),
+  publishing: 'bonjour' | 'avahi' | 'none';
   /** Whether this Mac trusts Visor's certificates; other systems can't be asked. */
-  macTrust: z.enum(['trusted', 'untrusted', 'unavailable']),
+  macTrust: 'trusted' | 'untrusted' | 'unavailable';
   /** Why sharing isn't on, when it failed to start. */
-  problem: z.optional(z.string()),
-});
-
-export type SharingView = z.infer<typeof SharingViewSchema>;
+  problem?: string;
+};
 
 /** Whether a network name is free on this network, and the next one that is when it isn't. */
-export const NameCheckSchema = z.object({
-  available: z.boolean(),
-  suggestion: z.optional(z.string()),
-});
-
-export type NameCheck = z.infer<typeof NameCheckSchema>;
+export type NameCheck = { available: boolean; suggestion?: string };
 
 export const SharingSwitchSchema = z.strictObject({ enabled: z.boolean() });
 
@@ -56,25 +49,15 @@ export const SharingAddressSchema = z.strictObject({
 });
 
 /** Another Visor sharing on this network, as Settings, Nearby lists it. */
-export const NearbySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  url: z.string(),
-  color: z.optional(InstanceColorSchema),
-  icon: z.optional(InstanceIconSchema),
+export type Nearby = {
+  id: string;
+  name: string;
+  url: string;
+  color?: InstanceColor;
+  icon?: InstanceIcon;
   /** Whether it's in this instance's linked group already. */
-  linked: z.boolean(),
-});
-
-export type Nearby = z.infer<typeof NearbySchema>;
-
-export const NearbyListSchema = z.array(NearbySchema);
+  linked: boolean;
+};
 
 /** A one-time address for a phone to set itself up with, and its QR code as SVG. */
-export const PhoneSetupSchema = z.object({
-  url: z.string(),
-  until: z.number(),
-  svg: z.string(),
-});
-
-export type PhoneSetup = z.infer<typeof PhoneSetupSchema>;
+export type PhoneSetup = { url: string; until: number; svg: string };

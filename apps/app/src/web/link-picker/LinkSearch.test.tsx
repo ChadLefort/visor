@@ -6,10 +6,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { dashboard } from '@/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
+import type { LinkChoice } from './link-choice';
 import { LinkPicker } from './LinkPicker';
 import type { LinkSearchProps } from './LinkSearch';
 import type { Linked, LinkOffer } from './offer';
-import type { LinkChoice } from './useLinkSearch';
 
 const PROJECTS = [
   { path: '/repos/visor', name: 'visor', icon: 'code' as const },

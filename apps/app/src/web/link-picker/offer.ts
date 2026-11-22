@@ -1,6 +1,6 @@
 import type { Ticket } from '@visor/shared/types';
 
-import type { LinkChoice, LinkKind } from './useLinkSearch';
+import type { LinkChoice, LinkKind } from './link-choice';
 
 /** An open todo the picker can offer. */
 export type TodoResult = { id: string; title: string; dueAt?: string };

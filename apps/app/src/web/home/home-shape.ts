@@ -3,74 +3,39 @@ import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
 /**
- * Home under its greeting as it last showed on this device, so its skeleton takes the same room: the
- * lines, and how tall each card was where they stack, each as tall as what it shows.
+ * The lines under Home's greeting as they last showed on this device, so its skeleton takes the same
+ * room. Stacked cards keep their heights in remembered-heights.
  */
 type HomeShape = {
   /** Home Assistant read the weather, so its line showed. */
   weather: boolean;
   /** How many lines the day's summary took, or 0 with nothing to say. */
   summary: number;
-  /** Each stacked card's height in px, in reading order. */
-  cards: number[];
 };
 
 // A summary of what needs the owner and their next meeting wraps to two lines at most, three on the
 // narrowest phone.
-const MOST_LINES = 3;
-
-const isHeights = (value: unknown) =>
-  Array.isArray(value) &&
-  value.every((height) => typeof height === 'number' && Number.isFinite(height) && height >= 0);
+export const MOST_LINES = 3;
 
 const isLines = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MOST_LINES;
 
-// Until Home has shown once, a line of summary and no weather, as most homes show, and cards as tall
-// as their rows.
+// Until Home has shown once, a line of summary and no weather, as most homes show.
 const shape = persistedStore<HomeShape>({
   key: 'visor:home:shape',
-  defaults: { weather: false, summary: 1, cards: [] },
+  defaults: { weather: false, summary: 1 },
   accept: (value): value is HomeShape =>
-    hasFields<HomeShape>(value, { weather: isBoolean, summary: isLines, cards: isHeights }),
+    hasFields<HomeShape>(value, { weather: isBoolean, summary: isLines }),
 });
 
 const remember = (next: Partial<HomeShape>) => {
   const current = latest(shape);
 
-  if (
-    Object.entries(next).some(
-      ([key, value]) => JSON.stringify(current[key as keyof HomeShape]) !== JSON.stringify(value),
-    )
-  )
+  if (Object.entries(next).some(([key, value]) => current[key as keyof HomeShape] !== value))
     shape.setState(next);
 };
 
 export const useHomeShape = () => useStore(shape);
-
-/**
- * Keeps how tall each card in `grid` is while it's given, and again whenever the stack changes
- * height, as it does when a card comes, goes or grows, or the web font lands.
- */
-export const useRememberCardHeights = (grid: HTMLElement | null) => {
-  useEffect(() => {
-    if (!grid) return;
-
-    // As laid out, to the hundredth of a pixel, which a transform partway through an animation
-    // doesn't change.
-    const observer = new ResizeObserver(() =>
-      remember({
-        cards: [...grid.children].map(
-          (card) => Math.round(Number.parseFloat(getComputedStyle(card).height) * 100) / 100,
-        ),
-      }),
-    );
-
-    observer.observe(grid);
-
-    return () => observer.disconnect();
-  }, [grid]);
-};
 
 /** Remembers whether the weather showed, once its read has settled. */
 export const useRememberWeather = (shown: boolean | undefined) => {

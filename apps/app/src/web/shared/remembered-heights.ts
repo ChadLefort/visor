@@ -2,15 +2,13 @@ import { isRecordOf, latest, persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
+import { isHeights, observeEach, sizeOf } from './element-size';
+
 // How tall each row of a list was when it last showed on this device, by list, so the next visit's
 // bones are as tall as the rows that replace them: rows whose words wrap, like a long path on a
 // phone, or whose parts come and go, like a card's lines.
 
 type Heights = { lists: Record<string, number[]> };
-
-export const isHeights = (value: unknown): value is number[] =>
-  Array.isArray(value) &&
-  value.every((height) => typeof height === 'number' && Number.isFinite(height) && height >= 0);
 
 const rememberedHeights = persistedStore<Heights>({
   key: 'visor:skeletons:heights',
@@ -22,18 +20,6 @@ const rememberedHeights = persistedStore<Heights>({
     isRecordOf(value.lists, isHeights),
 });
 
-/**
- * How tall, or wide, `element` is laid out, which a transform partway through an animation doesn't
- * change, to the hundredth of a pixel: whole pixels would add up a rounding at every row, and bones
- * laid one after another would end a pixel or two off.
- */
-export const sizeOf = (element: Element, side: 'height' | 'width' = 'height') => {
-  const laid = Number.parseFloat(getComputedStyle(element)[side]);
-  const size = Number.isFinite(laid) ? laid : element.getBoundingClientRect()[side];
-
-  return Math.round(size * 100) / 100;
-};
-
 /** How tall each of `list`'s rows was last time, if it has shown here. */
 export const useRememberedHeights = (list: string): readonly number[] | undefined =>
   useStore(rememberedHeights, (state) => state.lists[list]);
@@ -43,13 +29,6 @@ export const heightOf = (heights: readonly number[] | undefined, index: number) 
   const height = heights?.[index];
 
   return height ? { blockSize: height } : undefined;
-};
-
-/** Watches each of `rows` for a change of size, and nothing else. */
-export const observeEach = (observer: ResizeObserver, rows: Iterable<Element>) => {
-  observer.disconnect();
-
-  for (const row of rows) observer.observe(row);
 };
 
 type RememberOptions = {

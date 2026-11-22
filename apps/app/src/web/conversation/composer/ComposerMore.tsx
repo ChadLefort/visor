@@ -1,34 +1,42 @@
 import { IMAGE_TYPES } from '@visor/shared/images/attachments';
 import { IconButton } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { Folder, ImagePlus, Link2, Paperclip, Plus, SquareTerminal } from 'lucide-react';
-import { type FC, type RefObject, useRef } from 'react';
+import { ImagePlus, Paperclip, Plus, SquareTerminal } from 'lucide-react';
+import { type FC, Fragment, type RefObject, useRef, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
+import type { ComposerPicker } from './composer-pickers';
 import '@/web/runs/assets/toolbar.css';
 
 type ComposerMoreProps = {
   /** Attaches files, or only images; off without it. */
   attach?: { files: boolean; onAttach: (files: File[]) => void };
-  onLink?: () => void;
-  /** Where a new chat works, which + names and opens the picker for. */
-  folder?: { label: string; onOpen: () => void };
+  pickers: ComposerPicker[];
   shell?: { on: boolean; onToggle: () => void };
 };
 
 /**
- * A phone composer's +: attaching, linking, a new chat's folder and shell mode, so the row itself
- * keeps to the field and Send.
+ * A phone composer's +: attaching, the page's pickers, like linking, and shell mode, so the row
+ * itself keeps to the field and Send.
  */
 export const ComposerMore: FC<ComposerMoreProps> = (props) => {
   const input = useRef<HTMLInputElement>(null);
-  const { attach } = props;
+  const [open, setOpen] = useState<string>();
+  const { attach, pickers, shell } = props;
 
-  if (!Object.values(props).some(Boolean)) return null;
+  if (!attach && !pickers.length && !shell) return null;
 
   return (
     <>
       {attach && <AttachInput input={input} {...attach} />}
+      {pickers.map(({ id, sheet }) => (
+        <Fragment key={id}>
+          {sheet({
+            isOpen: open === id,
+            onOpenChange: (opening) => setOpen(opening ? id : undefined),
+          })}
+        </Fragment>
+      ))}
       <MenuTrigger>
         <IconButton label="Message options" className="composer-more">
           <Plus size={20} />
@@ -38,33 +46,34 @@ export const ComposerMore: FC<ComposerMoreProps> = (props) => {
           className="run-actions-popover composer-more-popover"
           placement="top start"
         >
-          <MoreItems {...props} onAttach={() => input.current?.click()} />
+          <MoreItems {...props} onAttach={() => input.current?.click()} onPick={setOpen} />
         </ResponsivePopover>
       </MenuTrigger>
     </>
   );
 };
 
-type MoreItemsProps = ComposerMoreProps & { onAttach: () => void };
+type MoreItemsProps = ComposerMoreProps & { onAttach: () => void; onPick: (id: string) => void };
 
-const MoreItems: FC<MoreItemsProps> = ({ attach, onAttach, onLink, folder, shell }) => (
+const MoreItems: FC<MoreItemsProps> = ({ attach, onAttach, pickers, onPick, shell }) => (
   <Menu className="run-actions-menu composer-more-menu" aria-label="Message options">
     {attach && <AttachItem files={attach.files} onAction={onAttach} />}
-    {onLink && (
-      <MenuItem id="link" textValue="Link a todo, event, ticket or pull request" onAction={onLink}>
-        <Link2 size={16} aria-hidden="true" />
-        <Text slot="label">Link a todo, event, ticket or pull request</Text>
+    {pickers.map(({ id, label, icon: Icon, value }) => (
+      <MenuItem
+        key={id}
+        id={id}
+        textValue={value ? `${label}: ${value}` : label}
+        onAction={() => onPick(id)}
+      >
+        <Icon size={16} aria-hidden="true" />
+        <Text slot="label">{label}</Text>
+        {value && (
+          <Text slot="description" className="composer-more-value">
+            {value}
+          </Text>
+        )}
       </MenuItem>
-    )}
-    {folder && (
-      <MenuItem id="folder" textValue={`Folder: ${folder.label}`} onAction={folder.onOpen}>
-        <Folder size={16} aria-hidden="true" />
-        <Text slot="label">Folder</Text>
-        <Text slot="description" className="composer-more-value">
-          {folder.label}
-        </Text>
-      </MenuItem>
-    )}
+    ))}
     {shell && (
       <MenuItem id="shell" textValue="Shell mode" onAction={shell.onToggle}>
         <SquareTerminal size={16} aria-hidden="true" />

@@ -3,7 +3,7 @@ import { type RefObject, useEffect } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-import { observeEach, sizeOf } from '@/web/shared/remembered-heights';
+import { observeEach, sizeOf } from '@/web/shared/element-size';
 
 // A pull request's conversation as it last showed on this device: the feed's cards and the column
 // beside it, with which sections it had, like a stack, a Jira ticket or linked work, and how tall
