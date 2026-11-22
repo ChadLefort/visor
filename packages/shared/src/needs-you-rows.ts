@@ -69,6 +69,8 @@ export const NeedRowSchema = z.object({
   at: z.optional(z.string()),
   /** The conversation on this instance a tap opens. */
   conversation: z.optional(z.string()),
+  /** The page a tap opens for anything else, like `/github/<owner>/<repo>/pull/<number>`. */
+  page: z.optional(z.string()),
   /** The linked instance it waits on, or that listed it. */
   instance: z.optional(LinkMemberSchema),
   actions: z.array(NeedActionSchema),

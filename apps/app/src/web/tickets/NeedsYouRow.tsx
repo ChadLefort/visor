@@ -1,6 +1,6 @@
 import { useLocation } from '@tanstack/react-router';
 import type { LinkMember } from '@visor/shared/link';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
+import { needPage, type NeedsYouItem } from '@visor/shared/needs-you';
 import type { NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls';
@@ -15,14 +15,12 @@ import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 
 import { needMenu } from './need-dismissals';
 import { NeedIcon } from './NeedIcon';
-import { targetPage, useOpenNeed } from './needs-you-target';
+import { useOpenNeed } from './needs-you-target';
 
 // Whether the row's Jira issue or pull request is the page open here. A calendar row opens a dialog,
 // and a linked instance's row opens there, so neither is ever current.
 const isCurrent = ({ target, instance }: NeedsYouItem, pathname: string) =>
-  !instance &&
-  (target.kind === 'jira' || target.kind === 'pull') &&
-  pathname === targetPage(target);
+  !instance && (target.kind === 'jira' || target.kind === 'pull') && pathname === needPage(target);
 
 type NeedsYouRowProps = {
   item: NeedsYouItem;

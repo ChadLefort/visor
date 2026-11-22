@@ -69,7 +69,7 @@ Each ticket has one row. A ticket an agent row already shows keeps that row. You
 
 ### Rows from linked instances
 
-Each [linked instance](/docs/settings/instances/) shares its own reminders, handoffs, PRs, reviews, model fallbacks and server rows, and Needs you lists them among yours by the same rules. Each ends with the badge of the instance it came from, and selecting it opens it there. The iPhone app names the instance in the row's details. A Jira issue or PR that two instances both list shows once, as this instance lists it. A ticket an agent row already shows, here or on a linked instance, keeps that row. An instance never passes on rows it got from another one.
+Each [linked instance](/docs/settings/instances/) shares its own reminders, handoffs, PRs, reviews, model fallbacks and server rows, and Needs you lists them among yours by the same rules. Each ends with the badge of the instance it came from, in the iPhone app too, and selecting it opens it there. A Jira issue or PR that two instances both list shows once, as this instance lists it. A ticket an agent row already shows, here or on a linked instance, keeps that row. An instance never passes on rows it got from another one.
 
 Dismissing a linked instance's row hides it on this instance only. Dismiss it on the instance it came from to hide it everywhere. A todo from another instance has no **Done** here, so check it off there. When an instance stops answering, its rows go until it's back, as its chats do.
 

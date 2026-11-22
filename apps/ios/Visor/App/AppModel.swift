@@ -428,8 +428,12 @@ final class AppModel {
   func forgetLinked(_ instance: LinkMember) { group.forget(instance) }
 
   /// Opens what a Needs you row is about: its conversation here or on the instance it lives on, or
-  /// the calendar or todos for a meeting or a todo.
+  /// the page it names, like a pull request, on the Visor that listed it.
   func openNeed(_ row: NeedRow) {
+    if row.conversation == nil, let instance = row.instance, row.linkedKey == nil, let routes = row.link?.routes {
+      return openThere(routes, on: instance)
+    }
+
     if row.conversation == nil, let instance = row.instance, let key = row.linkedKey {
       // A conversation on this phone's own Visor while another instance is shown: back home to it.
       if ownVisor != nil, instance.url == ownURL {
@@ -439,12 +443,29 @@ final class AppModel {
         return
       }
 
-      let member = link?.members.first { $0.url == instance.url } ?? LinkMember(url: instance.url, name: instance.name)
+      let member = link?.members.first { $0.url == instance.url } ?? instance
 
       return path.append(.linked(key, member))
     }
 
     path += row.link?.routes ?? []
+  }
+
+  /// Opens a linked instance's own row, like its pull request, on that instance, as the web does:
+  /// that instance reads its own GitHub and Jira.
+  private func openThere(_ routes: [Route], on instance: LinkMember) {
+    if ownVisor != nil, instance.url == ownURL {
+      switchHome()
+      path = routes
+
+      return
+    }
+
+    Task {
+      await switchTo(instance)
+
+      if viewing?.url == instance.url { path = routes }
+    }
   }
 
   /// Opens a linked item where the web would: on the instance whose chat waits on the owner when

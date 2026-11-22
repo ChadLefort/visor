@@ -4,10 +4,13 @@ import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import type { LinkedNow } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { type NeedDismissal, needDismissal } from '@visor/shared/needs-you-dismissals';
+import { NeedRowSchema } from '@visor/shared/needs-you-rows';
+import * as z from 'zod/mini';
 
 import { CLOCK, NOW, ticket, todo } from '@/server/frame/today.fixture';
 
 import { issue, jiraDashboard, pull, pulls } from './needs.fixture';
+import pageCases from './row-pages.fixtures.json';
 import { type Clock, needDismissals, needRow, needRows, type NeedsInput } from './rows';
 
 const CAKE = { url: 'https://cake.example.test', name: 'Cake' };
@@ -194,6 +197,18 @@ const reviewOnCake = fromCake({
   target: { kind: 'pull', repository: 'example/api', number: 4 },
   pulls: ['example/api#4'],
 });
+
+// What the iPhone app opens for each kind of row, which its tests read too.
+const PageCasesSchema = z.array(
+  z.object({ name: z.string(), row: NeedRowSchema, link: z.nullable(z.string()) }),
+);
+
+test.each(PageCasesSchema.parse(pageCases))(
+  '$name: the row is what the server sends',
+  ({ row }) => {
+    expect(needRow(row.source, [], CLOCK)).toEqual(row);
+  },
+);
 
 describe("linked instances' own rows", () => {
   test("show among this instance's by what can wait least, each marked with its instance", () => {

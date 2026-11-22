@@ -1,38 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
-import type { NeedsYouItem, NeedsYouTarget } from '@visor/shared/needs-you';
+import { needPage, type NeedsYouItem, type NeedsYouTarget } from '@visor/shared/needs-you';
 
 import { switchInstance } from '@/web/instances/useInstances';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
-
-const MODEL_PAGES: Record<Extract<NeedsYouTarget, { kind: 'model' }>['view'], string> = {
-  cron: '/bot',
-  heartbeat: '/bot/heartbeat',
-  voice: '/bot/connectors',
-  memory: '/settings/memory',
-  models: '/settings/models',
-};
-
-/**
- * The page a Needs you row opens, without the search a page here would add, for opening it on
- * another instance. A page that isn't a plain path, like a repository with a dot in its name,
- * opens that instance's home.
- */
-export const targetPage = (target: NeedsYouTarget) => {
-  switch (target.kind) {
-    case 'jira':
-      return `/jira/${target.key}`;
-    case 'pull':
-      return `/github/${target.repository}/pull/${target.number}`;
-    case 'todo':
-      return '/todos';
-    case 'model':
-      return MODEL_PAGES[target.view];
-    case 'server':
-      return `/servers/${target.id}`;
-    case 'event':
-      return '/calendar';
-  }
-};
 
 /**
  * Opens what a Needs you row is about: the issue, the pull request, the event, the todo, the
@@ -108,7 +78,7 @@ export const useOpenNeed = (onNavigate?: () => void) => {
     if (!instance) return openTarget(target);
 
     void there.open(instance.name, () =>
-      switchInstance(instance.url, targetPage(target), instance.name),
+      switchInstance(instance.url, needPage(target), instance.name),
     );
   };
 

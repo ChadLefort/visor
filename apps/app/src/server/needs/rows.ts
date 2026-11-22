@@ -4,7 +4,7 @@ import { serverNeeds } from '@visor/shared/integrations/beszel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNow } from '@visor/shared/link';
 import { modelNeeds } from '@visor/shared/models/model-availability';
-import { byUrgency, type NeedsYouItem, needsYouItems } from '@visor/shared/needs-you';
+import { byUrgency, needPage, type NeedsYouItem, needsYouItems } from '@visor/shared/needs-you';
 import {
   activeDismissals,
   dismissKey,
@@ -336,6 +336,7 @@ export const needRow = (source: NeedEntry, answers: string[], clock: Clock): Nee
     ...view,
     ...(source.kind === 'item' ? { conversation: source.item.key } : {}),
     ...(source.kind === 'linked' ? { instance: source.item.instance } : {}),
+    ...(source.kind === 'need' ? { page: needPage(source.need.target) } : {}),
     ...(source.kind === 'need' && source.need.instance ? { instance: source.need.instance } : {}),
     actions: actions.map((action): NeedAction => {
       if (action.id.startsWith('reply:'))

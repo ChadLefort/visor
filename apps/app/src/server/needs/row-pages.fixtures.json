@@ -1,0 +1,436 @@
+[
+  {
+    "name": "a pull request opens on GitHub",
+    "row": {
+      "id": "pull:PROJ-1:failing",
+      "kind": "other",
+      "title": "Fix the checkout",
+      "ref": "PROJ-1",
+      "detail": "Fix checks · Checks failing on storefront#1",
+      "page": "/github/example/storefront/pull/1",
+      "actions": [
+        {
+          "id": "dismiss",
+          "label": "Dismiss",
+          "dismissal": {
+            "key": "dismiss:pull:PROJ-1:failing:5r09x3",
+            "mode": "dismiss",
+            "subject": "pull:PROJ-1",
+            "kind": "pull",
+            "label": "PROJ-1",
+            "title": "Fix the checkout",
+            "action": "Fix checks"
+          }
+        }
+      ],
+      "source": {
+        "kind": "need",
+        "need": {
+          "pulls": ["example/storefront#1"],
+          "id": "pull:PROJ-1:failing",
+          "kind": "pull",
+          "state": "failing",
+          "key": "PROJ-1",
+          "label": "PROJ-1",
+          "title": "Fix the checkout",
+          "action": "Fix checks",
+          "reason": "Checks failing on storefront#1",
+          "target": {
+            "kind": "pull",
+            "repository": "example/storefront",
+            "number": 1
+          }
+        }
+      }
+    },
+    "link": "visor://github/example/storefront/pull/1"
+  },
+  {
+    "name": "a review request opens its pull request",
+    "row": {
+      "id": "review:example/storefront#7:review",
+      "kind": "review",
+      "title": "Tidy the cart",
+      "ref": "storefront#7",
+      "detail": "Review PR · Requested by glados on storefront#7",
+      "page": "/github/example/storefront/pull/7",
+      "actions": [
+        {
+          "id": "dismiss",
+          "label": "Dismiss",
+          "dismissal": {
+            "key": "dismiss:review:example/storefront#7:review:1ebpor5",
+            "mode": "dismiss",
+            "subject": "review:example/storefront#7",
+            "kind": "review",
+            "label": "storefront#7",
+            "title": "Tidy the cart",
+            "action": "Review PR"
+          }
+        }
+      ],
+      "source": {
+        "kind": "need",
+        "need": {
+          "pulls": ["example/storefront#7"],
+          "id": "review:example/storefront#7:review",
+          "kind": "review",
+          "state": "review",
+          "label": "storefront#7",
+          "title": "Tidy the cart",
+          "action": "Review PR",
+          "reason": "Requested by glados on storefront#7",
+          "target": {
+            "kind": "pull",
+            "repository": "example/storefront",
+            "number": 7
+          }
+        }
+      }
+    },
+    "link": "visor://github/example/storefront/pull/7"
+  },
+  {
+    "name": "a linked instance's Jira handoff opens its issue",
+    "row": {
+      "id": "jira:PROJ-9:ready-for-qa",
+      "kind": "other",
+      "title": "Ship the export",
+      "ref": "PROJ-9",
+      "detail": "Cake · Move to Ready to Test · In Review · api#3 approved",
+      "page": "/jira/PROJ-9",
+      "instance": {
+        "url": "https://cake.example.test",
+        "name": "Cake",
+        "color": "#f5a623",
+        "icon": "server"
+      },
+      "actions": [
+        {
+          "id": "dismiss",
+          "label": "Dismiss",
+          "dismissal": {
+            "key": "dismiss:jira:PROJ-9:ready-for-qa:5ikzkc",
+            "mode": "dismiss",
+            "subject": "jira:PROJ-9",
+            "kind": "jira",
+            "label": "PROJ-9",
+            "title": "Ship the export",
+            "action": "Move to Ready to Test"
+          }
+        }
+      ],
+      "source": {
+        "kind": "need",
+        "need": {
+          "pulls": ["example/api#3"],
+          "id": "jira:PROJ-9:ready-for-qa",
+          "kind": "jira",
+          "state": "ready-for-qa",
+          "key": "PROJ-9",
+          "label": "PROJ-9",
+          "title": "Ship the export",
+          "action": "Move to Ready to Test",
+          "reason": "In Review · api#3 approved",
+          "target": {
+            "kind": "jira",
+            "key": "PROJ-9"
+          },
+          "instance": {
+            "url": "https://cake.example.test",
+            "name": "Cake",
+            "color": "#f5a623",
+            "icon": "server"
+          }
+        }
+      }
+    },
+    "link": "visor://jira/PROJ-9"
+  },
+  {
+    "name": "a server that's down opens the servers",
+    "row": {
+      "id": "server:c0re:down",
+      "kind": "other",
+      "title": "Core-Zero",
+      "ref": "Core-Zero",
+      "detail": "Check the server · Down",
+      "page": "/servers/c0re",
+      "actions": [
+        {
+          "id": "dismiss",
+          "label": "Dismiss",
+          "dismissal": {
+            "key": "dismiss:server:c0re:down:4fpadv",
+            "mode": "dismiss",
+            "subject": "server:server:c0re:down",
+            "kind": "server",
+            "label": "Core-Zero",
+            "title": "Core-Zero",
+            "action": "Check the server"
+          }
+        }
+      ],
+      "source": {
+        "kind": "need",
+        "need": {
+          "pulls": [],
+          "id": "server:c0re:down",
+          "kind": "server",
+          "state": "server",
+          "label": "Core-Zero",
+          "title": "Core-Zero",
+          "action": "Check the server",
+          "reason": "Down",
+          "target": {
+            "kind": "server",
+            "id": "c0re"
+          }
+        }
+      }
+    },
+    "link": "visor://servers"
+  },
+  {
+    "name": "a model that fell back opens Settings",
+    "row": {
+      "id": "model:models:default",
+      "kind": "other",
+      "title": "Default model",
+      "ref": "Default model",
+      "detail": "Pick another model · Fell back",
+      "page": "/settings/models",
+      "actions": [
+        {
+          "id": "dismiss",
+          "label": "Dismiss",
+          "dismissal": {
+            "key": "dismiss:model:models:default:1ktcj5w",
+            "mode": "dismiss",
+            "subject": "model:model:models:default",
+            "kind": "model",
+            "label": "Default model",
+            "title": "Default model",
+            "action": "Pick another model"
+          }
+        }
+      ],
+      "source": {
+        "kind": "need",
+        "need": {
+          "pulls": [],
+          "id": "model:models:default",
+          "kind": "model",
+          "state": "model",
+          "label": "Default model",
+          "title": "Default model",
+          "action": "Pick another model",
+          "reason": "Fell back",
+          "target": {
+            "kind": "model",
+            "view": "models",
+            "label": "Default model"
+          }
+        }
+      }
+    },
+    "link": "visor://settings"
+  },
+  {
+    "name": "a cron's model opens nothing on a phone, which has no crons",
+    "row": {
+      "id": "model:cron:digest",
+      "kind": "other",
+      "title": "Digest",
+      "ref": "Digest",
+      "detail": "Pick another model · Fell back",
+      "page": "/bot",
+      "actions": [
+        {
+          "id": "dismiss",
+          "label": "Dismiss",
+          "dismissal": {
+            "key": "dismiss:model:cron:digest:1ktcj5w",
+            "mode": "dismiss",
+            "subject": "model:model:cron:digest",
+            "kind": "model",
+            "label": "Digest",
+            "title": "Digest",
+            "action": "Pick another model"
+          }
+        }
+      ],
+      "source": {
+        "kind": "need",
+        "need": {
+          "pulls": [],
+          "id": "model:cron:digest",
+          "kind": "model",
+          "state": "model",
+          "label": "Digest",
+          "title": "Digest",
+          "action": "Pick another model",
+          "reason": "Fell back",
+          "target": {
+            "kind": "model",
+            "view": "cron",
+            "label": "Digest"
+          }
+        }
+      }
+    },
+    "link": null
+  },
+  {
+    "name": "a meeting opens the calendar",
+    "row": {
+      "id": "event:pi:standup:2026-11-11T12:30:00.000Z",
+      "kind": "event",
+      "title": "Standup",
+      "ref": "12:30 PM",
+      "detail": "In 30 min · Work",
+      "page": "/calendar",
+      "actions": [
+        {
+          "id": "dismiss",
+          "label": "Dismiss",
+          "dismissal": {
+            "key": "dismiss:event:pi:standup:2026-11-11",
+            "mode": "dismiss",
+            "subject": "event:pi:standup",
+            "until": "2026-11-12T00:00:00.000Z",
+            "kind": "event",
+            "label": "12:30 PM",
+            "title": "Standup",
+            "action": "In 30 min"
+          }
+        }
+      ],
+      "source": {
+        "kind": "need",
+        "need": {
+          "pulls": [],
+          "id": "event:pi:standup:2026-11-11T12:30:00.000Z",
+          "kind": "event",
+          "state": "upcoming",
+          "label": "12:30 PM",
+          "title": "Standup",
+          "action": "In 30 min",
+          "reason": "Work",
+          "target": {
+            "kind": "event",
+            "source": "pi",
+            "id": "standup",
+            "day": "2026-11-11"
+          }
+        }
+      }
+    },
+    "link": "visor://calendar"
+  },
+  {
+    "name": "a todo opens the todos",
+    "row": {
+      "id": "todo:todo-1:2026-11-11T11:00:00.000Z",
+      "kind": "todo",
+      "title": "Renew the passport",
+      "ref": "11:00 AM",
+      "detail": "Due · Today",
+      "page": "/todos",
+      "actions": [
+        {
+          "id": "done",
+          "label": "Done",
+          "primary": true
+        },
+        {
+          "id": "dismiss",
+          "label": "Dismiss",
+          "dismissal": {
+            "key": "dismiss:todo:todo-1:2026-11-11T11:00:00.000Z",
+            "mode": "dismiss",
+            "subject": "todo:todo-1",
+            "until": "2026-11-12T00:00:00.000Z",
+            "kind": "todo",
+            "label": "11:00 AM",
+            "title": "Renew the passport",
+            "action": "Due"
+          }
+        }
+      ],
+      "source": {
+        "kind": "need",
+        "need": {
+          "pulls": [],
+          "id": "todo:todo-1:2026-11-11T11:00:00.000Z",
+          "kind": "todo",
+          "state": "due",
+          "label": "11:00 AM",
+          "title": "Renew the passport",
+          "action": "Due",
+          "reason": "Today",
+          "target": {
+            "kind": "todo",
+            "id": "todo-1"
+          }
+        }
+      }
+    },
+    "link": "visor://todos"
+  },
+  {
+    "name": "a conversation opens itself",
+    "row": {
+      "id": "TEST-1",
+      "kind": "approval",
+      "title": "Fix the login",
+      "ref": "TEST-1",
+      "detail": "Waiting for approval",
+      "at": "2026-11-11T09:00:00.000Z",
+      "conversation": "TEST-1",
+      "actions": [
+        {
+          "id": "approve",
+          "label": "Start Implement",
+          "primary": true
+        },
+        {
+          "id": "snooze",
+          "label": "Snooze 1 hr"
+        }
+      ],
+      "source": {
+        "kind": "item",
+        "item": {
+          "key": "TEST-1",
+          "source": "jira",
+          "kind": "coding",
+          "summary": "Fix the login",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "status": "approval",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "implement",
+              "name": "Implement"
+            },
+            {
+              "id": "validate",
+              "name": "Validate"
+            },
+            {
+              "id": "publish",
+              "name": "Publish"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-11-11T08:00:00.000Z",
+          "updatedAt": "2026-11-11T09:00:00.000Z"
+        }
+      }
+    },
+    "link": "visor://chat/TEST-1"
+  }
+]

@@ -151,6 +151,32 @@ func aSpokenNameFindsItsConversation(_ said: String, _ key: String?) throws {
   #expect(rows.map(\.link) == [.chat("TEST-431"), .calendar, .todos, nil, nil])
 }
 
+private struct PageCase: Decodable {
+  let name: String
+  let row: NeedRow
+  let link: String?
+}
+
+@Test func aNeedsYouRowOpensThePageTheServerNames() throws {
+  let cases = try sharedFixture("apps/app/src/server/needs/row-pages.fixtures.json", as: [PageCase].self)
+  let links = Dictionary(uniqueKeysWithValues: cases.map { ($0.name, $0.row.link) })
+
+  for item in cases {
+    #expect(item.row.link == item.link.flatMap { URL(string: $0) }.flatMap(DeepLink.init), "\(item.name)")
+  }
+
+  #expect(links["a pull request opens on GitHub"] == .pull(repository: "example/storefront", number: 1))
+  #expect(links["a linked instance's Jira handoff opens its issue"] == .jira("PROJ-9"))
+  #expect(links["a server that's down opens the servers"] == .servers)
+  #expect(links["a cron's model opens nothing on a phone, which has no crons"] == .some(nil))
+
+  let linked = try #require(cases.first { $0.row.instance != nil }?.row)
+
+  #expect(
+    linked.instance == LinkMember(url: "https://cake.example.test", name: "Cake", color: "#f5a623", icon: "server"))
+  #expect(linked.linkedKey == nil)
+}
+
 @Test func aConversationSaysHowItsDoing() throws {
   #expect(try demoTicket().spokenStatus == "TEST-429 is done. Its pull request is number 132.")
   #expect(try demoTicket(["status": "running"]).spokenStatus == "TEST-429 is working on Babysit (stage 8 of 8).")

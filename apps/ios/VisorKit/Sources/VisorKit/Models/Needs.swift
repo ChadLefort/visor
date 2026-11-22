@@ -16,11 +16,6 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
     public let dismissal: JSONValue?
   }
 
-  public struct Instance: Decodable, Sendable, Hashable {
-    public let url: String
-    public let name: String
-  }
-
   public let id: String
   /// approval, question, review, event, todo, blocked or other.
   public let kind: String
@@ -29,7 +24,10 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public let detail: String
   public let at: String?
   public let conversation: String?
-  public let instance: Instance?
+  /// The page anything else opens, as the web names it, like `/github/<owner>/<repo>/pull/<number>`.
+  public let page: String?
+  /// The linked instance it waits on, or that listed it.
+  public let instance: LinkMember?
   public let actions: [Action]
 
   public var primary: Action? { actions.first { $0.primary == true } }
@@ -37,10 +35,13 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   /// The action that starts the stage its conversation waits on, which says the stage.
   public var approval: Action? { actions.first { $0.id == Action.approve } }
 
-  /// Where the row opens on the Visor that listed it: its conversation, or the calendar or todos for
-  /// a meeting or a todo; nil for anything else.
+  /// Where the row opens on the Visor that listed it: its conversation, or the page it names, like
+  /// a pull request or a Jira issue; nil for a page the app doesn't have. A server older than pages
+  /// still opens the calendar or todos for a meeting or a todo.
   public var link: DeepLink? {
     if let conversation { return .chat(conversation) }
+
+    if let page { return URL(string: "visor:/" + page).flatMap(DeepLink.init) }
 
     return switch need {
     case .event: .calendar

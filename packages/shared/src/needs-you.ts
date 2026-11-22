@@ -64,6 +64,35 @@ const NeedsYouTargetSchema = z.union([
 
 export type NeedsYouTarget = z.infer<typeof NeedsYouTargetSchema>;
 
+const MODEL_PAGES: Record<Extract<NeedsYouTarget, { kind: 'model' }>['view'], string> = {
+  cron: '/bot',
+  heartbeat: '/bot/heartbeat',
+  voice: '/bot/connectors',
+  memory: '/settings/memory',
+  models: '/settings/models',
+};
+
+/**
+ * The page of the app a Needs you row opens, without the search the web adds to pick out its event
+ * or todo: for opening it on another instance, and for clients like the iPhone app.
+ */
+export const needPage = (target: NeedsYouTarget) => {
+  switch (target.kind) {
+    case 'jira':
+      return `/jira/${target.key}`;
+    case 'pull':
+      return `/github/${target.repository}/pull/${target.number}`;
+    case 'todo':
+      return '/todos';
+    case 'model':
+      return MODEL_PAGES[target.view];
+    case 'server':
+      return `/servers/${encodeURIComponent(target.id)}`;
+    case 'event':
+      return '/calendar';
+  }
+};
+
 export const NeedsYouItemSchema = z.object({
   /** Names the need, like a notice's id, so a new need for the same ticket is a new item. */
   id: z.string(),
