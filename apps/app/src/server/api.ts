@@ -31,6 +31,7 @@ import { createFlowRoutes } from '@/server/chats/flow-route';
 import { createProjectRoutes } from '@/server/chats/project-route';
 import { createChatRemovalRoutes, createChatRoutes } from '@/server/chats/route';
 import { createCodeChangeRoutes } from '@/server/code/changes-route';
+import { createEditDiffRoutes } from '@/server/code/edit-diff';
 import { createHighlightRoutes } from '@/server/code/highlight';
 import { createCopilotServerRoutes } from '@/server/code/lsp/copilot-route';
 import { createLspRoutes } from '@/server/code/lsp/route';
@@ -285,6 +286,7 @@ const codeRoutes = (app: Application, hooks: Hooks) =>
       '/',
       createHighlightRoutes(() => readSyntaxTheme(app.context)),
     )
+    .route('/', createEditDiffRoutes())
     .route('/', createCodeRoutes(app.code));
 
 // Requests from servers bringing a key, the extension and sign-in, each past its own checks.

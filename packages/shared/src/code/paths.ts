@@ -12,6 +12,7 @@ export const EDITOR_API_PATHS = {
   editorTarget: '/editor-target',
   lint: '/lint',
   highlight: '/highlight',
+  editDiff: '/edit-diff',
   replace: '/replace',
   image: '/image',
   newFile: '/new',
