@@ -36,7 +36,6 @@ final class AppModel {
 
   /// The tab picked; Home stands in for one that left the tab bar.
   var tab: Place = .home
-  /// Each tab's own stack.
   var paths: [Place: [Route]] = [:]
   var sidebarOpen = false
   var paletteOpen = false
@@ -478,4 +477,9 @@ final class AppModel {
 
     return true
   }
+}
+
+/// A chat to start in the new chat composer, perhaps in a project.
+struct NewChatRequest: Equatable {
+  var folder: Project?
 }

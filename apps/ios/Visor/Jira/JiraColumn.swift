@@ -57,7 +57,6 @@ struct JiraColumn: View {
     .accessibilityIdentifier("jira-column-\(column.name)")
   }
 
-  // Sticky above the cards, and while a card is carried, where it would go or why it can't.
   private var header: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 8) {

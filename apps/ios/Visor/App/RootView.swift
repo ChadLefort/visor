@@ -66,7 +66,6 @@ struct AppStack: View {
           .padding(.bottom, Self.windowInsets.bottom)
           .frame(width: width)
           .offset(x: (shown - width) * 0.25)
-          // Shut, it's out of reach: neither taps nor VoiceOver land on it under the tabs.
           .allowsHitTesting(shown > 0)
           .accessibilityHidden(shown == 0)
 
@@ -303,7 +302,6 @@ struct Sidebar: View {
       }
       .padding(.horizontal, 14)
 
-      // The list's first row sits right under the divider.
       VStack(spacing: 0) {
         Rectangle()
           .fill(Palette.borderSubtle)

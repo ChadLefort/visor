@@ -69,7 +69,6 @@ struct LinkPicker: View {
     .failureAlert()
   }
 
-  /// What's linked as it shows: the place's, with what a tap changed on its way.
   private var shown: LinkRules {
     var rules = rules
 
