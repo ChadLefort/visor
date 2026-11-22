@@ -45,6 +45,7 @@ enum Palette {
   static var accent: Color { store.color("accent") }
   static var blue: Color { store.color("blue") }
   static var cyan: Color { store.color("cyan") }
+  static var teal: Color { store.color("teal") }
   static var green: Color { store.color("green") }
   static var yellow: Color { store.color("yellow") }
   static var orange: Color { store.color("orange") }

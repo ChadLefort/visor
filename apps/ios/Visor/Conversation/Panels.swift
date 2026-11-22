@@ -32,7 +32,7 @@ struct ProgressPanel: View {
           HStack(alignment: .top, spacing: 12) {
             Group {
               if todo.done {
-                Image(systemName: "checkmark").foregroundStyle(Palette.green)
+                Image(systemName: "checkmark").foregroundStyle(Palette.teal)
               } else if todo.working {
                 ProgressView().controlSize(.small).tint(Palette.accent)
               } else {
@@ -107,7 +107,7 @@ struct AgentRow: View {
         ProgressView().controlSize(.small).tint(Palette.accent)
       } else {
         Image(systemName: agent.blocked ? "exclamationmark.circle" : "checkmark")
-          .foregroundStyle(agent.blocked ? Palette.red : Palette.green)
+          .foregroundStyle(agent.blocked ? Palette.red : Palette.accent)
       }
     }
     .contentShape(.rect)

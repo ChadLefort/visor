@@ -122,7 +122,7 @@ struct TodoRow: View {
       Button(action: toggle) {
         Image(systemName: todo.done ? "checkmark.circle.fill" : "circle")
           .font(.title3)
-          .foregroundStyle(todo.done ? Palette.green : Palette.dim)
+          .foregroundStyle(todo.done ? Palette.accent : Palette.dim)
           .contentTransition(.symbolEffect(.replace))
       }
       .buttonStyle(.plain)
