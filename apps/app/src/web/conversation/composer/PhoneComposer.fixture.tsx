@@ -27,6 +27,7 @@ import { RunTitle } from '@/web/runs/RunHeader';
 import { useToastInset } from '@/web/shared/layout/useToastInset';
 import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
 import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
+import { cachedNeedsSources, seedNeeds } from '@/web/tickets/needs-backend.fixture';
 
 import '@/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
@@ -131,6 +132,8 @@ const chats = [
 const shown = { ...dashboard, chats };
 
 client.setQueryData(DASHBOARD_KEY, shown);
+// Needs you as the server lists it, so the navigation sheet has the two unseen chats.
+await seedNeeds(client, cachedNeedsSources(client));
 
 // `?long` has a transcript long enough to scroll.
 const snapshot = {

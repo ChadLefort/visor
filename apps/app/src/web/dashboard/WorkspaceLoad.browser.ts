@@ -157,9 +157,26 @@ for (const first of ['dashboard', 'linked'] as const)
 
       const loading = await boxes(page);
 
+      const landed = page.waitForResponse(
+        first === 'dashboard' ? '**/api/dashboard' : '**/api/link/now',
+      );
+
       reads[first].resolve();
-      // Whichever read answered, the rest are bones in their rows' places.
-      await expect(page.locator('.sidebar-priority [role="row"]').first()).toBeAttached();
+      await landed;
+
+      // Needs you is asked once the dashboard is here. The server answers with this instance's rows
+      // while the linked instances are still read, and bones hold the rest's places.
+      if (first === 'dashboard') {
+        await expect(page.locator('.sidebar-priority [role="row"]').first()).toBeAttached();
+      } else {
+        // The linked instances alone land no rows; two frames give the page time to draw them.
+        await page.evaluate(
+          () =>
+            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+        await expect(page.locator('.sidebar-priority [role="row"]')).toHaveCount(0);
+      }
+
       await expect(page.locator('.sidebar-priority [aria-busy="true"]')).toBeAttached();
       expectSame(await boxes(page), loading);
 
