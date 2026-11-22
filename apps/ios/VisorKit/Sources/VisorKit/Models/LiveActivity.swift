@@ -50,7 +50,7 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
 /// and what the lead run is doing or needs.
 public struct RunsActivity: Codable, Sendable, Hashable {
   public struct Run: Codable, Sendable, Hashable, Identifiable {
-    /// The ticket's key, which a person reads too, since only tickets show.
+    /// The conversation's key, which a person reads for a ticket but not for a chat's generated one.
     public var key: String
     public var title: String
     public var stage: String
@@ -60,15 +60,19 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     /// Seconds since 1970, as the server's pushes send it. A `Date` would decode a pushed number as
     /// seconds since 2001.
     public var startedAt: TimeInterval
+    /// True only for a chat, which has no stages: its stage is its status line, as "Working". Absent
+    /// from a ticket's run and from an older server's pushes.
+    public var chat: Bool?
 
     public var id: String { key }
+    public var isChat: Bool { chat == true }
     public var started: Date { Date(timeIntervalSince1970: startedAt) }
     /// How far through its stages, counting the one it's in, for its ring.
     public var progress: Double { Double(min(stageIndex + 1, stageCount)) / Double(max(stageCount, 1)) }
 
     public init(
       key: String, title: String, stage: String, stageIndex: Int, stageCount: Int, status: ActivityStatus,
-      startedAt: TimeInterval
+      startedAt: TimeInterval, chat: Bool? = nil
     ) {
       self.key = key
       self.title = title
@@ -77,6 +81,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       self.stageCount = stageCount
       self.status = status
       self.startedAt = startedAt
+      self.chat = chat
     }
   }
 
@@ -104,9 +109,9 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   /// How far the runs are through their stages together, for the one ring the island shows.
   public var progress: Double { runs.isEmpty ? 0 : runs.map(\.progress).reduce(0, +) / Double(runs.count) }
 
-  /// The activity's content: the tickets running, then those it showed that now wait on the owner,
-  /// each group in the order it began, those waiting keeping their rows first when there are more
-  /// than it has room for. None when there's nothing left to show, which ends it.
+  /// The activity's content: the tickets and chats running, then those it showed that now wait on
+  /// the owner, each group in the order it began, those waiting keeping their rows first when there
+  /// are more than it has room for. None when there's nothing left to show, which ends it.
   public static func of(
     _ conversations: [Ticket], previous: RunsActivity?, now: Date, startedAt: (String) -> TimeInterval
   ) -> RunsActivity? {
@@ -146,15 +151,26 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       runs: runs, running: 0, needs: 0, detail: runs.first.flatMap { byKey[$0.key] }?.activityDetail ?? "Done")
   }
 
-  // Only tickets show, since a chat runs for every turn, a cron's and the heartbeat's too.
+  // The heartbeat and memory run chats of their own in the background, which the owner never waits on.
+  private static let background: Set<String> = ["heartbeat", "memory"]
+
+  // A split's runs show under the conversation that started them.
   private static func shows(_ ticket: Ticket, now: Date) -> Bool {
     let snoozed = ticket.snoozedUntil.flatMap(ISO8601.date).map { $0 > now } ?? false
+    let inBackground = ticket.isChat && ticket.origin.map(background.contains) == true
 
-    return !ticket.isChat && ticket.runOf == nil && !ticket.isArchived && !snoozed
+    return !inBackground && ticket.runOf == nil && !ticket.isArchived && !snoozed
   }
 
+  // A chat has no stages, so its one stage is what it's doing, like "Working".
   private static func run(_ ticket: Ticket, startedAt: TimeInterval) -> Run {
-    Run(
+    if ticket.isChat {
+      return Run(
+        key: ticket.key, title: clip(ticket.summary, titleMax), stage: clip(ticket.statusLine, stageMax),
+        stageIndex: 0, stageCount: 1, status: ActivityStatus(ticket), startedAt: startedAt, chat: true)
+    }
+
+    return Run(
       key: ticket.key,
       title: clip(ticket.summary, titleMax),
       stage: clip(ticket.stageName, stageMax),

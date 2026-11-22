@@ -4,11 +4,12 @@ import SwiftUI
 import VisorKit
 import WidgetKit
 
-/// Every run in one Live Activity. In the Dynamic Island, compact, Sentinel looks toward a ring that
-/// fills stage by stage, or toward the count and one ring when several run, or the word for what a
-/// run needs; expanded, the run with its stages, its time and Stop, each run with its own ring, or
-/// what the run waiting on the owner needs with Approve, Reply and Open. The island is black on
-/// every theme; the Lock Screen follows the theme, and StandBy shows it on black, big.
+/// Every run in one Live Activity, a ticket's or a chat's turn. In the Dynamic Island, compact,
+/// Sentinel looks toward a ring that fills stage by stage, a chat's with a bubble, or toward the
+/// count and one ring when several run, or the word for what a run needs; expanded, the run with
+/// its stages, its time and Stop, each run with its own ring, or what the run waiting on the owner
+/// needs with Approve, Reply and Open. The island is black on every theme; the Lock Screen follows
+/// the theme, and StandBy shows it on black, big.
 struct VisorLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: VisorActivityAttributes.self) { context in
@@ -92,8 +93,11 @@ private struct CompactTrailing: View {
           .contentTransition(.numericText())
       }
     } else if let run = state.runs.first {
-      StageRing(progress: run.progress, color: OnBlack.color(run.status), number: run.stageIndex + 1, lineWidth: 2.5)
-        .frame(width: 22)
+      StageRing(
+        progress: run.progress, color: OnBlack.color(run.status), number: run.ringNumber, symbol: run.ringSymbol,
+        lineWidth: 2.5
+      )
+      .frame(width: 22)
     }
   }
 }
@@ -128,7 +132,11 @@ private struct IslandHeadline: View {
     } else if let run = state.runs.first {
       VStack(alignment: .leading, spacing: 2) {
         Text(run.title).font(.callout.weight(.semibold)).foregroundStyle(OnBlack.text).lineLimit(1)
-        Text(run.line).font(.caption.monospaced()).foregroundStyle(OnBlack.muted).lineLimit(1)
+
+        // A chat's line would only repeat what it's doing, which shows below.
+        if !run.isChat {
+          Text(run.line).font(.caption.monospaced()).foregroundStyle(OnBlack.muted).lineLimit(1)
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -142,7 +150,9 @@ private struct IslandBody: View {
     if VisorLiveActivity.asks(state), let lead = state.lead {
       VStack(alignment: .leading, spacing: 10) {
         Text(state.detail).font(.subheadline).foregroundStyle(OnBlack.muted).lineLimit(2)
-        StageBar(run: lead, color: OnBlack.color(lead.status))
+
+        if !lead.isChat { StageBar(run: lead, color: OnBlack.color(lead.status)) }
+
         AskButtons(run: lead)
       }
     } else if state.runs.count > 1 {
@@ -152,7 +162,8 @@ private struct IslandBody: View {
       }
     } else if let run = state.runs.first {
       VStack(alignment: .leading, spacing: 6) {
-        StageBar(run: run, color: OnBlack.accent)
+        if !run.isChat { StageBar(run: run, color: OnBlack.accent) }
+
         Doing(detail: state.detail, dot: OnBlack.accent, text: OnBlack.muted)
 
         HStack(spacing: 10) {
@@ -231,7 +242,7 @@ private struct IslandRunRow: View {
     HStack(spacing: 10) {
       StageRing(progress: run.progress, color: OnBlack.color(run.status)).frame(width: 20, height: 20)
       (Text(run.title).foregroundStyle(OnBlack.text)
-        + Text(" · \(run.status.needsOwner ? run.key : run.stage)").foregroundStyle(OnBlack.muted))
+        + Text(" · \(run.status.needsOwner && !run.isChat ? run.key : run.stage)").foregroundStyle(OnBlack.muted))
         .font(.subheadline).lineLimit(1)
       Spacer(minLength: 4)
 
@@ -327,7 +338,10 @@ struct ActivityLockScreen: View {
           VStack(alignment: .leading, spacing: 2) {
             Text(run.status.needsOwner ? run.ask : run.title).font(.headline).foregroundStyle(Palette.text)
               .lineLimit(1)
-            Text(run.line).font(.caption.monospaced()).foregroundStyle(Palette.muted).lineLimit(1)
+
+            if !run.isChat {
+              Text(run.line).font(.caption.monospaced()).foregroundStyle(Palette.muted).lineLimit(1)
+            }
           }
 
           Spacer(minLength: 4)
@@ -339,7 +353,7 @@ struct ActivityLockScreen: View {
           }
         }
 
-        StageBar(run: run, color: color(run.status), track: Palette.panelDark)
+        if !run.isChat { StageBar(run: run, color: color(run.status), track: Palette.panelDark) }
 
         if run.status == .running {
           HStack(spacing: 10) {

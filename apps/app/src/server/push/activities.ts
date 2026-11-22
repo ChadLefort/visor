@@ -1,6 +1,6 @@
 import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { isChat, stageNameOf, type Ticket } from '@visor/shared/types';
+import { type ChatOrigin, isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 
 import { clip } from '@/server/chats/text';
 
@@ -12,7 +12,7 @@ type RunStatus = 'running' | 'approval' | 'blocked' | 'question' | 'done';
 
 /** One run in the Live Activity, as `RunsActivity.Run` in the iPhone app names it. */
 export type ActivityRun = {
-  /** The ticket's key, which a person reads too, since only tickets show. */
+  /** The conversation's key, which a person reads for a ticket but not for a chat's generated one. */
   key: string;
   title: string;
   stage: string;
@@ -22,6 +22,8 @@ export type ActivityRun = {
   status: RunStatus;
   /** Seconds since 1970. */
   startedAt: number;
+  /** Set only for a chat, which has no stages: its stage is its status line, as "Working". */
+  chat?: true;
 };
 
 /**
@@ -90,25 +92,44 @@ const detailOf = (ticket: Ticket) =>
     DETAIL_MAX,
   );
 
-// Only tickets show, since a chat runs for every turn, a cron's and the heartbeat's too.
+// The heartbeat and memory run chats of their own in the background, which the owner never waits on.
+const BACKGROUND: ReadonlySet<ChatOrigin> = new Set(['heartbeat', 'memory']);
+
+// A split's runs show under the conversation that started them.
 const shows = (ticket: Ticket, now: number) =>
-  !isChat(ticket) &&
+  !(isChat(ticket) && ticket.origin && BACKGROUND.has(ticket.origin)) &&
   !ticket.runOf &&
   !isArchived(ticket) &&
   !(ticket.snoozedUntil && Date.parse(ticket.snoozedUntil) > now);
 
-const runOf = (ticket: Ticket, startedAt: number): ActivityRun => ({
-  key: ticket.key,
-  title: clip(ticket.summary, TITLE_MAX),
-  stage: clip(stageNameOf(ticket, ticket.stage), STAGE_MAX),
-  stageIndex: Math.max(
-    ticket.stages.findIndex((stage) => stage.id === ticket.stage),
-    0,
-  ),
-  stageCount: Math.max(ticket.stages.length, 1),
-  status: statusOf(ticket),
-  startedAt,
-});
+// A chat has no stages, so its one stage is what it's doing, like "Working".
+const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
+  const run = {
+    key: ticket.key,
+    title: clip(ticket.summary, TITLE_MAX),
+    status: statusOf(ticket),
+    startedAt,
+  };
+
+  if (isChat(ticket))
+    return {
+      ...run,
+      stage: clip(statusLine(ticket), STAGE_MAX),
+      stageIndex: 0,
+      stageCount: 1,
+      chat: true,
+    };
+
+  return {
+    ...run,
+    stage: clip(stageNameOf(ticket, ticket.stage), STAGE_MAX),
+    stageIndex: Math.max(
+      ticket.stages.findIndex((stage) => stage.id === ticket.stage),
+      0,
+    ),
+    stageCount: Math.max(ticket.stages.length, 1),
+  };
+};
 
 type ContentInput = {
   conversations: Ticket[];
@@ -125,7 +146,7 @@ const byStart = (a: Row, b: Row) =>
   a.run.startedAt - b.run.startedAt || a.run.key.localeCompare(b.run.key);
 
 /**
- * The activity's content: the tickets running, then those it showed that now wait on the owner,
+ * The activity's content: the tickets and chats running, then those it showed that now wait on the owner,
  * each group in the order it began. Those waiting keep their rows first when there are more than it
  * has room for. None when there's nothing left to show, which ends it.
  */
@@ -284,7 +305,7 @@ const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: 
 const startsActivity = (ticket: Ticket, input: SyncInput, now: number) =>
   shows(ticket, now) && !input.focused && !input.quiet.has(ticket.key);
 
-// Starts the activity through push-to-start on each phone that has none, once a ticket began
+// Starts the activity through push-to-start on each phone that has none, once a run began
 // running. A phone it was sent to gets no other start until its activity's token arrives. The
 // push-to-start tokens still worth keeping.
 const startActivities = async (began: Ticket[], input: SyncInput, sync: Sync) => {
@@ -361,7 +382,7 @@ const takeStock = (stock: Stock, conversations: Map<string, Ticket>, now: number
 /**
  * Keeps each phone's Live Activity in step with the runs: an update when a run's stage or status
  * changes, an end once nothing runs or waits on the owner, and a start through push-to-start when
- * a ticket begins running on a phone with none. The first look only takes stock. Returns the
+ * a ticket or a chat's turn begins running on a phone with none. The first look only takes stock. Returns the
  * tokens still worth keeping.
  */
 export const createActivitySync = () => {

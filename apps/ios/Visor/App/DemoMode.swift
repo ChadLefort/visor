@@ -17,7 +17,7 @@
     static var quickAsk: Bool { defaults.bool(forKey: "VisorQuickAskDemo") }
 
     /// Shows stand-in runs in the Live Activity instead of the demo's: `-VisorActivityDemo working`,
-    /// `many` or `needs`.
+    /// `chat`, `many` or `needs`.
     static var activity: String? { defaults.string(forKey: "VisorActivityDemo") }
 
     /// Draws the runs' StandBy layout full screen, which the simulator can't show itself:

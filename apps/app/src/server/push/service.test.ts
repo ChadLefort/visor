@@ -994,15 +994,14 @@ it('sends a phone one start until its activity hands back a token, however many 
   expect(liveEvents(apns)).toEqual(['start', 'update']);
 });
 
-it('starts no Live Activity for a chat, or while the owner has the work in view or sits at the desktop', async () => {
+it("starts no Live Activity for the heartbeat's chat, or while the owner has the work in view or sits at the desktop", async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], [chat('waiting')]);
 
   await push.registerPhone({ token: phoneToken, environment: 'development' });
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   await push.fire();
 
-  // A chat runs for every turn, a cron's and the heartbeat's too.
-  show({ chats: [chat('running')] });
+  show({ chats: [{ ...chat('running'), origin: 'heartbeat' }] });
   await push.fire();
 
   push.presence({ page: 'desk-page-01', desktopFocused: true });
@@ -1025,6 +1024,22 @@ it('starts no Live Activity for a chat, or while the owner has the work in view 
   await push.fire();
 
   expect(liveEvents(apns)).toEqual(['start']);
+});
+
+it("starts a Live Activity for a chat's turn, and ends it when the turn does", async () => {
+  const { push, apns, show } = await phones([], [chat('waiting')]);
+
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await push.fire();
+
+  show({ chats: [{ ...chat('running'), origin: 'cron' }] });
+  await push.fire();
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  show({ chats: [{ ...chat('waiting'), origin: 'cron' }] });
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['start', 'end']);
 });
 
 it("keeps each phone's Live Activity for a conversation, and starts one only on a phone without", async () => {

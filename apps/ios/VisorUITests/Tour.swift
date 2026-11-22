@@ -342,9 +342,10 @@ final class Tour: XCTestCase {
     if changed.waitForExistence(timeout: 3) { changed.tap() }
   }
 
-  /// The runs' Live Activity with stand-in runs: one working, several, and one waiting on the owner.
+  /// The runs' Live Activity with stand-in runs: one working, a chat, several, and one waiting on the
+  /// owner.
   func testRunsIsland() {
-    for demo in ["working", "many", "needs"] {
+    for demo in ["working", "chat", "many", "needs"] {
       app.launchArguments = ["-VisorServer", server, "-VisorActivityDemo", demo]
       launchPastIconNote()
       sleep(3)

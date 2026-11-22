@@ -70,6 +70,22 @@ private func theActivityShowsWhatTheServerPushes(_ item: RunsCase) throws {
   #expect(try JSONDecoder().decode(RunsActivity.self, from: json).lead == run)
 }
 
+@Test func aChatRunDecodesWithOrWithoutItsFlag() throws {
+  let ticket =
+    #"{"key":"TEST-1","title":"Fix it","stage":"Plan","stageIndex":0,"stageCount":4,"status":"running","startedAt":12}"#
+  let chat =
+    #"{"key":"chat-1","title":"Notes","stage":"Working","stageIndex":0,"stageCount":1,"status":"running","startedAt":12,"chat":true}"#
+  let runs = try JSONDecoder().decode([RunsActivity.Run].self, from: Data("[\(ticket),\(chat)]".utf8))
+
+  #expect(runs.map(\.isChat) == [false, true])
+  #expect(runs.map(\.chat) == [nil, true])
+
+  // A ticket's run leaves the flag out, as the server's does, so the two compare equal.
+  let encoded = try #require(String(data: JSONEncoder().encode(runs[0]), encoding: .utf8))
+
+  #expect(!encoded.contains("chat"))
+}
+
 @Test func aRingFillsByTheStageItsIn() {
   let run = { (index: Int, count: Int) in
     RunsActivity.Run(

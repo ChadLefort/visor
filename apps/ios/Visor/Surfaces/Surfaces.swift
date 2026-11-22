@@ -34,7 +34,7 @@ enum Surfaces {
   }
 }
 
-/// The phone's one Live Activity for every run: started when a ticket runs, updated as runs move and
+/// The phone's one Live Activity for every run: started when a ticket or a chat's turn runs, updated as runs move and
 /// wait on the owner, and ended with what each run came to once nothing runs or waits. Pushes from
 /// the server take over once APNs is set up; until then the app keeps it current while it's open,
 /// with the content the server would push.
@@ -88,7 +88,7 @@ enum LiveActivities {
   }
 
   #if DEBUG
-    /// Stand-in runs for the island tours: `-VisorActivityDemo working`, `many` or `needs`.
+    /// Stand-in runs for the island tours: `-VisorActivityDemo working`, `chat`, `many` or `needs`.
     static func sample(_ name: String) -> RunsActivity {
       let now = Date.now.timeIntervalSince1970
       let run = { (key: String, title: String, stage: String, index: Int, status: ActivityStatus, ago: Double) in
@@ -98,12 +98,16 @@ enum LiveActivities {
       let login = run("TEST-428", "Fix the login loop", "Implement", 3, .running, 724)
       let board = run("TEST-431", "Chamber board on phones", "Validate", 4, .running, 221)
       let footer = run("TEST-429", "Footer year", "Review", 5, .approval, 1800)
+      let notes = RunsActivity.Run(
+        key: "chat-7f3a", title: "Turret calibration notes", stage: "Working", stageIndex: 0, stageCount: 1,
+        status: .running, startedAt: now - 40, chat: true)
 
       switch name {
       case "many":
         return RunsActivity(
-          runs: [login, board, run("TEST-433", "Turret calibration notes", "Plan", 0, .running, 40)], running: 3,
-          needs: 0, detail: "Implement")
+          runs: [login, board, notes], running: 3, needs: 0, detail: "Implement")
+      case "chat":
+        return RunsActivity(runs: [notes], running: 1, needs: 0, detail: "Working")
       case "needs":
         return RunsActivity(
           runs: [login, board, footer], running: 2, needs: 1,

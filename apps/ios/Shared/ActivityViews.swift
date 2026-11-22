@@ -43,26 +43,33 @@ extension ActivityStatus {
 }
 
 extension RunsActivity.Run {
-  /// "TEST-428 · Implement".
-  var line: String { "\(key) · \(stage)" }
+  /// "TEST-428 · Implement", or a chat's "Working", since its generated key means nothing to read.
+  var line: String { isChat ? stage : "\(key) · \(stage)" }
 
   /// What the island says a run waiting on the owner is ready for, like "TEST-429 is ready for Review".
   var ask: String {
-    switch status {
-    case .approval: "\(key) is ready for \(stage)"
-    case .question: "\(key) asks a question"
-    case .blocked: "\(key) is blocked in \(stage)"
+    let name = isChat ? title : key
+
+    return switch status {
+    case .approval: "\(name) is ready for \(stage)"
+    case .question: "\(name) asks a question"
+    case .blocked: "\(name) is blocked in \(stage)"
     default: title
     }
   }
+
+  /// A ticket's ring says the stage it's in; a chat's shows a chat bubble, since it has no stages.
+  var ringNumber: Int? { isChat ? nil : stageIndex + 1 }
+  var ringSymbol: String? { isChat ? "bubble.left.fill" : nil }
 }
 
-/// A run's ring, filled stage by stage, with the stage it's in when there's room.
+/// A run's ring, filled stage by stage, with the stage it's in, or a chat's bubble, when there's room.
 struct StageRing: View {
   let progress: Double
   let color: Color
   var track: Color = OnBlack.track
   var number: Int?
+  var symbol: String?
   var lineWidth: CGFloat = 3
 
   var body: some View {
@@ -75,6 +82,8 @@ struct StageRing: View {
       if let number {
         Text("\(number)").font(.system(size: 9, weight: .semibold, design: .monospaced)).foregroundStyle(OnBlack.text)
           .minimumScaleFactor(0.6)
+      } else if let symbol {
+        Image(systemName: symbol).font(.system(size: 8, weight: .semibold)).foregroundStyle(OnBlack.text)
       }
     }
     .padding(lineWidth / 2)

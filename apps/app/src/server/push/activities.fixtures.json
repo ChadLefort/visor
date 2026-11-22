@@ -58,23 +58,40 @@
     }
   },
   {
-    "name": "chats, a split's runs, archived and snoozed tickets don't show",
+    "name": "heartbeat and memory chats, a split's runs, archived and snoozed tickets don't show",
     "now": "2026-11-20T12:00:00.000Z",
     "tickets": [
       {
-        "key": "chat-a1b2",
+        "key": "chat-mind",
         "source": "local",
         "kind": "chat",
-        "summary": "Work on chat-a1b2",
+        "summary": "Chat chat-mind",
         "description": "",
-        "conversationId": "c-chat-a1b2",
+        "conversationId": "c-chat-mind",
         "mode": "manual",
         "status": "running",
         "stage": "research",
         "stages": [],
         "createdAt": "2026-11-20T10:00:00.000Z",
         "updatedAt": "2026-11-20T11:00:00.000Z",
-        "results": []
+        "results": [],
+        "origin": "memory"
+      },
+      {
+        "key": "chat-beat",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-beat",
+        "description": "",
+        "conversationId": "c-chat-beat",
+        "mode": "manual",
+        "status": "running",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "origin": "heartbeat"
       },
       {
         "key": "TEST-2",
@@ -245,6 +262,217 @@
       "running": 1,
       "needs": 0,
       "detail": "Plan"
+    }
+  },
+  {
+    "name": "the owner's chats and those cron, Discord, voice and agents start show while a turn runs",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "chat-mine",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-mine",
+        "description": "",
+        "conversationId": "c-chat-mine",
+        "mode": "manual",
+        "status": "running",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "chat-cron",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-cron",
+        "description": "",
+        "conversationId": "c-chat-cron",
+        "mode": "manual",
+        "status": "running",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "origin": "cron"
+      },
+      {
+        "key": "chat-disc",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-disc",
+        "description": "",
+        "conversationId": "c-chat-disc",
+        "mode": "manual",
+        "status": "running",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "origin": "discord"
+      },
+      {
+        "key": "chat-talk",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-talk",
+        "description": "",
+        "conversationId": "c-chat-talk",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "origin": "voice"
+      },
+      {
+        "key": "chat-help",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-help",
+        "description": "",
+        "conversationId": "c-chat-help",
+        "mode": "manual",
+        "status": "running",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "origin": "agent"
+      }
+    ],
+    "previous": null,
+    "startedAt": {
+      "chat-mine": 100,
+      "chat-cron": 200,
+      "chat-disc": 300,
+      "chat-help": 400
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "chat-mine",
+          "title": "Chat chat-mine",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 100,
+          "chat": true
+        },
+        {
+          "key": "chat-cron",
+          "title": "Chat chat-cron",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 200,
+          "chat": true
+        },
+        {
+          "key": "chat-disc",
+          "title": "Chat chat-disc",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 300,
+          "chat": true
+        }
+      ],
+      "running": 4,
+      "needs": 0,
+      "detail": "Working"
+    }
+  },
+  {
+    "name": "a chat whose turn ended drops, and one that asked a question stays",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "chat-done",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-done",
+        "description": "",
+        "conversationId": "c-chat-done",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "chat-asks",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-asks",
+        "description": "",
+        "conversationId": "c-chat-asks",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "question": "Which branch?"
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "chat-done",
+          "title": "Chat chat-done",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 50,
+          "chat": true
+        },
+        {
+          "key": "chat-asks",
+          "title": "Chat chat-asks",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 60,
+          "chat": true
+        }
+      ],
+      "running": 2,
+      "needs": 0,
+      "detail": "Working"
+    },
+    "startedAt": {},
+    "expected": {
+      "runs": [
+        {
+          "key": "chat-asks",
+          "title": "Chat chat-asks",
+          "stage": "Asked a question",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "question",
+          "startedAt": 60,
+          "chat": true
+        }
+      ],
+      "running": 0,
+      "needs": 1,
+      "detail": "Which branch?"
     }
   },
   {
