@@ -1,3 +1,4 @@
+import { SYNTAX_THEMES } from '@visor/shared/appearance/themes';
 import {
   CODE_SEARCH_MODES,
   CodeLintSchema,
@@ -16,6 +17,7 @@ import { type ApiEnv, jsonBody, queryOf } from '@/lib/http/middleware.server';
 import { json } from '@/lib/http/response.server';
 
 import { resolveEditorTarget } from './files/editor-target';
+import { withQuickColors } from './highlight';
 import type { createCodeView } from './view';
 
 type Code = ReturnType<typeof createCodeView>;
@@ -42,6 +44,15 @@ const optionalParam = (name: string, limit: number) => {
 const flag = z.union([z.string(), z.array(z.string())]).optional();
 
 const FileQuerySchema = z.object({ folder: param('folder', 4096), path: param('path', 4096) });
+
+const FileReadQuerySchema = FileQuerySchema.extend({
+  theme: z
+    .enum(
+      SYNTAX_THEMES.map(([id]) => id),
+      { error: 'Name a syntax theme Visor has.' },
+    )
+    .optional(),
+});
 
 const FolderQuerySchema = z.object({ folder: param('folder', 4096) });
 
@@ -145,10 +156,10 @@ const reads = (code: Code) =>
     .get(EDITOR_API_PATHS.tree, queryOf(FolderQuerySchema), async (c) =>
       c.json(await code.tree(c.req.valid('query').folder)),
     )
-    .get(EDITOR_API_PATHS.file, fileQuery, async (c) => {
-      const { folder, path } = c.req.valid('query');
+    .get(EDITOR_API_PATHS.file, queryOf(FileReadQuerySchema), async (c) => {
+      const { folder, path, theme } = c.req.valid('query');
 
-      return c.json(await code.file(folder, path));
+      return c.json(await withQuickColors(await code.file(folder, path), theme));
     })
     .get(EDITOR_API_PATHS.head, fileQuery, async (c) => {
       const { folder, path } = c.req.valid('query');

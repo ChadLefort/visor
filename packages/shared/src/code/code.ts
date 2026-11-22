@@ -1,6 +1,8 @@
 import escapeStringRegexp from 'escape-string-regexp';
 import * as z from 'zod/mini';
 
+import { CodeHighlightSchema } from './highlight';
+
 /** A file's Git change in the file tree's terms. Clean files have none. */
 export const CodeStatusSchema = z.enum(['added', 'deleted', 'modified', 'renamed', 'untracked']);
 
@@ -141,6 +143,8 @@ export const CodeTextFileSchema = z.object({
   refused: z.optional(z.string()),
   /** Too big to edit, so it shows without colors, Git marks or a language server. */
   large: z.optional(z.literal(true)),
+  /** Its colors in the theme the read named, when the server had them quickly. */
+  highlight: z.optional(CodeHighlightSchema),
 });
 
 export const CodeFileSchema = z.union([
