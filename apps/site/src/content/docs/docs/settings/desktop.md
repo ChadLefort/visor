@@ -143,7 +143,7 @@ A pane for another instance works like this Mac's own, with these differences:
 - A button in the toolbar shows the instance's icon and color. Point at it, tab to it or tap it, and for an instance named Cake it says **Cake's agent is using this Mac's browser pane.** It lights up for 5 seconds after the agent acts on a page.
 - Its sign-out button signs out of that chat's pane only, since no other chat shares its profile.
 
-The pane can take up to about 2 seconds to appear after the chat opens, since the board checks linked panes in the background. When the chat isn't open in this window, the agent uses the Chrome debugging address set on its own instance, as above. With the switch off, the globe says **Cake can't use this Mac's browser pane yet.** Its **Open Settings** opens this Mac's Settings at the switch. The agent's error says to turn the switch on.
+The pane can take up to about 2 seconds to appear after the chat opens, since the board checks linked panes in the background. When the chat isn't open in this window, the agent uses the Chrome debugging address set on its own instance, as above. A chat whose pane opened on another computer keeps it there, and its own instance's window shows no pane for it. With the switch off, the globe says **Cake can't use this Mac's browser pane yet.** Its **Open Settings** opens this Mac's Settings at the switch. The agent's error says to turn the switch on.
 
 Known limits:
 

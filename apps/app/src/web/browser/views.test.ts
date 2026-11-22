@@ -624,13 +624,14 @@ it("draws another instance's pane in the partition its board names, and nothing 
   expect(cleared).toEqual([]);
 });
 
-it("draws a pane on another instance's page only in a linked partition, and any pane at home", () => {
+it("draws a pane on another instance's page only in a linked partition, and at home any other", () => {
   const browser = { id: 'tab', url: '' };
 
   expect(drawsHere({ ...browser, partition: LINKED }, true)).toBe(true);
   expect(drawsHere(browser, true)).toBe(false);
   expect(drawsHere({ ...browser, partition: 'persist:visor-_general' }, true)).toBe(false);
   expect(drawsHere(browser, false)).toBe(true);
+  expect(drawsHere({ ...browser, partition: LINKED }, false)).toBe(false);
 });
 
 it("never clears a linked pane's profile as a gone conversation's own", () => {
@@ -647,17 +648,27 @@ it("never clears a linked pane's profile as a gone conversation's own", () => {
   expect(cleared).not.toContain(LINKED);
 });
 
-it("ignores a board's partition on this computer's own page", () => {
+it('makes no view at home for a chat whose pane is on another computer, whatever partition the board names', () => {
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
   Object.assign(window, { visorDesktop: homeBridge([]) });
 
   const { handlers } = open();
-  const key = `PROJ-${++tickets}`;
-  const ticket = { ...generalTicket, key, browser: { id: 'tab', url: '', partition: LINKED } };
+  const browser = { id: 'tab', url: 'https://example.test/' };
 
-  syncDesktopBrowsers([ticket], [], handlers, [], gone(), false);
+  const elsewhere = {
+    ...generalTicket,
+    key: `PROJ-${++tickets}`,
+    browser: { ...browser, partition: LINKED, host: { name: 'Mac' } },
+  };
 
-  expect(viewOf(key, 'tab').getAttribute('partition')).toBe(`persist:visor-${key.toLowerCase()}`);
+  const own = { ...generalTicket, key: `PROJ-${++tickets}`, browser };
+
+  syncDesktopBrowsers([elsewhere, own], [], handlers, [], gone(), false);
+
+  expect(desktopBrowserView(elsewhere.key, 'tab')).toBeUndefined();
+  expect(viewOf(own.key, 'tab').getAttribute('partition')).toBe(
+    `persist:visor-${own.key.toLowerCase()}`,
+  );
 });
 
 it('gives no view at home to a key whose own profile would pass for a linked one', () => {

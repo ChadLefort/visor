@@ -201,11 +201,12 @@ export const desktopBrowserSupport = (elsewhere: boolean, paneHost: string | und
   desktopBrowserTag() && (!elsewhere || paneHost !== undefined);
 
 /**
- * Whether this page draws a conversation's pane: this computer's own page always, and another
- * instance's only in a partition this computer made for that instance's chat.
+ * Whether this page draws a conversation's pane: another instance's page only in a partition this
+ * computer made for that instance's chat, and this computer's own page in any other, since a chat
+ * of its own whose pane is on another computer is drawn there.
  */
 export const drawsHere = (browser: Ticket['browser'], elsewhere: boolean) =>
-  !elsewhere || (browser?.partition !== undefined && LINKED_PARTITION.test(browser.partition));
+  (browser?.partition !== undefined && LINKED_PARTITION.test(browser.partition)) === elsewhere;
 
 /**
  * What a view's page can ask of the pane: a link that wants a new window opens a new tab, a
@@ -627,7 +628,9 @@ const free = (key: string, ticket: TicketViews, browser: BrowserTabs | undefined
  * pass for a linked one.
  */
 const viewProfile = (ticket: Ticket, folders: ReadonlySet<string>, elsewhere: boolean) => {
-  if (elsewhere) return drawsHere(ticket.browser, true) ? ticket.browser?.partition : undefined;
+  if (!drawsHere(ticket.browser, elsewhere)) return undefined;
+
+  if (elsewhere) return ticket.browser?.partition;
 
   const profile = browserProfile(ticket, folders);
 
