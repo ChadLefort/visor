@@ -1207,6 +1207,18 @@ a.button-quiet:hover {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* The phone stands two rows tall, its screen filling the card. */
+.tall {
+  grid-row: span 2;
+}
+
+.tall img {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0;
+  object-position: top center;
+}
+
 .feature h3 {
   margin: var(--space-5) var(--space-5) 0;
   font: 300 var(--text-xl) var(--mono);
@@ -1627,6 +1639,15 @@ a.button-quiet:hover {
 
   .bento {
     grid-template-columns: 1fr;
+  }
+
+  .tall {
+    grid-row: auto;
+  }
+
+  .tall img {
+    flex: none;
+    height: 520px;
   }
 }
 
