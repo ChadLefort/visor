@@ -4,6 +4,7 @@ import type { EditorSurface } from '@visor/editor/host';
 import { createPhoneHost, type PhoneHost } from '@/web/commands/phone-host';
 
 import { phoneCommentMethods, phoneComments } from './phone-comments';
+import type { DiffMethod, PhoneMethods } from './phone-protocol';
 import { phoneTabs } from './phone-tabs';
 
 /**
@@ -18,8 +19,10 @@ export const phoneEditor = (
   const { tabs, methods } = phoneTabs(host);
   const surface: EditorSurface = { comments: phoneComments(client, host), tabs };
 
-  return {
-    surface,
-    serve: () => host.serve({ ...phoneCommentMethods(client, reveal), ...methods }),
+  const served: Omit<PhoneMethods, 'run' | DiffMethod> = {
+    ...phoneCommentMethods(client, ({ line }) => reveal(line)),
+    ...methods,
   };
+
+  return { surface, serve: () => host.serve(served) };
 };

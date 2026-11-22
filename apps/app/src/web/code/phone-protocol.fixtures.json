@@ -108,6 +108,101 @@
       "active": "README.md"
     },
     {
+      "type": "comments",
+      "folder": "/repo",
+      "threads": [
+        {
+          "id": "d1",
+          "by": "owner",
+          "path": "src/cart.ts",
+          "first": 7,
+          "last": 7,
+          "label": "src/cart.ts:7 (old)",
+          "text": "Why did this go?",
+          "quote": "const total = 0;",
+          "at": "2026-11-20T12:00:00.000Z",
+          "conversation": {
+            "key": "TEST-431",
+            "summary": "Add the greeting banner"
+          },
+          "replies": [],
+          "replyable": false
+        }
+      ],
+      "kept": [
+        {
+          "id": "d1",
+          "path": "src/cart.ts",
+          "line": 7,
+          "endLine": 7,
+          "text": "const total = 0;",
+          "note": "Why did this go?",
+          "oldSide": "working",
+          "scope": "working",
+          "sentTo": "Add the greeting banner",
+          "sentKey": "TEST-431",
+          "sentAt": "2026-11-20T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "type": "compose",
+      "draft": {
+        "folder": "/repo",
+        "path": "src/cart.ts",
+        "first": 7,
+        "last": 8,
+        "text": "const total = 0;\nconst count = 0;",
+        "note": "",
+        "oldSide": "branch",
+        "scope": "branch"
+      },
+      "label": "src/cart.ts:7-8 (old)",
+      "conversations": [
+        {
+          "key": "TEST-431",
+          "summary": "Add the greeting banner"
+        }
+      ]
+    },
+    {
+      "type": "changes",
+      "scope": "branch",
+      "scopes": [
+        {
+          "id": "working",
+          "label": "Working tree"
+        },
+        {
+          "id": "branch",
+          "label": "Against main"
+        },
+        {
+          "id": "base",
+          "label": "Against base"
+        }
+      ],
+      "files": [
+        {
+          "path": "src/cart.ts",
+          "name": "cart.ts",
+          "folder": "src",
+          "change": "modified",
+          "added": 3,
+          "removed": 2
+        },
+        {
+          "path": "README.md",
+          "name": "README.md",
+          "from": "docs/README.md",
+          "change": "renamed",
+          "added": 0,
+          "removed": 0
+        }
+      ],
+      "active": "src/cart.ts"
+    },
+    {
       "type": "log",
       "text": "host true run object hydrated true"
     }
@@ -159,7 +254,8 @@
     },
     "refresh": {},
     "reveal": {
-      "line": 3
+      "line": 7,
+      "id": "d1"
     },
     "openTab": {
       "path": "src/index.ts"
@@ -170,6 +266,10 @@
     "closeOtherTabs": {
       "path": "README.md"
     },
+    "showFile": {
+      "path": "src/cart.ts"
+    },
+    "scope": "base",
     "run": "comment-lines"
   },
   "commands": [

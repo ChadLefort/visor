@@ -1,0 +1,10 @@
+import type { DiffScope } from '@visor/shared/types';
+
+export const SCOPES: DiffScope[] = ['working', 'branch', 'base'];
+
+// Phones show the short label so the scopes, Files and Refresh share one row.
+export const SCOPE_LABELS: Record<DiffScope, { full: string; short: string }> = {
+  working: { full: 'Working tree', short: 'Working' },
+  branch: { full: 'Against main', short: 'Main' },
+  base: { full: 'Against base', short: 'Base' },
+};

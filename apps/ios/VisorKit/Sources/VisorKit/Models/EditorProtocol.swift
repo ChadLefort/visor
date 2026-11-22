@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the editor's page tells the app while the app hosts the Code view, by the `type` each
+/// What the editor's or a diff's page tells the app while the app hosts it, by the `type` each
 /// message carries (`code/phone-protocol.ts`, whose fixture the tests decode).
 public enum EditorMessage: Decodable, Sendable {
   case ready
@@ -10,6 +10,7 @@ public enum EditorMessage: Decodable, Sendable {
   /// A marker was tapped: the threads that start on its line.
   case open([String])
   case tabs(EditorTabsReport)
+  case changes(DiffChangesReport)
   /// The page's errors, which debug builds post for tours to read.
   case log(String)
 
@@ -25,6 +26,7 @@ public enum EditorMessage: Decodable, Sendable {
     case "compose": self = .compose(try CodeCommentRequest(from: decoder))
     case "open": self = .open(try container.decode([String].self, forKey: .ids))
     case "tabs": self = .tabs(try EditorTabsReport(from: decoder))
+    case "changes": self = .changes(try DiffChangesReport(from: decoder))
     case "log": self = .log(try container.decode(String.self, forKey: .text))
     case let type:
       throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "No message \(type)")
@@ -41,9 +43,10 @@ public enum EditorMessage: Decodable, Sendable {
   }
 }
 
-/// What the app calls on the page's `window.visorPhone`, each with an input the page checks.
+/// What the app calls on the page's `window.visorPhone`, each with an input the page checks. The editor
+/// serves the tabs', a diff `showFile` and `scope`.
 public enum EditorMethod: String, CaseIterable, Sendable {
-  case message, sent, dismiss, seed, refresh, reveal, openTab, closeTab, closeOtherTabs, run
+  case message, sent, dismiss, seed, refresh, reveal, openTab, closeTab, closeOtherTabs, showFile, scope, run
 }
 
 /// The page's commands the app offers in its bar and edit menu, by their ids in

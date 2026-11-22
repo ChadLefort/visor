@@ -1,0 +1,27 @@
+/* The diff alone, filling the iPhone app's screen under its bar. */
+.phone-changes {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* A line's threads open in the app's sheets, so the line only marks them. */
+.phone-changes .review-line-thread {
+  padding: 4px 8px;
+}
+
+.review-line-marker {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0 10px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: var(--text-sm);
+}

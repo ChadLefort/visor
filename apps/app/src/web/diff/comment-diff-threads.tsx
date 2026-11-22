@@ -25,70 +25,87 @@ export const shownLine = (
   return undefined;
 };
 
-type DiffPlace = { folder: string; files: readonly FileDiffMetadata[]; scope: DiffScope };
+type DiffPlace = { files: readonly FileDiffMetadata[]; scope: DiffScope };
+
+/** Where among the diff's lines a comment goes. */
+type Spot = Pick<DiffThread, 'file' | 'side' | 'line'>;
 
 const fileNamed = (files: DiffPlace['files'], name: string) =>
   files.find((file) => file.name === name);
 
-const sentThread = (
-  { folder, files, scope }: DiffPlace,
-  { comment, thread }: SentCard,
-): DiffThread[] => {
+const sentSpot = ({ files, scope }: DiffPlace, { comment }: SentCard): Spot | undefined => {
   // An old side's lines only mean something in the comparison they were written in.
-  if (comment.whole || (comment.oldSide && comment.oldSide !== scope)) return [];
+  if (comment.whole || (comment.oldSide && comment.oldSide !== scope)) return undefined;
 
   const side = comment.oldSide ? 'old' : 'new';
   const last = commentEndLine(comment);
   const line = shownLine(fileNamed(files, comment.path), side, comment.line, last);
 
-  if (line === undefined) return [];
-
-  const content = (
-    <SentCommentCard
-      folder={folder}
-      comment={comment}
-      thread={thread}
-      onDismiss={() => dismissSent(folder, comment.id)}
-    />
-  );
-
-  return [{ id: comment.id, file: comment.path, side, line, content }];
+  return line === undefined ? undefined : { file: comment.path, side, line };
 };
 
-const agentThread = (
-  { folder, files }: DiffPlace,
-  { comment, conversation, thread }: AgentCard,
-): DiffThread[] => {
+const agentSpot = ({ files }: DiffPlace, { comment }: AgentCard): Spot | undefined => {
   const line = shownLine(fileNamed(files, comment.path), 'new', comment.line, comment.endLine);
 
-  if (line === undefined) return [];
-
-  const content = (
-    <AgentCommentCard
-      folder={folder}
-      comment={comment}
-      conversation={conversation}
-      thread={thread}
-    />
-  );
-
-  return [{ id: comment.id, file: comment.path, side: 'new', line, content }];
+  return line === undefined ? undefined : { file: comment.path, side: 'new', line };
 };
 
-/** Sent comments and the agent's on the lines this diff shows, as threads among its lines. */
-export const useCommentDiffThreads = (
+const placed = <Card,>(cards: Card[], spotOf: (card: Card) => Spot | undefined) =>
+  cards.flatMap((card) => {
+    const spot = spotOf(card);
+
+    return spot ? [{ card, spot }] : [];
+  });
+
+/** The comments on the lines this diff shows, each with where it goes. */
+export const placeComments = (
+  place: DiffPlace,
+  { sent, agent }: { sent: SentCard[]; agent: AgentCard[] },
+) => ({
+  sent: placed(sent, (card) => sentSpot(place, card)),
+  agent: placed(agent, (card) => agentSpot(place, card)),
+});
+
+export type DiffComments = ReturnType<typeof placeComments>;
+
+/** Sent comments and the agent's in the folder, placed on this diff. */
+export const useDiffComments = (
   folder: string | undefined,
   files: readonly FileDiffMetadata[],
   scope: DiffScope,
-): DiffThread[] => {
-  const { sent, agent } = useFolderComments(folder);
+) => placeComments({ files, scope }, useFolderComments(folder));
 
-  if (!folder) return [];
+/** The comments as marked lines, for an app that opens them in its own sheets. */
+export const markedThreads = ({ sent, agent }: DiffComments): DiffThread[] =>
+  [...sent, ...agent].map(({ card, spot }) => ({ id: card.comment.id, ...spot }));
 
-  const place = { folder, files, scope };
+/** The comments as cards among the diff's lines. */
+export const diffThreads = (folder: string | undefined, comments: DiffComments): DiffThread[] =>
+  folder ? cardThreads(folder, comments) : [];
 
-  return [
-    ...sent.flatMap((card) => sentThread(place, card)),
-    ...agent.flatMap((card) => agentThread(place, card)),
-  ];
-};
+const cardThreads = (folder: string, { sent, agent }: DiffComments): DiffThread[] => [
+  ...sent.map(({ card: { comment, thread }, spot }) => ({
+    id: comment.id,
+    ...spot,
+    content: (
+      <SentCommentCard
+        folder={folder}
+        comment={comment}
+        thread={thread}
+        onDismiss={() => dismissSent(folder, comment.id)}
+      />
+    ),
+  })),
+  ...agent.map(({ card: { comment, conversation, thread }, spot }) => ({
+    id: comment.id,
+    ...spot,
+    content: (
+      <AgentCommentCard
+        folder={folder}
+        comment={comment}
+        conversation={conversation}
+        thread={thread}
+      />
+    ),
+  })),
+];
