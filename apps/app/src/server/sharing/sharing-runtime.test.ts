@@ -167,6 +167,8 @@ test('failed cleanup retains the resource, including failed startup cleanup hand
 });
 
 test('wire sharing options and status reject authority, callbacks, unsafe paths and URLs', () => {
+  expect(parseSharingOptions(options).hostname).toBe('visor.local');
+
   for (const value of [
     null,
     {},

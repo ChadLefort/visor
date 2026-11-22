@@ -161,7 +161,7 @@ const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<Sha
     ...(saved.ownAddress ? { ownAddress: saved.ownAddress } : {}),
     certificate: own ? 'own' : 'visor',
     phones: saved.phones,
-    publishing: parts.mdns.publishing,
+    publishing: parts.mdns.publishing(),
     macTrust,
     ...(problem ? { problem } : {}),
   };

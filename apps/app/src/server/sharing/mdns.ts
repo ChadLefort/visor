@@ -108,7 +108,7 @@ export const bonjourPublisher = (hostname: string, port: number, address: string
 });
 
 const bonjour = (run: Run) => ({
-  publishing: 'bonjour' as const,
+  publishing: () => 'bonjour' as const,
   resolve: async (hostname: string) =>
     dnsSdAddresses(await run([DNS_SD, '-G', 'v4', hostname], ASK_MS), hostname),
   browse: async (): Promise<(Found | undefined)[]> => {
@@ -136,10 +136,11 @@ const bonjour = (run: Run) => ({
 
 // Linux publishes with Avahi when it's installed, the services pointing at the network name.
 const avahi = ({ platform, run, which }: MdnsTools) => {
-  const publish = platform === 'linux' ? which('avahi-publish') : undefined;
+  // Looked up each time, so Avahi installed while Visor runs is used from then on.
+  const publisher = () => (platform === 'linux' ? which('avahi-publish') : undefined);
 
   return {
-    publishing: publish ? ('avahi' as const) : ('none' as const),
+    publishing: () => (publisher() ? ('avahi' as const) : ('none' as const)),
     resolve: async (hostname: string) => {
       const resolver = which('avahi-resolve');
 
@@ -155,6 +156,8 @@ const avahi = ({ platform, run, which }: MdnsTools) => {
         : [];
     },
     advertCommands: (advert: Advert) => {
+      const publish = publisher();
+
       if (!publish) return [];
 
       const port = String(advert.port);

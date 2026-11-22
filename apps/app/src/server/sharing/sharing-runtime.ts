@@ -50,7 +50,7 @@ export const parseSharingOptions = (value: unknown): SharingOptions => {
     throw new Error('Invalid LAN sharing options.');
   }
 
-  return parsed.data;
+  return { ...parsed.data, hostname: parsed.data.hostname ?? DEFAULT_HOSTNAME };
 };
 
 /** The options given on the command line; sharing finds the rest when it starts. */
@@ -176,7 +176,7 @@ export const createSharingRuntime = (input: RuntimeInput) => {
   const state: RuntimeState = { stopping: false, serial: createSerial() };
   const status = () => runtimeStatus(state);
 
-  // The control socket validated the options; the default name is filled in only here.
+  // The control socket validated the options and filled in the default name; a restart's may not have.
   const share = (options: SharingOptions) => {
     const validated = { ...options, hostname: options.hostname ?? DEFAULT_HOSTNAME };
 
