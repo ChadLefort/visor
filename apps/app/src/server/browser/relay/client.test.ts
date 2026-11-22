@@ -96,6 +96,24 @@ test('a refresh keeps the last answer when the computer is away, and drops a pan
   expect(panes.get('7')).toBeUndefined();
 });
 
+test('a refresh drops the panes of a computer that stopped lending its pane, or lost it', async () => {
+  for (const code of ['off', 'pane-missing'] as const) {
+    const refused = { current: false };
+
+    const { panes } = relayedPanesFixture((call) => {
+      if (call.operation === 'state' && refused.current) throw new PaneRefusedError({ code });
+
+      return opened(call);
+    });
+
+    panes.connect(MAC);
+    await panes.open('7', undefined, signal());
+    refused.current = true;
+    await panes.refresh(signal());
+    expect(panes.get('7')).toBeUndefined();
+  }
+});
+
 test("closing a chat's pane forgets it even when the computer doesn't answer", async () => {
   const { panes, link } = relayedPanesFixture((call) => {
     if (call.operation === 'close') throw new Error('The Mac is asleep.');

@@ -97,6 +97,17 @@ const remember = (
   else placed.delete(conversation);
 };
 
+// A computer that stopped lending its pane, or lost it, has none of this instance's panes now.
+const noPanes = (error: unknown): PaneResponse<'state'> => {
+  if (
+    error instanceof PaneRefusedError &&
+    (error.refusal.code === 'off' || error.refusal.code === 'pane-missing')
+  )
+    return { browsers: {} };
+
+  throw error;
+};
+
 const refreshHost = async (
   { link, placed }: Panes,
   host: string,
@@ -106,7 +117,9 @@ const refreshHost = async (
   const asked = new Map(conversations.map((id) => [id, placed.get(id)]));
 
   for (const batch of chunks(conversations, PANE_STATE_BATCH)) {
-    const { browsers } = await link().paneRequest(host, 'state', { conversations: batch }, signal);
+    const { browsers } = await link()
+      .paneRequest(host, 'state', { conversations: batch }, signal)
+      .catch(noPanes);
 
     for (const conversation of batch) {
       const entry = asked.get(conversation);
