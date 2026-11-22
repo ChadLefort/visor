@@ -27,7 +27,6 @@ struct HeartbeatStatusSection: View {
 
   private var enabled: Bool { store.saved?.settings["enabled"]?.bool ?? false }
 
-  // Like the web's switch, it saves the form as it stands, so it takes effect at once.
   private func toggle(_ on: Bool) {
     Task {
       await app.attempt("Couldn't turn \(on ? "on" : "off") heartbeat messages") {

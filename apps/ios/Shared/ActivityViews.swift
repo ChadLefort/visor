@@ -40,7 +40,6 @@ extension RunsActivity.Run {
     }
   }
 
-  /// A ticket's ring says the stage it's in; a chat's shows a chat bubble, since it has no stages.
   var ringNumber: Int? { isChat ? nil : stageIndex + 1 }
   var ringSymbol: String? { isChat ? "bubble.left.fill" : nil }
 }

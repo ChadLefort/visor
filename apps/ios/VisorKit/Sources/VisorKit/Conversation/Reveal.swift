@@ -122,7 +122,7 @@ public struct Reveal: Sendable {
     return next
   }
 
-  /// What shows at `now`.
+  /// What shows at `now`. A burst of text types out as an even run rather than landing at once.
   public func step(_ now: Double, ended: Bool = false) -> Reveal {
     var current = following(now, ended: ended)
     let units = current.units

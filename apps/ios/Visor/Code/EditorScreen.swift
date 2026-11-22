@@ -100,7 +100,6 @@ struct EditorScreen: View {
     }
   }
 
-  // The file showing, which switching in the page or the title's menu changes.
   private var title: String { ((editor.active ?? path) as NSString).lastPathComponent }
 
   private func url(_ client: VisorClient) -> URL? {

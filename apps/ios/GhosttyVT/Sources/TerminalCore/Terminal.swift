@@ -308,7 +308,6 @@ public final class Terminal {
     return ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode) == GHOSTTY_SUCCESS && mode.value
   }
 
-  // One wheel turn at a cell, in the mouse format the program asked for.
   private func wheelTurn(back: Bool, column: Int, row: Int) -> [UInt8] {
     var mouse: GhosttyMouseEncoder?
     var event: GhosttyMouseEvent?

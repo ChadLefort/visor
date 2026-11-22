@@ -193,6 +193,7 @@ final class TerminalSession {
     askForSize()
   }
 
+  // A drag of the keyboard or a pinch changes the size many times; only where it stops is sent.
   private func askForSize() {
     guard measured else { return }
 

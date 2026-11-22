@@ -56,7 +56,6 @@ struct ConversationView: View {
           composing = true
         }
     }
-    // The composer takes the tab bar's place; Back returns to the tab.
     .toolbar(.hidden, for: .tabBar)
   }
 

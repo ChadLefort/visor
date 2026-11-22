@@ -133,7 +133,6 @@ enum Notifications {
     }
   }
 
-  // The device token, once APNs has handed it over; a fresh install waits for it.
   private static func deviceToken() async -> String {
     if let device { return device }
 
@@ -150,7 +149,8 @@ enum Notifications {
     tell(client) { try await $0.registerActivity(hex(token), device: device, environment: environment) }
   }
 
-  /// Also hands over the token that lets the server start a Live Activity, as each changes.
+  /// Hands the server the token that starts the phone's Live Activity and the token that updates it,
+  /// as each changes. Signing in again keeps the watch already running.
   static func watchActivityTokens(_ app: AppModel) {
     guard !watching else { return }
 

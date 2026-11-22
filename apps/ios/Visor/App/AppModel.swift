@@ -401,7 +401,6 @@ final class AppModel {
 
   /// A session on a linked instance, signing in there the first time.
   func linkedClient(_ instance: LinkMember) async throws -> VisorClient {
-    // The instance on screen, or this phone's own while another is shown, needs no link sign-in.
     if let ownVisor, instance.url == ownURL { return ownVisor }
 
     if let client, instance.url == viewing?.url { return client }
@@ -429,7 +428,6 @@ final class AppModel {
     }
 
     if row.conversation == nil, let instance = row.instance, let key = row.linkedKey {
-      // A conversation on this phone's own Visor while another instance is shown: back home to it.
       if ownVisor != nil, instance.url == ownURL {
         switchHome()
         show([.conversation(key)])

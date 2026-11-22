@@ -46,7 +46,6 @@ struct CronsView: View {
     .tint(Palette.accent)
   }
 
-  // On at once, and back if Visor refuses, as the web's switch does.
   private func setEnabled(_ cron: Cron, _ on: Bool) {
     switched[cron.id] = on
 
@@ -60,7 +59,6 @@ struct CronsView: View {
   }
 }
 
-/// A cron's name, when it runs, when it runs next, and its switch.
 struct CronRow: View {
   let cron: Cron
   @Binding var enabled: Bool
