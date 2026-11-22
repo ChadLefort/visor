@@ -28,10 +28,10 @@ public struct ModelChoice: Sendable {
 
 extension ModelOption {
   /// What a chat runs on with this model, as the web's `settingsForModel` picks it: the thinking level
-  /// asked for while this model offers it, or else its first.
-  public func settings(thinking: ThinkingLevel, fast: Bool? = nil) -> AgentSettings {
-    AgentSettings(
-      provider: provider, modelId: id,
-      thinkingLevel: thinkingLevels.contains(thinking) ? thinking : thinkingLevels.first ?? .off, fast: fast)
+  /// asked for while this model offers it, or else its first, and nothing for a model that offers none.
+  public func settings(thinking: ThinkingLevel, fast: Bool? = nil) -> AgentSettings? {
+    guard let level = thinkingLevels.contains(thinking) ? thinking : thinkingLevels.first else { return nil }
+
+    return AgentSettings(provider: provider, modelId: id, thinkingLevel: level, fast: fast)
   }
 }
