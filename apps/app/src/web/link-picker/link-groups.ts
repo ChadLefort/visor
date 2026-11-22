@@ -2,16 +2,11 @@ import { PULL_REQUEST_URL } from '@visor/shared/github';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { WebUrlsSchema } from '@visor/shared/links';
 import type { PlanningEvent } from '@visor/shared/planning';
+import { SUGGESTED } from '@visor/shared/search';
 import type { Project } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
-import {
-  type LinkChoice,
-  type LinkKind,
-  type PullResult,
-  SUGGESTED,
-  type TicketResult,
-} from './link-choice';
+import { type LinkChoice, type LinkKind, type PullResult, type TicketResult } from './link-choice';
 import { type ChatResult, type LinkOffer, offered, type TodoResult } from './offer';
 
 /** Something the picker lists, with what its row shows. */

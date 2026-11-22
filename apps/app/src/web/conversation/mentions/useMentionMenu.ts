@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { codeSearchOptions } from '@visor/editor/queries';
 import { type FileMention, MAX_FILE_MENTIONS } from '@visor/shared/code/file-mentions';
 import { findMentions, type Mention, type MentionSources } from '@visor/shared/mentions';
+import { MENTION_SEARCH_WAIT } from '@visor/shared/search';
 import { matchesAction } from '@visor/ui/keys/keymap';
 import {
   type Dispatch,
@@ -53,7 +54,7 @@ const useMentionSearch = (folder: string | undefined, query: string | undefined,
   const [settled, settle] = useDebouncedState<string | undefined>(undefined, {
     // Only the devtools read a key, and each keyed instance keeps a listener for them.
     key: import.meta.env.DEV ? 'file-mention-search' : undefined,
-    wait: 150,
+    wait: MENTION_SEARCH_WAIT,
     enabled: open,
   });
 

@@ -17,9 +17,6 @@ export type LinkChoice =
 
 export type LinkKind = LinkChoice['kind'];
 
-/** How many of a kind the picker suggests, before typing and from a search alike. */
-export const SUGGESTED = 8;
-
 export type TicketResult = Pick<JiraIssue, 'key' | 'summary'> &
   Partial<Pick<JiraIssue, 'status' | 'statusCategory'>>;
 

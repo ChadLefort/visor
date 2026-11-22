@@ -1,0 +1,50 @@
+[
+  {
+    "name": "groups by workflow, the worst workflow and check first",
+    "checks": [
+      {
+        "name": "lint",
+        "workflow": "CI",
+        "state": "passed"
+      },
+      {
+        "name": "deploy",
+        "workflow": "Release",
+        "state": "failed"
+      },
+      {
+        "name": "test",
+        "workflow": "CI",
+        "state": "running"
+      },
+      {
+        "name": "vercel",
+        "state": "neutral"
+      },
+      {
+        "name": "build",
+        "workflow": "Release",
+        "state": "passed"
+      }
+    ],
+    "groups": [
+      {
+        "workflow": "Release",
+        "checks": ["deploy", "build"]
+      },
+      {
+        "workflow": "CI",
+        "checks": ["test", "lint"]
+      },
+      {
+        "workflow": "Other checks",
+        "checks": ["vercel"]
+      }
+    ]
+  },
+  {
+    "name": "no checks, no groups",
+    "checks": [],
+    "groups": []
+  }
+]

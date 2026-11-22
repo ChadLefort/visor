@@ -1,0 +1,20 @@
+[
+  {
+    "name": "keeps the thinking level asked for while the model offers it",
+    "thinkingLevels": ["low", "medium", "high"],
+    "asked": "high",
+    "chosen": "high"
+  },
+  {
+    "name": "takes the model's first level when it doesn't offer the one asked for",
+    "thinkingLevels": ["off", "low"],
+    "asked": "high",
+    "chosen": "off"
+  },
+  {
+    "name": "has nothing for a model that offers no levels",
+    "thinkingLevels": [],
+    "asked": "medium",
+    "chosen": null
+  }
+]

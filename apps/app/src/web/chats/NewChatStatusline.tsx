@@ -1,5 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- The agent hook sits beside the statusline that edits it. */
 import { useQuery } from '@tanstack/react-query';
+import { settingsForModel } from '@visor/shared/models/model-settings';
 import type { AgentSettings } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
@@ -9,7 +10,6 @@ import { unavailableModel, useModelMarks } from '@/web/runs/model/availability';
 import { FastToggle } from '@/web/runs/model/FastToggle';
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
 import { chatAgentOptions, useAvailableModelCatalog } from '@/web/runs/model/queries';
-import { settingsForModel } from '@/web/runs/model/runtime-model';
 import { ThinkingPicker } from '@/web/runs/model/ThinkingPicker';
 import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
 import { UsageRing } from '@/web/runs/statusline/RingPills';
