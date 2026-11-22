@@ -10,6 +10,8 @@ struct SentinelButton: View {
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var touching = false
+  // Down while a finger is, and reset when the system cancels the touch, which skips `onEnded`.
+  @GestureState private var pressed = false
   @State private var waiting: Task<Void, Never>?
 
   /// The prominent tab's frame on an iPhone 17: 62 points round, 21 in from the screen's right and
@@ -28,9 +30,16 @@ struct SentinelButton: View {
       .contentShape(.circle)
       .gesture(
         DragGesture(minimumDistance: 0)
+          .updating($pressed) { _, state, _ in state = true }
           .onChanged { _ in press() }
           .onEnded { _ in lift() }
       )
+      .onChange(of: pressed) { _, down in
+        guard !down else { return }
+
+        // After `onEnded` has had its turn, so only a cancelled touch is still down here.
+        Task { if touching { cancel() } }
+      }
       .sensoryFeedback(.impact(weight: .medium), trigger: app.sentinelHeld) { _, held in held }
       .accessibilityElement()
       .accessibilityLabel("Ask Visor")
@@ -69,6 +78,12 @@ struct SentinelButton: View {
     } else {
       type()
     }
+  }
+
+  private func cancel() {
+    touching = false
+    waiting?.cancel()
+    app.sentinelHeld = false
   }
 
   private func type() {

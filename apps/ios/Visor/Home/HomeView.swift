@@ -78,14 +78,12 @@ struct HomeView: View {
           .accessibilityLabel("Showing \(instance.name)")
         }
       }
+
+      // Ahead of the palette's search in the toolbar, which puts it at the bar's end.
+      ToolbarItem(placement: .topBarTrailing) { more }
     }
     .toolbarTitleDisplayMode(.inline)
     .paletteButton()
-    // After the palette's search, at the end of the bar.
-    .toolbar {
-      ToolbarSpacer(.fixed, placement: .topBarTrailing)
-      ToolbarItem(placement: .topBarTrailing) { more }
-    }
   }
 
   private var more: some View {
@@ -97,6 +95,7 @@ struct HomeView: View {
         Button("Usage · \(Int(percent))%", systemImage: "gauge.with.dots.needle.33percent") { showsUsage = true }
       }
     }
+    .tint(Palette.text)
     .accessibilityIdentifier("home-more")
   }
 

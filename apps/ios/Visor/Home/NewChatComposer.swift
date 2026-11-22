@@ -41,6 +41,7 @@ struct NewChatComposer: View {
         .composerFade()
         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { dismiss() }
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

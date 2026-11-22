@@ -741,6 +741,22 @@ final class Tour: XCTestCase {
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
     XCTAssertTrue(app.buttons["Send"].waitForNonExistence(timeout: 5))
 
+    // Go to's New chat opens it too.
+    app.buttons["palette"].firstMatch.tap()
+
+    let newChat = app.buttons.matching(
+      NSPredicate(format: "label BEGINSWITH 'New chat' AND NOT (label CONTAINS ' in ')")
+    )
+    .firstMatch
+
+    XCTAssertTrue(newChat.waitForExistence(timeout: 5))
+    newChat.tap()
+    XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+    shot("nav-palette-new-chat")
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+    XCTAssertTrue(app.buttons["Send"].waitForNonExistence(timeout: 5))
+
     // A swipe from the edge of a tab's first screen pulls the slide-out too.
     app.tabBars.buttons["Chats"].tap()
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
