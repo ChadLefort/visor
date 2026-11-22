@@ -170,7 +170,9 @@ extension WidgetSnapshot {
   /// A few rows for the widget gallery and previews.
   static let preview = WidgetSnapshot(
     needs: [
-      Item(key: "TEST-428", title: "Fix the login redirect loop", detail: "TEST-428 · Research done", state: .approval),
+      Item(
+        key: "TEST-428", title: "Fix the login redirect loop", detail: "TEST-428 · Research completed", state: .approval
+      ),
       Item(key: "TEST-431", title: "Add a greeting banner", detail: "TEST-431 · Blocked in Validate", state: .blocked),
       Item(key: "chat", title: "Draft a short changelog entry", detail: "Asked a question", state: .question),
     ],

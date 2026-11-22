@@ -1,5 +1,6 @@
 import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
+import { statusLine } from '@visor/shared/needs-you-words';
 import {
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
@@ -13,7 +14,7 @@ import type { ApnsMessage } from './apns';
 import type { ApnsDevice, ApnsStartToken } from './config';
 import type { PushResult } from './web-push';
 
-type RunStatus = 'running' | 'approval' | 'blocked' | 'question' | 'reply' | 'done';
+type RunStatus = 'running' | 'approval' | 'blocked' | 'question' | 'reply' | 'completed' | 'done';
 
 /** One run in the Live Activity, as `RunsActivity.Run` in the iPhone app names it. */
 export type ActivityRun = {
@@ -23,7 +24,10 @@ export type ActivityRun = {
   stage: string;
   stageIndex: number;
   stageCount: number;
-  /** `reply` for a chat whose finished reply the owner hasn't read, `done` only once the activity ends. */
+  /**
+   * `reply` for a chat whose finished reply the owner hasn't read. `completed` and `done` (stopped
+   * or waiting) only once the activity ends.
+   */
   status: RunStatus;
   /** Seconds since 1970. */
   startedAt: number;
@@ -44,42 +48,27 @@ export type ActivityContent = {
   detail: string;
 };
 
-const statusOf = (ticket: Ticket): RunStatus => {
-  if (ticket.status === 'running' || ticket.status === 'approval' || ticket.status === 'blocked')
+/** What a conversation is doing as the Live Activity shows it, as `ActivityStatus` in the iPhone app. */
+const activityStatus = (ticket: Ticket): RunStatus => {
+  if (
+    ticket.status === 'running' ||
+    ticket.status === 'approval' ||
+    ticket.status === 'blocked' ||
+    ticket.status === 'completed'
+  )
     return ticket.status;
 
   return ticket.question ? 'question' : 'done';
 };
 
+const finished = (status: RunStatus) => status === 'completed' || status === 'done';
+
 const needsOwner = (status: RunStatus) =>
   status === 'approval' || status === 'blocked' || status === 'question';
 
-/** The line under a conversation, as `Ticket.statusLine` in the iPhone app words it too. */
-export const statusLine = (ticket: Ticket) => {
-  const stage = stageNameOf(ticket, ticket.stage);
-  const last = ticket.results.at(-1);
-
-  switch (ticket.status) {
-    case 'approval':
-      return last ? `${stageNameOf(ticket, last.stage)} done` : 'Needs approval';
-    case 'blocked':
-      return `Blocked in ${stage}`;
-    case 'running':
-      return isChat(ticket) ? 'Working' : stage;
-    case 'stopped':
-      return 'Stopped';
-    case 'completed':
-      return 'Done';
-    case 'waiting':
-      if (ticket.question) return 'Asked a question';
-
-      return isChat(ticket) ? 'Waiting for you' : `${stage} · waiting`;
-  }
-};
-
 // A chat whose reply the owner hasn't opened yet, which stays until they do.
 const unreadReply = (ticket: Ticket) =>
-  isChat(ticket) && statusOf(ticket) === 'done' && ticket.unseenCompletion === true;
+  isChat(ticket) && finished(activityStatus(ticket)) && ticket.unseenCompletion === true;
 
 // A chat's line in the activity, where an unread reply says so rather than that it waits.
 const activityLine = (ticket: Ticket) => (unreadReply(ticket) ? 'New reply' : statusLine(ticket));
@@ -109,7 +98,7 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
   const run = {
     key: ticket.key,
     title: clip(ticket.summary, LIVE_ACTIVITY_LIMITS.title),
-    status: unreadReply(ticket) ? ('reply' as const) : statusOf(ticket),
+    status: unreadReply(ticket) ? ('reply' as const) : activityStatus(ticket),
     startedAt,
   };
 
@@ -202,12 +191,12 @@ export const endedContent = (
 
   const runs = (previous?.runs ?? []).flatMap((run) => {
     const ticket = byKey.get(run.key);
-    const status = ticket ? statusOf(ticket) : 'done';
+    const status = ticket ? activityStatus(ticket) : 'done';
 
     if (!run.chat) return [{ ...run, status }];
 
     // Its stage is what it was doing, which would still say "Working".
-    return ticket && status !== 'done'
+    return ticket && !finished(status)
       ? [{ ...run, status, stage: clip(statusLine(ticket), LIVE_ACTIVITY_LIMITS.stage) }]
       : [];
   });

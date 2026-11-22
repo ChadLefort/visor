@@ -8,7 +8,8 @@ import Testing
   #expect(ActivityStatus(try demoTicket(["status": "approval"])) == .approval)
   #expect(ActivityStatus(try demoTicket(["status": "blocked"])) == .blocked)
   #expect(ActivityStatus(try demoTicket(["status": "waiting", "question": "Which branch?"])) == .question)
-  #expect(ActivityStatus(try demoTicket(["status": "completed", "question": NSNull()])) == .done)
+  #expect(ActivityStatus(try demoTicket(["status": "completed", "question": NSNull()])) == .completed)
+  #expect(ActivityStatus(try demoTicket(["status": "stopped", "question": NSNull()])) == .done)
 }
 
 @Test func anUnreadReplyDecodesAndReadsSo() throws {
@@ -19,7 +20,7 @@ import Testing
   #expect(try demoTicket(["kind": "chat", "status": "waiting", "unseenCompletion": true]).activityLine == "New reply")
   #expect(
     try demoTicket(["kind": "chat", "status": "waiting", "question": NSNull(), "unseenCompletion": NSNull()])
-      .activityLine == "Waiting for you")
+      .activityLine == "Replied")
 }
 
 @Test func aPushedStatusFromANewerServerStillDecodes() throws {
@@ -120,7 +121,7 @@ private struct StatusLineCase: Decodable {
 }
 
 @Test func wordsAStatusLineAsTheServerDoes() throws {
-  let cases = try sharedFixture("apps/app/src/server/push/status-lines.fixtures.json", as: [StatusLineCase].self)
+  let cases = try sharedFixture("packages/shared/src/status-lines.fixtures.json", as: [StatusLineCase].self)
 
   try #require(!cases.isEmpty)
 

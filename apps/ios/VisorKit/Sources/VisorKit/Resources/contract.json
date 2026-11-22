@@ -4905,6 +4905,7 @@
     "event",
     "todo",
     "blocked",
+    "completed",
     "other"
   ],
   "needActions": {

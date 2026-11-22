@@ -1,8 +1,11 @@
 import { expect, test } from 'bun:test';
 
-import { waitingWords } from './needs-you-words';
+import * as z from 'zod/mini';
+
+import { statusLine, waitingWords } from './needs-you-words';
 import type { RemoteItem } from './priority';
-import type { Ticket } from './types';
+import lines from './status-lines.fixtures.json';
+import { type Ticket, TicketSchema } from './types';
 
 const ticket = (fields: Partial<Ticket> = {}): Ticket => ({
   key: 'TEST-1',
@@ -93,4 +96,9 @@ test('a conversation that just answered says whether it finished or replied', ()
   expect(waitingWords(ticket({ status: 'completed' }))).toBe('Finished');
   expect(waitingWords(ticket())).toBe('Replied');
   expect(waitingWords(linked({ status: 'blocked' }))).toBe('Blocked');
+});
+
+// The iPhone app reads the same cases for the line it shows under a conversation.
+test.each(lines)('a status line: $name', ({ ticket, line }) => {
+  expect(statusLine(z.parse(TicketSchema, ticket))).toBe(line);
 });

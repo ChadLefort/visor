@@ -19,12 +19,12 @@ struct UsageSheet: View {
     NavigationStack {
       List {
         ForEach(Array(accounts.enumerated()), id: \.offset) { _, usage in
-          if let limits = usage.account?.limits, !limits.isEmpty {
-            section(usage, limits)
+          if let account = usage.account, Self.reports(account) {
+            section(usage, account)
           }
         }
 
-        if accounts.allSatisfy({ ($0.account?.limits ?? []).isEmpty }) {
+        if !accounts.contains(where: { $0.account.map(Self.reports) ?? false }) {
           Text("Visor can't read this account's limits right now.").foregroundStyle(Palette.muted)
             .listRowBackground(Palette.panel)
         }
@@ -37,9 +37,13 @@ struct UsageSheet: View {
     .presentationDetents([.medium, .large])
   }
 
-  private func section(_ usage: ProviderUsage, _ limits: [ProviderUsage.Limit]) -> some View {
+  private static func reports(_ account: ProviderUsage.Account) -> Bool {
+    !(account.limits ?? []).isEmpty || !(account.readings ?? []).isEmpty
+  }
+
+  private func section(_ usage: ProviderUsage, _ account: ProviderUsage.Account) -> some View {
     Section {
-      ForEach(limits) { limit in
+      ForEach(account.limits ?? []) { limit in
         VStack(alignment: .leading, spacing: 6) {
           HStack {
             Text(limit.label)
@@ -52,16 +56,26 @@ struct UsageSheet: View {
             ProgressView(value: min(percentage, 100), total: 100).tint(RingChip.usage(percentage))
           }
 
-          if let reset = limit.resetLabel {
-            Text("Resets \(reset)").font(.caption).foregroundStyle(Palette.dim)
+          if let reset = limit.resetText {
+            Text(reset).font(.caption).foregroundStyle(Palette.dim)
+          }
+
+          if let amount = limit.amountLabel {
+            Text(amount).font(.caption).foregroundStyle(Palette.muted)
           }
         }
         .padding(.vertical, 4)
       }
+
+      ForEach(Array((account.readings ?? []).enumerated()), id: \.offset) { _, reading in
+        LabeledContent(reading.label) {
+          Text(reading.valueLabel).font(.mono(13)).foregroundStyle(Palette.text)
+        }
+      }
     } header: {
       HStack(spacing: 6) {
         if let provider = usage.providerId { ProviderMark(provider: provider, size: 13) }
-        Text(usage.account?.label ?? usage.providerId?.capitalized ?? "Account")
+        Text(account.label ?? usage.providerId?.capitalized ?? "Account")
       }
     }
     .listRowBackground(Palette.panel)

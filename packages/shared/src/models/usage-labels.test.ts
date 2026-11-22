@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { bankedLabel, usageResetDate } from './usage-labels';
+import { bankedLabel, limitResetText, usageResetDate } from './usage-labels';
 
 it('banked resets say how many and when the next one expires', () => {
   expect(bankedLabel({ count: 2, expiresLabel: '11-14 3:05 PM' })).toBe(
@@ -33,4 +33,17 @@ it('does not guess reset dates from malformed, impossible or missing labels', ()
     '10-24 9:47 AM UTC',
   ])
     expect(usageResetDate(label)).toBeUndefined();
+});
+
+it('says when extra usage credits renew instead of an unknown reset', () => {
+  const october = new Date(2026, 9, 21);
+
+  expect(limitResetText({ kind: 'window', resetLabel: '11-07 5:00 AM' }, october)).toBe(
+    '↻ Nov 7, 5:00 AM',
+  );
+  expect(limitResetText({ kind: 'extra', resetLabel: null }, october)).toBe('↻ Nov 1');
+  expect(limitResetText({ kind: 'extra', resetLabel: null }, new Date(2026, 11, 5))).toBe(
+    '↻ Jan 1',
+  );
+  expect(limitResetText({ kind: 'window', resetLabel: null }, october)).toBeUndefined();
 });

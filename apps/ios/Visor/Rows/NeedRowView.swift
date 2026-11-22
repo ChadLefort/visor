@@ -65,6 +65,7 @@ struct NeedIcon: View {
     case .event: "calendar"
     case .todo: "checkmark.square"
     case .review: "eye"
+    case .completed: "checkmark"
     case .other: "info.circle"
     }
   }
@@ -75,6 +76,7 @@ struct NeedIcon: View {
     case .blocked: Palette.red
     case .event, .review: Palette.blue
     case .todo: Palette.accent
+    case .completed: Palette.teal
     case .other: Palette.muted
     }
   }

@@ -185,7 +185,7 @@ extension NeedRow {
     case .review: return "\(name) needs your review"
     case .event: return ref.map { "\(Spoken.clip(title)) at \($0)" } ?? Spoken.clip(title)
     case .todo: return "\(Spoken.clip(title)) is \(overdue == true ? "overdue" : "due")"
-    case .other:
+    case .completed, .other:
       let first = detail.components(separatedBy: " · ").first ?? detail
 
       return first.isEmpty ? name : "\(name), \(first.prefix(1).lowercased() + first.dropFirst())"

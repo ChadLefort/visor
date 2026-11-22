@@ -24,7 +24,7 @@ struct NeedsYouView: View {
       section("Blocked", [.blocked])
       section("Questions", [.question])
       section("Coming up", [.event, .todo])
-      section("Everything else", [.review, .other])
+      section("Everything else", [.review, .completed, .other])
 
       if let running = app.dashboard?.running, !running.isEmpty {
         Section("Running") {

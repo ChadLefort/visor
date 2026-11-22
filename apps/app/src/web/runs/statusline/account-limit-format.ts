@@ -1,11 +1,9 @@
-import { limitResetText } from '@visor/shared/models/usage-labels';
-
 const percentage = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
 export const formatPercent = (value: number) => percentage.format(value);
 
-export const limitReset = (limit: Parameters<typeof limitResetText>[0], now = new Date()) =>
-  limitResetText(limit, now) ?? 'Reset time unavailable';
+export const limitReset = ({ resetText }: { resetText?: string }) =>
+  resetText ?? 'Reset time unavailable';
 
 export const usageUpdatedLabel = (observedAt: string | null, now = Date.now()) => {
   const observed =

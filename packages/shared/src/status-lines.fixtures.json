@@ -88,7 +88,7 @@
       "updatedAt": "2026-11-20T11:00:00.000Z",
       "results": []
     },
-    "line": "Needs approval"
+    "line": "Waiting for approval"
   },
   {
     "name": "an approval says what stage finished",
@@ -131,7 +131,7 @@
         }
       ]
     },
-    "line": "Plan done"
+    "line": "Plan completed"
   },
   {
     "name": "blocked says where",
@@ -240,7 +240,7 @@
       "updatedAt": "2026-11-20T11:00:00.000Z",
       "results": []
     },
-    "line": "Done"
+    "line": "Finished"
   },
   {
     "name": "a question",
@@ -280,7 +280,7 @@
     "line": "Asked a question"
   },
   {
-    "name": "a chat waiting",
+    "name": "a chat waiting after its reply",
     "ticket": {
       "key": "chat-2",
       "source": "local",
@@ -296,10 +296,10 @@
       "updatedAt": "2026-11-20T11:00:00.000Z",
       "results": []
     },
-    "line": "Waiting for you"
+    "line": "Replied"
   },
   {
-    "name": "a coding run waiting",
+    "name": "a coding run waiting after its reply",
     "ticket": {
       "key": "TEST-1",
       "source": "local",
@@ -332,6 +332,6 @@
       "updatedAt": "2026-11-20T11:00:00.000Z",
       "results": []
     },
-    "line": "Implement · waiting"
+    "line": "Implement · replied"
   }
 ]

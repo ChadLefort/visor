@@ -770,7 +770,7 @@ it('keeps the APNs key as a secret, says only whether there is one, and removes 
   expect(await row.read()).not.toHaveProperty('apns');
 });
 
-const run = (status: 'running' | 'approval' | 'done', stage: string, stageIndex: number) => ({
+const run = (status: 'running' | 'approval' | 'completed', stage: string, stageIndex: number) => ({
   key: 'PROJ-7',
   title: 'Add phone pushes',
   stage,
@@ -835,7 +835,7 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
         runs: [run('approval', 'Implement', 1)],
         running: 0,
         needs: 1,
-        detail: 'Needs approval',
+        detail: 'Waiting for approval',
       },
     },
   });
@@ -849,10 +849,10 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
       timestamp: Date.parse('2026-11-20T12:15:00Z') / 1000,
       event: 'end',
       'content-state': {
-        runs: [run('done', 'Implement', 1)],
+        runs: [run('completed', 'Implement', 1)],
         running: 0,
         needs: 0,
-        detail: 'Done',
+        detail: 'Finished',
       },
       'dismissal-date': Date.parse('2026-11-20T12:30:00Z') / 1000,
     },

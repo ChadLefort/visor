@@ -4,15 +4,8 @@ import { LIVE_ACTIVITY_LIMITS } from '@visor/shared/push';
 import { TicketSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
-import {
-  type ActivityContent,
-  activityContent,
-  endedContent,
-  startMessage,
-  statusLine,
-} from './activities';
+import { type ActivityContent, activityContent, endedContent, startMessage } from './activities';
 import cases from './activities.fixtures.json';
-import lines from './status-lines.fixtures.json';
 
 const at = (date: string) => Date.parse(date);
 
@@ -105,9 +98,4 @@ it('names the waiting run in the start alert, or else the first', () => {
       alert: { title: 'Work on TEST-1', body: 'Implement' },
     },
   });
-});
-
-// The iPhone app reads the same cases for the line it shows under a conversation.
-it.each(lines)('a status line: $name', ({ ticket, line }) => {
-  expect(statusLine(z.parse(TicketSchema, ticket))).toBe(line);
 });

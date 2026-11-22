@@ -98,7 +98,7 @@ public struct NotificationButtons: Decodable, Sendable {
 
 /// What a Needs you row asks of the owner.
 public enum NeedKind: String, Sendable, CaseIterable {
-  case approval, question, review, event, todo, blocked, other
+  case approval, question, review, event, todo, blocked, completed, other
 }
 
 extension NeedRow {

@@ -747,13 +747,120 @@
           "stage": "Implement",
           "stageIndex": 1,
           "stageCount": 4,
-          "status": "done",
+          "status": "completed",
           "startedAt": 100
         }
       ],
       "running": 0,
       "needs": 0,
-      "detail": "Done"
+      "detail": "Finished"
+    }
+  },
+  {
+    "name": "a chat that completed leaves the ended activity once its reply is read, as a waiting one does",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "completed",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "chat-done",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-done",
+        "description": "",
+        "conversationId": "c-chat-done",
+        "mode": "manual",
+        "status": "completed",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 100
+        },
+        {
+          "key": "chat-done",
+          "title": "Chat chat-done",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 200,
+          "chat": true
+        },
+        {
+          "key": "chat-gone",
+          "title": "Chat chat-gone",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 300,
+          "chat": true
+        }
+      ],
+      "running": 3,
+      "needs": 0,
+      "detail": "Implement"
+    },
+    "startedAt": {},
+    "expected": null,
+    "ended": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "completed",
+          "startedAt": 100
+        }
+      ],
+      "running": 0,
+      "needs": 0,
+      "detail": "Finished"
     }
   },
   {
@@ -1622,7 +1729,7 @@
           "stage": "Review",
           "stageIndex": 3,
           "stageCount": 4,
-          "status": "done",
+          "status": "completed",
           "startedAt": 900
         },
         {
@@ -1646,7 +1753,7 @@
       ],
       "running": 0,
       "needs": 0,
-      "detail": "Done"
+      "detail": "Finished"
     }
   }
 ]

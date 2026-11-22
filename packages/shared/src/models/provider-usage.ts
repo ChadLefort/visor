@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { GITHUB_LOGIN } from '../github';
 import { isDateString } from '../wire';
+import { limitResetText } from './usage-labels';
 
 /**
  * The Pi providers whose usage visor reads through the pi-usage extension, by their Pi ids. Each one
@@ -427,8 +428,28 @@ export type ProviderUsageMeter = z.infer<typeof MeterSchema>;
 /** The most windows a status line shows for one account. */
 const MAX_METERS = 3;
 
+const ShownLimitSchema = z.extend(LimitSchema, {
+  /** Its amounts as the usage views show them, like `$6.00 of $10.00 used`, when it has any. */
+  amountLabel: z.optional(z.string()),
+  /** When it resets as the usage views show it, like `↻ Nov 7, 5:00 AM`, when that's known. */
+  resetText: z.optional(z.string()),
+});
+
+const ShownReadingSchema = z.extend(ReadingSchema, {
+  /** Its value as the usage views show it, like `$12.50`. */
+  valueLabel: z.string(),
+});
+
+const ShownAccountSchema = z.extend(ProviderUsageAccountSchema, {
+  limits: z.array(ShownLimitSchema).check(z.maxLength(PROVIDER_USAGE_MAX_LIMITS)),
+  readings: z.optional(z.array(ShownReadingSchema).check(z.maxLength(PROVIDER_USAGE_MAX_READINGS))),
+});
+
+export type ProviderUsageShownAccount = z.infer<typeof ShownAccountSchema>;
+
 export const ProviderUsageSnapshotSchema = z
   .extend(ProviderUsageStateSchema, {
+    account: z.nullable(ShownAccountSchema),
     /** The windows a status line shows, a model's own left for the details. */
     meters: z.array(MeterSchema).check(z.maxLength(MAX_METERS)),
     /** The one a usage ring shows: the fullest meter, or extra usage on an account billed by it. */
@@ -449,46 +470,104 @@ export const USAGE_LEVELS = { warn: 50, near: 75 } as const;
 export const nearUsageLimit = (percent: number | null) =>
   percent !== null && percent > USAGE_LEVELS.near;
 
-const meterOf = (
-  { label, kind, windowMinutes }: ProviderUsageAccount['limits'][number],
-  percentage: number,
-): ProviderUsageMeter => ({
+/** What the ring rule reads of a limit, as the wire and the terminal's readers both carry it. */
+type RingLimit = {
+  label: string;
+  kind: ProviderUsageLimitKind;
+  windowMinutes?: number;
+  percentage: number | null;
+  amount?: ProviderUsageLimitAmount;
+};
+
+type SharedLimit<L extends RingLimit> = L & { percentage: number };
+
+const hasShare = <L extends RingLimit>(limit: L): limit is SharedLimit<L> =>
+  limit.percentage !== null;
+
+// The windows a status line shows, in the order the provider gave them.
+const metered = <L extends RingLimit>(limits: readonly L[]) =>
+  limits
+    .filter(hasShare)
+    .filter(({ kind }) => kind !== 'model')
+    .slice(0, MAX_METERS);
+
+/**
+ * The limit a usage ring follows: the fullest window a status line shows. An Anthropic account that
+ * reports what its extra usage has cost is billed by it, so then that's the one, whatever the plan
+ * windows say.
+ */
+export const primaryLimit = <L extends RingLimit>(limits: readonly L[]) => {
+  const extra = limits.find(({ kind, amount }) => kind === 'extra' && amount);
+
+  if (extra && hasShare(extra)) return extra;
+
+  const meters = metered(limits);
+  const peak = Math.max(...meters.map(({ percentage }) => percentage));
+
+  return meters.find(({ percentage }) => percentage === peak);
+};
+
+/** The limit to watch across accounts: the fullest of their primary limits, with its account. */
+export const limitToWatch = <A, L extends RingLimit>(
+  accounts: readonly A[],
+  limitsOf: (account: A) => readonly L[],
+) =>
+  accounts.reduce<{ account: A; limit: SharedLimit<L> } | undefined>((watched, account) => {
+    const limit = primaryLimit(limitsOf(account));
+
+    return limit && limit.percentage > (watched?.limit.percentage ?? -1)
+      ? { account, limit }
+      : watched;
+  }, undefined);
+
+const meterOf = ({
+  label,
+  kind,
+  windowMinutes,
+  percentage,
+}: SharedLimit<RingLimit>): ProviderUsageMeter => ({
   label,
   kind,
   ...(windowMinutes === undefined ? {} : { windowMinutes }),
   percentage,
 });
 
-const metersOf = (account: ProviderUsageAccount | null): ProviderUsageMeter[] =>
-  account?.status === 'success'
-    ? account.limits
-        .flatMap((limit) =>
-          limit.percentage === null || limit.kind === 'model'
-            ? []
-            : [meterOf(limit, limit.percentage)],
-        )
-        .slice(0, MAX_METERS)
-    : [];
+const shownAccount = (account: ProviderUsageAccount): ProviderUsageShownAccount => {
+  const { readings, ...rest } = account;
 
-// An Anthropic account that reports what its extra usage has cost is billed by it, so that's the
-// one to watch, whatever the plan windows say.
-const billedBy = (account: ProviderUsageAccount | null) => {
-  const extra =
-    account?.status === 'success'
-      ? account.limits.find(({ kind, amount }) => kind === 'extra' && amount)
-      : undefined;
+  return {
+    ...rest,
+    limits: account.limits.map((limit) => {
+      const amountLabel = formatLimitAmount(limit.amount);
+      const resetText = limitResetText(limit);
 
-  return extra?.percentage == null ? null : meterOf(extra, extra.percentage);
+      return {
+        ...limit,
+        ...(amountLabel && { amountLabel }),
+        ...(resetText && { resetText }),
+      };
+    }),
+    ...(readings && {
+      readings: readings.map((reading) => ({
+        ...reading,
+        valueLabel: formatUsageAmount(reading.value, reading.unit, reading.currency),
+      })),
+    }),
+  };
 };
 
-/** A usage read with the meters a status line and a ring show, worked out once for every client. */
+/**
+ * A usage read with what every client shows worked out once: the meters a status line shows, the
+ * one a ring follows, and each amount and reset as words.
+ */
 export const providerUsageSnapshot = (read: ProviderUsageRead): ProviderUsageSnapshot => {
-  const meters = metersOf(read.account);
-  const peak = Math.max(...meters.map(({ percentage }) => percentage));
+  const limits = read.account?.status === 'success' ? read.account.limits : [];
+  const primary = primaryLimit(limits);
 
   return {
     ...read,
-    meters,
-    primary: billedBy(read.account) ?? meters.find(({ percentage }) => percentage === peak) ?? null,
+    account: read.account && shownAccount(read.account),
+    meters: metered(limits).map(meterOf),
+    primary: primary ? meterOf(primary) : null,
   };
 };

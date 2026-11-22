@@ -222,16 +222,17 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public var updated: Date { ISO8601.date(updatedAt) ?? .distantPast }
 
-  /// What it's doing or waiting on, in a few words, like "Branch · Needs approval".
+  /// What it's doing or waiting on, in a few words, as `statusLine` in `packages/shared/src/needs-you-words.ts`
+  /// words it, with the cases both run in `status-lines.fixtures.json`.
   public var statusLine: String {
     switch status {
-    case .approval: results.last.map { "\(stageName($0.stage)) done" } ?? "Needs approval"
+    case .approval: results.last.map { "\(stageName($0.stage)) \($0.outcome)" } ?? "Waiting for approval"
     case .blocked: "Blocked in \(stageName)"
     case .running: isChat ? "Working" : stageName
     case .stopped: "Stopped"
-    case .completed: "Done"
+    case .completed: "Finished"
     case .waiting where question != nil: "Asked a question"
-    case .waiting: isChat ? "Waiting for you" : "\(stageName) · waiting"
+    case .waiting: isChat ? "Replied" : "\(stageName) · replied"
     case .other(let raw): raw
     }
   }

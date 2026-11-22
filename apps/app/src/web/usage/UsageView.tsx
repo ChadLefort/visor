@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  limitToWatch,
   mostUsedFirst,
+  type ProviderUsageShownAccount,
   type ProviderUsageSnapshot,
   usageAccountLabel,
 } from '@visor/shared/models/provider-usage';
@@ -137,49 +139,40 @@ const successLimits = ({ account }: ProviderUsageSnapshot) =>
 const providerPeak = (usage: ProviderUsageSnapshot) =>
   Math.max(-1, ...successLimits(usage).map((limit) => limit.percentage ?? -1));
 
-// The fullest of the accounts' primary limits, the one each account's ring and warning follow.
-const headlineLimit = (providers: ProviderUsageSnapshot[]) => {
-  const usage = providers.reduce<ProviderUsageSnapshot | undefined>(
-    (best, item) =>
-      (item.primary?.percentage ?? -1) > (best?.primary?.percentage ?? -1) ? item : best,
-    undefined,
-  );
-
-  if (!usage?.providerId || !usage.primary) return undefined;
-
-  const { providerId, primary } = usage;
-  const limit = successLimits(usage).find(({ label }) => label === primary.label);
-
-  return limit && { provider: providerId, limit, peak: primary.percentage };
+type HeadlineLimitProps = {
+  provider: string;
+  limit: ProviderUsageShownAccount['limits'][number] & { percentage: number };
 };
 
-type HeadlineLimitProps = NonNullable<ReturnType<typeof headlineLimit>>;
+const HeadlineLimit: FC<HeadlineLimitProps> = ({ provider, limit }) => {
+  const peak = limit.percentage;
 
-const HeadlineLimit: FC<HeadlineLimitProps> = ({ provider, limit, peak }) => (
-  <section
-    className="usage-tightest"
-    aria-label="Limit to watch"
-    style={{ color: usageColor(peak) }}
-  >
-    <h2>
-      <ProviderIcon provider={provider} size={18} />
-      {usageAccountLabel(provider)} · {windowLabel(limit.label)}
-    </h2>
-    <p className="usage-tightest-reset">{limitReset(limit)}</p>
-    <Meter
-      className="usage-tightest-meter"
-      value={peak}
-      maxValue={Math.max(100, peak)}
-      aria-label={`${limit.label} usage`}
-      valueLabel={`${formatPercent(peak)}% used`}
+  return (
+    <section
+      className="usage-tightest"
+      aria-label="Limit to watch"
+      style={{ color: usageColor(peak) }}
     >
-      <strong aria-hidden="true">{formatPercent(peak)}%</strong>
-      <div className="limits-window-track" aria-hidden="true">
-        <span style={{ width: `${Math.min(100, peak)}%` }} />
-      </div>
-    </Meter>
-  </section>
-);
+      <h2>
+        <ProviderIcon provider={provider} size={18} />
+        {usageAccountLabel(provider)} · {windowLabel(limit.label)}
+      </h2>
+      <p className="usage-tightest-reset">{limitReset(limit)}</p>
+      <Meter
+        className="usage-tightest-meter"
+        value={peak}
+        maxValue={Math.max(100, peak)}
+        aria-label={`${limit.label} usage`}
+        valueLabel={`${formatPercent(peak)}% used`}
+      >
+        <strong aria-hidden="true">{formatPercent(peak)}%</strong>
+        <div className="limits-window-track" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, peak)}%` }} />
+        </div>
+      </Meter>
+    </section>
+  );
+};
 
 const useProviderUsage = () => {
   const usage = useQuery(usageQuery);
@@ -191,15 +184,20 @@ const useProviderUsage = () => {
     onSuccess: (data) => client.setQueryData(usageQuery.queryKey, data),
   });
 
-  const providers = (usage.data?.filter(shown) ?? [])
-    .map(withSortedLimits)
-    .toSorted((a, b) => providerPeak(b) - providerPeak(a));
+  const visible = (usage.data?.filter(shown) ?? []).toSorted(
+    (a, b) => providerPeak(b) - providerPeak(a),
+  );
+
+  const providers = visible.map(withSortedLimits);
 
   const reading =
     usage.isPending ||
     (!providers.length && Boolean(usage.data?.some((item) => item.state === 'loading')));
 
-  return { usage, providers, reading, refresh };
+  // From the limits in the provider's own order, which the ring rule reads, not the cards' order.
+  const watched = limitToWatch(visible, successLimits);
+
+  return { usage, providers, watched, reading, refresh };
 };
 
 // The limit to watch, which nearly every signed-in account has, then the cards as
@@ -241,15 +239,13 @@ const UsageSkeleton: FC = () => {
 };
 
 export const UsageView: FC = () => {
-  const { usage, providers, reading, refresh } = useProviderUsage();
+  const { usage, providers, watched, reading, refresh } = useProviderUsage();
 
   const [cards, setCards] = useState<HTMLUListElement | null>(null);
 
   useRememberCards(providers, reading);
   // Only once read: while it reads, the list is empty.
   useRememberHeights('usage:cards', reading ? null : cards);
-
-  const headline = headlineLimit(providers);
 
   return (
     <section className="usage-view" aria-labelledby="usage-title">
@@ -265,7 +261,9 @@ export const UsageView: FC = () => {
       </header>
       {reading && <UsageSkeleton />}
       {usage.error && <QueryErrorNotice query={usage} />}
-      {headline && <HeadlineLimit {...headline} />}
+      {watched?.account.providerId && (
+        <HeadlineLimit provider={watched.account.providerId} limit={watched.limit} />
+      )}
       <ul ref={setCards} className="usage-cards">
         {providers.map((item) => (
           <li key={item.providerId} className="usage-card limits-dialog">
