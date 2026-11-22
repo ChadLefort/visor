@@ -4,12 +4,7 @@ import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 import { hashKey } from '@/server/auth/key-hash';
 import { desktopBrowserMarker } from '@/server/browser/desktop';
 
-export const MAC = 'https://visor-mac.example';
-export const CAKE = 'https://visor-cake.example';
-export const OTHER = 'https://visor-other.example';
-
-const PNG =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+import { CAKE, MAC, PNG, STUDIO } from './link.fixture';
 
 type FakeView = {
   id: string;
@@ -143,14 +138,14 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
   };
 };
 
-/** A link with this Mac, Cake and another member, each calling with its own key. */
+/** A link with this Mac, Cake and the Studio, each calling with its own key. */
 export const fakeLink = () => {
   const keys = new Map([
     [CAKE, `pil_${'c'.repeat(43)}`],
-    [OTHER, `pil_${'o'.repeat(43)}`],
+    [STUDIO, `pil_${'s'.repeat(43)}`],
   ]);
 
-  const members = [MAC, CAKE, OTHER];
+  const members = [MAC, CAKE, STUDIO];
 
   const caller = (headers: Headers) => {
     const url = headers.get(LINK_INSTANCE_HEADER) ?? '';

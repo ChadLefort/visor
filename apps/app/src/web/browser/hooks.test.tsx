@@ -3,7 +3,6 @@ import { expect, it } from 'bun:test';
 
 import { act, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { dashboardEventsPath } from '@visor/shared/transport';
 import type { Ticket } from '@visor/shared/types';
 import { restoreAfterTest, testQueryClient } from '@visor/testing/render.fixture';
 
@@ -131,41 +130,26 @@ it('clears nothing while the board has not answered, or when asking fails', asyn
   }
 });
 
-// The pane and the dashboard's stream, as the workspace reads them.
-const Stream = () => {
+// Whether this page offers the pane, and where the host says this computer is.
+const Offered = () => {
   const { desktop, paneHost } = useDesktopBrowser();
 
-  const from = paneHost === undefined ? 'own' : { paneHost };
-
-  return <output>{`${desktop} ${dashboardEventsPath(desktop ? from : undefined)}`}</output>;
+  return <output>{`${desktop} ${paneHost ?? 'nowhere'}`}</output>;
 };
 
-it("names this computer on another instance's stream once the host says where it is, and not before", async () => {
+it("offers the pane on another instance's page once the host says where this computer is, and not before", async () => {
   const lends = Promise.withResolvers<string | undefined>();
 
-  await renderWebComponent(<Stream />, {
+  await renderWebComponent(<Offered />, {
     desktop: fakeDesktopBridge({ paneHost: () => lends.promise }),
   });
 
   const shown = () => document.querySelector('output')?.textContent;
 
-  expect(shown()).toBe('false /api/events');
+  expect(shown()).toBe('false nowhere');
 
   lends.resolve('https://mac.example.test:3443');
-  await waitFor(() =>
-    expect(shown()).toBe(
-      'true /api/events?desktop=1&paneHost=https%3A%2F%2Fmac.example.test%3A3443',
-    ),
-  );
-});
-
-it("sends neither on another instance's stream when this computer doesn't lend its pane", async () => {
-  await renderWebComponent(<Stream />, {
-    desktop: fakeDesktopBridge({ paneHost: async () => undefined }),
-  });
-
-  await act(async () => {});
-  expect(document.querySelector('output')?.textContent).toBe('false /api/events');
+  await waitFor(() => expect(shown()).toBe('true https://mac.example.test:3443'));
 });
 
 const PaneSync = () => {

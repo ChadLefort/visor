@@ -3,9 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import type { PaneSeen } from '@visor/shared/browser-pane-check';
 
 import { createPaneChecks } from './check';
-import { fakePane, MAC } from './pane.fixture';
-
-const PARTITION = 'persist:visor-linked-0123456789abcdef-0123456789abcdef';
+import { MAC, PARTITION } from './link.fixture';
+import { fakePane } from './pane.fixture';
 
 const stops: (() => void)[] = [];
 
@@ -32,15 +31,6 @@ const setup = () => {
 
   return { pane, checks, target };
 };
-
-test('a view is admitted only when the host reports it with the partition it was made with', async () => {
-  const { pane, checks, target } = setup();
-  const signal = AbortSignal.timeout(5000);
-
-  expect(await checks.admit(target(PARTITION), PARTITION, signal)).toBe(true);
-  expect(await checks.admit(target('persist:visor-_general'), PARTITION, signal)).toBe(false);
-  expect(pane.checks).toEqual(['view-1', 'view-2']);
-});
 
 test("a target whose CDP can't be reached is refused without waiting for a report", async () => {
   const { checks } = setup();

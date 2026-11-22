@@ -43,12 +43,18 @@ test('only a current member is asked, signed and never redirected', async () => 
 });
 
 test('a request the contract turns down never leaves', async () => {
-  const f = linkedState();
+  const f = linkedState(() => Response.json({ text: 'page' }));
 
   await expect(
     paneRequest(f.state, REMOTE, 'snapshot', { conversation: '7', screen: 'a/b' }),
   ).rejects.toThrow();
   expect(f.requests).toEqual([]);
+
+  // The same call for a screen the contract allows goes out.
+  expect(
+    await paneRequest(f.state, REMOTE, 'snapshot', { conversation: '7', screen: 'T1' }),
+  ).toEqual({ text: 'page' });
+  expect(f.requests).toHaveLength(1);
 });
 
 test('a reply past its limit, or not in its shape, is refused', async () => {

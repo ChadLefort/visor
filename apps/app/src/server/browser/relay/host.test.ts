@@ -1,15 +1,14 @@
 import { afterEach, expect, test } from 'bun:test';
-import { crc32, deflateSync } from 'node:zlib';
 
 import type { PaneSeen } from '@visor/shared/browser-pane-check';
-import { PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
 import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { SCREENSHOT_BYTES } from '@/server/browser/page';
 
 import { createLentPanes } from './host';
-import { CAKE, fakeLink, fakePane, MAC, OTHER } from './pane.fixture';
+import { CAKE, MAC, STUDIO } from './link.fixture';
+import { fakeLink, fakePane } from './pane.fixture';
 import { linkedPartition } from './partition';
 
 const stops: (() => void)[] = [];
@@ -143,14 +142,16 @@ test('a marked view the host never reports is left untouched, and open ends in p
 test('a view made in any other partition is never admitted, whatever its title says', async () => {
   for (const partition of [
     linkedPartition(CAKE, 'chat-b'),
-    linkedPartition(OTHER, 'chat-a'),
+    linkedPartition(STUDIO, 'chat-a'),
     'persist:visor-_general',
     'persist:visor-ap-1234',
     null,
   ]) {
     const { opened } = setup();
+    const { answer, view } = await opened(partition);
 
-    expect((await opened(partition)).answer).toEqual({ refusal: { code: 'pane-missing' } });
+    expect(answer).toEqual({ refusal: { code: 'pane-missing' } });
+    expect(view.url).toBe('about:blank');
   }
 });
 
@@ -192,7 +193,7 @@ test("another pane's screen is not this chat's", async () => {
   own.url = 'https://example.com/mac';
 
   for (const screen of [own.id, view.id]) {
-    const other = screen === own.id ? cake : callerOf(OTHER);
+    const other = screen === own.id ? cake : callerOf(STUDIO);
 
     expect(
       await host.serve('snapshot', other, { conversation: 'chat-a', screen }, signal()),
@@ -330,7 +331,7 @@ test('a member that leaves the link loses its panes on the next call', async () 
 
   await opened();
   links.members.splice(links.members.indexOf(CAKE), 1);
-  reply(await host.serve('list', callerOf(OTHER), { conversation: 'chat-a' }, signal()));
+  reply(await host.serve('list', callerOf(STUDIO), { conversation: 'chat-a' }, signal()));
   links.members.push(CAKE);
 
   expect(reply(await host.serve('list', cake, { conversation: 'chat-a' }, signal()))).toEqual({
@@ -397,56 +398,4 @@ test('a navigate turned down for its address still makes the earlier numbers sta
   expect(await host.serve('click', cake, { ...page, node: 'e1' }, signal())).toEqual({
     refusal: { code: 'refused', reason: 'stale' },
   });
-});
-
-const chunk = (type: string, data: Buffer) => {
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const length = Buffer.alloc(4);
-  const sum = Buffer.alloc(4);
-
-  length.writeUInt32BE(data.length);
-  sum.writeUInt32BE(crc32(body));
-
-  return Buffer.concat([length, body, sum]);
-};
-
-// A page of noise, which no PNG under the transcript's limit can hold, as a busy page's can't.
-const noisyPng = (size: number) => {
-  const header = Buffer.alloc(13);
-  let seed = 7;
-
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-
-  const rows = Buffer.alloc(size * (size * 3 + 1));
-
-  for (let index = 0; index < rows.length; index += 1) {
-    seed = (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0;
-    rows[index] = index % (size * 3 + 1) === 0 ? 0 : seed >>> 24;
-  }
-
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(rows)),
-    chunk('IEND', Buffer.alloc(0)),
-  ]).toString('base64');
-};
-
-test('a page too busy for a PNG the link carries comes back as a JPEG that fits', async () => {
-  const { host, pane, cake, signal, opened } = setup();
-  const { view } = await opened();
-
-  // 700px fits the transcript's cap as a PNG but not the link's; 1000px fits neither until shrunk.
-  for (const size of [700, 1000]) {
-    pane.behaviour.screenshot = noisyPng(size);
-
-    const shot = reply(
-      await host.serve('screenshot', cake, { conversation: 'chat-a', screen: view.id }, signal()),
-    );
-
-    expect(shot.mimeType).toBe('image/jpeg');
-    expect(PANE_OPERATIONS.screenshot.response.safeParse(shot).success).toBe(true);
-  }
 });

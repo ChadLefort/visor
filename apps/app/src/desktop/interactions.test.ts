@@ -891,10 +891,12 @@ test("this Mac's place in the link reaches only the instance page that asked for
     kind: 'pane-host',
     payload: { id: 9, origin: 'https://evil.invalid' },
   });
+  // Nor is a message without the window's token.
+  host.receive({ token: 'forged', kind: 'pane-host', payload: { id: 9, origin: tower } });
   await Bun.sleep(0);
   expect(asked).toHaveLength(2);
 
-  // Gone to another page before the answer, the page hears nothing.
+  // Gone to another page before the answer, the page hears nothing, and gives up waiting.
   answers.push('https://mac.example.com:3443');
 
   const pending = bridge?.paneHost?.();

@@ -17,10 +17,7 @@ import { PaneRefusedError } from '@/server/link/pane';
 import type { Vault } from '@/server/vault/bitwarden';
 import { ItemDoc } from '@/server/workflow/documents';
 
-import { MAC, paneBrowser, type PaneCall, relayedPanesFixture } from './link.fixture';
-
-const PNG =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+import { MAC, paneBrowser, type PaneCall, PNG, relayedPanesFixture } from './link.fixture';
 
 // What the agent hears for an address on the pane's computer, whichever side turns it down.
 const ADDRESS =
@@ -138,16 +135,6 @@ test("an address on this computer is refused before it's sent", async () => {
   expect(calls).toEqual([]);
 });
 
-test("the agent hears the pane's refusal in Visor's words", async () => {
-  const { tools } = relayedTools(() => {
-    throw new PaneRefusedError({ code: 'off' });
-  });
-
-  await expect(invoke(tools, 'screen_snapshot', { screen: 'page:T1' })).rejects.toThrow(
-    "Let linked instances use this computer's browser pane in that computer's Settings",
-  );
-});
-
 test('each refusal the computer names reaches the agent in its own words', async () => {
   let refusal: PaneRefusal = { code: 'failed' };
 
@@ -156,6 +143,11 @@ test('each refusal the computer names reaches the agent in its own words', async
   });
 
   const cases: [PaneRefusal, string, string][] = [
+    [
+      { code: 'off' },
+      'screen_snapshot',
+      "Visor on Mac doesn't let linked instances use its browser pane. Ask the owner to turn on Let linked instances use this computer's browser pane in that computer's Settings.",
+    ],
     [
       { code: 'not-found' },
       'screen_snapshot',

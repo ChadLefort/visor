@@ -118,32 +118,40 @@ test('a failed report leaves the nonce burned', async () => {
   ]);
 });
 
-test('a flood of sightings silences the host instead of letting a later view go first', async () => {
-  const { panes, reports, clock } = fixture();
-
-  for (let n = 1; n <= 256; n += 1) {
+// Sightings from one view until the host drops one, as its caps make it sooner or later.
+const floodUntilDropped = async (
+  panes: ReturnType<typeof fixture>['panes'],
+  reports: PaneSeen[],
+) => {
+  for (let n = 1; n <= 10_000; n += 1) {
     panes.navigating(3, check(nonce(n)));
     await Bun.sleep(0);
+
+    if (reports.length < n) return n;
   }
 
-  expect(reports).toHaveLength(256);
+  throw new Error('The host never dropped a sighting.');
+};
 
-  panes.created({ id: 7, partition });
+test('a flood of sightings silences the host instead of letting a later view go first', async () => {
+  const { panes, reports, clock } = fixture();
+  const dropped = await floodUntilDropped(panes, reports);
+  const kept = reports.length;
+
   panes.created({ id: 8, partition });
-  panes.navigating(7, check(nonce(1000)));
   clock.at += 1;
-  panes.navigating(8, check(nonce(1000)));
+  panes.navigating(8, check(nonce(dropped)));
   clock.at += PANE_SEEN_KEEP_MS - 1;
-  panes.navigating(7, check(nonce(1001)));
-  expect(reports).toHaveLength(256);
+  panes.navigating(8, check(nonce(dropped + 1)));
+  expect(reports).toHaveLength(kept);
 
   // The flood's nonces have expired, but the last dropped sighting keeps the host quiet a while.
-  panes.navigating(8, check(nonce(1000)));
-  expect(reports).toHaveLength(256);
+  panes.navigating(8, check(nonce(dropped)));
+  expect(reports).toHaveLength(kept);
 
   clock.at += PANE_SEEN_KEEP_MS;
-  panes.navigating(7, check(nonce(1002)));
-  expect(reports.at(-1)).toEqual({ nonce: nonce(1002), view: 7, partition });
+  panes.navigating(8, check(nonce(dropped + 2)));
+  expect(reports.at(-1)).toEqual({ nonce: nonce(dropped + 2), view: 8, partition });
 });
 
 test('too many reports in flight drop the sighting and quiet the host', async () => {
@@ -155,19 +163,36 @@ test('too many reports in flight drop the sighting and quiet the host', async ()
     await waiting.promise;
   });
 
-  for (let n = 1; n <= 17; n += 1) panes.navigating(3, check(nonce(n)));
+  let sent = 0;
 
+  do {
+    sent += 1;
+    panes.navigating(3, check(nonce(sent)));
+  } while (reports.length === sent && sent < 10_000);
+
+  const kept = reports.length;
+
+  expect(kept).toBeLessThan(sent);
+
+  // Quiet even once the reports in flight have finished.
   waiting.resolve();
   await Bun.sleep(0);
-  panes.navigating(4, check(nonce(17)));
-  panes.navigating(4, check(nonce(18)));
-  expect(reports).toHaveLength(16);
+  panes.navigating(4, check(nonce(sent + 1)));
+  expect(reports).toHaveLength(kept);
 
   clock.at += PANE_SEEN_KEEP_MS;
-  panes.navigating(4, check(nonce(19)));
-  expect(reports.at(-1)).toEqual({ nonce: nonce(19), view: 4, partition: null });
+  panes.navigating(4, check(nonce(sent + 2)));
+  expect(reports.at(-1)).toEqual({ nonce: nonce(sent + 2), view: 4, partition: null });
 });
 
-test("a burned nonce outlasts the backend's wait", () => {
-  expect(PANE_SEEN_KEEP_MS).toBeGreaterThan(PANE_CHECK_WAIT_MS);
+test('a reported nonce stays burned past the time the backend waits for it', () => {
+  const { panes, reports, clock } = fixture();
+
+  panes.created({ id: 7, partition });
+  panes.created({ id: 8, partition });
+  panes.navigating(7, check(nonce(1)));
+  clock.at += PANE_CHECK_WAIT_MS;
+  panes.navigating(8, check(nonce(1)));
+
+  expect(reports).toEqual([{ nonce: nonce(1), view: 7, partition }]);
 });

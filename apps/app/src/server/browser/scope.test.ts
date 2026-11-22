@@ -120,20 +120,32 @@ const noWindow = {
   get: () => undefined,
 } as unknown as DesktopBrowsers;
 
+// A general chat's scope, which has no project to take a workspace from.
+const scopeFor = (
+  desktopBrowsers: DesktopBrowsers,
+  relayedPanes: RelayedPanes,
+  settings: Parameters<typeof resolveBrowserScope>[2],
+) =>
+  resolverFor(
+    desktopBrowsers,
+    relayedPanes,
+    settings,
+    vault,
+  )(apiFor({ kind: 'chat' }), BACKGROUND_CONTEXT);
+
 test("this instance's own window comes first, then a linked computer's pane, then Chrome", async () => {
   const { panes, calls } = relayedPanesFixture();
-  const api = apiFor({ kind: 'chat' });
   const chrome = async () => ({ chromeEndpoint: 'http://127.0.0.1:9222' });
   const ownWindow = { ...noWindow, available: () => true } as unknown as DesktopBrowsers;
 
   panes.connect(MAC);
 
-  const own = await resolverFor(ownWindow, panes, chrome, vault)(api, BACKGROUND_CONTEXT);
+  const own = await scopeFor(ownWindow, panes, chrome);
 
   expect(own.chromeEndpoint).toBe('http://127.0.0.1:9333');
   expect(own.relay).toBeUndefined();
 
-  const relayed = await resolverFor(noWindow, panes, chrome, vault)(api, BACKGROUND_CONTEXT);
+  const relayed = await scopeFor(noWindow, panes, chrome);
 
   expect(relayed.chromeEndpoint).toBeUndefined();
   expect(relayed.relay?.host).toEqual({ url: MAC, name: 'Mac' });
@@ -142,13 +154,12 @@ test("this instance's own window comes first, then a linked computer's pane, the
 
   const { panes: unconnected } = relayedPanesFixture();
 
-  expect(
-    (await resolverFor(noWindow, unconnected, chrome, vault)(api, BACKGROUND_CONTEXT))
-      .chromeEndpoint,
-  ).toBe('http://127.0.0.1:9222');
-  await expect(
-    resolverFor(noWindow, unconnected, async () => ({}), vault)(api, BACKGROUND_CONTEXT),
-  ).rejects.toThrow('No browser is available.');
+  expect((await scopeFor(noWindow, unconnected, chrome)).chromeEndpoint).toBe(
+    'http://127.0.0.1:9222',
+  );
+  await expect(scopeFor(noWindow, unconnected, async () => ({}))).rejects.toThrow(
+    'No browser is available.',
+  );
 });
 
 test("a chat with a pane on another computer stays there even once this instance's window opens", async () => {
@@ -158,26 +169,12 @@ test("a chat with a pane on another computer stays there even once this instance
 
   panes.connect(MAC);
 
-  const scope = await resolverFor(
-    noWindow,
-    panes,
-    settings,
-    vault,
-  )(apiFor({ kind: 'chat' }), BACKGROUND_CONTEXT);
+  const scope = await scopeFor(noWindow, panes, settings);
 
   expect(await scope.relay?.open('https://example.com/')).toBe('T1');
   // The link waits as long as the open's contract says, with no deadline of this instance's own.
   expect(signals).toEqual([undefined]);
-  expect(
-    (
-      await resolverFor(
-        ownWindow,
-        panes,
-        settings,
-        vault,
-      )(apiFor({ kind: 'chat' }), BACKGROUND_CONTEXT)
-    ).relay?.host.name,
-  ).toBe('Mac');
+  expect((await scopeFor(ownWindow, panes, settings)).relay?.host.name).toBe('Mac');
 });
 
 test("a linked computer's pane that never appears falls back to Chrome as this one's does", async () => {
@@ -242,8 +239,9 @@ test('a chat whose pane never appeared on the other computer stays in Chrome unt
   expect(inChrome.chromeEndpoint).toBe(chrome.endpoint);
   expect(inChrome.relay).toBeUndefined();
 
-  // The owner opens the pane with the globe, and the chat's tools go back to it.
+  // The globe ignores the Chrome the tools fell back to, so the owner opens the pane with it, and
+  // the chat's tools go back to the pane.
   missing.current = false;
-  await panes.open('1', undefined, AbortSignal.timeout(5000));
+  await createChatPanes(noWindow, panes).open('1');
   expect((await resolver(api, BACKGROUND_CONTEXT)).relay?.host.url).toBe(MAC);
 });

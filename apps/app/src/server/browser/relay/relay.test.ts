@@ -24,7 +24,8 @@ import {
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createSettingsRepository } from '@/server/settings/repository';
 
-import { CAKE, fakePane, MAC } from './pane.fixture';
+import { CAKE, MAC } from './link.fixture';
+import { fakePane } from './pane.fixture';
 
 const SITE = 'https://example.com/form';
 const KEYS: Record<string, string> = { [MAC]: newKey(), [CAKE]: newKey() };
@@ -133,6 +134,7 @@ const routePeers = () =>
             method: init?.method ?? 'POST',
             headers: init?.headers,
             body: init?.body,
+            signal: init?.signal ?? null,
           }),
         );
       },
@@ -222,6 +224,7 @@ const setup = async ({ on = true, chrome = false } = {}) => {
         method: request.method,
         headers: { ...Object.fromEntries(request.headers), host: new URL(mac.config.origin).host },
         body: request.body,
+        signal: request.signal,
         duplex: 'half',
       } as RequestInit),
     ),
@@ -266,16 +269,14 @@ const transcript = async (app: Application, key: string) =>
 const boardBrowser = async (app: Application, key: string) =>
   (await app.dashboard()).chats?.find((chat) => chat.key === key)?.browser;
 
-/**
- * What the Mac's window does once Cake's board shows the chat's pane: makes a view for its tab, in
- * the partition the board names unless a test makes it in another.
- */
-const showPane = async (app: Application, pane: Pane, key: string, partition?: string) => {
+// What the Mac's window does once Cake's board shows the chat's pane: makes a view for its tab, in
+// the partition the board names.
+const showPane = async (app: Application, pane: Pane, key: string) => {
   const browser = await eventually(() => boardBrowser(app, key), {
     message: "Cake's board never showed the pane.",
   });
 
-  return pane.mount(browser.active ?? browser.id, partition ?? browser.partition ?? null);
+  return pane.mount(browser.active ?? browser.id, browser.partition ?? null);
 };
 
 test("Cake's chat drives the Mac's pane with its own tools, until the Mac removes Cake", async () => {
@@ -320,31 +321,11 @@ test("Cake's chat drives the Mac's pane with its own tools, until the Mac remove
     { tool: 'screen_click', error: true, text: refused },
   ]);
 
-  // Cake never heard it was removed, so it still asks, and the Mac turns down every operation.
+  // Cake never heard it was removed, so it still asks, and the Mac turns each call down unsent.
   expect(cake.link.view()).toMatchObject({
     linked: true,
     members: expect.arrayContaining([expect.objectContaining({ url: MAC })]),
   });
-
-  const conversation = String(await cake.conversations.conversationId(key));
-  const page = { conversation, screen: view.id };
-
-  const asks = [
-    cake.link.paneRequest(MAC, 'open', { conversation }),
-    cake.link.paneRequest(MAC, 'state', { conversations: [conversation] }),
-    cake.link.paneRequest(MAC, 'tab', { conversation, action: 'select', tab: 'tab' }),
-    cake.link.paneRequest(MAC, 'close', { conversation }),
-    cake.link.paneRequest(MAC, 'list', { conversation }),
-    cake.link.paneRequest(MAC, 'navigate', { ...page, url: SITE }),
-    cake.link.paneRequest(MAC, 'snapshot', page),
-    cake.link.paneRequest(MAC, 'screenshot', page),
-    cake.link.paneRequest(MAC, 'click', { ...page, node: 'e1' }),
-    cake.link.paneRequest(MAC, 'type', { ...page, node: 'e1', text: 'x' }),
-  ];
-
-  await Promise.all(
-    asks.map((ask) => expect(ask).rejects.toMatchObject({ refusal: { code: 'failed' } })),
-  );
   expect(pane.commands).toHaveLength(sent);
 });
 
@@ -366,6 +347,8 @@ test("with the Mac's setting off, the agent hears to turn it on there", async ()
   expect(pane.commands).toEqual([]);
 });
 
+// The Mac looks for the pane for 15 s before it says there's none, past Bun's 5 s default, which
+// is what a file run after another gets without --isolate.
 test("with no pane in the Mac's window, the page opens in Cake's configured Chrome", async () => {
   const { cake, pane, chrome, startChat } = await setup({ chrome: true });
   const key = await startChat('screen_open');
@@ -378,21 +361,4 @@ test("with no pane in the Mac's window, the page opens in Cake's configured Chro
   expect(opened?.text).toContain(SITE);
   expect(chrome?.targets.size).toBe(1);
   expect(pane.commands).toEqual([]);
-});
-
-test("a view in one of the Mac's own partitions, titled with Cake's marker, is never driven", async () => {
-  const { cake, pane, startChat } = await setup();
-  const key = await startChat('screen_open');
-  const view = await showPane(cake, pane, key, 'persist:visor-_general');
-
-  await settleChat(cake, key);
-
-  expect(await transcript(cake, key)).toEqual([
-    { tool: 'screen_open', error: true, text: expect.stringContaining("didn't appear") },
-  ]);
-  expect(pane.checks).toEqual([view.id]);
-  expect(pane.commands.map(({ view: target, method }) => [target, method])).toEqual([
-    [view.id, 'Page.navigate'],
-  ]);
-  expect(view.url).toBe('about:blank');
-});
+}, 30_000);

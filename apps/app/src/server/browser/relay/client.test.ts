@@ -67,7 +67,6 @@ test('a pane the computer no longer has drops out, and the chat can open another
     panes.forChat('7', { url: MAC, name: 'Mac' }).run('snapshot', { screen: 'T1' }, signal()),
   ).rejects.toBeInstanceOf(PaneMissing);
   expect(panes.get('7')).toBeUndefined();
-  expect(panes.get('7')).toBeUndefined();
   await expect(panes.open('8', undefined, signal())).rejects.toBeInstanceOf(PaneMissing);
   expect(panes.get('8')).toBeUndefined();
 });

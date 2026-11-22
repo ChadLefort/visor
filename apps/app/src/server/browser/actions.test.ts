@@ -100,13 +100,6 @@ test("the globe opens the chat's pane on the computer whose window shows it, and
     host: { name: 'Mac' },
   });
 
-  await expect(
-    actions.frameMessage('chat', {} as never, AbortSignal.timeout(1000)),
-  ).rejects.toThrow("Popups can't message their opener in a pane on another computer yet.");
-  await expect(actions.pickInBrowser('chat', 'view', AbortSignal.timeout(1000))).rejects.toThrow(
-    "Picking doesn't work in a pane on another computer yet.",
-  );
-
   await actions.browserTab(
     'chat',
     { action: 'close', tab: paneBrowser().id },
@@ -114,6 +107,18 @@ test("the globe opens the chat's pane on the computer whose window shows it, and
   );
   expect(calls.map((call) => call.operation)).toEqual(['open', 'tab']);
   expect(panes.get('7')).toBeUndefined();
+});
+
+test("a pane on another computer turns down popup messages and picking, in Visor's words", async () => {
+  const { actions } = relayedActions(() => ({ browser: paneBrowser() }));
+
+  await actions.openBrowser('chat');
+  await expect(
+    actions.frameMessage('chat', {} as never, AbortSignal.timeout(1000)),
+  ).rejects.toThrow("Popups can't message their opener in a pane on another computer yet.");
+  await expect(actions.pickInBrowser('chat', 'view', AbortSignal.timeout(1000))).rejects.toThrow(
+    "Picking doesn't work in a pane on another computer yet.",
+  );
 });
 
 test("the globe leaves a pane on another computer to its operation's deadline, and gives this instance's own 20 seconds", async () => {

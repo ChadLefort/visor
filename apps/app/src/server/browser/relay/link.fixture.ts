@@ -7,12 +7,18 @@ export const CAKE = 'https://cake.example';
 export const MAC = 'https://mac.example';
 export const STUDIO = 'https://studio.example';
 
+export const PARTITION = 'persist:visor-linked-0123456789abcdef-0123456789abcdef';
+
+/** A 1 by 1 PNG, as base64. */
+export const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+
 export const paneBrowser = (id = '0b5e8f4e-3c1a-4d2b-9f6e-7a8b9c0d1e2f') => ({
   id,
   url: 'https://example.com/',
   tabs: [{ id, url: 'https://example.com/', title: 'Example' }],
   active: id,
-  partition: 'persist:visor-linked-0123456789abcdef-0123456789abcdef',
+  partition: PARTITION,
 });
 
 export type PaneCall = { url: string; operation: PaneOperation; body: unknown };
