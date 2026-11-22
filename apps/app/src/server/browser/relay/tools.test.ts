@@ -243,6 +243,24 @@ test('a JPEG the other computer fell back to is shown as one', async () => {
   expect(result.output?.[0]).toMatchObject({ type: 'image', mimeType: 'image/jpeg' });
 });
 
+test("a JPEG past the PNG's size bound is turned down before it's decoded", async () => {
+  const png = Buffer.from(PNG, 'base64');
+
+  const jpegOf = async (width: number) =>
+    Buffer.from(await new Bun.Image(png).resize(width, 1).jpeg().bytes()).toString('base64');
+
+  for (const [width, shown] of [
+    [16384, true],
+    [16385, false],
+  ] as const) {
+    const image = await jpegOf(width);
+    const { tools } = relayedTools(() => ({ image, mimeType: 'image/jpeg', width, height: 1 }));
+    const result = await invoke(tools, 'screen_screenshot', { screen: 'page:T1' });
+
+    expect(result.isError).toBe(shown ? undefined : true);
+  }
+});
+
 // Every argument any of the tools takes, naming a page of the chat's.
 const PAGE_ARGS = {
   screen: 'page:T1',

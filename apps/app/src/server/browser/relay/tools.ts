@@ -5,7 +5,13 @@ import { listedDevices } from '@/server/browser/device-tools';
 import { output, safeUrl, saveScreenshot, type Scope } from '@/server/browser/page';
 import { BrowserRefusal } from '@/server/browser/refusal';
 import { pageScreen } from '@/server/devices/screens';
-import { chatSizedImage, imageResult, sizedScreenshot } from '@/server/images/screenshot';
+import {
+  chatSizedImage,
+  decodable,
+  imageResult,
+  jpegSize,
+  sizedScreenshot,
+} from '@/server/images/screenshot';
 import { PaneRefusedError } from '@/server/link/pane';
 import { textOutput } from '@/server/tools/text-output';
 
@@ -58,11 +64,13 @@ export const relayedText = async <O extends TextOperation>(
   return textOutput(text);
 };
 
-// A JPEG, which the other computer's shrinker can fall back to, skips the PNG checks.
+// A JPEG, which the other computer's shrinker can fall back to, gets the PNG's size bound.
 const shownImage = async (image: string, mimeType: string, source: string) => {
   if (mimeType !== 'image/jpeg') return (await sizedScreenshot(image, source)).result;
 
-  const prepared = await chatSizedImage(Buffer.from(image, 'base64'), mimeType);
+  const bytes = Buffer.from(image, 'base64');
+  const size = jpegSize(bytes);
+  const prepared = size && decodable(size) ? await chatSizedImage(bytes, mimeType) : undefined;
 
   return prepared
     ? imageResult(prepared)
