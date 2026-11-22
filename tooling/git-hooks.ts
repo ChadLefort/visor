@@ -10,8 +10,6 @@ const MARKER = 'Installed by tooling/git-hooks.ts';
 const MARKERS = [MARKER, 'Installed by src/build/git-hooks.ts'];
 
 // A Git GUI may run hooks without the shell's PATH, so it falls back to where Bun installs itself.
-// The whole of `bun run check` runs on the working tree, quiet when it passes and with its report
-// when it fails.
 const gate = (before: string) => `#!/bin/sh
 # ${MARKER} on bun install.
 set -e
@@ -31,8 +29,8 @@ grep -E '${SKIPPED}|${NEAR_FLOOR}' "$log" || true
 /** The hooks Visor installs, by name. */
 export const HOOKS = {
   // Bun formats and restages the staged files before the check. Spacing first, then Bun's
-  // formatter, the order AGENTS.md gives, then swift-format for the iPhone app; each restages what
-  // it fixes.
+  // formatter, the order docs/internal/testing.md gives, then swift-format for the iPhone app;
+  // each restages what it fixes.
   'pre-commit': gate(`"$bun" tooling/statement-spacing.ts --staged
 "$bun" fmt --staged
 # Other worktrees share these hooks, and a branch from before the iPhone app has no Swift checks.

@@ -57,7 +57,6 @@ export const chatTickets = ({ linkedTicket, linkedTickets }: TicketLinks): Linke
   return all.filter((ticket, index) => all.findIndex(({ key }) => key === ticket.key) === index);
 };
 
-// The tickets as fields again: the first is the primary, and the rest are left out when empty.
 const ticketFields = ([primary, ...others]: LinkedTicket[]): TicketLinks => ({
   ...(primary ? { linkedTicket: primary } : {}),
   ...(others.length ? { linkedTickets: others } : {}),
@@ -126,7 +125,6 @@ export const RENAME_CHAT_ERROR = `Name the chat in up to ${MAX_CHAT_TITLE} chara
 
 const ContentSchema = z.string().check(z.maxLength(MAX_MESSAGE_LENGTH));
 
-// A message needs text, or at least an image or a file.
 export const saysSomething = (input: {
   content: string;
   images?: unknown[];

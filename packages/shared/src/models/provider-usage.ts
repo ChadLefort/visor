@@ -128,8 +128,7 @@ export type ProviderUsageBanked = z.infer<typeof ProviderUsageBankedSchema>;
 
 const MAX_TEXT = 80;
 
-// One short line a provider wrote, such as a limit's or a balance's name, with no control or
-// formatting characters.
+// One short line a provider wrote, such as a limit's or a balance's name.
 const TextSchema = z
   .string()
   .check(z.minLength(1), z.maxLength(MAX_TEXT), z.regex(/^[^\p{Cc}\p{Cf}]+$/u));
@@ -366,7 +365,6 @@ type UsageShape = {
   account: ProviderUsageAccount | null;
 };
 
-// The family follows from the provider, and the account is that family's.
 const consistent = ({ state, providerId, family, account }: UsageShape) => {
   const expected = providerId === null ? null : providerUsageFamily(providerId);
 

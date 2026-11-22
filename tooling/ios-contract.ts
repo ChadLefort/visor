@@ -89,7 +89,6 @@ const sentinel = () =>
 const terminalFromPalette = () =>
   terminalPalette({}, Object.fromEntries(PALETTE_KEYS.map((key) => [key, key])) as Palette);
 
-// Each action's name, from the enum or literal its branch of the union takes.
 const rexActions = () =>
   RexActionSchema.def.options.flatMap(({ shape: { action } }) =>
     action.def.type === 'enum' ? Object.values(action.def.entries) : action.def.values,

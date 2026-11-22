@@ -70,7 +70,6 @@ export const requestUsage = (
     try {
       bus.emit(channel, { ...request, signal: controller.signal, respond });
     } catch {
-      // A listener that throws answers nothing.
       finish(unavailable('protocol-error'));
     } finally {
       open = false;

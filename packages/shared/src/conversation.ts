@@ -56,7 +56,6 @@ export const AgentStatusSchema = z
     // An instance on another usage protocol reads as having none, rather than losing the snapshot.
     providerUsage: z.optional(z.catch(z.optional(ProviderUsageSnapshotSchema), undefined)),
   })
-  // Usage read for a provider belongs to the model's own provider.
   .check(
     z.refine(
       ({ model, providerUsage }) =>
@@ -86,7 +85,6 @@ export const ModelCatalogSchema = z
       reason: z.optional(z.string()),
     }),
   })
-  // Favorites name models in the list, or ones it leaves out.
   .check(
     z.refine(({ models, hidden = [], preferences }) =>
       (preferences?.favorites ?? []).every((reference) =>

@@ -80,7 +80,6 @@ export const WorktreeRow = ({ worktree }: { worktree: RunningWorktree }) => {
   );
 };
 
-// The fullest window, which runs out first.
 const fullestLimit = (result: ProviderResult) =>
   getVisibleUsageLimits(result, false)
     .flatMap((limit) => (limit.percentage === null ? [] : [{ ...limit, used: limit.percentage }]))

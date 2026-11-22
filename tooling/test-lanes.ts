@@ -374,7 +374,6 @@ if (import.meta.main) {
   const chosen = await chooseLanes(ROOT, options);
   const lanes = options.shard ? shardLanes(chosen, options.shard) : chosen;
 
-  // Every lane runs even when an earlier one fails, so one run reports everything that broke.
   for (const { name, args, script } of lanes) {
     const command = script ? ['run', script] : ['test', ...args];
 

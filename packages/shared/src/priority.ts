@@ -26,10 +26,10 @@ const runsWaiting = ({ runs }: LinkedItem): Pick<Ticket, 'runsWaiting'> => {
   return waiting.length ? { runsWaiting: waiting } : {};
 };
 
-/** What each linked instance has on, as this one lists it. */
 /** The linked instance a linked conversation waits on the owner on: its own, or the one it asked. */
 export const linkedPlace = (item: RemoteItem) => item.remoteWaiting?.instance ?? item.instance;
 
+/** What each linked instance has on, as this one lists it. */
 export const remoteItems = (now: LinkedNow) =>
   now.flatMap(({ instance, items }) =>
     items.map((item): RemoteItem => ({ ...item, instance, ...runsWaiting(item) })),

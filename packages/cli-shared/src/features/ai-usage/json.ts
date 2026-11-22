@@ -74,7 +74,6 @@ export const queryUsageJson = async (
   const { toggles, ...rest } = options;
   const { family } = request;
 
-  // A family switched off in config.json reports no account, as if none were set up.
   if (switchedOff(family, toggles))
     return { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, ok: true, family, account: null };
 

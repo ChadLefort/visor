@@ -14,7 +14,6 @@ export const withChat = (keys: readonly string[] = [], key: string, set: boolean
 /** The longest web link a todo or event keeps. */
 export const MAX_WEB_URL = 2048;
 
-/** An http or https link, without spaces, control characters or credentials in it. */
 const WebUrlSchema = z.url({ protocol: /^https?$/ }).check(
   z.maxLength(MAX_WEB_URL),
   z.refine((value) => {

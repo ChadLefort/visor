@@ -64,15 +64,12 @@ export type PiSignIn = 'oauth' | 'key' | null;
 const modelOf = (bucket: Bucket, mainGroup: string | undefined) =>
   bucket.groupId !== mainGroup && bucket.groupLabel ? usageText(bucket.groupLabel) : '';
 
-// A window by its length, or the provider's own name for it, after its model's when it has one.
 const limitLabel = (bucket: Bucket, model: string) => {
   const name = bucket.windowMinutes ? usageWindowLabel(bucket.windowMinutes) : bucket.label;
 
   return usageText(model ? `${model} ${name}` : name);
 };
 
-// A percentage window is its used share. An allowance in money or units is used against its
-// limit, and with no limit there's no share to show.
 const percentage = ({ unit, used, remaining, limit }: Bucket) => {
   if (unit === 'percent') {
     const share = used ?? (remaining === undefined ? undefined : (limit ?? 100) - remaining);
@@ -196,7 +193,6 @@ export const toProviderResult = (
     };
   }
 
-  // An API key on a provider whose usage only its account sign-in can read has none to show.
   const keyOnly = signIn === 'key' && OAUTH_ONLY.has(family);
 
   if (data.reason === 'unsupported' || (data.reason === 'auth-unavailable' && (!signIn || keyOnly)))

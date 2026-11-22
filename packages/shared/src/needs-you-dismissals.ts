@@ -93,7 +93,6 @@ export const dismissKey = (row: Row) => {
 export const muteKey = (row: Row) =>
   isTimely(row) ? `mute:${needSubject(row)}` : `mute:${needSubject(row)}:${row.action}`;
 
-// An event comes back after its day and a todo the next day; the rest wait for a change.
 const dismissUntil = ({ target }: Row, now: number, timeZone: string) => {
   if (target.kind === 'event') return dayStart(target.day, timeZone, 1);
 

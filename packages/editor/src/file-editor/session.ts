@@ -324,7 +324,6 @@ const position = ({ state }: EditorView, { saved, status }: FileSession) => ({
   total: state.doc.lines,
   selected: selectionText(state),
   indent: indentText(state),
-  // With nothing on disk any more, all of it is unsaved.
   dirty: Boolean(status.gone) || !state.doc.eq(saved),
 });
 
@@ -410,7 +409,6 @@ export const revisionToSaveOver = async (session: FileSession) =>
 const CHANGED_ENDINGS =
   'Saving here would change this file’s line endings, so Visor can only show it.';
 
-// Says why, if this file can't be saved from here at all.
 const refuseSaving = (session: FileSession) => {
   if (session.refused) session.publish({ error: session.refused });
   else if (session.readOnly) session.publish({ message: 'Turn on Edit files in Visor to save' });
