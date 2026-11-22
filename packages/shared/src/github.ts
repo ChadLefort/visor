@@ -340,8 +340,12 @@ export const GithubRunDetailSchema = z.object({
 
 export type GithubRunDetail = z.infer<typeof GithubRunDetailSchema>;
 
-/** A job's log by step; `truncated` when only its end fit. */
-export const GithubJobLogSchema = z.object({ text: z.string(), truncated: z.boolean() });
+/** A job's log, whole and by step; `truncated` when only its end fit. */
+export const GithubJobLogSchema = z.object({
+  text: z.string(),
+  truncated: z.boolean(),
+  sections: z.array(z.object({ step: z.string(), lines: z.array(z.string()) })),
+});
 
 export type GithubJobLog = z.infer<typeof GithubJobLogSchema>;
 

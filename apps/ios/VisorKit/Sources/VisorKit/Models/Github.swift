@@ -270,35 +270,15 @@ public struct GithubRunDetail: Decodable, Sendable, Hashable {
   public var failed: Bool { run.state == .failed || jobs.contains { $0.state == .failed } }
 }
 
-/// A job's log, from `/api/github/jobs/:owner/:name/:id/log`; `truncated` when only its end fit.
+/// A job's log, from `/api/github/jobs/:owner/:name/:id/log`, whole and by step as the server splits
+/// it; `truncated` when only its end fit.
 public struct GithubJobLog: Decodable, Sendable, Hashable {
-  public struct Section: Sendable, Hashable, Identifiable {
+  public struct Section: Decodable, Sendable, Hashable {
     public let step: String
     public let lines: [String]
-
-    public var id: String { step }
   }
 
   public let text: String
   public let truncated: Bool
-
-  /// The log by step. gh writes each line as `job<TAB>step<TAB>time text`, which reads as the text.
-  public var sections: [Section] {
-    var order: [String] = []
-    var lines: [String: [String]] = [:]
-
-    for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
-      let parts = line.split(separator: "\t", maxSplits: 2, omittingEmptySubsequences: false)
-      let step = parts.count == 3 ? String(parts[1]) : ""
-      var shown = String(parts.count == 3 ? parts[2] : line).replacingOccurrences(of: "\u{FEFF}", with: "")
-
-      if let stamp = shown.firstMatch(of: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/) { shown.removeSubrange(stamp.range) }
-
-      if lines[step] == nil { order.append(step) }
-
-      lines[step, default: []].append(shown)
-    }
-
-    return order.map { Section(step: $0, lines: lines[$0] ?? []) }
-  }
+  public let sections: [Section]
 }

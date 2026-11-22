@@ -122,8 +122,6 @@ import Testing
   #expect(run.failed)
   #expect(run.jobs.first?.steps.last?.state == .failed)
   #expect(sections.map(\.step) == ["Set up job", "Test"])
-  #expect(sections.last?.lines.first == "bun test")
-  #expect(sections.first?.lines.first == "##[group]Run bun install")
 }
 
 @Test func laysTheServersRunsOverTheText() throws {

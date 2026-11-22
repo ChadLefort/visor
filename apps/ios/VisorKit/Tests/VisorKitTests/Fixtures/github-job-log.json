@@ -1,4 +1,24 @@
 {
   "text": "verify\tSet up job\t﻿2026-10-20T10:00:01.000Z ##[group]Run bun install\nverify\tSet up job\t2026-10-20T10:00:01.000Z 412 packages installed\nverify\tSet up job\t2026-10-20T10:00:01.000Z ##[endgroup]\nverify\tTest\t﻿2026-10-20T10:00:21.000Z bun test\nverify\tTest\t2026-10-20T10:00:21.000Z checkout/pay.test.ts:\nverify\tTest\t2026-10-20T10:00:21.000Z ✗ charges once when Pay is pressed twice\nverify\tTest\t2026-10-20T10:00:21.000Z   Expected 1 charge, received 2\nverify\tTest\t2026-10-20T10:00:21.000Z ##[error]Process completed with exit code 1.",
-  "truncated": false
+  "truncated": false,
+  "sections": [
+    {
+      "step": "Set up job",
+      "lines": [
+        "2026-10-20T10:00:01.000Z ##[group]Run bun install",
+        "2026-10-20T10:00:01.000Z 412 packages installed",
+        "2026-10-20T10:00:01.000Z ##[endgroup]"
+      ]
+    },
+    {
+      "step": "Test",
+      "lines": [
+        "2026-10-20T10:00:21.000Z bun test",
+        "2026-10-20T10:00:21.000Z checkout/pay.test.ts:",
+        "2026-10-20T10:00:21.000Z ✗ charges once when Pay is pressed twice",
+        "2026-10-20T10:00:21.000Z   Expected 1 charge, received 2",
+        "2026-10-20T10:00:21.000Z ##[error]Process completed with exit code 1."
+      ]
+    }
+  ]
 }

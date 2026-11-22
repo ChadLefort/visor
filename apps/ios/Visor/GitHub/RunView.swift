@@ -213,7 +213,7 @@ private struct JobLogSheet: View {
   let repository: String
   let job: GithubJob
   @State private var reading = Resource<GithubJobLog>()
-  @State private var open: Set<String> = []
+  @State private var open: Set<Int> = []
 
   var body: some View {
     NavigationStack {
@@ -225,10 +225,10 @@ private struct JobLogSheet: View {
 
         if reading.loading { GhostRows(label: "Loading the log", count: 6) }
 
-        ForEach(log?.sections ?? []) { section in
-          DisclosureGroup(isExpanded: expanded(section.step)) {
+        ForEach(Array((log?.sections ?? []).enumerated()), id: \.offset) { index, section in
+          DisclosureGroup(isExpanded: expanded(index)) {
             ScrollView(.horizontal) {
-              Text(section.lines.joined(separator: "\n"))
+              Text(section.lines.map(Self.shown).joined(separator: "\n"))
                 .font(.mono(12))
                 .foregroundStyle(Palette.text)
                 .textSelection(.enabled)
@@ -260,10 +260,15 @@ private struct JobLogSheet: View {
 
   private func state(_ step: String) -> GithubCheckState { job.steps.first { $0.name == step }?.state ?? .neutral }
 
-  private func expanded(_ step: String) -> Binding<Bool> {
+  private func expanded(_ index: Int) -> Binding<Bool> {
     Binding(
-      get: { open.contains(step) },
-      set: { shown in if shown { open.insert(step) } else { open.remove(step) } })
+      get: { open.contains(index) },
+      set: { shown in if shown { open.insert(index) } else { open.remove(index) } })
+  }
+
+  // gh stamps every line with its time, which the sheet leaves out.
+  private static func shown(_ line: String) -> String {
+    line.replacing(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/, with: "")
   }
 
   private func load() async {
@@ -274,8 +279,8 @@ private struct JobLogSheet: View {
     guard let log else { return }
 
     // The failed steps open at once, as the web shows them; otherwise the last step.
-    let failed = log.sections.map(\.step).filter { state($0) == .failed }
+    let failed = log.sections.indices.filter { state(log.sections[$0].step) == .failed }
 
-    open = Set(failed.isEmpty ? log.sections.suffix(1).map(\.step) : failed)
+    open = Set(failed.isEmpty ? log.sections.indices.suffix(1) : failed)
   }
 }

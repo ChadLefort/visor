@@ -1,3 +1,4 @@
+import { logSections } from '@visor/shared/ci/log';
 import {
   GITHUB_MERGEABLE,
   GITHUB_PULL_STATES,
@@ -1008,7 +1009,9 @@ const readJobLog = async (
   signal?: AbortSignal,
 ): Promise<GithubJobLog> => {
   try {
-    return cleanJobLog(await readRestJobLog(github, repository, job, signal));
+    const log = cleanJobLog(await readRestJobLog(github, repository, job, signal));
+
+    return { ...log, sections: logSections(log.text) };
   } catch (error) {
     throw githubError(error, { subject: 'job' });
   }
