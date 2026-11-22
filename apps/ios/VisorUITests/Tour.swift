@@ -1063,7 +1063,14 @@ final class Tour: XCTestCase {
     app.launch()
     XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 15))
     app.buttons["Sidebar"].firstMatch.tap()
-    app.buttons["Servers"].firstMatch.tap()
+
+    let servers = app.buttons["place-servers"]
+
+    sleep(1)
+    // The slide-out draws its rows as they scroll in.
+    for _ in 0..<3 where !(servers.exists && servers.isHittable) { app.collectionViews.firstMatch.swipeUp() }
+
+    servers.tap()
     XCTAssertTrue(app.navigationBars["Servers"].waitForExistence(timeout: 5))
     sleep(3)
     shot("servers-list")
