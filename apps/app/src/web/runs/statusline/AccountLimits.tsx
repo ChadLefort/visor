@@ -1,10 +1,8 @@
 import {
-  formatLimitAmount,
-  formatUsageAmount,
   nearUsageLimit,
-  type ProviderUsageAccount,
   type ProviderUsageErrorReason,
   type ProviderUsageLimitKind,
+  type ProviderUsageShownAccount,
   type ProviderUsageSnapshot,
   usageAccountLabel,
   usageWindowKind,
@@ -54,7 +52,7 @@ const UNAVAILABLE_REASONS: Record<
     `The visor ${cliPath ? `at ${cliPath}` : 'that reads usage'} is older than this Visor. Rebuild it.`,
 };
 
-type LimitWindowProps = { limit: ProviderUsageAccount['limits'][number] };
+type LimitWindowProps = { limit: ProviderUsageShownAccount['limits'][number] };
 
 const LimitWindow: React.FC<LimitWindowProps> = ({ limit }) => (
   <div className="limits-window">
@@ -82,20 +80,18 @@ const LimitWindow: React.FC<LimitWindowProps> = ({ limit }) => (
       </Meter>
     )}
     <p className="limits-reset">{limitReset(limit)}</p>
-    {formatLimitAmount(limit.amount) && (
-      <p className="limits-amount">{formatLimitAmount(limit.amount)}</p>
-    )}
+    {limit.amountLabel && <p className="limits-amount">{limit.amountLabel}</p>}
   </div>
 );
 
-type ReadingsProps = { readings: NonNullable<ProviderUsageAccount['readings']> };
+type ReadingsProps = { readings: NonNullable<ProviderUsageShownAccount['readings']> };
 
 const Readings: React.FC<ReadingsProps> = ({ readings }) => (
   <dl className="limits-readings">
     {readings.map((reading) => (
       <div key={reading.label}>
         <dt>{reading.label}</dt>
-        <dd>{formatUsageAmount(reading.value, reading.unit, reading.currency)}</dd>
+        <dd>{reading.valueLabel}</dd>
       </div>
     ))}
   </dl>
@@ -111,7 +107,7 @@ const REASONS: Record<ProviderUsageErrorReason, string> = {
 const staleText = (reason?: ProviderUsageErrorReason) =>
   reason ? `Usage may be out of date: ${REASONS[reason]}.` : 'Usage may be out of date.';
 
-type AccountLimitProps = { account: ProviderUsageAccount; globalStale: boolean };
+type AccountLimitProps = { account: ProviderUsageShownAccount; globalStale: boolean };
 
 const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale }) => (
   <section className="limits-account" aria-label="Usage windows">

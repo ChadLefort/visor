@@ -297,14 +297,24 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
     public let label: String?
     public let status: String
     public let limits: [Limit]?
+    /// Balances, spend and the like, apart from the limits.
+    public let readings: [Reading]?
   }
 
   public struct Limit: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
     public let percentage: Double?
     public let resetLabel: String?
+    /// Its amounts as the server words them, like `$6.00 of $10.00 used`, when it has any.
+    public let amountLabel: String?
 
     public var id: String { label }
+  }
+
+  /// Something an account reports beside its limits, with its value as the server words it.
+  public struct Reading: Decodable, Sendable, Hashable {
+    public let label: String
+    public let valueLabel: String
   }
 
   /// A window as the ring shows it.

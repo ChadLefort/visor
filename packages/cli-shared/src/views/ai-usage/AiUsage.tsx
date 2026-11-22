@@ -5,16 +5,16 @@ import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { Spinner } from '@visor/cli-shared/components/Spinner';
 import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
-import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
+import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 import { useVimScroll } from '@visor/cli-shared/hooks/useVimScroll';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import {
-  getVisibleUsageLimits,
   hasHiddenUsageLimits,
   resetLabel,
   usagePeak,
 } from '@visor/cli-shared/views/ai-usage/usage-limits';
 import { useAiUsageKeyboard } from '@visor/cli-shared/views/ai-usage/useAiUsageKeyboard';
+import { limitToWatch } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 import { Fragment, useEffect, useState } from 'react';
 
@@ -73,26 +73,29 @@ const useNow = () => {
   return now;
 };
 
-/** The window that runs out first, across every provider, as the app's Usage page leads with. */
-const ClosestLimit = ({ result, width }: { result?: ProviderResult; width: number }) => {
+const successLimits = (result: ProviderResult) =>
+  result.status === 'success' ? result.limits : [];
+
+type LimitToWatchProps = {
+  result: ProviderResult;
+  limit: UsageLimit & { percentage: number };
+  width: number;
+};
+
+/** The fullest of the providers' ring limits, as the app's Usage page leads with. */
+const LimitToWatch = ({ result, limit, width }: LimitToWatchProps) => {
   const hex = useHex();
 
-  const peak = result ? usagePeak(result) : -1;
-
-  const limit =
-    result && getVisibleUsageLimits(result, false).find((item) => item.percentage === peak);
-
-  if (!result || !limit) return null;
-
+  const peak = limit.percentage;
   const style = providerStyle(result.family);
   // The reset is in the provider's own row too, so a narrow pane leaves it out here.
-  const head = `Closest to its limit    ${result.name} · ${windowLabel(limit.label)}  100%`;
+  const head = `Limit to watch    ${result.name} · ${windowLabel(limit.label)}  100%`;
   const reset = head.length + resetLabel(limit).length + 2 <= width ? resetLabel(limit) : '';
 
   return (
     <box flexDirection="row" gap={1}>
       <text flexShrink={0} fg={hex.muted}>
-        Closest to its limit
+        Limit to watch
       </text>
       <text flexShrink={0} width={2} fg={style.color}>
         {style.icon}
@@ -136,13 +139,14 @@ const UsageList = ({ providers, results, progress, updatedAt, showMore }: AiUsag
   // A column for the scrollbar.
   const width = usePane().width - 1;
   const columns = usageColumns(shown, width, showMore);
+  const watched = limitToWatch(shown, successLimits);
 
   const updated = (id: string) =>
     progress.get(id) === 'fetching' ? 'Refreshing...' : updatedLabel(updatedAt.get(id) ?? 0, now);
 
   return (
     <box flexDirection="column" gap={1}>
-      <ClosestLimit result={shown[0]} width={width} />
+      {watched && <LimitToWatch result={watched.account} limit={watched.limit} width={width} />}
       <box flexDirection="column" gap={1}>
         {shown.map((result, index) => (
           <Fragment key={result.id}>

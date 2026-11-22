@@ -78,7 +78,7 @@ visor completions > "$ZSH_CACHE_DIR/completions/_visor"
 
 ## AI usage
 
-`visor usage` shows provider limits laid out like the app's Usage page: the window closest to its limit, then each provider's windows, most used first, with when each resets. `m` shows the windows hidden by default. Anthropic's rate limits apply across every client on the account, so the CLI caches its last good result for a minute. After a rate limit it backs off and shows the cached numbers.
+`visor usage` shows provider limits laid out like the app's Usage page: the limit to watch, the fullest of the limits the usage rings follow, then each provider's windows, most used first, with when each resets. `m` shows the windows hidden by default. Anthropic's rate limits apply across every client on the account, so the CLI caches its last good result for a minute. After a rate limit it backs off and shows the cached numbers.
 
 It lists Anthropic and Claude Code, then every provider you're signed in to in Pi that the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension reads, with balances and spend under their windows. Pi refreshes its own sign-ins, and the CLI refreshes Claude Code's credentials file when it's about to expire, so you don't have to open either app first. `ai_usage` in `config.json` switches off `anthropic` or `claude-code`. When Settings, Providers reads GitHub Copilot's usage from an organization, so does `visor usage`, with your GitHub CLI login. See [Copilot through an organization](/docs/connect/models/#copilot-through-an-organization).
 
