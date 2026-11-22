@@ -11,6 +11,7 @@ import {
 } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type Nearby, type SharingView } from '@visor/shared/sharing';
+import type { Found } from '@visor/shared/sharing-adverts';
 import { renderSVG } from 'uqr';
 
 import type { SecretRow } from '@/server/database/secret-rows';
@@ -18,7 +19,7 @@ import { createSerial } from '@/server/runtime/serialize';
 
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
 import { createBootstrap } from './bootstrap';
-import { browseVisors, type Found } from './browse';
+import { browseVisors } from './browse';
 import { createCertificates, publicAuthority } from './certificates';
 import { createGroupCertificates, type GroupAuthority } from './group';
 import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain';
