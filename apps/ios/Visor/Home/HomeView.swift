@@ -80,6 +80,7 @@ struct HomeView: View {
       }
 
       // Ahead of the palette's search in the toolbar, which puts it at the bar's end.
+      ToolbarSpacer(.fixed, placement: .topBarTrailing)
       ToolbarItem(placement: .topBarTrailing) { more }
     }
     .toolbarTitleDisplayMode(.inline)

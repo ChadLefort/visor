@@ -744,10 +744,9 @@ final class Tour: XCTestCase {
     // Go to's New chat opens it too.
     app.buttons["palette"].firstMatch.tap()
 
-    let newChat = app.buttons.matching(
-      NSPredicate(format: "label BEGINSWITH 'New chat' AND NOT (label CONTAINS ' in ')")
-    )
-    .firstMatch
+    // In the palette's list, not Chats' own New chat under it.
+    let newChat = app.collectionViews.buttons
+      .matching(NSPredicate(format: "label BEGINSWITH 'New chat' AND NOT (label CONTAINS ' in ')")).firstMatch
 
     XCTAssertTrue(newChat.waitForExistence(timeout: 5))
     newChat.tap()
