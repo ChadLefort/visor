@@ -20,7 +20,7 @@ The user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site/src/c
 | [Browser extension](browser-extension.md)   | Building, testing and validating the Chrome extension                 |
 | [Third-party notices](notices.md)           | The licences each download carries and how they're generated          |
 | [Pane popups](pane-popups.md)               | How the browser pane stands in for popups and their frames            |
-| [Browser pane relay](browser-pane-relay.md) | Plan: a linked instance's chat using this Mac's browser pane          |
+| [Browser pane relay](browser-pane-relay.md) | Built: a linked instance's chat using this Mac's browser pane         |
 | [Sharing](sharing.md)                       | Sharing on the network, Visor's certificates, Nearby and code linking |
 | [Backups and trials](profile.md)            | Backing up before a build and trying Visor as a fresh user            |
 | [iOS app](ios-app.md)                       | What the iPhone app does, its backend, voice and Siri                 |

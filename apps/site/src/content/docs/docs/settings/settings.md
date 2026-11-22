@@ -18,7 +18,7 @@ Settings is one page per section, at `/settings/<section>`, grouped down the sid
 
 The side list's top row has two icon buttons, Back to Visor and the collapse toggle. Collapsed, the list becomes a rail with the two stacked.
 
-`/settings` opens the first section, or the list of sections on a phone. Image generation shows only where the build has its sign-in, and This Mac's sections only in the Mac app on its own backend. Google and Home Assistant connect on the Bot's Connectors page. Discord, Vaultwarden, Homepage, Immich and Beszel live there too. See [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
+`/settings` opens the first section, or the list of sections on a phone. Image generation shows only where the build has its sign-in, and This Mac's sections only in the Mac app on its own backend. The same goes for Browser's **Let linked instances use this Mac's browser pane**, which [lends the pane](/docs/settings/desktop/#chats-from-linked-instances) to linked instances' chats. Google and Home Assistant connect on the Bot's Connectors page. Discord, Vaultwarden, Homepage, Immich and Beszel live there too. See [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
 
 A switch, or a pick of a few like Manual or Auto, applies the moment you change it, and so does turning a view on or off in Sidebar. If the save fails, it flips back and a message says why. **Start assigned Jira tickets automatically** asks before it turns on, since agents then start work on their own.
 

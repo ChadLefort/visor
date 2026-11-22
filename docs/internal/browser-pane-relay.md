@@ -1,6 +1,6 @@
 # Browser pane relay (plan)
 
-Status: planned, not built. Today the browser pane works only for this computer's own Visor. A linked instance's chat, shown in the same desktop window, gets a toast saying so, and its backend doesn't count the window as a desktop app (`onAnotherInstance` in [`desktop-bridge.ts`](../../apps/app/src/web/shared/desktop-bridge.ts)).
+Status: built, not yet tried on real machines. Slices 1 to 9 are in, and slice 8's test drives the whole path with two fixture backends. A linked instance's chat, open in this Mac's window, can use this Mac's pane once the owner turns on **Let linked instances use this Mac's browser pane** in Settings, Browser. What owners see is in [the desktop app's docs](../../apps/site/src/content/docs/docs/settings/desktop.md#chats-from-linked-instances). Next is [Trying it](#trying-it) on the Mac and Cake.
 
 This plan lets a linked instance's chat, open in this Mac's window, use this Mac's pane. It is written for agents building it slice by slice. The examples call the instance that owns the chat Cake and the computer whose window shows it the Mac.
 
@@ -379,6 +379,8 @@ Also note, for slice 0's open question about `clearBrowser`: set a cookie with `
 **Cases.** With the setting on and a target the fake host reports in Cake's partition, Cake's `screen_open`, `screen_snapshot` and `screen_click`, called through the registered tools with a scripted provider, act on the Mac's fake pane. With the setting off the agent hears `off`'s message. With no target, the tool falls back to Cake's configured Chrome fixture. A target in one of the Mac's own partitions, given Cake's marker as its title, is never driven. After the Mac removes Cake from the link, every call is refused.
 
 **Done** when it passes in `bun run test:affected`.
+
+**Result: built, with one departure.** The test serves only the Mac's link address. Cake's address has no route behind it, so Cake never hears the Mac remove it. The removal case checks instead that Cake, still asking, gets every operation turned down.
 
 ### Slice 9: docs
 

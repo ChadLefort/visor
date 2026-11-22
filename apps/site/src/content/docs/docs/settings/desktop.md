@@ -95,7 +95,7 @@ Visor doesn't open VS Code workspace files as selected files, because that would
 
 ## Conversation browser
 
-The globe button or ⌘B toggles a conversation's browser pane. It opens at half the conversation's width and keeps its page, sign-ins and scroll while hidden. The toolbar's X closes it. The next pane opens on a new tab, still signed in. The pane works only for this computer's own Visor. A linked instance's chats, shown in the same window, can't reach it. To use a tab in your own Chrome instead, see the [browser extension](/docs/using/browser-extension/).
+The globe button or ⌘B toggles a conversation's browser pane. It opens at half the conversation's width and keeps its page, sign-ins and scroll while hidden. The toolbar's X closes it. The next pane opens on a new tab, still signed in. A linked instance's chats, shown in the same window, can use it too once you allow it. See [chats from linked instances](#chats-from-linked-instances). To use a tab in your own Chrome instead, see the [browser extension](/docs/using/browser-extension/).
 
 The pane has tabs with page icons. **+** opens one, as does a link that asks for a new window. As in Chrome, a page calling `window.close()` closes its tab only when a page opened that tab. Visor's browser tools see every tab and open pages in the visible one. When an agent opens a page and the pane isn't showing, as when the chat isn't open in the window, the tools use the Chrome debugging address from Settings, Browser until the conversation has a pane. If that Chrome isn't running, the agent hears that neither browser answered, and its next page tries the pane again. Without an address, Visor tells the agent to open the chat in the window or set one.
 
@@ -126,6 +126,28 @@ A message takes four picks, which count toward its six image limit.
 The pane saves sign-ins on this machine, so they last through a closed pane and a restart. All the tickets and chats in one project share a profile, so you sign in to a site once per project and every ticket after that is signed in too. Tickets running side by side share those cookies, so signing out in one signs out all of them. Removing the project clears its profile. General chats share one profile of their own, so a sign-in in one carries to the next. A conversation that's neither, like a chat in a folder that isn't a project, gets a profile of its own that goes when the conversation is removed. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
 
 The toolbar's sign-out button, **Sign out of this browser**, clears the profile the pane is using after you confirm, and reloads its pages. In a project, that signs out every ticket and chat in it.
+
+### Chats from linked instances
+
+The window can show the pages of a [linked instance](/docs/settings/instances/). Turn on **Let linked instances use this Mac's browser pane** in Settings, Browser, and that instance's chats can open a pane here. It's off by default. The switch shows only in the desktop app, on this Mac's own page.
+
+With it on, the globe on a linked instance's chat opens a pane on this Mac, and that instance's agent drives it through the link. The other instance never gets this Mac's DevTools port or its cookies. Each instance and each of its chats gets a profile of its own, so their sign-ins stay apart from each other and from this Mac's own panes.
+
+A pane for another instance works like this Mac's own, with these differences:
+
+- It opens only `http` and `https` addresses, never files or addresses on this Mac itself. That means `localhost` and names ending in `.localhost`, `127.0.0.0/8`, `0.0.0.0`, `::` and `::1`, written plainly or as IPv4-mapped IPv6. Once a page moves itself to one of these, the agent can't read it or click in it.
+- The agent never fills credentials or vault logins in it. Its simulator and emulator tools act on its own instance's devices, not this Mac's.
+- Screenshots can come back as a JPEG, shrunk to fit through the link. A screenshot the agent saves is that shrunk image.
+- The pointer and camera buttons are hidden, so you can't pick an element or capture the view.
+- A chip in the toolbar names the instance. For an instance named Cake, it reads **Cake's agent is using this pane** for 5 seconds after the agent acts on a page, and **On this Mac for Cake** the rest of the time.
+
+The pane can take up to about 2 seconds to appear after the chat opens, since the board checks linked panes in the background. When the chat isn't open in this window, the agent uses the Chrome debugging address set on its own instance, as above. With the switch off, the globe says to turn it on in this Mac's Settings, and the agent hears the same.
+
+Known limits:
+
+- An address whose name points at this Mac, like a public name that resolves to `127.0.0.1`, gets past the address check.
+- Any page shown in the window can already make a pane in any profile, this Mac's own included, and see what it's signed in to. That comes from Electrobun, the framework the app is built on, and this switch doesn't change it.
+- **Sign out of this browser** doesn't clear a pane's sign-ins on macOS today, in any pane. That's a separate bug. Deleting a chat on the other instance doesn't clear its pane's sign-ins here either.
 
 ## Licenses
 
