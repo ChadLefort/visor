@@ -50,8 +50,6 @@ struct StartChatIntent: AppIntent {
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let started = try await SiriData.client().startChat(NewChat(content: topic))
 
-    AppModel.shared.live.refreshNeeds()
-
     return .result(
       dialog: IntentDialog(
         full: "Started a chat in Visor. It's working on it.", supporting: "\(started.summary)"))

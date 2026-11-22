@@ -10,23 +10,16 @@ extension AppModel {
       if let key = row.conversation { approve(key) }
     case NeedRow.Action.snooze:
       if let key = row.conversation {
-        actOnNeed("Couldn't snooze") {
+        perform("Couldn't snooze") {
           try await $0.snooze(key, until: .now.addingTimeInterval(NeedRow.Action.snoozeLength))
         }
       }
     case NeedRow.Action.dismiss:
-      if let dismissal = action.dismissal { actOnNeed("Couldn't dismiss") { try await $0.dismissNeed(dismissal) } }
+      if let dismissal = action.dismissal { perform("Couldn't dismiss") { try await $0.dismissNeed(dismissal) } }
     default:
       if action.isReply, let key = row.conversation, let answer = action.answer {
-        actOnNeed("Couldn't reply") { try await $0.sendMessage(answer, to: key) }
+        perform("Couldn't reply") { try await $0.sendMessage(answer, to: key) }
       }
-    }
-  }
-
-  private func actOnNeed(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
-    Task {
-      await attempt(what, action)
-      live.refreshNeeds(after: .zero)
     }
   }
 
@@ -34,12 +27,11 @@ extension AppModel {
     perform("Couldn't approve") { try await self.approve(key, on: $0) }
   }
 
-  /// Starts the stage a conversation waits on, then reads Needs you again. Every Approve comes here:
-  /// Needs you, the conversation, the Live Activity, Siri and notifications.
+  /// Starts the stage a conversation waits on. Every Approve comes here: Needs you, the
+  /// conversation, the Live Activity, Siri and notifications.
   func approve(_ key: String, on client: VisorClient) async throws {
     try await client.approve(key)
     NeedsSnippetIntent.reload()
-    live.refreshNeeds()
   }
 
   func stop(_ key: String) {

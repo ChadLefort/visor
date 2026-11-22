@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import VisorKit
 
-/// What one Visor shows live: its dashboard from the event stream, and Needs you beside it, which the
+/// What one Visor shows live: its dashboard and Needs you, each from its own event stream, which the
 /// widgets and Live Activities follow.
 @Observable
 final class LiveDashboard {
@@ -17,20 +17,22 @@ final class LiveDashboard {
   private(set) var status: StreamStatus = .connecting
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var stream: LiveStream?
-  @ObservationIgnored private var needsRefresh: Task<Void, Never>?
+  @ObservationIgnored private var needsStream: LiveStream?
   @ObservationIgnored private var arrived: (Dashboard) -> Void = { _ in }
   @ObservationIgnored private var surfaces = true
 
-  /// Follows a Visor's dashboard in place of the last one's, calling `arrived` with each; nil stops.
-  /// `signedOut` hears when Visor refuses the stream because the session ended. Only this phone's own
-  /// Visor sets `surfaces`, since the widgets' and Live Activity's buttons act there.
+  /// Follows a Visor's dashboard and Needs you in place of the last one's, calling `arrived` with
+  /// each dashboard; nil stops. `signedOut` hears when Visor refuses the dashboard's stream because
+  /// the session ended. Only this phone's own Visor sets `surfaces`, since the widgets' and Live
+  /// Activity's buttons act there.
   func follow(
     _ client: VisorClient?, surfaces: Bool, arrived: @escaping (Dashboard) -> Void,
     signedOut: @escaping @Sendable () async -> Void
   ) {
     stream?.stop()
     stream = nil
-    needsRefresh?.cancel()
+    needsStream?.stop()
+    needsStream = nil
     self.client = client
     self.surfaces = surfaces
     self.arrived = arrived
@@ -43,6 +45,36 @@ final class LiveDashboard {
 
     guard let client else { return }
 
+    stream = followDashboard(client, signedOut: signedOut)
+    needsStream = followNeeds(client)
+  }
+
+  /// Back in front, or the network changed: a stream waiting to retry, or one Visor refused, tries
+  /// again at once.
+  func reconnect() {
+    stream?.reconnect()
+    needsStream?.reconnect()
+  }
+
+  /// Reads the dashboard and Needs you now, for a pull to refresh. A failure keeps what's shown, and
+  /// the streams carry on retrying.
+  func refresh() async {
+    guard let client else { return }
+
+    if let dashboard = try? await client.dashboard(), client === self.client {
+      show(dashboard)
+    }
+
+    do {
+      let read = try await client.needs()
+
+      if client === self.client { show(read) }
+    } catch {
+      if client === self.client { couldntRead(VisorError.reaching(client.host, failed: error)?.message) }
+    }
+  }
+
+  private func followDashboard(_ client: VisorClient, signedOut: @escaping @Sendable () async -> Void) -> LiveStream {
     let stream = LiveStream(client: client, path: "/api/events")
 
     stream.start(
@@ -58,68 +90,60 @@ final class LiveDashboard {
         do {
           let dashboard = try JSONDecoder().decode(Dashboard.self, from: Data(event.data.utf8))
 
-          await MainActor.run {
-            self?.show(dashboard)
-            self?.refreshNeeds()
-          }
+          await MainActor.run { self?.show(dashboard) }
         } catch {
           let summary = (error as? DecodingError)?.summary ?? error.localizedDescription
 
           await MainActor.run { self?.problem = "This version of the app can't read Visor's dashboard (\(summary))." }
         }
       })
-    self.stream = stream
+
+    return stream
   }
 
-  /// Back in front, or the network changed: a stream waiting to retry, or one Visor refused, tries
-  /// again at once.
-  func reconnect() { stream?.reconnect() }
+  // A session that ended is the dashboard's stream to report, so this one doesn't sign out twice.
+  private func followNeeds(_ client: VisorClient) -> LiveStream {
+    let stream = client.needsStream()
 
-  /// Reads the dashboard and Needs you now, for a pull to refresh. A failure keeps what's shown, and
-  /// the stream carries on retrying.
-  func refresh() async {
-    guard let client else { return }
+    stream.start(
+      status: { [weak self] status in
+        guard let trouble = status.trouble else { return }
 
-    if let dashboard = try? await client.dashboard(), client === self.client {
-      show(dashboard)
-    }
+        await MainActor.run { self?.couldntRead(trouble.problem.message) }
+      },
+      refused: { [weak self] error in
+        if error.signedOut { return }
 
-    await loadNeeds()
+        await MainActor.run { self?.couldntRead(error.message) }
+      },
+      handle: { [weak self] event in
+        do {
+          guard let needs = try Needs(event) else { return }
+
+          await MainActor.run { self?.show(needs) }
+        } catch {
+          let summary = (error as? DecodingError)?.summary ?? error.localizedDescription
+
+          await MainActor.run { self?.couldntRead("This version of the app can't read Needs you (\(summary)).") }
+        }
+      })
+
+    return stream
   }
 
-  /// Reads Needs you again soon after the dashboard moves.
-  func refreshNeeds(after delay: Duration = .milliseconds(300)) {
-    needsRefresh?.cancel()
-    needsRefresh = Task {
-      try? await Task.sleep(for: delay)
+  private func show(_ needs: Needs) {
+    self.needs = needs
+    needsLoaded = true
+    needsProblem = nil
 
-      guard !Task.isCancelled else { return }
-
-      await loadNeeds()
-    }
+    if surfaces { Surfaces.update(needs: needs, dashboard: dashboard, client: client) }
   }
 
-  private func loadNeeds() async {
-    guard let client else { return }
+  // Once Needs you has been read, a later failure keeps its rows.
+  private func couldntRead(_ problem: String?) {
+    guard !needsLoaded, let problem else { return }
 
-    do {
-      let read = try await client.needs()
-
-      guard client === self.client else { return }
-
-      needs = read
-      needsLoaded = true
-      needsProblem = nil
-
-      if surfaces { Surfaces.update(needs: needs, dashboard: dashboard, client: client) }
-    } catch {
-      // A read cancelled for a newer one says nothing, and one failing after a good read keeps its rows.
-      guard client === self.client, !needsLoaded, let problem = VisorError.reaching(client.host, failed: error) else {
-        return
-      }
-
-      needsProblem = problem.message
-    }
+    needsProblem = problem
   }
 
   private func show(_ dashboard: Dashboard) {

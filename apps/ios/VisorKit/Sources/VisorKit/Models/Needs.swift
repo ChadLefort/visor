@@ -80,4 +80,11 @@ public struct Needs: Decodable, Sendable, Hashable {
     self.rows = rows
     self.loading = loading
   }
+
+  /// Needs you from an event of its stream, which carries the whole of it; nil for any other event.
+  public init?(_ event: ServerSentEvent) throws {
+    guard event.kind == .needs else { return nil }
+
+    self = try JSONDecoder().decode(Needs.self, from: Data(event.data.utf8))
+  }
 }
