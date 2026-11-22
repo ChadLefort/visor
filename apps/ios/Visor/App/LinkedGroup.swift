@@ -6,8 +6,9 @@ import VisorKit
 /// now, and the sessions this phone opened on them.
 @Observable
 final class LinkedGroup {
-  private(set) var link: LinkView?
-  private(set) var now: [LinkedNow] = []
+  private(set) var linkRead = Resource<LinkView>()
+  /// What the others have on now, while the group is linked.
+  private(set) var nowRead = Resource<[LinkedNow]>()
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var sessions: [String: VisorClient] = [:]
   @ObservationIgnored private var poll: Task<Void, Never>?
@@ -16,11 +17,12 @@ final class LinkedGroup {
   func follow(_ client: VisorClient) {
     poll?.cancel()
     self.client = client
-    now = []
+    nowRead = Resource()
     poll = Task { [weak self] in
       while !Task.isCancelled {
         await self?.load()
-        try? await Task.sleep(for: .seconds(15))
+
+        do { try await Task.sleep(for: .seconds(15)) } catch { return }
       }
     }
   }
@@ -29,23 +31,28 @@ final class LinkedGroup {
   func forget() {
     poll?.cancel()
     client = nil
-    link = nil
-    now = []
+    linkRead = Resource()
+    nowRead = Resource()
     sessions = [:]
   }
 
+  var link: LinkView? { linkRead.value }
+
+  var now: [LinkedNow] { nowRead.value ?? [] }
+
+  /// A failed read keeps what the group showed, with its problem, until one works again.
   func load() async {
     guard let client else { return }
 
-    if let view = try? await client.get("/api/link", as: LinkView.self) { link = view }
+    await linkRead.load(client) { try await $0.link() }
 
     guard link?.linked == true else {
-      now = []
+      nowRead = Resource()
 
       return
     }
 
-    if let read = try? await client.get("/api/link/now", as: [LinkedNow].self) { now = read }
+    await nowRead.load(client) { try await $0.linkedNow() }
   }
 
   /// What a linked instance has on now, and whether it answered.
@@ -56,11 +63,7 @@ final class LinkedGroup {
   func session(on instance: LinkMember, through home: VisorClient) async throws -> VisorClient {
     if let known = sessions[instance.url] { return known }
 
-    nonisolated struct Claim: Decodable { let url: String }
-
-    let claim: Claim = try await home.post("/api/link/sign-in", ["url": instance.url, "next": "/"])
-
-    guard let address = URL(string: claim.url),
+    guard let address = try await home.linkSignIn(to: instance),
       let origin = Server.parse(instance.url, authority: home.server.authority)
     else { throw VisorError(status: 502, message: "\(instance.name) gave an address the app can't read.") }
 

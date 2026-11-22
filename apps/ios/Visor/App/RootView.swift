@@ -475,7 +475,7 @@ private struct VisorSwitcher: View {
               Task { await app.switchTo(member) }
             } label: {
               Text(member.name)
-              Text(status(app.group.now(on: member)))
+              Text(app.group.nowRead.problem ?? status(app.group.now(on: member)))
             }
             .accessibilityIdentifier("linked-instance")
           }

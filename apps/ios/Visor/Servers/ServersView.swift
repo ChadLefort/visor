@@ -18,7 +18,7 @@ struct ServersView: View {
         .listRowBackground(Color.clear)
       }
 
-      if app.homeSources.servers == nil {
+      if app.homeSources.serversRead.loading {
         ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
           row(system).ghostRow(index, label: "Loading servers").listRowBackground(Palette.panel)
         }
@@ -41,12 +41,8 @@ struct ServersView: View {
         }
       }
     }
-    .task {
-      while !Task.isCancelled {
-        await app.homeSources.loadServers()
-        try? await Task.sleep(for: .seconds(30))
-      }
-    }
+    .overlay { ResourceStatus(resource: app.homeSources.serversRead, failure: "Can't read the servers", ghosted: true) }
+    .task { await app.homeSources.followServers() }
     .refreshable { await app.homeSources.loadServers() }
     .paletteButton()
   }

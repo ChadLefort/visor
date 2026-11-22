@@ -42,6 +42,8 @@ struct LinkPicker: View {
         if groups.isEmpty {
           if search.searching {
             ProgressView().tint(Palette.dim)
+          } else if let problem = search.problem {
+            ContentUnavailableView("Can't search", systemImage: "exclamationmark.triangle", description: Text(problem))
           } else {
             ContentUnavailableView("Nothing matches", systemImage: "magnifyingglass")
           }
@@ -102,7 +104,7 @@ struct LinkRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      TintedIcon(symbol: choice.kind.symbol, tint: Self.tint(choice.kind))
+      TintedIcon(symbol: choice.kind.symbol, tint: choice.kind.tint)
 
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
@@ -169,9 +171,12 @@ struct LinkRow: View {
   private func detail(_ text: String) -> some View {
     Text(text).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
   }
+}
 
-  static func tint(_ kind: LinkKind) -> Color {
-    switch kind {
+extension LinkKind {
+  /// The colour a linked item of this kind shows in, in the picker and on a chat's details alike.
+  var tint: Color {
+    switch self {
     case .todo: Palette.green
     case .event: Palette.red
     case .chat, .ticket: Palette.blue
