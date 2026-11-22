@@ -9,10 +9,12 @@ struct TypedText: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var shown = 0
   @State private var caret = true
+  /// Partway through, as when the greeting gains the owner's name or the screen is left mid-line.
+  @State private var typing = false
 
   private static let letter = Duration.milliseconds(110)
   /// Whether a greeting has typed out since the app launched; it stands still after that.
-  @MainActor private static var typedOnce = false
+  @MainActor static private(set) var typedOnce = false
 
   var body: some View {
     let letters = Array(text)
@@ -38,7 +40,7 @@ struct TypedText: View {
   }
 
   private func type(_ letters: [Character]) async {
-    guard !reduceMotion, !Self.typedOnce || shown > 0 else {
+    guard !reduceMotion, !Self.typedOnce || typing else {
       shown = letters.count
       caret = false
 
@@ -49,6 +51,7 @@ struct TypedText: View {
     if shown >= letters.count || !text.hasPrefix(String(letters.prefix(shown))) { shown = 0 }
 
     caret = true
+    typing = true
 
     while shown < letters.count {
       try? await Task.sleep(for: Self.letter)
@@ -58,6 +61,7 @@ struct TypedText: View {
       shown += 1
     }
 
+    typing = false
     Self.typedOnce = true
 
     for lit in [false, true, false] {

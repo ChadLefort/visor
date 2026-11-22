@@ -110,9 +110,11 @@ struct HomeView: View {
       .buttonStyle(.plain)
       .accessibilityLabel("Talk to Visor")
 
-      // Sentinel reads its greeting as it types out.
+      // Sentinel reads its greeting as it types out, which is once a launch.
       TypedText(text: salutation, size: 32)
-        .task(id: salutation) { await eye.readAlong(salutation.count) }
+        .task(id: salutation) {
+          if !TypedText.typedOnce { await eye.readAlong(salutation.count) }
+        }
 
       if let weather = app.homeSources.weather {
         Label(weather.line, systemImage: weather.symbol)
