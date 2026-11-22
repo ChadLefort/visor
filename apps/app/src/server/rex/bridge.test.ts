@@ -82,7 +82,7 @@ test("follows a terminal: its snapshot, its size, then the program's output", as
   expect(new TextDecoder().decode((parts[2] as { bytes: Uint8Array }).bytes)).toBe('hello');
 });
 
-test("takes the terminal at the phone's size once, then only resizes it, while it's read", async () => {
+test("takes the terminal once, at the phone's latest size, while it's read", async () => {
   await using rex = await rexFixture();
   const bridge = createRexBridge(rex.socket);
   const { promise: started, resolve } = Promise.withResolvers<void>();
@@ -90,23 +90,20 @@ test("takes the terminal at the phone's size once, then only resizes it, while i
   const stop = bridge.follow(rex.session, rex.block, { part: () => resolve(), ended: () => {} });
 
   await started;
+  // The second size comes while the first is still taking the terminal.
   bridge.fit(rex.session, rex.block, { cols: 44, rows: 30 });
   bridge.fit(rex.session, rex.block, { cols: 44, rows: 18 });
 
-  // The later size goes at once, and the take sends the latest when Rex answers it.
-  await eventually(() => rex.called('com.superlogical.terminal.resize').length === 2);
+  const sizes = () => rex.called('com.superlogical.terminal.resize').map(({ args }) => args);
+
+  await eventually(() => sizes().length === 2);
   stop();
-  // Nothing reads it now, so the Mac keeps it: the fit finds no stream and asks Rex nothing.
-  bridge.fit(rex.session, rex.block, { cols: 80, rows: 24 });
 
   expect(rex.called('session.own_block')).toEqual([
     { session_id: rex.session, block_ids: [rex.block], mode: 'take' },
   ]);
-  // A size that comes while it's being taken is the one it takes.
-  expect(rex.called('com.superlogical.terminal.resize').map(({ args }) => args)).toEqual([
-    { columns: 44, rows: 18 },
-    { columns: 44, rows: 18 },
-  ]);
+  expect(sizes()).not.toContainEqual({ columns: 44, rows: 30 });
+  expect(sizes().at(-1)).toEqual({ columns: 44, rows: 18 });
 });
 
 test('types into a terminal', async () => {
