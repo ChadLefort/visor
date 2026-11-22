@@ -314,7 +314,7 @@ struct Sidebar: View {
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
       .scrollEdgeEffectHidden(true, for: .top)
-      .environment(\.defaultMinListRowHeight, 36)
+      .environment(\.defaultMinListRowHeight, 44)
 
       Button {
         go([.settings])
@@ -421,18 +421,21 @@ struct Sidebar: View {
     return Button {
       go(item.path)
     } label: {
-      HStack(spacing: 10) {
-        PlaceGlyph(item, color: open ? Palette.accent : Palette.muted)
-        Text(item.title).foregroundStyle(open ? Palette.accent : Palette.text)
+      HStack(spacing: 12) {
+        TintedIcon(symbol: item.symbol, tint: item.tint, mark: item.mark)
+        Text(item.title).foregroundStyle(Palette.text)
         Spacer()
         if let detail = detail(item) {
           Text(detail.text).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(detail.color)
         }
       }
     }
-    .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
+    .listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 20))
     .listRowSeparator(.hidden)
-    .listRowBackground(Color.clear)
+    .listRowBackground(
+      Palette.panel.opacity(open ? 1 : 0).clipShape(.rect(cornerRadius: 12)).padding(.horizontal, 8)
+    )
+    .accessibilityAddTraits(open ? .isSelected : [])
     .accessibilityIdentifier("place-\(item.rawValue)")
   }
 
