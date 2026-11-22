@@ -310,6 +310,10 @@ const agentItems = (session: FileSession, view: EditorView, vim: boolean): Conte
   const item = menuItem(vim);
   const comments = commentCommands(session);
   const pick = (id: string) => comments.filter((command) => command.id === id).map(item);
+
+  // The app the editor is in writes comments in its own sheets, from its own bar and menus.
+  if (session.native) return [...pick(EXPLAIN_THIS), ...pick(FIX_THIS)];
+
   const { first, last } = selectedLines(view);
 
   return [

@@ -1,7 +1,16 @@
 /*
  * Inside the iPhone app's editor (commands/phone-host.ts), the app's own bar stands in for the Code
- * view's toolbar: its back button, the file's name, find and search.
+ * view's toolbar: its back button, the file's name, find and search. Its sheets stand in for the
+ * web's comments, so a line number offers none.
  */
 :root[data-phone-host] .code-toolbar {
   display: none;
+}
+
+:root[data-phone-host] .cm-editor .cm-lineNumbers .cm-gutterElement {
+  cursor: default;
+}
+
+:root[data-phone-host] .cm-editor .cm-lineNumbers .cm-gutterElement:hover::after {
+  content: none;
 }

@@ -186,9 +186,11 @@ export const FileStatusLine: FC<FileStatusLineProps> = ({
     {vim && <VimMode mode={status.prompt ?? status.mode} />}
     <span className="code-status-path">{session.path}</span>
     <PreviewToggle preview={preview} />
-    <IconButton label="Comment on this file" onPress={() => commentOnFile(session)}>
-      <MessageSquarePlus size={15} aria-hidden="true" />
-    </IconButton>
+    {!session.native && (
+      <IconButton label="Comment on this file" onPress={() => commentOnFile(session)}>
+        <MessageSquarePlus size={15} aria-hidden="true" />
+      </IconButton>
+    )}
     <OpenInEditor external compact folder={folder} path={session.path} line={status.line} />
     <SymbolMapToggle session={session} />
     <PaneButtons pane={pane} />

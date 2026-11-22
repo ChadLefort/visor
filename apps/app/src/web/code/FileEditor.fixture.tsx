@@ -28,6 +28,7 @@ import { LeaderKeys } from '@/web/vim/LeaderKeys';
 
 import { sendToConversation } from './ask-agent';
 import { editorHost } from './editor-host';
+import { phoneComments } from './phone-comments';
 import { SnippetChips } from './SnippetChips';
 
 // A test can ask for another file, or for Vim off, in the page's address.
@@ -147,13 +148,25 @@ const Editor = () => {
   );
 };
 
+// `?phone` hosts the editor as the iPhone app does, with what the page tells the app kept here.
+const toPhone: unknown[] = [];
+const phone = asked.has('phone');
+
+if (phone) document.documentElement.setAttribute('data-phone-host', '');
+
+Object.assign(window, { toPhone });
+
+const host = phone
+  ? { ...editorHost, nativeComments: phoneComments(client, (message) => toPhone.push(message)) }
+  : editorHost;
+
 const element = document.body.appendChild(document.createElement('main'));
 
 element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <PreferencesProvider>
     <QueryClientProvider client={client}>
-      <EditorHostContext value={editorHost}>
+      <EditorHostContext value={host}>
         <ContextMenuProvider>
           <Editor />
           <SnippetChips folder="/repo" />

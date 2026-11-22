@@ -216,6 +216,8 @@ export const viewHandlers = new WeakMap<
     walk: (direction: JumpDirection) => void;
     /** Shows these comment threads, in the app that draws them. */
     openThreads: (ids: readonly string[]) => void;
+    /** Whether an app draws and writes comments, so the line numbers don't start one. */
+    native: boolean;
   }
 >();
 
@@ -300,7 +302,7 @@ let dragEnded = false;
 
 const numberClicks = {
   mousedown: (view: EditorView, line: BlockInfo, event: Event) => {
-    if ((event as MouseEvent).button !== 0) return false;
+    if ((event as MouseEvent).button !== 0 || viewHandlers.get(view)?.native) return false;
 
     event.preventDefault();
     dragEnded = false;
