@@ -206,7 +206,7 @@ struct JiraView: View {
         ForEach(results ?? []) { issue in
           NavigationLink(value: Route.jiraIssue(issue.key)) {
             JiraIssueRow(
-              issue: issue, stage: board?.stage(status: issue.status, category: issue.statusCategory) ?? "new",
+              issue: issue, stage: model.stage(issue.status, issue.statusCategory),
               showsStatus: true)
           }
         }

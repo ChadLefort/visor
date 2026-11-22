@@ -364,7 +364,7 @@ struct Sidebar: View {
 
   private var counts: some View {
     HStack(spacing: 8) {
-      count(app.needRows.count, "need you", symbol: Place.needs.symbol, tint: Palette.yellow, opens: .needsYou)
+      count(app.live.needs.rows.count, "need you", symbol: Place.needs.symbol, tint: Palette.yellow, opens: .needsYou)
       count(
         app.dashboard?.running.count ?? 0, "running", symbol: "waveform.path.ecg", tint: Palette.accent, opens: .work)
     }
@@ -410,7 +410,7 @@ struct Sidebar: View {
   /// What a place counts, from what the app already has, with the colour it means.
   private func detail(_ place: Place) -> (text: String, color: Color)? {
     switch place {
-    case .needs: app.needRows.isEmpty ? nil : ("\(app.needRows.count)", Palette.yellow)
+    case .needs: app.live.needs.rows.isEmpty ? nil : ("\(app.live.needs.rows.count)", Palette.yellow)
     case .work: app.dashboard?.running.isEmpty == false ? ("\(app.dashboard?.running.count ?? 0)", Palette.accent) : nil
     case .todos:
       (app.dashboard?.todos?.filter { !$0.done }.count).flatMap { $0 > 0 ? ("\($0)", Palette.dim) : nil }
@@ -465,7 +465,7 @@ private struct VisorSwitcher: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    if let link = app.link, !link.others.isEmpty, let shown = shown(link) {
+    if let link = app.group.link, !link.others.isEmpty, let shown = shown(link) {
       Menu {
         ForEach(link.members) { member in
           if member.url == shown.url {
@@ -596,7 +596,6 @@ struct RouteScreen: View {
     case .servers: ServersView()
     case .server(let id, let name): ServerDetailView(id: id, name: name)
     case .editor(let folder, let path): EditorScreen(folder: folder, path: path)
-    case .navigationSettings: NavigationSettingsView()
     case .terminal(let id): TerminalScreen.shell(id)
     case .terminals: TerminalsView()
     case .rexTerminal(let session, let block): TerminalScreen(source: .rex(session: session, block: block))

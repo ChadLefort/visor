@@ -183,19 +183,19 @@ struct NeedsYouCard: View {
 
   var body: some View {
     HomeCardFrame(
-      kind: .needs, link: app.needRows.isEmpty ? nil : ("All \(app.needRows.count)", Route.needsYou)
+      kind: .needs, link: app.live.needs.rows.isEmpty ? nil : ("All \(app.live.needs.rows.count)", Route.needsYou)
     ) {
       if let problem = app.live.needsProblem {
         HomeEmpty(symbol: "exclamationmark.triangle", title: "Can't read what needs you", detail: problem)
-      } else if !app.needsLoaded {
+      } else if !app.live.needsLoaded {
         ForEach(Array(GhostSamples.needs.prefix(3).enumerated()), id: \.offset) { index, row in
           Divider().overlay(Palette.borderSubtle)
           NeedRowView(row: row).ghostRow(index, label: "Loading what needs you")
         }
-      } else if app.needRows.isEmpty {
+      } else if app.live.needs.rows.isEmpty {
         HomeEmpty(symbol: "checkmark.circle", title: "Nothing needs you", detail: "Approvals and questions show here.")
       } else {
-        ForEach(app.needRows.prefix(3)) { row in
+        ForEach(app.live.needs.rows.prefix(3)) { row in
           Divider().overlay(Palette.borderSubtle)
           NeedRowView(row: row)
         }

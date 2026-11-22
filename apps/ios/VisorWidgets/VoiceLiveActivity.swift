@@ -41,7 +41,7 @@ struct VoiceLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           Text(state.line).font(.subheadline)
-            .foregroundStyle(state.phase == .speaking ? OnBlack.text : OnBlack.muted)
+            .foregroundStyle(state.phase == .speaking ? SurfaceColors.onBlack.text : SurfaceColors.onBlack.muted)
             .lineLimit(2)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -59,7 +59,7 @@ struct VoiceLiveActivity: Widget {
         VoiceMark(state: state).frame(width: 20)
       }
       .widgetURL(DeepLink.sentinel.url)
-      .keylineTint(OnBlack.accent)
+      .keylineTint(SurfaceColors.onBlack.accent)
     }
   }
 }
@@ -68,7 +68,7 @@ struct VoiceLiveActivity: Widget {
 /// it doesn't scan.
 private struct VoiceMark: View {
   let state: VoiceActivityAttributes.ContentState
-  var glow: Color = OnBlack.accent
+  var glow: Color = SurfaceColors.onBlack.accent
   @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {

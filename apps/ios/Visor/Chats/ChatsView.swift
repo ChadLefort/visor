@@ -11,7 +11,7 @@ struct ChatsView: View {
     List {
       if let dashboard = app.dashboard {
         let open = dashboard.conversations.filter { !$0.isArchived && matches($0) }
-        let waiting = app.needRows.compactMap(\.conversation)
+        let waiting = app.live.needs.rows.compactMap(\.conversation)
         let needs = waiting.compactMap { key in open.first { $0.key == key } }
         let snoozed = open.filter { $0.snoozed != nil }
         let recent = open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst
@@ -49,7 +49,7 @@ struct ChatsView: View {
         }
 
         // Each linked instance's conversations, opened there, as the web's sidebar lists them.
-        ForEach(app.linkedNow) { now in
+        ForEach(app.group.now) { now in
           Section {
             if let error = now.error {
               Label(error, systemImage: "exclamationmark.triangle")

@@ -62,14 +62,15 @@ enum SlashCommands {
         })
     }
 
-    if app.models.count > 1 {
+    if app.catalog.models.count > 1 {
       commands.append(
         .init(name: "model", argument: "<model>", description: "Switch the model (now \(agent.model.shortName))") {
           text in
           let typed = text.lowercased()
-          let exact = app.models.first { $0.id.lowercased() == typed || $0.name.lowercased() == typed }
+          let exact = app.catalog.models.first { $0.id.lowercased() == typed || $0.name.lowercased() == typed }
           let found =
-            exact ?? app.models.first { $0.name.lowercased().contains(typed) || $0.id.lowercased().contains(typed) }
+            exact
+            ?? app.catalog.models.first { $0.name.lowercased().contains(typed) || $0.id.lowercased().contains(typed) }
 
           if let found, !typed.isEmpty { model.choose(model: found) }
         })

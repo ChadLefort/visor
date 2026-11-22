@@ -18,17 +18,29 @@ struct SurfaceColors {
   let track: Color
   /// A quiet button's ground.
   let button: Color
+  /// Text on an accent ground.
+  let onAccent: Color
 
   static var theme: SurfaceColors {
     SurfaceColors(
       text: Palette.text, muted: Palette.muted, accent: Palette.accent, yellow: Palette.yellow, red: Palette.red,
-      track: Palette.panelDark, button: Palette.panelLight)
+      track: Palette.panelDark, button: Palette.panelLight, onAccent: Palette.onAccent)
   }
 
+  /// For what's drawn on black: the Dynamic Island, which stays black on every theme, and StandBy. A
+  /// dark theme's own colours read there; a light theme's text and muted are dark, so they give way to
+  /// One Dark's, and its hues are lifted toward white.
   static var onBlack: SurfaceColors {
-    SurfaceColors(
-      text: OnBlack.text, muted: OnBlack.muted, accent: OnBlack.accent, yellow: OnBlack.yellow, red: OnBlack.red,
-      track: OnBlack.track, button: OnBlack.button)
+    let light = ThemeStore.shared.theme.light
+    let lifted = { (color: Color) in light ? color.mix(with: .white, by: 0.45) : color }
+
+    return SurfaceColors(
+      text: light ? Color("text", in: .oneDark) : Palette.text,
+      muted: light ? Color("muted", in: .oneDark) : Palette.muted,
+      accent: lifted(Palette.accent), yellow: lifted(Palette.yellow), red: lifted(Palette.red),
+      track: .white.opacity(0.16), button: .white.opacity(0.1),
+      // A lifted accent is pale, so a light theme's own dark text reads on it.
+      onAccent: light ? Palette.text : Palette.onAccent)
   }
 
   func callAsFunction(_ role: ColorRole) -> Color {

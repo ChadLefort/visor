@@ -5,9 +5,7 @@ import VisorKit
 /// strip. Visor's events open to change; the others open to read.
 struct CalendarView: View {
   @Environment(AppModel.self) private var app
-  @State private var agenda: [Occurrence] = []
-  @State private var problems: [String] = []
-  @State private var loaded = false
+  @State private var reading = Resource<(agenda: [Occurrence], problems: [String])>()
   @State private var selected = Calendar.current.startOfDay(for: .now)
   @State private var showing: Occurrence?
   @State private var creating = false
@@ -30,7 +28,7 @@ struct CalendarView: View {
           let events = agenda.filter { $0.on(day) }
 
           Section {
-            if !loaded, let index = days.firstIndex(of: day), let event = GhostSamples.events.first {
+            if reading.loading, let index = days.firstIndex(of: day), let event = GhostSamples.events.first {
               EventRow(event: event)
                 .ghostRow(index, label: "Loading the calendar")
             } else if events.isEmpty {
@@ -70,6 +68,10 @@ struct CalendarView: View {
     }
   }
 
+  private var agenda: [Occurrence] { reading.value?.agenda ?? [] }
+
+  private var problems: [String] { reading.problem.map { [$0] } ?? reading.value?.problems ?? [] }
+
   private var days: [Date] {
     let today = Calendar.current.startOfDay(for: .now)
 
@@ -104,22 +106,15 @@ struct CalendarView: View {
   }
 
   private func load() async {
-    guard let client = app.client else { return }
-
     let start = days.first ?? .now
     let end = Calendar.current.date(byAdding: .day, value: Self.days, to: start) ?? .now
-    do {
+
+    await reading.load(app.client) { client in
       let sources = try await client.calendar(from: start, to: end)
 
-      agenda = Occurrence.all(sources)
-      problems = [sources.homeError, sources.googleError].compactMap { $0 }
-    } catch {
-      problems = [error.localizedDescription]
+      return (Occurrence.all(sources), [sources.homeError, sources.googleError].compactMap { $0 })
     }
-
-    loaded = true
   }
-
 }
 
 /// An event in the agenda: its time, a bar in its calendar's colour, its title and where.

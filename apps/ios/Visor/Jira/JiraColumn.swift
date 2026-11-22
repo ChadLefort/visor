@@ -8,6 +8,11 @@ struct JiraColumn: View {
     let name: String
     let lanes: [JiraBoard.Lane]
     let issues: [JiraIssue]
+
+    /// Its first status's stage, or not started for a column with no statuses.
+    func stage(on board: JiraBoard) -> String {
+      lanes.first.map { board.stage(status: $0.name, category: nil) } ?? "new"
+    }
   }
 
   let column: Shown
@@ -60,7 +65,7 @@ struct JiraColumn: View {
   private var header: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 8) {
-        Circle().fill(Palette.stage(stage(column.lanes.first?.name))).frame(width: 8, height: 8)
+        Circle().fill(Palette.stage(column.stage(on: board))).frame(width: 8, height: 8)
         Text(column.name).font(.headline).foregroundStyle(Palette.text).lineLimit(1)
         Text("\(column.issues.count)").font(.subheadline.monospacedDigit()).foregroundStyle(Palette.dim)
         Spacer(minLength: 0)
@@ -89,7 +94,7 @@ struct JiraColumn: View {
   private func card(_ issue: JiraIssue) -> some View {
     NavigationLink(value: Route.jiraIssue(issue.key)) {
       JiraCard(
-        issue: issue, stage: stage(issue.status, issue.statusCategory),
+        issue: issue, stage: board.stage(status: issue.status, category: issue.statusCategory),
         // A card in any status but its column's first says which, as the web's does.
         chip: column.lanes.first.map { !board.holds($0, status: issue.status, statusId: issue.statusId) } ?? false)
     }
@@ -107,10 +112,6 @@ struct JiraColumn: View {
       Button("Move to…", systemImage: "arrow.right.circle") { onMove(issue) }
     }
     .accessibilityAction(named: "Move to…") { onMove(issue) }
-  }
-
-  private func stage(_ status: String?, _ category: String? = nil) -> String {
-    status.map { board.stage(status: $0, category: category) } ?? "new"
   }
 }
 
