@@ -18,6 +18,7 @@ import {
 } from '@visor/shared/jira-panel';
 import { MemorySettingsSchema } from '@visor/shared/memory';
 import { NeedsSchema } from '@visor/shared/needs-you-rows';
+import { SettingsSnapshotSchema } from '@visor/shared/settings';
 import * as z from 'zod/mini';
 
 import { IOS } from './xcode';
@@ -49,6 +50,7 @@ export const CAPTURES: Record<string, Capture> = {
         jiraBoard: JiraBoardSchema,
         jiraBoards: z.optional(z.array(JiraBoardSchema)),
       }),
+      revision: SettingsSnapshotSchema.shape.revision,
     }),
     trim: true,
   },

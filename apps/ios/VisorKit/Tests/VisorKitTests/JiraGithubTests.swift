@@ -18,7 +18,7 @@ private struct BacklogCase: Decodable {
 }
 
 @Test func laysTheDemoBoardOutInItsColumns() throws {
-  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
+  let board = try #require(JiraBoards(fixture("jira-settings.json")).board(chosen: 0))
   let issues: [JiraIssue] = try fixture("jira-board.json")
 
   // Done and Won't Do are mapped off the board, so its Done column leaves with them.
@@ -31,8 +31,8 @@ private struct BacklogCase: Decodable {
 
 @Test func savesTheDefaultBoardAsZeroAndAnotherByItsId() throws {
   let json =
-    #"{"settings":{"jiraBoard":{"id":1,"name":"Sprint","columns":[],"stages":{}},"jiraBoards":[{"id":7,"name":"Ops","columns":[],"stages":{}}]}}"#
-  let saved = try JSONDecoder().decode(JiraBoards.self, from: Data(json.utf8))
+    #"{"settings":{"jiraBoard":{"id":1,"name":"Sprint","columns":[],"stages":{}},"jiraBoards":[{"id":7,"name":"Ops","columns":[],"stages":{}}]},"revision":1}"#
+  let saved = try JiraBoards(JSONDecoder().decode(SettingsSnapshot.self, from: Data(json.utf8)))
 
   #expect(saved.boards.map(saved.choice(of:)) == [0, 7])
   #expect(saved.board(chosen: 7)?.name == "Ops")
@@ -42,7 +42,7 @@ private struct BacklogCase: Decodable {
 }
 
 @Test func showsOnlySubtasksThatLeftTheirParentsColumn() throws {
-  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
+  let board = try #require(JiraBoards(fixture("jira-settings.json")).board(chosen: 0))
   let issues: [JiraIssue] = try fixture("jira-board.json")
   let subtasks: [JiraIssue] = try fixture("jira-subtasks.json")
 
@@ -52,7 +52,7 @@ private struct BacklogCase: Decodable {
 }
 
 @Test func readsAStatusesStageFromTheBoardThenItsName() throws {
-  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
+  let board = try #require(JiraBoards(fixture("jira-settings.json")).board(chosen: 0))
 
   #expect(board.stage(status: "In QA", category: nil) == "testing")
   #expect(board.stage(status: "Ready for QA", category: nil) == "review")
