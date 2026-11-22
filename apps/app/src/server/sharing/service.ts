@@ -198,7 +198,7 @@ const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, lau
     return shared;
   }
 
-  // `backend share --hostname visor-cake.local`, as a service's unit runs it, names it.
+  // `backend share --hostname visor-studio.local`, as a service's unit runs it, names it.
   const short = requested.hostname && shortNameOf(requested.hostname);
 
   const next = await parts.prefs.save({ enabled: true, ...(short ? { name: short } : {}) });

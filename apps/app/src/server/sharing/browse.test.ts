@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { browseVisors } from './browse';
 import { mdnsFor } from './mdns';
 
-const CAKE = 'aaaaaaaaaaaaaaaa';
+const STUDIO = 'aaaaaaaaaaaaaaaa';
 const SELF = 'bbbbbbbbbbbbbbbb';
 const CA = 'c'.repeat(64);
 
@@ -22,12 +22,12 @@ test("Bonjour browsing reads each name's TXT pairs, spaces escaped, asking each 
 DATE: ---Thu 20 Nov 2026---
 12:00:00.000  ...STARTING...
 Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
-12:00:00.100  Add        3   6 local.               _visor._tcp.         Mac M3
-12:00:00.100  Add        2   6 local.               _visor._tcp.         Cake
-12:00:00.150  Add        2   6 local.               _visor._tcp.         Cake
+12:00:00.100  Add        3   6 local.               _visor._tcp.         Lab Mac
+12:00:00.100  Add        2   6 local.               _visor._tcp.         Studio
+12:00:00.150  Add        2   6 local.               _visor._tcp.         Studio
 12:00:00.200  Rmv        0   6 local.               _visor._tcp.         Gone`;
 
-      const id = command[2] === 'Cake' ? CAKE : SELF;
+      const id = command[2] === 'Studio' ? STUDIO : SELF;
 
       return `Lookup ${command[2]}._visor._tcp.local
 12:00:00.000  x._visor._tcp.local. can be reached at y.local.:3141 (interface 6)
@@ -36,10 +36,10 @@ Timestamp     A/R    Flags  if Domain               Service Type         Instanc
   });
 
   expect(await browseVisors(mdns, SELF)).toEqual([
-    { id: CAKE, name: 'Cake', url: `https://visor-${CAKE}.local:3141`, icon: 'laptop' },
+    { id: STUDIO, name: 'Studio', url: `https://visor-${STUDIO}.local:3141`, icon: 'laptop' },
   ]);
-  expect(await browseVisors(mdns, CAKE)).toEqual([
-    { id: SELF, name: 'Mac M3', url: `https://visor-${SELF}.local:3141`, icon: 'laptop' },
+  expect(await browseVisors(mdns, STUDIO)).toEqual([
+    { id: SELF, name: 'Lab Mac', url: `https://visor-${SELF}.local:3141`, icon: 'laptop' },
   ]);
   expect(asked.filter((command) => command[1] === '-L')).toHaveLength(4);
 });
@@ -49,11 +49,11 @@ test('Avahi browsing reads resolved rows', async () => {
     platform: 'linux',
     which: (name) => `/usr/bin/${name}`,
     stopMatching: () => {},
-    run: async () => `+;eth0;IPv4;Cake;_visor._tcp;local
-=;eth0;IPv4;Cake;_visor._tcp;local;visor-cake.local;10.0.1.30;3141;"ca=${CA}" "url=https://visor-cake.local:3141" "v=1" "id=${CAKE}"`,
+    run: async () => `+;eth0;IPv4;Studio;_visor._tcp;local
+=;eth0;IPv4;Studio;_visor._tcp;local;visor-studio.local;10.0.1.30;3141;"ca=${CA}" "url=https://visor-studio.local:3141" "v=1" "id=${STUDIO}"`,
   });
 
   expect(await browseVisors(mdns, SELF)).toEqual([
-    { id: CAKE, name: 'Cake', url: 'https://visor-cake.local:3141', ca: CA },
+    { id: STUDIO, name: 'Studio', url: 'https://visor-studio.local:3141', ca: CA },
   ]);
 });

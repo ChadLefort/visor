@@ -570,8 +570,8 @@ describe('the frame API', () => {
     const { cookie } = await pair(f, await f.signIn());
 
     const instance = {
-      url: 'https://m3.example.test',
-      name: 'Mac M3',
+      url: 'https://lab.example.test',
+      name: 'Lab Mac',
       color: '#1e4d8c',
       icon: 'laptop',
     };
@@ -580,7 +580,7 @@ describe('the frame API', () => {
     const asked: string[] = [];
     let answer: () => Promise<typeof chat> = async () => chat;
 
-    // The link to Mac M3, stood in for: what it has on, and its frame's view of a chat.
+    // The link to Lab Mac, stood in for: what it has on, and its frame's view of a chat.
     Object.assign(f.app.link, {
       linkedNow: async () => [{ instance, items: [] }],
       frameChatOn: async (url: string, key: string) => {
@@ -598,13 +598,13 @@ describe('the frame API', () => {
     // Under the name and the badge of the instance it's on.
     expect(await opened.json()).toEqual({
       ...chat,
-      on: 'Mac M3',
-      instance: { name: 'Mac M3', color: '#1e4d8c', ink: '#ffffff', icon: 'laptop' },
+      on: 'Lab Mac',
+      instance: { name: 'Lab Mac', color: '#1e4d8c', ink: '#ffffff', icon: 'laptop' },
     });
     expect(asked).toEqual([`${instance.url} chat-11111111-1111-4111-8111-111111111111`]);
 
     answer = async () => {
-      throw new WorkflowControlError('unavailable', 'm3.example.test isn’t answering.');
+      throw new WorkflowControlError('unavailable', 'lab.example.test isn’t answering.');
     };
     expect((await f.request(path, { headers: { cookie } })).status).toBe(503);
     // Voice answers only this instance's chats.

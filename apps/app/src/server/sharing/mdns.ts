@@ -49,7 +49,7 @@ const MOST = 20;
 
 const IPV4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 
-// dns-sd -G prints one row per answer, like "12:00:00.456  Add  40000002  6  visor-m3.local.  10.0.1.20  120".
+// dns-sd -G prints one row per answer, like "12:00:00.456  Add  40000002  6  visor-lab.local.  10.0.1.20  120".
 const dnsSdAddresses = (output: string, hostname: string) =>
   output.split('\n').flatMap((line) => {
     const fields = line.trim().split(/\s+/);
@@ -61,7 +61,7 @@ const dnsSdAddresses = (output: string, hostname: string) =>
       : [];
   });
 
-// avahi-resolve prints "visor-m3.local	10.0.1.20".
+// avahi-resolve prints "visor-lab.local	10.0.1.20".
 const avahiAddresses = (output: string, hostname: string) =>
   output.split('\n').flatMap((line) => {
     const [name, address] = line.trim().split(/\s+/);

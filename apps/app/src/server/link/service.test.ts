@@ -349,7 +349,7 @@ test("an instance's badge reaches the others, and a short name from older code i
   const { tower, macbook, imac } = await linkedTrio();
 
   // Older code still sends the short name rows no longer show.
-  macbook.badge = { icon: 'apple', shortName: 'M3' };
+  macbook.badge = { icon: 'apple', shortName: 'LM' };
   await macbook.tick();
   await tower.tick();
   await imac.tick();

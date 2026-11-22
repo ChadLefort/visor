@@ -24,7 +24,7 @@ import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-run
 import { checkInstances } from './check';
 
 // Three backends in this process, each behind real TLS on a Unix socket of its own, so every call
-// between them is checked as on a home network: Cake leads, holds the group's authority and
+// between them is checked as on a home network: Studio leads, holds the group's authority and
 // serves the owner's own certificate files, reached through a stand-in for its reverse proxy's
 // public address; the two Macs share as visor-<name>.local with Visor's own certificates.
 
@@ -286,38 +286,38 @@ const publicAddress = async (node: Node, host: string) => {
   await serve(node, host, { cert, key: await Bun.file(made.key).text() });
 };
 
-// Cake: its own certificate files on the LAN, and its proxy's public address for the group.
-const cakeInstance = async () => {
-  const cake = await instance('Cake', 'https://cake.example.test', 'visor-cake.local');
-  const tls = join(cake.root, 'credentials', 'tls');
+// Studio: its own certificate files on the LAN, and its proxy's public address for the group.
+const studioInstance = async () => {
+  const studio = await instance('Studio', 'https://studio.example.test', 'visor-studio.local');
+  const tls = join(studio.root, 'credentials', 'tls');
 
   await mkdir(tls, { recursive: true });
-  selfSigned(tls, 'visor-cake.local');
-  await publicAddress(cake, 'cake.example.test');
+  selfSigned(tls, 'visor-studio.local');
+  await publicAddress(studio, 'studio.example.test');
 
-  return cake;
+  return studio;
 };
 
-// Mac M3: linked at its proxy's public address, sharing as visor-m3.local with Visor's certificate.
-const m3Instance = async () => {
-  const m3 = await instance('Mac M3', 'https://m3.example.test', 'visor-m3.local');
+// Lab Mac: linked at its proxy's public address, sharing as visor-lab-mac.local with Visor's certificate.
+const labInstance = async () => {
+  const lab = await instance('Lab Mac', 'https://lab.example.test', 'visor-lab-mac.local');
 
-  await publicAddress(m3, 'm3.example.test');
+  await publicAddress(lab, 'lab.example.test');
 
-  return m3;
+  return lab;
 };
 
 const nodes = {
-  cake: undefined as unknown as Node,
-  m3: undefined as unknown as Node,
-  m1: undefined as unknown as Node,
+  studio: undefined as unknown as Node,
+  lab: undefined as unknown as Node,
+  mini: undefined as unknown as Node,
 };
 
 beforeAll(async () => {
   world.dir = await mkdtemp(join(tmpdir(), 'visor-together-'));
-  nodes.cake = await cakeInstance();
-  nodes.m3 = await m3Instance();
-  nodes.m1 = await instance('Mac Mini', 'https://visor-mini.local:3141', 'visor-mini.local');
+  nodes.studio = await studioInstance();
+  nodes.lab = await labInstance();
+  nodes.mini = await instance('Mac Mini', 'https://visor-mini.local:3141', 'visor-mini.local');
 
   for (const node of Object.values(nodes)) await node.sharing.setEnabled(true);
 });
@@ -342,60 +342,60 @@ const servedCertificate = async (host: string, ca: string) => {
   );
 };
 
-test("Mac M3 joins Cake's group by invite and takes its certificate from Cake's authority", async () => {
-  const { cake, m3 } = nodes;
-  const { code } = await cake.link.invite({ origin: cake.url });
-  const own = (await m3.sharing.issuingAuthority()) ?? '';
+test("Lab Mac joins Studio's group by invite and takes its certificate from Studio's authority", async () => {
+  const { studio, lab } = nodes;
+  const { code } = await studio.link.invite({ origin: studio.url });
+  const own = (await lab.sharing.issuingAuthority()) ?? '';
 
-  await m3.link.join({ code, origin: m3.url });
-  await m3.sharing.resume();
+  await lab.link.join({ code, origin: lab.url });
+  await lab.sharing.resume();
 
-  const group = cake.link.groupAuthority();
+  const group = studio.link.groupAuthority();
 
-  expect(group?.holder).toBe(cake.url);
-  expect(m3.link.groupAuthority()).toEqual(group);
-  expect(await m3.sharing.issuingAuthority()).toBe(group?.certificate);
-  expect(await servedCertificate('visor-m3.local', group?.certificate ?? '')).toBe(true);
-  expect(await servedCertificate('visor-m3.local', own)).toBe(false);
-  expect((await cake.sharing.view()).certificate).toBe('own');
+  expect(group?.holder).toBe(studio.url);
+  expect(lab.link.groupAuthority()).toEqual(group);
+  expect(await lab.sharing.issuingAuthority()).toBe(group?.certificate);
+  expect(await servedCertificate('visor-lab-mac.local', group?.certificate ?? '')).toBe(true);
+  expect(await servedCertificate('visor-lab-mac.local', own)).toBe(false);
+  expect((await studio.sharing.view()).certificate).toBe('own');
 });
 
-test('Mac Mini links with Mac M3 by a matching code and joins the same authority', async () => {
-  const { m3, m1, cake } = nodes;
-  const started = await m3.pairing.start('m1');
-  const incoming = m1.pairing.view().incoming;
+test('Mac Mini links with Lab Mac by a matching code and joins the same authority', async () => {
+  const { lab, mini, studio } = nodes;
+  const started = await lab.pairing.start('mini');
+  const incoming = mini.pairing.view().incoming;
 
   expect(incoming?.code).toBe(started.outgoing?.code);
-  await m1.pairing.confirm(incoming?.id ?? '');
-  await m3.pairing.confirm(started.outgoing?.id ?? '');
-  // Cake hears of Mac Mini from Mac M3, then signs Mac Mini's certificate on its next look.
-  await m3.link.fire();
-  await m1.sharing.resume();
+  await mini.pairing.confirm(incoming?.id ?? '');
+  await lab.pairing.confirm(started.outgoing?.id ?? '');
+  // Studio hears of Mac Mini from Lab Mac, then signs Mac Mini's certificate on its next look.
+  await lab.link.fire();
+  await mini.sharing.resume();
 
-  expect(m1.link.view()).toMatchObject({ linked: true, master: cake.url });
-  expect(await m1.sharing.issuingAuthority()).toBe(cake.link.groupAuthority()?.certificate);
+  expect(mini.link.view()).toMatchObject({ linked: true, master: studio.url });
+  expect(await mini.sharing.issuingAuthority()).toBe(studio.link.groupAuthority()?.certificate);
   expect(
-    await servedCertificate('visor-mini.local', cake.link.groupAuthority()?.certificate ?? ''),
+    await servedCertificate('visor-mini.local', studio.link.groupAuthority()?.certificate ?? ''),
   ).toBe(true);
 });
 
 test('the group syncs through the leader and each instance answers now, restart and sign-in', async () => {
-  const { cake, m3, m1 } = nodes;
+  const { studio, lab, mini } = nodes;
 
-  // Mac Mini trades with Cake, the leader, and Cake with both Macs.
-  m1.values.name = 'Chad';
-  await m1.link.fire();
-  await cake.link.fire();
-  expect([cake.values.name, m3.values.name]).toEqual(['Chad', 'Chad']);
+  // Mac Mini trades with Studio, the leader, and Studio with both Macs.
+  mini.values.name = 'Chell';
+  await mini.link.fire();
+  await studio.link.fire();
+  expect([studio.values.name, lab.values.name]).toEqual(['Chell', 'Chell']);
 
-  const now = await cake.link.linkedNow();
+  const now = await studio.link.linkedNow();
 
   expect(now.map((entry) => [entry.instance.name, entry.error])).toEqual([
-    ['Mac M3', undefined],
+    ['Lab Mac', undefined],
     ['Mac Mini', undefined],
   ]);
 
-  const backends = await m1.link.backends();
+  const backends = await mini.link.backends();
 
   expect(backends.map((entry) => entry.backend?.build)).toEqual([
     '0.1.0 (fixture)',
@@ -403,37 +403,37 @@ test('the group syncs through the leader and each instance answers now, restart 
     undefined,
   ]);
 
-  await m1.link.restartBackend({ url: m3.url, bootId: 'Mac M3-0' });
-  expect(m3.restarts).toBe(1);
+  await mini.link.restartBackend({ url: lab.url, bootId: 'Lab Mac-0' });
+  expect(lab.restarts).toBe(1);
 
-  const signIn = await m3.link.signIn({ url: cake.url, next: '/chat/abc' });
+  const signIn = await lab.link.signIn({ url: studio.url, next: '/chat/abc' });
 
-  expect(signIn.url).toStartWith(`${cake.url}/api/auth/linked?claim=`);
+  expect(signIn.url).toStartWith(`${studio.url}/api/auth/linked?claim=`);
 });
 
 test('a chat handed to another instance reports back to the one that asked', async () => {
-  const { cake, m1 } = nodes;
+  const { studio, mini } = nodes;
 
-  expect(await cake.link.ask(m1.url, LINK_CHAT_PATH, { task: 'Look at the build' })).toEqual({
+  expect(await studio.link.ask(mini.url, LINK_CHAT_PATH, { task: 'Look at the build' })).toEqual({
     key: 'chat-on-Mac Mini',
   });
   expect(
-    await m1.link.ask(cake.url, LINK_REPORT_PATH, { key: 'chat-on-Mac Mini', done: true }),
+    await mini.link.ask(studio.url, LINK_REPORT_PATH, { key: 'chat-on-Mac Mini', done: true }),
   ).toEqual({ ok: true });
-  expect(m1.heard).toEqual([
-    { path: LINK_CHAT_PATH, from: cake.url, body: { task: 'Look at the build' } },
+  expect(mini.heard).toEqual([
+    { path: LINK_CHAT_PATH, from: studio.url, body: { task: 'Look at the build' } },
   ]);
-  expect(cake.heard).toEqual([
-    { path: LINK_REPORT_PATH, from: m1.url, body: { key: 'chat-on-Mac Mini', done: true } },
+  expect(studio.heard).toEqual([
+    { path: LINK_REPORT_PATH, from: mini.url, body: { key: 'chat-on-Mac Mini', done: true } },
   ]);
 });
 
 test('the check says how each instance is reached and trusted, and prints no secrets', async () => {
-  const { cake } = nodes;
+  const { studio } = nodes;
 
   const report = await checkInstances({
-    link: cake.link,
-    sharing: cake.sharing,
+    link: studio.link,
+    sharing: studio.sharing,
     build: () => '0.1.0 (fixture)',
     fetch: transport,
   });
@@ -441,8 +441,8 @@ test('the check says how each instance is reached and trusted, and prints no sec
   expect(
     report.members.map(({ name, trust, link, reachable }) => [name, reachable, trust, link]),
   ).toEqual([
-    ['Cake', true, "the system's certificate authorities", 'accepted'],
-    ['Mac M3', true, "the system's certificate authorities", 'accepted'],
+    ['Studio', true, "the system's certificate authorities", 'accepted'],
+    ['Lab Mac', true, "the system's certificate authorities", 'accepted'],
     ['Mac Mini', true, "the group's certificate authority", 'accepted'],
   ]);
   expect(report.self.group).toContain('held by this instance');
@@ -450,13 +450,13 @@ test('the check says how each instance is reached and trusted, and prints no sec
 });
 
 test("a .local server with a certificate from outside the group isn't trusted", async () => {
-  const { cake, m1 } = nodes;
+  const { studio, mini } = nodes;
   const stranger = createAuthority('Visor on Mallory');
   const leaf = issueOwnLeaf(stranger, { hostname: 'visor-mini.local', now: Date.now() });
 
-  await serve(m1, 'visor-mini.local', { cert: leaf.certificate, key: leaf.privateKey });
+  await serve(mini, 'visor-mini.local', { cert: leaf.certificate, key: leaf.privateKey });
 
-  await expect(cake.link.ask(m1.url, LINK_CHAT_PATH, {})).rejects.toThrow(
+  await expect(studio.link.ask(mini.url, LINK_CHAT_PATH, {})).rejects.toThrow(
     "visor-mini.local:3141's certificate isn't one this instance trusts",
   );
 });
@@ -469,23 +469,23 @@ const frameAccepts = (certificate: string, authority: string) => {
   return leaf.checkIssued(issuer) && leaf.verify(issuer.publicKey);
 };
 
-test("a frame pinned to the group's authority accepts Cake's certificate once its files move aside", async () => {
-  const { cake } = nodes;
-  const group = cake.link.groupAuthority()?.certificate ?? '';
-  const [handedOut] = await cake.sharing.frameAuthorities();
+test("a frame pinned to the group's authority accepts Studio's certificate once its files move aside", async () => {
+  const { studio } = nodes;
+  const group = studio.link.groupAuthority()?.certificate ?? '';
+  const [handedOut] = await studio.sharing.frameAuthorities();
 
-  // While the owner's files serve, Cake already hands its frame the group's authority.
-  expect((await cake.sharing.view()).certificate).toBe('own');
+  // While the owner's files serve, Studio already hands its frame the group's authority.
+  expect((await studio.sharing.view()).certificate).toBe('own');
   expect(handedOut).toBe(group);
 
-  const tls = join(cake.root, 'credentials', 'tls');
+  const tls = join(studio.root, 'credentials', 'tls');
 
   await rename(tls, `${tls}-aside`);
-  await cake.sharing.setEnabled(true);
+  await studio.sharing.setEnabled(true);
 
-  const served = await cake.sharing.serverCertificate('visor-cake.local');
+  const served = await studio.sharing.serverCertificate('visor-studio.local');
 
-  expect((await cake.sharing.view()).certificate).toBe('visor');
+  expect((await studio.sharing.view()).certificate).toBe('visor');
   expect(frameAccepts(served.cert, group)).toBe(true);
-  expect(await servedCertificate('visor-cake.local', group)).toBe(true);
+  expect(await servedCertificate('visor-studio.local', group)).toBe(true);
 });

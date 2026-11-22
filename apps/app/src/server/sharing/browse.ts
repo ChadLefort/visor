@@ -1,6 +1,6 @@
 import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
 
-// "12:00:00.000  Add  3  6 local.  _visor._tcp.  Mac M3": the name is the rest of the row.
+// "12:00:00.000  Add  3  6 local.  _visor._tcp.  Lab Mac": the name is the rest of the row.
 export const browsedNames = (output: string) => [
   ...new Set(
     output.split('\n').flatMap((line) => {
@@ -20,7 +20,7 @@ export const lookedUpPairs = (output: string) => {
   return (txt.match(/(?:\\.|[^\s\\])+/g) ?? []).map((pair) => pair.replace(/\\(.)/g, '$1'));
 };
 
-// avahi-browse -p prints "=;eth0;IPv4;Mac M3;_visor._tcp;local;host.local;10.0.1.20;3141;"id=…" "v=1"".
+// avahi-browse -p prints "=;eth0;IPv4;Lab Mac;_visor._tcp;local;host.local;10.0.1.20;3141;"id=…" "v=1"".
 export const avahiFound = (output: string) =>
   output.split('\n').flatMap((line) => {
     const fields = line.split(';');

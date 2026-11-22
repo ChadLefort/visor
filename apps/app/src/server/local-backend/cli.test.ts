@@ -127,15 +127,15 @@ const cliFixture = (status: SharingStatus = { state: 'off' }) => {
     chooseTheme: mock(async (theme: string) => ({ ...DEFAULT_APPEARANCE, theme })),
     instances: mock(async () => ({
       self: {
-        name: 'Cake',
-        url: 'https://cake.home.example',
-        sharing: 'advertising as visor-cake.local',
+        name: 'Studio',
+        url: 'https://studio.home.example',
+        sharing: 'advertising as visor-studio.local',
         group: 'leads the group',
       },
       members: [
         {
-          name: 'Mac M3',
-          url: 'https://visor-m3.local:3141',
+          name: 'Lab Mac',
+          url: 'https://visor-lab.local:3141',
           roles: [],
           reachable: true,
           trust: "the group's certificate authority",
@@ -166,7 +166,7 @@ test('instances prints the check of each linked instance from the running backen
 
   const printed = String(dependencies.log.mock.calls[0]?.[0]);
 
-  expect(printed).toContain('This instance: Cake  https://cake.home.example');
+  expect(printed).toContain('This instance: Studio  https://studio.home.example');
   expect(printed).toContain("TLS verified by:  the group's certificate authority");
   expect(printed).toContain('link key:         accepted');
   expect(printed).toContain('Mac Mini  https://visor-mini.local:3141  (linked)');
@@ -307,10 +307,10 @@ test("without the owner's own files, share asks the backend to use the certifica
 
   dependencies.checkFile.mockRejectedValue(new Error('ENOENT'));
 
-  await runBackendCli(['share', '--hostname', 'visor-cake.local'], dependencies);
+  await runBackendCli(['share', '--hostname', 'visor-studio.local'], dependencies);
 
   expect(client.share).toHaveBeenCalledWith(
-    { address: '10.0.1.20', hostname: 'visor-cake.local' },
+    { address: '10.0.1.20', hostname: 'visor-studio.local' },
     false,
   );
 });
