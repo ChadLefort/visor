@@ -30,6 +30,28 @@ import Testing
   #expect(BadgeInk.on("#264f78") == "#ffffff")
 }
 
+@Test func everyRunStateTheServerNamesIsOneTheAppKnows() {
+  for state in Contract.shared.runs.labels.keys {
+    #expect(RunState(rawValue: state) != nil, "\(state)")
+  }
+}
+
+@Test func readsHexColoursAsTheWebWritesThem() {
+  #expect(RGB(hex: "#ff8000") == RGB(hex: "ff8000"))
+  #expect(RGB(hex: "#ff8000")?.green == 0x80)
+  #expect(RGB(hex: "#fff") == nil)
+  #expect(RGB(hex: "#ff80zz") == nil)
+  #expect(RGB(hex: "+ff800") == nil)
+}
+
+@Test func textOnTheAccentIsWhicheverReadsBestAsOnTheWeb() {
+  let onAccent = { (id: String) in VisorTheme.builtIn.first { $0.id == id }?.onAccent }
+
+  #expect(onAccent("one-dark") == "#1b1f24")
+  #expect(onAccent("github-dark") == "#010409")
+  #expect(onAccent("github-light") == "#ffffff")
+}
+
 @Test func aWaitingRunSaysWhyItWaits() throws {
   let run = { (waiting: String?) in
     try JSONDecoder().decode(

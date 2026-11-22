@@ -13,15 +13,6 @@ public struct TerminalColor: Hashable, Sendable {
     self.blue = blue
   }
 
-  /// Reads #RRGGBB or RRGGBB.
-  public init?(hex: String) {
-    let digits = hex.hasPrefix("#") ? hex.dropFirst() : Substring(hex)
-
-    guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return nil }
-
-    self.init(red: UInt8(value >> 16 & 0xFF), green: UInt8(value >> 8 & 0xFF), blue: UInt8(value & 0xFF))
-  }
-
   init(_ rgb: GhosttyColorRgb) { self.init(red: rgb.r, green: rgb.g, blue: rgb.b) }
 
   var rgb: GhosttyColorRgb { GhosttyColorRgb(r: red, g: green, b: blue) }

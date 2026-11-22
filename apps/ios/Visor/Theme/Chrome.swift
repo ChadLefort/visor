@@ -7,11 +7,6 @@ extension Font {
   }
 }
 
-extension Palette {
-  /// Glass tinted with the theme's panel colour, so chrome keeps the theme's identity through it.
-  static var glass: Glass { .regular.tint(panel.opacity(0.45)) }
-}
-
 extension View {
   /// A composer's card: the theme's glass, like the dock around it.
   func composerSurface() -> some View {

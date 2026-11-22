@@ -33,7 +33,7 @@ enum Appearance {
   static func updateIcon(_ theme: VisorTheme) {
     // Only built-in themes have icons; one the owner made keeps Visor's own.
     let name: String? =
-      iconFollowsTheme && theme.id != "one-dark" && VisorTheme.builtIn.contains(where: { $0.id == theme.id })
+      iconFollowsTheme && theme.id != VisorTheme.oneDark.id && VisorTheme.builtIn.contains(where: { $0.id == theme.id })
       ? "AppIcon-\(theme.id)" : nil
 
     guard UIApplication.shared.alternateIconName != name else { return }

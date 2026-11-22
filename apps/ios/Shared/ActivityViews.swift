@@ -9,8 +9,8 @@ enum OnBlack {
 
   private static func lifted(_ color: Color) -> Color { light ? color.mix(with: .white, by: 0.45) : color }
 
-  static var text: Color { light ? Color(hex: 0xECEEF2) : Palette.text }
-  static var muted: Color { light ? Color(hex: 0xAFB6C5) : Palette.muted }
+  static var text: Color { light ? Color("text", in: .oneDark) : Palette.text }
+  static var muted: Color { light ? Color("muted", in: .oneDark) : Palette.muted }
   static var accent: Color { lifted(Palette.accent) }
   static var yellow: Color { lifted(Palette.yellow) }
   static var red: Color { lifted(Palette.red) }
@@ -18,29 +18,10 @@ enum OnBlack {
   static let track = Color.white.opacity(0.16)
   /// A quiet button's ground.
   static let button = Color.white.opacity(0.1)
-
-  static func color(_ status: ActivityStatus) -> Color {
-    switch status {
-    case .running, .reply: accent
-    case .approval, .question: yellow
-    case .blocked: red
-    case .done, .other: muted
-    }
-  }
 }
 
-extension ActivityStatus {
-  /// The word the island shows for what the owner's asked to do.
-  var word: String {
-    switch self {
-    case .approval: "Approve"
-    case .question: "Reply"
-    case .blocked: "Blocked"
-    case .running: "Running"
-    case .reply: "Unread"
-    case .done, .other: "Done"
-    }
-  }
+extension RunsActivity {
+  var needsLine: String { "\(needs) need\(needs == 1 ? "s" : "") you" }
 }
 
 extension RunsActivity.Run {
@@ -148,10 +129,11 @@ struct StandByActivity: View {
   var body: some View {
     HStack(spacing: 14) {
       VStack(spacing: 6) {
-        SentinelMark(glow: OnBlack.accent, look: CGPoint(x: 3, y: 0), halo: 2.5).frame(width: 70, height: 70)
+        SentinelMark(glow: OnBlack.accent, look: VoiceActivityAttributes.Gaze.atBars.point, halo: 2.5).frame(
+          width: 70, height: 70)
 
         if state.needs > 0 {
-          Text("\(state.needs) need\(state.needs == 1 ? "s" : "") you").font(.caption.weight(.semibold))
+          Text(state.needsLine).font(.caption.weight(.semibold))
             .foregroundStyle(OnBlack.yellow)
         } else {
           Text("\(state.running) running").font(.caption.weight(.semibold)).foregroundStyle(OnBlack.accent)
@@ -164,7 +146,7 @@ struct StandByActivity: View {
 
         ForEach(state.runs) { run in
           HStack(spacing: 10) {
-            StageRing(progress: run.progress, color: OnBlack.color(run.status), lineWidth: 4).frame(
+            StageRing(progress: run.progress, color: SurfaceColors.onBlack(run.status.role), lineWidth: 4).frame(
               width: 30, height: 30)
             Text("\(run.title) · \(run.status.needsOwner ? run.status.word : run.stage)").font(.title3)
               .foregroundStyle(OnBlack.muted).lineLimit(1)

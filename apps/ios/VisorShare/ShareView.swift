@@ -193,6 +193,6 @@ private struct Chip: View {
       .foregroundStyle(active ? Palette.accent : Palette.muted)
       .padding(.horizontal, 10)
       .frame(minHeight: 30)
-      .glassEffect(.regular.tint(Palette.panel.opacity(0.45)).interactive(), in: .capsule)
+      .glassEffect(Palette.glass.interactive(), in: .capsule)
   }
 }

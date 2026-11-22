@@ -90,6 +90,7 @@
 				ActivityViews.swift,
 				Bars.swift,
 				SentinelMark.swift,
+				StatusLook.swift,
 				VisorActivity.swift,
 				VisorIntents.swift,
 				VoiceActivity.swift,

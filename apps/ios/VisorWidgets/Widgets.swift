@@ -63,7 +63,7 @@ struct NeedsYouWidgetView: View {
     case .systemSmall:
       small
     default:
-      list(limit: family == .systemLarge ? 6 : 3)
+      list(limit: family == .systemLarge ? WidgetSnapshot.maxNeeds : 3)
     }
   }
 
@@ -115,31 +115,13 @@ struct WidgetRow: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(color).frame(width: 16)
+      Image(systemName: item.state.symbol).font(.footnote.weight(.semibold))
+        .foregroundStyle(SurfaceColors.theme(item.state.role)).frame(width: 16)
 
       VStack(alignment: .leading, spacing: 1) {
         Text(item.title).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
         Text(item.detail).font(.caption2).foregroundStyle(Palette.dim).lineLimit(1)
       }
-    }
-  }
-
-  private var symbol: String {
-    switch item.kind {
-    case "approval": "checkmark.shield"
-    case "blocked": "exclamationmark.circle"
-    case "question": "questionmark.bubble"
-    case "running": "circle.dotted"
-    default: "checkmark"
-    }
-  }
-
-  private var color: Color {
-    switch item.kind {
-    case "approval", "question": Palette.yellow
-    case "blocked": Palette.red
-    case "running": Palette.accent
-    default: Palette.green
     }
   }
 }
@@ -172,7 +154,7 @@ struct WorkingWidgetView: View {
         Text("Nothing running.").font(.subheadline).foregroundStyle(Palette.dim)
       }
 
-      ForEach(snapshot.running.prefix(family == .systemSmall ? 1 : 3)) { item in
+      ForEach(snapshot.running.prefix(family == .systemSmall ? 1 : WidgetSnapshot.maxRunning)) { item in
         Link(destination: (item.key.isEmpty ? DeepLink.needs : .chat(item.key)).url) {
           WidgetRow(item: item)
         }
@@ -188,11 +170,11 @@ extension WidgetSnapshot {
   /// A few rows for the widget gallery and previews.
   static let preview = WidgetSnapshot(
     needs: [
-      Item(key: "TEST-428", title: "Fix the login redirect loop", detail: "TEST-428 · Research done", kind: "approval"),
-      Item(key: "TEST-431", title: "Add a greeting banner", detail: "TEST-431 · Blocked in Validate", kind: "blocked"),
-      Item(key: "chat", title: "Draft a short changelog entry", detail: "Asked a question", kind: "question"),
+      Item(key: "TEST-428", title: "Fix the login redirect loop", detail: "TEST-428 · Research done", state: .approval),
+      Item(key: "TEST-431", title: "Add a greeting banner", detail: "TEST-431 · Blocked in Validate", state: .blocked),
+      Item(key: "chat", title: "Draft a short changelog entry", detail: "Asked a question", state: .question),
     ],
     needCount: 3,
-    running: [Item(key: "TEST-430", title: "Cake dispenser timeout", detail: "TEST-430 · Implement", kind: "running")]
+    running: [Item(key: "TEST-430", title: "Cake dispenser timeout", detail: "TEST-430 · Implement", state: .running)]
   )
 }

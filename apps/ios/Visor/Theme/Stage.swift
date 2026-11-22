@@ -31,10 +31,17 @@ struct StagePill: View {
       if chevron { Image(systemName: "chevron.down").font(.caption2.weight(.semibold)) }
     }
     .font(.subheadline.weight(.medium))
-    .foregroundStyle(Palette.stage(stage).mix(with: Palette.text, by: 0.3))
     .padding(.horizontal, 10)
     .padding(.vertical, 5)
-    .background(Palette.stage(stage).opacity(0.14), in: .capsule)
+    .stageColors(stage)
+  }
+}
+
+extension View {
+  /// A stage's label colours: its colour lifted toward the text on a faint capsule of it.
+  func stageColors(_ stage: String) -> some View {
+    foregroundStyle(Palette.stage(stage).mix(with: Palette.text, by: 0.3))
+      .background(Palette.stage(stage).opacity(0.14), in: .capsule)
   }
 }
 

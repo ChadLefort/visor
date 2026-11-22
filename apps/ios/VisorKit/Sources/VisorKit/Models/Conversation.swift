@@ -195,10 +195,42 @@ public struct StageAgent: Decodable, Sendable, Hashable, Identifiable {
   public var blocked: Bool { status == "blocked" }
 }
 
+/// Where a run is, as `RUN_STATES` in `packages/shared/src/types.ts` names it.
+public enum RunState: OpenEnum, Sendable, Hashable {
+  case working, waiting, handedBack, stopped, failed, moved
+  case other(String)
+
+  public init?(rawValue: String) {
+    switch rawValue {
+    case "working": self = .working
+    case "waiting": self = .waiting
+    case "handed-back": self = .handedBack
+    case "stopped": self = .stopped
+    case "failed": self = .failed
+    case "moved": self = .moved
+    default: return nil
+    }
+  }
+
+  public init(unknown: String) { self = .other(unknown) }
+
+  public var rawValue: String {
+    switch self {
+    case .working: "working"
+    case .waiting: "waiting"
+    case .handedBack: "handed-back"
+    case .stopped: "stopped"
+    case .failed: "failed"
+    case .moved: "moved"
+    case .other(let raw): raw
+    }
+  }
+}
+
 public struct Run: Decodable, Sendable, Hashable, Identifiable {
   public let key: String
   public let title: String
-  public let state: String
+  public let state: RunState
   public let waiting: String?
   public let stage: String?
   public let project: String?
@@ -209,17 +241,17 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { key }
   /// Working, or waiting on something before it goes on.
-  public var active: Bool { state == "working" || state == "waiting" }
+  public var active: Bool { state == .working || state == .waiting }
 
   /// How its state reads, as the web's `runStatus` words it: why it waits, like "Asks a question".
   public var stateLabel: String {
     let runs = Contract.shared.runs
 
-    if state == "waiting", let words = waiting.flatMap({ runs.waiting[$0] }) {
+    if state == .waiting, let words = waiting.flatMap({ runs.waiting[$0] }) {
       return words.prefix(1).uppercased() + words.dropFirst()
     }
 
-    return runs.labels[state] ?? state.capitalized
+    return runs.labels[state.rawValue] ?? state.rawValue.capitalized
   }
 }
 

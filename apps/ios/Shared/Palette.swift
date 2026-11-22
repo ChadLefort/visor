@@ -10,7 +10,6 @@ final class ThemeStore {
 
   private(set) var theme = AppGroup.theme ?? .oneDark
 
-  /// Draws with a theme from now on, and says whether it changed.
   @discardableResult
   func apply(_ next: VisorTheme) -> Bool {
     guard next != theme else { return false }
@@ -27,10 +26,7 @@ final class ThemeStore {
     if let saved = AppGroup.theme, saved != theme { theme = saved }
   }
 
-  /// A palette key's colour in the theme, or One Dark's for a key a theme the owner made leaves out.
-  func color(_ key: String) -> Color {
-    (theme.palette[key] ?? VisorTheme.oneDark.palette[key]).flatMap(Color.init(hexString:)) ?? .clear
-  }
+  func color(_ key: String) -> Color { Color(key, in: theme) }
 }
 
 /// Visor's colors in the current theme, from the design system's palette keys.
@@ -62,15 +58,10 @@ enum Palette {
   static var active: Color { panel.mix(with: text, by: 0.08) }
   static var accentSoft: Color { accent.opacity(0.12) }
 
-  /// Text on the accent: the dark ground on a light accent, white on a dark one.
-  static var onAccent: Color {
-    let hex = store.theme.palette["accent"] ?? "#4ec9b0"
-    let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
-    let luminance =
-      0.299 * Double((value >> 16) & 0xFF) + 0.587 * Double((value >> 8) & 0xFF) + 0.114 * Double(value & 0xFF)
+  static var onAccent: Color { Color(hexString: store.theme.onAccent) ?? .white }
 
-    return luminance > 140 ? Color(hex: 0x1B1F24) : .white
-  }
+  /// Glass tinted with the theme's panel colour, so chrome keeps the theme's identity through it.
+  static var glass: Glass { .regular.tint(panel.opacity(0.45)) }
 
   /// The model provider's mark, Anthropic's clay, in every theme.
   static let clay = Color(hex: 0xD97757)
@@ -88,10 +79,13 @@ extension Color {
   }
 
   init?(hexString: String) {
-    guard let value = UInt32(hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) else {
-      return nil
-    }
+    guard let rgb = RGB(hex: hexString) else { return nil }
 
-    self.init(hex: value)
+    self.init(.sRGB, red: Double(rgb.red) / 255, green: Double(rgb.green) / 255, blue: Double(rgb.blue) / 255)
+  }
+
+  /// A palette key's colour in a theme, or One Dark's for a key a theme the owner made leaves out.
+  init(_ key: String, in theme: VisorTheme) {
+    self = theme.hex(key).flatMap(Color.init(hexString:)) ?? .clear
   }
 }

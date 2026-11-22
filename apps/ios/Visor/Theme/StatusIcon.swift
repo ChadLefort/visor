@@ -33,36 +33,30 @@ struct StatusIcon: View {
     .frame(width: 20, height: 20)
   }
 
+  // A finished, stopped, unread or idle conversation is a mark only the app's lists show.
+  private var shared: ActivityStatus? {
+    let mark = ActivityStatus(status, asking: question)
+
+    return mark.needsOwner ? mark : nil
+  }
+
   private var symbol: String {
-    switch status {
-    case .approval: "checkmark.shield"
-    case .blocked: "exclamationmark.circle"
-    case .completed: "checkmark"
-    case .stopped: "stop.circle"
-    default:
-      if question {
-        "questionmark.bubble"
-      } else if unseen {
-        "checkmark"
-      } else {
-        chat ? "bubble.left" : "circle"
-      }
-    }
+    if status == .completed { return "checkmark" }
+
+    if status == .stopped { return "stop.circle" }
+
+    if let shared { return shared.symbol }
+
+    return unseen ? "checkmark" : chat ? "bubble.left" : "circle"
   }
 
   private var color: Color {
-    switch status {
-    case .approval: Palette.yellow
-    case .blocked, .stopped: Palette.red
-    case .completed: Palette.green
-    default:
-      if question {
-        Palette.yellow
-      } else if unseen {
-        Palette.green
-      } else {
-        Palette.dim
-      }
-    }
+    if status == .completed { return Palette.green }
+
+    if status == .stopped { return Palette.red }
+
+    if let shared { return SurfaceColors.theme(shared.role) }
+
+    return unseen ? Palette.green : Palette.dim
   }
 }

@@ -153,10 +153,10 @@ struct RunRow: View {
 
   private var stateColor: Color {
     switch run.state {
-    case "working": Palette.accent
-    case "waiting": Palette.yellow
-    case "failed", "stopped": Palette.red
-    default: Palette.muted
+    case .working: Palette.accent
+    case .waiting: Palette.yellow
+    case .failed, .stopped: Palette.red
+    case .handedBack, .moved, .other: Palette.muted
     }
   }
 }

@@ -157,10 +157,9 @@ private struct JiraCard: View {
             Text(issue.status)
           }
           .font(.caption2.weight(.medium))
-          .foregroundStyle(Palette.stage(stage).mix(with: Palette.text, by: 0.3))
           .padding(.horizontal, 6)
           .padding(.vertical, 2)
-          .background(Palette.stage(stage).opacity(0.14), in: .capsule)
+          .stageColors(stage)
         }
       }
 

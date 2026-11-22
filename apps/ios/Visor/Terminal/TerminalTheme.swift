@@ -19,6 +19,8 @@ extension TerminalPalette {
 
   // The contract has every key, so only a color that isn't #rrggbb falls back.
   private static func color(_ hex: String?) -> TerminalColor {
-    hex.flatMap(TerminalColor.init(hex:)) ?? TerminalColor(red: 0, green: 0, blue: 0)
+    let rgb = hex.flatMap(RGB.init(hex:))
+
+    return TerminalColor(red: rgb?.red ?? 0, green: rgb?.green ?? 0, blue: rgb?.blue ?? 0)
   }
 }

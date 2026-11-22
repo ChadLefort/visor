@@ -13,12 +13,13 @@ enum Surfaces {
 
   static func snapshot(_ needs: Needs, _ dashboard: Dashboard?) -> WidgetSnapshot {
     WidgetSnapshot(
-      needs: needs.rows.prefix(6).map {
+      needs: needs.rows.prefix(WidgetSnapshot.maxNeeds).map {
         WidgetSnapshot.Item(
-          key: $0.conversation ?? "", title: $0.title, detail: $0.subtitle, kind: $0.kind)
+          key: $0.conversation ?? "", title: $0.title, detail: $0.subtitle,
+          state: ActivityStatus(rawValue: $0.kind) ?? ActivityStatus(unknown: $0.kind))
       },
       needCount: needs.rows.count,
-      running: (dashboard?.running ?? []).prefix(3).map(item)
+      running: (dashboard?.running ?? []).prefix(WidgetSnapshot.maxRunning).map(item)
     )
   }
 
@@ -27,7 +28,7 @@ enum Surfaces {
       key: ticket.key,
       title: ticket.summary,
       detail: [ticket.shownKey, ticket.question ?? ticket.statusLine].compactMap { $0 }.joined(separator: " · "),
-      kind: ActivityStatus(ticket).rawValue
+      state: ActivityStatus(ticket)
     )
   }
 }
