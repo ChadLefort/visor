@@ -58,7 +58,7 @@ const resetIn = (minutes: number) => usageResetLabel(new Date(Date.now() + minut
 
 const account = (
   label: ProviderUsageAccount['label'],
-  limits: [string, number, number][],
+  limits: [string, number, number, number][],
   credentialSource: ProviderUsageAccount['credentialSource'],
 ): ProviderUsageAccount => ({
   label,
@@ -67,9 +67,10 @@ const account = (
   observedAt: new Date().toISOString(),
   cacheAgeMs: 0,
   stale: false,
-  limits: limits.map(([limitLabel, percentage, resetMinutes]) => ({
+  limits: limits.map(([limitLabel, windowMinutes, percentage, resetMinutes]) => ({
     label: limitLabel,
     kind: 'window',
+    windowMinutes,
     percentage,
     percentageMeaning: 'used',
     resetLabel: resetIn(resetMinutes),
@@ -81,8 +82,8 @@ const demoCodex = (drift: number) => ({
   ...account(
     'Codex',
     [
-      ['5-hour limit', 12 + drift, 241],
-      ['Weekly limit', 23, 5 * 24 * 60],
+      ['5-hour limit', 300, 12 + drift, 241],
+      ['Weekly limit', 10_080, 23, 5 * 24 * 60],
     ],
     'pi',
   ),
@@ -99,8 +100,8 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
       const anthropic = account(
         'Anthropic',
         [
-          ['5-hour limit', 38 + drift, 137],
-          ['Weekly limit', 87 + drift / 8, 3 * 24 * 60],
+          ['5-hour limit', 300, 38 + drift, 137],
+          ['Weekly limit', 10_080, 87 + drift / 8, 3 * 24 * 60],
         ],
         'pi-oauth',
       );

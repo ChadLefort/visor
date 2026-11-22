@@ -6,13 +6,14 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import {
   formatLimitAmount,
   formatUsageAmount,
+  mostUsedFirst,
   usageWindowKind,
 } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 
 import { ProgressBar } from './ProgressBar';
 import { providerStyle } from './provider-style';
-import { getVisibleUsageLimits, mostUsedFirst, resetLabel, usageNote } from './usage-limits';
+import { getVisibleUsageLimits, resetLabel, usageNote } from './usage-limits';
 
 // Each row: the window's icon and name, its bar and percent, and when it resets, two apart.
 const GAP = 2;

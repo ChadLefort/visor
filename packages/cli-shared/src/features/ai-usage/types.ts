@@ -15,6 +15,8 @@ export type UsageLimit = {
   kind: ProviderUsageLimitKind;
   /** The model a `model` limit counts alone. */
   model?: string;
+  /** How long the window runs, when the provider says. */
+  windowMinutes?: number;
   percentage: number | null;
   /** When it resets, as visor prints it, such as `03-14 9:30 PM`. */
   resetAt: string | null;

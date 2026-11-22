@@ -93,7 +93,7 @@ const copilotReader = (): UsageReader => {
 
       if (!organization) return own.read(options);
 
-      options.onSource?.('unknown');
+      options.onSource?.('github-cli');
 
       return readCopilotOrganizationUsage(organization, options);
     },

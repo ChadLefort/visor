@@ -22,6 +22,7 @@ const account: ProviderUsageAccount = {
     {
       label: 'Five-hour window',
       kind: 'window',
+      windowMinutes: 300,
       percentage: 0,
       percentageMeaning: 'used',
       resetLabel: '10-24 9:47 AM',
@@ -30,6 +31,7 @@ const account: ProviderUsageAccount = {
     {
       label: 'Weekly window',
       kind: 'window',
+      windowMinutes: 10_080,
       percentage: 42.5,
       percentageMeaning: 'used',
       resetLabel: '10-25 1:00 PM',
@@ -425,6 +427,7 @@ it("leads a work Anthropic account's ring with its extra usage spend, and shows 
   expect(providerUsageSnapshot(usage).primary).toEqual({
     label: 'Weekly window',
     kind: 'window',
+    windowMinutes: 10_080,
     percentage: 42.5,
   });
 
@@ -432,6 +435,25 @@ it("leads a work Anthropic account's ring with its extra usage spend, and shows 
 
   expect(html).toContain('>Anthropic</h2>');
   expect(html).toContain('120 USD of 500 USD used');
+});
+
+it('warns about the limit its ring shows, so a fuller plan window on a billed account stays quiet', () => {
+  const [weekly, extra] = work.account?.limits ?? [];
+
+  if (!weekly || !extra) throw new Error('Missing fixture limits.');
+
+  const quiet = limits({
+    ...work,
+    account: { ...work.account!, limits: [{ ...weekly, percentage: 90 }, extra] },
+  });
+
+  const near = limits({
+    ...work,
+    account: { ...work.account!, limits: [weekly, { ...extra, percentage: 90 }] },
+  });
+
+  expect(quiet).not.toContain('data-warning');
+  expect(near).toContain('data-warning="true"');
 });
 
 it('lists balances and spend apart from the limits, and says plainly when to sign in again', () => {
@@ -490,7 +512,7 @@ it('shows an organization’s Copilot pool as credits used of its limit, with th
     account: {
       ...account,
       label: 'GitHub Copilot',
-      credentialSource: 'unknown',
+      credentialSource: 'github-cli',
       stale: false,
       accountName: 'acme',
       limits: [

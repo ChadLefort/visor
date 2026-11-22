@@ -6,7 +6,8 @@ import {
 } from '@visor/shared/models/provider-usage';
 
 import { restoreEnv } from '../../env.fixture';
-import type { ProviderResult } from './types';
+import type { UsageHost } from './pi-usage/host';
+import { fakeUsageHost } from './pi-usage/host.fixture';
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -33,19 +34,10 @@ const auth = {
   }),
 };
 
-// Pi's usage session: its Anthropic sign-in, which Pi refreshes, and pi-usage's providers.
-const pi = {
-  anthropicToken: mock(
-    async (): Promise<{ token: string } | 'sign-in-required' | 'unreachable' | null> => null,
-  ),
-  query: mock(
-    async (_family: PiUsageFamily, _signal: AbortSignal): Promise<ProviderResult | null> => null,
-  ),
-  signedIn: mock((): PiUsageFamily[] => []),
-  close: mock(async () => undefined),
-};
+// What Pi's usage session answers in each test: no sign-ins unless a test gives some.
+let answers: Partial<UsageHost> = {};
 
-const host = async () => pi;
+const host = () => fakeUsageHost(answers)();
 
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => auth);
 await mock.module('@visor/cli-shared/utils/shell', () => auth);
@@ -85,8 +77,7 @@ beforeEach(() => {
 
   auth.getClaudeKeychainToken.mockReturnValue(null);
   auth.readClaudeCodeFileToken.mockReturnValue(null);
-  pi.anthropicToken.mockResolvedValue(null);
-  pi.query.mockResolvedValue(null);
+  answers = {};
 });
 
 afterEach(() => {
@@ -98,7 +89,12 @@ describe('read-only usage JSON', () => {
   it.each(['signed-in', 'missing', 'network-failure', 'unauthorized'] as const)(
     "reads Pi's Anthropic sign-in through Pi for %s auth, without leaking it",
     async (scenario) => {
-      if (scenario !== 'missing') pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
+      answers = {
+        anthropicToken: async () => (scenario === 'missing' ? null : { token: 'secret-access' }),
+        query: async () => {
+          throw new Error('Anthropic never goes through pi-usage');
+        },
+      };
 
       const fetch =
         scenario === 'network-failure'
@@ -125,7 +121,6 @@ describe('read-only usage JSON', () => {
       expect(auth.readAnthropicUsageCache).not.toHaveBeenCalled();
       expect(auth.recordAnthropicSuccess).not.toHaveBeenCalled();
       expect(auth.runCapture).not.toHaveBeenCalled();
-      expect(pi.query).not.toHaveBeenCalled();
 
       if (result.account) {
         expect(result.account.cacheAgeMs).toBe(0);
@@ -136,7 +131,7 @@ describe('read-only usage JSON', () => {
   );
 
   it("asks for a new sign-in when Pi can't refresh its Anthropic one", async () => {
-    pi.anthropicToken.mockResolvedValue('sign-in-required');
+    answers.anthropicToken = async () => 'sign-in-required';
 
     const fetch = mock();
     const result = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
@@ -153,29 +148,32 @@ describe('read-only usage JSON', () => {
   });
 
   it("returns a pi-usage provider's limits, amounts and readings as Pi's", async () => {
-    pi.query.mockResolvedValue({
-      id: 'openrouter',
-      family: 'openrouter',
-      name: 'OpenRouter',
-      status: 'success',
-      limits: [
-        {
-          label: 'Key limit',
-          kind: 'credits',
-          percentage: 60,
-          resetAt: null,
-          amount: { used: 6, remaining: 4, limit: 10, unit: 'usd' },
-        },
-        {
-          label: '5-hour limit',
-          kind: 'window',
-          percentage: 25,
-          resetAt: '01-02 3:00 PM',
-          resetTime: 1_900_000_000_000,
-        },
-      ],
-      readings: [{ label: 'Usage this month', value: 6, unit: 'usd' }],
-    });
+    answers.query = async (family) =>
+      family !== 'openrouter'
+        ? null
+        : {
+            id: 'openrouter',
+            family: 'openrouter',
+            name: 'OpenRouter',
+            status: 'success',
+            limits: [
+              {
+                label: 'Key limit',
+                kind: 'credits',
+                percentage: 60,
+                resetAt: null,
+                amount: { used: 6, remaining: 4, limit: 10, unit: 'usd' },
+              },
+              {
+                label: '5-hour limit',
+                kind: 'window',
+                percentage: 25,
+                resetAt: '01-02 3:00 PM',
+                resetTime: 1_900_000_000_000,
+              },
+            ],
+            readings: [{ label: 'Usage this month', value: 6, unit: 'usd' }],
+          };
 
     const result = await queryUsageJson(request('openrouter'), {
       host,
@@ -185,7 +183,6 @@ describe('read-only usage JSON', () => {
 
     if (!result.ok) throw new Error('Expected result');
 
-    expect(pi.query).toHaveBeenCalledWith('openrouter', expect.any(AbortSignal));
     expect(result).toMatchObject({
       protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
       family: 'openrouter',
@@ -224,7 +221,7 @@ describe('read-only usage JSON', () => {
 
     expect(none.account).toBeNull();
 
-    pi.query.mockResolvedValue({
+    answers.query = async () => ({
       id: 'openai-codex',
       family: 'openai-codex',
       name: 'Codex',
@@ -246,7 +243,7 @@ describe('read-only usage JSON', () => {
   });
 
   it('banks Codex rate limit resets from pi-usage', async () => {
-    pi.query.mockResolvedValue({
+    answers.query = async () => ({
       id: 'openai-codex',
       family: 'openai-codex',
       name: 'Codex',
@@ -263,7 +260,7 @@ describe('read-only usage JSON', () => {
   });
 
   it("puts the work account's extra usage spend beside its plan windows", async () => {
-    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
+    answers.anthropicToken = async () => ({ token: 'secret-access' });
 
     const fetch = mock().mockResolvedValue(
       Response.json({
@@ -294,7 +291,7 @@ describe('read-only usage JSON', () => {
   });
 
   it('names the work account by its profile, and keeps a transient failure apart from a sign-in', async () => {
-    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
+    answers.anthropicToken = async () => ({ token: 'secret-access' });
 
     const fetch = mock(async (url: string | URL | Request) =>
       String(url).endsWith('/profile')
@@ -313,7 +310,7 @@ describe('read-only usage JSON', () => {
       accountName: 'work@example.com',
     });
 
-    pi.anthropicToken.mockResolvedValue('unreachable');
+    answers.anthropicToken = async () => 'unreachable';
 
     const unreachable = await queryUsageJson(request('anthropic'), {
       host,
@@ -330,7 +327,7 @@ describe('read-only usage JSON', () => {
   });
 
   it('reads each Anthropic login as its own family, and never the other', async () => {
-    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
+    answers.anthropicToken = async () => ({ token: 'secret-access' });
     auth.readClaudeCodeFileToken.mockReturnValue({
       ...claudeCodeFile,
       accessToken: 'claude-token',
@@ -424,7 +421,7 @@ describe('read-only usage JSON', () => {
   it('leaves out what config.json switches off, one switch per Anthropic login', async () => {
     const toggles = { anthropic: true, 'claude-code': false };
 
-    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
+    answers.anthropicToken = async () => ({ token: 'secret-access' });
     auth.readClaudeCodeFileToken.mockReturnValue(claudeCodeFile);
 
     const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
@@ -467,7 +464,7 @@ describe('read-only usage JSON', () => {
   });
 
   it('does not synthesize an Anthropic reset date for missing data', async () => {
-    pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
+    answers.anthropicToken = async () => ({ token: 'secret-access' });
 
     const anthropic = await queryUsageJson(request('anthropic'), {
       host,

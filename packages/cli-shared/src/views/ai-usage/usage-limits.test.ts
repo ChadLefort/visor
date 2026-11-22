@@ -5,7 +5,6 @@ import { usageColumns } from '@visor/cli-shared/views/ai-usage/ProviderUsage';
 import {
   getVisibleUsageLimits,
   hasHiddenUsageLimits,
-  mostUsedFirst,
   resetLabel,
   usageNote,
   usagePeak,
@@ -118,11 +117,6 @@ describe('AI usage labels', () => {
 
     expect(usagePeak(result)).toBe(40);
     expect(usagePeak({ ...result, status: 'error' })).toBe(-1);
-    expect(
-      [limit('A', 10), limit('B', null), limit('C', 70)]
-        .toSorted(mostUsedFirst)
-        .map((item) => item.label),
-    ).toEqual(['C', 'A', 'B']);
   });
 });
 

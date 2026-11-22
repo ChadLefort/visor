@@ -169,10 +169,7 @@ const startSession = async (folder: string): Promise<Session & { close: () => vo
 const isDefinite = (error: unknown) =>
   DEFINITE.test(error instanceof Error ? error.message : String(error));
 
-/**
- * Readies the process for the usage session: Pi's sign-in flows and the session's fetch. The folder
- * the session runs in.
- */
+/** Readies the process for the usage session: Pi's sign-in flows and the session's fetch. */
 const prepare = async () => {
   // A standalone visor can't load Pi's sign-in flows from files, so they're bundled in.
   const { registerBunOAuthFlows } = await import('@earendil-works/pi-ai/bun-oauth');

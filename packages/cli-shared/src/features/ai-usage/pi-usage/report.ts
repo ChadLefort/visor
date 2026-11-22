@@ -94,6 +94,7 @@ const toLimit = (bucket: Bucket, mainGroup: string | undefined): UsageLimit => {
   return {
     label: limitLabel(bucket, model) || 'Limit',
     ...(model ? { kind: 'model', model } : { kind: unit === 'percent' ? 'window' : 'credits' }),
+    ...(bucket.windowMinutes ? { windowMinutes: bucket.windowMinutes } : {}),
     percentage: percentage(bucket),
     resetAt: resetsAt === undefined ? null : formatResetDate(resetsAt),
     ...(resetsAt === undefined ? {} : { resetTime: resetsAt }),

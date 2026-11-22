@@ -25,7 +25,7 @@ import '../assets/account-limits.css';
 
 const WINDOW_ICONS = { clock: Clock, calendar: CalendarDays, credits: Coins, gauge: Gauge };
 
-type UsageWindow = { label: string; kind: ProviderUsageLimitKind };
+type UsageWindow = { label: string; kind: ProviderUsageLimitKind; windowMinutes?: number };
 
 const windowIcon = (limit: UsageWindow) => {
   const Icon = WINDOW_ICONS[usageWindowKind(limit)];
@@ -40,14 +40,18 @@ const WindowName: React.FC<{ limit: UsageWindow }> = ({ limit }) => (
   </span>
 );
 
-const UNAVAILABLE_REASONS: Record<NonNullable<ProviderUsageSnapshot['reason']>, string> = {
-  'provider-not-selected': 'No provider selected.',
-  'unsupported-provider': 'Account limits are unavailable for this provider.',
-  'adapter-not-configured': 'This build of Visor reads no account usage.',
-  'account-not-configured': 'No account configured for this provider.',
-  'no-limits-reported': 'No usage percentages reported.',
-  closed: 'Usage reader restarting. Try again shortly.',
-  'cli-outdated': 'The visor that reads usage is older than this Visor. Rebuild it.',
+const UNAVAILABLE_REASONS: Record<
+  NonNullable<ProviderUsageSnapshot['reason']>,
+  (usage: ProviderUsageSnapshot) => string
+> = {
+  'provider-not-selected': () => 'No provider selected.',
+  'unsupported-provider': () => 'Account limits are unavailable for this provider.',
+  'adapter-not-configured': () => 'This build of Visor reads no account usage.',
+  'account-not-configured': () => 'No account configured for this provider.',
+  'no-limits-reported': () => 'No usage percentages reported.',
+  closed: () => 'Usage reader restarting. Try again shortly.',
+  'cli-outdated': ({ cliPath }) =>
+    `The visor ${cliPath ? `at ${cliPath}` : 'that reads usage'} is older than this Visor. Rebuild it.`,
 };
 
 type LimitWindowProps = { limit: ProviderUsageAccount['limits'][number] };
@@ -146,11 +150,9 @@ const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
     {!usage && <p className="limits-state">Account usage is unavailable.</p>}
     {usage?.state === 'unavailable' && (
       <p className="limits-state">
-        {usage.reason === 'cli-outdated' && usage.cliPath
-          ? `The visor at ${usage.cliPath} is older than this Visor. Rebuild it.`
-          : usage.reason
-            ? UNAVAILABLE_REASONS[usage.reason]
-            : 'Account usage is unavailable for this provider.'}
+        {usage.reason
+          ? UNAVAILABLE_REASONS[usage.reason](usage)
+          : 'Account usage is unavailable for this provider.'}
       </p>
     )}
     {usage?.state === 'loading' && !usage.account && (
@@ -223,7 +225,7 @@ const LimitsSummary: React.FC<LimitsSummaryProps> = ({ usage, peakIndex, stale }
         <span
           className="limits-meter-item"
           data-peak={index === peakIndex || undefined}
-          data-session={/hour|minute|session/i.test(limit.label) || undefined}
+          data-session={usageWindowKind(limit) === 'clock' || undefined}
           style={{ color: stale ? 'var(--muted)' : usageColor(limit.percentage) }}
           key={`${limit.label}:${index}`}
         >
@@ -243,9 +245,7 @@ export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage }) => {
   const primary = usage?.primary;
   const peak = primary?.percentage ?? null;
 
-  const near = nearUsageLimit(
-    meters.length ? Math.max(...meters.map(({ percentage }) => percentage)) : null,
-  );
+  const near = nearUsageLimit(peak);
 
   const peakIndex = meters.findIndex((limit) => limit.label === primary?.label);
   const stale = usage?.state !== 'loading' && (usage?.stale || account?.stale);

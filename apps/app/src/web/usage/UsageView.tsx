@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
-import { usageAccountLabel } from '@visor/shared/models/provider-usage';
+import {
+  mostUsedFirst,
+  type ProviderUsageSnapshot,
+  usageAccountLabel,
+} from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { RefreshButton } from '@visor/ui/controls';
@@ -120,10 +123,6 @@ const UsageCardSkeleton = ({ index, windows, banked, height }: UsageCardSkeleton
   </li>
 );
 
-type UsageLimit = NonNullable<ProviderUsageSnapshot['account']>['limits'][number];
-
-const mostUsedFirst = (a: UsageLimit, b: UsageLimit) => (b.percentage ?? -1) - (a.percentage ?? -1);
-
 const withSortedLimits = (usage: ProviderUsageSnapshot): ProviderUsageSnapshot => ({
   ...usage,
   account: usage.account && {
@@ -138,15 +137,13 @@ const successLimits = ({ account }: ProviderUsageSnapshot) =>
 const providerPeak = (usage: ProviderUsageSnapshot) =>
   Math.max(-1, ...successLimits(usage).map((limit) => limit.percentage ?? -1));
 
-const tightestLimit = (providers: ProviderUsageSnapshot[]) => {
-  const usage = providers.toSorted((a, b) => providerPeak(b) - providerPeak(a))[0];
-  const peak = usage ? providerPeak(usage) : -1;
+// The first provider's first limit, since both lists run most used first.
+const tightestLimit = ([usage]: ProviderUsageSnapshot[]) => {
+  const [limit] = usage ? successLimits(usage) : [];
 
-  if (!usage?.providerId || peak < 0) return undefined;
+  if (!usage?.providerId || !limit || limit.percentage === null) return undefined;
 
-  const limit = successLimits(usage).find((item) => item.percentage === peak);
-
-  return limit && { provider: usage.providerId, limit, peak };
+  return { provider: usage.providerId, limit, peak: limit.percentage };
 };
 
 type TightestLimitProps = NonNullable<ReturnType<typeof tightestLimit>>;
