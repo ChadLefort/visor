@@ -283,38 +283,36 @@ struct Sidebar: View {
       }
       .padding(.horizontal, 14)
 
-      Rectangle()
-        .fill(Palette.borderSubtle)
-        .frame(height: 1)
-        .padding(.horizontal, 20)
-        .accessibilityHidden(true)
+      // The list's first row sits right under the divider.
+      VStack(spacing: 0) {
+        Rectangle()
+          .fill(Palette.borderSubtle)
+          .frame(height: 1)
+          .padding(.horizontal, 20)
+          .accessibilityHidden(true)
 
-      // One section with dividers and Pinned's heading as rows, as the web's rail splits its groups: a
-      // plain list's headers stick to the top, and the scroll edge's blur would smear the rows under it.
-      List {
-        ForEach(Array(groups.enumerated()), id: \.offset) { index, places in
-          if index > 0 { divider }
-          ForEach(places) { place($0) }
+        // The places in the web rail's order, then Pinned's heading as a row: a plain list's headers stick
+        // to the top, and the scroll edge's blur would smear the rows under it.
+        List {
+          ForEach(slideOut) { place($0) }
+
+          if !pinned.isEmpty {
+            Text("Pinned")
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(Palette.dim)
+              .padding(.top, 12)
+              .listRowSeparator(.hidden, edges: .top)
+              .listRowBackground(Color.clear)
+              .accessibilityAddTraits(.isHeader)
+
+            ForEach(pinned) { item in conversation(item) }
+          }
         }
-
-        if !pinned.isEmpty {
-          divider
-
-          Text("Pinned")
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(Palette.dim)
-            .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 2, trailing: 20))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-            .accessibilityAddTraits(.isHeader)
-
-          ForEach(pinned) { item in conversation(item) }
-        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .scrollEdgeEffectHidden(true, for: .top)
+        .environment(\.defaultMinListRowHeight, 44)
       }
-      .listStyle(.plain)
-      .scrollContentBackground(.hidden)
-      .scrollEdgeEffectHidden(true, for: .top)
-      .environment(\.defaultMinListRowHeight, 44)
 
       Button {
         go([.settings])
@@ -359,13 +357,13 @@ struct Sidebar: View {
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 11)
         .background(tint.opacity(0.14), in: .rect(cornerRadius: 14))
     }
     .buttonStyle(.plain)
   }
 
-  private var groups: [[Place]] {
+  private var slideOut: [Place] {
     PlaceStore.shared.slideOut(
       app.dashboard?.sidebar, gh: app.githubInstalled == true, jira: app.dashboard?.jira?.panel == true)
   }
@@ -381,8 +379,7 @@ struct Sidebar: View {
     } label: {
       ConversationRow(item: item)
     }
-    .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
-    .listRowSeparator(.hidden)
+    .slideOutRow()
     .listRowBackground(Color.clear)
     .conversationMenu(item)
   }
@@ -405,16 +402,6 @@ struct Sidebar: View {
     }
   }
 
-  private var divider: some View {
-    Rectangle()
-      .fill(Palette.borderSubtle)
-      .frame(height: 1)
-      .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
-      .listRowSeparator(.hidden)
-      .listRowBackground(Color.clear)
-      .accessibilityHidden(true)
-  }
-
   private func place(_ item: Place) -> some View {
     let open = app.path.first.flatMap(Place.init(root:)) == item
 
@@ -430,17 +417,23 @@ struct Sidebar: View {
         }
       }
     }
-    .listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 20))
-    .listRowSeparator(.hidden)
-    .listRowBackground(
-      Palette.panel.opacity(open ? 1 : 0).clipShape(.rect(cornerRadius: 12)).padding(.horizontal, 8)
-    )
+    .slideOutRow()
+    .listRowBackground(open ? Palette.panel : Color.clear)
     .accessibilityAddTraits(open ? .isSelected : [])
     .accessibilityIdentifier("place-\(item.rawValue)")
   }
 
   private func go(_ path: [Route]) {
     app.show(path)
+  }
+}
+
+extension View {
+  /// A slide-out row whose separator runs the width of the divider over the list.
+  fileprivate func slideOutRow() -> some View {
+    alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+      .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
+      .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
   }
 }
 

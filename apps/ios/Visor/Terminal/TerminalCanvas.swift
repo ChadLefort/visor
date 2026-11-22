@@ -28,6 +28,11 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private(set) var cell = CGSize(width: 8, height: 16)
   private var grid = (columns: 0, rows: 0)
   private var scrollRemainder: CGFloat = 0
+  /// Points a second a flick still scrolls at, slowing as it goes.
+  private var velocity: CGFloat = 0
+  private var wheelPoint = CGPoint.zero
+  private var ticker: CADisplayLink?
+  private var dragging = false
   private var pinchStart: CGFloat = 13
   private var selectionStart: (column: Int, row: Int)?
   /// Takes the keyboard once it's on screen, as a terminal opened to type in should.
@@ -77,6 +82,11 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
+
+    if window == nil {
+      velocity = 0
+      stopTicking()
+    }
 
     guard window != nil, focusesOnAppear else { return }
 
@@ -273,6 +283,13 @@ final class TerminalCanvas: UIView, UIKeyInput {
       return
     }
 
+    // Scrolling is for reading, so the keyboard gets out of the way, and a flick in progress stops.
+    if pan.state == .began {
+      if isFirstResponder { resignFirstResponder() }
+
+      velocity = 0
+    }
+
     if fixedGrid {
       offsetX = max(offsetX - pan.translation(in: self).x, 0)
       setNeedsDisplay()
@@ -281,20 +298,63 @@ final class TerminalCanvas: UIView, UIKeyInput {
     // Up the screen is newer output, as in any scroll view.
     scrollRemainder += pan.translation(in: self).y
     pan.setTranslation(.zero, in: self)
+    wheelPoint = pan.location(in: self)
+
+    dragging = pan.state == .began || pan.state == .changed
+
+    if pan.state == .ended { velocity = pan.velocity(in: self).y }
+
+    startTicking()
+  }
+
+  // Scrolling moves once a frame, however many touches came in it: the rows a drag or a flick has
+  // gathered go to the scrollback, or to the program in one write, so a program like Claude Code
+  // redraws once a frame rather than once a row.
+  private func startTicking() {
+    guard ticker == nil else { return }
+
+    let link = CADisplayLink(target: self, selector: #selector(tick))
+
+    link.add(to: .main, forMode: .common)
+    ticker = link
+  }
+
+  @objc private func tick(_ link: CADisplayLink) {
+    if velocity != 0 {
+      let elapsed = link.targetTimestamp - link.timestamp
+
+      scrollRemainder += velocity * elapsed
+      // UIScrollView's normal deceleration: 0.998 a millisecond.
+      velocity *= pow(0.998, elapsed * 1000)
+
+      if abs(velocity) < 30 { velocity = 0 }
+    }
 
     let rows = Int(scrollRemainder / cell.height)
 
-    guard rows != 0 else { return }
+    if rows != 0 {
+      scrollRemainder -= CGFloat(rows) * cell.height
+      scroll(rows: -rows)
+    }
 
-    scrollRemainder -= CGFloat(rows) * cell.height
+    if velocity == 0 && !dragging { stopTicking() }
+  }
 
-    // A program on the whole screen, like Claude Code, scrolls itself, so the drag goes to it.
-    let point = pan.location(in: self)
+  private func stopTicking() {
+    ticker?.invalidate()
+    ticker = nil
+  }
+
+  // A program on the whole screen, like Claude Code, scrolls itself, so the rows go to it.
+  private func scroll(rows: Int) {
+    guard let terminal else { return }
+
     let turns = terminal.wheel(
-      rows: -rows, column: Int((point.x + offsetX) / cell.width), row: Int((point.y + offsetY) / cell.height))
+      rows: rows, column: Int((wheelPoint.x + offsetX) / cell.width),
+      row: Int((wheelPoint.y + offsetY) / cell.height))
 
     if turns.isEmpty {
-      terminal.scroll(by: -rows)
+      terminal.scroll(by: rows)
       setNeedsDisplay()
     } else {
       send(turns)

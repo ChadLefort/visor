@@ -155,31 +155,49 @@ final class PlaceStore {
   static let tabLimit = 3
 
   private(set) var tabs: [Place]
+  /// The slide-out's order once the owner has moved a place in Settings, Navigation.
+  private(set) var order: [Place]?
 
   init() {
     tabs =
       UserDefaults.standard.stringArray(forKey: AppPreferences.tabPlaces).map {
         Array($0.compactMap(Place.init).filter { $0 != .home }.prefix(Self.tabLimit))
       } ?? Self.defaultTabs
+    order = UserDefaults.standard.stringArray(forKey: AppPreferences.slideOutOrder)?.compactMap(Place.init)
   }
 
   /// The tab bar: Home, then the picked tabs that aren't turned off on the web.
   func bar(off: [String]) -> [Place] { [.home] + tabs.filter { !$0.isOff(off) } }
 
-  /// The slide-out: the web rail's views in the owner's order, split where they put dividers, without
-  /// the tabs. Terminal, which the web has no view for, goes after Code. Needs you isn't listed: the
-  /// count above the list opens it.
-  func slideOut(_ rail: Dashboard.Sidebar?, gh: Bool, jira: Bool) -> [[Place]] {
-    var groups = Rail.groups(rail?.order) { Rail.shown($0, off: rail?.off ?? [], gh: gh, jira: jira) }
-      .map { $0.compactMap(Place.init(view:)) }
+  /// The places that aren't tabs, in the owner's order: the one set in Settings, Navigation, or the web
+  /// rail's until then. Terminal, which the web has no view for, goes after Code.
+  func arranged(_ rail: Dashboard.Sidebar?, shown: (String) -> Bool = { _ in true }) -> [Place] {
+    var places = Rail.groups(rail?.order, shown: shown).flatMap(\.self).compactMap(Place.init(view:))
 
-    if let at = groups.firstIndex(where: { $0.contains(.code) }) {
-      groups[at].insert(.terminal, at: (groups[at].firstIndex(of: .code) ?? 0) + 1)
-    } else if !groups.isEmpty {
-      groups[groups.count - 1].append(.terminal)
-    }
+    places.insert(.terminal, at: places.firstIndex(of: .code).map { $0 + 1 } ?? places.endIndex)
 
-    return groups.map { $0.filter { !tabs.contains($0) } }.filter { !$0.isEmpty }
+    let rest = places.filter { $0 != .home && !tabs.contains($0) }
+
+    guard let order else { return rest }
+
+    return rest.enumerated().sorted {
+      (order.firstIndex(of: $0.element) ?? .max, $0.offset) < (order.firstIndex(of: $1.element) ?? .max, $1.offset)
+    }.map(\.element)
+  }
+
+  /// The slide-out: the places that are on and aren't tabs. Needs you isn't listed: the count above the
+  /// list opens it.
+  func slideOut(_ rail: Dashboard.Sidebar?, gh: Bool, jira: Bool) -> [Place] {
+    arranged(rail) { Rail.shown($0, off: rail?.off ?? [], gh: gh, jira: jira) }
+  }
+
+  /// Keeps the slide-out in the order `listed` shows once a place in it moves.
+  func moveSlideOut(_ listed: [Place], from source: IndexSet, to destination: Int) {
+    var moved = listed
+
+    moved.move(fromOffsets: source, toOffset: destination)
+    order = moved
+    UserDefaults.standard.set(moved.map(\.rawValue), forKey: AppPreferences.slideOutOrder)
   }
 
   func moveTabs(from source: IndexSet, to destination: Int) {
@@ -205,7 +223,9 @@ final class PlaceStore {
 
   func reset() {
     tabs = Self.defaultTabs
+    order = nil
     UserDefaults.standard.removeObject(forKey: AppPreferences.tabPlaces)
+    UserDefaults.standard.removeObject(forKey: AppPreferences.slideOutOrder)
   }
 
   private func saveTabs() {
@@ -247,7 +267,7 @@ struct NavigationSettingsView: View {
       .listRowBackground(Palette.panel)
 
       Section {
-        ForEach(Place.allCases.filter { $0 != .home && !places.tabs.contains($0) }) { place in
+        ForEach(listed) { place in
           let offOnWeb = place.isOff(off)
 
           row(place, offOnWeb: offOnWeb) {
@@ -258,14 +278,14 @@ struct NavigationSettingsView: View {
               .buttonStyle(.borderless)
               .disabled(offOnWeb)
           }
-          .moveDisabled(true)
           .deleteDisabled(true)
         }
+        .onMove { places.moveSlideOut(listed, from: $0, to: $1) }
       } header: {
         Text("Slide-out")
       } footer: {
         Text(
-          "The slide-out follows Visor's Settings, Sidebar. Add a place to the tab bar to swap it with the last tab. A view turned off on the web is off here too."
+          "Drag to change the slide-out's order, which starts as Visor's Settings, Sidebar has it. Add a place to the tab bar to swap it with the last tab. A view turned off on the web is off here too."
         )
       }
       .listRowBackground(Palette.panel)
@@ -279,6 +299,13 @@ struct NavigationSettingsView: View {
     .listScreen()
     .navigationTitle("Navigation")
     .toolbarTitleDisplayMode(.large)
+  }
+
+  // Every place that isn't a tab, in the slide-out's order, with Needs you, which only the tab bar takes.
+  private var listed: [Place] {
+    let arranged = places.arranged(app.dashboard?.sidebar)
+
+    return arranged + Place.allCases.filter { $0 != .home && !places.tabs.contains($0) && !arranged.contains($0) }
   }
 
   private func row(_ place: Place, offOnWeb: Bool, @ViewBuilder trailing: () -> some View) -> some View {

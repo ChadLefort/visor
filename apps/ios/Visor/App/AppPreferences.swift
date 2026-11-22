@@ -10,6 +10,7 @@ enum AppPreferences {
   static let jiraBacklog = "jiraBacklog"
   /// The places beside Home in the tab bar, in order.
   static let tabPlaces = "tabPlaces"
+  static let slideOutOrder = "slideOutOrder"
   /// This phone's APNs device token, kept across launches.
   static let pushDevice = "apnsDevice"
   static let server = "server"
