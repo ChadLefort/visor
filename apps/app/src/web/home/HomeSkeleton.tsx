@@ -14,7 +14,7 @@ import {
   todosRoom,
   useHomeCardSize,
 } from './home-card-size';
-import { useHomeShape } from './home-shape';
+import { MOST_LINES, useHomeShape } from './home-shape';
 import { HomeCard } from './HomeCard';
 import { HomeGrid } from './HomeGrid';
 
@@ -103,7 +103,7 @@ export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
 type HomeSkeletonProps = { cards: readonly Card[]; hidden: readonly Card[] };
 
 // A summary line's bones, each shorter than the one before, as balanced words wrap.
-const SUMMARY_BONES = ['15em', '11em', '9em'];
+const SUMMARY_BONES = ['15em', '11em', '9em'] as const satisfies { length: typeof MOST_LINES };
 
 /** The day's summary before what it sums up has come in, on as many lines as it last took. */
 export const SummaryBones: FC = () => {

@@ -14,14 +14,14 @@ export const HOME_WIDE = 752;
 
 /**
  * A card's place: its size in cells, the cells' pitch in px, its area on the grid if it has one,
- * whether it's stacked in reading order and how tall it was there last time, and whether it's drawn
+ * whether it's stacked in reading order and where its height there is kept, and whether it's drawn
  * to look at only, with nothing in it to press or focus.
  */
 export type HomeCardSize = Required<CardSize> & {
   area?: string;
   stacked?: boolean;
-  /** Stacked, its height in px when Home last showed it on this device. */
-  remembered?: number;
+  /** Stacked, the remembered-heights list its height is kept under. */
+  remember?: string;
   inert?: boolean;
 };
 
@@ -84,12 +84,12 @@ export const sizeOf = ({
   cell,
   area,
   stacked,
-  remembered,
-}: CardSize & Pick<HomeCardSize, 'area' | 'stacked' | 'remembered'>): HomeCardSize => ({
+  remember,
+}: CardSize & Pick<HomeCardSize, 'area' | 'stacked' | 'remember'>): HomeCardSize => ({
   w,
   h,
   cell: cell ?? WIDEST,
   area,
   stacked,
-  remembered,
+  remember,
 });

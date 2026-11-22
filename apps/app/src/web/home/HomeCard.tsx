@@ -3,7 +3,9 @@ import type { Ticket } from '@visor/shared/types';
 import { ITEM_PATHS } from '@visor/shared/web-shell';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { LucideIcon } from 'lucide-react';
-import { type FC, type ReactNode, type Ref, useId } from 'react';
+import { type FC, type ReactNode, type Ref, useId, useState } from 'react';
+
+import { useRememberedHeights, useRememberHeights } from '@/web/shared/remembered-heights';
 
 import { cardHeight, useHomeCardSize } from './home-card-size';
 
@@ -28,6 +30,10 @@ export const HomeCard: FC<HomeCardProps> = ({
 }) => {
   const id = useId();
   const size = useHomeCardSize();
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const [remembered] = useRememberedHeights(size.remember ?? '') ?? [];
+
+  useRememberHeights(size.remember ?? '', size.remember && !busy ? element : null, { whole: true });
 
   const rows = cardHeight(size);
 
@@ -37,6 +43,7 @@ export const HomeCard: FC<HomeCardProps> = ({
   // go on to the card above or below rather than to this card's header.
   return (
     <section
+      ref={setElement}
       {...{ [VIM.pane]: true }}
       className="card home-card"
       data-rows={size.h > 1 ? undefined : 1}
@@ -46,7 +53,7 @@ export const HomeCard: FC<HomeCardProps> = ({
       inert={size.inert}
       style={{
         gridArea: size.area,
-        blockSize: size.stacked ? (busy ? size.remembered : undefined) : rows,
+        blockSize: size.stacked ? (busy ? remembered : undefined) : rows,
         maxBlockSize: size.stacked ? rows : undefined,
       }}
     >

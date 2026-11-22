@@ -27,7 +27,6 @@ const Weather: FC<{ connected: boolean }> = ({ connected }) => {
   // While it reads, it holds the line only if the weather showed last time.
   if (reading) return remembered ? <WeatherBone /> : null;
 
-  // Without Home Assistant, or a weather entity, it takes no room.
   if (!connected || !data) return null;
 
   const { icon: Icon, words } = weatherCondition(data.condition);
@@ -58,7 +57,6 @@ const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
   // With nothing to say yet, it holds the lines it last took until everything has come in.
   if (!parts.length && loading) return <SummaryBones />;
 
-  // With nothing to say, it takes no room.
   if (!parts.length) return null;
 
   return (
@@ -94,7 +92,7 @@ export const HomeOverview: FC = () => {
         next={today.next?.label}
         loading={needs.loading || today.loading}
       />
-      <HomeGrid cards={shown} hiddenCards={hidden} remember>
+      <HomeGrid cards={shown} hiddenCards={hidden}>
         {(card, size) => (
           <HomeCardView key={card.id} card={card} size={size} dashboard={data} sources={sources} />
         )}

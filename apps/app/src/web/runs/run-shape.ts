@@ -4,7 +4,7 @@ import { type RefObject, useEffect } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-import { sizeOf } from '@/web/shared/remembered-heights';
+import { sizeOf } from '@/web/shared/element-size';
 
 // What a run looked like the last times it showed on this device, so the next visit's skeleton has
 // the same links in its header, the same stage and progress above the composer and the same

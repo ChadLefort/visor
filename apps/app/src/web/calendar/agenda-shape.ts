@@ -2,7 +2,7 @@ import { hasFields, persistedStore } from '@visor/ui/state/persisted';
 import { type RefObject, useEffect } from 'react';
 import { useStore } from 'zustand';
 
-import { isHeights, sizeOf } from '@/web/shared/remembered-heights';
+import { isHeights, sizeOf } from '@/web/shared/element-size';
 
 /** The first day's events as they last showed, by height in CSS pixels; 0 unmeasured. */
 type AgendaShape = { rows: number[] };
