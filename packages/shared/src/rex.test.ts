@@ -7,7 +7,7 @@ import { block, sent } from './rex-actions.fixtures.json';
 test.each(sent.map((body) => [JSON.stringify(body), body]))(
   'keeps all the phone sends in %s',
   (_, body) => {
-    expect(RexActionSchema.parse(body)).toEqual(body);
+    expect<unknown>(RexActionSchema.parse(body)).toEqual(body);
   },
 );
 
