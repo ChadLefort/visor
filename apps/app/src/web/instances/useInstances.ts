@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Instance, InstanceOnlineSchema, InstanceStatusSchema } from '@visor/shared/instances';
 import { isSafeNext, LinkedNowSchema, LinkSignInSchema } from '@visor/shared/link';
 import { isLoopbackHost } from '@visor/shared/network';
+import { settingsPage } from '@visor/shared/web-shell';
 import { post, request } from '@visor/ui/api';
 import { useEffect } from 'react';
 
@@ -195,7 +196,7 @@ export const switchInstance = async (
   name?: string,
   openHere = (page: string) => window.location.assign(page),
 ) => {
-  if (!isSafeNext(next)) next = '/';
+  if (!isSafeNext(next)) next = settingsPage(next) ?? '/';
 
   const listed = desktopBridge()?.instances;
   const url = listed ? desktopInstanceUrl(listed, address, name) : address;
@@ -230,4 +231,11 @@ export const switchInstance = async (
   } else window.location.assign(`${url}${page}`);
 
   return true;
+};
+
+/** Moves the desktop window to this computer's own instance, at `next` there. */
+export const switchHome = (next: string) => {
+  const home = desktopBridge()?.instances[0];
+
+  return home ? switchInstance(home.url, next) : Promise.resolve(false);
 };

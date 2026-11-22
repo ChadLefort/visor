@@ -9,7 +9,7 @@ import { BrowserAddress } from './BrowserAddress';
 import { BrowserTabs } from './BrowserTabs';
 import { BrowserTools } from './BrowserTools';
 import { rememberAddress } from './history';
-import { PaneHostChip } from './PaneHostChip';
+import { PaneHost } from './PaneHost';
 import { useBrowserTabs } from './useBrowserTabs';
 import { usePicker } from './usePicker';
 import { desktopBrowserView, followDesktopSlot } from './views';
@@ -72,13 +72,13 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
           onForward={() => view()?.goForward()}
           onReload={() => view()?.reload()}
         />
-        {browser.host && <PaneHostChip key={ticketKey} driven={browser.driven} />}
+        {browser.host && <PaneHost key={ticketKey} driven={browser.driven} />}
         <BrowserTools
           ticketKey={ticketKey}
           tab={tabs.active}
           url={url}
-          // Picking runs in the chat's backend, which can't reach a pane on another computer.
-          picker={browser.host ? undefined : picker}
+          linked={browser.host !== undefined}
+          picker={picker}
           expanded={expanded}
           onExpandedChange={onExpandedChange}
         />

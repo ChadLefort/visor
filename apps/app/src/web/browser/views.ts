@@ -2,7 +2,7 @@ import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import type { Ticket } from '@visor/shared/types';
 
-import { desktopBridge, onAnotherInstance } from '@/web/shared/desktop-bridge';
+import { desktopBridge } from '@/web/shared/desktop-bridge';
 
 import {
   confirmScript,
@@ -197,8 +197,15 @@ const desktopBrowserTag = () =>
  * Whether this page draws the pane: this computer's own page always, and another instance's only
  * once the host says where this computer is, so that instance's backend can reach it over the link.
  */
-export const desktopBrowserSupport = (paneHost: string | undefined) =>
-  desktopBrowserTag() && (!onAnotherInstance() || paneHost !== undefined);
+export const desktopBrowserSupport = (elsewhere: boolean, paneHost: string | undefined) =>
+  desktopBrowserTag() && (!elsewhere || paneHost !== undefined);
+
+/**
+ * Whether this page draws a conversation's pane: this computer's own page always, and another
+ * instance's only in a partition this computer made for that instance's chat.
+ */
+export const drawsHere = (browser: Ticket['browser'], elsewhere: boolean) =>
+  !elsewhere || (browser?.partition !== undefined && LINKED_PARTITION.test(browser.partition));
 
 /**
  * What a view's page can ask of the pane: a link that wants a new window opens a new tab, a
@@ -616,22 +623,23 @@ const free = (key: string, ticket: TicketViews, browser: BrowserTabs | undefined
 
 /**
  * The profile a ticket's views use. On another instance's page it's the partition this computer
- * made for that instance's chat, and a ticket without one gets no view. At home a board can't name
- * one, and no ticket's own profile may pass for a linked one.
+ * made for that instance's chat. At home a board can't name one, and no ticket's own profile may
+ * pass for a linked one.
  */
 const viewProfile = (ticket: Ticket, folders: ReadonlySet<string>, elsewhere: boolean) => {
-  const profile = elsewhere ? ticket.browser?.partition : browserProfile(ticket, folders);
+  if (elsewhere) return drawsHere(ticket.browser, true) ? ticket.browser?.partition : undefined;
 
-  return profile !== undefined && LINKED_PARTITION.test(profile) === elsewhere
-    ? profile
-    : undefined;
+  const profile = browserProfile(ticket, folders);
+
+  return LINKED_PARTITION.test(profile) ? undefined : profile;
 };
 
 /**
  * Gives each ticket's tabs a view, frees the ones closed tabs left, clears a removed ticket's or
  * project's profile, and refreshes start pages when the local servers they list or the theme
  * change. `projects` are the folders of the owner's projects. `gone` is what the backend's board
- * says no longer exists; until it has answered, no conversation's profile is cleared.
+ * says no longer exists; until it has answered, no conversation's profile is cleared. `elsewhere`
+ * is another instance's page, whose keys and projects aren't this computer's.
  */
 export const syncDesktopBrowsers = (
   tickets: Ticket[],
@@ -639,11 +647,11 @@ export const syncDesktopBrowsers = (
   handlers: ViewHandlers,
   projects: readonly string[],
   gone: GoneConversations | undefined,
+  elsewhere: boolean,
 ) => {
   latestServers = servers;
 
   const folders = new Set(projects);
-  const elsewhere = onAnotherInstance();
 
   const wanted = new Map(
     tickets.flatMap((ticket) => {

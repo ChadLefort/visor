@@ -3,9 +3,9 @@ import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted'
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
-import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { useModelLogins } from '@/web/settings/model-logins/api';
 import { useMacPermissions } from '@/web/settings/permissions/permissions';
+import { useOwnWindow } from '@/web/shared/desktop-bridge';
 import { useCanChangeWindowLook } from '@/web/window-look/useWindowLook';
 
 import { useBackground } from './background';
@@ -32,7 +32,7 @@ const lastPlace = persistedStore<ReadPlace>({
  */
 export const useVisibleSections = () => {
   const windowLook = useCanChangeWindowLook();
-  const thisComputer = Boolean(useDesktopRestart());
+  const thisComputer = useOwnWindow();
   const backgroundRead = useBackground();
   const permissions = Boolean(useMacPermissions());
   const logins = useModelLogins();

@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 
 import type { BrowserApp } from '@/server/browser/route';
 import { useGoneConversations } from '@/web/archive/archive';
-import { usePaneHost } from '@/web/shared/desktop-bridge';
+import { desktopBridge, onAnotherInstance } from '@/web/shared/desktop-bridge';
 
 import { useOwnProfileKeys } from './profiles';
 import type { StartServer } from './start-page';
@@ -39,15 +39,36 @@ const withOwners = (servers: DevServer[], items: Ticket[]): StartServer[] =>
     return { ...server, ...(owner ? { owner: `${owner.key} · ${owner.summary}` } : {}) };
   });
 
-/** Whether this page draws the browser pane, and where this computer is on another instance's page. */
-export const useDesktopBrowser = () => {
-  const paneHost = usePaneHost();
+// Where this computer is in the link, or null when it doesn't lend the pane or can't say.
+const askPaneHost = async () => {
+  const ask = desktopBridge()?.paneHost;
 
-  return { desktop: desktopBrowserSupport(paneHost), paneHost };
+  return (await ask?.().catch(() => undefined)) ?? null;
 };
 
+export const useDesktopBrowser = () => {
+  const elsewhere = onAnotherInstance();
+
+  // Asked once a page: the host lends the pane or not for as long as the window shows it.
+  const paneHost =
+    useQuery({
+      queryKey: ['desktop', 'pane-host'],
+      queryFn: askPaneHost,
+      enabled: elsewhere && desktopBridge()?.paneHost !== undefined,
+      staleTime: Infinity,
+      retry: false,
+    }).data ?? undefined;
+
+  return { desktop: desktopBrowserSupport(elsewhere, paneHost), paneHost, elsewhere };
+};
+
+export type DesktopBrowser = ReturnType<typeof useDesktopBrowser>;
+
 /** Keeps the desktop app's browser views in step with the tickets' tabs and the local servers. */
-export const useDesktopBrowserSync = (desktop: boolean, dashboard?: Dashboard) => {
+export const useDesktopBrowserSync = (
+  { desktop, elsewhere }: Pick<DesktopBrowser, 'desktop' | 'elsewhere'>,
+  dashboard?: Dashboard,
+) => {
   const client = useQueryClient();
   const items = conversationsOf(dashboard);
   const browsing = items.some((item) => item.browser);
@@ -76,6 +97,7 @@ export const useDesktopBrowserSync = (desktop: boolean, dashboard?: Dashboard) =
       // A refused project keeps its sign-ins until the owner removes it.
       [...(dashboard.projects ?? []), ...(dashboard.refusedProjects ?? [])].map(({ path }) => path),
       gone,
+      elsewhere,
     );
-  }, [desktop, dashboard, servers.data, client, gone]);
+  }, [desktop, elsewhere, dashboard, servers.data, client, gone]);
 };

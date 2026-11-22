@@ -1,9 +1,9 @@
 import { Input } from '@visor/ui/controls';
-import { isMac } from '@visor/ui/keys/keymap';
 import type { FC } from 'react';
 import { FieldError, Label, Switch, TextField } from 'react-aria-components';
 
-import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
+import { LEND_PANE_SETTING, thisComputer } from '@/web/browser/this-computer';
+import { useOwnWindow } from '@/web/shared/desktop-bridge';
 import { HelpTip } from '@/web/shared/HelpTip';
 
 import { optionalText, type SettingsGroupProps } from './draft';
@@ -13,13 +13,11 @@ type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;
 
 const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
-  const computer = isMac() ? 'this Mac' : 'this computer';
 
   return (
     <Switch
       className="switch"
-      name="linkedBrowserPane"
-      data-setting-id="linkedBrowserPane"
+      data-setting-id={LEND_PANE_SETTING}
       isSelected={value.linkedBrowserPane === true}
       onChange={(on) =>
         changes.set(
@@ -32,7 +30,7 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
       data-setting-field
     >
       <span className="settings-switch-label" data-setting-label>
-        <strong>Let linked instances use {computer}'s browser pane</strong>
+        <strong>Let linked instances use {thisComputer()}'s browser pane</strong>
         <span>
           A chat on a linked instance, open in this window, can show and drive a pane here. Each
           instance and chat gets its own sign-ins.
@@ -45,7 +43,7 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
 
 // The pane is in the desktop window, so only this computer's own page there offers it.
 const LinkedPane: FC<SwitchProps> = (props) =>
-  useDesktopRestart() ? <LinkedPaneSwitch {...props} /> : null;
+  useOwnWindow() ? <LinkedPaneSwitch {...props} /> : null;
 
 export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <fieldset className="settings-section">

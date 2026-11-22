@@ -287,6 +287,14 @@ test('another instance gets the bridge to switch back, but no notifications', as
   bridge?.switchInstance('https://evil.invalid');
   bridge?.switchInstance(origin);
   expect(messages).toEqual([{ token: tokens.switching, kind: 'switch', payload: origin }]);
+
+  // The lend-pane toast's link to this Mac's switch goes along for the host to check.
+  bridge?.switchInstance(origin, '/settings/browser?setting=linkedBrowserPane');
+  expect(messages.at(-1)).toEqual({
+    token: tokens.switching,
+    kind: 'switch',
+    payload: { url: origin, page: '/settings/browser?setting=linkedBrowserPane' },
+  });
 });
 
 test('the host opens only listed instances', () => {
@@ -324,7 +332,7 @@ test('the host opens only listed instances', () => {
   expect(opened).toEqual([
     `${tower}/`,
     `${tower}/api/auth/linked?claim=${claim}`,
-    `${tower}/`,
+    `${tower}/settings`,
     `${tower}/api/auth/linked?claim=${claim}&next=%2Fchat%2Fchat-1`,
   ]);
   host.receive({ token, kind: 'switch', payload: { url: tower, page: '/chat/chat-1' } });
@@ -339,6 +347,47 @@ test('the host opens only listed instances', () => {
     payload: { url: tower, page: `/api/auth/linked?claim=${claim}&next=%2F%2Fevil.example.com` },
   });
   expect(opened.at(-1)).toBe(`${tower}/`);
+});
+
+test('a Settings page goes along with only the setting it opens at, and nothing else does', () => {
+  const opened: string[] = [];
+  const tower = 'https://visor-tower.example.com';
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    instances: [{ name: 'Tower', url: tower }],
+    adapter: { activate: () => {}, open: (url) => opened.push(url) },
+  });
+
+  const opens = (page: string) => {
+    host.receive({ token: tokens.switching, kind: 'switch', payload: { url: tower, page } });
+
+    return opened.at(-1)?.slice(tower.length);
+  };
+
+  expect(opens('/settings/browser?setting=linkedBrowserPane')).toBe(
+    '/settings/browser?setting=linkedBrowserPane',
+  );
+  expect(opens('/settings/instances?setting=instances.name&next=%2F%2Fevil.example.com')).toBe(
+    '/settings/instances?setting=instances.name',
+  );
+  expect(opens('/settings/browser?setting=%3Cscript%3E')).toBe('/settings/browser');
+
+  for (const page of [
+    'https://evil.example.com/settings/browser',
+    '//evil.example.com/settings',
+    '/settings/../api/settings',
+    '/settings%2F..%2Fapi',
+    '/settings/browser#setting',
+    '/settingsx',
+    '/settings/Browser',
+    '/settings/browser/linked',
+    '\\settings\\browser',
+  ])
+    expect(opens(page)).toBe('/');
 });
 
 test("only this Mac's page keeps launch colors, and only plain hex ones", () => {

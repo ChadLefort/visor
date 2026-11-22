@@ -1,4 +1,3 @@
-import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import { isGeneralChat, type Ticket } from '@visor/shared/types';
 import { hasFields, isStringList, latest, persistedStore } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
@@ -58,13 +57,8 @@ const profiles = persistedStore({
 // that can't clear it.
 const madeAt = new Map<string, number>();
 
-/**
- * Notes that a ticket's views are writing a profile of its own, or its project's. A linked pane's
- * profile isn't kept: only that pane's own sign-out clears it.
- */
+/** Notes that a ticket's views are writing a profile of its own, or its project's. */
 export const keepBrowserProfile = (key: string, profile: string) => {
-  if (LINKED_PARTITION.test(profile)) return;
-
   const { keys, projects = [] } = latest(profiles);
 
   if (profile === ownProfile(key)) madeAt.set(key, Date.now());

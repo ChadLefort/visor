@@ -41,6 +41,21 @@ it('saves the linked pane switch at once with no restart, and off saves it as ab
   expect('linkedBrowserPane' in (settings.saves[1]?.settings ?? {})).toBe(false);
 });
 
+it("opens at the linked pane switch for the lend-pane toast's link", async () => {
+  await renderSettings(
+    '/settings/browser?setting=linkedBrowserPane',
+    fakeSettings().handleRequest,
+    undefined,
+    {
+      restartBackend: () => {},
+    },
+  );
+
+  const linked = await screen.findByRole('switch', { name: LINKED_PANE });
+
+  await waitFor(() => expect(document.activeElement).toBe(linked));
+});
+
 const PLACES: [string, DesktopBrowserBridge | undefined][] = [
   ['in a browser', undefined],
   ["on another instance's page in the window", fakeDesktopBridge()],

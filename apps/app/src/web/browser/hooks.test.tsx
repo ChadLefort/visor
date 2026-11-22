@@ -34,7 +34,7 @@ const chat: Ticket = {
 };
 
 const Sync = () => {
-  useDesktopBrowserSync(true, useDashboard().data);
+  useDesktopBrowserSync({ desktop: true, elsewhere: false }, useDashboard().data);
 
   return null;
 };
@@ -52,7 +52,7 @@ const renderSync = async (answer: Answer) => {
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
   Object.assign(window, {
-    visorDesktop: { clearBrowser: (name: string) => cleared.push(name), restartBackend: () => {} },
+    visorDesktop: { clearBrowser: (name: string) => cleared.push(name) },
   });
   keepBrowserProfile(KEY, PROFILE);
 
@@ -169,7 +169,7 @@ it("sends neither on another instance's stream when this computer doesn't lend i
 });
 
 const PaneSync = () => {
-  useDesktopBrowserSync(useDesktopBrowser().desktop, useDashboard().data);
+  useDesktopBrowserSync(useDesktopBrowser(), useDashboard().data);
 
   return null;
 };

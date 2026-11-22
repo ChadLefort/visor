@@ -96,6 +96,7 @@ const sync = () =>
     [],
     // Nothing is gone here.
     undefined,
+    false,
   );
 
 // Like tabs.ts with a backend that takes every tab: a page's new window opens a tab, and closing

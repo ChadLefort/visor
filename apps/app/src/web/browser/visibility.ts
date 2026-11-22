@@ -1,9 +1,15 @@
+import { toast } from '@visor/ui/toast';
+
+import { switchHome } from '@/web/instances/useInstances';
 import {
   setSidePaneOpen,
   type SidePaneVisibility,
   useSidePaneOpen,
 } from '@/web/runs/side-panes/state';
 import { useTicketAction } from '@/web/runs/ticket-actions';
+import { windowInstance } from '@/web/shared/desktop-bridge';
+
+import { LEND_PANE_SETTING, thisComputer } from './this-computer';
 
 const visibilityLabel = (open: boolean, shown: boolean) => {
   if (!open) return 'Open browser';
@@ -37,4 +43,23 @@ export const useBrowserVisibility = (
       if (!browser) action.mutate({ action: 'open-browser' });
     },
   };
+};
+
+/**
+ * The globe on another instance's page while this computer doesn't lend it the pane: it says so,
+ * and opens the switch in this computer's Settings.
+ */
+export const LEND_PANE: SidePaneVisibility = {
+  shown: false,
+  label: 'Open browser',
+  toggle: () => {
+    const instance = windowInstance()?.name ?? location.host;
+
+    toast.info(`${instance} can't use ${thisComputer()}'s browser pane yet.`, {
+      action: {
+        label: 'Open Settings',
+        onPress: () => void switchHome(`/settings/browser?setting=${LEND_PANE_SETTING}`),
+      },
+    });
+  },
 };

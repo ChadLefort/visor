@@ -61,6 +61,8 @@ const Globe = () => {
 
 const toasts = () => Object.values(toastViews.getState());
 
+const MAC = 'http://127.0.0.1:3141';
+
 const renderGlobe = async (
   paneHost: string | undefined,
   handleRequest?: (request: Request) => Promise<Response | undefined>,
@@ -68,10 +70,16 @@ const renderGlobe = async (
   if (!customElements.get('electrobun-webview'))
     customElements.define('electrobun-webview', class extends HTMLElement {});
 
+  const switched: [string, string | undefined][] = [];
+
   const page = await renderWebComponent(<Globe />, {
     desktop: fakeDesktopBridge({
-      instances: [{ name: 'Mac', url: 'http://127.0.0.1:3141' }],
+      instances: [
+        { name: 'Mac', url: MAC },
+        { name: 'Cake', url: location.origin },
+      ],
       paneHost: async () => paneHost,
+      switchInstance: (url, at) => switched.push([url, at]),
     }),
     handleRequest,
   });
@@ -79,23 +87,24 @@ const renderGlobe = async (
   // The host's answer lands.
   await act(async () => {});
 
-  return { ...page, globe: screen.getByRole('button', { name: 'Open browser' }) };
+  return { ...page, switched, globe: screen.getByRole('button', { name: 'Open browser' }) };
 };
 
-test("another instance's globe says where to lend the pane when this computer doesn't", async () => {
-  const { user, globe } = await renderGlobe(undefined);
+test("another instance's globe says this computer doesn't lend it the pane, and opens that switch", async () => {
+  const { user, globe, switched } = await renderGlobe(undefined);
 
   await user.click(globe);
 
   expect(toasts()).toEqual([
     {
       kind: 'info',
-      title: expect.stringMatching(
-        /^Turn on Let linked instances use this (Mac|computer)'s browser pane in this (Mac|computer)'s Settings$/,
-      ),
+      title: expect.stringMatching(/^Cake can't use this (Mac|computer)'s browser pane yet\.$/),
       action: { label: 'Open Settings', onPress: expect.any(Function) },
     },
   ]);
+
+  await act(async () => toasts()[0]?.action?.onPress());
+  expect(switched).toEqual([[MAC, '/settings/browser?setting=linkedBrowserPane']]);
 });
 
 test("another instance's globe opens the pane once this computer lends it, and shows a refusal's reason", async () => {

@@ -29,6 +29,26 @@ const ITEM_PAGE = new RegExp(
 /** Whether a page is a chat's or ticket's own, like `/chat/abc`. */
 export const isItemPage = (page: string) => ITEM_PAGE.test(page);
 
+const SETTINGS_PATH = /^\/settings(\/[a-z][a-z-]{0,63})?$/;
+
+// Like the `data-setting-id` values, as `linkedBrowserPane` or `instances.name`.
+const SETTING_ID = /^[a-z][\w.]{0,199}$/i;
+
+/**
+ * Settings, or one of its sections, with only the setting it scrolls to, like
+ * `/settings/browser?setting=linkedBrowserPane`; nothing for any other page.
+ */
+export const settingsPage = (page: string) => {
+  const mark = page.indexOf('?');
+  const path = mark === -1 ? page : page.slice(0, mark);
+
+  if (!SETTINGS_PATH.test(path)) return undefined;
+
+  const setting = mark === -1 ? null : new URLSearchParams(page.slice(mark + 1)).get('setting');
+
+  return setting !== null && SETTING_ID.test(setting) ? `${path}?setting=${setting}` : path;
+};
+
 /** Notifications open conversation routes; project navigation keeps its own project context. */
 export const NOTIFICATION_ITEM_PATTERN = `^(${[ITEM_PATHS.conversation, ITEM_PATHS.chat]
   .map((path) => path.slice(0, path.indexOf('/$key')))

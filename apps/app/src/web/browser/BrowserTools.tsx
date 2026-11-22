@@ -18,8 +18,9 @@ import type { usePicker } from './usePicker';
 import { desktopBrowserView, signOutDesktopBrowser } from './views';
 import { hideBrowser } from './visibility';
 
-// Tickets and chats in one project share their sign-ins, so signing out in one signs out all.
-const SignOut: FC<{ ticketKey: string }> = ({ ticketKey }) => {
+// Tickets and chats in one project share their sign-ins, so signing out in one signs out all. A
+// linked pane's are that chat's alone.
+const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked }) => {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -34,7 +35,7 @@ const SignOut: FC<{ ticketKey: string }> = ({ ticketKey }) => {
       <ConfirmDialog
         isOpen={confirming}
         onOpenChange={setConfirming}
-        title="Sign out of this browser?"
+        title={linked ? "Sign out of this chat's browser pane?" : 'Sign out of this browser?'}
         confirmLabel="Sign out"
         pendingLabel="Signing out…"
         pending={false}
@@ -44,8 +45,10 @@ const SignOut: FC<{ ticketKey: string }> = ({ ticketKey }) => {
         }}
       >
         <p>
-          Every site in this browser signs out, and its pages reload. Tickets and chats in the same
-          project share this browser, so they're signed out too.
+          Every site in this browser signs out, and its pages reload.{' '}
+          {linked
+            ? 'Its sign-ins are kept only for this chat.'
+            : "Tickets and chats in the same project share this browser, so they're signed out too."}
         </p>
       </ConfirmDialog>
     </>
@@ -80,8 +83,9 @@ type BrowserToolsProps = {
   ticketKey: string;
   tab: string;
   url: string;
-  /** None for a pane on another computer, where picking doesn't work yet. */
-  picker?: ReturnType<typeof usePicker>;
+  /** Another instance's chat's pane on this computer, which picking can't reach yet. */
+  linked: boolean;
+  picker: ReturnType<typeof usePicker>;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
 };
@@ -90,6 +94,7 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
   ticketKey,
   tab,
   url,
+  linked,
   picker,
   expanded,
   onExpandedChange,
@@ -104,7 +109,7 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
   // hole for them, so their rounded corners would show the app behind it.
   return (
     <>
-      {picker && <PickerTools picker={picker} />}
+      {!linked && <PickerTools picker={picker} />}
       <IconButton
         placement="top"
         label="Open in your browser"
@@ -120,7 +125,7 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
       >
         <CodeXml size={17} />
       </IconButton>
-      <SignOut ticketKey={ticketKey} />
+      <SignOut ticketKey={ticketKey} linked={linked} />
       <IconButton
         placement="top"
         label={expanded ? 'Collapse browser' : 'Expand browser'}

@@ -3,7 +3,7 @@ import { type WindowLook, WindowLookSchema } from '@visor/shared/appearance/wind
 import { BrowserPartitionSchema } from '@visor/shared/browser-partition';
 import { isLinkedSignInPage } from '@visor/shared/link';
 import type { ViewId } from '@visor/shared/views';
-import { isItemPage } from '@visor/shared/web-shell';
+import { isItemPage, settingsPage } from '@visor/shared/web-shell';
 import * as z from 'zod';
 
 import {
@@ -85,7 +85,8 @@ const SwitchSchema = z.union([
 ]);
 
 // Opens one of the owner's instances in the window; anything else the page names is ignored.
-// Only linked sign-ins and chats' and tickets' pages go along; anything else opens the front page.
+// Only linked sign-ins, chats' and tickets' pages and Settings go along; anything else opens the
+// front page.
 const switchInstance = (
   { adapter, instances, view }: Pick<InteractionContext, 'adapter' | 'instances' | 'view'>,
   payload: unknown,
@@ -98,7 +99,9 @@ const switchInstance = (
 
   if (!instances.some((instance) => instance.url === url)) return;
 
-  adapter.open?.(`${url}${isLinkedSignInPage(page) || isItemPage(page) ? page : '/'}`);
+  const opens = isLinkedSignInPage(page) || isItemPage(page) ? page : (settingsPage(page) ?? '/');
+
+  adapter.open?.(`${url}${opens}`);
   view.away = url !== view.home;
 };
 

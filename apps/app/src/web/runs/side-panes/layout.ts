@@ -1,21 +1,18 @@
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { Ticket } from '@visor/shared/types';
-import { isMac } from '@visor/ui/keys/keymap';
-import { toast } from '@visor/ui/toast';
 import { createContext, type CSSProperties, useContext, useEffect, useState } from 'react';
 
 import { useDesktopBrowser } from '@/web/browser/hooks';
-import { useBrowserVisibility } from '@/web/browser/visibility';
+import { drawsHere } from '@/web/browser/views';
+import { LEND_PANE, useBrowserVisibility } from '@/web/browser/visibility';
 import { CONVERSATION_ROOM } from '@/web/dashboard/resize/divider';
 import { useDeviceVisibility } from '@/web/devices/state';
-import { desktopBridge, onAnotherInstance } from '@/web/shared/desktop-bridge';
 
 import {
   fitPaneWidth,
   SIDE_PANE_MIN,
   type SidePaneKind,
   sidePaneRoom,
-  type SidePaneVisibility,
   useSidePaneWidth,
 } from './state';
 
@@ -108,28 +105,6 @@ const arrange = ({ width, browser, device }: Arrangement) => {
   };
 };
 
-// The pane is this computer's, and another instance's chats reach it only once its Settings allow.
-const LEND_PANE: SidePaneVisibility = {
-  shown: false,
-  label: 'Open browser',
-  toggle: () => {
-    const desktop = desktopBridge();
-    const home = desktop?.instances[0];
-    const computer = isMac() ? 'this Mac' : 'this computer';
-
-    toast.info(
-      `Turn on Let linked instances use ${computer}'s browser pane in ${computer}'s Settings`,
-      desktop &&
-        home && {
-          action: {
-            label: 'Open Settings',
-            onPress: () => desktop.switchInstance(home.url, '/settings/browser'),
-          },
-        },
-    );
-  },
-};
-
 /** Which of a conversation's side panes show, at what widths, and the workspace's columns. */
 export const useSidePanes = ({
   ticketKey,
@@ -139,10 +114,8 @@ export const useSidePanes = ({
   width,
 }: SidePanesOptions) => {
   const [expanded, setExpanded] = useState(false);
-  const { desktop } = useDesktopBrowser();
-  const elsewhere = onAnotherInstance();
-  // Another instance's page draws only a pane this computer made a partition for.
-  const drawn = desktop && (!elsewhere || browser?.partition !== undefined) ? browser : undefined;
+  const { desktop, elsewhere } = useDesktopBrowser();
+  const drawn = desktop && drawsHere(browser, elsewhere) ? browser : undefined;
   const browserVisibility = useBrowserVisibility(ticketKey, drawn);
   const deviceToggle = useDeviceVisibility(ticketKey);
   // Phones don't offer it: a phone's screen inside a phone's screen leaves no room for either.

@@ -9,7 +9,7 @@ import { useState } from 'react';
 
 import { useArchivedLookup, useArchivedRefresh } from '@/web/archive/archive';
 import { useSignOut } from '@/web/auth/useSignOut';
-import { useDesktopBrowser, useDesktopBrowserSync } from '@/web/browser/hooks';
+import { type DesktopBrowser, useDesktopBrowser, useDesktopBrowserSync } from '@/web/browser/hooks';
 import { useCodeEverywhere, useCodeTerminal } from '@/web/code/hooks';
 import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { useDashboard } from '@/web/data/dashboard';
@@ -86,13 +86,8 @@ const useWorkspaceCommands = ({
   ]);
 };
 
-// A desktop window's stream says the pane is open, another computer's names that computer, and the
-// pane's views follow the board it brings.
-const useDashboardStream = (paused: boolean, dashboard: Dashboard | undefined) => {
-  const { desktop, paneHost } = useDesktopBrowser();
+const useDashboardStream = (paused: boolean, { desktop, paneHost }: DesktopBrowser) => {
   const from = paneHost === undefined ? 'own' : { paneHost };
-
-  useDesktopBrowserSync(desktop, dashboard);
 
   return useEventStream(
     paused ? null : dashboardEventsPath(desktop ? from : undefined),
@@ -102,6 +97,15 @@ const useDashboardStream = (paused: boolean, dashboard: Dashboard | undefined) =
     undefined,
     { event: VIEW_STREAMS.dashboard.notice, key: EXTENSION_PAIRINGS_KEY },
   );
+};
+
+// The stream names where the desktop pane is, so the pane's views wait on the same answer.
+const useLiveDashboard = (paused: boolean, dashboard: Dashboard | undefined) => {
+  const desktopBrowser = useDesktopBrowser();
+
+  useDesktopBrowserSync(desktopBrowser, dashboard);
+
+  return useDashboardStream(paused, desktopBrowser);
 };
 
 export const useWorkspace = () => {
@@ -143,7 +147,7 @@ export const useWorkspace = () => {
   const zen = focus && !panel;
 
   const paused = useHostPaused();
-  const connection = useDashboardStream(paused, dashboard.data);
+  const connection = useLiveDashboard(paused, dashboard.data);
   const logout = useSignOut();
 
   useCodeEverywhere();

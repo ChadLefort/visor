@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, it, vi } from 'bun:test';
 
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import type { Ticket } from '@visor/shared/types';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { type FC, useState } from 'react';
@@ -48,19 +48,58 @@ const renderPane = (host?: PaneProps['host']) =>
     }),
   });
 
-it('says whose pane it is, and that its agent is using it while a tool runs', async () => {
+const EXPLAINED =
+  /^Cake's agent is using this (Mac|computer)'s browser pane\. Sign-ins here stay on this (Mac|computer), in a profile only this chat uses\.$/;
+
+// Hovering opens it too, as for any tooltip, which happy-dom's pointer events can't show.
+it('says whose pane it is on keyboard focus and on a press', async () => {
+  const { user } = await renderPane({ name: 'Mac' });
+  const host = screen.getByRole('button', { name: 'Browser pane used by Cake' });
+
+  for (let step = 0; step < 20 && document.activeElement !== host; step++) await user.tab();
+
+  expect(document.activeElement).toBe(host);
+  expect((await screen.findByRole('tooltip')).textContent).toMatch(EXPLAINED);
+  act(() => host.blur());
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+
+  // A touch has no hover, so a press opens it.
+  await user.pointer({ keys: '[TouchA]', target: host });
+  expect((await screen.findByRole('tooltip')).textContent).toMatch(EXPLAINED);
+});
+
+it("lights up while the other instance's agent drives the pane", async () => {
   await renderPane({ name: 'Mac' });
 
+  const host = screen.getByRole('button', { name: 'Browser pane used by Cake' });
+
   // Whatever the board said before this page loaded is no news of a tool running now.
-  expect(screen.getByRole('status').textContent).toMatch(/^On this (Mac|computer) for Cake$/);
+  expect(host.dataset.driving).toBeUndefined();
 
   vi.useFakeTimers();
   restoreAfterTest(() => vi.useRealTimers());
   act(() => screen.getByRole('button', { name: 'Drive' }).click());
-  expect(screen.getByRole('status').textContent).toBe("Cake's agent is using this pane");
+  expect(host.dataset.driving).toBe('true');
 
   act(() => vi.advanceTimersByTime(5000));
-  expect(screen.getByRole('status').textContent).toMatch(/^On this (Mac|computer) for Cake$/);
+  expect(host.dataset.driving).toBeUndefined();
+});
+
+it("says a linked pane's sign-out is that chat's alone, and a project's is shared", async () => {
+  const linked = await renderPane({ name: 'Mac' });
+
+  await linked.user.click(screen.getByRole('button', { name: 'Sign out of this browser' }));
+  expect(
+    screen.getByRole('heading', { name: "Sign out of this chat's browser pane?" }),
+  ).toBeTruthy();
+  expect(screen.getByText(/Its sign-ins are kept only for this chat\.$/)).toBeTruthy();
+  linked.unmount();
+
+  const own = await renderPane();
+
+  await own.user.click(screen.getByRole('button', { name: 'Sign out of this browser' }));
+  expect(screen.getByRole('heading', { name: 'Sign out of this browser?' })).toBeTruthy();
+  expect(screen.getByText(/so they're signed out too\.$/)).toBeTruthy();
 });
 
 it("offers picking only in this computer's own pane", async () => {
