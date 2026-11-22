@@ -232,6 +232,7 @@ struct SubagentSheet: View {
 
 /// The ticket: its stages with Approve, what it's about, and where it works, as a page of its own.
 struct TicketDetailsView: View {
+  @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Environment(\.openURL) private var openURL
   let ticket: Ticket
@@ -247,9 +248,11 @@ struct TicketDetailsView: View {
 
           if let external {
             HStack(spacing: 8) {
-              if let url = external.jira.available { open("Jira", "square.stack.3d.up", url, tint: Palette.blue) }
+              if let url = external.jira.available {
+                open("Jira", "square.stack.3d.up", url, page: ticket.shownKey.map(Route.jiraIssue), tint: Palette.blue)
+              }
               if let url = external.github.available {
-                open("GitHub", "arrow.triangle.pull", url, tint: Palette.purple)
+                open("GitHub", "arrow.triangle.pull", url, page: pullPage(url.absoluteString), tint: Palette.purple)
               }
               if let url = external.repository.available, url != external.github.available {
                 open("Repository", "folder", url, tint: Palette.muted)
@@ -302,19 +305,31 @@ struct TicketDetailsView: View {
 
       Section("Linked") {
         ForEach(ticket.chatTickets, id: \.key) { linked in
-          Button {
-            if let url = jiraURL(linked.key) { openURL(url) }
-          } label: {
-            linkRow("square.stack.3d.up", Palette.blue, linked.key, linked.summary, mono: true)
+          let row = linkRow("square.stack.3d.up", Palette.blue, linked.key, linked.summary, mono: true)
+
+          if inApp {
+            NavigationLink(value: Route.jiraIssue(linked.key)) { row }
+          } else {
+            Button {
+              if let url = jiraURL(linked.key) { openURL(url) }
+            } label: {
+              row.externalMark()
+            }
+            .disabled(jiraURL(linked.key) == nil)
           }
-          .disabled(jiraURL(linked.key) == nil)
         }
 
         ForEach(ticket.pulls, id: \.url) { pull in
-          Button {
-            if let url = URL(string: pull.url) { openURL(url) }
-          } label: {
-            linkRow("arrow.triangle.pull", Palette.purple, "#\(pull.number)", Self.repo(pull.url), mono: true)
+          let row = linkRow("arrow.triangle.pull", Palette.purple, "#\(pull.number)", Self.repo(pull.url), mono: true)
+
+          if let page = pullPage(pull.url) {
+            NavigationLink(value: page) { row }
+          } else {
+            Button {
+              if let url = URL(string: pull.url) { openURL(url) }
+            } label: {
+              row.externalMark()
+            }
           }
         }
 
@@ -324,7 +339,9 @@ struct TicketDetailsView: View {
           } label: {
             linkRow(
               link.url != nil ? "link" : "shippingbox", Palette.cyan, link.title ?? link.target,
-              link.title == nil ? nil : link.target)
+              link.title == nil ? nil : link.target
+            )
+            .externalMark()
           }
           .disabled(link.url == nil)
         }
@@ -348,6 +365,15 @@ struct TicketDetailsView: View {
     .compactMap { $0 }.joined(separator: " · ")
   }
 
+  // Jira and GitHub pages open on this phone's Visor, so another instance's chat links out instead.
+  private var inApp: Bool { model.instance == nil }
+
+  private func pullPage(_ url: String) -> Route? {
+    guard inApp, let parts = PullRequestURL.parts(url) else { return nil }
+
+    return .pull("\(parts.owner)/\(parts.name)", parts.number)
+  }
+
   // A linked ticket's page on the same Jira site as this ticket's.
   private func jiraURL(_ key: String) -> URL? {
     guard let site = external?.jira.available, let range = site.absoluteString.range(of: "/browse/") else { return nil }
@@ -361,9 +387,10 @@ struct TicketDetailsView: View {
     return parts.count >= 3 ? "\(parts[1])/\(parts[2])" : nil
   }
 
-  private func open(_ title: String, _ symbol: String, _ url: URL, tint: Color) -> some View {
+  // Its page in Visor when there's one, which links on to Jira or GitHub; else the site itself.
+  private func open(_ title: String, _ symbol: String, _ url: URL, page: Route? = nil, tint: Color) -> some View {
     Button {
-      openURL(url)
+      if inApp, let page { app.path.append(page) } else { openURL(url) }
     } label: {
       Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
     }
@@ -383,7 +410,6 @@ struct TicketDetailsView: View {
       }
 
       Spacer()
-      Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
     }
   }
 
@@ -475,6 +501,16 @@ struct SideChatSheet: View {
       } catch {
         failed = error.localizedDescription
       }
+    }
+  }
+}
+
+extension View {
+  /// The arrow a row gets when it leaves the app.
+  fileprivate func externalMark() -> some View {
+    HStack {
+      self
+      Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
     }
   }
 }
