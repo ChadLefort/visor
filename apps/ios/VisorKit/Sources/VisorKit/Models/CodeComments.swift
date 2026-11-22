@@ -14,7 +14,8 @@ public struct CodeConversation: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// A comment thread on a file in the editor, as its page reports it (`code/phone-comments.ts`):
-/// one the owner sent, or one the agent left, with what's been said under it since.
+/// one the owner sent, or one the agent left, with what's been said under it since. The page names
+/// it and says whether the owner can answer in it.
 public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
   public struct Reply: Decodable, Sendable, Hashable, Identifiable {
     public let id: String
@@ -37,6 +38,8 @@ public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
   public let first: Int
   public let last: Int
   public let whole: Bool?
+  /// Where it is, as the web names it: `src/app.ts`, `src/app.ts:4` or `src/app.ts:4-6`.
+  public let label: String
   public let text: String
   /// The lines it's about, as they read when it was written. The agent's don't carry them.
   public let quote: String
@@ -44,24 +47,12 @@ public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
   public let conversation: CodeConversation?
   public let resolved: Resolved?
   public let replies: [Reply]
+  public let replyable: Bool
 
   public var fromAgent: Bool { by == "agent" }
   public var isResolved: Bool { resolved != nil }
   /// The comment and its replies.
   public var count: Int { 1 + replies.count }
-
-  /// Where it is, as the web names it: `src/app.ts`, `src/app.ts:4` or `src/app.ts:4-6`.
-  public var label: String {
-    if whole == true { return path }
-
-    return first == last ? "\(path):\(first)" : "\(path):\(first)-\(last)"
-  }
-
-  /// Whether the owner can answer, as the web's `takesReply`: it's open, has a conversation to
-  /// answer in, and it's the agent's or the agent has answered it.
-  public var takesReply: Bool {
-    conversation != nil && !isResolved && (fromAgent || replies.contains(where: \.fromAgent))
-  }
 
   /// The agent's can be resolved; the owner's are the agent's to resolve.
   public var canResolve: Bool { fromAgent && !isResolved && conversation != nil }
@@ -77,17 +68,21 @@ extension [CodeThread] {
   public var open: Int { count(where: { !$0.isResolved }) }
 }
 
-/// What the editor's page says about comments on the open file.
+/// What the editor's page says about comments on the open file, with every sent comment in its
+/// folder for the app to keep, since the page's storage goes with its screen.
 public struct CodeCommentReport: Decodable, Sendable {
   public let folder: String
   public let path: String
   public let threads: [CodeThread]
+  public let kept: JSONValue
 }
 
 /// The page asking the app to write a comment: the lines, and the folder's conversations to send it
 /// to, the one to ask first leading.
 public struct CodeCommentRequest: Decodable, Sendable, Hashable, Identifiable {
   public let draft: CodeCommentDraft
+  /// The lines, as the web names them.
+  public let label: String
   public let conversations: [CodeConversation]
 
   public var id: String { draft.id }
@@ -106,10 +101,4 @@ public struct CodeCommentDraft: Codable, Sendable, Hashable, Identifiable {
   public let whole: Bool?
 
   public var id: String { "\(path):\(first)-\(last)" }
-
-  public var label: String {
-    if whole == true { return path }
-
-    return first == last ? "\(path):\(first)" : "\(path):\(first)-\(last)"
-  }
 }

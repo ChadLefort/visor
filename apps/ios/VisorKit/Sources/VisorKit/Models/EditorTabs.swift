@@ -16,7 +16,4 @@ public struct EditorTabsReport: Decodable, Sendable, Hashable {
   public let tabs: [Tab]
   /// The one showing, which may be a file without a tab, like the README shown by default.
   public let active: String?
-
-  /// The file showing, if it's one of the tabs.
-  public var activeTab: Tab? { tabs.first { $0.path == active } }
 }

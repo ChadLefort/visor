@@ -52,7 +52,7 @@ struct EditorScreen: View {
       // A Visor without the phone host runs none of these, so they wait for it.
       if editor.selected && editor.ready {
         HStack(spacing: 4) {
-          ForEach([EditorBridge.Command.comment, .explain, .fix, .definition], id: \.self) { command in
+          ForEach([EditorCommand.comment, .explain, .fix, .definition], id: \.self) { command in
             Button {
               editor.run(command)
             } label: {
@@ -91,10 +91,10 @@ struct EditorScreen: View {
 
       ToolbarItemGroup(placement: .topBarTrailing) {
         if editor.ready {
-          Button(EditorBridge.Command.findFiles.title, systemImage: EditorBridge.Command.findFiles.symbol) {
+          Button(EditorCommand.findFiles.title, systemImage: EditorCommand.findFiles.symbol) {
             editor.run(.findFiles)
           }
-          Button(EditorBridge.Command.search.title, systemImage: EditorBridge.Command.search.symbol) {
+          Button(EditorCommand.search.title, systemImage: EditorCommand.search.symbol) {
             editor.run(.search)
           }
           Button("Comments", systemImage: "text.bubble") { editor.listing = true }
@@ -103,7 +103,7 @@ struct EditorScreen: View {
         // The same actions on the cursor's line when nothing is selected.
         Menu("Actions", systemImage: "sparkles") {
           if editor.ready {
-            ForEach([EditorBridge.Command.comment, .explain, .fix, .definition, .save], id: \.self) { command in
+            ForEach([EditorCommand.comment, .explain, .fix, .definition, .save], id: \.self) { command in
               Button(command.title, systemImage: command.symbol) { editor.run(command) }
             }
 
