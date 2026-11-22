@@ -81,7 +81,7 @@ export const iosContract = () =>
       ),
       renamed: Object.fromEntries(SAVED_TOOL_NAMES),
       sentinel: sentinel(),
-      providerMarks: PROVIDER_MARKS,
+      providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
       media: MEDIA_EXTENSIONS,
       events: [...new Set([...Object.values(SSE_EVENTS), ...Object.values(REX_EVENTS)])],
       terminal: {

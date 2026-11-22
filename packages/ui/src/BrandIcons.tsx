@@ -165,8 +165,6 @@ export const PiIcon = ({ size = 24, className, colored }: BrandIconProps) => (
   </svg>
 );
 
-PiIcon.displayName = 'PiIcon';
-
 // Beszel's mark, from its hub's own icon (MIT), drawn in its gradient or the text color.
 const BESZEL_PATH =
   'M35 70H0V0h35q4.4 0 8.2 1.7a21.4 21.4 0 0 1 6.6 4.5q2.9 2.8 4.5 6.6Q56 16.7 56 21a15.4 15.4 0 0 1-.3 3.2 17.6 17.6 0 0 1-.2.8 19.4 19.4 0 0 1-1.5 4 17 17 0 0 1-2.4 3.4 13.5 13.5 0 0 1-2.6 2.3 12.5 12.5 0 0 1-.4.3q1.7 1 3 2.5Q53 39.1 54 41a18.3 18.3 0 0 1 1.5 4 17.4 17.4 0 0 1 .5 3 15.3 15.3 0 0 1 0 1q0 4.4-1.7 8.2a21.4 21.4 0 0 1-4.5 6.6q-2.8 2.9-6.6 4.6Q39.4 70 35 70ZM14 14v14h21a7 7 0 0 0 2.3-.3 6.6 6.6 0 0 0 .4-.2Q39 27 40 26a6.9 6.9 0 0 0 1.5-2.2q.5-1.3.5-2.8a7 7 0 0 0-.4-2.3 6.6 6.6 0 0 0-.1-.4Q40.9 17 40 16a7 7 0 0 0-2.3-1.4 6.9 6.9 0 0 0-2.5-.6 7.9 7.9 0 0 0-.2 0H14Zm0 28v14h21a7 7 0 0 0 2.3-.4 6.6 6.6 0 0 0 .4-.1Q39 54.9 40 54a7 7 0 0 0 1.5-2.2 6.9 6.9 0 0 0 .5-2.6 7.9 7.9 0 0 0 0-.2 7 7 0 0 0-.4-2.3 6.6 6.6 0 0 0-.1-.4Q40.9 45 40 44a7 7 0 0 0-2.3-1.5 6.9 6.9 0 0 0-2.5-.6 7.9 7.9 0 0 0-.2 0H14Z';
@@ -262,32 +260,48 @@ export const ClaudeCodeIcon = brandIcon(
   '#d97757',
 );
 
-const PROVIDER_ICONS: [RegExp, ComponentType<BrandIconProps>][] = [
-  [/claude-code|claude-cli/, ClaudeCodeIcon],
-  [/anthropic|claude/, ClaudeIcon],
-  [/openai|codex/, OpenAIIcon],
-  [/copilot|github/, GithubIcon],
-  [/google|gemini/, GoogleIcon],
-  [/^meta/, MetaIcon],
-  [/openrouter/, OpenRouterIcon],
-  [/xai|grok/, XaiIcon],
-  [/fireworks/, FireworksIcon],
-  [/vercel/, VercelIcon],
-  [/opencode/, OpenCodeIcon],
+type ProviderMark = {
+  match: RegExp;
+  /** The mark's name, as apps that draw their own copies name it. */
+  name: string;
+  /** A provider the rule matches, to draw the mark from. */
+  sample: string;
+  Icon: ComponentType<BrandIconProps>;
+};
+
+const PROVIDER_ICONS: ProviderMark[] = [
+  {
+    match: /claude-code|claude-cli/,
+    name: 'ClaudeCode',
+    sample: 'claude-code',
+    Icon: ClaudeCodeIcon,
+  },
+  { match: /anthropic|claude/, name: 'Claude', sample: 'anthropic', Icon: ClaudeIcon },
+  { match: /openai|codex/, name: 'OpenAI', sample: 'openai', Icon: OpenAIIcon },
+  { match: /copilot|github/, name: 'Github', sample: 'copilot', Icon: GithubIcon },
+  { match: /google|gemini/, name: 'Google', sample: 'google', Icon: GoogleIcon },
+  { match: /^meta/, name: 'Meta', sample: 'meta', Icon: MetaIcon },
+  { match: /openrouter/, name: 'OpenRouter', sample: 'openrouter', Icon: OpenRouterIcon },
+  { match: /xai|grok/, name: 'Xai', sample: 'xai', Icon: XaiIcon },
+  { match: /fireworks/, name: 'Fireworks', sample: 'fireworks', Icon: FireworksIcon },
+  { match: /vercel/, name: 'Vercel', sample: 'vercel', Icon: VercelIcon },
+  { match: /opencode/, name: 'OpenCode', sample: 'opencode', Icon: OpenCodeIcon },
   // Only Pi itself: "copilot" and others have "pi" in them.
-  [/^pi$/, PiIcon],
+  { match: /^pi$/, name: 'Pi', sample: 'pi', Icon: PiIcon },
 ];
 
 /**
- * Each provider rule and the mark it draws, by the mark's name, for apps that draw the same marks
- * from their own copies, like the iPhone app's.
+ * Each provider rule and the mark it draws, by the mark's name and a provider to draw it from, for
+ * apps that draw the same marks from their own copies, like the iPhone app's.
  */
-export const PROVIDER_MARKS = PROVIDER_ICONS.map(([match, Icon]) => ({
+export const PROVIDER_MARKS = PROVIDER_ICONS.map(({ match, name, sample }) => ({
   pattern: match.source,
-  name: (Icon.displayName ?? '').replace(/Icon$/, ''),
+  name,
+  sample,
 }));
 
-const iconIndex = (provider: string) => PROVIDER_ICONS.findIndex(([match]) => match.test(provider));
+const iconIndex = (provider: string) =>
+  PROVIDER_ICONS.findIndex(({ match }) => match.test(provider));
 
 /** Whether two providers look the same in a list, so their marks can't tell them apart. */
 export const sharesProviderIcon = (first: string, second: string) =>
@@ -300,7 +314,7 @@ type ProviderIconProps = { provider: string; size?: number; colored?: boolean };
 
 /** A model provider's mark in its own color, or the text's, with a chip for one without a mark. */
 export const ProviderIcon = ({ provider, size = 16, colored = true }: ProviderIconProps) => {
-  const Icon = PROVIDER_ICONS[iconIndex(provider)]?.[1];
+  const Icon = PROVIDER_ICONS[iconIndex(provider)]?.Icon;
 
   return Icon ? <Icon size={size} colored={colored} /> : <Cpu size={size} aria-hidden="true" />;
 };

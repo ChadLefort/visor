@@ -1,3 +1,4 @@
+import { PROVIDER_USAGE_LABELS as NAMES } from '@visor/shared/models/provider-usage';
 import type { LoginMethod, ModelLogin, ModelLoginState, ModelProvider } from '@visor/shared/setup';
 import type { ModelOption } from '@visor/shared/types';
 
@@ -9,17 +10,22 @@ import { DEMO_MODEL } from './models';
 const FINISH_MS = 4000;
 
 const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
-  { id: 'anthropic', name: 'Anthropic', signIn: 'Anthropic (Claude Pro/Max)', apiKey: true },
-  { id: 'openai', name: 'OpenAI', signIn: 'Sign in with ChatGPT', apiKey: true },
+  { id: 'anthropic', name: NAMES.anthropic, signIn: 'Anthropic (Claude Pro/Max)', apiKey: true },
+  { id: 'openai', name: NAMES.openai, signIn: 'Sign in with ChatGPT', apiKey: true },
   {
     id: 'openai-codex',
-    name: 'Codex',
+    name: NAMES['openai-codex'],
     signIn: 'OpenAI (ChatGPT Plus/Pro)',
     apiKey: false,
   },
-  { id: 'github-copilot', name: 'GitHub Copilot', signIn: 'GitHub Copilot', apiKey: true },
-  { id: 'fireworks', name: 'Fireworks', apiKey: true },
-  { id: 'openrouter', name: 'OpenRouter', signIn: 'OpenRouter', apiKey: true },
+  {
+    id: 'github-copilot',
+    name: NAMES['github-copilot'],
+    signIn: 'GitHub Copilot',
+    apiKey: true,
+  },
+  { id: 'fireworks', name: NAMES.fireworks, apiKey: true },
+  { id: 'openrouter', name: NAMES.openrouter, signIn: 'OpenRouter', apiKey: true },
   { id: 'codex-images', name: 'ChatGPT images', signIn: 'Image generation', apiKey: false },
 ];
 
