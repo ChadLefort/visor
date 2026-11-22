@@ -297,7 +297,7 @@ public struct LinkGroup: Sendable, Identifiable {
 
 extension LinkGroup {
   /// How many of a kind the picker suggests, before typing and from a search alike.
-  public static let suggested = 8
+  public static var suggested: Int { Contract.shared.search.suggested }
 
   /// Every group the picker shows for what's typed, as the web's `linkGroups` makes them: the
   /// place's own lists filtered here, searches as found, and a key, pull request or web link typed

@@ -1,9 +1,13 @@
 import Foundation
 
-/// How long a search waits after the last key, and the fewest letters it searches for.
-struct SearchPace: Decodable, Sendable {
+/// How long a search waits after the last key, the fewest letters it searches for, how many of a
+/// kind the link picker suggests, and the days of events it offers around today.
+struct SearchRules: Decodable, Sendable {
   let waitMs: Int
   let min: Int
+  let suggested: Int
+  let eventsBefore: Int
+  let eventsAfter: Int
 }
 
 /// What the link picker asks the server for, as the web's `useLinkSearch` does. Each search costs a
@@ -63,9 +67,10 @@ public enum LinkSearch {
 
   /// Events a link is likely to mean: the last month's and the next three months'.
   public static func eventsPath(around now: Date = .now, calendar: Calendar = .current) -> String {
+    let search = Contract.shared.search
     let today = calendar.startOfDay(for: now)
-    let start = calendar.date(byAdding: .day, value: -30, to: today) ?? today
-    let end = calendar.date(byAdding: .day, value: 90, to: today) ?? today
+    let start = calendar.date(byAdding: .day, value: -search.eventsBefore, to: today) ?? today
+    let end = calendar.date(byAdding: .day, value: search.eventsAfter, to: today) ?? today
 
     return CalendarSources.path(from: start, to: end)
   }
