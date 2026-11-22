@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test';
 
+import { LIVE_ACTIVITY_LIMITS } from '@visor/shared/push';
 import { TicketSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
@@ -7,7 +8,6 @@ import {
   type ActivityContent,
   activityContent,
   endedContent,
-  MAX_RUNS,
   startMessage,
   statusLine,
 } from './activities';
@@ -44,7 +44,7 @@ for (const item of cases)
 it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
   const wide = 'é漢'.repeat(4000);
 
-  const tickets = Array.from({ length: MAX_RUNS + 2 }, (_, index) =>
+  const tickets = Array.from({ length: LIVE_ACTIVITY_LIMITS.runs + 2 }, (_, index) =>
     z.parse(TicketSchema, {
       ...cases[0]?.tickets[0],
       key: `PROJECT-${10_000 + index}`,
@@ -75,7 +75,7 @@ it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
 
   const content = activityContent({ conversations: tickets, previous, startedAt: () => 1, now: 0 });
 
-  expect(content?.runs).toHaveLength(MAX_RUNS);
+  expect(content?.runs).toHaveLength(LIVE_ACTIVITY_LIMITS.runs);
 
   if (!content) throw new Error('No content');
 
