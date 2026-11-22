@@ -29,8 +29,7 @@ struct PersonaView: View {
       }
       .listRowBackground(Palette.panel)
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Persona")
     .overlay { if files == nil { BotFailure(failure: failure) } }
     .task { await load() }

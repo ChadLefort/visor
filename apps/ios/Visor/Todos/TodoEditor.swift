@@ -93,8 +93,7 @@ struct TodoEditor: View {
         }
         .listRowBackground(Palette.panel)
       }
-      .scrollContentBackground(.hidden)
-      .screenBackground()
+      .listScreen()
       .navigationTitle(todo.done ? "Done" : "Todo")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

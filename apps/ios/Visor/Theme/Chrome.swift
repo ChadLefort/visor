@@ -65,4 +65,9 @@ extension View {
   func screenBackground() -> some View {
     background { Palette.bg.ignoresSafeArea() }
   }
+
+  /// A list or form filling a screen, on the screen's background rather than the system's grey.
+  func listScreen() -> some View {
+    scrollContentBackground(.hidden).screenBackground()
+  }
 }

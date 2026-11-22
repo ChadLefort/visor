@@ -41,8 +41,7 @@ struct RunView: View {
         GhostSections(label: "Loading the run", rows: [1, 4, 3])
       }
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle(detail?.run.workflow ?? "Run")
     .navigationSubtitle("Run \(id)")
     .navigationBarTitleDisplayMode(.inline)
@@ -245,8 +244,7 @@ private struct JobLogSheet: View {
         }
         .listRowBackground(Palette.panel)
       }
-      .scrollContentBackground(.hidden)
-      .screenBackground()
+      .listScreen()
       .navigationTitle(job.name)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

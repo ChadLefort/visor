@@ -73,8 +73,7 @@ struct ChangesView: View {
         Section { Text(failure).foregroundStyle(Palette.red) }.listRowBackground(Palette.panel)
       }
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Changes")
     .navigationBarTitleDisplayMode(.inline)
     .task(id: scope) { await load() }

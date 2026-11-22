@@ -32,8 +32,7 @@ struct TodosView: View {
       section("Someday", groups.someday)
       section("Done", groups.completed)
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Todos")
     .toolbarTitleDisplayMode(.large)
     .paletteButton()

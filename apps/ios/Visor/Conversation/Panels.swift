@@ -345,8 +345,7 @@ struct TicketDetailsView: View {
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .task { external = try? await model.client?.get(AppModel.path(ticket.key, "links"), as: TicketLinks.self) }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .tabBar)
   }

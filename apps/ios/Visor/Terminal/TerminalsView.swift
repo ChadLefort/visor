@@ -59,8 +59,7 @@ struct TerminalsView: View {
         .listRowBackground(Palette.panel)
       }
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Terminals")
     .toolbar { ToolbarItem(placement: .topBarTrailing) { NewAgentMenu() } }
     .task { await load() }

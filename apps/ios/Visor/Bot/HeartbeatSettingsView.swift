@@ -19,8 +19,7 @@ struct HeartbeatSettingsView: View {
         GhostSections(label: "Loading the heartbeat", rows: [2, 3, 2])
       }
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Heartbeat")
     .overlay { if store.saved == nil { BotFailure(failure: store.loadFailure) } }
     .disabled(store.busy)

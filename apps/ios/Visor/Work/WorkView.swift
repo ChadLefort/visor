@@ -60,8 +60,7 @@ struct WorkView: View {
       }
     }
     .navigationLinkIndicatorVisibility(.hidden)
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Work")
     .toolbarTitleDisplayMode(.large)
     .paletteButton()

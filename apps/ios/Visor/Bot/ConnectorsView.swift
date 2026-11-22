@@ -20,8 +20,7 @@ struct ConnectorsView: View {
 
       DiscordSection(status: app.dashboard?.discord)
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Connectors")
   }
 

@@ -53,8 +53,7 @@ struct PullView: View {
         GhostSections(label: "Loading the pull request", rows: [2, 3, 1])
       }
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("#\(number)")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {

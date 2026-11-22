@@ -47,8 +47,7 @@ struct LinkPicker: View {
           }
         }
       }
-      .scrollContentBackground(.hidden)
-      .screenBackground()
+      .listScreen()
       .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: offer.prompt)
       .textInputAutocapitalization(.never)
       .autocorrectionDisabled()

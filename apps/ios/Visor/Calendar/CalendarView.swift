@@ -51,8 +51,7 @@ struct CalendarView: View {
           .listRowBackground(Palette.panel)
         }
       }
-      .scrollContentBackground(.hidden)
-      .screenBackground()
+      .listScreen()
     }
     .navigationTitle("Calendar")
     .toolbarTitleDisplayMode(.large)

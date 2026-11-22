@@ -31,8 +31,7 @@ struct ServersView: View {
         .listRowBackground(Palette.panel)
       }
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Servers")
     .toolbarTitleDisplayMode(.large)
     .toolbar {
@@ -155,8 +154,7 @@ struct ServerDetailView: View {
         }
       }
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle(name)
     .toolbarTitleDisplayMode(.large)
     .task(id: range) { await load() }

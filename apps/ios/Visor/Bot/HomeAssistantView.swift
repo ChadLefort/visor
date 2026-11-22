@@ -23,8 +23,7 @@ struct HomeAssistantView: View {
         GhostSections(label: "Loading Home Assistant", rows: [1, 2, 2])
       }
     }
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Home Assistant")
     .overlay { if saved == nil { BotFailure(failure: failure) } }
     .disabled(busy)

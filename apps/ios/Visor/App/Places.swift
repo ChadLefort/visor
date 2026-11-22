@@ -188,8 +188,7 @@ struct SidebarSettingsView: View {
       .listRowBackground(Palette.panel)
     }
     .environment(\.editMode, .constant(.active))
-    .scrollContentBackground(.hidden)
-    .screenBackground()
+    .listScreen()
     .navigationTitle("Sidebar")
     .toolbarTitleDisplayMode(.large)
   }
