@@ -5,7 +5,12 @@ import { type CodeHighlight, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/hig
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
 
-import { createHighlightRoutes, highlightCode, highlightTarget } from './highlight';
+import {
+  createHighlightRoutes,
+  highlightCode,
+  highlightTarget,
+  withQuickColors,
+} from './highlight';
 
 // A small TypeScript file, as the phone sends a pull request's lines.
 const SOURCE = "import { readCart } from './cart';\n\nexport const limit = 20;";
@@ -15,11 +20,7 @@ const onDisk: CodeFile = { path: 'src/cart.ts', size: SOURCE.length, text: SOURC
 const routes = () =>
   mountRoutes(
     '/api/code',
-    createHighlightRoutes(
-      async () => 'one-dark-pro',
-      async (_folder, path) =>
-        path === 'big.ts' ? { ...onDisk, text: 'a'.repeat(MAX_HIGHLIGHT_LENGTH + 1) } : onDisk,
-    ),
+    createHighlightRoutes(async () => 'one-dark-pro'),
   );
 
 const post = (body: unknown, headers: Record<string, string> = {}) =>
@@ -81,16 +82,37 @@ test('answers 304 when the client already has the same text in the same theme', 
   expect(relit.status).toBe(200);
 });
 
-test("colors a folder's file as it is on disk, naming the revision it read", async () => {
-  const response = await routes().request('/api/code/highlight?folder=/repo&path=src/cart.ts');
-  const highlight = (await response.json()) as CodeHighlight;
+test('a file comes with its colors in the theme it names, laid over its own text', async () => {
+  // Opened before, so its colors are kept and it can't miss the wait.
+  await highlightCode(highlightTarget({ text: SOURCE, path: onDisk.path, theme: 'one-dark-pro' }));
 
-  expect(response.status).toBe(200);
-  expect(highlight.revision).toBe('r1');
-  expect(highlight.language).toBe('typescript');
-  expect(response.headers.get('ETag')).toBe(
-    (await post({ text: SOURCE, path: 'src/cart.ts' })).headers.get('ETag'),
-  );
+  const file = await withQuickColors(onDisk, 'one-dark-pro');
+  const highlight = 'text' in file ? file.highlight : undefined;
+
+  expect(highlight?.theme).toBe('one-dark-pro');
+  expect(highlight && runsOver(SOURCE, highlight)[0]?.[0]).toEqual({
+    text: 'import',
+    color: '#C678DD',
+  });
+});
+
+test('a file not colored before is colored for it when there is time', async () => {
+  const fresh = { ...onDisk, text: `${SOURCE}\n// colored on the way` };
+  const file = await withQuickColors(fresh, 'one-dark-pro', 5_000);
+
+  expect('text' in file && file.highlight?.lines).toHaveLength(4);
+});
+
+test('a file comes without colors when none are asked for, it is large or they take too long', async () => {
+  const long = { ...onDisk, text: `${SOURCE}\n`.repeat(2000) };
+  const large = { ...onDisk, large: true as const };
+  // Coloring always yields between slices, so text it hasn't seen can't be done before a zero wait.
+  const slow = { ...onDisk, text: `${SOURCE}\n// not colored yet` };
+
+  expect(await withQuickColors(onDisk, undefined)).toEqual(onDisk);
+  expect(await withQuickColors(long, 'one-dark-pro')).toEqual(long);
+  expect(await withQuickColors(large, 'one-dark-pro')).toEqual(large);
+  expect(await withQuickColors(slow, 'nord', 0)).toEqual(slow);
 });
 
 test('a named language wins, and anything unknown is plain text in the foreground', async () => {
@@ -120,11 +142,9 @@ test('a named language wins, and anything unknown is plain text in the foregroun
 test('refuses text past the limit and themes Visor has no colors for', async () => {
   const long = await post({ text: 'a'.repeat(MAX_HIGHLIGHT_LENGTH + 1), path: 'a.ts' });
   const theme = await post({ text: SOURCE, path: 'a.ts', theme: 'neon' });
-  const big = await routes().request('/api/code/highlight?folder=/repo&path=big.ts');
 
   expect(long.status).toBe(400);
   expect(theme.status).toBe(400);
-  expect(big.status).toBe(400);
   // The answer names the problem, not the text it was sent.
   expect(await long.text()).not.toContain('aaaa');
 });

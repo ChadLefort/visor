@@ -2,16 +2,11 @@ import { highlightLanguage } from '@visor/editor/code-view/highlight-language';
 import { codeToTokens } from '@visor/editor/code-view/shiki';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeFile } from '@visor/shared/code/code';
-import {
-  type CodeHighlight,
-  CodeHighlightInputSchema,
-  CodeHighlightQuerySchema,
-  MAX_HIGHLIGHT_LENGTH,
-} from '@visor/shared/code/highlight';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { type CodeHighlight, CodeHighlightInputSchema } from '@visor/shared/code/highlight';
+import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
 import { type Context, Hono } from 'hono';
 
-import { type ApiEnv, jsonBody, queryOf } from '@/lib/http/middleware.server';
+import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
 
 type Highlighting = { text: string; path?: string; language?: string; theme: SyntaxTheme };
 
@@ -152,56 +147,61 @@ export const highlightCode = async (target: Target): Promise<CodeHighlight> => {
   return { language: target.language, theme: target.theme, ...runs };
 };
 
+// Measured on this repository's code, Shiki colors about 700 characters a millisecond once its
+// languages are loaded, so a file this long, longer than all but a handful of source files, takes
+// under 100 ms. Loading a language takes a few hundred the first time, and the file doesn't wait for
+// that: it opens without colors, and they're kept for the next read.
+const QUICK_LENGTH = 60_000;
+const QUICK_WAIT_MS = 100;
+
+/**
+ * The file with its colors in `theme` when they're quick to work out, so it opens already colored.
+ * Without them the client colors it itself.
+ */
+export const withQuickColors = async (
+  file: CodeFile,
+  theme: SyntaxTheme | undefined,
+  waitMs = QUICK_WAIT_MS,
+): Promise<CodeFile> => {
+  if (!theme || !('text' in file) || file.large || file.text.length > QUICK_LENGTH) return file;
+
+  const coloring = highlightCode(highlightTarget({ text: file.text, path: file.path, theme }));
+
+  const highlight = await Promise.race([
+    coloring.catch(() => undefined),
+    Bun.sleep(waitMs).then(() => undefined),
+  ]);
+
+  return highlight ? { ...file, highlight } : file;
+};
+
 // Private, and checked again each time: a match is answered 304 before anything is colored.
-const answer = async (c: Context<ApiEnv>, target: Target, revision?: string) => {
+const answer = async (c: Context<ApiEnv>, target: Target) => {
   c.header('ETag', target.etag);
   c.header('Cache-Control', 'private, no-cache');
 
   if (c.req.header('If-None-Match') === target.etag) return c.body(null, 304);
 
-  const highlight = await highlightCode(target);
-
-  return c.json(revision === undefined ? highlight : { ...highlight, revision });
+  return c.json(await highlightCode(target));
 };
 
 // The text, its characters each escaped as JSON may, and room for the rest of the body.
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 /**
- * `POST /code/highlight` colors text sent to it; `GET /code/highlight` colors a code folder's file as
- * it is on disk, through the same checks as reading it. Either uses the owner's syntax theme unless
- * the request names another. Text is only colored, never logged.
+ * `POST /code/highlight` colors text sent to it, in the owner's syntax theme unless the request names
+ * another. Text is only colored, never logged.
  */
-export const createHighlightRoutes = (
-  syntax: () => Promise<SyntaxTheme>,
-  file: (folder: string, path: string) => Promise<CodeFile>,
-) =>
-  new Hono<ApiEnv>()
-    .post(
-      '/highlight',
-      jsonBody(CodeHighlightInputSchema, {
-        message: 'Send text to highlight, with its path or language.',
-        limit: MAX_BODY_BYTES,
-      }),
-      async (c) => {
-        const input = c.req.valid('json');
+export const createHighlightRoutes = (syntax: () => Promise<SyntaxTheme>) =>
+  new Hono<ApiEnv>().post(
+    EDITOR_API_PATHS.highlight,
+    jsonBody(CodeHighlightInputSchema, {
+      message: 'Send text to highlight, with its path or language.',
+      limit: MAX_BODY_BYTES,
+    }),
+    async (c) => {
+      const input = c.req.valid('json');
 
-        return answer(c, highlightTarget({ ...input, theme: input.theme ?? (await syntax()) }));
-      },
-    )
-    .get('/highlight', queryOf(CodeHighlightQuerySchema), async (c) => {
-      const { folder, path, language, theme } = c.req.valid('query');
-      const read = await file(folder, path);
-
-      if (!('text' in read) || read.text.length > MAX_HIGHLIGHT_LENGTH)
-        throw new WorkflowControlError('invalid-request', 'This file is too large to highlight.');
-
-      const target = highlightTarget({
-        text: read.text,
-        path,
-        language,
-        theme: theme ?? (await syntax()),
-      });
-
-      return answer(c, target, read.revision);
-    });
+      return answer(c, highlightTarget({ ...input, theme: input.theme ?? (await syntax()) }));
+    },
+  );

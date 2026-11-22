@@ -41,8 +41,6 @@ public struct CodeHighlight: Decodable, Sendable, Hashable {
   public let colors: [String]
   /// Each line's runs: `[length, color]` or `[length, color, style]`, lengths in UTF-16 units.
   public let lines: [[[Int]]]
-  /// For a file read from disk, the revision that was colored.
-  public let revision: String?
 
   public var foreground: String { colors.first ?? "" }
 

@@ -132,6 +132,30 @@ const replaceFixture = async () => {
 
 const OLD = { from: 6, to: 9, text: 'fresh' };
 
+it("reads a file with its colors in the theme the page names, and refuses one Visor doesn't have", async () => {
+  const { repository, request, cookie } = await fixture();
+  const file = `/api/code/file?folder=${encodeURIComponent(repository)}&path=src%2Fapp.ts`;
+
+  // Colored once already, as a file opened before is, so the read can't miss its wait.
+  await request('/api/code/highlight', cookie, {
+    method: 'POST',
+    body: JSON.stringify({
+      text: 'export const answer = 42;\n',
+      path: 'src/app.ts',
+      theme: 'nord',
+    }),
+  });
+
+  const colored = (await (await request(`${file}&theme=nord`, cookie)).json()) as {
+    highlight?: { theme: string; lines: unknown[] };
+  };
+
+  expect(colored.highlight?.theme).toBe('nord');
+  expect(colored.highlight?.lines).toHaveLength(2);
+  expect(await (await request(file, cookie)).json()).not.toHaveProperty('highlight');
+  expect((await request(`${file}&theme=neon`, cookie)).status).toBe(400);
+});
+
 it('replaces exactly what each file asks, each on its own revision', async () => {
   const { repository, send, revision } = await replaceFixture();
   const on = (path: string) => join(repository, path);

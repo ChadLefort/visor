@@ -18,9 +18,9 @@ import {
   CodeTextFileSchema,
   CodeTreeSchema,
 } from '@visor/shared/code/code';
-import { CodeHighlightSchema } from '@visor/shared/code/highlight';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { post, request } from '@visor/ui/api';
+import { currentSyntaxTheme } from '@visor/ui/themes/syntax';
 
 const params = (values: Record<string, string>) => new URLSearchParams(values).toString();
 
@@ -91,31 +91,39 @@ export const codeSearchOptions = (
     retry: false,
   });
 
+const readCodeFile = (folder: string, path: string, signal: AbortSignal, theme?: SyntaxTheme) =>
+  request(
+    `${editorApiPath('file')}?${params({ folder, path, ...(theme ? { theme } : {}) })}`,
+    CodeFileSchema,
+    { signal },
+  );
+
+/** A file as a background read takes it, without colors, which would only cost the server time. */
 export const codeFileOptions = (folder: string, path: string) =>
   queryOptions({
     queryKey: [...codeKeys.files(folder), path],
-    queryFn: ({ signal }) =>
-      request(`${editorApiPath('file')}?${params({ folder, path })}`, CodeFileSchema, { signal }),
+    queryFn: ({ signal }) => readCodeFile(folder, path, signal),
     placeholderData: keepPreviousData,
     staleTime: 5_000,
     retry: false,
   });
 
 /**
- * A file's colors from the server's Shiki, for the editor to open in. The theme is this device's,
- * which may not be the owner's. The answer names the revision it colored.
+ * A file as it's shown. Its first read asks for its colors in this device's theme, for the editor to
+ * open in. Later reads, like the one after a save, change nothing on screen, since the open editor
+ * only takes colors as it opens. The theme stays out of the key, which saves and reloads write to,
+ * so colors are checked against it as they're used.
  */
-export const codeHighlightOptions = (folder: string, path: string, theme: SyntaxTheme) =>
+export const shownCodeFileOptions = (folder: string, path: string) =>
   queryOptions({
-    queryKey: ['code', 'highlight', folder, path, theme],
-    queryFn: ({ signal }) =>
-      request(
-        `${editorApiPath('highlight')}?${params({ folder, path, theme })}`,
-        CodeHighlightSchema,
-        { signal },
+    ...codeFileOptions(folder, path),
+    queryFn: ({ signal, client, queryKey }) =>
+      readCodeFile(
+        folder,
+        path,
+        signal,
+        client.getQueryData(queryKey) ? undefined : currentSyntaxTheme(),
       ),
-    staleTime: 5_000,
-    retry: false,
   });
 
 /**

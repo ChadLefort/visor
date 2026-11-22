@@ -25,14 +25,6 @@ export const CodeHighlightInputSchema = z.object({
 
 export type CodeHighlightInput = z.infer<typeof CodeHighlightInputSchema>;
 
-/** A file in a code folder to color as it is on disk, which the answer's `revision` names. */
-export const CodeHighlightQuerySchema = z.object({
-  folder: z.string().check(z.minLength(1), z.maxLength(4096)),
-  path: z.string().check(z.minLength(1), z.maxLength(4096)),
-  language: z.optional(z.string().check(z.maxLength(40))),
-  theme,
-});
-
 /**
  * A run of text: its length in UTF-16 code units, as JavaScript counts, its color's index in
  * `colors`, and Shiki's style bits when it has any: 1 italic, 2 bold, 4 underline.
@@ -52,8 +44,6 @@ export const CodeHighlightSchema = z.object({
   background: z.string(),
   colors: z.array(z.string()),
   lines: z.array(z.array(CodeRunSchema)),
-  /** For a file read from disk: the revision of the text that was colored. */
-  revision: z.optional(z.string()),
 });
 
 export type CodeHighlight = z.infer<typeof CodeHighlightSchema>;
