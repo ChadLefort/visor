@@ -10,20 +10,28 @@ const launcher = (installed: string[]) =>
     home: () => '/Users/owner',
   });
 
-test('lists only the agents this machine has, Pi first', () => {
+test('lists only the agents this machine has, Pi first', async () => {
   expect(
     launcher(['codex', 'claude', 'pi'])
       .installed()
       .map(({ name }) => name),
   ).toEqual(['Pi', 'Claude Code', 'Codex']);
-  expect(launcher(['claude']).agent('pi')).toBeUndefined();
+  expect(await launcher(['claude']).launch('pi', { kind: 'home' })).toHaveProperty('error');
 });
 
 test('starts home, in one of the owner’s projects, or where a shell works, and nowhere else', async () => {
-  const agents = launcher([]);
+  const agents = launcher(['pi']);
 
-  expect(await agents.folder({ kind: 'home' })).toBe('/Users/owner');
-  expect(await agents.folder({ kind: 'project', path: '/work/visor' })).toBe('/work/visor');
-  expect(await agents.folder({ kind: 'project', path: '/etc' })).toBeUndefined();
-  expect(await agents.folder({ kind: 'here' }, 'home')).toBe('/Users/owner/notes');
+  expect(await agents.launch('pi', { kind: 'home' })).toEqual({
+    launch: { line: 'pi\r', folder: '/Users/owner' },
+  });
+  expect(await agents.launch('pi', { kind: 'project', path: '/work/visor' })).toEqual({
+    launch: { line: 'pi\r', folder: '/work/visor' },
+  });
+  expect(await agents.launch('pi', { kind: 'project', path: '/etc' })).toHaveProperty('error');
+  expect(await agents.launch('pi', { kind: 'here' }, 'home')).toEqual({
+    launch: { line: 'pi\r', folder: '/Users/owner/notes' },
+  });
+  // A Rex pane has its own folder, which the tab takes.
+  expect(await agents.launch('pi', { kind: 'here' })).toEqual({ launch: { line: 'pi\r' } });
 });

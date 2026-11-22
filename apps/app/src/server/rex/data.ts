@@ -1,9 +1,5 @@
-const HELLO = 0x01;
-const WELCOME = 0x81;
-const REJECT = 0x82;
-const WELCOME_BYTES = 32;
+import { DATA } from './protocol';
 
-/** A ticket from `data.connect`, 16 bytes in unpadded base64url. */
 const ticketBytes = (ticket: string) => Uint8Array.from(Buffer.from(ticket, 'base64url'));
 
 type DataHandlers = {
@@ -16,14 +12,14 @@ type DataHandlers = {
 
 /** A read-only stream of one block's output from Rex's data endpoint. */
 export const openData = (socket: string, ticket: string, handlers: DataHandlers) => {
-  const ws = new WebSocket(`ws+unix://${socket}:/api/data`, ['rex.data.terminal.v1']);
+  const ws = new WebSocket(`ws+unix://${socket}:${DATA.path}`, [DATA.subprotocol]);
   let welcomed = false;
 
   ws.binaryType = 'arraybuffer';
   ws.addEventListener('open', () => {
-    const hello = new Uint8Array(17);
+    const hello = new Uint8Array(1 + DATA.ticketBytes);
 
-    hello[0] = HELLO;
+    hello[0] = DATA.hello;
     hello.set(ticketBytes(ticket), 1);
     ws.send(hello);
   });
@@ -34,11 +30,10 @@ export const openData = (socket: string, ticket: string, handlers: DataHandlers)
 
     if (welcomed) return handlers.bytes(bytes);
 
-    if (bytes[0] === REJECT || bytes[0] !== WELCOME || bytes.length !== WELCOME_BYTES)
-      return ws.close();
+    if (bytes[0] !== DATA.welcome || bytes.length !== DATA.welcomeBytes) return ws.close();
 
     welcomed = true;
-    handlers.welcome(new DataView(event.data).getBigUint64(24, true));
+    handlers.welcome(new DataView(event.data).getBigUint64(DATA.nonceOffset, true));
   });
   ws.addEventListener('close', handlers.closed);
 

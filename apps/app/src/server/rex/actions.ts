@@ -1,13 +1,14 @@
 import { getLogger } from '@logtape/logtape';
-import type { RexAction, RexActionResult } from '@visor/shared/rex';
+import type { RexAction, RexActionName, RexActionResult } from '@visor/shared/rex';
 import * as z from 'zod/mini';
 
-import { AnySchema, type RexControl, rexFailure } from './control';
+import type { AgentLaunch } from '@/server/terminals/agents';
+
+import { AnySchema, callTerminal, type RexControl, rexFailure } from './control';
+import { TERMINAL } from './protocol';
 import { balanced, focusedOf, ViewSchema, windowOf } from './view';
 
 const logger = getLogger(['visor', 'rex']);
-
-const SHELL = 'com.superlogical.terminal.shell';
 
 const ProcessSchema = z.object({
   foreground: z.optional(z.nullable(z.object({ cwd: z.optional(z.string()) }))),
@@ -21,105 +22,107 @@ const PerformedSchema = z.object({
   ),
 });
 
-const view = (control: RexControl, session: string) =>
+/** The connection an action runs on, attached to the session it acts on. */
+type Context = { control: RexControl; session: string };
+
+/** One of Rex's own keymap actions, and the arguments that tell it apart from its siblings. */
+export type KeyMatch = { action: string; args?: object };
+
+const view = ({ control, session }: Context) =>
   control.call('session.view', { session_id: session }, ViewSchema);
 
+const shell = (cwd?: string) => ({
+  block: { flavor: TERMINAL.shell, ...(cwd ? { options: { cwd } } : {}) },
+});
+
 // A new pane or tab starts where the pane it came from is working, as it does on the Mac.
-const shellBeside = async (control: RexControl, session: string, block: string | undefined) => {
-  if (!block) return { block: { flavor: SHELL } };
+const shellBeside = async ({ control, session }: Context, block: string | undefined) => {
+  if (!block) return shell();
 
-  const process = await control
-    .call(
-      `com.superlogical.terminal.process`,
-      { session_id: session, block_id: block, args: {} },
-      ProcessSchema,
-    )
-    .catch((error: unknown) => {
-      logger.warn(
-        "A Rex pane's folder couldn't be read, so the new one opens in Rex's default: {code}",
-        {
-          code: rexFailure(error).code,
-        },
-      );
-
-      return undefined;
-    });
-
-  const cwd = process?.foreground?.cwd;
-
-  return { block: { flavor: SHELL, ...(cwd ? { options: { cwd } } : {}) } };
-};
-
-/** An agent for a new tab to run, and where it starts; without a folder, where the pane works. */
-export type Launch = { command: string; folder?: string };
-
-// A new tab with a shell that starts the agent, so the shell is still there when the agent ends.
-const newAgentTab = async (
-  control: RexControl,
-  session: string,
-  block: string | undefined,
-  launch: Launch,
-) => {
-  const layout = launch.folder
-    ? { block: { flavor: SHELL, options: { cwd: launch.folder } } }
-    : await shellBeside(control, session, block);
-
-  const { block_ids } = await control.call(
-    'session.new_window',
-    { session_id: session, layout, focus: true },
-    CreatedSchema,
-  );
-
-  const created = block_ids?.[0];
-
-  if (created)
-    await control.call(
-      'com.superlogical.terminal.write',
-      { session_id: session, block_id: created, args: { data: `${launch.command}\r` } },
-      AnySchema,
+  const process = await callTerminal(
+    control,
+    TERMINAL.process,
+    { session, block },
+    {},
+    ProcessSchema,
+  ).catch((error: unknown) => {
+    logger.warn(
+      "A Rex pane's folder couldn't be read, so the new one opens in Rex's default: {code}",
+      { code: rexFailure(error).code },
     );
 
-  return focus(session, created);
+    return undefined;
+  });
+
+  return shell(process?.foreground?.cwd);
 };
+
+/** Types into a terminal as if on its keyboard. */
+export const typeInto = ({ control, session }: Context, block: string, data: string) =>
+  callTerminal(control, TERMINAL.write, { session, block }, { data }, AnySchema);
 
 const focus = (session: string, block: string | null | undefined): RexActionResult => ({
   focus: block ? { session, block } : null,
 });
 
-const focusedNow = async (control: RexControl, session: string) =>
-  focus(session, focusedOf(await view(control, session)));
+const focusedNow = async (context: Context) =>
+  focus(context.session, focusedOf(await view(context)));
 
-const split = async (
-  control: RexControl,
-  session: string,
-  block: string | undefined,
-  direction: string,
-) => {
-  const { block_ids } = await control.call(
+const newWindow = async (context: Context, layout: object) => {
+  const { block_ids } = await context.control.call(
+    'session.new_window',
+    { session_id: context.session, layout, focus: true },
+    CreatedSchema,
+  );
+
+  return block_ids?.[0];
+};
+
+// A new tab with a shell that starts the agent, so the shell is still there when the agent ends.
+const newAgentTab = async (context: Context, block: string | undefined, launch: AgentLaunch) => {
+  const created = await newWindow(
+    context,
+    launch.folder ? shell(launch.folder) : await shellBeside(context, block),
+  );
+
+  if (created) await typeInto(context, created, launch.line);
+
+  return focus(context.session, created);
+};
+
+const split = async (context: Context, block: string | undefined, direction: string) => {
+  const { block_ids } = await context.control.call(
     'session.new_split',
     {
-      session_id: session,
+      session_id: context.session,
       ...(block ? { anchor_id: block } : {}),
       direction,
       side: 'after',
-      layout: await shellBeside(control, session, block),
+      layout: await shellBeside(context, block),
       focus: true,
     },
     CreatedSchema,
   );
 
-  return focus(session, block_ids?.[0]);
+  return focus(context.session, block_ids?.[0]);
 };
 
-const balance = async (control: RexControl, session: string, block: string | undefined) => {
-  const current = await view(control, session);
-  const window = block ? windowOf(current, block) : undefined;
+const onBlock = async (context: Context, method: string, block: string | undefined) => {
+  await context.control.call(
+    method,
+    { session_id: context.session, ...(block ? { block_id: block } : {}) },
+    AnySchema,
+  );
+};
+
+const balance = async (context: Context, block: string | undefined) => {
+  const window = block ? windowOf(await view(context), block) : undefined;
 
   for (const step of window ? balanced(window) : [])
-    await control.call(
+    await context.control.call(
       'session.resize_pane',
       {
-        session_id: session,
+        session_id: context.session,
         direction: step.direction,
         before_block_id: step.before,
         after_block_id: step.after,
@@ -128,54 +131,43 @@ const balance = async (control: RexControl, session: string, block: string | und
       AnySchema,
     );
 
-  return focus(session, block);
+  return focus(context.session, block);
 };
 
-// Rex moves through panes from its own focus, so the phone's pane takes it first.
-const cyclePane = async (
-  control: RexControl,
-  session: string,
-  block: string | undefined,
-  next: boolean,
-) => {
-  if (block)
-    await control.call('session.focus_block', { session_id: session, block_id: block }, AnySchema);
+// Rex moves through panes and tabs from its own focus, so the phone's pane takes it first.
+const cycle = async (context: Context, method: string, block?: string) => {
+  if (block) await onBlock(context, 'session.focus_block', block);
 
-  await control.call(
-    next ? 'session.focus_next_pane' : 'session.focus_previous_pane',
-    { session_id: session, wrap: true },
-    AnySchema,
-  );
+  await context.control.call(method, { session_id: context.session, wrap: true }, AnySchema);
 
-  return focusedNow(control, session);
+  return focusedNow(context);
 };
 
-const goToTab = async (control: RexControl, session: string, index: number) => {
-  const window = (await view(control, session)).windows?.[index - 1];
+const goToTab = async (context: Context, index: number) => {
+  const window = (await view(context)).windows?.[index - 1];
 
   if (window?.window_id)
-    await control.call(
+    await context.control.call(
       'session.focus_window',
-      { session_id: session, window_id: window.window_id },
+      { session_id: context.session, window_id: window.window_id },
       AnySchema,
     );
 
-  return focusedNow(control, session);
+  return focusedNow(context);
 };
 
 // The owner's own config actions, which run on the Rex server for whichever client asks.
 const configAction = async (
-  control: RexControl,
-  session: string,
+  context: Context,
   block: string | undefined,
   action: string,
   args?: object,
 ) => {
-  const { client_actions } = await control.call(
+  const { client_actions } = await context.control.call(
     'client.action',
     {
       action,
-      session_id: session,
+      session_id: context.session,
       ...(block ? { block_id: block } : {}),
       ...(args ? { args } : {}),
     },
@@ -186,97 +178,98 @@ const configAction = async (
   const selected = (client_actions ?? []).find((queued) => queued.action === 'session.select');
   const target = (selected?.args as { session_id?: unknown } | undefined)?.session_id;
 
-  if (typeof target !== 'string') return focusedNow(control, session);
+  if (typeof target !== 'string') return focusedNow(context);
 
-  await control.call('session.attach', { session_id: target }, AnySchema);
+  await context.control.attach(target);
 
-  return focusedNow(control, target);
+  return focusedNow({ ...context, session: target });
 };
 
-const newTab = async (control: RexControl, session: string, block: string | undefined) => {
-  const { block_ids } = await control.call(
-    'session.new_window',
-    { session_id: session, layout: await shellBeside(control, session, block), focus: true },
-    CreatedSchema,
-  );
+type ActionOf<N extends RexActionName> = Extract<RexAction, { action: N }>;
 
-  return focus(session, block_ids?.[0]);
+type Entry<N extends RexActionName> = {
+  /** The owner's keymap binding that does the same on the Mac, whose keys the phone shows. */
+  keys?: KeyMatch;
+  run: (context: Context, action: ActionOf<N>, launch?: AgentLaunch) => Promise<RexActionResult>;
 };
 
-type TabAction = Extract<RexAction, { action: 'next-tab' | 'previous-tab' | 'go-to-tab' }>;
+/** Every phone action: the Rex key it stands for, and the calls that do it. */
+export const REX_ACTIONS: { [N in RexActionName]: Entry<N> } = {
+  'split-right': {
+    keys: { action: 'pane.split', args: { direction: 'right' } },
+    run: (context, { block }) => split(context, block, 'horizontal'),
+  },
+  'split-down': {
+    keys: { action: 'pane.split', args: { direction: 'down' } },
+    run: (context, { block }) => split(context, block, 'vertical'),
+  },
+  close: {
+    keys: { action: 'pane.close' },
+    run: async (context, { block }) => {
+      await onBlock(context, 'block.close', block);
 
-const tabs = async (control: RexControl, session: string, action: TabAction) => {
-  if (action.action === 'go-to-tab') return goToTab(control, session, action.index);
+      return focusedNow(context);
+    },
+  },
+  zoom: {
+    keys: { action: 'pane.zoom' },
+    run: async (context, { block }) => {
+      await onBlock(context, 'session.zoom_block', block);
 
-  await control.call(
-    action.action === 'next-tab' ? 'session.focus_next_window' : 'session.focus_previous_window',
-    { session_id: session, wrap: true },
-    AnySchema,
-  );
-
-  return focusedNow(control, session);
+      return focus(context.session, block);
+    },
+  },
+  balance: {
+    keys: { action: 'pane.balance' },
+    run: (context, { block }) => balance(context, block),
+  },
+  'next-pane': {
+    keys: { action: 'pane.focus_next' },
+    run: (context, { block }) => cycle(context, 'session.focus_next_pane', block),
+  },
+  'previous-pane': {
+    keys: { action: 'pane.focus_previous' },
+    run: (context, { block }) => cycle(context, 'session.focus_previous_pane', block),
+  },
+  'new-tab': {
+    keys: { action: 'client.tab.new' },
+    run: async (context, { block }) =>
+      focus(context.session, await newWindow(context, await shellBeside(context, block))),
+  },
+  'next-tab': {
+    keys: { action: 'client.tab.next' },
+    run: (context) => cycle(context, 'session.focus_next_window'),
+  },
+  'previous-tab': {
+    keys: { action: 'client.tab.previous' },
+    run: (context) => cycle(context, 'session.focus_previous_window'),
+  },
+  'go-to-tab': {
+    keys: { action: 'client.tab.goto', args: { index: 1 } },
+    run: (context, { index }) => goToTab(context, index),
+  },
+  'new-session': {
+    keys: { action: 'session_new_numbered' },
+    run: (context, { block }) => configAction(context, block, 'session_new_numbered'),
+  },
+  // A popup's keys are the owner's per name, so they're read from the keymap by name instead.
+  popup: { run: (context, { block, name }) => configAction(context, block, 'popup', { name }) },
+  'new-agent': {
+    run: (context, { block }, launch) =>
+      launch ? newAgentTab(context, block, launch) : Promise.resolve(focus(context.session, block)),
+  },
 };
 
-const onPane = async (
-  control: RexControl,
-  session: string,
-  action: Exclude<RexAction, TabAction>,
-  launch?: Launch,
-) => {
-  const block = action.block;
-
-  switch (action.action) {
-    case 'split-right':
-      return split(control, session, block, 'horizontal');
-    case 'split-down':
-      return split(control, session, block, 'vertical');
-    case 'close':
-      await control.call(
-        'block.close',
-        { session_id: session, ...(block ? { block_id: block } : {}) },
-        AnySchema,
-      );
-
-      return focusedNow(control, session);
-    case 'zoom':
-      await control.call(
-        'session.zoom_block',
-        { session_id: session, ...(block ? { block_id: block } : {}) },
-        AnySchema,
-      );
-
-      return focus(session, block);
-    case 'balance':
-      return balance(control, session, block);
-    case 'next-pane':
-    case 'previous-pane':
-      return cyclePane(control, session, block, action.action === 'next-pane');
-    case 'new-tab':
-      return newTab(control, session, block);
-    case 'new-session':
-      return configAction(control, session, block, 'session_new_numbered');
-    case 'popup':
-      return configAction(control, session, block, 'popup', { name: action.name });
-    case 'new-agent':
-      return launch ? newAgentTab(control, session, block, launch) : focus(session, block);
-  }
-};
+const run = <N extends RexActionName>(
+  context: Context,
+  action: ActionOf<N>,
+  launch?: AgentLaunch,
+) => (REX_ACTIONS[action.action] as Entry<N>).run(context, action, launch);
 
 /** Does what one of the owner's Rex keys does, on the phone's pane, and says which pane to show. */
-export const runAction = async (
+export const runAction = (
   control: RexControl,
   session: string,
   action: RexAction,
-  launch?: Launch,
-) => {
-  await control.call('session.attach', { session_id: session }, AnySchema);
-
-  switch (action.action) {
-    case 'next-tab':
-    case 'previous-tab':
-    case 'go-to-tab':
-      return tabs(control, session, action);
-    default:
-      return onPane(control, session, action, launch);
-  }
-};
+  launch?: AgentLaunch,
+) => run({ control, session }, action, launch);

@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
-/** The control API revision this client was written for; Rex translates for older and newer. */
-const API_REVISION = 14;
+import { API_REVISION, CLIENT, CONTROL, TERMINAL } from './protocol';
+
 const WELCOME_MS = 5_000;
 
 /** A call Rex refused, with its code, like `not_found` or `conflict`. */
@@ -35,7 +35,26 @@ type Pending = { resolve: (payload: unknown) => void; reject: (error: Error) => 
 
 export type RexControl = {
   call: <T>(method: string, payload: unknown, schema: z.ZodMiniType<T>) => Promise<T>;
+  /** Makes a session this connection's, as Rex wants before it acts on one. */
+  attach: (session: string) => Promise<unknown>;
   close: () => void;
+};
+
+/** Calls one of a terminal block's own methods, like writing to it. */
+export const callTerminal = <T>(
+  control: RexControl,
+  method: (typeof TERMINAL)['process' | 'write' | 'resize'],
+  { session, block }: { session: string; block: string },
+  args: object,
+  schema: z.ZodMiniType<T>,
+) => control.call(method, { session_id: session, block_id: block, args }, schema);
+
+const parsed = (data: unknown): unknown => {
+  try {
+    return JSON.parse(String(data));
+  } catch {
+    return undefined;
+  }
 };
 
 const settle = (pending: Map<string, Pending>, message: z.infer<typeof MessageSchema>) => {
@@ -55,9 +74,9 @@ const failAll = (pending: Map<string, Pending>, error: Error) => {
   pending.clear();
 };
 
-export const openControl = (socket: string) =>
+const connect = (socket: string) =>
   new Promise<RexControl>((resolve, reject) => {
-    const ws = new WebSocket(`ws+unix://${socket}:/api/control`, ['rex.control.v1']);
+    const ws = new WebSocket(`ws+unix://${socket}:${CONTROL.path}`, [CONTROL.subprotocol]);
     const pending = new Map<string, Pending>();
     let next = 0;
 
@@ -69,6 +88,7 @@ export const openControl = (socket: string) =>
           pending.set(id, { resolve: (value) => settled(schema.parse(value)), reject: failed });
           ws.send(JSON.stringify({ type: 'request', id, method, payload }));
         }),
+      attach: (session) => control.call('session.attach', { session_id: session }, AnySchema),
       close: () => ws.close(1000),
     };
 
@@ -78,16 +98,10 @@ export const openControl = (socket: string) =>
     }, WELCOME_MS);
 
     ws.addEventListener('open', () => {
-      ws.send(
-        JSON.stringify({
-          type: 'hello',
-          api_revision: API_REVISION,
-          client: { kind: 'app', platform: 'other', name: 'Visor', version: '1' },
-        }),
-      );
+      ws.send(JSON.stringify({ type: 'hello', api_revision: API_REVISION, client: CLIENT }));
     });
     ws.addEventListener('message', (event) => {
-      const message = MessageSchema.safeParse(JSON.parse(String(event.data)));
+      const message = MessageSchema.safeParse(parsed(event.data));
 
       if (!message.success) return;
 
@@ -105,3 +119,20 @@ export const openControl = (socket: string) =>
       reject(closed);
     });
   });
+
+/** A control connection, attached to `session` when one is given. */
+export const openControl = async (socket: string, session?: string) => {
+  const control = await connect(socket);
+
+  if (!session) return control;
+
+  try {
+    await control.attach(session);
+  } catch (error) {
+    control.close();
+
+    throw error;
+  }
+
+  return control;
+};

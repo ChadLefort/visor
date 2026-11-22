@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-const TERMINAL_CREATOR = 'com.superlogical.terminal';
+import { TERMINAL } from './protocol';
 
 const rect = z.tuple([z.number(), z.number(), z.number(), z.number()]);
 
@@ -82,7 +82,7 @@ const panesOf = (window: Window) =>
     .flatMap((layer) => {
       const terminals = new Map(
         (layer.blocks ?? [])
-          .filter((block) => block.creator_name === TERMINAL_CREATOR && block.block_id)
+          .filter((block) => block.creator_name === TERMINAL.creator && block.block_id)
           .map((block) => [block.block_id, block.label ?? '']),
       );
 
@@ -153,7 +153,7 @@ const span = (value: unknown, direction: string): number => {
   return at.split.direction === direction ? before + after : Math.max(before, after);
 };
 
-export type Balance = { direction: string; before: string; after: string; ratio: number };
+type Balance = { direction: string; before: string; after: string; ratio: number };
 
 /**
  * The ratios that give every pane in a window's tiled layout an even share, outer splits first,

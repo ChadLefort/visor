@@ -4,6 +4,8 @@ import { join } from 'node:path';
 
 import type { ServerWebSocket } from 'bun';
 
+import { CONTROL, DATA, TERMINAL } from './protocol';
+
 const SESSION = 'session:00000000-0000-4000-8000-000000000001';
 const BLOCK = 'block:00000000-0000-4000-8000-000000000002';
 const BESIDE = 'block:00000000-0000-4000-8000-000000000004';
@@ -15,7 +17,7 @@ const TUNNEL = 'block:00000000-0000-4000-8000-000000000003';
 const terminal = (block_id: string, label = 'shell') => ({
   block_id,
   label,
-  creator_name: 'com.superlogical.terminal',
+  creator_name: TERMINAL.creator,
 });
 
 const leaf = (block_id: string, rect: number[]) => ({ rect, block_id });
@@ -83,7 +85,7 @@ const KEYMAP = {
   ],
 };
 
-const TICKET = Buffer.alloc(16, 7).toString('base64url');
+const TICKET = Buffer.alloc(DATA.ticketBytes, 7).toString('base64url');
 const NONCE = 99n;
 
 type Socket = ServerWebSocket<{ path: string }>;
@@ -92,10 +94,10 @@ type Socket = ServerWebSocket<{ path: string }>;
 type Call = { method: string; payload: Record<string, unknown> };
 
 const welcome = () => {
-  const bytes = new Uint8Array(32);
+  const bytes = new Uint8Array(DATA.welcomeBytes);
 
-  bytes[0] = 0x81;
-  new DataView(bytes.buffer).setBigUint64(24, NONCE, true);
+  bytes[0] = DATA.welcome;
+  new DataView(bytes.buffer).setBigUint64(DATA.nonceOffset, NONCE, true);
 
   return bytes;
 };
@@ -110,7 +112,7 @@ const respond = (written: string[], method: string, payload: Payload) => {
       return VIEW;
     case 'client.keymap':
       return KEYMAP;
-    case 'com.superlogical.terminal.process':
+    case TERMINAL.process:
       return { foreground: { cwd: '/work/visor' } };
     case 'session.new_split':
     case 'session.new_window':
@@ -119,26 +121,9 @@ const respond = (written: string[], method: string, payload: Payload) => {
       return payload.action === 'session_new_numbered'
         ? { client_actions: [{ action: 'session.select', args: { session_id: OTHER_SESSION } }] }
         : { client_actions: [] };
-    case 'session.list_blocks':
-      return {
-        blocks: [
-          {
-            block_id: BLOCK,
-            label: 'shell',
-            creator_name: 'com.superlogical.terminal',
-            placement: 'placed',
-          },
-          {
-            block_id: 'block:00000000-0000-4000-8000-000000000003',
-            label: 'tunnel',
-            creator_name: 'com.superlogical.tunnel',
-            placement: 'detached',
-          },
-        ],
-      };
     case 'data.connect':
       return { ticket: TICKET, expires_in_ms: 60_000 };
-    case 'com.superlogical.terminal.write':
+    case TERMINAL.write:
       written.push(payload.args?.data ?? '');
 
       return { bytes_written: 1 };
@@ -151,7 +136,9 @@ const control = (socket: Socket, raw: string, written: string[], calls: Call[]) 
   const message = JSON.parse(raw);
 
   if (message.type === 'hello')
-    return socket.send(JSON.stringify({ type: 'welcome', protocol: 'rex.control.v1', limits: {} }));
+    return socket.send(
+      JSON.stringify({ type: 'welcome', protocol: CONTROL.subprotocol, limits: {} }),
+    );
 
   calls.push({ method: message.method, payload: message.payload });
   socket.send(
@@ -165,8 +152,8 @@ const control = (socket: Socket, raw: string, written: string[], calls: Call[]) 
 };
 
 const data = (socket: Socket, raw: Uint8Array) => {
-  if (raw[0] !== 0x01 || Buffer.from(raw.subarray(1)).toString('base64url') !== TICKET)
-    return socket.send(Uint8Array.from([0x82, 0x01]));
+  if (raw[0] !== DATA.hello || Buffer.from(raw.subarray(1)).toString('base64url') !== TICKET)
+    return socket.send(Uint8Array.from([DATA.reject, 0x01]));
 
   socket.send(welcome());
   socket.send(
@@ -187,7 +174,7 @@ export const rexFixture = async () => {
     unix: socket,
     fetch: (request, bun) => {
       const path = new URL(request.url).pathname;
-      const protocol = path === '/api/data' ? 'rex.data.terminal.v1' : 'rex.control.v1';
+      const protocol = path === DATA.path ? DATA.subprotocol : CONTROL.subprotocol;
 
       return bun.upgrade(request, {
         data: { path },
@@ -198,7 +185,7 @@ export const rexFixture = async () => {
     },
     websocket: {
       message: (ws, raw) => {
-        if (ws.data.path === '/api/data')
+        if (ws.data.path === DATA.path)
           data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
         else control(ws, String(raw), written, calls);
       },
