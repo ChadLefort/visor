@@ -14,6 +14,7 @@ private struct GroupCases: Decodable {
     let offer: LinkOffer
     let query: String
     let found: FoundLinks
+    let prompt: String
     let groups: [Group]
   }
 
@@ -29,13 +30,8 @@ private struct GroupCases: Decodable {
     let groups = LinkGroup.all(item.offer, query: item.query, found: item.found)
 
     #expect(groups.map { GroupCases.Group(name: $0.name, ids: $0.items.map(\.id)) } == item.groups, "\(item.name)")
+    #expect(item.offer.prompt == item.prompt, "\(item.name)")
   }
-}
-
-@Test func promptsForTwoKindsByName() {
-  #expect(LinkOffer(work: true).prompt == "Search tickets and pull requests")
-  #expect(LinkOffer(chats: []).prompt == "Search chats")
-  #expect(LinkOffer(work: true, events: true, todos: []).prompt == "Search")
 }
 
 private let chat = LinkChoice.chat(
