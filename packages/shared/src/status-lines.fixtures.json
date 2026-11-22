@@ -88,7 +88,7 @@
       "updatedAt": "2026-11-20T11:00:00.000Z",
       "results": []
     },
-    "line": "Needs approval"
+    "line": "Waiting for approval"
   },
   {
     "name": "an approval says what stage finished",
@@ -131,7 +131,7 @@
         }
       ]
     },
-    "line": "Plan done"
+    "line": "Plan completed"
   },
   {
     "name": "blocked says where",

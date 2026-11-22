@@ -2,10 +2,10 @@ import Foundation
 
 /// What a run in the Live Activity is doing, as the server's pushes name it in `activityContent`
 /// (`apps/app/src/server/push/activities.ts`). `reply` is a chat whose finished reply the owner
-/// hasn't read, and `done` only shows once the activity ends. It's
+/// hasn't read, and `completed` and `done` (stopped or waiting) only show once the activity ends. It's
 /// Encodable too, since ActivityKit needs the activity's content state Codable.
 public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
-  case running, approval, blocked, question, reply, done
+  case running, approval, blocked, question, reply, completed, done
   case other(String)
 
   public init(_ ticket: Ticket) { self.init(ticket.status, asking: ticket.question != nil) }
@@ -18,6 +18,7 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
     case .running: self = .running
     case .approval: self = .approval
     case .blocked: self = .blocked
+    case .completed: self = .completed
     default: self = asking ? .question : .done
     }
   }
@@ -29,6 +30,7 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
     case "blocked": self = .blocked
     case "question": self = .question
     case "reply": self = .reply
+    case "completed": self = .completed
     case "done": self = .done
     default: return nil
     }
@@ -43,6 +45,7 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
     case .blocked: "blocked"
     case .question: "question"
     case .reply: "reply"
+    case .completed: "completed"
     case .done: "done"
     case .other(let raw): raw
     }
@@ -50,6 +53,8 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
 
   /// It waits on the owner.
   public var needsOwner: Bool { self == .approval || self == .blocked || self == .question }
+
+  var finished: Bool { self == .completed || self == .done }
 }
 
 /// The one Live Activity the phone shows for every run, as the server's pushes send it
@@ -165,7 +170,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
 
       guard run.isChat else { return ended }
 
-      guard let ticket, ended.status != .done else { return nil }
+      guard let ticket, !ended.status.finished else { return nil }
 
       // Its stage is what it was doing, which would still say "Working".
       ended.stage = clip(ticket.statusLine, limits.stage)
@@ -219,7 +224,7 @@ extension Ticket {
   }
 
   /// A chat whose reply the owner hasn't opened yet, which the Live Activity keeps until they do.
-  var unreadReply: Bool { isChat && ActivityStatus(self) == .done && unseenCompletion == true }
+  var unreadReply: Bool { isChat && ActivityStatus(self).finished && unseenCompletion == true }
 
   /// Its line in the Live Activity, where an unread reply says so rather than that it waits.
   var activityLine: String { unreadReply ? "New reply" : statusLine }

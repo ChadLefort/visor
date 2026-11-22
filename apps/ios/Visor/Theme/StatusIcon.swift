@@ -33,16 +33,14 @@ struct StatusIcon: View {
     .frame(width: 20, height: 20)
   }
 
-  // A finished, stopped, unread or idle conversation is a mark only the app's lists show.
+  // A stopped, unread or idle conversation is a mark only the app's lists show.
   private var shared: ActivityStatus? {
     let mark = ActivityStatus(status, asking: question)
 
-    return mark.needsOwner ? mark : nil
+    return mark == .done ? nil : mark
   }
 
   private var symbol: String {
-    if status == .completed { return "checkmark" }
-
     if status == .stopped { return "stop.circle" }
 
     if let shared { return shared.symbol }
@@ -51,8 +49,6 @@ struct StatusIcon: View {
   }
 
   private var color: Color {
-    if status == .completed { return Palette.teal }
-
     if status == .stopped { return Palette.red }
 
     if let shared { return SurfaceColors.theme(shared.role) }

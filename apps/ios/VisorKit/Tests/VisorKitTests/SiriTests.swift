@@ -16,7 +16,7 @@ private func needs(_ rows: [[String: Any]]) throws -> Needs {
   let chat = try #require(items.first { $0.id.hasPrefix("chat-") })
 
   #expect(ticket.title == "Fix the login redirect loop")
-  #expect(ticket.subtitle == "TEST-428 · Research done")
+  #expect(ticket.subtitle == "TEST-428 · Research completed")
   #expect(ticket.synonyms == ["TEST-428", "TEST 428"])
   #expect(ticket.link == .chat("TEST-428"))
   #expect(chat.subtitle.hasPrefix("Chat · "))

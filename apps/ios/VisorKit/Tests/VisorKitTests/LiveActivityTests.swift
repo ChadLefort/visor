@@ -8,7 +8,8 @@ import Testing
   #expect(ActivityStatus(try demoTicket(["status": "approval"])) == .approval)
   #expect(ActivityStatus(try demoTicket(["status": "blocked"])) == .blocked)
   #expect(ActivityStatus(try demoTicket(["status": "waiting", "question": "Which branch?"])) == .question)
-  #expect(ActivityStatus(try demoTicket(["status": "completed", "question": NSNull()])) == .done)
+  #expect(ActivityStatus(try demoTicket(["status": "completed", "question": NSNull()])) == .completed)
+  #expect(ActivityStatus(try demoTicket(["status": "stopped", "question": NSNull()])) == .done)
 }
 
 @Test func anUnreadReplyDecodesAndReadsSo() throws {
@@ -120,7 +121,7 @@ private struct StatusLineCase: Decodable {
 }
 
 @Test func wordsAStatusLineAsTheServerDoes() throws {
-  let cases = try sharedFixture("apps/app/src/server/push/status-lines.fixtures.json", as: [StatusLineCase].self)
+  let cases = try sharedFixture("packages/shared/src/status-lines.fixtures.json", as: [StatusLineCase].self)
 
   try #require(!cases.isEmpty)
 
