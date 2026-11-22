@@ -33,8 +33,8 @@ export const createAdvertiser = (
     running = undefined;
   };
 
-  const start = (commands: string[][]) => {
-    if (!started) mdns.stopStaleAdverts();
+  const start = (advert: Advert, commands: string[][]) => {
+    if (!started) mdns.stopStaleAdverts(advert);
 
     started = true;
 
@@ -50,7 +50,7 @@ export const createAdvertiser = (
 
       stop();
 
-      if (commands.length) running = { key, publishers: start(commands) };
+      if (advert && commands.length) running = { key, publishers: start(advert, commands) };
     },
     close: stop,
   };

@@ -35,6 +35,30 @@ test('Linux advertises the name, HTTPS and Visor itself with Avahi, when it has 
   expect(linux(() => undefined).advertCommands(advert)).toEqual([]);
 });
 
+test("Linux clears the publishers a dead backend left, and only Visor's", () => {
+  const stale: string[] = [];
+
+  const mdns = mdnsFor({
+    platform: 'linux',
+    which: () => '/usr/bin/avahi-publish',
+    run: async () => '',
+    stopMatching: (pattern) => stale.push(pattern),
+  });
+
+  createAdvertiser(mdns, () => ({ kill: () => {} })).update(advert);
+
+  const [pattern] = stale;
+  const matches = (command: string[]) => new RegExp(pattern ?? '$^').test(command.join(' '));
+  const before = mdns.advertCommands({ ...advert, name: 'Old', address: '10.0.1.9', port: 3000 });
+
+  expect([...mdns.advertCommands(advert), ...before].every(matches)).toBe(true);
+  expect(matches(['/usr/bin/avahi-publish', '-s', 'Printer', '_ipp._tcp', '631'])).toBe(false);
+  expect(matches(['/usr/bin/avahi-publish', '-a', '-R', 'printer.local', '10.0.1.9'])).toBe(false);
+  expect(
+    matches(['/usr/bin/avahi-publish', '-s', '-H', 'nas.local', 'Files', '_https._tcp', '443']),
+  ).toBe(false);
+});
+
 test('the advertiser clears stale publishers once, then replaces its own only when what it says changes', () => {
   const spawned: string[][] = [];
   const killed: string[][] = [];

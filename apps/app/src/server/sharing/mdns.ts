@@ -77,8 +77,11 @@ const txtPairs = (txt: Record<string, string>) =>
 
 const advertTxt = (advert: Advert) => txtPairs({ id: advert.id, ...advert.txt });
 
+// Text matched as itself in the POSIX extended regex pgrep takes.
+const literal = (text: string) => text.replaceAll(/[.[\]()*+?{}|^$\\]/g, '\\$&');
+
 /**
- * Stops this user's dns-sd processes whose command line matches: a backend that dies without
+ * Stops this user's publishers whose command line matches: a backend that dies without
  * closing leaves its publishers running, still announcing it with nothing behind it. Only one
  * backend shares at a time, so any other Visor publisher of ours is stale.
  */
@@ -138,12 +141,11 @@ const bonjour = ({ run, stopMatching }: MdnsTools) => ({
   advertCommands: (advert: Advert) => [
     [DNS_SD, '-R', advert.name, VISOR_SERVICE, 'local.', String(advert.port), ...advertTxt(advert)],
   ],
-  stopStaleAdverts: () =>
-    stopMatching(`^${DNS_SD} -R .+ ${VISOR_SERVICE.replaceAll('.', '\\.')} local\\. `),
+  stopStaleAdverts: () => stopMatching(`^${DNS_SD} -R .+ ${literal(VISOR_SERVICE)} local\\. `),
 });
 
 // Linux publishes with Avahi when it's installed, the services pointing at the network name.
-const avahi = ({ platform, run, which }: MdnsTools) => {
+const avahi = ({ platform, run, which, stopMatching }: MdnsTools) => {
   // Looked up each time, so Avahi installed while Visor runs is used from then on.
   const publisher = () => (platform === 'linux' ? which('avahi-publish') : undefined);
 
@@ -185,8 +187,12 @@ const avahi = ({ platform, run, which }: MdnsTools) => {
         ],
       ];
     },
-    // Avahi drops a service whose publisher's D-Bus connection closed with it.
-    stopStaleAdverts: () => {},
+    // The services by what they publish, whatever host they named, and the address record by
+    // this advert's host, which a stale one would hold against the new.
+    stopStaleAdverts: (advert: Advert) =>
+      stopMatching(
+        `^[^ ]*avahi-publish (-a -R ${literal(advert.hostname)} |-s -H [^ ]+ (Visor ${literal(HTTPS_SERVICE)} |.* ${literal(VISOR_SERVICE)} ))`,
+      ),
   };
 };
 
