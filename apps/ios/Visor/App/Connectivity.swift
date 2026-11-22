@@ -2,18 +2,16 @@ import Network
 import Observation
 import VisorKit
 
-/// The phone's network from `NWPathMonitor`: whether it's online, and a count of the changes that
-/// should wake streams waiting to retry, like coming back online or a VPN connecting.
+/// The phone's network from `NWPathMonitor`: whether it's online, and the changes that should wake
+/// streams waiting to retry, like coming back online or a VPN connecting.
 @Observable
 final class Connectivity {
   private(set) var path: NetworkPath?
-  private(set) var changes = 0
   @ObservationIgnored private let monitor = NWPathMonitor()
   @ObservationIgnored private var changed: () -> Void = {}
 
   var offline: Bool { path?.online == false }
 
-  /// Starts watching, calling `changed` on each change worth reconnecting for.
   func start(_ changed: @escaping () -> Void) {
     self.changed = changed
 
@@ -39,9 +37,6 @@ final class Connectivity {
 
     path = next
 
-    if wakes {
-      changes += 1
-      changed()
-    }
+    if wakes { changed() }
   }
 }

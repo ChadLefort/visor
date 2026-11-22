@@ -177,11 +177,10 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
         if status == .ended { chrome.terminalEnded() }
       }
       .onChange(of: ThemeStore.shared.theme) { _, theme in session.apply(theme) }
-      .onChange(of: app.connectivity.changes) {
+      .onChange(of: app.wakes) {
         if session.status == .reconnecting { session.reconnect() }
       }
       .onChange(of: phase) { _, phase in
-        if phase == .active, session.status == .reconnecting { session.reconnect() }
         if phase == .background, chrome.pausesInBackground { session.pause() }
       }
   }

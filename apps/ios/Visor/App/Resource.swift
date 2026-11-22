@@ -9,7 +9,6 @@ final class Resource<Value> {
   private(set) var value: Value?
   private(set) var problem: String?
 
-  /// Whether the first read is still on its way.
   var loading: Bool { value == nil && problem == nil }
 
   func load(_ client: VisorClient?, _ read: (VisorClient) async throws -> Value) async {
@@ -18,10 +17,10 @@ final class Resource<Value> {
     do {
       value = try await read(client)
       problem = nil
-    } catch is CancellationError {
-    } catch let error as URLError where error.code == .cancelled {
     } catch {
-      problem = error.localizedDescription
+      guard let failure = VisorError.reaching(client.host, failed: error) else { return }
+
+      problem = failure.message
     }
   }
 

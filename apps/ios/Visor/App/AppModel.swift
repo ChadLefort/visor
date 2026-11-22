@@ -57,6 +57,7 @@ final class AppModel {
   @ObservationIgnored private var ownVisor: VisorClient?
   @ObservationIgnored private var ownURL: String?
   @ObservationIgnored private var loading: Task<Void, Never>?
+  @ObservationIgnored private var connectingLimit: Task<Void, Never>?
 
   init() {
     connectivity.start { [weak self] in self?.wake() }
@@ -161,8 +162,12 @@ final class AppModel {
   private func connect(_ client: VisorClient) {
     connecting = true
     show(client)
-    Task {
+    connectingLimit?.cancel()
+    connectingLimit = Task {
       try? await Task.sleep(for: .seconds(6))
+
+      guard !Task.isCancelled else { return }
+
       connecting = false
     }
   }
