@@ -316,7 +316,7 @@ final class ConversationModel {
   }
 
   func messageAgent(_ id: String, _ text: String) {
-    let body = ["content": text, "requestId": UUID().uuidString]
+    let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
 
     perform("Couldn't message the agent") { [key] in
       try await $0.send(AppModel.path(key, "agents/\(id)/messages"), body)

@@ -6,9 +6,7 @@ enum BotTime {
   static func text(_ iso: String) -> String {
     guard let date = ISO8601.date(iso) else { return iso }
 
-    return Calendar.current.isDateInToday(date)
-      ? date.formatted(date: .omitted, time: .shortened)
-      : date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+    return DayTime.text(date, otherwise: .dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
   }
 }
 
@@ -24,6 +22,15 @@ enum WallClock {
     let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
 
     return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+  }
+}
+
+/// A connector as every Bot page words it: not set up, connected, or out of reach.
+enum ConnectorState {
+  static func text(_ connected: Bool?, as connection: String = "Connected") -> String {
+    guard let connected else { return "Not set up" }
+
+    return connected ? connection : "Can't reach it"
   }
 }
 

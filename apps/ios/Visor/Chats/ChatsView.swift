@@ -134,11 +134,10 @@ struct ChatsView: View {
 
   /// When a snooze ends: a time today, a weekday this week, else a date.
   static func when(_ date: Date) -> String {
-    if Calendar.current.isDateInToday(date) { return date.formatted(date: .omitted, time: .shortened) }
-
-    if date.timeIntervalSinceNow < 6 * 86_400 { return date.formatted(.dateTime.weekday(.abbreviated)) }
-
-    return date.formatted(.dateTime.month(.abbreviated).day())
+    DayTime.text(
+      date,
+      otherwise: date.timeIntervalSinceNow < 6 * 86_400
+        ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
   }
 
   private func row(_ item: Ticket, trailing: String? = nil, icon: String? = nil) -> some View {

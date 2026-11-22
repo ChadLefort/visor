@@ -320,7 +320,8 @@ struct TicketDetailsView: View {
         }
 
         ForEach(ticket.pulls, id: \.url) { pull in
-          let row = linkRow("arrow.triangle.pull", Palette.purple, "#\(pull.number)", Self.repo(pull.url), mono: true)
+          let repository = PullRequestURL.parts(pull.url).map { "\($0.owner)/\($0.name)" }
+          let row = linkRow("arrow.triangle.pull", Palette.purple, "#\(pull.number)", repository, mono: true)
 
           if let page = pullPage(pull.url) {
             NavigationLink(value: page) { row }
@@ -375,12 +376,6 @@ struct TicketDetailsView: View {
   }
 
   private func jiraURL(_ key: String) -> URL? { external?.linkedJira?[key]?.available }
-
-  static func repo(_ url: String) -> String? {
-    let parts = URL(string: url)?.pathComponents ?? []
-
-    return parts.count >= 3 ? "\(parts[1])/\(parts[2])" : nil
-  }
 
   // Its page in Visor when there's one, which links on to Jira or GitHub; else the site itself.
   private func open(_ title: String, _ symbol: String, _ url: URL, page: Route? = nil, tint: Color) -> some View {

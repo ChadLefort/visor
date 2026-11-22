@@ -162,7 +162,7 @@ struct VoicePlayer: View {
     guard let client = app.client else { return }
 
     do {
-      try await playback.toggle { try await client.download(VoiceClip.path(clip) + "/audio") }
+      try await playback.toggle { try await client.download(VoiceClip.audioPath(clip)) }
       failed = nil
     } catch {
       failed = "The voice message didn't play."

@@ -24,9 +24,7 @@ struct ChatLinkPicker: View {
   private var todos: [OwnerTodo] { app.dashboard?.todos ?? [] }
 
   private var offer: LinkOffer {
-    own
-      ? LinkOffer(work: true, events: true, todos: todos.filter { !$0.done }.map(LinkTodo.init))
-      : LinkOffer(work: true)
+    own ? .own(todos) : LinkOffer(work: true)
   }
 
   private var rules: LinkRules {

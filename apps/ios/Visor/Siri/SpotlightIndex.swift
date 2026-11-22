@@ -13,6 +13,11 @@ enum SpotlightIndex {
   /// The conversations Siri's phrases were last given, so they're given again only when they change.
   private static var named: [String] = []
 
+  /// The conversations Siri offers and gives its phrases: the most recently active.
+  nonisolated static func suggested(_ dashboard: Dashboard) -> [SearchItem] {
+    Array(SearchItems.conversations(dashboard).prefix(30))
+  }
+
   /// Called with each dashboard from this phone's own Visor.
   static func update(_ dashboard: Dashboard) {
     let items = SearchItems.all(dashboard)
@@ -25,7 +30,7 @@ enum SpotlightIndex {
       }
     }
 
-    let names = SearchItems.conversations(dashboard).prefix(30).map(\.title)
+    let names = suggested(dashboard).map(\.title)
 
     if names != named {
       named = names

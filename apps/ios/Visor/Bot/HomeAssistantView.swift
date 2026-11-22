@@ -151,9 +151,8 @@ struct HomeAssistantStatusSection: View {
   }
 
   private var state: String {
-    guard saved.tokenSet, let status = saved.status else { return "Not set up" }
-
-    return status.connected ? "Connected to \(status.location ?? "Home Assistant")" : "Can't reach it"
+    ConnectorState.text(
+      saved.tokenSet ? saved.status?.connected : nil, as: "Connected to \(saved.status?.location ?? "Home Assistant")")
   }
 }
 

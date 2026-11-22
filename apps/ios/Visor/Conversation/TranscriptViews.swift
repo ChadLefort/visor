@@ -106,9 +106,7 @@ struct StandaloneTool: View {
   @State private var shown = false
 
   var body: some View {
-    if call.name == "voice_note", let result = call.result,
-      let note = VoiceNote(ToolPresentation.readable(result.text))
-    {
+    if let result = call.result, let note = VoiceNote(ToolPresentation.readable(result.text)) {
       VoiceNoteView(note: note).padding(.leading, 38)
     } else if (call.result?.images ?? []).isEmpty {
       // A call meant to be seen, like a question, reads as its own row, as the web shows it.

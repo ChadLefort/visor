@@ -336,10 +336,3 @@ private struct RunningSheet: View {
     .failureAlert()
   }
 }
-
-extension Ticket {
-  /// A run's key and stage; a chat has neither, and an empty line would push its title off centre.
-  fileprivate var runningDetail: String {
-    [shownKey, isChat ? nil : stageName].compactMap { $0 }.joined(separator: " · ")
-  }
-}

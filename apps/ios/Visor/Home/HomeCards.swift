@@ -272,7 +272,7 @@ struct WorkingCard: View {
   var body: some View {
     let running = app.dashboard?.running ?? []
     let next = (app.dashboard?.crons ?? [])
-      .filter { $0.enabled != false && ($0.nextRun ?? .distantPast) > .now }
+      .filter { $0.isEnabled && ($0.nextRun ?? .distantPast) > .now }
       .sorted { ($0.nextRunAt ?? "") < ($1.nextRunAt ?? "") }
 
     HomeCardFrame(kind: .working, link: running.count > 3 ? ("\(running.count) running", Route.work) : nil) {
@@ -287,7 +287,7 @@ struct WorkingCard: View {
           NavigationLink(value: Route.conversation(item.key)) {
             HomeRow(
               leading: { ProgressView().controlSize(.small).tint(Palette.accent) }, title: item.summary,
-              detail: [item.shownKey, item.isChat ? nil : item.stageName].compactMap { $0 }.joined(separator: " · "))
+              detail: item.runningDetail)
           }
           .buttonStyle(.plain)
         }
@@ -304,8 +304,7 @@ struct WorkingCard: View {
   }
 
   private static func when(_ date: Date) -> String {
-    Calendar.current.isDateInToday(date)
-      ? date.formatted(date: .omitted, time: .shortened) : date.formatted(.dateTime.weekday(.abbreviated).hour())
+    DayTime.text(date, otherwise: .dateTime.weekday(.abbreviated).hour())
   }
 }
 

@@ -9,7 +9,7 @@ final class ReplyTyping {
   @ObservationIgnored private let fresh: Bool
   @ObservationIgnored private var reveal: Reveal?
   @ObservationIgnored private var doneAt: Double?
-  @ObservationIgnored private var head: (text: String, last: MarkdownText.Block?) = ("", nil)
+  @ObservationIgnored private var head: (text: String, last: MarkdownBlock?) = ("", nil)
   /// Whether the cursor has gone and the stored message shows in the reply's place.
   private(set) var finished = false
 
@@ -63,17 +63,11 @@ final class ReplyTyping {
   /// The gap between the settled head and the tail still typing, as one `MarkdownText` would space
   /// them, with the head's last block read again only when the head grows.
   func gap(_ headText: String, _ tail: String) -> CGFloat {
-    if head.text != headText { head = (headText, MarkdownText.blocks(headText).last) }
+    if head.text != headText { head = (headText, MarkdownBlocks.read(headText).last) }
 
-    guard let last = head.last, let first = MarkdownText.blocks(tail).first else { return 0 }
+    guard let last = head.last, let first = MarkdownBlocks.read(tail).first else { return 0 }
 
-    // One MarkdownText joins a list or quote that goes on after a blank line, so the halves sit as
-    // its items or lines do.
-    switch (last, first) {
-    case (.list, .list): return 6
-    case (.quote, .quote): return 5
-    default: return MarkdownText.gap(after: last, before: first)
-    }
+    return MarkdownText.gap(after: last, before: first)
   }
 
   // The first `length` UTF-16 units, short of a letter whose second half hasn't typed yet.
