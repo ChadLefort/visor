@@ -51,7 +51,7 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
 
   #expect(refusal == VisorError(status: 401, message: "Sign in."))
   #expect(script.opened.withLock { $0 } == 2)
-  #expect(waits.withLock { $0 } == [.seconds(2)])
+  #expect(waits.withLock { $0 } == [.seconds(1)])
 }
 
 @Test func waitsLongerAfterEachFailureAndStartsOverOnceItHearsSomething() async {
@@ -66,7 +66,7 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
     stream.start(refused: { _ in done.resume() }, handle: { _ in })
   }
 
-  #expect(waits.withLock { $0 } == [.seconds(2), .seconds(4), .seconds(1), .seconds(2)])
+  #expect(waits.withLock { $0 } == [.seconds(1), .seconds(2), .seconds(1), .seconds(2)])
 }
 
 @Test func handsOnEventsButNotPings() async {
@@ -168,7 +168,7 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
   }
 
   #expect(script.opened.withLock { $0 } == 3)
-  #expect(waits.withLock { $0 } == [.seconds(2)])
+  #expect(waits.withLock { $0 } == [.seconds(1)])
 }
 
 @Test func aWakeLeavesAnOpenStreamAlone() async {
