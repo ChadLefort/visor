@@ -49,7 +49,7 @@ describe('getProviderStatusMessage', () => {
     expect(
       getProviderStatusMessage(
         hex,
-        makeResult({ limits: [{ label: 'Daily', percentage: 50, resetAt: null }] }),
+        makeResult({ limits: [{ label: 'Daily', kind: 'window', percentage: 50, resetAt: null }] }),
       ),
     ).toBeNull();
   });

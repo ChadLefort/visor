@@ -57,13 +57,9 @@ it('uses one short relative update label from the observation, not cache age', (
 it('says when extra usage credits renew instead of an unknown reset', () => {
   const october = new Date(2026, 9, 21);
 
-  expect(limitReset({ label: 'Extra usage', resetLabel: null }, october)).toBe('↻ Nov 1');
-  expect(limitReset({ label: 'Extra usage', resetLabel: null }, new Date(2026, 11, 5))).toBe(
-    '↻ Jan 1',
-  );
-  expect(limitReset({ label: 'Weekly limit', resetLabel: null }, october)).toBe(
-    'Reset time unavailable',
-  );
+  expect(limitReset({ kind: 'extra', resetLabel: null }, october)).toBe('↻ Nov 1');
+  expect(limitReset({ kind: 'extra', resetLabel: null }, new Date(2026, 11, 5))).toBe('↻ Jan 1');
+  expect(limitReset({ kind: 'window', resetLabel: null }, october)).toBe('Reset time unavailable');
 });
 
 it('banked resets say how many and when the next one expires', () => {

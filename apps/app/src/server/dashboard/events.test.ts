@@ -45,6 +45,7 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
       limits: [
         {
           label: 'Weekly limit',
+          kind: 'window',
           percentage: 20,
           percentageMeaning: 'used',
           resetLabel: null,

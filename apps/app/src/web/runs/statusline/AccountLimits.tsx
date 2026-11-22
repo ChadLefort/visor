@@ -1,8 +1,10 @@
 import {
   formatLimitAmount,
   formatUsageAmount,
+  nearUsageLimit,
   type ProviderUsageAccount,
   type ProviderUsageErrorReason,
+  type ProviderUsageLimitKind,
   type ProviderUsageSnapshot,
   usageAccountLabel,
   usageWindowKind,
@@ -24,21 +26,22 @@ import {
 } from './account-limit-format';
 import { usageColor } from './color';
 import { limitsLabel } from './format';
-import { usageMeters } from './usage-warning';
 import '../assets/account-limits.css';
 
 const WINDOW_ICONS = { clock: Clock, calendar: CalendarDays, credits: Coins, gauge: Gauge };
 
-const windowIcon = (label: string) => {
-  const Icon = WINDOW_ICONS[usageWindowKind(label)];
+type UsageWindow = { label: string; kind: ProviderUsageLimitKind };
+
+const windowIcon = (limit: UsageWindow) => {
+  const Icon = WINDOW_ICONS[usageWindowKind(limit)];
 
   return <Icon size={14} aria-hidden="true" />;
 };
 
-const WindowName: React.FC<{ label: string }> = ({ label }) => (
+const WindowName: React.FC<{ limit: UsageWindow }> = ({ limit }) => (
   <span className="limits-window-name">
-    {windowIcon(label)}
-    <span>{windowLabel(label)}</span>
+    {windowIcon(limit)}
+    <span>{windowLabel(limit.label)}</span>
   </span>
 );
 
@@ -58,7 +61,7 @@ const LimitWindow: React.FC<LimitWindowProps> = ({ limit }) => (
   <div className="limits-window">
     {limit.percentage === null ? (
       <div className="limits-window-unknown">
-        <WindowName label={limit.label} />
+        <WindowName limit={limit} />
         <span className="limits-meta">Not reported</span>
       </div>
     ) : (
@@ -71,7 +74,7 @@ const LimitWindow: React.FC<LimitWindowProps> = ({ limit }) => (
         valueLabel={`${formatPercent(limit.percentage)}% used`}
       >
         <div className="limits-window-row" aria-hidden="true">
-          <WindowName label={limit.label} />
+          <WindowName limit={limit} />
           <div className="limits-window-track">
             <span style={{ width: `${Math.min(100, limit.percentage)}%` }} />
           </div>
@@ -204,14 +207,11 @@ export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usag
   );
 };
 
-type LimitsSummaryProps = {
-  usage?: ProviderUsageSnapshot;
-  meters: ReturnType<typeof usageMeters>['meters'];
-  peakIndex: number;
-  stale?: boolean;
-};
+type LimitsSummaryProps = { usage?: ProviderUsageSnapshot; peakIndex: number; stale?: boolean };
 
-const LimitsSummary: React.FC<LimitsSummaryProps> = ({ usage, meters, peakIndex, stale }) => {
+const LimitsSummary: React.FC<LimitsSummaryProps> = ({ usage, peakIndex, stale }) => {
+  const meters = usage?.meters ?? [];
+
   if (!meters.length)
     return (
       <>
@@ -232,7 +232,7 @@ const LimitsSummary: React.FC<LimitsSummaryProps> = ({ usage, meters, peakIndex,
           style={{ color: stale ? 'var(--muted)' : usageColor(limit.percentage) }}
           key={`${limit.label}:${index}`}
         >
-          {windowIcon(limit.label)}
+          {windowIcon(limit)}
           <span>{Math.round(limit.percentage)}%</span>
         </span>
       ))}
@@ -244,8 +244,10 @@ type AccountLimitsProps = AccountLimitsContentProps;
 
 export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage }) => {
   const account = usage?.account;
-  const { meters, primary, near } = usageMeters(usage);
+  const meters = usage?.meters ?? [];
+  const primary = usage?.primary;
   const peak = primary?.percentage ?? null;
+  const near = nearUsageLimit(meters.length ? Math.max(...meters.map((m) => m.percentage)) : null);
   const peakIndex = meters.findIndex((limit) => limit.label === primary?.label);
   const stale = usage?.state !== 'loading' && (usage?.stale || account?.stale);
 
@@ -262,7 +264,7 @@ export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage }) => {
       <DialogTrigger>
         <Button className="runtime-control" aria-label={`Provider account limits: ${summary}`}>
           {!meters.length && <CalendarDays size={15} />}
-          <LimitsSummary usage={usage} meters={meters} peakIndex={peakIndex} stale={stale} />
+          <LimitsSummary usage={usage} peakIndex={peakIndex} stale={stale} />
           <ChevronDown size={14} />
         </Button>
         <Popover className="runtime-options limits-popover" placement="top end" offset={7}>

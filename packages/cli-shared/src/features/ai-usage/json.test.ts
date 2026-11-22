@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
-import type { PiUsageFamily, ProviderUsageLimitAmount } from '@visor/shared/models/provider-usage';
+import {
+  type PiUsageFamily,
+  PROVIDER_USAGE_PROTOCOL_VERSION,
+} from '@visor/shared/models/provider-usage';
 
 import { restoreEnv } from '../../env.fixture';
 import type { ProviderResult } from './types';
@@ -39,15 +42,11 @@ const pi = {
     async (_family: PiUsageFamily, _signal: AbortSignal): Promise<ProviderResult | null> => null,
   ),
   signedIn: mock((): PiUsageFamily[] => []),
-  run: <T>(read: () => Promise<T>) => read(),
-  extraUsage: mock(async (_signal: AbortSignal): Promise<ProviderUsageLimitAmount | null> => null),
   close: mock(async () => undefined),
 };
 
-await mock.module('@visor/cli-shared/features/ai-usage/pi-usage/host', () => ({
-  usageHost: async () => pi,
-  closeUsageHost: async () => undefined,
-}));
+const host = async () => pi;
+
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => auth);
 await mock.module('@visor/cli-shared/utils/shell', () => auth);
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic-cache', () => ({
@@ -73,7 +72,7 @@ const claudeCodeFile = { ...credentials, expiresAt: Date.now() + 3_600_000 };
 const signal = () => AbortSignal.timeout(2000);
 
 const request = (family: 'anthropic' | 'claude-code' | PiUsageFamily) =>
-  ({ protocolVersion: 3, family }) as const;
+  ({ protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family }) as const;
 
 beforeEach(() => {
   mock.clearAllMocks();
@@ -88,7 +87,6 @@ beforeEach(() => {
   auth.readClaudeCodeFileToken.mockReturnValue(null);
   pi.anthropicToken.mockResolvedValue(null);
   pi.query.mockResolvedValue(null);
-  pi.extraUsage.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -113,7 +111,7 @@ describe('read-only usage JSON', () => {
                 : Response.json({ five_hour: { utilization: 42 } }),
             );
 
-      const result = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+      const result = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
 
       expect(auth.refreshClaudeKeychainToken).not.toHaveBeenCalled();
       expect(JSON.stringify(result)).not.toMatch(
@@ -141,7 +139,7 @@ describe('read-only usage JSON', () => {
     pi.anthropicToken.mockResolvedValue('sign-in-required');
 
     const fetch = mock();
-    const result = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+    const result = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
 
     if (!result.ok) throw new Error('Expected result');
 
@@ -163,12 +161,14 @@ describe('read-only usage JSON', () => {
       limits: [
         {
           label: 'Key limit',
+          kind: 'credits',
           percentage: 60,
           resetAt: null,
           amount: { used: 6, remaining: 4, limit: 10, unit: 'usd' },
         },
         {
           label: '5-hour limit',
+          kind: 'window',
           percentage: 25,
           resetAt: '01-02 3:00 PM',
           resetTime: 1_900_000_000_000,
@@ -177,12 +177,19 @@ describe('read-only usage JSON', () => {
       readings: [{ label: 'Usage this month', value: 6, unit: 'usd' }],
     });
 
-    const result = await queryUsageJson(request('openrouter'), { signal: signal(), fetch: mock() });
+    const result = await queryUsageJson(request('openrouter'), {
+      host,
+      signal: signal(),
+      fetch: mock(),
+    });
 
     if (!result.ok) throw new Error('Expected result');
 
     expect(pi.query).toHaveBeenCalledWith('openrouter', expect.any(AbortSignal));
-    expect(result).toMatchObject({ protocolVersion: 3, family: 'openrouter' });
+    expect(result).toMatchObject({
+      protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
+      family: 'openrouter',
+    });
     expect(result.account).toMatchObject({
       label: 'OpenRouter',
       credentialSource: 'pi',
@@ -192,6 +199,7 @@ describe('read-only usage JSON', () => {
     expect(result.account?.limits).toEqual([
       {
         label: 'Key limit',
+        kind: 'credits',
         percentage: 60,
         percentageMeaning: 'used',
         resetLabel: null,
@@ -200,6 +208,7 @@ describe('read-only usage JSON', () => {
       },
       {
         label: '5-hour limit',
+        kind: 'window',
         percentage: 25,
         percentageMeaning: 'used',
         resetLabel: '01-02 3:00 PM',
@@ -209,7 +218,7 @@ describe('read-only usage JSON', () => {
   });
 
   it('reports no account for a provider pi-usage has nothing for, and a sign-in to renew', async () => {
-    const none = await queryUsageJson(request('fireworks'), { signal: signal() });
+    const none = await queryUsageJson(request('fireworks'), { host, signal: signal() });
 
     if (!none.ok) throw new Error('Expected result');
 
@@ -225,7 +234,7 @@ describe('read-only usage JSON', () => {
       signInRequired: true,
     });
 
-    const expired = await queryUsageJson(request('openai-codex'), { signal: signal() });
+    const expired = await queryUsageJson(request('openai-codex'), { host, signal: signal() });
 
     if (!expired.ok) throw new Error('Expected result');
 
@@ -242,11 +251,11 @@ describe('read-only usage JSON', () => {
       family: 'openai-codex',
       name: 'Codex',
       status: 'success',
-      limits: [{ label: 'Weekly limit', percentage: 10, resetAt: null }],
+      limits: [{ label: 'Weekly limit', kind: 'window', percentage: 10, resetAt: null }],
       banked: { count: 2, expiresLabel: null },
     });
 
-    const result = await queryUsageJson(request('openai-codex'), { signal: signal() });
+    const result = await queryUsageJson(request('openai-codex'), { host, signal: signal() });
 
     if (!result.ok) throw new Error('Expected result');
 
@@ -255,16 +264,21 @@ describe('read-only usage JSON', () => {
 
   it("puts the work account's extra usage spend beside its plan windows", async () => {
     pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
-    pi.extraUsage.mockResolvedValue({
-      used: 120,
-      remaining: 380,
-      limit: 500,
-      unit: 'currency',
-      currency: 'USD',
-    });
 
-    const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
-    const result = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+    const fetch = mock().mockResolvedValue(
+      Response.json({
+        five_hour: { utilization: 42 },
+        extra_usage: {
+          is_enabled: true,
+          currency: 'USD',
+          decimal_places: 2,
+          used_credits: 12000,
+          monthly_limit: 50000,
+        },
+      }),
+    );
+
+    const result = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
 
     if (!result.ok) throw new Error('Expected result');
 
@@ -272,6 +286,7 @@ describe('read-only usage JSON', () => {
       expect.objectContaining({ label: '5-hour limit', percentage: 42 }),
       expect.objectContaining({
         label: 'Extra usage',
+        kind: 'extra',
         percentage: 24,
         amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
       }),
@@ -287,7 +302,7 @@ describe('read-only usage JSON', () => {
         : new Response(null, { status: 503, statusText: 'Unavailable' }),
     );
 
-    const failed = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+    const failed = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
 
     if (!failed.ok) throw new Error('Expected result');
 
@@ -300,7 +315,11 @@ describe('read-only usage JSON', () => {
 
     pi.anthropicToken.mockResolvedValue('unreachable');
 
-    const unreachable = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
+    const unreachable = await queryUsageJson(request('anthropic'), {
+      host,
+      signal: signal(),
+      fetch,
+    });
 
     if (!unreachable.ok) throw new Error('Expected result');
 
@@ -319,8 +338,13 @@ describe('read-only usage JSON', () => {
 
     const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
-    const anthropic = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
-    const claudeCode = await queryUsageJson(request('claude-code'), { signal: signal(), fetch });
+    const anthropic = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
+
+    const claudeCode = await queryUsageJson(request('claude-code'), {
+      host,
+      signal: signal(),
+      fetch,
+    });
 
     if (!anthropic.ok || !claudeCode.ok) throw new Error('Expected result');
 
@@ -336,7 +360,7 @@ describe('read-only usage JSON', () => {
     ).toEqual(['Bearer secret-access', 'Bearer claude-token']);
     expect(auth.getClaudeKeychainToken).not.toHaveBeenCalled();
   });
-  it("reports Claude Code's Fable window by name, numbers other models', and banks nothing", async () => {
+  it("reports Claude Code's model windows by their model's name, and banks nothing", async () => {
     auth.readClaudeCodeFileToken.mockReturnValue(claudeCodeFile);
 
     const scoped = (name: string, percent: number) => ({
@@ -353,15 +377,18 @@ describe('read-only usage JSON', () => {
       }),
     );
 
-    const result = await queryUsageJson(request('claude-code'), { signal: signal(), fetch });
+    const result = await queryUsageJson(request('claude-code'), { host, signal: signal(), fetch });
 
     if (!result.ok) throw new Error('Expected result');
 
-    expect(result.account?.limits.map(({ label, percentage }) => [label, percentage])).toEqual([
-      ['Weekly limit', 40],
-      ['Fable Weekly limit', 63],
-      ['Limit 3', 7],
+    expect(
+      result.account?.limits.map(({ label, kind, percentage }) => [label, kind, percentage]),
+    ).toEqual([
+      ['Weekly limit', 'window', 40],
+      ['Fable Weekly limit', 'model', 63],
+      ['Opus Weekly limit', 'model', 7],
     ]);
+    expect(result.account?.limits[1]?.model).toBe('Fable');
     expect(result.account?.limits[1]?.resetLabel).toEqual(expect.any(String));
     expect(result.account).not.toHaveProperty('banked');
   });
@@ -376,7 +403,11 @@ describe('read-only usage JSON', () => {
 
       const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
-      const result = await queryUsageJson(request('claude-code'), { signal: signal(), fetch });
+      const result = await queryUsageJson(request('claude-code'), {
+        host,
+        signal: signal(),
+        fetch,
+      });
 
       if (!result.ok) throw new Error('Expected result');
 
@@ -399,6 +430,7 @@ describe('read-only usage JSON', () => {
     const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
     const anthropic = await queryUsageJson(request('anthropic'), {
+      host,
       signal: signal(),
       fetch,
       toggles,
@@ -409,19 +441,21 @@ describe('read-only usage JSON', () => {
     expect(anthropic.account?.credentialSource).toBe('pi-oauth');
 
     const claudeCode = await queryUsageJson(request('claude-code'), {
+      host,
       signal: signal(),
       fetch,
       toggles,
     });
 
     expect(claudeCode).toEqual({
-      protocolVersion: 3,
+      protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
       ok: true,
       family: 'claude-code',
       account: null,
     });
 
     const switchedOn = await queryUsageJson(request('claude-code'), {
+      host,
       signal: signal(),
       fetch,
       toggles: { anthropic: false, 'claude-code': true },
@@ -436,6 +470,7 @@ describe('read-only usage JSON', () => {
     pi.anthropicToken.mockResolvedValue({ token: 'secret-access' });
 
     const anthropic = await queryUsageJson(request('anthropic'), {
+      host,
       signal: signal(),
       fetch: mock().mockResolvedValue(
         Response.json({ extra_usage: { is_enabled: true, utilization: 12 } }),
@@ -455,10 +490,14 @@ describe('read-only usage JSON', () => {
 describe('bounded machine protocol', () => {
   it.each([
     {},
-    { protocolVersion: 2, family: 'anthropic' },
-    { protocolVersion: 3, family: 'codex' },
-    { protocolVersion: 3, family: 'openai-codex', token: 'secret' },
-    { protocolVersion: 3, family: 'openai-codex', accountId: 'a'.repeat(24) },
+    { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION - 1, family: 'anthropic' },
+    { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'codex' },
+    { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'openai-codex', token: 'secret' },
+    {
+      protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
+      family: 'openai-codex',
+      accountId: 'a'.repeat(24),
+    },
   ])('rejects malformed or credential-bearing input %j', async (value) => {
     await expect(
       readUsageRequest(Readable.from([JSON.stringify(value)]), signal()),
@@ -466,7 +505,7 @@ describe('bounded machine protocol', () => {
   });
 
   it('accepts exactly one bounded JSON object and rejects multiple or oversized requests', async () => {
-    const body = { protocolVersion: 3, family: 'openai-codex' };
+    const body = { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'openai-codex' };
 
     expect(
       await readUsageRequest(Readable.from([JSON.stringify(body)]), signal()),

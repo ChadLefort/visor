@@ -1,5 +1,5 @@
 import type { AgentStatus } from '@visor/shared/conversation';
-import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageRead } from '@visor/shared/models/provider-usage';
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -14,7 +14,7 @@ export const contextText = (context: AgentStatus['context']) => {
   return compact.format(context.tokens).toLowerCase();
 };
 
-export const limitsLabel = (usage?: ProviderUsageSnapshot) => {
+export const limitsLabel = (usage?: ProviderUsageRead) => {
   if (!usage) return 'Limits unavailable';
 
   if (usage.state === 'loading') return 'Limits loading';

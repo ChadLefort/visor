@@ -1,4 +1,5 @@
-import type { AgentStatus } from '@visor/shared/conversation';
+import { type AgentStatus, CONTEXT_LEVELS } from '@visor/shared/conversation';
+import { nearUsageLimit, USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 
 // Visor's status line colors, from the theme.
 const COLORS = {
@@ -27,15 +28,12 @@ export const thinkingColor = (level: string) => {
   }
 };
 
-/** Usage close enough to a limit to warn about, in red. */
-export const nearLimit = (percent: number | null) => percent !== null && percent > 75;
-
 export const usageColor = (percent: number | null) => {
   if (percent === null || !Number.isFinite(percent)) return COLORS.text;
 
-  if (nearLimit(percent)) return COLORS.red;
+  if (nearUsageLimit(percent)) return COLORS.red;
 
-  if (percent > 50) return COLORS.yellow;
+  if (percent > USAGE_LEVELS.warn) return COLORS.yellow;
 
   return COLORS.green;
 };
@@ -57,9 +55,9 @@ export const contextPercent = (context: AgentStatus['context']) => {
 export const contextColor = (percent: number | null) => {
   if (percent === null || !Number.isFinite(percent)) return COLORS.text;
 
-  if (percent > 85) return COLORS.red;
+  if (percent > CONTEXT_LEVELS.near) return COLORS.red;
 
-  if (percent > 65) return COLORS.yellow;
+  if (percent > CONTEXT_LEVELS.warn) return COLORS.yellow;
 
   return COLORS.green;
 };

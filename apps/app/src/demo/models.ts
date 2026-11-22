@@ -69,6 +69,7 @@ const account = (
   stale: false,
   limits: limits.map(([limitLabel, percentage, resetMinutes]) => ({
     label: limitLabel,
+    kind: 'window',
     percentage,
     percentageMeaning: 'used',
     resetLabel: resetIn(resetMinutes),
@@ -111,6 +112,7 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
           ...anthropic.limits,
           {
             label: 'Extra usage',
+            kind: 'extra',
             percentage: 49.4,
             percentageMeaning: 'used',
             resetLabel: null,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
+import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 import { usageColumns } from '@visor/cli-shared/views/ai-usage/ProviderUsage';
 import {
   getVisibleUsageLimits,
@@ -18,20 +18,28 @@ const createResult = (family: ProviderResult['family']): ProviderResult => ({
   name: family,
   status: 'success',
   limits: [
-    { label: '5-hour limit', percentage: 20, resetAt: null },
-    { label: 'Weekly limit', percentage: 30, resetAt: null },
-    { label: 'Monthly limit', percentage: 40, resetAt: null },
+    { label: '5-hour limit', kind: 'window', percentage: 20, resetAt: null },
+    { label: 'Weekly limit', kind: 'window', percentage: 30, resetAt: null },
+    { label: 'Monthly limit', kind: 'window', percentage: 40, resetAt: null },
   ],
 });
 
+const spark = (label: string) => ({
+  label: `GPT-5.3-Codex-Spark ${label}`,
+  kind: 'model' as const,
+  model: 'GPT-5.3-Codex-Spark',
+  percentage: 0,
+  resetAt: null,
+});
+
 describe('AI usage limit visibility', () => {
-  it('hides Codex Spark usage until expanded', () => {
+  it("hides Codex's model windows until expanded", () => {
     const result = createResult('openai-codex');
 
     result.limits = [
-      { label: '5-hour limit', percentage: 20, resetAt: null },
-      { label: 'GPT-5.3-Codex-Spark 5-hour limit', percentage: 0, resetAt: null },
-      { label: 'GPT-5.3-Codex-Spark Weekly limit', percentage: 0, resetAt: null },
+      { label: '5-hour limit', kind: 'window', percentage: 20, resetAt: null },
+      spark('5-hour limit'),
+      spark('Weekly limit'),
     ];
 
     expect(getVisibleUsageLimits(result, false).map((limit) => limit.label)).toEqual([
@@ -53,7 +61,7 @@ describe('AI usage limit visibility', () => {
 
     result.limits = [
       ...result.limits,
-      { label: 'Fable Weekly limit', percentage: 63, resetAt: null },
+      { label: 'Fable Weekly limit', kind: 'model', model: 'Fable', percentage: 63, resetAt: null },
     ];
 
     expect(getVisibleUsageLimits(result, false)).toEqual(result.limits);
@@ -62,11 +70,12 @@ describe('AI usage limit visibility', () => {
   });
 });
 
-const limit = (label: string, percentage: number | null, resetAt: string | null = null) => ({
-  label,
-  percentage,
-  resetAt,
-});
+const limit = (
+  label: string,
+  percentage: number | null,
+  resetAt: string | null = null,
+  kind: UsageLimit['kind'] = 'window',
+) => ({ label, kind, percentage, resetAt });
 
 describe('AI usage labels', () => {
   it("names windows as the app's Usage page does", () => {
@@ -76,7 +85,9 @@ describe('AI usage labels', () => {
 
   it('reads a reset as a date, and extra usage as the next 1st', () => {
     expect(resetLabel(limit('Weekly limit', 40, '11-13 7:00 PM'))).toBe('↻ Nov 13, 7:00 PM');
-    expect(resetLabel(limit('Extra usage', 6), new Date(2026, 10, 7))).toBe('↻ Dec 1');
+    expect(resetLabel(limit('Extra usage', 6, null, 'extra'), new Date(2026, 10, 7))).toBe(
+      '↻ Dec 1',
+    );
     expect(resetLabel(limit('Weekly limit', 40, 'soon'))).toBe('');
   });
 
@@ -133,7 +144,6 @@ describe('usageColumns', () => {
     const narrow = usageColumns(results, 58, false);
 
     expect(wide.bar).toBe(medium.bar);
-    expect(wide.space).toBe(190);
     expect(narrow.bar).toBeLessThan(medium.bar);
     expect(narrow.width).toBeLessThanOrEqual(58);
   });

@@ -2,7 +2,10 @@
 import { expect, test } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import {
+  type ProviderUsageSnapshot,
+  providerUsageSnapshot,
+} from '@visor/shared/models/provider-usage';
 
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
@@ -17,7 +20,7 @@ const provider = (id: string, name: string, configured = false) => ({
   ...(configured ? { signOut: true } : {}),
 });
 
-const codexUsage: ProviderUsageSnapshot = {
+const codexUsage: ProviderUsageSnapshot = providerUsageSnapshot({
   state: 'ready',
   providerId: 'openai-codex',
   family: 'openai-codex',
@@ -36,6 +39,7 @@ const codexUsage: ProviderUsageSnapshot = {
     limits: [
       {
         label: 'Weekly limit',
+        kind: 'window',
         percentage: 42,
         percentageMeaning: 'used',
         resetLabel: null,
@@ -43,7 +47,7 @@ const codexUsage: ProviderUsageSnapshot = {
       },
     ],
   },
-};
+});
 
 test('Settings lists connected providers with their accounts, the rest as tiles, and signs out of one', async () => {
   const signedOut: unknown[] = [];

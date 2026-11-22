@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { queryUsageJson } from '@visor/cli-shared/features/ai-usage/json';
 import { fetchReadOnlyClaudeCodeUsage } from '@visor/cli-shared/features/ai-usage/providers/anthropic';
 import type { UsageFetch } from '@visor/cli-shared/features/ai-usage/request';
+import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
 
 const originalConfigDir = process.env.CLAUDE_CONFIG_DIR;
 // A folder this file makes for itself. It is deleted after every test, so it must never be worked
@@ -192,7 +193,7 @@ describe("Claude Code's file login refresh", () => {
     expect(readFileSync(credentialsPath, 'utf8')).toBe(before);
 
     const json = await queryUsageJson(
-      { protocolVersion: 3, family: 'claude-code' },
+      { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'claude-code' },
       {
         signal: AbortSignal.timeout(5000),
         fetch: usageFetch('next-access'),

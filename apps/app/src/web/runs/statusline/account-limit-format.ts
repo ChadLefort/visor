@@ -1,4 +1,7 @@
-import type { ProviderUsageBanked } from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageBanked,
+  ProviderUsageLimitKind,
+} from '@visor/shared/models/provider-usage';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -42,10 +45,10 @@ export const bankedLabel = ({ count, expiresLabel }: ProviderUsageBanked) => {
 
 // Extra usage is monthly paid credits; providers report no reset time, but they renew on the 1st.
 export const limitReset = (
-  limit: { label: string; resetLabel: string | null },
+  limit: { kind: ProviderUsageLimitKind; resetLabel: string | null },
   now = new Date(),
 ) =>
-  limit.label === 'Extra usage' && limit.resetLabel === null
+  limit.kind === 'extra' && limit.resetLabel === null
     ? `↻ ${MONTHS[(now.getMonth() + 1) % 12]} 1`
     : formatUsageReset(limit.resetLabel);
 

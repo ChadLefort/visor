@@ -9,7 +9,6 @@ import { AccountLimitsContent } from './AccountLimits';
 import { contextColor, contextPercent, usageColor } from './color';
 import { ContextBurdenList } from './ContextBurden';
 import { ContextDetails } from './StatusDetails';
-import { usageMeters } from './usage-warning';
 
 // The ring's radius in a 20 unit box, and the length of its whole stroke.
 const RADIUS = 8;
@@ -92,7 +91,7 @@ type UsageRingProps = { usage?: ProviderUsageSnapshot };
  * work Anthropic account's extra usage spend against its monthly limit.
  */
 export const UsageRing = ({ usage }: UsageRingProps) => {
-  const { primary } = usageMeters(usage);
+  const primary = usage?.primary;
   const percent = primary?.percentage ?? null;
 
   return (

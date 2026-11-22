@@ -14,6 +14,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { PROVIDER_USAGE_PROTOCOL_VERSION as VERSION } from '@visor/shared/models/provider-usage';
+
 const entry = resolve(import.meta.dirname, 'index.ts');
 
 const usageModule = pathToFileURL(
@@ -103,13 +105,13 @@ const run = (input: string, args: string[] = []) =>
 
 const unavailable = (family: string) => {
   const started = Date.now();
-  const result = run(JSON.stringify({ protocolVersion: 3, family }));
+  const result = run(JSON.stringify({ protocolVersion: VERSION, family }));
 
   expect(result.error).toBeUndefined();
   expect(result.status).toBe(1);
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toEqual({
-    protocolVersion: 3,
+    protocolVersion: VERSION,
     ok: false,
     error: { code: 'USAGE_UNAVAILABLE', message: 'Usage is unavailable.' },
   });
@@ -117,7 +119,7 @@ const unavailable = (family: string) => {
 };
 
 it("returns the Codex sign-in's account through pi-usage without exposing or changing credentials", () => {
-  const result = run(JSON.stringify({ protocolVersion: 3, family: 'openai-codex' }));
+  const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'openai-codex' }));
 
   expect(result.error).toBeUndefined();
   expect(result.status).toBe(0);
@@ -135,11 +137,19 @@ it("returns the Codex sign-in's account through pi-usage without exposing or cha
 });
 
 it.each([
-  ['unknown family', '{"protocolVersion":2,"family":"openai"}', []],
-  ['an old version', '{"protocolVersion":1,"family":"codex"}', []],
-  ['credential injection', '{"protocolVersion":2,"family":"codex","token":"fake-secret"}', []],
+  ['unknown family', JSON.stringify({ protocolVersion: VERSION, family: 'codex' }), []],
+  ['an old version', JSON.stringify({ protocolVersion: VERSION - 1, family: 'openai-codex' }), []],
+  [
+    'credential injection',
+    JSON.stringify({ protocolVersion: VERSION, family: 'openai-codex', token: 'fake-secret' }),
+    [],
+  ],
   ['oversize input', 'x'.repeat(4097), []],
-  ['extra arguments', '{"protocolVersion":2,"family":"codex"}', ['--usage']],
+  [
+    'extra arguments',
+    JSON.stringify({ protocolVersion: VERSION, family: 'openai-codex' }),
+    ['--usage'],
+  ],
 ] as const)('rejects %s with only a protocol error', (_name, input, args) => {
   const result = run(input, [...args]);
 
@@ -147,7 +157,7 @@ it.each([
   expect(result.status).toBe(1);
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toEqual({
-    protocolVersion: 3,
+    protocolVersion: VERSION,
     ok: false,
     error: { code: 'INVALID_REQUEST', message: 'Invalid usage JSON request.' },
   });
@@ -155,7 +165,7 @@ it.each([
 });
 
 it("reads Pi's Anthropic sign-in with the token Pi renews and saves, invoking no helpers", () => {
-  const result = run(JSON.stringify({ protocolVersion: 3, family: 'anthropic' }));
+  const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
 
   expect(result.error).toBeUndefined();
   expect(result.status).toBe(0);
@@ -193,7 +203,7 @@ it.each(['symlink', 'oversize', 'malformed'] as const)(
       writeFileSync(authPath, kind === 'oversize' ? ' '.repeat(262145) : '{fake-secret');
     }
 
-    const result = run(JSON.stringify({ protocolVersion: 3, family: 'anthropic' }));
+    const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
 
     // Pi can't read a sign-in from it, so there's no account, and nothing of the file shows.
     expect(result.status).toBe(0);
@@ -214,7 +224,7 @@ it('rejects an already aborted query before accessing credentials', () => {
       '--eval',
       `import { queryUsageJson } from ${JSON.stringify(usageModule)};
       const controller = new AbortController(); controller.abort();
-      try { await queryUsageJson({protocolVersion:2,family:'codex'},{signal:controller.signal}); process.exit(2); }
+      try { await queryUsageJson({protocolVersion:${VERSION},family:'openai-codex'},{signal:controller.signal}); process.exit(2); }
       catch (error) { if (error?.name !== 'AbortError') throw error; console.log('aborted'); }`,
     ],
     {
@@ -238,11 +248,11 @@ it('reads its config.json in JSON mode and leaves out what it switches off', () 
     JSON.stringify({ ai_usage: { anthropic: false } }),
   );
 
-  const result = run(JSON.stringify({ protocolVersion: 3, family: 'anthropic' }));
+  const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
 
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual({
-    protocolVersion: 3,
+    protocolVersion: VERSION,
     ok: true,
     family: 'anthropic',
     account: null,

@@ -1,5 +1,10 @@
 import { isRecord } from '@visor/shared/json-shape';
-import type { ProviderUsageLimitAmount } from '@visor/shared/models/provider-usage';
+import {
+  isUsageCurrency,
+  type ProviderUsageLimitAmount,
+  type ProviderUsageLimitKind,
+  usageShare,
+} from '@visor/shared/models/provider-usage';
 
 import { accountNameOf, claudeCodeAccountName } from '../auth/account-name';
 import {
@@ -69,19 +74,54 @@ const formatLabel = (key: string): string =>
 type AnthropicBucket = {
   key: string;
   label: string;
+  kind: ProviderUsageLimitKind;
+  model?: string;
   order: number;
-  pct: number;
+  pct: number | null;
   resetsAt: string | null;
+  amount?: ProviderUsageLimitAmount;
 };
 
-const createAnthropicError = (errorMessage: string): ProviderResult => ({
-  id: 'anthropic',
-  family: 'anthropic',
-  name: 'Anthropic',
-  status: 'error',
-  limits: [],
-  errorMessage,
-});
+const amountOf = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+
+/**
+ * Extra usage's spend this month against its monthly limit, in the account's currency. Anthropic
+ * counts both in the currency's minor units, so they're scaled by its decimal places.
+ */
+const extraUsageAmount = (
+  bucket: Record<string, unknown>,
+): ProviderUsageLimitAmount | undefined => {
+  const { currency, decimal_places: places } = bucket;
+
+  if (!isUsageCurrency(currency) || typeof places !== 'number' || !/^[0-6]$/.test(String(places)))
+    return undefined;
+
+  const scale = 10 ** places;
+  const used = amountOf(bucket.used_credits);
+  const limit = amountOf(bucket.monthly_limit);
+
+  if (used === undefined && limit === undefined) return undefined;
+
+  return {
+    ...(used === undefined ? {} : { used: used / scale }),
+    ...(used !== undefined && limit !== undefined
+      ? { remaining: Math.max(0, limit - used) / scale }
+      : {}),
+    ...(limit === undefined ? {} : { limit: limit / scale }),
+    unit: 'currency',
+    currency,
+  };
+};
+
+// A share of a limit from its amounts, when Anthropic gives none of its own.
+const amountShare = (amount?: ProviderUsageLimitAmount) =>
+  amount?.used !== undefined && amount.limit !== undefined && amount.limit > 0
+    ? (amount.used / amount.limit) * 100
+    : null;
+
+const createAnthropicError = (errorMessage: string) =>
+  createProviderErrorResult(STATIC_USAGE_PROVIDERS.anthropic, errorMessage);
 
 const getAnthropicApiError = (data: Record<string, unknown>) => {
   if (!data.error) return null;
@@ -99,26 +139,39 @@ const getAnthropicApiError = (data: Record<string, unknown>) => {
 const getBucketResetAt = (bucket: Record<string, unknown>): string | null =>
   typeof bucket.resets_at === 'string' ? bucket.resets_at : null;
 
-const extractAnthropicBuckets = (data: Record<string, unknown>) => {
+const utilizationOf = (bucket: Record<string, unknown>) =>
+  typeof bucket.utilization === 'number' && Number.isFinite(bucket.utilization)
+    ? bucket.utilization
+    : null;
+
+/**
+ * The plan's windows, and extra usage while it's switched on. Its spend comes along when it's
+ * asked for, and gives its share when Anthropic leaves that out.
+ */
+const extractAnthropicBuckets = (data: Record<string, unknown>, spend: boolean) => {
   const buckets: AnthropicBucket[] = [];
 
-  for (const [key, value] of Object.entries(data)) {
-    if (!validBuckets.has(key) || !value || typeof value !== 'object' || Array.isArray(value))
-      continue;
+  for (const [key, bucket] of Object.entries(data)) {
+    if (!validBuckets.has(key) || !isRecord(bucket)) continue;
 
-    const bucket = value as Record<string, unknown>;
+    const extra = key === 'extra_usage';
 
     // Extra usage is monthly paid credits, reported even while it is switched off.
-    if (key === 'extra_usage' && bucket.is_enabled !== true) continue;
+    if (extra && bucket.is_enabled !== true) continue;
 
-    if (typeof bucket.utilization !== 'number' || !Number.isFinite(bucket.utilization)) continue;
+    const amount = extra && spend ? extraUsageAmount(bucket) : undefined;
+    const pct = utilizationOf(bucket) ?? amountShare(amount);
+
+    if (pct === null && !amount) continue;
 
     buckets.push({
       key,
       label: formatLabel(key),
+      kind: extra ? 'extra' : 'window',
       order: windowOrder.get(key) ?? 999,
-      pct: bucket.utilization,
+      pct,
       resetsAt: getBucketResetAt(bucket),
+      ...(amount ? { amount } : {}),
     });
   }
 
@@ -152,6 +205,8 @@ const extractScopedBuckets = (data: Record<string, unknown>) =>
       {
         key: `seven_day ${model}`,
         label: `${model} Weekly limit`,
+        kind: 'model',
+        model,
         order: (windowOrder.get('seven_day') ?? 999) + 0.5,
         pct: entry.percent,
         resetsAt: getBucketResetAt(entry),
@@ -188,17 +243,22 @@ const failedAnthropicResponse = (response: Response): ProviderResult => {
   };
 };
 
+const ANTHROPIC_OAUTH = 'https://api.anthropic.com/api/oauth';
+
+const anthropicGet = (token: string, path: string, options: UsageRequestOptions) =>
+  (options.fetch ?? fetch)(`${ANTHROPIC_OAUTH}/${path}`, {
+    redirect: 'error',
+    headers: { Authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20' },
+  });
+
+/** An account's windows, with what its extra usage has cost when `spend` asks for it. */
 export const fetchAnthropicUsage = async (
   token: string,
   options: UsageRequestOptions = {},
+  spend = false,
 ): Promise<ProviderResult> => {
   try {
-    const response = await (options.fetch ?? fetch)('https://api.anthropic.com/api/oauth/usage', {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'anthropic-beta': 'oauth-2025-04-20',
-      },
-    });
+    const response = await anthropicGet(token, 'usage', options);
 
     if (!response.ok) return failedAnthropicResponse(response);
 
@@ -209,7 +269,7 @@ export const fetchAnthropicUsage = async (
       return createAnthropicError(apiError);
     }
 
-    const buckets = [...extractAnthropicBuckets(data), ...extractScopedBuckets(data)];
+    const buckets = [...extractAnthropicBuckets(data, spend), ...extractScopedBuckets(data)];
 
     if (buckets.length === 0) {
       return {
@@ -224,8 +284,11 @@ export const fetchAnthropicUsage = async (
 
     const limits: UsageLimit[] = sortAnthropicBuckets(buckets).map((bucket) => ({
       label: bucket.label,
-      percentage: Math.round(bucket.pct * 10) / 10,
+      kind: bucket.kind,
+      ...(bucket.model ? { model: bucket.model } : {}),
+      percentage: bucket.pct === null ? null : usageShare(bucket.pct),
       resetAt: formatResetDate(bucket.resetsAt),
+      ...(bucket.amount ? { amount: bucket.amount } : {}),
     }));
 
     return {
@@ -259,9 +322,7 @@ const isExpired = (credentials: { expiresAt: number }) => Date.now() >= credenti
 // profile endpoint gives them. Nothing when it can't say.
 const anthropicAccountName = async (token: string, options: UsageRequestOptions = {}) => {
   try {
-    const response = await (options.fetch ?? fetch)('https://api.anthropic.com/api/oauth/profile', {
-      headers: { Authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20' },
-    });
+    const response = await anthropicGet(token, 'profile', options);
 
     if (!response.ok) return undefined;
 
@@ -280,44 +341,10 @@ const piSignInRequired = (): ProviderResult => ({
   signInRequired: true,
 });
 
-/**
- * Puts extra usage's spend and monthly limit beside its percentage, or adds it from them when the
- * usage endpoint gave no percentage. A work account is billed this way, so it's the one to watch.
- */
-const withExtraUsage = (
-  result: ProviderResult,
-  amount: ProviderUsageLimitAmount | null,
-): ProviderResult => {
-  if (!amount || result.status !== 'success') return result;
-
-  const { used, limit } = amount;
-
-  const extra: UsageLimit = {
-    label: 'Extra usage',
-    percentage:
-      used !== undefined && limit !== undefined && limit > 0
-        ? Math.round((used / limit) * 1000) / 10
-        : null,
-    resetAt: null,
-  };
-
-  const current = result.limits.find((item) => item.label === 'Extra usage') ?? extra;
-
-  return {
-    ...result,
-    limits: [
-      ...result.limits.filter((item) => item !== current),
-      { ...current, percentage: current.percentage ?? extra.percentage, amount },
-    ],
-  };
-};
-
-// Pi's Anthropic sign-in, which Pi refreshes and saves itself when it's about to expire, with its
-// extra usage as pi-usage reads it.
-const fetchPiUsage = async (
-  options: UsageRequestOptions & { signal?: AbortSignal } = {},
-): Promise<ProviderResult | null> => {
-  const host = await usageHost();
+// Pi's Anthropic sign-in, which Pi refreshes and saves itself when it's about to expire. It's the
+// work account, billed by its extra usage, so that comes with what it has cost.
+const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<ProviderResult | null> => {
+  const host = await (options.host ?? usageHost)();
   const pi = await host.anthropicToken();
 
   if (pi === 'sign-in-required') return piSignInRequired();
@@ -335,20 +362,15 @@ const fetchPiUsage = async (
 
   options.onSource?.('pi-oauth');
 
-  // One read of Anthropic's usage serves both: the windows first, then pi-usage's extra usage,
-  // which gets the same answer back.
-  const [result, accountName] = await host.run(() =>
-    Promise.all([fetchAnthropicUsage(pi.token, options), anthropicAccountName(pi.token, options)]),
-  );
+  const [result, accountName] = await Promise.all([
+    fetchAnthropicUsage(pi.token, options, true),
+    anthropicAccountName(pi.token, options),
+  ]);
 
   // Pi had just refreshed the token, so a refusal means the sign-in itself is gone.
   if (result.errorMessage === INVALID_OAUTH_TOKEN_ERROR) return piSignInRequired();
 
-  const extra = await host
-    .extraUsage(options.signal ?? AbortSignal.timeout(15_000))
-    .catch(() => null);
-
-  return { ...withExtraUsage(result, extra), ...(accountName ? { accountName } : {}) };
+  return accountName ? { ...result, accountName } : result;
 };
 
 const fetchClaudeKeychainUsage = async (): Promise<AuthenticatedUsage | null> => {
@@ -472,8 +494,8 @@ const fetchClaudeCodeUsage = async (): Promise<ProviderResult> => {
   return usage ? named({ ...usage.result, ...claudeCode }) : createNotConfiguredResult(claudeCode);
 };
 
-const fetchPiOnlyUsage = async (): Promise<ProviderResult> =>
-  (await fetchPiUsage()) ?? createNotConfiguredResult(STATIC_USAGE_PROVIDERS.anthropic);
+const fetchPiOnlyUsage = async (options: UsageRequestOptions): Promise<ProviderResult> =>
+  (await fetchPiUsage(options)) ?? createNotConfiguredResult(STATIC_USAGE_PROVIDERS.anthropic);
 
 const formatTime = (timestamp: number) =>
   new Date(timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -535,8 +557,10 @@ const cachedUsage = async (
   return result;
 };
 
-export const fetchConfiguredAnthropicUsage = (): Promise<ProviderResult> =>
-  cachedUsage('anthropic-usage', STATIC_USAGE_PROVIDERS.anthropic, fetchPiOnlyUsage);
+export const fetchConfiguredAnthropicUsage = (
+  options: UsageRequestOptions = {},
+): Promise<ProviderResult> =>
+  cachedUsage('anthropic-usage', STATIC_USAGE_PROVIDERS.anthropic, () => fetchPiOnlyUsage(options));
 
 export const fetchConfiguredClaudeCodeUsage = (): Promise<ProviderResult> =>
   cachedUsage('claude-code-usage', STATIC_USAGE_PROVIDERS['claude-code'], fetchClaudeCodeUsage);

@@ -49,12 +49,27 @@ export const usageAccountLabel = (provider: string) => {
 export const providerUsageFamily = (provider: string): ProviderUsageFamily | null =>
   isFamily(provider) ? provider : null;
 
-export const usageWindowKind = (label: string) => {
+/**
+ * What a limit counts: a window of time, one model's own window, Anthropic's extra usage (paid
+ * credits beyond the plan, billed monthly) or an allowance counted in money or units.
+ */
+export const PROVIDER_USAGE_LIMIT_KINDS = ['window', 'model', 'extra', 'credits'] as const;
+
+export type ProviderUsageLimitKind = (typeof PROVIDER_USAGE_LIMIT_KINDS)[number];
+
+/** Which icon a limit takes: a clock for hours, a calendar for days and longer, coins for credits. */
+export const usageWindowKind = ({
+  label,
+  kind,
+}: {
+  label: string;
+  kind: ProviderUsageLimitKind;
+}) => {
   if (/hour|minute/i.test(label)) return 'clock';
 
   if (/week|day|month/i.test(label)) return 'calendar';
 
-  return /extra|credit|usage/i.test(label) ? 'credits' : 'gauge';
+  return kind === 'extra' || kind === 'credits' ? 'credits' : 'gauge';
 };
 
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -84,18 +99,6 @@ export const PROVIDER_USAGE_LABELS = {
   xai: 'xAI',
 } as const satisfies Record<ProviderUsageFamily, string>;
 
-const LIMIT_LABEL =
-  /^(?:[0-9]{1,3}-hour|5-min|24-hour|30-day|Session|Weekly|Daily|Monthly|Rolling) limit$/;
-
-const OTHER_LIMIT_LABEL = /^(?:Limit(?: [1-9][0-9]?)?|Auto|API|Extra usage)$/;
-
-// A model's own window: a Claude subscription counts Fable's use apart from its weekly limit.
-const MODEL_LIMIT_LABEL = /^Fable Weekly limit$/;
-
-/** The limit names Visor's own readers may report; they replace any other with `Limit <n>`. */
-export const isProviderUsageLimitLabel = (label: string) =>
-  LIMIT_LABEL.test(label) || OTHER_LIMIT_LABEL.test(label) || MODEL_LIMIT_LABEL.test(label);
-
 /** The most limits one account reports. */
 export const PROVIDER_USAGE_MAX_LIMITS = 32;
 
@@ -123,18 +126,37 @@ export const ProviderUsageBankedSchema = z.object({
 
 export type ProviderUsageBanked = z.infer<typeof ProviderUsageBankedSchema>;
 
+const MAX_TEXT = 80;
+
 // One short line a provider wrote, such as a limit's or a balance's name, with no control or
 // formatting characters.
 const TextSchema = z
   .string()
-  .check(z.minLength(1), z.maxLength(80), z.regex(/^[^\p{Cc}\p{Cf}]+$/u));
+  .check(z.minLength(1), z.maxLength(MAX_TEXT), z.regex(/^[^\p{Cc}\p{Cf}]+$/u));
+
+/** Text a provider wrote as one short line: control and format characters become spaces. */
+export const usageText = (text: string) =>
+  text
+    .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_TEXT);
+
+/** A share to one decimal, as limits report it. */
+export const usageShare = (value: number) => Math.round(value * 10) / 10;
 
 const AmountSchema = z.number().check(z.refine(Number.isFinite));
 
 /** Money in US dollars, money in another currency the reading names, or a plain count. */
 export const PROVIDER_USAGE_UNITS = ['usd', 'currency', 'count'] as const;
 
-const CurrencySchema = z.string().check(z.regex(/^[A-Z]{3}$/));
+const CURRENCY = /^[A-Z]{3}$/;
+
+const CurrencySchema = z.string().check(z.regex(CURRENCY));
+
+/** Whether a provider's currency is an ISO code, the only kind a reading carries. */
+export const isUsageCurrency = (currency: unknown): currency is string =>
+  typeof currency === 'string' && CURRENCY.test(currency);
 
 /**
  * An allowance counted in money or units rather than a percentage: how much of the limit is used
@@ -150,6 +172,9 @@ const LimitAmountSchema = z.object({
 
 const LimitSchema = z.object({
   label: TextSchema,
+  kind: z.enum(PROVIDER_USAGE_LIMIT_KINDS),
+  /** The model a `model` limit counts alone, like Fable. */
+  model: z.optional(TextSchema),
   percentage: z.nullable(z.number().check(z.gte(0))),
   percentageMeaning: z.literal('used'),
   resetLabel: z.nullable(z.string().check(z.regex(PROVIDER_USAGE_RESET_LABEL))),
@@ -288,7 +313,7 @@ export const CopilotUsageChoiceSchema = z.strictObject({
 });
 
 /** The version of visor's usage JSON API, which a change in its shape bumps. */
-export const PROVIDER_USAGE_PROTOCOL_VERSION = 3;
+export const PROVIDER_USAGE_PROTOCOL_VERSION = 4;
 
 /** What Visor asks visor's usage JSON mode for: one family's account, and nothing that could carry a credential. */
 export const ProviderUsageRequestSchema = z.strictObject({
@@ -354,31 +379,95 @@ const consistent = ({ state, providerId, family, account }: UsageShape) => {
   return !account || account.label === PROVIDER_USAGE_LABELS[expected];
 };
 
+const ProviderUsageStateSchema = z.object({
+  state: z.enum(['unavailable', 'loading', 'ready', 'error']),
+  reason: z.optional(
+    z.enum([
+      'provider-not-selected',
+      'unsupported-provider',
+      'adapter-not-configured',
+      'account-not-configured',
+      'no-limits-reported',
+      'closed',
+      // The visor that reads usage is older than this Visor.
+      'cli-outdated',
+    ]),
+  ),
+  /** The visor that's too old to read usage, for a `cli-outdated` reason. */
+  cliPath: z.optional(z.string().check(z.maxLength(4096))),
+  providerId: z.nullable(z.string().check(z.regex(/^[a-zA-Z0-9_-]{1,100}$/))),
+  family: z.nullable(z.enum(PROVIDER_USAGE_FAMILIES)),
+  label: z.literal('Provider account limits'),
+  account: z.nullable(ProviderUsageAccountSchema),
+  observedAt: z.nullable(TimestampSchema),
+  cacheAgeMs: z.nullable(AgeSchema),
+  stale: z.boolean(),
+});
+
+/** A provider's usage as Visor keeps it, before the meters are worked out from its account. */
+export const ProviderUsageReadSchema = ProviderUsageStateSchema.check(z.refine(consistent));
+
+export type ProviderUsageRead = z.infer<typeof ProviderUsageReadSchema>;
+
+const MeterSchema = z.object({
+  label: TextSchema,
+  kind: z.enum(PROVIDER_USAGE_LIMIT_KINDS),
+  percentage: z.number().check(z.gte(0)),
+});
+
+export type ProviderUsageMeter = z.infer<typeof MeterSchema>;
+
+/** The most windows a status line shows for one account. */
+const MAX_METERS = 3;
+
 export const ProviderUsageSnapshotSchema = z
-  .object({
-    state: z.enum(['unavailable', 'loading', 'ready', 'error']),
-    reason: z.optional(
-      z.enum([
-        'provider-not-selected',
-        'unsupported-provider',
-        'adapter-not-configured',
-        'account-not-configured',
-        'no-limits-reported',
-        'closed',
-        // The visor that reads usage is older than this Visor.
-        'cli-outdated',
-      ]),
-    ),
-    /** The visor that's too old to read usage, for a `cli-outdated` reason. */
-    cliPath: z.optional(z.string().check(z.maxLength(4096))),
-    providerId: z.nullable(z.string().check(z.regex(/^[a-zA-Z0-9_-]{1,100}$/))),
-    family: z.nullable(z.enum(PROVIDER_USAGE_FAMILIES)),
-    label: z.literal('Provider account limits'),
-    account: z.nullable(ProviderUsageAccountSchema),
-    observedAt: z.nullable(TimestampSchema),
-    cacheAgeMs: z.nullable(AgeSchema),
-    stale: z.boolean(),
+  .extend(ProviderUsageStateSchema, {
+    /** The windows a status line shows, a model's own left for the details. */
+    meters: z.array(MeterSchema).check(z.maxLength(MAX_METERS)),
+    /** The one a usage ring shows: the fullest meter, or extra usage on an account billed by it. */
+    primary: z.nullable(MeterSchema),
   })
   .check(z.refine(consistent));
 
 export type ProviderUsageSnapshot = z.infer<typeof ProviderUsageSnapshotSchema>;
+
+/** Usage past this share warns in yellow, and past the near one in red. */
+export const USAGE_LEVELS = { warn: 50, near: 75 } as const;
+
+/** Usage close enough to a limit to warn about. */
+export const nearUsageLimit = (percent: number | null) =>
+  percent !== null && percent > USAGE_LEVELS.near;
+
+const metersOf = (account: ProviderUsageAccount | null): ProviderUsageMeter[] =>
+  account?.status === 'success'
+    ? account.limits
+        .flatMap(({ label, kind, percentage }) =>
+          percentage === null || kind === 'model' ? [] : [{ label, kind, percentage }],
+        )
+        .slice(0, MAX_METERS)
+    : [];
+
+// An Anthropic account that reports what its extra usage has cost is billed by it, so that's the
+// one to watch, whatever the plan windows say.
+const billedBy = (account: ProviderUsageAccount | null) => {
+  const extra =
+    account?.status === 'success'
+      ? account.limits.find(({ kind, amount }) => kind === 'extra' && amount)
+      : undefined;
+
+  return extra?.percentage == null
+    ? null
+    : { label: extra.label, kind: extra.kind, percentage: extra.percentage };
+};
+
+/** A usage read with the meters a status line and a ring show, worked out once for every client. */
+export const providerUsageSnapshot = (read: ProviderUsageRead): ProviderUsageSnapshot => {
+  const meters = metersOf(read.account);
+  const peak = Math.max(...meters.map(({ percentage }) => percentage));
+
+  return {
+    ...read,
+    meters,
+    primary: billedBy(read.account) ?? meters.find(({ percentage }) => percentage === peak) ?? null,
+  };
+};

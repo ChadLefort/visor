@@ -1,16 +1,17 @@
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 
-const isCodexSparkLimit = (result: ProviderResult, limit: UsageLimit) =>
-  result.family === 'openai-codex' && /codex[-_\s]?spark/i.test(limit.label);
+// Codex reports separate windows for its extra models, which only show on request.
+const isCodexModelLimit = (result: ProviderResult, limit: UsageLimit) =>
+  result.family === 'openai-codex' && limit.kind === 'model';
 
 export const getVisibleUsageLimits = (result: ProviderResult, showMore: boolean): UsageLimit[] => {
   if (result.status !== 'success' || showMore) return result.limits;
 
-  return result.limits.filter((limit) => !isCodexSparkLimit(result, limit));
+  return result.limits.filter((limit) => !isCodexModelLimit(result, limit));
 };
 
 export const hasHiddenUsageLimits = (results: ProviderResult[]): boolean =>
-  results.some((result) => result.limits.some((limit) => isCodexSparkLimit(result, limit)));
+  results.some((result) => result.limits.some((limit) => isCodexModelLimit(result, limit)));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -31,7 +32,7 @@ export const resetLabel = (limit: UsageLimit, now = new Date()) => {
 
   if (date) return `↻ ${date}`;
 
-  return limit.label === 'Extra usage' ? `↻ ${MONTHS[(now.getMonth() + 1) % 12]} 1` : '';
+  return limit.kind === 'extra' ? `↻ ${MONTHS[(now.getMonth() + 1) % 12]} 1` : '';
 };
 
 type UsageNote = {
@@ -39,7 +40,7 @@ type UsageNote = {
   text: string;
 };
 
-/** What a provider adds to its windows: banked resets, why its reading is old, or credits used. */
+/** What a provider adds to its windows: banked resets, or why its reading is old. */
 export const usageNote = (result: ProviderResult): UsageNote | undefined => {
   const detail = result.status === 'success' ? result.detail : undefined;
   const banked = result.status === 'success' ? result.banked : undefined;

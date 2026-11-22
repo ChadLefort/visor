@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
+
 import { queryUsageJson } from '../json';
 import type { UsageFetch } from '../request';
 import { copilotOrganization, readCopilotOrganizationUsage } from './copilot-organization';
@@ -79,6 +81,7 @@ describe('readCopilotOrganizationUsage', () => {
       limits: [
         {
           label: 'Included credits',
+          kind: 'credits',
           percentage: 86,
           resetAt: expect.stringMatching(/^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/),
           resetTime: Date.UTC(2026, 11, 1),
@@ -247,7 +250,7 @@ describe('the chosen Copilot pool', () => {
     });
 
     const response = await queryUsageJson(
-      { protocolVersion: 3, family: 'github-copilot' },
+      { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'github-copilot' },
       {
         signal: AbortSignal.timeout(5000),
         fetch: fetcher,

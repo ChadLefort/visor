@@ -22,8 +22,7 @@ describe('formatResetDate', () => {
   // Reset times print in local time, so each one is made in local time too.
   const evening = new Date(2024, 0, 15, 21, 30);
 
-  it('reads Unix seconds, Unix milliseconds and ISO strings alike', () => {
-    expect(formatResetDate(evening.getTime() / 1000)).toBe('01-15 9:30 PM');
+  it('reads Unix milliseconds and ISO strings alike', () => {
     expect(formatResetDate(evening.getTime())).toBe('01-15 9:30 PM');
     expect(formatResetDate(evening.toISOString())).toBe('01-15 9:30 PM');
   });

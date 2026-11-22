@@ -1,22 +1,22 @@
-# Read-only usage JSON API v3
+# Read-only usage JSON API v4
 
 `visor --ai-usage-json` queries account usage without a TUI, in either build. Use the flag alone. This interface does not use the managed workspace protocol, scheduler or config wizard. The interactive `visor usage` view is separate.
 
 The app and visor share one definition of the contract in [`packages/shared/src/models/provider-usage.ts`](../../packages/shared/src/models/provider-usage.ts): the request schema, the families and their labels, the limit and reset label patterns, the limit and reading caps and the credential sources. visor reads each family through one entry in `USAGE_READERS`, in `packages/cli-shared/src/features/ai-usage/providers.ts`.
 
-Version 3 replaced version 2's `codex` and `github-copilot` families with one family per Pi provider, and added `amount`, `readings` and a filled `resetAt`. A v2 request gets `INVALID_REQUEST`, so a Visor and a visor from either side of the change don't read each other's usage. Rebuild the CLI with the app.
+Version 4 added each limit's `kind`, and `model` for a model's own window. Version 3 had replaced version 2's `codex` and `github-copilot` families with one family per Pi provider, and added `amount`, `readings` and a filled `resetAt`. A request in an older version gets `INVALID_REQUEST`, so a Visor and a visor from either side of a change don't read each other's usage. Rebuild the CLI with the app.
 
 ## Send a request
 
 Send one JSON object, then close stdin:
 
 ```sh
-printf '%s\n' '{"protocolVersion":3,"family":"openai-codex"}' | visor --ai-usage-json
+printf '%s\n' '{"protocolVersion":4,"family":"openai-codex"}' | visor --ai-usage-json
 ```
 
 | Field             | Values                                                |
 | ----------------- | ----------------------------------------------------- |
-| `protocolVersion` | `3`                                                   |
+| `protocolVersion` | `4`                                                   |
 | `family`          | `anthropic`, `claude-code`, or a Pi provider id below |
 
 A request selects one family. `anthropic` is Pi's Anthropic sign-in and `claude-code` is Claude Code's own. visor reads both itself. Every other family is a Pi provider read through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension: `openai-codex`, `openai`, `github-copilot`, `openrouter`, `fireworks`, `vercel-ai-gateway`, `opencode-go` and `xai`. pi-usage reads more providers than these. visor asks only for these.
@@ -37,7 +37,7 @@ visor starts one Pi session of its own for usage: Pi's model runtime over `~/.pi
 
 Pi resolves each provider's credential and refreshes an OAuth sign-in within five minutes of its expiry, under its own lock, writing `auth.json` as Pi in a terminal would. pi-usage sends a credential only to its provider's official usage endpoint and checks the provider's resolved origin first. visor turns redirects off for those endpoints, for the usage session's own requests only. A credentials file that isn't a regular file fails the read rather than block.
 
-For `anthropic`, visor reads the plan windows itself, with the access token Pi resolves, and adds pi-usage's Claude extra usage. pi-usage reads extra usage only when `anthropicExtraUsage` is on in `~/.pi/agent/pi-usage.json`. visor turns it on the first time, unless the file already sets it either way. Both come from one read of Anthropic's usage endpoint. visor's read runs first, and the session hands pi-usage the same answer for 30 seconds, matched by the token.
+For `anthropic`, visor reads the plan windows and Claude extra usage itself, with the access token Pi resolves, from one read of Anthropic's usage endpoint. Extra usage carries what it has cost this month against its monthly limit.
 
 | Family       | Credential                     | Reports                                                        |
 | ------------ | ------------------------------ | -------------------------------------------------------------- |
@@ -56,7 +56,7 @@ When an organization pays for the owner's Copilot seat, the seat itself reports 
 { "github-copilot": { "organization": "acme" } }
 ```
 
-No file, no `github-copilot` key, or a file that isn't a small regular file of this shape reads the owner's own seat through pi-usage. The request doesn't change, so protocol v3 stays as it was.
+No file, no `github-copilot` key, or a file that isn't a small regular file of this shape reads the owner's own seat through pi-usage. The request doesn't change with the choice.
 
 Pi's Copilot sign-in can't read an organization's billing, so visor reads it with the GitHub CLI's login, from `gh auth token`, which needs an owner or billing manager of the organization. It asks GitHub, with API version `2026-03-10`:
 
@@ -82,7 +82,7 @@ Stdout contains exactly one UTF-8 JSON object and a newline. A completed observa
 
 ```json
 {
-  "protocolVersion": 3,
+  "protocolVersion": 4,
   "ok": true,
   "family": "openrouter",
   "account": {
@@ -95,6 +95,7 @@ Stdout contains exactly one UTF-8 JSON object and a newline. A completed observa
     "limits": [
       {
         "label": "Key limit",
+        "kind": "credits",
         "percentage": 60,
         "percentageMeaning": "used",
         "resetLabel": null,
@@ -124,7 +125,7 @@ Each family has one account at most. `account` is `null` when the family has no 
 
 `readings` are what an account reports beside its limits, like a prepaid balance, spend this month or a plan's status. Each keeps its own label, unit and currency. They're never combined across providers or currencies.
 
-Visor's own Anthropic readers name windows from a fixed list and number the rest `Limit <n>`. A Claude subscription that counts Fable's use in a weekly window of its own reports it as `Fable Weekly limit`. pi-usage names its windows by their length, like `5-hour limit` or `Weekly limit`, after their group for a model's own limits, like `GPT-Codex-Spark Weekly limit`. Other names are the provider's, cleaned of control characters and cut to 80 characters.
+Each limit says what it counts in `kind`: `window` for a window of time, `model` for one model's own window, with the model's name in `model`, `extra` for Anthropic's extra usage, and `credits` for an allowance counted in money or units. Visor's own Anthropic readers name windows from a fixed list, like `5-hour limit`, and a model's own window after the model, like `Fable Weekly limit`. pi-usage names its windows by their length, like `5-hour limit` or `Weekly limit`, after the model for a model's own limits, like `GPT-Codex-Spark Weekly limit`. Other names are the provider's, cleaned of control characters and cut to 80 characters.
 
 `resetLabel` is the human-formatted time in the process timezone, or null. `resetAt` is the same instant as an ISO time when the reader knows it, and null otherwise. Anthropic's own windows give only the label. Optional `banked: {count, expiresLabel}` reports Codex rate limit resets banked for later; it is absent when the account has none.
 
@@ -136,7 +137,7 @@ visor fetches machine observations fresh. They neither read nor write the human 
 
 ```json
 {
-  "protocolVersion": 3,
+  "protocolVersion": 4,
   "ok": false,
   "error": { "code": "USAGE_UNAVAILABLE", "message": "Usage is unavailable." }
 }

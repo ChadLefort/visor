@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -23,27 +23,9 @@ const codexUsage = {
   credits: { has_credits: true, balance: 12 },
 };
 
-// Only fixture answers: a Codex usage reading, and a refresh Anthropic turns down.
+// Only fixture answers: a Codex usage reading, and refreshes turned down or unreachable.
 const answer = (url: string) => {
   if (url === 'https://chatgpt.com/backend-api/wham/usage') return Response.json(codexUsage);
-
-  if (url === 'https://api.anthropic.com/api/oauth/usage')
-    return Response.json({
-      five_hour: { utilization: 10 },
-      extra_usage: {
-        is_enabled: true,
-        currency: 'USD',
-        decimal_places: 2,
-        used_credits: 12000,
-        monthly_limit: 50000,
-      },
-    });
-
-  if (url === 'https://api.anthropic.com/api/oauth/profile')
-    return Response.json({
-      account: { email: 'work@example.com' },
-      organization: { name: 'Work' },
-    });
 
   // xAI turns its refresh down for good; GitHub can't be reached just now.
   if (url.includes('/oauth/token') || url.includes('/oauth2/token'))
@@ -132,10 +114,8 @@ it('reads a provider through pi-usage in a session of its own, never following a
   const host = await usageHost();
 
   expect(host.signedIn()).toEqual(['openai-codex', 'github-copilot', 'xai']);
-  // Claude extra usage is on for an owner who hasn't chosen, as a work account is billed by it.
-  expect(JSON.parse(await readFile(join(folder, 'pi-usage.json'), 'utf8'))).toMatchObject({
-    anthropicExtraUsage: true,
-  });
+  // Visor changes none of pi-usage's settings.
+  expect(existsSync(join(folder, 'pi-usage.json'))).toBe(false);
 
   const result = await host.query('openai-codex', AbortSignal.timeout(5000));
 
@@ -199,24 +179,8 @@ it('asks to sign in again only for a refresh turned down for good', async () => 
   expect(unreachable?.signInRequired).toBeUndefined();
 });
 
-it("reads Anthropic's usage once for the plan windows and Claude extra usage both", async () => {
+it("hands over Pi's Anthropic sign-in for visor's own reader", async () => {
   const { usageHost } = await import('./host');
-  const host = await usageHost();
-  const reads = () => requests.filter(({ url }) => url.endsWith('/api/oauth/usage')).length;
-  const before = reads();
 
-  expect(await host.anthropicToken()).toEqual({ token: 'sk-ant-oat-fixture' });
-  await host.run(() =>
-    fetch('https://api.anthropic.com/api/oauth/usage', {
-      headers: { Authorization: 'Bearer sk-ant-oat-fixture' },
-    }),
-  );
-  expect(await host.extraUsage(AbortSignal.timeout(5000))).toEqual({
-    used: 120,
-    remaining: 380,
-    limit: 500,
-    unit: 'currency',
-    currency: 'USD',
-  });
-  expect(reads() - before).toBe(1);
+  expect(await (await usageHost()).anthropicToken()).toEqual({ token: 'sk-ant-oat-fixture' });
 });

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { type AgentStatus, AgentStatusSchema } from '@visor/shared/conversation';
 import {
   PROVIDER_USAGE_LABELS,
+  PROVIDER_USAGE_PROTOCOL_VERSION,
   type ProviderUsageAccount,
   providerUsageFamily,
   type ProviderUsageSnapshot,
@@ -30,6 +31,7 @@ const account = (): ProviderUsageAccount => ({
   limits: [
     {
       label: '5-hour limit',
+      kind: 'window',
       percentage: 45,
       percentageMeaning: 'used',
       resetLabel: '01-02 3:00 PM',
@@ -50,7 +52,10 @@ const codexProtocolTests = () => {
       const usage = createProviderUsage({
         transport: async (request) => {
           calls++;
-          expect(request).toEqual({ protocolVersion: 3, family: provider });
+          expect(request).toEqual({
+            protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
+            family: provider,
+          });
 
           return { ...account(), label: PROVIDER_USAGE_LABELS[provider] };
         },
@@ -352,8 +357,8 @@ const cacheKeyTests = () => {
     usage.readSnapshot({ provider: 'openai' });
     await tick();
     expect(requests).toEqual([
-      { protocolVersion: 3, family: 'openai-codex' },
-      { protocolVersion: 3, family: 'openai' },
+      { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'openai-codex' },
+      { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'openai' },
     ]);
     usage.close();
     expect(signals.every((signal) => signal.aborted)).toBe(true);

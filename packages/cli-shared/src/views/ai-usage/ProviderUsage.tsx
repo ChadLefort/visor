@@ -41,7 +41,6 @@ export const usageColumns = (results: ProviderResult[], paneWidth: number, showM
     name,
     reset,
     bar,
-    space: paneWidth,
     width: Math.min(paneWidth, fixed + bar),
   };
 };
@@ -56,7 +55,7 @@ const WINDOW_ICONS = {
   gauge: icons.gauge,
 };
 
-const windowIcon = (label: string) => WINDOW_ICONS[usageWindowKind(label)];
+const windowIcon = (limit: UsageLimit) => WINDOW_ICONS[usageWindowKind(limit)];
 
 type LimitRowProps = { limit: UsageLimit; columns: UsageColumns };
 
@@ -66,7 +65,7 @@ const LimitRow = ({ limit, columns }: LimitRowProps) => {
   return (
     <box flexDirection="row" gap={GAP}>
       <text flexShrink={0} width={ICON} fg={hex.muted}>
-        {windowIcon(limit.label)}
+        {windowIcon(limit)}
       </text>
       <text flexShrink={0} width={columns.name} wrapMode="none" truncate fg={hex.secondary}>
         {windowLabel(limit.label)}

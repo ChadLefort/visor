@@ -2,20 +2,12 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { isRecord } from '@visor/shared/json-shape';
+import { usageText } from '@visor/shared/models/provider-usage';
 
 import { readJsonFile } from './json';
 
 // One short line, as the usage views show an account's name.
-const nameOf = (value: unknown) => {
-  if (typeof value !== 'string') return undefined;
-
-  const name = value
-    .replace(/[\p{Cc}\p{Cf}]+/gu, '')
-    .trim()
-    .slice(0, 80);
-
-  return name || undefined;
-};
+const nameOf = (value: unknown) => (typeof value === 'string' && usageText(value)) || undefined;
 
 /** An Anthropic account's email, or else its organization, from its OAuth profile. */
 export const accountNameOf = (profile: unknown) => {

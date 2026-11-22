@@ -1,15 +1,15 @@
 import { expect, it } from 'bun:test';
 
-import type {
-  ProviderUsageAccount,
-  ProviderUsageSnapshot,
+import {
+  type ProviderUsageAccount,
+  type ProviderUsageRead,
+  providerUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 import { Dialog } from 'react-aria-components';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { AccountLimits, AccountLimitsContent } from './AccountLimits';
 import { limitsLabel } from './format';
-import { usageMeters } from './usage-warning';
 
 const account: ProviderUsageAccount = {
   label: 'Codex',
@@ -21,6 +21,7 @@ const account: ProviderUsageAccount = {
   limits: [
     {
       label: 'Five-hour window',
+      kind: 'window',
       percentage: 0,
       percentageMeaning: 'used',
       resetLabel: '10-24 9:47 AM',
@@ -28,6 +29,7 @@ const account: ProviderUsageAccount = {
     },
     {
       label: 'Weekly window',
+      kind: 'window',
       percentage: 42.5,
       percentageMeaning: 'used',
       resetLabel: '10-25 1:00 PM',
@@ -36,7 +38,7 @@ const account: ProviderUsageAccount = {
   ],
 };
 
-const usage: ProviderUsageSnapshot = {
+const usage: ProviderUsageRead = {
   state: 'ready',
   providerId: 'openai-codex',
   family: 'openai-codex',
@@ -52,6 +54,7 @@ const unreported: ProviderUsageAccount = {
   limits: [
     {
       label: 'Usage window',
+      kind: 'window',
       percentage: null,
       percentageMeaning: 'used',
       resetLabel: null,
@@ -60,26 +63,28 @@ const unreported: ProviderUsageAccount = {
   ],
 };
 
-const content = (value?: ProviderUsageSnapshot) =>
+const content = (value?: ProviderUsageRead) =>
   renderToStaticMarkup(
     <Dialog>
-      <AccountLimitsContent usage={value} />
+      <AccountLimitsContent usage={value && providerUsageSnapshot(value)} />
     </Dialog>,
   );
+
+const limits = (value?: ProviderUsageRead) =>
+  renderToStaticMarkup(<AccountLimits usage={value && providerUsageSnapshot(value)} />);
 
 it('retains usage meters during background refresh without loading text or a layout change', () => {
   const ready = { ...usage, stale: false, account: { ...account, stale: false } };
 
   // The backend marks the account stale while it reads it again.
-  const refreshing: ProviderUsageSnapshot = {
+  const refreshing: ProviderUsageRead = {
     ...ready,
     state: 'loading',
     stale: true,
     account: { ...account, stale: true },
   };
 
-  const render = (value: ProviderUsageSnapshot) =>
-    renderToStaticMarkup(<AccountLimits usage={value} />);
+  const render = (value: ProviderUsageRead) => limits(value);
 
   expect(render(refreshing)).toBe(render(ready));
   expect(content(refreshing)).toBe(content(ready));
@@ -103,7 +108,7 @@ it('renders compact summary fallbacks for missing, unreported and loading usage'
     [{ ...usage, account: unreported }, 'Limits'],
     [{ ...usage, state: 'loading', account: null }, '…'],
   ] as const) {
-    const html = renderToStaticMarkup(<AccountLimits usage={value} />);
+    const html = limits(value);
 
     expect(html).toContain(`class="limits-summary-compact" aria-hidden="true">${label}</span>`);
   }
@@ -153,7 +158,7 @@ it('asks for a sign-in rather than calling a signed-out account unavailable', ()
   expect(html).not.toContain('Usage unavailable for this account');
 });
 
-const singleWeekly = (): ProviderUsageSnapshot => ({
+const singleWeekly = (): ProviderUsageRead => ({
   ...usage,
   stale: false,
   account: {
@@ -162,6 +167,7 @@ const singleWeekly = (): ProviderUsageSnapshot => ({
     limits: [
       {
         label: 'Weekly',
+        kind: 'window',
         percentage: 25,
         percentageMeaning: 'used',
         resetLabel: '10-24 9:47 AM',
@@ -174,7 +180,7 @@ const singleWeekly = (): ProviderUsageSnapshot => ({
 it('shows each window as a rounded percentage, without combining them or inventing unknown ones', () => {
   const single = singleWeekly();
 
-  const trigger = renderToStaticMarkup(<AccountLimits usage={single} />);
+  const trigger = limits(single);
 
   expect(trigger).toContain('aria-label="Provider account limits: Weekly: 25% used"');
   expect(trigger).toContain('>25%</span>');
@@ -184,9 +190,7 @@ it('shows each window as a rounded percentage, without combining them or inventi
 });
 
 it('shows one percentage per window, rounded on the status line', () => {
-  const windows = renderToStaticMarkup(
-    <AccountLimits usage={{ ...singleWeekly(), account: { ...account, stale: false } }} />,
-  );
+  const windows = limits({ ...singleWeekly(), account: { ...account, stale: false } });
 
   expect(windows.match(/class="limits-meter-item"/g)).toHaveLength(2);
   expect(windows).toContain('>0%</span>');
@@ -194,24 +198,20 @@ it('shows one percentage per window, rounded on the status line', () => {
 });
 
 it('shows no percentage for windows without a reported one', () => {
-  const unknown = renderToStaticMarkup(
-    <AccountLimits
-      usage={{
-        ...singleWeekly(),
-        account: {
-          ...account,
-          limits: account.limits.map((limit) => ({ ...limit, percentage: null })),
-        },
-      }}
-    />,
-  );
+  const unknown = limits({
+    ...singleWeekly(),
+    account: {
+      ...account,
+      limits: account.limits.map((limit) => ({ ...limit, percentage: null })),
+    },
+  });
 
   expect(unknown).not.toContain('class="limits-meter-item"');
   expect(unknown).not.toContain('>0%</span>');
 });
 
 it('marks stale meters', () => {
-  const stale = renderToStaticMarkup(<AccountLimits usage={{ ...singleWeekly(), stale: true }} />);
+  const stale = limits({ ...singleWeekly(), stale: true });
 
   expect(stale).toContain('Weekly: 25% used · stale');
   expect(stale).toContain('class="limits-meter-item" data-peak="true" style="color:var(--muted)"');
@@ -245,15 +245,11 @@ it.each([
 
     if (!first) throw new Error('Missing fixture limit.');
 
-    const html = renderToStaticMarkup(
-      <AccountLimits
-        usage={{
-          ...usage,
-          stale: false,
-          account: { ...account, stale: false, limits: [{ ...first, percentage: percent }] },
-        }}
-      />,
-    );
+    const html = limits({
+      ...usage,
+      stale: false,
+      account: { ...account, stale: false, limits: [{ ...first, percentage: percent }] },
+    });
 
     expect(html).toContain(
       `class="runtime-segment runtime-select runtime-quota"${warning} style="color:${color}"`,
@@ -321,34 +317,31 @@ it('shows unavailable, loading and failed states without implying zero quota', (
     }),
   ).toContain('The visor at /opt/old/visor is older than this Visor. Rebuild it.');
 
-  const trigger = renderToStaticMarkup(<AccountLimits usage={{ ...usage, account: unreported }} />);
+  const trigger = limits({ ...usage, account: unreported });
 
   expect(trigger).toContain('aria-label="Provider account limits: Limits · stale"');
 });
 
 it('shows the 5-hour and weekly windows with extra usage in the status line', () => {
-  const html = renderToStaticMarkup(
-    <AccountLimits
-      usage={{
-        ...usage,
-        stale: false,
-        account: {
-          ...account,
-          stale: false,
-          limits: [
-            ...account.limits.slice(0, 2),
-            {
-              label: 'Extra usage',
-              percentage: 49.4,
-              percentageMeaning: 'used',
-              resetLabel: null,
-              resetAt: null,
-            },
-          ],
+  const html = limits({
+    ...usage,
+    stale: false,
+    account: {
+      ...account,
+      stale: false,
+      limits: [
+        ...account.limits.slice(0, 2),
+        {
+          label: 'Extra usage',
+          kind: 'extra',
+          percentage: 49.4,
+          percentageMeaning: 'used',
+          resetLabel: null,
+          resetAt: null,
         },
-      }}
-    />,
-  );
+      ],
+    },
+  });
 
   expect(html.match(/limits-meter-item/g)).toHaveLength(3);
   // Rounded on the status line; its label and the popover keep the decimal.
@@ -356,7 +349,7 @@ it('shows the 5-hour and weekly windows with extra usage in the status line', ()
   expect(html).toContain('Extra usage: 49.4% used');
 });
 
-const claudeCode = (limits: ProviderUsageAccount['limits']): ProviderUsageSnapshot => ({
+const claudeCode = (limits: ProviderUsageAccount['limits']): ProviderUsageRead => ({
   ...usage,
   providerId: 'claude-code',
   family: 'claude-code',
@@ -364,8 +357,14 @@ const claudeCode = (limits: ProviderUsageAccount['limits']): ProviderUsageSnapsh
   account: { ...account, label: 'Claude Code', stale: false, limits },
 });
 
-const usageWindow = (label: string, percentage: number, resetLabel: string) => ({
+const usageWindow = (
+  label: string,
+  percentage: number,
+  resetLabel: string,
+  kind: 'window' | 'model' = 'window',
+) => ({
   label,
+  kind,
   percentage,
   percentageMeaning: 'used' as const,
   resetLabel,
@@ -376,7 +375,7 @@ it("shows a Claude Code account's Fable window beside its weekly one, and no res
   const weekly = usageWindow('Weekly limit', 40, '10-27 12:00 AM');
 
   const html = content(
-    claudeCode([weekly, usageWindow('Fable Weekly limit', 63, '10-28 9:00 AM')]),
+    claudeCode([weekly, usageWindow('Fable Weekly limit', 63, '10-28 9:00 AM', 'model')]),
   );
 
   for (const text of ['Fable Weekly', 'aria-valuetext="63% used"', '↻ Oct 28, 9:00 AM'])
@@ -392,7 +391,7 @@ it("shows a Claude Code account's Fable window beside its weekly one, and no res
   expect(without).not.toContain('limits-banked');
 });
 
-const work: ProviderUsageSnapshot = {
+const work: ProviderUsageRead = {
   ...usage,
   providerId: 'anthropic',
   family: 'anthropic',
@@ -405,6 +404,7 @@ const work: ProviderUsageSnapshot = {
       { ...account.limits[1]!, label: 'Weekly limit', percentage: 70 },
       {
         label: 'Extra usage',
+        kind: 'extra',
         percentage: 24,
         percentageMeaning: 'used',
         resetLabel: null,
@@ -416,9 +416,17 @@ const work: ProviderUsageSnapshot = {
 };
 
 it("leads a work Anthropic account's ring with its extra usage spend, and shows the amounts", () => {
-  expect(usageMeters(work).primary).toEqual({ label: 'Extra usage', percentage: 24 });
+  expect(providerUsageSnapshot(work).primary).toEqual({
+    label: 'Extra usage',
+    kind: 'extra',
+    percentage: 24,
+  });
   // Without amounts, extra usage is one window among the rest and the fullest leads.
-  expect(usageMeters(usage).primary).toEqual({ label: 'Weekly window', percentage: 42.5 });
+  expect(providerUsageSnapshot(usage).primary).toEqual({
+    label: 'Weekly window',
+    kind: 'window',
+    percentage: 42.5,
+  });
 
   const html = content(work);
 
@@ -474,7 +482,7 @@ it("says why a reading is old, and names the account it's for", () => {
 });
 
 it('shows an organization’s Copilot pool as credits used of its limit, with the spend beyond it apart', () => {
-  const copilot: ProviderUsageSnapshot = {
+  const copilot: ProviderUsageRead = {
     ...usage,
     providerId: 'github-copilot',
     family: 'github-copilot',
@@ -488,6 +496,7 @@ it('shows an organization’s Copilot pool as credits used of its limit, with th
       limits: [
         {
           label: 'Included credits',
+          kind: 'credits',
           percentage: 86,
           percentageMeaning: 'used',
           resetLabel: '11-30 6:00 PM',
@@ -501,7 +510,11 @@ it('shows an organization’s Copilot pool as credits used of its limit, with th
 
   const html = content(copilot);
 
-  expect(usageMeters(copilot).primary).toEqual({ label: 'Included credits', percentage: 86 });
+  expect(providerUsageSnapshot(copilot).primary).toEqual({
+    label: 'Included credits',
+    kind: 'credits',
+    percentage: 86,
+  });
   expect(html).toContain('acme');
   expect(html).toContain('Included credits');
   expect(html).toContain('6,533 of 7,600 used');
