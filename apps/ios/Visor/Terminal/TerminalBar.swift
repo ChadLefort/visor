@@ -88,7 +88,8 @@ private struct BarIcon: View {
       .font(.system(size: 17, weight: .medium))
       .foregroundStyle(active ? Palette.accent : Palette.text)
       .frame(width: 44, height: 40)
-      .background(active ? Palette.accentSoft : Palette.panelLight.opacity(0.6), in: .capsule)
+      .background(active ? Palette.accentSoft : Palette.panelLight, in: .capsule)
+      .overlay(Capsule().stroke(active ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1))
       .buttonStyle(.plain)
       .sensoryFeedback(.selection, trigger: active)
   }
@@ -108,6 +109,7 @@ private struct KeyCap: View {
         .padding(.horizontal, 6)
         .frame(minWidth: 42, minHeight: 38)
         .background(Palette.panelLight, in: .rect(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.border, lineWidth: 1))
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
@@ -130,7 +132,8 @@ private struct StickyKey: View {
         in: .rect(cornerRadius: 9)
       )
       .overlay {
-        if state == .once { RoundedRectangle(cornerRadius: 9).stroke(Palette.accent, lineWidth: 1) }
+        RoundedRectangle(cornerRadius: 9)
+          .stroke(state == .once ? Palette.accent : state == .off ? Palette.border : .clear, lineWidth: 1)
       }
       .contentShape(.rect)
       .onTapGesture { state = state == .off ? .once : .off }
@@ -158,7 +161,10 @@ private struct ActionKey: View {
       .font(.system(size: 16, weight: .medium))
       .foregroundStyle(active ? Palette.accent : Palette.text)
       .frame(width: 40, height: 38)
-      .background(active ? Palette.accentSoft : .clear, in: .rect(cornerRadius: 9))
+      .background(active ? Palette.accentSoft : Palette.panelLight, in: .rect(cornerRadius: 9))
+      .overlay(
+        RoundedRectangle(cornerRadius: 9).stroke(active ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1)
+      )
       .buttonStyle(.plain)
   }
 }

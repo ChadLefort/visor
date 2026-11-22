@@ -103,7 +103,8 @@ struct NumberRow: View {
             .font(.mono(17, weight: .medium))
             .foregroundStyle(Palette.text)
             .frame(width: 46, height: 44)
-            .background(Palette.panelLight.opacity(0.7), in: .rect(cornerRadius: 12))
+            .background(Palette.panelLight, in: .rect(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border, lineWidth: 1))
             .buttonStyle(.plain)
         }
       }
@@ -161,7 +162,7 @@ struct PanelTile: View {
           .font(.mono(12, weight: .semibold))
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
-          .minimumScaleFactor(0.7)
+          .fixedSize()
           .padding(.horizontal, 6)
           .padding(.vertical, 3)
           .background(Palette.bg.opacity(0.6), in: .rect(cornerRadius: 6))
@@ -170,7 +171,9 @@ struct PanelTile: View {
     }
     .padding(.horizontal, 10)
     .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .leading)
-    .background(Palette.panelLight.opacity(0.55), in: .rect(cornerRadius: 12))
+    // Solid, with an edge, so each tile stands out on the panel's glass.
+    .background(Palette.panelLight, in: .rect(cornerRadius: 12))
+    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border, lineWidth: 1))
     .contentShape(.rect)
   }
 }
