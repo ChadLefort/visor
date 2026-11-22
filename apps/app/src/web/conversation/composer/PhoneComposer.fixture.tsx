@@ -6,7 +6,10 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import {
+  type ProviderUsageSnapshot,
+  providerUsageSnapshot,
+} from '@visor/shared/models/provider-usage';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { toast } from '@visor/ui/toast';
 import { Toasts } from '@visor/ui/Toasts';
@@ -42,7 +45,7 @@ client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } }
 const params = new URLSearchParams(location.search);
 
 // `?usage` has the account near its weekly limit.
-const providerUsage: ProviderUsageSnapshot = {
+const providerUsage: ProviderUsageSnapshot = providerUsageSnapshot({
   state: 'ready',
   providerId: 'anthropic',
   family: 'anthropic',
@@ -60,6 +63,7 @@ const providerUsage: ProviderUsageSnapshot = {
     limits: [
       {
         label: '5-hour limit',
+        kind: 'window',
         percentage: 38,
         percentageMeaning: 'used',
         resetLabel: null,
@@ -67,6 +71,7 @@ const providerUsage: ProviderUsageSnapshot = {
       },
       {
         label: 'Weekly limit',
+        kind: 'window',
         percentage: 87,
         percentageMeaning: 'used',
         resetLabel: null,
@@ -74,7 +79,7 @@ const providerUsage: ProviderUsageSnapshot = {
       },
     ],
   },
-};
+});
 
 // An idle chat of a few turns, as a phone shows it, on a model that's there to pick.
 const idle = activitySnapshot('waiting', '2026-01-01T00:00:00Z');

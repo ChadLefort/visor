@@ -2,13 +2,14 @@ import type { ProviderFamily, ProviderResult } from '@visor/cli-shared/features/
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import {
   isOwnUsageFamily,
+  OWN_USAGE_FAMILIES,
   PI_USAGE_FAMILIES,
   type PiUsageFamily,
   type ProviderUsageFamily,
 } from '@visor/shared/models/provider-usage';
 
 import { claudeCodeLoginAvailable } from './auth/anthropic';
-import { usageHost } from './pi-usage/host';
+import { type UsageHost, usageHost } from './pi-usage/host';
 import {
   fetchConfiguredAnthropicUsage,
   fetchConfiguredClaudeCodeUsage,
@@ -31,7 +32,7 @@ export type AiUsageProviderDefinition = {
 
 type UsageReader = {
   /** How the TUI loads it. */
-  load: () => Promise<ProviderResult>;
+  load: (options: UsageRequestOptions) => Promise<ProviderResult>;
   /**
    * How JSON mode reads it. Pi refreshes and saves its own sign-ins, and Claude Code's file login
    * is refreshed and written back the way Claude Code would, as the usage protocol describes; the
@@ -58,14 +59,17 @@ const OWN_READERS: Record<OwnFamily, OwnReader> = {
   },
 };
 
-const readPiUsage = async (family: PiUsageFamily, signal: AbortSignal) =>
-  (await usageHost()).query(family, signal);
+const readPiUsage = async (
+  family: PiUsageFamily,
+  options: UsageRequestOptions,
+  signal: AbortSignal,
+) => (await (options.host ?? usageHost)()).query(family, signal);
 
 const piUsageReader = (family: PiUsageFamily): UsageReader => ({
-  load: async () =>
-    (await readPiUsage(family, AbortSignal.timeout(20_000))) ??
+  load: async (options) =>
+    (await readPiUsage(family, options, AbortSignal.timeout(20_000))) ??
     createNotConfiguredResult(piUsageProvider(family)),
-  read: ({ signal }) => readPiUsage(family, signal),
+  read: (options) => readPiUsage(family, options, options.signal),
 });
 
 // Copilot's own seat through pi-usage, or the organization pool the owner chose in Visor, which
@@ -74,12 +78,15 @@ const copilotReader = (): UsageReader => {
   const own = piUsageReader('github-copilot');
 
   return {
-    load: () => {
+    load: (options) => {
       const organization = copilotOrganization();
 
       return organization
-        ? readCopilotOrganizationUsage(organization, { signal: AbortSignal.timeout(20_000) })
-        : own.load();
+        ? readCopilotOrganizationUsage(organization, {
+            ...options,
+            signal: AbortSignal.timeout(20_000),
+          })
+        : own.load(options);
     },
     read: (options) => {
       const organization = copilotOrganization();
@@ -93,13 +100,16 @@ const copilotReader = (): UsageReader => {
   };
 };
 
+const piReader = (family: PiUsageFamily) =>
+  family === 'github-copilot' ? copilotReader() : piUsageReader(family);
+
 /** Each account family visor reads, in the order the TUI lists them. */
 export const USAGE_READERS: Record<ProviderUsageFamily, UsageReader> = {
   ...OWN_READERS,
-  ...(Object.fromEntries(
-    PI_USAGE_FAMILIES.map((family) => [family, piUsageReader(family)]),
-  ) as Record<PiUsageFamily, UsageReader>),
-  'github-copilot': copilotReader(),
+  ...(Object.fromEntries(PI_USAGE_FAMILIES.map((family) => [family, piReader(family)])) as Record<
+    PiUsageFamily,
+    UsageReader
+  >),
 };
 
 /** Whether config.json switches off one of the accounts visor reads itself. */
@@ -107,22 +117,24 @@ export const switchedOff = (family: ProviderUsageFamily, toggles?: AiUsageConfig
   isOwnUsageFamily(family) && toggles?.[family] === false;
 
 /** The pi-usage providers with a credential in Pi, which the TUI lists beside visor's own. */
-export const signedInPiUsageFamilies = async () => (await usageHost()).signedIn();
+export const signedInPiUsageFamilies = async (host: () => Promise<UsageHost> = usageHost) =>
+  (await host()).signedIn();
 
 /** The accounts the TUI shows: visor's own unless switched off, then Pi's signed-in providers. */
 export const getAiUsageProviders = (
   toggles: AiUsageConfig,
   piFamilies: readonly PiUsageFamily[],
+  options: UsageRequestOptions = {},
 ): AiUsageProviderDefinition[] => [
-  ...(['anthropic', 'claude-code'] as const).flatMap((family) => {
+  ...OWN_USAGE_FAMILIES.flatMap((family) => {
     const { load, available } = OWN_READERS[family];
 
     if (!toggles[family] || (available && !available())) return [];
 
-    return [{ ...STATIC_USAGE_PROVIDERS[family], fetch: load }];
+    return [{ ...STATIC_USAGE_PROVIDERS[family], fetch: () => load(options) }];
   }),
   ...piFamilies.map((family) => ({
     ...piUsageProvider(family),
-    fetch: USAGE_READERS[family].load,
+    fetch: () => USAGE_READERS[family].load(options),
   })),
 ];

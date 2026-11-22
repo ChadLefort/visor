@@ -1,7 +1,6 @@
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import {
   isOwnUsageFamily,
-  isProviderUsageLimitLabel,
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_MAX_LIMITS,
   PROVIDER_USAGE_MAX_READINGS,
@@ -18,16 +17,10 @@ import { switchedOff, USAGE_READERS } from './providers';
 import type { UsageFetch, UsageRequestOptions } from './request';
 import type { ProviderResult, UsageLimit } from './types';
 
-// Visor's own readers name only the windows the protocol knows; pi-usage's names come cleaned.
-const limitLabel = (family: ProviderUsageFamily, label: string, index: number) =>
-  !isOwnUsageFamily(family)
-    ? label
-    : isProviderUsageLimitLabel(label)
-      ? label
-      : `Limit ${index + 1}`;
-
-const toLimit = (family: ProviderUsageFamily, limit: UsageLimit, index: number) => ({
-  label: limitLabel(family, limit.label, index),
+const toLimit = (limit: UsageLimit) => ({
+  label: limit.label,
+  kind: limit.kind,
+  ...(limit.model ? { model: limit.model } : {}),
   percentage:
     typeof limit.percentage === 'number' &&
     Number.isFinite(limit.percentage) &&
@@ -67,10 +60,7 @@ const toAccount = (
     cacheAgeMs: 0,
     stale: false,
     ...(result.status === 'success' && result.banked ? { banked: result.banked } : {}),
-    limits:
-      result.status === 'success'
-        ? result.limits.map((limit, index) => toLimit(family, limit, index))
-        : [],
+    limits: result.status === 'success' ? result.limits.map(toLimit) : [],
     ...(readings.length ? { readings } : {}),
   };
 };
@@ -108,8 +98,7 @@ export const queryUsageJson = async (
 
 export const createBoundedUsageFetch = (
   signal: AbortSignal,
-  // Found on each call, so a fetch the usage session wraps later still applies.
-  transport: UsageFetch = (input, init) => fetch(input, init),
+  transport: UsageFetch = fetch,
 ): UsageFetch => {
   const bounded: UsageFetch = async (input, init) => {
     signal.throwIfAborted();

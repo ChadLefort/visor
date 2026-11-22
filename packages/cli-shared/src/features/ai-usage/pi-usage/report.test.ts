@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { toExtraUsage, toProviderResult } from './report';
+import { toProviderResult } from './report';
 
 const ready = (providerId: string, report: Record<string, unknown>) => ({
   status: 'ready',
@@ -48,12 +48,19 @@ it("names Codex's windows by their length and keeps a model's own limits apart",
   expect(result?.limits).toEqual([
     {
       label: '5-hour limit',
+      kind: 'window',
       percentage: 25,
       resetAt: expect.stringMatching(/^\d{2}-\d{2} /),
       resetTime: 1_900_000_000_000,
     },
-    { label: 'Weekly limit', percentage: 60, resetAt: null },
-    { label: 'GPT-Codex-Spark Weekly limit', percentage: 3, resetAt: null },
+    { label: 'Weekly limit', kind: 'window', percentage: 60, resetAt: null },
+    {
+      label: 'GPT-Codex-Spark Weekly limit',
+      kind: 'model',
+      model: 'GPT-Codex-Spark',
+      percentage: 3,
+      resetAt: null,
+    },
   ]);
 });
 
@@ -79,11 +86,18 @@ it('shares an allowance in money against its limit, and keeps balances and spend
   expect(result?.limits).toEqual([
     {
       label: 'Key limit',
+      kind: 'credits',
       percentage: 60,
       resetAt: null,
       amount: { remaining: 4, limit: 10, unit: 'usd' },
     },
-    { label: 'Spend', percentage: null, resetAt: null, amount: { used: 3, unit: 'usd' } },
+    {
+      label: 'Spend',
+      kind: 'credits',
+      percentage: null,
+      resetAt: null,
+      amount: { used: 3, unit: 'usd' },
+    },
   ]);
   expect(result?.readings).toEqual([
     { label: 'Usage this month', value: 6, unit: 'usd' },
@@ -141,31 +155,6 @@ it("turns malformed answers or another provider's report into an error, never da
       status: 'error',
       limits: [],
     });
-});
-
-it("reads Claude extra usage's spend, limit and what's left in its currency", () => {
-  const metric = (id: string, value: string) => ({
-    id,
-    label: id,
-    value,
-    unit: 'currency',
-    currency: 'EUR',
-  });
-
-  expect(
-    toExtraUsage(
-      ready('anthropic', {
-        buckets: [],
-        metrics: [
-          metric('extra-usage-used', '12.50'),
-          metric('extra-usage-limit', '100.00'),
-          metric('extra-usage-remaining', '87.50'),
-        ],
-      }),
-    ),
-  ).toEqual({ used: 12.5, remaining: 87.5, limit: 100, unit: 'currency', currency: 'EUR' });
-  expect(toExtraUsage(ready('anthropic', { buckets: [], metrics: [], notes: ['off'] }))).toBeNull();
-  expect(toExtraUsage({ status: 'unavailable', reason: 'unsupported' })).toBeNull();
 });
 
 it("shows an allowance with no limit, like Copilot's unlimited one, as unlimited, named by its login", () => {

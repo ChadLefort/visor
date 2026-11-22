@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { STATIC_USAGE_PROVIDERS } from '@visor/cli-shared/features/ai-usage/results';
-import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
+import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 import type { GithubPull } from '@visor/shared/github';
 
 const pull = (
@@ -23,8 +23,9 @@ const pull = (
   ...fields,
 });
 
-const limit = (label: string, percentage: number) => ({
+const limit = (label: string, percentage: number, kind: UsageLimit['kind'] = 'window') => ({
   label,
+  kind,
   percentage,
   resetAt: '11-07 3:00 PM',
 });
@@ -49,7 +50,7 @@ const usage: ProviderResult[] = [
     family: 'github-copilot',
     name: 'GitHub Copilot',
     status: 'success',
-    limits: [limit('Premium requests', 25)],
+    limits: [limit('Premium requests', 25, 'credits')],
   },
   { ...STATIC_USAGE_PROVIDERS.anthropic, status: 'not-configured', limits: [] },
 ];

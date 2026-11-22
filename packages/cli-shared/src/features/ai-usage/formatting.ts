@@ -27,11 +27,11 @@ export const usageWindowLabel = (minutes: number) => {
   return `${Math.round(minutes / 1440)}-day limit`;
 };
 
-/** A reset time as visor prints it, such as `03-14 9:30 PM`, from a date or Unix seconds or milliseconds. */
+/** A reset time as visor prints it, such as `03-14 9:30 PM`, from an ISO date or milliseconds. */
 export const formatResetDate = (raw: string | number | null): string | null => {
   if (raw === null) return null;
 
-  const date = new Date(typeof raw === 'number' && raw < 1e12 ? raw * 1000 : raw);
+  const date = new Date(raw);
 
   return Number.isNaN(date.getTime()) ? null : usageResetLabel(date);
 };

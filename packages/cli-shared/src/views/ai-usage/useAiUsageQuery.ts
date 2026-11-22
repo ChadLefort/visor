@@ -37,7 +37,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
   // Pi's providers with a credential, read once Pi's usage session has started.
   const signedIn = useQuery({
     queryKey: ['ai-usage', 'signed-in'],
-    queryFn: signedInPiUsageFamilies,
+    queryFn: () => signedInPiUsageFamilies(),
     staleTime: 60_000,
   });
 

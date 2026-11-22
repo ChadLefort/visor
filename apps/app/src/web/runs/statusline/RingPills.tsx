@@ -1,15 +1,14 @@
 import type { AgentStatus } from '@visor/shared/conversation';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import { windowLabel } from '@visor/shared/models/usage-labels';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { type ReactNode, Suspense } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
 
-import { windowLabel } from './account-limit-format';
 import { AccountLimitsContent } from './AccountLimits';
 import { contextColor, contextPercent, usageColor } from './color';
 import { ContextBurdenList } from './ContextBurden';
 import { ContextDetails } from './StatusDetails';
-import { usageMeters } from './usage-warning';
 
 // The ring's radius in a 20 unit box, and the length of its whole stroke.
 const RADIUS = 8;
@@ -92,7 +91,7 @@ type UsageRingProps = { usage?: ProviderUsageSnapshot };
  * work Anthropic account's extra usage spend against its monthly limit.
  */
 export const UsageRing = ({ usage }: UsageRingProps) => {
-  const { primary } = usageMeters(usage);
+  const primary = usage?.primary;
   const percent = primary?.percentage ?? null;
 
   return (

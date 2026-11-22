@@ -4,12 +4,13 @@ import { TextAttributes } from '@opentui/core';
 import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { windowLabel } from '@visor/shared/models/usage-labels';
 import type { ReactNode } from 'react';
 
 import { ProgressBar } from '../ai-usage/ProgressBar';
 import { getProviderStatusMessage } from '../ai-usage/provider-status';
 import { providerStyle } from '../ai-usage/provider-style';
-import { getVisibleUsageLimits, windowLabel } from '../ai-usage/usage-limits';
+import { getVisibleUsageLimits } from '../ai-usage/usage-limits';
 import type { RunningWorktree } from './home-data';
 
 type HomeSectionProps = {

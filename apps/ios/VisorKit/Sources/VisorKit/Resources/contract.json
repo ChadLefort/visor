@@ -4987,6 +4987,16 @@
     "windows": 6,
     "instructions": 4000
   },
+  "levels": {
+    "usage": {
+      "warn": 50,
+      "near": 75
+    },
+    "context": {
+      "warn": 65,
+      "near": 85
+    }
+  },
   "instanceColors": [
     "#4ec9b0",
     "#569cd6",

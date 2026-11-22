@@ -6,7 +6,10 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import {
+  type ProviderUsageSnapshot,
+  providerUsageSnapshot,
+} from '@visor/shared/models/provider-usage';
 import type { ModelOption } from '@visor/shared/types';
 import { runCommand } from '@visor/ui/commands/registry';
 import { createRoot } from 'react-dom/client';
@@ -59,7 +62,7 @@ client.setQueryData(DASHBOARD_KEY, {
   todos: [{ ...todo, title: 'Plan the release' }],
 });
 
-const usage: ProviderUsageSnapshot = {
+const usage: ProviderUsageSnapshot = providerUsageSnapshot({
   state: 'ready',
   providerId: 'anthropic',
   family: 'anthropic',
@@ -77,6 +80,7 @@ const usage: ProviderUsageSnapshot = {
     limits: [
       {
         label: 'Five-hour window',
+        kind: 'window',
         percentage: 3,
         percentageMeaning: 'used',
         resetLabel: null,
@@ -84,6 +88,7 @@ const usage: ProviderUsageSnapshot = {
       },
       {
         label: 'Weekly window',
+        kind: 'window',
         percentage: 100,
         percentageMeaning: 'used',
         resetLabel: null,
@@ -91,7 +96,7 @@ const usage: ProviderUsageSnapshot = {
       },
     ],
   },
-};
+});
 
 // The models and the default's limits, which `agent-held` leaves unread until the test calls
 // `releaseAgent`, to see the status line while they load.

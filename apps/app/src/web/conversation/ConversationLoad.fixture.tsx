@@ -8,7 +8,10 @@ import {
 } from '@tanstack/react-router';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import {
+  type ProviderUsageSnapshot,
+  providerUsageSnapshot,
+} from '@visor/shared/models/provider-usage';
 import type { Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { createRoot } from 'react-dom/client';
@@ -38,32 +41,34 @@ const params = new URLSearchParams(location.search);
 const chat = params.get('item') === 'chat';
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
-const usage = (percentage: number): ProviderUsageSnapshot => ({
-  state: 'ready',
-  providerId: 'anthropic',
-  family: 'anthropic',
-  label: 'Provider account limits',
-  observedAt: '2026-10-16T12:00:00.000Z',
-  cacheAgeMs: 0,
-  stale: false,
-  account: {
-    label: 'Anthropic',
-    credentialSource: 'pi-oauth',
-    status: 'success',
+const usage = (percentage: number): ProviderUsageSnapshot =>
+  providerUsageSnapshot({
+    state: 'ready',
+    providerId: 'anthropic',
+    family: 'anthropic',
+    label: 'Provider account limits',
     observedAt: '2026-10-16T12:00:00.000Z',
     cacheAgeMs: 0,
     stale: false,
-    limits: [
-      {
-        label: 'Weekly window',
-        percentage,
-        percentageMeaning: 'used',
-        resetLabel: null,
-        resetAt: null,
-      },
-    ],
-  },
-});
+    account: {
+      label: 'Anthropic',
+      credentialSource: 'pi-oauth',
+      status: 'success',
+      observedAt: '2026-10-16T12:00:00.000Z',
+      cacheAgeMs: 0,
+      stale: false,
+      limits: [
+        {
+          label: 'Weekly window',
+          kind: 'window',
+          percentage,
+          percentageMeaning: 'used',
+          resetLabel: null,
+          resetAt: null,
+        },
+      ],
+    },
+  });
 
 const ticket: Ticket = chat
   ? {

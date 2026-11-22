@@ -16,19 +16,14 @@ await mock.module('node:os', async () => {
 // Pi's Anthropic sign-in, as Pi hands its token over.
 let piToken: { token: string } | null = null;
 
-await mock.module('../pi-usage/host', () => ({
-  usageHost: async () => ({
-    anthropicToken: async () => piToken,
-    extraUsage: async () => null,
-    run: <T>(read: () => Promise<T>) => read(),
-  }),
-}));
-
 const fs = await import('node:fs');
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 
 const { fetchReadOnlyAnthropicUsage, fetchReadOnlyClaudeCodeUsage } = await import('./anthropic');
+const { fakeUsageHost } = await import('../pi-usage/host.fixture');
+
+const host = fakeUsageHost({ anthropicToken: async () => piToken });
 
 let home: string;
 
@@ -65,7 +60,7 @@ const fetch = mock(async (_url: string | URL | Request, init?: RequestInit) => {
   );
 }) as unknown as typeof globalThis.fetch;
 
-const options = () => ({ fetch, signal: AbortSignal.timeout(5000) });
+const options = () => ({ fetch, host, signal: AbortSignal.timeout(5000) });
 
 it("reads Claude Code's credentials file as its own login, apart from Pi's", async () => {
   piToken = { token: 'pi-token' };
@@ -107,6 +102,7 @@ const signIn = () =>
 
 const answering = (body: unknown) => ({
   fetch: mock(async () => Response.json(body)) as unknown as typeof globalThis.fetch,
+  host,
   signal: AbortSignal.timeout(5000),
 });
 
@@ -157,4 +153,39 @@ it('adds no model window when the account has none, or only ones it cannot name'
   expect(
     await labels({ ...usage, limits: [scoped('\u001b[31mFable', 5), { kind: 'weekly_scoped' }] }),
   ).toEqual(['5-hour limit', 'Weekly limit']);
+});
+
+it("puts the work account's extra usage spend beside its share, in its currency", async () => {
+  piToken = { token: 'pi-token' };
+
+  const extra = {
+    is_enabled: true,
+    currency: 'USD',
+    decimal_places: 2,
+    used_credits: 12000,
+    monthly_limit: 50000,
+  };
+
+  const anthropic = await fetchReadOnlyAnthropicUsage(
+    answering({ five_hour: { utilization: 10 }, extra_usage: { ...extra, utilization: 24 } }),
+  );
+
+  expect(anthropic?.limits.at(-1)).toMatchObject({
+    label: 'Extra usage',
+    kind: 'extra',
+    percentage: 24,
+    amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
+  });
+
+  // Without a share of its own, the spend against the limit gives it.
+  const unshared = await fetchReadOnlyAnthropicUsage(answering({ extra_usage: extra }));
+
+  expect(unshared?.limits).toMatchObject([{ kind: 'extra', percentage: 24 }]);
+
+  // An amount Anthropic can't scale is left out rather than guessed.
+  const unscaled = await fetchReadOnlyAnthropicUsage(
+    answering({ extra_usage: { ...extra, decimal_places: undefined, utilization: 24 } }),
+  );
+
+  expect(unscaled?.limits[0]?.amount).toBeUndefined();
 });

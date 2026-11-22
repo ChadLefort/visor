@@ -145,6 +145,4 @@ GitHub lets only an organization's owners and billing managers read its billing,
 
 The GitHub Copilot card then shows **Included credits**, how much of the pool the organization's seats have used this month. The pool resets at midnight UTC on the first of the month. **Additional usage** is what the organization has spent beyond the pool. GitHub doesn't report the pool's size, so Visor counts 1,900 credits for each Copilot Business seat and 3,900 for each Copilot Enterprise seat. For another plan it shows only what's used. `visor usage` and `visor --ai-usage-json` read the same pool.
 
-Visor turns on pi-usage's Claude extra usage the first time it reads usage, by setting `anthropicExtraUsage` in `~/.pi/agent/pi-usage.json`, unless you've already set it either way.
-
 A Claude subscription that limits Fable on its own shows Fable's weekly window beside the account's weekly one, and a Codex account with banked resets shows how many it has and when the next expires. Each appears only when the account has it.

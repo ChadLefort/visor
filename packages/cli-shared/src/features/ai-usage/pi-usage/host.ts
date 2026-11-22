@@ -6,12 +6,12 @@ import { join } from 'node:path';
 import type { Model } from '@earendil-works/pi-ai';
 import type { EventBus, ExtensionContext, ExtensionFactory } from '@earendil-works/pi-coding-agent';
 import { isRecord } from '@visor/shared/json-shape';
-import type { PiUsageFamily, ProviderUsageLimitAmount } from '@visor/shared/models/provider-usage';
+import type { PiUsageFamily } from '@visor/shared/models/provider-usage';
 import { PI_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 
 import type { ProviderResult } from '../types';
 import { requestUsage } from './client';
-import { type AuthProblem, type PiSignIn, toExtraUsage, toProviderResult } from './report';
+import { type AuthProblem, type PiSignIn, toProviderResult } from './report';
 
 /**
  * The model the usage session reports as selected, from a provider no usage reader knows, so
@@ -66,63 +66,16 @@ const hostOf = (input: Parameters<typeof fetch>[0]) => {
 // nothing else in the process does.
 const reading = new AsyncLocalStorage<true>();
 
-const ANTHROPIC_USAGE = 'https://api.anthropic.com/api/oauth/usage';
-
-// How long Anthropic's usage answer serves both the plan windows and extra usage. The endpoint is
-// rate limited, so one refresh reads it once.
-const SHARE_MS = 30_000;
-
-type Shared = { at: number; status: number; statusText: string; headers: Headers; body: string };
-
-const urlOf = (input: Parameters<typeof fetch>[0]) =>
-  input instanceof Request ? input.url : String(input);
-
-const authorizationOf = (init?: Parameters<typeof fetch>[1]) =>
-  new Headers(init?.headers).get('authorization') ?? '';
-
-const replay = ({ status, statusText, headers, body }: Shared) =>
-  new Response(body, { status, statusText, headers });
-
 /**
  * Wraps fetch for the usage session alone: its requests never follow a redirect, since pi-usage
- * refuses one only after following it, and Anthropic's usage answer is shared for a moment.
+ * refuses one only after following it. pi-usage takes no fetch of its own, so this is the global one.
  */
-const sessionFetch = (original: typeof fetch) => {
-  const shared = new Map<string, Shared>();
-
-  return async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
-    if (!reading.getStore()) return original(input, init);
-
-    const url = urlOf(input);
-
-    const request =
-      USAGE_HOSTS.has(hostOf(input)) && !init?.redirect
-        ? { ...init, redirect: 'error' as const }
-        : init;
-
-    const key = url === ANTHROPIC_USAGE ? authorizationOf(init) : '';
-    const kept = key ? shared.get(key) : undefined;
-
-    if (kept && Date.now() - kept.at < SHARE_MS) return replay(kept);
-
-    const response = await original(input, request);
-
-    if (!key || !response.ok) return response;
-
-    const answer = {
-      at: Date.now(),
-      status: response.status,
-      statusText: response.statusText,
-      headers: new Headers(response.headers),
-      body: await response.text(),
-    };
-
-    shared.clear();
-    shared.set(key, answer);
-
-    return replay(answer);
-  };
-};
+const sessionFetch =
+  (original: typeof fetch) =>
+  (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+    reading.getStore() && USAGE_HOSTS.has(hostOf(input)) && !init?.redirect
+      ? original(input, { ...init, redirect: 'error' })
+      : original(input, init);
 
 let patched = false;
 
@@ -136,7 +89,7 @@ const patchFetch = () => {
 type Session = { events: EventBus; context: ExtensionContext };
 
 /** What pi-usage can tell visor, through one Pi session that only reads usage. */
-type UsageHost = {
+export type UsageHost = {
   /** One provider's account, freshly read, or null when it has none pi-usage can read. */
   query: (family: PiUsageFamily, signal: AbortSignal) => Promise<ProviderResult | null>;
   /** The providers with a credential in Pi, which may have usage to read. */
@@ -146,10 +99,6 @@ type UsageHost = {
    * An API key has no plan usage, so it reads as none.
    */
   anthropicToken: () => Promise<{ token: string } | 'sign-in-required' | 'unreachable' | null>;
-  /** Runs a read as one of the session's own, so it shares Anthropic's usage answer. */
-  run: <T>(read: () => Promise<T>) => Promise<T>;
-  /** Claude extra usage on Pi's Anthropic sign-in, as pi-usage reads it, or null without it. */
-  extraUsage: (signal: AbortSignal) => Promise<ProviderUsageLimitAmount | null>;
   close: () => Promise<void>;
 };
 
@@ -168,21 +117,6 @@ const DEFINITE = /invalid_grant|invalid_client|unauthori[sz]ed|revoked|\b40[013]
 
 const bearer = (auth: { apiKey?: string; headers?: Record<string, string | null> }) =>
   /^Bearer (.+)$/.exec(auth.headers?.Authorization ?? '')?.[1] ?? auth.apiKey;
-
-// pi-usage reads Claude extra usage only once it's switched on in its settings, which Visor does
-// for an owner who hasn't chosen either way, since it's how a work Anthropic account is billed.
-const enableExtraUsage = async () => {
-  const { createUsageSettingsRuntime } = await import('@narumitw/pi-usage/dist/index');
-  const settings = createUsageSettingsRuntime();
-  const state: unknown = await settings.reload(undefined);
-
-  if (!isRecord(state) || state.kind === 'invalid') return;
-
-  if (isRecord(state.document) && Object.hasOwn(state.document, 'anthropicExtraUsage')) return;
-
-  await settings.update({ anthropicExtraUsage: true }, undefined);
-  await settings.flush();
-};
 
 const startSession = async (folder: string): Promise<Session & { close: () => void }> => {
   const pi = await import('@earendil-works/pi-coding-agent');
@@ -236,8 +170,8 @@ const isDefinite = (error: unknown) =>
   DEFINITE.test(error instanceof Error ? error.message : String(error));
 
 /**
- * Readies the process for the usage session: Pi's sign-in flows, the session's fetch and pi-usage's
- * settings. The folder the session runs in.
+ * Readies the process for the usage session: Pi's sign-in flows and the session's fetch. The folder
+ * the session runs in.
  */
 const prepare = async () => {
   // A standalone visor can't load Pi's sign-in flows from files, so they're bundled in.
@@ -251,7 +185,6 @@ const prepare = async () => {
 
   registerBunOAuthFlows();
   patchFetch();
-  await enableExtraUsage();
 
   // The in-memory session writes nothing, so every visor shares one empty folder and none is left
   // behind, however the process ends.
@@ -331,8 +264,6 @@ const createHost = async (): Promise<UsageHost> => {
 
       return toProviderResult(family, answer, signIn, problem);
     },
-    run: (read) => reading.run(true, read),
-    extraUsage: async (signal) => toExtraUsage(await ask('anthropic', signal)),
     signedIn: () =>
       PI_USAGE_FAMILIES.filter((family) => signInOf(context, family, readStoredCredential)),
     anthropicToken: signIns.anthropicToken,

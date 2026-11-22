@@ -3,6 +3,7 @@ import type {
   ProviderUsageErrorReason,
   ProviderUsageFamily,
   ProviderUsageLimitAmount,
+  ProviderUsageLimitKind,
   ProviderUsageReading,
 } from '@visor/shared/models/provider-usage';
 
@@ -11,6 +12,9 @@ export type ProviderFamily = Exclude<ProviderUsageFamily, 'claude-code'>;
 
 export type UsageLimit = {
   label: string;
+  kind: ProviderUsageLimitKind;
+  /** The model a `model` limit counts alone. */
+  model?: string;
   percentage: number | null;
   /** When it resets, as visor prints it, such as `03-14 9:30 PM`. */
   resetAt: string | null;

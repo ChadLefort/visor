@@ -5,7 +5,10 @@ import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { configure } from '@earendil-works/pi-durable';
-import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
+import {
+  PROVIDER_USAGE_PROTOCOL_VERSION,
+  type ProviderUsageAccount,
+} from '@visor/shared/models/provider-usage';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
@@ -35,6 +38,7 @@ const account = (family: string, percentage: number): ProviderUsageAccount => ({
   limits: [
     {
       label: '5-hour limit',
+      kind: 'window',
       percentage,
       percentageMeaning: 'used',
       resetLabel: null,
@@ -50,9 +54,9 @@ const executable = async (path: string, percentage: number) => {
     `#!${process.execPath} --no-env-file\n
     if (JSON.stringify(process.argv.slice(2)) !== '["--ai-usage-json"]') process.exit(2);
     const request = JSON.parse(await Bun.stdin.text());
-    if (request.protocolVersion !== 3 || !['openai', 'openai-codex'].includes(request.family)) process.exit(3);
+    if (request.protocolVersion !== ${PROVIDER_USAGE_PROTOCOL_VERSION} || !['openai', 'openai-codex'].includes(request.family)) process.exit(3);
     const accounts = ${JSON.stringify({ openai: account('openai', percentage), 'openai-codex': account('openai-codex', percentage) })};
-    process.stdout.write(JSON.stringify({ protocolVersion: 3, ok: true, family: request.family, account: accounts[request.family] }));
+    process.stdout.write(JSON.stringify({ protocolVersion: ${PROVIDER_USAGE_PROTOCOL_VERSION}, ok: true, family: request.family, account: accounts[request.family] }));
   `,
   );
   await chmod(path, 0o700);

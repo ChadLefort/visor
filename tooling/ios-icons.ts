@@ -174,11 +174,9 @@ const main = async () => {
   await writeSet(join(ASSETS, 'LaunchBackground.colorset'), colorSet(oneDark.palette.bg));
 
   // Each mark as the web draws it, from a provider its rule matches, at three times 16 points.
-  for (const { pattern, name } of PROVIDER_MARKS) {
-    const provider = pattern.split('|')[0]?.replace(/[\^$\\]/g, '') ?? name;
-
+  for (const { name, sample } of PROVIDER_MARKS) {
     const svg = renderToStaticMarkup(
-      createElement(ProviderIcon, { provider, size: 48, colored: true }),
+      createElement(ProviderIcon, { provider: sample, size: 48, colored: true }),
     );
 
     await writeSet(

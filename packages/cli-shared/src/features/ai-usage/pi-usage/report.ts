@@ -1,9 +1,11 @@
 import {
+  isUsageCurrency,
   type PiUsageFamily,
   PROVIDER_USAGE_UNITS,
   type ProviderUsageErrorReason,
-  type ProviderUsageLimitAmount,
   type ProviderUsageReading,
+  usageShare,
+  usageText,
 } from '@visor/shared/models/provider-usage';
 import { z } from 'zod';
 
@@ -58,23 +60,15 @@ export type AuthProblem = 'sign-in' | 'transient';
 /** How Pi holds a provider's credential: a sign-in that can expire, a key, or none at all. */
 export type PiSignIn = 'oauth' | 'key' | null;
 
-const line = (text: string) =>
-  text
-    .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 80);
+// A group that isn't the account's main one is one model's, like Codex's separate limits for it.
+const modelOf = (bucket: Bucket, mainGroup: string | undefined) =>
+  bucket.groupId !== mainGroup && bucket.groupLabel ? usageText(bucket.groupLabel) : '';
 
-const round = (value: number) => Math.round(value * 10) / 10;
-
-// A window by its length, or the provider's own name for it, after its group's when that isn't
-// the account's main one, like Codex's separate limits for one model.
-const limitLabel = (bucket: Bucket, mainGroup: string | undefined) => {
+// A window by its length, or the provider's own name for it, after its model's when it has one.
+const limitLabel = (bucket: Bucket, model: string) => {
   const name = bucket.windowMinutes ? usageWindowLabel(bucket.windowMinutes) : bucket.label;
 
-  return line(
-    bucket.groupLabel && bucket.groupId !== mainGroup ? `${bucket.groupLabel} ${name}` : name,
-  );
+  return usageText(model ? `${model} ${name}` : name);
 };
 
 // A percentage window is its used share. An allowance in money or units is used against its
@@ -83,13 +77,13 @@ const percentage = ({ unit, used, remaining, limit }: Bucket) => {
   if (unit === 'percent') {
     const share = used ?? (remaining === undefined ? undefined : (limit ?? 100) - remaining);
 
-    return share === undefined ? null : round(Math.max(0, share));
+    return share === undefined ? null : usageShare(Math.max(0, share));
   }
 
   const spent = used ?? (limit !== undefined && remaining !== undefined ? limit - remaining : null);
 
   return spent !== null && limit !== undefined && limit > 0
-    ? round(Math.max(0, (spent / limit) * 100))
+    ? usageShare(Math.max(0, (spent / limit) * 100))
     : null;
 };
 
@@ -98,9 +92,11 @@ const isUnlimited = ({ unit, used, remaining, limit }: Bucket) =>
 
 const toLimit = (bucket: Bucket, mainGroup: string | undefined): UsageLimit => {
   const { unit, used, remaining, limit, resetsAt } = bucket;
+  const model = modelOf(bucket, mainGroup);
 
   return {
-    label: limitLabel(bucket, mainGroup) || 'Limit',
+    label: limitLabel(bucket, model) || 'Limit',
+    ...(model ? { kind: 'model', model } : { kind: unit === 'percent' ? 'window' : 'credits' }),
     percentage: percentage(bucket),
     resetAt: resetsAt === undefined ? null : formatResetDate(resetsAt),
     ...(resetsAt === undefined ? {} : { resetTime: resetsAt }),
@@ -109,8 +105,8 @@ const toLimit = (bucket: Bucket, mainGroup: string | undefined): UsageLimit => {
 };
 
 const toReading = ({ label, value, unit, currency }: Metric): ProviderUsageReading[] => {
-  const name = line(label);
-  const shown = typeof value === 'string' ? line(value) : value;
+  const name = usageText(label);
+  const shown = typeof value === 'string' ? usageText(value) : value;
 
   // A percentage reading isn't a limit, so it's left out rather than passed off as one.
   if (!name || shown === '' || unit === 'percent') return [];
@@ -120,7 +116,7 @@ const toReading = ({ label, value, unit, currency }: Metric): ProviderUsageReadi
       label: name,
       value: shown,
       ...(unit ? { unit } : {}),
-      ...(currency && /^[A-Z]{3}$/.test(currency) ? { currency } : {}),
+      ...(isUsageCurrency(currency) ? { currency } : {}),
     },
   ];
 };
@@ -184,11 +180,11 @@ export const toProviderResult = (
     const readings = [
       ...buckets
         .filter(isUnlimited)
-        .map(({ label }) => ({ label: line(label), value: 'Unlimited' })),
+        .map(({ label }) => ({ label: usageText(label), value: 'Unlimited' })),
       ...metrics.filter((metric) => metric.id !== 'reset-credits').flatMap(toReading),
     ];
 
-    const accountName = accountLabel === undefined ? '' : line(accountLabel);
+    const accountName = accountLabel === undefined ? '' : usageText(accountLabel);
 
     return {
       ...createNotConfiguredResult(provider),
@@ -219,37 +215,5 @@ export const toProviderResult = (
   return {
     ...createProviderErrorResult(provider, UNAVAILABLE[data.reason] ?? 'Usage unavailable'),
     ...(reason ? { errorReason: reason } : {}),
-  };
-};
-
-const amountOf = (metrics: Metric[], id: string) => {
-  const value = Number(metrics.find((metric) => metric.id === id)?.value);
-
-  return Number.isFinite(value) ? value : undefined;
-};
-
-/**
- * Claude extra usage from pi-usage's Anthropic report: spend this month against the monthly limit,
- * in the account's currency. Null when the account has it off or pi-usage couldn't read it.
- */
-export const toExtraUsage = (answer: unknown): ProviderUsageLimitAmount | null => {
-  const parsed = AnswerSchema.safeParse(answer);
-
-  if (!parsed.success || parsed.data.status !== 'ready') return null;
-
-  const { metrics } = parsed.data.report;
-  const used = amountOf(metrics, 'extra-usage-used');
-  const limit = amountOf(metrics, 'extra-usage-limit');
-  const remaining = amountOf(metrics, 'extra-usage-remaining');
-  const currency = metrics.find((metric) => metric.id === 'extra-usage-used')?.currency;
-
-  if (used === undefined && limit === undefined) return null;
-
-  return {
-    ...(used === undefined ? {} : { used }),
-    ...(remaining === undefined ? {} : { remaining }),
-    ...(limit === undefined ? {} : { limit }),
-    unit: 'currency',
-    ...(currency && /^[A-Z]{3}$/.test(currency) ? { currency } : {}),
   };
 };

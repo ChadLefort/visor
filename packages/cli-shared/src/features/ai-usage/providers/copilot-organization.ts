@@ -6,13 +6,14 @@ import {
   parseUsageAccounts,
   type ProviderUsageErrorReason,
   USAGE_ACCOUNTS_FILE,
+  usageShare,
 } from '@visor/shared/models/provider-usage';
 import { z } from 'zod';
 
 import { runCapture } from '../../../utils/shell';
 import { formatResetDate } from '../formatting';
 import type { UsageFetch, UsageRequestOptions } from '../request';
-import { piUsageProvider } from '../results';
+import { createProviderErrorResult, piUsageProvider } from '../results';
 import type { ProviderResult } from '../types';
 
 const provider = piUsageProvider('github-copilot');
@@ -78,15 +79,7 @@ type CopilotOrganizationOptions = Pick<UsageRequestOptions, 'fetch' | 'githubTok
 const failed = (
   message: string,
   extra: { signInRequired?: boolean; errorReason?: ProviderUsageErrorReason } = {},
-): ProviderResult => ({
-  id: provider.id,
-  family: provider.family,
-  name: provider.name,
-  status: 'error',
-  limits: [],
-  errorMessage: message,
-  ...extra,
-});
+): ProviderResult => ({ ...createProviderErrorResult(provider, message), ...extra });
 
 const readFailure = (organization: string, status: number) => {
   if (status === 401)
@@ -103,8 +96,6 @@ const readFailure = (organization: string, status: number) => {
 
   return failed('GitHub answered with an error.', { errorReason: 'provider-error' });
 };
-
-const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places;
 
 /**
  * The organization's included credits as used against its pool, and its paid usage beyond them.
@@ -133,13 +124,14 @@ const copilotOrganizationResult = (
     limits: [
       {
         label: 'Included credits',
-        percentage: limit ? round((used / limit) * 100, 1) : null,
+        kind: 'credits',
+        percentage: limit ? usageShare((used / limit) * 100) : null,
         resetAt: formatResetDate(reset),
         resetTime: reset,
         amount: { used: Math.round(used), ...(limit ? { limit } : {}), unit: 'count' },
       },
     ],
-    readings: [{ label: 'Additional usage', value: round(spent, 2), unit: 'usd' }],
+    readings: [{ label: 'Additional usage', value: Math.round(spent * 100) / 100, unit: 'usd' }],
   };
 };
 

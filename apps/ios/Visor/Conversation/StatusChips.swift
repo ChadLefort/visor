@@ -50,16 +50,14 @@ struct RingChip: View {
     .glassEffect(Palette.glass.interactive(), in: .capsule)
   }
 
-  static func context(_ percent: Double?) -> Color {
+  static func context(_ percent: Double?) -> Color { color(percent, .context) }
+
+  static func usage(_ percent: Double?) -> Color { color(percent, .usage) }
+
+  private static func color(_ percent: Double?, _ levels: FullnessLevels) -> Color {
     guard let percent else { return Palette.text }
 
-    return percent > 85 ? Palette.red : percent > 65 ? Palette.yellow : Palette.accent
-  }
-
-  static func usage(_ percent: Double?) -> Color {
-    guard let percent else { return Palette.text }
-
-    return percent > 75 ? Palette.red : percent > 50 ? Palette.yellow : Palette.accent
+    return percent > levels.near ? Palette.red : percent > levels.warn ? Palette.yellow : Palette.accent
   }
 }
 

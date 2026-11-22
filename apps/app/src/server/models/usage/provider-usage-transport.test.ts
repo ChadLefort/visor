@@ -3,7 +3,10 @@ import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
+import {
+  PROVIDER_USAGE_PROTOCOL_VERSION,
+  type ProviderUsageAccount,
+} from '@visor/shared/models/provider-usage';
 
 import { OutdatedCliError, parseProviderUsageResponse } from './provider-usage-protocol';
 import { createProviderUsageTransport } from './provider-usage-transport';
@@ -27,7 +30,10 @@ const fixture = async (source: string) => {
   return executable;
 };
 
-const request = { protocolVersion: 3, family: 'openai-codex' } as const;
+const request = {
+  protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
+  family: 'openai-codex',
+} as const;
 
 const account = {
   label: 'Codex',
@@ -39,6 +45,7 @@ const account = {
   limits: [
     {
       label: '5-hour limit',
+      kind: 'window',
       percentage: 15,
       percentageMeaning: 'used',
       resetLabel: '01-02 3:00 PM',
@@ -47,7 +54,12 @@ const account = {
   ],
 } satisfies ProviderUsageAccount;
 
-const response = { protocolVersion: 3, ok: true, family: 'openai-codex', account };
+const response = {
+  protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
+  ok: true,
+  family: 'openai-codex',
+  account,
+};
 
 const signal = () => AbortSignal.timeout(5000);
 
@@ -96,7 +108,7 @@ const cancellationTests = () => {
 };
 
 const invalidResponses = [
-  { ...response, protocolVersion: 1 },
+  { ...response, protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION - 1 },
   { protocolVersion: 1, ok: true, family: 'openai-codex', accounts: [account] },
   { ...response, account: { ...account, label: 'person@example.com' } },
   { ...response, account: { ...account, cacheAgeMs: -1 } },
@@ -107,6 +119,7 @@ const invalidResponses = [
       limits: [
         {
           label: 'foo',
+          kind: 'window',
           percentage: '0',
           percentageMeaning: 'used',
           resetLabel: null,
@@ -127,7 +140,7 @@ const dtoTests = () => {
 
     expect(
       parseProviderUsageResponse(JSON.stringify(value), {
-        protocolVersion: 3,
+        protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
         family: 'github-copilot',
       })?.credentialSource,
     ).toBe('pi');
@@ -142,7 +155,7 @@ const dtoTests = () => {
 
     expect(
       parseProviderUsageResponse(JSON.stringify(value), {
-        protocolVersion: 3,
+        protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
         family: 'claude-code',
       })?.credentialSource,
     ).toBe('claude-code');
@@ -266,6 +279,7 @@ describe('usage response boundary', () => {
           { ...account.limits[0], percentage: null },
           {
             label: 'Weekly limit',
+            kind: 'window',
             percentage: 132,
             percentageMeaning: 'used',
             resetLabel: '01-03 3:00 PM',
@@ -290,6 +304,7 @@ describe('usage response boundary', () => {
           ...account.limits,
           {
             label: 'Extra usage',
+            kind: 'extra',
             percentage: 49.4,
             percentageMeaning: 'used',
             resetLabel: null,

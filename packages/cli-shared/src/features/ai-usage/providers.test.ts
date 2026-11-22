@@ -6,14 +6,6 @@ const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 const actualFs = { ...(await import('node:fs')) };
 
-await mock.module('@visor/cli-shared/utils/shell', () => ({
-  runCapture: mock(),
-}));
-await mock.module('node:child_process', () => ({
-  execFileSync: mock(() => {
-    throw new Error('gh not configured');
-  }),
-}));
 // Credential readers must not consult the owner's filesystem.
 await mock.module('node:fs', async () => {
   const actual = actualFs;
@@ -29,16 +21,6 @@ const { mkdtempSync, rmSync } = await import('node:fs');
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 
-// Pi's usage session, with no sign-ins: pi-usage's providers and Pi's Anthropic one have nothing.
-await mock.module('@visor/cli-shared/features/ai-usage/pi-usage/host', () => ({
-  usageHost: async () => ({
-    anthropicToken: async () => null,
-    extraUsage: async () => null,
-    run: <T>(read: () => Promise<T>) => read(),
-    query: async () => null,
-    signedIn: () => [],
-  }),
-}));
 // Whether Claude Code's login can exist on this machine: macOS's Keychain, or its file.
 let claudeCodeLogin = true;
 
@@ -50,6 +32,7 @@ await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
 }));
 
 const { getAiUsageProviders } = await import('@visor/cli-shared/features/ai-usage/providers');
+const { fakeUsageHost } = await import('@visor/cli-shared/features/ai-usage/pi-usage/host.fixture');
 
 const { fetchAnthropicUsage } =
   await import('@visor/cli-shared/features/ai-usage/providers/anthropic');
@@ -138,15 +121,10 @@ describe('getAiUsageProviders', () => {
   });
 
   it('returns not-configured when no auth found', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
-
-    (runCapture as ReturnType<typeof mock>).mockResolvedValue({
-      exitCode: 1,
-      stdout: '',
-      stderr: '',
+    // Pi's usage session, with no sign-ins: pi-usage's providers and Pi's Anthropic one have nothing.
+    const providers = getAiUsageProviders({ anthropic: true, 'claude-code': true }, ['xai'], {
+      host: fakeUsageHost(),
     });
-
-    const providers = getAiUsageProviders({ anthropic: true, 'claude-code': true }, ['xai']);
 
     const results = await Promise.all(providers.map((provider) => provider.fetch()));
 

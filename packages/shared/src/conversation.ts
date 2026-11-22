@@ -30,6 +30,9 @@ import { WorkflowModeSchema } from './workflow-policy';
 
 const WindowSchema = z.nullable(z.number().check(z.gt(0)));
 
+/** A context window past this share warns in yellow, and past the near one in red. */
+export const CONTEXT_LEVELS = { warn: 65, near: 85 } as const;
+
 /** The model a conversation runs on and how: what changing its settings answers with. */
 export const AgentChoiceSchema = z.object({
   model: ModelOptionSchema,

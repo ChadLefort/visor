@@ -1,58 +1,34 @@
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
+import { bankedLabel, limitResetText } from '@visor/shared/models/usage-labels';
 
-const isCodexSparkLimit = (result: ProviderResult, limit: UsageLimit) =>
-  result.family === 'openai-codex' && /codex[-_\s]?spark/i.test(limit.label);
+// Codex reports separate windows for its extra models, which only show on request.
+const isCodexModelLimit = (result: ProviderResult, limit: UsageLimit) =>
+  result.family === 'openai-codex' && limit.kind === 'model';
 
 export const getVisibleUsageLimits = (result: ProviderResult, showMore: boolean): UsageLimit[] => {
   if (result.status !== 'success' || showMore) return result.limits;
 
-  return result.limits.filter((limit) => !isCodexSparkLimit(result, limit));
+  return result.limits.filter((limit) => !isCodexModelLimit(result, limit));
 };
 
 export const hasHiddenUsageLimits = (results: ProviderResult[]): boolean =>
-  results.some((result) => result.limits.some((limit) => isCodexSparkLimit(result, limit)));
+  results.some((result) => result.limits.some((limit) => isCodexModelLimit(result, limit)));
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** A window's name without "limit". */
-export const windowLabel = (label: string) => label.replace(/ (limit|window)$/i, '');
-
-// A loader's "11-07 5:00 AM" as "Nov 7, 5:00 AM", as the app shows it.
-const usageDate = (value: string | null) => {
-  const match = /^(\d{2})-(\d{2}) (\d{1,2}:\d{2} [AP]M)$/.exec(value ?? '');
-  const month = match ? MONTHS[Number(match[1]) - 1] : undefined;
-
-  return match && month ? `${month} ${Number(match[2])}, ${match[3]}` : undefined;
-};
-
-/** When a window resets; extra usage reports none, but it renews on the 1st. Empty when unknown. */
-export const resetLabel = (limit: UsageLimit, now = new Date()) => {
-  const date = usageDate(limit.resetAt);
-
-  if (date) return `↻ ${date}`;
-
-  return limit.label === 'Extra usage' ? `↻ ${MONTHS[(now.getMonth() + 1) % 12]} 1` : '';
-};
+/** When a window resets, as the app shows it, or empty when unknown. */
+export const resetLabel = (limit: UsageLimit, now = new Date()) =>
+  limitResetText({ kind: limit.kind, resetLabel: limit.resetAt }, now) ?? '';
 
 type UsageNote = {
   stale: boolean;
   text: string;
 };
 
-/** What a provider adds to its windows: banked resets, why its reading is old, or credits used. */
+/** What a provider adds to its windows: banked resets, or why its reading is old. */
 export const usageNote = (result: ProviderResult): UsageNote | undefined => {
   const detail = result.status === 'success' ? result.detail : undefined;
   const banked = result.status === 'success' ? result.banked : undefined;
 
-  if (banked) {
-    const { count } = banked;
-    const expires = usageDate(banked.expiresLabel);
-
-    return {
-      stale: false,
-      text: `↻ ${count} banked ${count === 1 ? 'reset' : 'resets'}${expires ? ` · expires ${expires}` : ''}`,
-    };
-  }
+  if (banked) return { stale: false, text: bankedLabel(banked) };
 
   // A cached reading, kept while the provider is rate limited or unreachable.
   if (detail?.startsWith('Cached '))

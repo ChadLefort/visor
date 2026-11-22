@@ -6,9 +6,10 @@ import {
   type ProviderUsageAccount,
   type ProviderUsageFamily,
   providerUsageFamily,
+  type ProviderUsageRead,
+  ProviderUsageReadSchema,
   type ProviderUsageRequest,
-  type ProviderUsageSnapshot,
-  ProviderUsageSnapshotSchema,
+  providerUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 
 import { within } from '@/server/cache/promises';
@@ -36,7 +37,7 @@ export type ProviderUsageOptions = {
 };
 
 type Entry = {
-  snapshot: ProviderUsageSnapshot;
+  snapshot: ProviderUsageRead;
   attemptedAt: number;
   receivedAt: number | null;
   controller: AbortController;
@@ -49,11 +50,11 @@ type Entry = {
 const DEADLINE_MS = PROVIDER_USAGE_ANSWER_MS + 1500;
 
 const empty = (
-  state: ProviderUsageSnapshot['state'],
+  state: ProviderUsageRead['state'],
   selection?: ProviderUsageSelection,
   family: ProviderUsageFamily | null = null,
-  reason?: ProviderUsageSnapshot['reason'],
-): ProviderUsageSnapshot => ({
+  reason?: ProviderUsageRead['reason'],
+): ProviderUsageRead => ({
   state,
   ...(reason ? { reason } : {}),
   providerId: selection?.provider ?? null,
@@ -90,7 +91,7 @@ const restoreCache = ({ options, cache }: UsageContext) => {
         receivedAt?: unknown;
       };
 
-      const parsed = ProviderUsageSnapshotSchema.safeParse(snapshot);
+      const parsed = ProviderUsageReadSchema.safeParse(snapshot);
 
       if (!parsed.success || parsed.data.providerId !== key || typeof receivedAt !== 'number')
         continue;
@@ -179,7 +180,7 @@ const keepLastGood = (current: Entry, account: ProviderUsageAccount | null, elap
     : account;
 };
 
-const observedState = (observed: ProviderUsageAccount | null): ProviderUsageSnapshot['state'] => {
+const observedState = (observed: ProviderUsageAccount | null): ProviderUsageRead['state'] => {
   if (observed?.status === 'error') return 'error';
 
   if (
@@ -317,7 +318,7 @@ const startRead = (
     });
 };
 
-const snapshotView = (context: UsageContext, entry: Entry): ProviderUsageSnapshot => {
+const snapshotView = (context: UsageContext, entry: Entry): ProviderUsageRead => {
   const elapsed = entry.receivedAt === null ? 0 : Math.max(0, context.now() - entry.receivedAt);
 
   const { account } = entry.snapshot;
@@ -334,10 +335,7 @@ const snapshotView = (context: UsageContext, entry: Entry): ProviderUsageSnapsho
   };
 };
 
-const readSnapshot = (
-  context: UsageContext,
-  input?: ProviderUsageSelection,
-): ProviderUsageSnapshot => {
+const readUsage = (context: UsageContext, input?: ProviderUsageSelection): ProviderUsageRead => {
   const selection = input && /^[a-zA-Z0-9_-]{1,100}$/.test(input.provider) ? input : undefined;
 
   if (context.closed)
@@ -416,10 +414,11 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
   restoreCache(context);
 
   return {
-    readSnapshot: (input?: ProviderUsageSelection) => readSnapshot(context, input),
+    readSnapshot: (input?: ProviderUsageSelection) =>
+      providerUsageSnapshot(readUsage(context, input)),
     /** Reads each provider read before again, once its wait between reads is over. */
     readAgain: () => {
-      for (const provider of [...context.cache.keys()]) readSnapshot(context, { provider });
+      for (const provider of [...context.cache.keys()]) readUsage(context, { provider });
     },
     refresh: () => refreshUsage(context),
     /** Drops a provider's readings, when what it reads has changed. */

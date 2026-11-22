@@ -5,7 +5,10 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
-import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
+import {
+  PROVIDER_USAGE_PROTOCOL_VERSION,
+  type ProviderUsageAccount,
+} from '@visor/shared/models/provider-usage';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
@@ -90,6 +93,7 @@ const observedAccount = (): ProviderUsageAccount => ({
   limits: [
     {
       label: '5-hour limit',
+      kind: 'window',
       percentage: 32,
       percentageMeaning: 'used',
       resetLabel: null,
@@ -387,7 +391,10 @@ test('usage is automatic for supported task providers, stays separate from quota
   options.providerUsage = {
     now: () => now,
     transport: async (request) => {
-      expect(request).toEqual({ protocolVersion: 3, family: 'anthropic' });
+      expect(request).toEqual({
+        protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
+        family: 'anthropic',
+      });
       queries++;
 
       return new Promise((resolve) => {
