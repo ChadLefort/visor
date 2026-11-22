@@ -36,6 +36,8 @@ final class ConversationModel {
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var shape: [String] = []
   @ObservationIgnored private weak var app: AppModel?
+  /// The finished reply last marked read, so each is posted once.
+  @ObservationIgnored private var seenCompletion: String?
 
   init(key: String, instance: LinkMember? = nil) {
     self.key = key
@@ -213,12 +215,21 @@ final class ConversationModel {
     }
   }
 
-  // The owner has read the finished reply once it's on screen. It happens on its own, so a failure
-  // isn't the owner's to hear about; the next look marks it again.
+  // The owner has read the finished reply once it's on screen, as the web marks it. A snapshot's
+  // ticket doesn't say whether it's unread (only the dashboard's does), and the server keeps the last
+  // reply marked, so marking a read one again changes nothing. It happens on its own, so a failure
+  // isn't the owner's to hear about; the next update marks it again.
   private func markSeen(_ ticket: Ticket) {
-    guard ticket.unseenCompletion == true, let completion = ticket.completion?.id, let client else { return }
+    guard let completion = ticket.completion?.id, completion != seenCompletion, let client else { return }
 
-    Task { try? await client.send("/api/conversations/seen", ["key": ticket.key, "completion": completion]) }
+    seenCompletion = completion
+    Task { [weak self] in
+      do {
+        try await client.send("/api/conversations/seen", ["key": ticket.key, "completion": completion])
+      } catch {
+        self?.seenCompletion = nil
+      }
+    }
   }
 
   // MARK: Actions
