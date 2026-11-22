@@ -3,10 +3,9 @@ import { snippetLocation } from '@visor/editor/comments/review';
 import { dismissSent, keepSent, markSent } from '@visor/editor/comments/snippets';
 import type { AgentCard, NativeComments, SentCard } from '@visor/editor/host';
 import { type CodeComment, commentEndLine, commentLine } from '@visor/shared/code/comments';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 
 import type { PhoneHost } from '@/web/commands/phone-host';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { snapshotOptions } from '@/web/data/snapshots';
 import { refreshDashboard } from '@/web/data/update-dashboard';
 import { assertFitsMessage, feedbackMessage } from '@/web/shared/review/feedback';
 
@@ -78,11 +77,12 @@ export const phoneComments = (
   open: (ids) => tell({ type: 'open', ids: [...ids] }),
 });
 
-/** The folder's conversations to send a comment to, this diff's first, as the web's diff sends to it. */
+/**
+ * The folder's conversations to send a comment to, the diff's own first, as the web's diff sends to
+ * it. Its snapshot names it, which the diff has read before it has lines to pick.
+ */
 const conversationsFor = (client: QueryClient, folder: string, key: string) => {
-  const own = conversationsOf(client.getQueryData<Dashboard>(DASHBOARD_KEY)).find(
-    (conversation) => conversation.key === key,
-  );
+  const own = client.getQueryData(snapshotOptions(key).queryKey)?.ticket;
 
   return [own, ...conversationsFrom(client, folder).filter((item) => item.key !== key)].flatMap(
     (conversation) =>
@@ -105,8 +105,8 @@ export const diffComposing = (
     last: commentEndLine(comment),
     text: comment.text,
     note: '',
-    oldSide: comment.oldSide,
-    scope: comment.scope,
+    ...(comment.oldSide ? { oldSide: comment.oldSide } : {}),
+    ...(comment.scope ? { scope: comment.scope } : {}),
   },
   label: phoneLabel(comment),
   conversations: conversationsFor(client, folder, key),

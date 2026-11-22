@@ -407,7 +407,7 @@ struct CommentList: View {
             "No comments", systemImage: "text.bubble",
             description: Text(
               editor.menu.isEmpty
-                ? "Drag over line numbers to leave one." : "Select lines and choose Comment to leave one."))
+                ? "Tap or drag line numbers to leave one." : "Select lines and choose Comment to leave one."))
         }
       }
       .scrollContentBackground(.hidden)

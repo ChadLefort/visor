@@ -6,7 +6,7 @@ import type { Ticket } from '@visor/shared/types';
 
 import { PhoneMessageSchema } from '@/web/code/phone-protocol';
 import { recordingPhone } from '@/web/commands/phone-host.fixture';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { DASHBOARD_KEY, snapshotKey } from '@/web/data/query-keys';
 
 import { changedFile, phoneDiff } from './phone-diff';
 
@@ -47,9 +47,11 @@ const conversation = (key: string, summary: string): Ticket => ({
 const hosted = () => {
   const client = new QueryClient();
 
-  client.setQueryData(DASHBOARD_KEY, {
-    tickets: [conversation('TEST-1', 'Another'), conversation('TEST-2', 'This diff')],
-    chats: [],
+  // The diff's own conversation isn't on the dashboard, as when it's archived; its snapshot names it.
+  client.setQueryData(DASHBOARD_KEY, { tickets: [conversation('TEST-1', 'Another')], chats: [] });
+  client.setQueryData(snapshotKey('TEST-2'), {
+    ticket: conversation('TEST-2', 'This diff'),
+    messages: [],
   });
 
   const phone = recordingPhone();
@@ -107,6 +109,40 @@ test("asks the app to write a comment on old lines, to this diff's conversation 
       { key: 'TEST-1', summary: 'Another' },
     ],
   });
+});
+
+test('asks for a comment on new lines without naming a side', () => {
+  const { told, diff } = hosted();
+
+  diff.surface.compose('/repo', {
+    id: 'c2',
+    scope: 'working',
+    path: 'src/app.ts',
+    line: 3,
+    endLine: 3,
+    text: 'const d = 5;',
+    note: '',
+  });
+
+  expect(told).toStrictEqual([
+    {
+      type: 'compose',
+      draft: {
+        folder: '/repo',
+        path: 'src/app.ts',
+        first: 3,
+        last: 3,
+        text: 'const d = 5;',
+        note: '',
+        scope: 'working',
+      },
+      label: 'src/app.ts:3',
+      conversations: [
+        { key: 'TEST-2', summary: 'This diff' },
+        { key: 'TEST-1', summary: 'Another' },
+      ],
+    },
+  ]);
 });
 
 describe("the app's calls", () => {
