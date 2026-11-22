@@ -9,7 +9,7 @@ import { useStore } from 'zustand';
 
 import { FileEditor } from '../file-editor/load-editor';
 import { OpenInEditor } from '../open-in/OpenInEditor';
-import { codeFileOptions, codeLargeFileOptions } from '../queries';
+import { codeLargeFileOptions, shownCodeFileOptions } from '../queries';
 import { editorSettings } from '../settings/store';
 import { CodeImage } from './CodeImage';
 import { CodeFileSkeleton } from './CodeSkeleton';
@@ -42,7 +42,7 @@ export const CodeFile: FC<CodeFileProps> = (props) => {
 };
 
 const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus, onCursor }) => {
-  const file = useQuery(codeFileOptions(folder, path));
+  const file = useQuery(shownCodeFileOptions(folder, path));
 
   if (file.isPending) return <CodeFileSkeleton label="Opening the file" />;
 

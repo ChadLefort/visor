@@ -1,4 +1,5 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import {
   CodeBlameSchema,
   CodeCopySchema,
@@ -90,22 +91,39 @@ export const codeSearchOptions = (
     retry: false,
   });
 
-/**
- * A file, with its colors in this device's theme when the server has them quickly. The theme stays
- * out of the key, which saves and reloads write to, so colors are checked against it as they're used.
- */
+const readCodeFile = (folder: string, path: string, signal: AbortSignal, theme?: SyntaxTheme) =>
+  request(
+    `${editorApiPath('file')}?${params({ folder, path, ...(theme ? { theme } : {}) })}`,
+    CodeFileSchema,
+    { signal },
+  );
+
+/** A file as a background read takes it, without colors, which would only cost the server time. */
 export const codeFileOptions = (folder: string, path: string) =>
   queryOptions({
     queryKey: [...codeKeys.files(folder), path],
-    queryFn: ({ signal }) =>
-      request(
-        `${editorApiPath('file')}?${params({ folder, path, theme: currentSyntaxTheme() })}`,
-        CodeFileSchema,
-        { signal },
-      ),
+    queryFn: ({ signal }) => readCodeFile(folder, path, signal),
     placeholderData: keepPreviousData,
     staleTime: 5_000,
     retry: false,
+  });
+
+/**
+ * A file as it's shown. Its first read asks for its colors in this device's theme, for the editor to
+ * open in. Later reads, like the one after a save, change nothing on screen, since the open editor
+ * only takes colors as it opens. The theme stays out of the key, which saves and reloads write to,
+ * so colors are checked against it as they're used.
+ */
+export const shownCodeFileOptions = (folder: string, path: string) =>
+  queryOptions({
+    ...codeFileOptions(folder, path),
+    queryFn: ({ signal, client, queryKey }) =>
+      readCodeFile(
+        folder,
+        path,
+        signal,
+        client.getQueryData(queryKey) ? undefined : currentSyntaxTheme(),
+      ),
   });
 
 /**
