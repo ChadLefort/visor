@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import VisorKit
 
 /// Markdown as the web's `.markdown-body` draws it: paragraphs with inline styling and links,
@@ -6,7 +7,9 @@ import VisorKit
 /// and pictures, spaced as the web spaces them.
 struct MarkdownText: View {
   let text: String
-  var streaming = false
+  /// A typing reply's block cursor, lit or dark as it blinks out: where the text has the cursor's mark,
+  /// or under the blocks where it has none. Nil draws none.
+  var cursor: Bool?
   /// Which pictures load; the rest show as their description.
   var images = ImagePolicy.none
   /// Sized to the text rather than the row, for a bubble as wide as what's in it.
@@ -20,14 +23,14 @@ struct MarkdownText: View {
         view(block).padding(.top, index == 0 ? 0 : Self.gap(after: blocks[index - 1], before: block))
       }
 
-      if streaming {
-        Rectangle().fill(Palette.accent).frame(width: 9, height: 18).padding(.top, 6)
+      if let cursor, !text.contains(TypingUnits.cursorMark) {
+        Self.cursor(cursor, em: Self.em(.body)).padding(.top, blocks.isEmpty ? 0 : 6)
       }
     }
   }
 
   // The web's margins: 1em under a block, 1.2em over a heading and 0.5em under it.
-  private static func gap(after previous: Block, before block: Block) -> CGFloat {
+  static func gap(after previous: Block, before block: Block) -> CGFloat {
     if case .heading = block { return 22 }
     if case .heading = previous { return 8 }
 
@@ -38,9 +41,9 @@ struct MarkdownText: View {
   private func view(_ block: Block) -> some View {
     switch block {
     case .paragraph(let line):
-      paragraph(Text(Self.inline(line)))
+      paragraph(words(line))
     case .heading(let level, let line):
-      Text(Self.inline(line))
+      words(line, style: level == 1 ? .title3 : level == 2 ? .headline : .body)
         .font(level == 1 ? .title3.weight(.semibold) : level == 2 ? .headline : .body.weight(.semibold))
         .foregroundStyle(Palette.text)
         .textSelection(.enabled)
@@ -52,17 +55,17 @@ struct MarkdownText: View {
             Text(item.marker)
               .foregroundStyle(item.marker.first?.isNumber == true ? Palette.muted : Palette.text)
               .frame(minWidth: 14, alignment: .leading)
-            paragraph(Text(Self.inline(item.text)))
+            paragraph(words(item.text))
           }
           .padding(.leading, CGFloat(item.depth) * 20 + 4)
         }
       }
     case .code(let code):
-      CodeBlock(code: code)
+      CodeBlock(code: code, cursor: cursor)
     case .table(let rows):
-      MarkdownTable(rows: rows)
+      MarkdownTable(rows: rows, cursor: cursor)
     case .quote(let quoted):
-      paragraph(Text(Self.inline(quoted)).foregroundStyle(Palette.muted))
+      paragraph(words(quoted).foregroundStyle(Palette.muted))
         .padding(.leading, 14)
         .overlay(alignment: .leading) { Rectangle().fill(Palette.border).frame(width: 3) }
     case .rule:
@@ -111,6 +114,37 @@ struct MarkdownText: View {
     for line in text.components(separatedBy: "\n") { reader.read(line) }
 
     return reader.finish()
+  }
+
+  private func words(_ line: String, style: UIFont.TextStyle = .body) -> Text {
+    Self.words(line, cursor: cursor, em: Self.em(style))
+  }
+
+  static func em(_ style: UIFont.TextStyle) -> CGFloat { UIFont.preferredFont(forTextStyle: style).pointSize }
+
+  /// A line's inline Markdown, with the block cursor where it has the cursor's mark.
+  static func words(_ line: String, cursor: Bool?, em: CGFloat) -> Text {
+    guard let mark = line.range(of: TypingUnits.cursorMark) else { return Text(inline(line)) }
+
+    let before = Text(inline(String(line[..<mark.lowerBound])))
+    let after = Text(inline(String(line[mark.upperBound...])))
+
+    guard let cursor else { return Text("\(before)\(after)") }
+
+    return Text("\(before)\(Self.cursor(cursor, em: em))\(after)")
+  }
+
+  /// The web's `.stream-cursor`: an accent block 0.55em by 0.95em, 0.08em after the letter before it
+  /// and a tenth of an em under the baseline. The gap is part of the picture and a word joiner holds
+  /// it to that letter, so it never wraps onto a line of its own.
+  static func cursor(_ lit: Bool, em: CGFloat) -> Text {
+    let gap = (em * 0.08).rounded()
+    let block = CGRect(x: gap, y: 0, width: (em * 0.55).rounded(), height: (em * 0.95).rounded())
+    let image = Image(size: CGSize(width: block.maxX, height: block.height)) { context in
+      context.fill(Path(block), with: .color(lit ? Palette.accent : .clear))
+    }
+
+    return Text("\u{2060}\(Text(image).baselineOffset(-em * 0.1))")
   }
 
   /// Inline Markdown with code in Visor's string colour on a chip and links in the accent.
@@ -278,10 +312,11 @@ private struct BlockReader {
 
 struct CodeBlock: View {
   let code: String
+  var cursor: Bool?
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
-      Text(code)
+      text
         .font(.mono(13))
         .foregroundStyle(Palette.text)
         .textSelection(.enabled)
@@ -291,11 +326,23 @@ struct CodeBlock: View {
     .background(Palette.panelDark, in: .rect(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
   }
+
+  // A typing reply's cursor goes after the code it has typed, never inside it as a character.
+  private var text: Text {
+    guard let mark = code.range(of: TypingUnits.cursorMark) else { return Text(code) }
+
+    let typed = Text(code.replacingCharacters(in: mark, with: ""))
+
+    guard let cursor else { return typed }
+
+    return Text("\(typed)\(MarkdownText.cursor(cursor, em: 13))")
+  }
 }
 
 /// A Markdown table: the header row bold, sideways scrolling when it's wider than the screen.
 struct MarkdownTable: View {
   let rows: [[String]]
+  var cursor: Bool?
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
@@ -303,7 +350,7 @@ struct MarkdownTable: View {
         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
           GridRow {
             ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-              Text(MarkdownText.inline(cell))
+              MarkdownText.words(cell, cursor: cursor, em: MarkdownText.em(.subheadline))
                 .font(index == 0 ? .subheadline.weight(.semibold) : .subheadline)
                 .foregroundStyle(index == 0 ? Palette.text : Palette.muted)
                 .fixedSize()

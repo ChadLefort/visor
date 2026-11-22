@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { opensInline, type Progress, typingUnits } from './typing-units';
+import fixtures from './typing.fixtures.json';
 
 // Each unit as the text it adds, with `|` where its letters start typing; a unit with none shows whole.
 const typed = (text: string, progress: Progress = 'streaming') => {
@@ -89,4 +90,11 @@ it('knows when a line ends inside inline syntax', () => {
   expect(opensInline('[link](http://a')).toBe(true);
   expect(opensInline('[link](http://a) and [1]')).toBe(false);
   expect(opensInline('~~gone')).toBe(true);
+});
+
+// The phone's port reads the same cases, so the two split a reply alike.
+it.each(fixtures.units)('splits as the phone does: $name', ({ text, progress, units }) => {
+  expect(typingUnits(text, progress as Progress).map(({ from, end }) => [from, end])).toEqual(
+    units,
+  );
 });

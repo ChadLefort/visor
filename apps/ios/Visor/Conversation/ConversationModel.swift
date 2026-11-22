@@ -28,6 +28,10 @@ final class ConversationModel {
   @ObservationIgnored private var slid: [Message] = []
   @ObservationIgnored private var lastShown: [Message] = []
 
+  /// Which replies type as they arrive: the one streaming and those stored since the screen opened.
+  private(set) var replies: LiveReplies?
+  @ObservationIgnored private var typings: [String: ReplyTyping] = [:]
+
   @ObservationIgnored private var feed = ConversationFeed()
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var shape: [String] = []
@@ -106,6 +110,7 @@ final class ConversationModel {
       guard let next = feed.snapshot else { return }
 
       snapshot = next
+      follow(next)
       rebuildIfChanged(next)
       markSeen(next.ticket)
     case .restart:
@@ -116,6 +121,27 @@ final class ConversationModel {
     case .ignored:
       break
     }
+  }
+
+  // Set only when a reply starts or is stored, not on every word of one.
+  private func follow(_ snapshot: ConversationSnapshot) {
+    let next =
+      replies?.following(snapshot.messages, partial: snapshot.partial)
+      ?? LiveReplies(opening: snapshot.messages, partial: snapshot.partial)
+
+    if next != replies { replies = next }
+  }
+
+  /// The typing of a reply that arrived while the screen was open, which carries on from its
+  /// streaming text into the stored message.
+  func typing(_ reply: LiveReply) -> ReplyTyping {
+    if let typing = typings[reply.key] { return typing }
+
+    let typing = ReplyTyping(fresh: reply.fresh)
+
+    typings[reply.key] = typing
+
+    return typing
   }
 
   // Rebuilt only when the messages or running tools change, not on every word of a reply.

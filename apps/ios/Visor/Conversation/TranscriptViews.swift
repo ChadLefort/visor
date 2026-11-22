@@ -21,7 +21,9 @@ struct TimelineRow: View {
         InstructionsRow(message: message, stage: message.workflowStage.map { model.ticket?.stageName($0) ?? $0 })
       case .user: UserBubble(message: message)
       case .assistant:
-        if !message.text.isEmpty || !(message.images ?? []).isEmpty {
+        if let reply = model.replies?.stored[message.id], !message.text.isEmpty {
+          TypingReply(typing: model.typing(reply), text: message.text, images: message.images ?? [], ended: true)
+        } else if !message.text.isEmpty || !(message.images ?? []).isEmpty {
           AssistantMessage(text: message.text, images: message.images ?? [])
         }
       case .system: NoteMessage(message: message)
@@ -83,14 +85,13 @@ struct MessageWithFiles: View {
 struct AssistantMessage: View {
   let text: String
   var images: [ImageAttachment] = []
-  var streaming = false
 
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
       SentinelMark().frame(width: 26).padding(.top, 1)
 
       VStack(alignment: .leading, spacing: 12) {
-        if !text.isEmpty || streaming { MarkdownText(text: text, streaming: streaming, images: .local) }
+        if !text.isEmpty { MarkdownText(text: text, images: .local) }
 
         if !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
       }

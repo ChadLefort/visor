@@ -220,6 +220,8 @@ public struct Split: Decodable, Sendable, Hashable {
 public struct ResponseActivity: Decodable, Sendable, Hashable {
   public let id: String
   public let since: String?
+  /// When a failed request to the model is tried again.
+  public let retryAt: String?
 }
 
 /// A conversation as `GET /api/tickets/:key/events` streams it.

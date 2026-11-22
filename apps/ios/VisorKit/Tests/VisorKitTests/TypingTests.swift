@@ -1,0 +1,109 @@
+import Foundation
+import Testing
+
+@testable import VisorKit
+
+/// The web's typing, held to `typing.fixtures.json`, which its own tests read too.
+struct TypingTests {
+  struct Fixtures: Decodable {
+    struct Units: Decodable {
+      let name: String
+      let text: String
+      let progress: TypingProgress
+      let units: [[Int]]
+    }
+
+    struct Step: Decodable {
+      let at: Double
+      let text: String?
+      let ended: Bool?
+      let shown: Int
+    }
+
+    struct Sequence: Decodable {
+      let name: String
+      let text: String
+      let shown: Int
+      let ended: Bool
+      let steps: [Step]
+    }
+
+    let units: [Units]
+    let reveals: [Sequence]
+  }
+
+  private let fixtures: Fixtures
+
+  init() throws {
+    fixtures = try sharedFixture("apps/app/src/web/conversation/messages/typing.fixtures.json")
+  }
+
+  @Test func splitsAsTheWebDoes() {
+    for each in fixtures.units {
+      let units = TypingUnits.units(each.text, each.progress).map { [$0.from, $0.end] }
+
+      #expect(units == each.units, "\(each.name)")
+    }
+  }
+
+  @Test func typesAsTheWebDoes() {
+    for sequence in fixtures.reveals {
+      var reveal = Reveal(sequence.text, shown: sequence.shown, ended: sequence.ended)
+      var typed: [Int] = []
+
+      for step in sequence.steps {
+        let ended = step.ended ?? false
+
+        if let text = step.text, text != reveal.text { reveal = reveal.following(text, ended: ended) }
+
+        reveal = reveal.step(step.at, ended: ended)
+        typed.append(reveal.shown)
+      }
+
+      #expect(typed == sequence.steps.map(\.shown), "\(sequence.name)")
+    }
+  }
+
+  @Test func theCursorGoesAfterTheLastWord() {
+    #expect(TypingUnits.withCursor("The cake ") == "The cake\u{E000} ")
+    #expect(TypingUnits.withCursor("Steps:\n\n- ") == "Steps:\n\n- \u{E000}")
+    #expect(TypingUnits.withCursor("One\n\n") == "One\u{E000}\n\n")
+    #expect(TypingUnits.withCursor("```ts\n") == nil)
+    #expect(TypingUnits.withCursor("| a |\n| --- |") == nil)
+    #expect(TypingUnits.withCursor("Above\n\n---") == nil)
+  }
+
+  @Test func theCursorBlinksTwiceAndGoes() {
+    #expect(
+      [0, 399, 400, 799, 800, 1199, 1200].map { Reveal.cursorLit(after: $0) } == [
+        true, true, false, false, true, true, nil,
+      ])
+  }
+
+  @Test func aReplyThatFinishesKeepsItsKey() {
+    let user = Message(id: "u1", role: .user, text: "Hi")
+    let opened = LiveReplies(opening: [user], partial: "")
+    let streaming = opened.following([user], partial: "Hel")
+    let reply = Message(id: "a1", role: .assistant, text: "Hello")
+    let stored = streaming.following([user, reply], partial: "")
+
+    #expect(streaming.partial == LiveReply(key: "reply-1", fresh: true))
+    #expect(stored.partial == nil)
+    #expect(stored.stored["a1"] == streaming.partial)
+
+    let whole = stored.following([user, reply, Message(id: "a2", role: .assistant, text: "More")], partial: "")
+
+    #expect(whole.stored["a2"] == LiveReply(key: "reply-2", fresh: true))
+    #expect(LiveReplies(opening: [user], partial: "Already").partial == LiveReply(key: "reply-0", fresh: false))
+    #expect(LiveReplies(opening: [user, reply], partial: "").following([user, reply], partial: "").stored.isEmpty)
+  }
+
+  @Test func theWorkingRowCountsUpAndShimmers() {
+    #expect([0, 12, 59, 60, 65, 3600].map(ThinkingLabel.elapsed) == ["0s", "12s", "59s", "1m 0s", "1m 5s", "60m 0s"])
+    #expect(ThinkingLabel.shimmer(letter: 0, at: 0) == 0)
+    #expect(abs(ThinkingLabel.shimmer(letter: 0, at: 0.504) - 0.65) < 0.001)
+    #expect(abs(ThinkingLabel.shimmer(letter: 2, at: 0.12 + 0.504) - 0.65) < 0.001)
+    #expect(ThinkingLabel.shimmer(letter: 0, at: 1.5) == 0)
+    #expect(abs(ThinkingLabel.shimmer(letter: 0, at: 2.8 + 0.252) - 0.325) < 0.001)
+  }
+}

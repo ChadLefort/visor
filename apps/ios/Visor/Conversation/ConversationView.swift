@@ -95,15 +95,10 @@ struct ConversationView: View {
             }
           }
 
-          if !snapshot.partial.isEmpty {
-            AssistantMessage(text: snapshot.partial, streaming: true)
-          } else if model.working {
-            // Sentinel scans where its reply will start, until the first words land.
-            HStack(spacing: 12) {
-              ScanningSentinel().frame(width: 26)
-              Text("Working").font(.subheadline).foregroundStyle(Palette.muted)
-            }
-            .accessibilityElement(children: .combine)
+          if let reply = model.replies?.partial, !snapshot.partial.isEmpty {
+            TypingReply(typing: model.typing(reply), text: snapshot.partial)
+          } else if let activity = snapshot.responseActivity, snapshot.tools.isEmpty {
+            ThinkingRow(activity: activity)
           }
         }
       }

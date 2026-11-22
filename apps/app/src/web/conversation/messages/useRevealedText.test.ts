@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { typingUnits } from './typing-units';
+import fixtures from './typing.fixtures.json';
 import {
   BASE_PACE,
   DEADLINE_MS,
@@ -195,4 +196,22 @@ it('scans only the newest block again as a long reply grows, to the same units a
     reveal = followText(reveal, text.slice(0, length));
     expect(reveal.units).toEqual(typingUnits(text.slice(0, length), 'streaming'));
   }
+});
+
+// The phone's port steps through the same frames, so a reply types alike on both.
+it.each(fixtures.reveals)('types as the phone does: $name', ({ text, shown, ended, steps }) => {
+  let reveal = startReveal(text, shown, ended);
+
+  const typed = steps.map((step) => {
+    const stepEnded = step.ended ?? false;
+
+    if (step.text !== undefined && step.text !== reveal.text)
+      reveal = followText(reveal, step.text, stepEnded);
+
+    reveal = stepReveal(reveal, step.at, stepEnded);
+
+    return reveal.shown;
+  });
+
+  expect(typed).toEqual(steps.map((step) => step.shown));
 });

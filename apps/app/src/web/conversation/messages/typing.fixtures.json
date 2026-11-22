@@ -1,0 +1,1787 @@
+{
+  "units": [
+    {
+      "name": "each word types with the space after it, the last waiting until whole",
+      "text": "The cake is a li",
+      "progress": "streaming",
+      "units": [
+        [1, 4],
+        [5, 9],
+        [10, 12],
+        [13, 14]
+      ]
+    },
+    {
+      "name": "an ended reply types its last word",
+      "text": "The cake is a lie",
+      "progress": "ended",
+      "units": [
+        [1, 4],
+        [5, 9],
+        [10, 12],
+        [13, 14],
+        [15, 17]
+      ]
+    },
+    {
+      "name": "a rested reply takes its last plain word as whole",
+      "text": "The cake is a li",
+      "progress": "rested",
+      "units": [
+        [1, 4],
+        [5, 9],
+        [10, 12],
+        [13, 14],
+        [15, 16]
+      ]
+    },
+    {
+      "name": "a list marker and heading marks show with the word after them",
+      "text": "Steps:\n\n- Open it\n1. Find",
+      "progress": "streaming",
+      "units": [
+        [1, 7],
+        [11, 15],
+        [16, 18]
+      ]
+    },
+    {
+      "name": "a rule shows with what follows it",
+      "text": "## Title\n\n---\n\nNext ",
+      "progress": "streaming",
+      "units": [
+        [4, 9],
+        [16, 20]
+      ]
+    },
+    {
+      "name": "a word with Markdown shows whole once its syntax closes",
+      "text": "Take the **cake** to `chamber 19` now ",
+      "progress": "streaming",
+      "units": [
+        [1, 5],
+        [6, 9],
+        [18, 18],
+        [19, 21],
+        [34, 34],
+        [35, 38]
+      ]
+    },
+    {
+      "name": "an open emphasis waits",
+      "text": "Take the **cake to",
+      "progress": "streaming",
+      "units": [
+        [1, 5],
+        [6, 9]
+      ]
+    },
+    {
+      "name": "a link shows whole",
+      "text": "See [the docs](https://example.com/a) now ",
+      "progress": "streaming",
+      "units": [
+        [1, 4],
+        [38, 38],
+        [39, 42]
+      ]
+    },
+    {
+      "name": "a character reference shows whole",
+      "text": "Tom &amp; Jerry ",
+      "progress": "streaming",
+      "units": [
+        [1, 4],
+        [10, 10],
+        [11, 16]
+      ]
+    },
+    {
+      "name": "a code block types a line at a time",
+      "text": "Run:\n\n```ts\nconst cake = 1;\n\n  lie();\n```\n\nDone ",
+      "progress": "streaming",
+      "units": [
+        [1, 5],
+        [13, 28],
+        [29, 29],
+        [32, 38],
+        [44, 48]
+      ]
+    },
+    {
+      "name": "a code line still arriving waits",
+      "text": "```ts\nconst cake",
+      "progress": "streaming",
+      "units": []
+    },
+    {
+      "name": "a table header waits for its divider",
+      "text": "| Cake | Lie |\n| --- | ---",
+      "progress": "streaming",
+      "units": []
+    },
+    {
+      "name": "a table shows its header with the divider, then types its cells",
+      "text": "| Cake | Lie |\n| --- | --- |\n| yes | no |\n",
+      "progress": "streaming",
+      "units": [
+        [29, 29],
+        [32, 35],
+        [38, 40]
+      ]
+    },
+    {
+      "name": "pipes without a divider are a line of text",
+      "text": "| not a table\nJust text ",
+      "progress": "streaming",
+      "units": [
+        [14, 14],
+        [15, 19],
+        [20, 24]
+      ]
+    },
+    {
+      "name": "a rested code span still waits",
+      "text": "Run `bun ru",
+      "progress": "rested",
+      "units": [[1, 4]]
+    },
+    {
+      "name": "an unclosed emphasis shows whole once ended",
+      "text": "Unclosed **bold",
+      "progress": "ended",
+      "units": [
+        [1, 9],
+        [15, 15]
+      ]
+    },
+    {
+      "name": "blank lines at the end show once ended",
+      "text": "Done.\n\n",
+      "progress": "ended",
+      "units": [
+        [1, 6],
+        [7, 7]
+      ]
+    },
+    {
+      "name": "emoji count as two UTF-16 units",
+      "text": "Cake 🍰 is 🎂 great ",
+      "progress": "streaming",
+      "units": [
+        [1, 5],
+        [9, 11],
+        [15, 20]
+      ]
+    },
+    {
+      "name": "accented letters and numbers are words",
+      "text": "Café 42 naïve 3.14 ",
+      "progress": "streaming",
+      "units": [
+        [1, 5],
+        [6, 8],
+        [9, 14],
+        [15, 19]
+      ]
+    },
+    {
+      "name": "CRLF line breaks",
+      "text": "One\r\nTwo\r\nThree ",
+      "progress": "streaming",
+      "units": [
+        [1, 5],
+        [6, 10],
+        [11, 16]
+      ]
+    },
+    {
+      "name": "snake_case and 5 * 3 are plain",
+      "text": "Use snake_case and 5 * 3 now ",
+      "progress": "streaming",
+      "units": [
+        [1, 4],
+        [15, 15],
+        [16, 19],
+        [20, 21],
+        [24, 25],
+        [26, 29]
+      ]
+    },
+    {
+      "name": "a quote marker shows with its word",
+      "text": "> Quoted words here\n\nAfter ",
+      "progress": "streaming",
+      "units": [
+        [3, 9],
+        [10, 15],
+        [16, 20],
+        [22, 27]
+      ]
+    },
+    {
+      "name": "strikethrough waits to close",
+      "text": "It was ~~gone",
+      "progress": "rested",
+      "units": [
+        [1, 3],
+        [4, 7]
+      ]
+    }
+  ],
+  "reveals": [
+    {
+      "name": "a short burst types at the base pace",
+      "text": "The cake is a lie, and the companion cube knows it well enough. ",
+      "shown": 0,
+      "ended": true,
+      "steps": [
+        {
+          "at": 16,
+          "ended": true,
+          "shown": 2
+        },
+        {
+          "at": 32,
+          "ended": true,
+          "shown": 3
+        },
+        {
+          "at": 48,
+          "ended": true,
+          "shown": 4
+        },
+        {
+          "at": 64,
+          "ended": true,
+          "shown": 5
+        },
+        {
+          "at": 80,
+          "ended": true,
+          "shown": 6
+        },
+        {
+          "at": 96,
+          "ended": true,
+          "shown": 7
+        },
+        {
+          "at": 112,
+          "ended": true,
+          "shown": 8
+        },
+        {
+          "at": 128,
+          "ended": true,
+          "shown": 10
+        },
+        {
+          "at": 144,
+          "ended": true,
+          "shown": 10
+        },
+        {
+          "at": 160,
+          "ended": true,
+          "shown": 11
+        },
+        {
+          "at": 176,
+          "ended": true,
+          "shown": 12
+        },
+        {
+          "at": 192,
+          "ended": true,
+          "shown": 13
+        },
+        {
+          "at": 208,
+          "ended": true,
+          "shown": 13
+        },
+        {
+          "at": 224,
+          "ended": true,
+          "shown": 14
+        },
+        {
+          "at": 240,
+          "ended": true,
+          "shown": 14
+        },
+        {
+          "at": 256,
+          "ended": true,
+          "shown": 15
+        },
+        {
+          "at": 272,
+          "ended": true,
+          "shown": 16
+        },
+        {
+          "at": 288,
+          "ended": true,
+          "shown": 18
+        },
+        {
+          "at": 304,
+          "ended": true,
+          "shown": 19
+        },
+        {
+          "at": 320,
+          "ended": true,
+          "shown": 20
+        },
+        {
+          "at": 336,
+          "ended": true,
+          "shown": 21
+        },
+        {
+          "at": 352,
+          "ended": true,
+          "shown": 22
+        },
+        {
+          "at": 368,
+          "ended": true,
+          "shown": 23
+        },
+        {
+          "at": 384,
+          "ended": true,
+          "shown": 24
+        },
+        {
+          "at": 400,
+          "ended": true,
+          "shown": 25
+        },
+        {
+          "at": 416,
+          "ended": true,
+          "shown": 26
+        },
+        {
+          "at": 432,
+          "ended": true,
+          "shown": 27
+        },
+        {
+          "at": 448,
+          "ended": true,
+          "shown": 29
+        },
+        {
+          "at": 464,
+          "ended": true,
+          "shown": 32
+        },
+        {
+          "at": 480,
+          "ended": true,
+          "shown": 34
+        },
+        {
+          "at": 496,
+          "ended": true,
+          "shown": 37
+        },
+        {
+          "at": 512,
+          "ended": true,
+          "shown": 38
+        },
+        {
+          "at": 528,
+          "ended": true,
+          "shown": 40
+        },
+        {
+          "at": 544,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 560,
+          "ended": true,
+          "shown": 42
+        },
+        {
+          "at": 576,
+          "ended": true,
+          "shown": 44
+        },
+        {
+          "at": 592,
+          "ended": true,
+          "shown": 45
+        },
+        {
+          "at": 608,
+          "ended": true,
+          "shown": 47
+        },
+        {
+          "at": 624,
+          "ended": true,
+          "shown": 48
+        },
+        {
+          "at": 640,
+          "ended": true,
+          "shown": 49
+        },
+        {
+          "at": 656,
+          "ended": true,
+          "shown": 50
+        },
+        {
+          "at": 672,
+          "ended": true,
+          "shown": 51
+        },
+        {
+          "at": 688,
+          "ended": true,
+          "shown": 52
+        },
+        {
+          "at": 704,
+          "ended": true,
+          "shown": 53
+        },
+        {
+          "at": 720,
+          "ended": true,
+          "shown": 54
+        },
+        {
+          "at": 736,
+          "ended": true,
+          "shown": 55
+        },
+        {
+          "at": 752,
+          "ended": true,
+          "shown": 57
+        },
+        {
+          "at": 768,
+          "ended": true,
+          "shown": 59
+        },
+        {
+          "at": 784,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 800,
+          "ended": true,
+          "shown": 63
+        },
+        {
+          "at": 816,
+          "ended": true,
+          "shown": 64
+        },
+        {
+          "at": 832,
+          "ended": true,
+          "shown": 64
+        },
+        {
+          "at": 848,
+          "ended": true,
+          "shown": 64
+        },
+        {
+          "at": 864,
+          "ended": true,
+          "shown": 64
+        },
+        {
+          "at": 880,
+          "ended": true,
+          "shown": 64
+        },
+        {
+          "at": 896,
+          "ended": true,
+          "shown": 64
+        }
+      ]
+    },
+    {
+      "name": "a last word waits for the rest, then types once the reply rests",
+      "text": "The cake is a li",
+      "shown": 0,
+      "ended": false,
+      "steps": [
+        {
+          "at": 20,
+          "shown": 2
+        },
+        {
+          "at": 40,
+          "shown": 3
+        },
+        {
+          "at": 60,
+          "shown": 4
+        },
+        {
+          "at": 80,
+          "shown": 6
+        },
+        {
+          "at": 100,
+          "shown": 7
+        },
+        {
+          "at": 120,
+          "shown": 9
+        },
+        {
+          "at": 140,
+          "shown": 10
+        },
+        {
+          "at": 160,
+          "shown": 11
+        },
+        {
+          "at": 180,
+          "shown": 12
+        },
+        {
+          "at": 200,
+          "shown": 13
+        },
+        {
+          "at": 220,
+          "shown": 13
+        },
+        {
+          "at": 240,
+          "shown": 14
+        },
+        {
+          "at": 260,
+          "shown": 14
+        },
+        {
+          "at": 280,
+          "shown": 14
+        },
+        {
+          "at": 300,
+          "shown": 14
+        },
+        {
+          "at": 320,
+          "shown": 15
+        },
+        {
+          "at": 340,
+          "shown": 16
+        },
+        {
+          "at": 360,
+          "shown": 16
+        },
+        {
+          "at": 380,
+          "shown": 16
+        },
+        {
+          "at": 400,
+          "shown": 16
+        },
+        {
+          "at": 420,
+          "shown": 16
+        },
+        {
+          "at": 440,
+          "shown": 16
+        },
+        {
+          "at": 460,
+          "shown": 16
+        },
+        {
+          "at": 480,
+          "shown": 16
+        },
+        {
+          "at": 500,
+          "shown": 16
+        },
+        {
+          "at": 520,
+          "shown": 16
+        },
+        {
+          "at": 540,
+          "shown": 16
+        },
+        {
+          "at": 560,
+          "shown": 16
+        },
+        {
+          "at": 580,
+          "shown": 16
+        },
+        {
+          "at": 600,
+          "shown": 16
+        },
+        {
+          "at": 620,
+          "shown": 16
+        },
+        {
+          "at": 640,
+          "shown": 16
+        },
+        {
+          "at": 660,
+          "shown": 16
+        },
+        {
+          "at": 680,
+          "shown": 16
+        },
+        {
+          "at": 700,
+          "shown": 16
+        }
+      ]
+    },
+    {
+      "name": "more text arriving mid-run carries on from what shows",
+      "text": "Hello there, ",
+      "shown": 0,
+      "ended": false,
+      "steps": [
+        {
+          "at": 16,
+          "shown": 2
+        },
+        {
+          "at": 32,
+          "shown": 4
+        },
+        {
+          "at": 48,
+          "shown": 5
+        },
+        {
+          "at": 64,
+          "shown": 7
+        },
+        {
+          "at": 80,
+          "shown": 8
+        },
+        {
+          "at": 96,
+          "shown": 10
+        },
+        {
+          "at": 112,
+          "shown": 12
+        },
+        {
+          "at": 128,
+          "shown": 13
+        },
+        {
+          "at": 144,
+          "shown": 13
+        },
+        {
+          "at": 160,
+          "shown": 13
+        },
+        {
+          "at": 176,
+          "text": "Hello there, cube and turret, ",
+          "shown": 15
+        },
+        {
+          "at": 192,
+          "shown": 16
+        },
+        {
+          "at": 208,
+          "shown": 17
+        },
+        {
+          "at": 224,
+          "shown": 19
+        },
+        {
+          "at": 240,
+          "shown": 20
+        },
+        {
+          "at": 256,
+          "shown": 21
+        },
+        {
+          "at": 272,
+          "shown": 22
+        },
+        {
+          "at": 288,
+          "shown": 23
+        },
+        {
+          "at": 304,
+          "shown": 25
+        },
+        {
+          "at": 320,
+          "shown": 27
+        },
+        {
+          "at": 336,
+          "shown": 29
+        },
+        {
+          "at": 352,
+          "shown": 30
+        },
+        {
+          "at": 368,
+          "shown": 30
+        },
+        {
+          "at": 384,
+          "shown": 30
+        },
+        {
+          "at": 400,
+          "shown": 30
+        },
+        {
+          "at": 416,
+          "shown": 30
+        },
+        {
+          "at": 432,
+          "shown": 30
+        },
+        {
+          "at": 448,
+          "shown": 30
+        },
+        {
+          "at": 464,
+          "shown": 30
+        },
+        {
+          "at": 480,
+          "shown": 30
+        },
+        {
+          "at": 496,
+          "shown": 30
+        },
+        {
+          "at": 516,
+          "text": "Hello there, cube and turret, all of you.",
+          "ended": true,
+          "shown": 32
+        },
+        {
+          "at": 532,
+          "ended": true,
+          "shown": 33
+        },
+        {
+          "at": 548,
+          "ended": true,
+          "shown": 34
+        },
+        {
+          "at": 564,
+          "ended": true,
+          "shown": 35
+        },
+        {
+          "at": 580,
+          "ended": true,
+          "shown": 35
+        },
+        {
+          "at": 596,
+          "ended": true,
+          "shown": 36
+        },
+        {
+          "at": 612,
+          "ended": true,
+          "shown": 37
+        },
+        {
+          "at": 628,
+          "ended": true,
+          "shown": 38
+        },
+        {
+          "at": 644,
+          "ended": true,
+          "shown": 39
+        },
+        {
+          "at": 660,
+          "ended": true,
+          "shown": 40
+        },
+        {
+          "at": 676,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 692,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 708,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 724,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 740,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 756,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 772,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 788,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 804,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 820,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 836,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 852,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 868,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 884,
+          "ended": true,
+          "shown": 41
+        },
+        {
+          "at": 900,
+          "ended": true,
+          "shown": 41
+        }
+      ]
+    },
+    {
+      "name": "text that changes keeps what shows as far as they agree",
+      "text": "Hello there, cube ",
+      "shown": 0,
+      "ended": false,
+      "steps": [
+        {
+          "at": 16,
+          "shown": 2
+        },
+        {
+          "at": 32,
+          "shown": 4
+        },
+        {
+          "at": 48,
+          "shown": 5
+        },
+        {
+          "at": 64,
+          "shown": 7
+        },
+        {
+          "at": 80,
+          "shown": 8
+        },
+        {
+          "at": 96,
+          "shown": 10
+        },
+        {
+          "at": 112,
+          "shown": 12
+        },
+        {
+          "at": 128,
+          "shown": 14
+        },
+        {
+          "at": 144,
+          "shown": 15
+        },
+        {
+          "at": 160,
+          "shown": 16
+        },
+        {
+          "at": 176,
+          "shown": 18
+        },
+        {
+          "at": 192,
+          "shown": 18
+        },
+        {
+          "at": 208,
+          "shown": 18
+        },
+        {
+          "at": 224,
+          "shown": 18
+        },
+        {
+          "at": 240,
+          "shown": 18
+        },
+        {
+          "at": 256,
+          "shown": 18
+        },
+        {
+          "at": 272,
+          "shown": 18
+        },
+        {
+          "at": 288,
+          "shown": 18
+        },
+        {
+          "at": 304,
+          "shown": 18
+        },
+        {
+          "at": 320,
+          "shown": 18
+        },
+        {
+          "at": 336,
+          "shown": 18
+        },
+        {
+          "at": 352,
+          "shown": 18
+        },
+        {
+          "at": 368,
+          "shown": 18
+        },
+        {
+          "at": 384,
+          "shown": 18
+        },
+        {
+          "at": 400,
+          "shown": 18
+        },
+        {
+          "at": 416,
+          "text": "Hello world, again ",
+          "shown": 8
+        },
+        {
+          "at": 432,
+          "shown": 10
+        },
+        {
+          "at": 448,
+          "shown": 12
+        },
+        {
+          "at": 464,
+          "shown": 14
+        },
+        {
+          "at": 480,
+          "shown": 15
+        },
+        {
+          "at": 496,
+          "shown": 17
+        },
+        {
+          "at": 512,
+          "shown": 18
+        },
+        {
+          "at": 528,
+          "shown": 19
+        },
+        {
+          "at": 544,
+          "shown": 19
+        },
+        {
+          "at": 560,
+          "shown": 19
+        },
+        {
+          "at": 576,
+          "shown": 19
+        },
+        {
+          "at": 592,
+          "shown": 19
+        },
+        {
+          "at": 608,
+          "shown": 19
+        },
+        {
+          "at": 624,
+          "shown": 19
+        },
+        {
+          "at": 640,
+          "shown": 19
+        },
+        {
+          "at": 656,
+          "shown": 19
+        },
+        {
+          "at": 672,
+          "shown": 19
+        },
+        {
+          "at": 688,
+          "shown": 19
+        },
+        {
+          "at": 704,
+          "shown": 19
+        },
+        {
+          "at": 720,
+          "shown": 19
+        },
+        {
+          "at": 736,
+          "shown": 19
+        },
+        {
+          "at": 752,
+          "shown": 19
+        },
+        {
+          "at": 768,
+          "shown": 19
+        },
+        {
+          "at": 784,
+          "shown": 19
+        },
+        {
+          "at": 800,
+          "shown": 19
+        }
+      ]
+    },
+    {
+      "name": "a reply already there shows whole and types only what comes after",
+      "text": "Already here. ",
+      "shown": 14,
+      "ended": false,
+      "steps": [
+        {
+          "at": 16,
+          "shown": 14
+        },
+        {
+          "at": 32,
+          "text": "Already here. And then more words ",
+          "shown": 16
+        },
+        {
+          "at": 48,
+          "shown": 17
+        },
+        {
+          "at": 64,
+          "shown": 18
+        },
+        {
+          "at": 80,
+          "shown": 19
+        },
+        {
+          "at": 96,
+          "shown": 20
+        },
+        {
+          "at": 112,
+          "shown": 21
+        },
+        {
+          "at": 128,
+          "shown": 22
+        },
+        {
+          "at": 144,
+          "shown": 24
+        },
+        {
+          "at": 160,
+          "shown": 25
+        },
+        {
+          "at": 176,
+          "shown": 26
+        },
+        {
+          "at": 192,
+          "shown": 28
+        },
+        {
+          "at": 208,
+          "shown": 29
+        },
+        {
+          "at": 224,
+          "shown": 30
+        },
+        {
+          "at": 240,
+          "shown": 32
+        },
+        {
+          "at": 256,
+          "shown": 34
+        },
+        {
+          "at": 272,
+          "shown": 34
+        },
+        {
+          "at": 288,
+          "shown": 34
+        },
+        {
+          "at": 304,
+          "shown": 34
+        },
+        {
+          "at": 320,
+          "shown": 34
+        },
+        {
+          "at": 336,
+          "shown": 34
+        },
+        {
+          "at": 352,
+          "shown": 34
+        },
+        {
+          "at": 368,
+          "shown": 34
+        },
+        {
+          "at": 384,
+          "shown": 34
+        },
+        {
+          "at": 400,
+          "shown": 34
+        },
+        {
+          "at": 416,
+          "shown": 34
+        },
+        {
+          "at": 432,
+          "shown": 34
+        },
+        {
+          "at": 448,
+          "shown": 34
+        },
+        {
+          "at": 464,
+          "shown": 34
+        },
+        {
+          "at": 480,
+          "shown": 34
+        },
+        {
+          "at": 496,
+          "shown": 34
+        }
+      ]
+    },
+    {
+      "name": "a long reply landing at once keeps its deadline",
+      "text": "The cake is a lie, and the companion cube knows it well enough. The cake is a lie, and the companion cube knows it well enough. The cake is a lie, and the companion cube knows it well enough. The cake is a lie, and the companion cube knows it well enough. The cake is a lie, and the companion cube knows it well enough. The cake is a lie, and the companion cube knows it well enough. The cake is a lie, and the companion cube knows it well enough. The cake is a lie, and the companion cube knows it well enough. ",
+      "shown": 0,
+      "ended": true,
+      "steps": [
+        {
+          "at": 16,
+          "ended": true,
+          "shown": 5
+        },
+        {
+          "at": 48,
+          "ended": true,
+          "shown": 10
+        },
+        {
+          "at": 80,
+          "ended": true,
+          "shown": 13
+        },
+        {
+          "at": 112,
+          "ended": true,
+          "shown": 18
+        },
+        {
+          "at": 144,
+          "ended": true,
+          "shown": 23
+        },
+        {
+          "at": 176,
+          "ended": true,
+          "shown": 29
+        },
+        {
+          "at": 208,
+          "ended": true,
+          "shown": 39
+        },
+        {
+          "at": 240,
+          "ended": true,
+          "shown": 46
+        },
+        {
+          "at": 272,
+          "ended": true,
+          "shown": 51
+        },
+        {
+          "at": 304,
+          "ended": true,
+          "shown": 58
+        },
+        {
+          "at": 336,
+          "ended": true,
+          "shown": 66
+        },
+        {
+          "at": 368,
+          "ended": true,
+          "shown": 72
+        },
+        {
+          "at": 400,
+          "ended": true,
+          "shown": 77
+        },
+        {
+          "at": 432,
+          "ended": true,
+          "shown": 82
+        },
+        {
+          "at": 464,
+          "ended": true,
+          "shown": 88
+        },
+        {
+          "at": 496,
+          "ended": true,
+          "shown": 97
+        },
+        {
+          "at": 528,
+          "ended": true,
+          "shown": 106
+        },
+        {
+          "at": 560,
+          "ended": true,
+          "shown": 114
+        },
+        {
+          "at": 592,
+          "ended": true,
+          "shown": 121
+        },
+        {
+          "at": 624,
+          "ended": true,
+          "shown": 131
+        },
+        {
+          "at": 656,
+          "ended": true,
+          "shown": 138
+        },
+        {
+          "at": 688,
+          "ended": true,
+          "shown": 142
+        },
+        {
+          "at": 720,
+          "ended": true,
+          "shown": 149
+        },
+        {
+          "at": 752,
+          "ended": true,
+          "shown": 156
+        },
+        {
+          "at": 784,
+          "ended": true,
+          "shown": 169
+        },
+        {
+          "at": 816,
+          "ended": true,
+          "shown": 178
+        },
+        {
+          "at": 848,
+          "ended": true,
+          "shown": 187
+        },
+        {
+          "at": 880,
+          "ended": true,
+          "shown": 197
+        },
+        {
+          "at": 912,
+          "ended": true,
+          "shown": 204
+        },
+        {
+          "at": 944,
+          "ended": true,
+          "shown": 210
+        },
+        {
+          "at": 976,
+          "ended": true,
+          "shown": 218
+        },
+        {
+          "at": 1008,
+          "ended": true,
+          "shown": 233
+        },
+        {
+          "at": 1040,
+          "ended": true,
+          "shown": 243
+        },
+        {
+          "at": 1072,
+          "ended": true,
+          "shown": 256
+        },
+        {
+          "at": 1104,
+          "ended": true,
+          "shown": 266
+        },
+        {
+          "at": 1136,
+          "ended": true,
+          "shown": 273
+        },
+        {
+          "at": 1168,
+          "ended": true,
+          "shown": 283
+        },
+        {
+          "at": 1200,
+          "ended": true,
+          "shown": 300
+        },
+        {
+          "at": 1232,
+          "ended": true,
+          "shown": 311
+        },
+        {
+          "at": 1264,
+          "ended": true,
+          "shown": 327
+        },
+        {
+          "at": 1296,
+          "ended": true,
+          "shown": 336
+        },
+        {
+          "at": 1328,
+          "ended": true,
+          "shown": 351
+        },
+        {
+          "at": 1360,
+          "ended": true,
+          "shown": 371
+        },
+        {
+          "at": 1392,
+          "ended": true,
+          "shown": 392
+        },
+        {
+          "at": 1424,
+          "ended": true,
+          "shown": 408
+        },
+        {
+          "at": 1456,
+          "ended": true,
+          "shown": 438
+        },
+        {
+          "at": 1488,
+          "ended": true,
+          "shown": 477
+        },
+        {
+          "at": 1520,
+          "ended": true,
+          "shown": 512
+        },
+        {
+          "at": 1552,
+          "ended": true,
+          "shown": 512
+        },
+        {
+          "at": 1584,
+          "ended": true,
+          "shown": 512
+        }
+      ]
+    },
+    {
+      "name": "markdown types whole where it would break",
+      "text": "Run `bun run check` and see **all** of [it](https://a.b) now ",
+      "shown": 0,
+      "ended": true,
+      "steps": [
+        {
+          "at": 16,
+          "ended": true,
+          "shown": 2
+        },
+        {
+          "at": 32,
+          "ended": true,
+          "shown": 3
+        },
+        {
+          "at": 48,
+          "ended": true,
+          "shown": 4
+        },
+        {
+          "at": 64,
+          "ended": true,
+          "shown": 20
+        },
+        {
+          "at": 80,
+          "ended": true,
+          "shown": 20
+        },
+        {
+          "at": 96,
+          "ended": true,
+          "shown": 20
+        },
+        {
+          "at": 112,
+          "ended": true,
+          "shown": 20
+        },
+        {
+          "at": 128,
+          "ended": true,
+          "shown": 21
+        },
+        {
+          "at": 144,
+          "ended": true,
+          "shown": 22
+        },
+        {
+          "at": 160,
+          "ended": true,
+          "shown": 23
+        },
+        {
+          "at": 176,
+          "ended": true,
+          "shown": 24
+        },
+        {
+          "at": 192,
+          "ended": true,
+          "shown": 25
+        },
+        {
+          "at": 208,
+          "ended": true,
+          "shown": 26
+        },
+        {
+          "at": 224,
+          "ended": true,
+          "shown": 27
+        },
+        {
+          "at": 240,
+          "ended": true,
+          "shown": 28
+        },
+        {
+          "at": 256,
+          "ended": true,
+          "shown": 36
+        },
+        {
+          "at": 272,
+          "ended": true,
+          "shown": 36
+        },
+        {
+          "at": 288,
+          "ended": true,
+          "shown": 36
+        },
+        {
+          "at": 304,
+          "ended": true,
+          "shown": 36
+        },
+        {
+          "at": 320,
+          "ended": true,
+          "shown": 37
+        },
+        {
+          "at": 336,
+          "ended": true,
+          "shown": 38
+        },
+        {
+          "at": 352,
+          "ended": true,
+          "shown": 38
+        },
+        {
+          "at": 368,
+          "ended": true,
+          "shown": 39
+        },
+        {
+          "at": 384,
+          "ended": true,
+          "shown": 57
+        },
+        {
+          "at": 400,
+          "ended": true,
+          "shown": 57
+        },
+        {
+          "at": 416,
+          "ended": true,
+          "shown": 57
+        },
+        {
+          "at": 432,
+          "ended": true,
+          "shown": 57
+        },
+        {
+          "at": 448,
+          "ended": true,
+          "shown": 58
+        },
+        {
+          "at": 464,
+          "ended": true,
+          "shown": 59
+        },
+        {
+          "at": 480,
+          "ended": true,
+          "shown": 60
+        },
+        {
+          "at": 496,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 512,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 528,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 544,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 560,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 576,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 592,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 608,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 624,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 640,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 656,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 672,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 688,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 704,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 720,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 736,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 752,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 768,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 784,
+          "ended": true,
+          "shown": 61
+        },
+        {
+          "at": 800,
+          "ended": true,
+          "shown": 61
+        }
+      ]
+    }
+  ]
+}
