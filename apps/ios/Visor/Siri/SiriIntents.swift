@@ -2,8 +2,7 @@ import AppIntents
 import SwiftUI
 import VisorKit
 
-// These run in the app, where the session is. The widget extension doesn't build them, and
-// `allowedExecutionTargets` keeps it that way if one moves to Shared.
+// These run in the app, where the session is. The widget extension doesn't build them.
 
 /// "What needs me in Visor?": Needs you in words, as the server lists it, and its first rows in a
 /// snippet with their main action and Open.
