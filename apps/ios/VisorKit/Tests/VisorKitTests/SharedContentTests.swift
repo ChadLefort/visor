@@ -66,7 +66,7 @@ import UniformTypeIdentifiers
 
   var issue = SharedContent()
 
-  issue.add(link: URL(string: "https://acme.atlassian.net/browse/TEST-428")!)
+  issue.add(link: URL(string: "https://example.atlassian.net/browse/TEST-428")!)
 
   #expect(issue.chatLinks?.linkedTicket?.key == "TEST-428")
 

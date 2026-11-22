@@ -235,7 +235,7 @@ Not done yet:
 - **Tool intents** for the Siri AI preview, once its SDK is installed. Siri would then use them in place of the App Shortcuts.
 - **`.system.searchInApp`** into the command palette.
 
-`apps/ios/VisorUITests/SiriTour.swift` checks it in the simulator with `AppIntentsTesting`: Spotlight's index, names Siri resolves, each intent run, the snippet's Approve, and opening what was found. It starts a chat and approves a stage, so run it against a demo of your own with `TEST_RUNNER_VISOR_SERVER`.
+`apps/ios/VisorUITests/SiriTour.swift` checks it in the simulator with `AppIntentsTesting`: Spotlight's index, names Siri resolves, each intent run, the snippet's Approve, and opening what was found. It starts a chat and approves a stage, so run it against a demo of your own with `TEST_RUNNER_VISOR_SERVER`. `AppIntentsTesting` needs iOS 27.2 and stops the whole test bundle loading on 27.0, so the tour builds only with `SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) SIRI_TOUR'` on a 27.2 simulator.
 
 ## Notifications and the Live Activity
 

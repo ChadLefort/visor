@@ -1,3 +1,6 @@
+// AppIntentsTesting needs iOS 27.2, and on 27.0 it stops the whole test bundle loading, so this
+// tour builds only when asked for: SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) SIRI_TOUR'.
+#if SIRI_TOUR
 import AppIntentsTesting
 import XCTest
 
@@ -113,3 +116,4 @@ final class SiriTour: XCTestCase {
     }
   }
 }
+#endif
