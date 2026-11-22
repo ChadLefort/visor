@@ -156,39 +156,4 @@ final class QuickAsk {
   private nonisolated static func activity(_ id: String) -> Activity<VoiceActivityAttributes>? {
     Activity<VoiceActivityAttributes>.activities.first { $0.id == id }
   }
-
-  #if DEBUG
-    /// Walks the island through a question without the mic or a server, for screenshots:
-    /// `-VisorQuickAskDemo YES`.
-    func demo() {
-      state = .start
-      activity = try? Activity.request(
-        attributes: VoiceActivityAttributes(), content: .init(state: state, staleDate: nil), pushType: nil)
-      task = Task {
-        for step in 0..<200 {
-          let at = Double(step) * 0.25
-
-          if step == 40 {
-            state.phase = .thinking
-            state.levels = VoiceLevels.thinking
-            think()
-          } else if step == 52 {
-            speak("Two things need you: TEST-428 waits on approval, and the dependency review starts at nine.")
-          }
-
-          if state.phase == .listening {
-            state.heard = String("What needs me this morning?".prefix(step))
-            state.levels = Array(state.levels.dropFirst()) + [Float(0.2 + 0.7 * abs(sin(at * 3)))]
-          } else if state.phase == .speaking {
-            state.levels = (0..<VoiceLevels.count).map { Float(0.25 + 0.6 * abs(sin(at * 7 + Double($0)))) }
-          }
-
-          push(now: true)
-          try? await Task.sleep(for: .milliseconds(250))
-        }
-
-        finish(nil)
-      }
-    }
-  #endif
 }

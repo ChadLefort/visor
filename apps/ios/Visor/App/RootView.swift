@@ -26,7 +26,7 @@ struct RootView: View {
         if DemoMode.standBy, let name = DemoMode.activity {
           // On its side, scaled up from the Lock Screen's size to an iPhone 17's, as StandBy shows it;
           // the app itself stays upright.
-          StandByActivity(state: LiveActivities.sample(name))
+          StandByActivity(state: DemoMode.runs(name))
           .frame(width: 437, height: 201)
           .scaleEffect(2)
           .rotationEffect(.degrees(90))

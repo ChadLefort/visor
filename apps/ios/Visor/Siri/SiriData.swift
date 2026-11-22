@@ -8,9 +8,7 @@ enum SiriData {
 
   /// The dashboard the stream already holds, or a fresh read when there's none yet or it's `fresh`.
   static func dashboard(fresh: Bool = false) async throws -> Dashboard {
-    let app = AppModel.shared
-
-    if !fresh, app.viewing == nil, let dashboard = app.dashboard { return dashboard }
+    if !fresh, let dashboard = AppModel.shared.ownDashboard { return dashboard }
 
     return try await client().get("/api/dashboard")
   }

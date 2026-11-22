@@ -188,16 +188,14 @@ struct ConversationView: View {
       }
     }
     #if DEBUG
-      // Screenshots open a state without tapping: a `VisorDraft` environment variable types into the
-      // composer, since arguments would mangle its newlines, and `-VisorShow progress` or `details`
-      // opens a panel.
+      // Screenshots open a state without tapping.
       .task {
-        if let draft = ProcessInfo.processInfo.environment["VisorDraft"] {
+        if let draft = DemoMode.draft {
           self.draft = draft
           composing = true
         }
 
-        switch UserDefaults.standard.string(forKey: "VisorShow") {
+        switch DemoMode.panel {
         case "progress": showsProgress = true
         case "details": showsDetails = true
         default: break

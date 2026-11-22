@@ -69,8 +69,8 @@ final class AppModel {
 
         if let link = DemoMode.link { open(link) }
 
-        if DemoMode.quickAsk { QuickAsk.shared.demo() }
-        if let activity = DemoMode.activity { LiveActivities.demo(activity) }
+        if DemoMode.quickAsk { DemoMode.walkQuickAsk() }
+        if let activity = DemoMode.activity { DemoMode.showRuns(activity) }
 
         return
       }
@@ -139,6 +139,9 @@ final class AppModel {
 
     return homeClient
   }
+
+  /// The dashboard of this phone's own Visor, for Siri and Spotlight; nil while a linked one is shown.
+  var ownDashboard: Dashboard? { viewing == nil ? dashboard : nil }
 
   /// Jira shows once its API token is set, as the web's rail has it, unless Settings turned it off.
   var jiraShown: Bool { dashboard?.jira?.panel == true && !(dashboard?.sidebar?.off ?? []).contains("jira") }
