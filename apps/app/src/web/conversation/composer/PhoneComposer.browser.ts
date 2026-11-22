@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   expect,
   fakeBackend,
@@ -368,7 +368,22 @@ for (const [search, problem] of [
 test.describe('a narrow window without touch', () => {
   test.use({ isMobile: false, hasTouch: false });
 
-  test('Tab reaches +, the field and Send, and + opens its menu from the keyboard', async ({
+  // Presses `key` until `target` has focus, each stop on the way one of the chips or the mic.
+  const tabTo = async (page: Page, target: Locator, key: 'Tab' | 'Shift+Tab') => {
+    for (let stop = 0; stop < 8; stop += 1) {
+      await page.keyboard.press(key);
+
+      if (await target.evaluate((element) => element === document.activeElement)) return;
+
+      await expect(
+        page.locator('.composer-wrap :is(.composer-chips, .composer-record):focus-within'),
+      ).toHaveCount(1);
+    }
+
+    await expect(target).toBeFocused();
+  };
+
+  test('Tab reaches +, the field, the chips and Send, and + opens its menu from the keyboard', async ({
     page,
     openFixture,
   }) => {
@@ -378,10 +393,11 @@ test.describe('a narrow window without touch', () => {
     await field(page).focus();
     await expectChips(page);
     await page.keyboard.insertText('Ship it');
+    // The chips sit between the field and Send, the model first.
     await page.keyboard.press('Tab');
-    await expect(page.locator('.composer-wrap .send-button')).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(field(page)).toBeFocused();
+    await expect(model(page)).toBeFocused();
+    await tabTo(page, page.locator('.composer-wrap .send-button'), 'Tab');
+    await tabTo(page, field(page), 'Shift+Tab');
     await page.keyboard.press('Shift+Tab');
     await expect(more(page)).toBeFocused();
     await page.keyboard.press('Enter');

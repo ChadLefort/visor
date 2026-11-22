@@ -9,6 +9,7 @@ import type { Message } from '@visor/shared/types';
 import { sidebarLayout, viewById, viewShown } from '@visor/shared/views';
 
 import { createPromiseCache, within } from '@/server/cache/promises';
+import { BRIEF_CALL_MS } from '@/server/link/peer-call';
 
 import { createAnswerCache } from './answers';
 import {
@@ -46,8 +47,8 @@ export type NeedsDependencies = {
 const PULLS_FRESH = 30_000;
 const ISSUES_FRESH = 60_000;
 const WAIT_MS = 2_000;
-// Well inside the time a linked instance gives this one to say what it has on now.
-const SHARE_MS = 1_000;
+// The time a linked instance gives this one to say what it has on now, less room for the trip.
+const SHARE_MS = BRIEF_CALL_MS - 1_500;
 
 type Read<T> = { value?: T; loading: boolean };
 

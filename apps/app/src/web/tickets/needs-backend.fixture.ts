@@ -17,7 +17,8 @@ import { browserTimeZone } from '@/web/shared/time-zone';
 /** What a fixture's Needs you is made from; anything left out answers with nothing. */
 export type NeedsSources = {
   dashboard: Dashboard;
-  linked?: LinkedNeedsNow;
+  /** Pending, the answer waits on it a moment and then says it's still loading, as the server's does. */
+  linked?: LinkedNeedsNow | Promise<LinkedNeedsNow>;
   pulls?: GithubPulls;
   issues?: JiraIssue[];
   board?: JiraBoard;

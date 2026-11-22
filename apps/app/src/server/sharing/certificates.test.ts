@@ -10,12 +10,12 @@ test('an authority that no longer reads is never written over', async () => {
 
   await row.write(damaged);
 
-  const certificates = createCertificates(row);
+  const certificates = createCertificates(row, { restart: async () => {} });
 
-  await expect(certificates.authority('Mac M3')).rejects.toBeInstanceOf(
+  await expect(certificates.authority('Lab Mac')).rejects.toBeInstanceOf(
     UnreadableCertificatesError,
   );
-  await expect(certificates.server('visor-m3.local', 'Mac M3')).rejects.toBeInstanceOf(
+  await expect(certificates.server('visor-lab.local', 'Lab Mac')).rejects.toBeInstanceOf(
     UnreadableCertificatesError,
   );
   expect(await certificates.existing()).toBeUndefined();
@@ -23,9 +23,12 @@ test('an authority that no longer reads is never written over', async () => {
 });
 
 test('a profile with no certificates yet makes its authority once', async () => {
-  const certificates = createCertificates(createMemorySecretRows()('sharing-tls'));
-  const first = await certificates.authority('Mac M3');
+  const certificates = createCertificates(createMemorySecretRows()('sharing-tls'), {
+    restart: async () => {},
+  });
 
-  expect((await certificates.authority('Mac M3')).fingerprint).toBe(first.fingerprint);
+  const first = await certificates.authority('Lab Mac');
+
+  expect((await certificates.authority('Lab Mac')).fingerprint).toBe(first.fingerprint);
   expect((await certificates.existing())?.fingerprint).toBe(first.fingerprint);
 });

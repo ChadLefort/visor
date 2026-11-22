@@ -16,7 +16,7 @@ import { isFramePagePath } from '@/server/frame/page';
 import { KEYED_PATHS } from '@/server/keyed-paths';
 
 import { bonjourPublisher } from './mdns';
-import { DEFAULT_HOSTNAME, isLanAddress, LOCAL_HOSTNAME } from './rules';
+import { isLanAddress, LOCAL_HOSTNAME } from './rules';
 
 const logger = getLogger(['visor', 'sharing', 'lan']);
 
@@ -38,7 +38,7 @@ export class LanSharingCleanupError extends Error {
 type SharingInput = {
   root: string;
   privateOrigin: string;
-  hostname?: string;
+  hostname: string;
   address: string;
   /** The owner's own certificate files, or the certificate Visor issued itself as `tls`. */
   certificateFile?: string;
@@ -332,11 +332,11 @@ const stopPublisher = async (publisher: Publisher) => {
 const validateSharingInput = (input: SharingInput, deps: SharingDependencies) => {
   const uid = process.getuid?.();
   const privateUrl = new URL(input.privateOrigin);
-  const hostname = input.hostname ?? DEFAULT_HOSTNAME;
+  const { hostname } = input;
   const port = Number(privateUrl.port || '80');
 
   if (!['darwin', 'linux'].includes(deps.platform ?? process.platform) || uid === undefined) {
-    throw new Error('LAN sharing requires macOS or Linux and an OS filesystem owner.');
+    throw new Error('Sharing on this network requires macOS or Linux and an OS filesystem owner.');
   }
 
   if (
@@ -611,7 +611,7 @@ const awaitPublisher = async (
 
 const prepareSharing = async (input: SharingInput, deps: SharingDependencies) => {
   if (input.passwordConfigured !== true) {
-    throw new Error('Configure an owner password before enabling LAN sharing.');
+    throw new Error('Configure an owner password before enabling network access.');
   }
 
   await input.assertOwner();

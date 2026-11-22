@@ -134,7 +134,7 @@ const startSharing = async (
   const metadata = await input.metadata();
 
   if (!metadata.passwordConfigured)
-    throw new Error('Configure an owner password before enabling LAN sharing.');
+    throw new Error('Configure an owner password before enabling network access.');
 
   const files = validated.certificateFile !== undefined;
 
@@ -176,7 +176,7 @@ export const createSharingRuntime = (input: RuntimeInput) => {
   const state: RuntimeState = { stopping: false, serial: createSerial() };
   const status = () => runtimeStatus(state);
 
-  // The control socket validated the options and filled in the default name; a restart's may not have.
+  // Sharing with the owner's certificate files may leave the name out.
   const share = (options: SharingOptions) => {
     const validated = { ...options, hostname: options.hostname ?? DEFAULT_HOSTNAME };
 

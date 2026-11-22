@@ -45,13 +45,13 @@ it('loads a profile saved with short names, which rows no longer show', () => {
   const saved = {
     instanceName: 'Desk',
     instanceShortName: 'DK',
-    instances: [{ name: 'Cake', url: 'https://cake.example.com', shortName: 'Ck' }],
+    instances: [{ name: 'Studio', url: 'https://studio.example.com', shortName: 'Ck' }],
   };
 
   expect(readStoredSettings(saved)).toEqual(
     parseSettings({
       instanceName: 'Desk',
-      instances: [{ name: 'Cake', url: 'https://cake.example.com' }],
+      instances: [{ name: 'Studio', url: 'https://studio.example.com' }],
     }),
   );
 });

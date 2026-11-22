@@ -56,6 +56,7 @@ const fixture = ({
   const tools: MdnsTools = {
     platform: 'darwin',
     which: () => undefined,
+    stopMatching: () => {},
     run: async (command) => {
       asked.push(command);
 
@@ -72,7 +73,7 @@ const fixture = ({
     certificates: rows('sharing-tls'),
     control: control.control,
     root: '/fixture/profile',
-    own: async () => ({ name: 'Mac M3', icon: 'laptop' }),
+    own: async () => ({ name: 'Lab Mac', icon: 'laptop' }),
     spawn: (command) => {
       spawned.push(command);
 
@@ -84,7 +85,7 @@ const fixture = ({
       return true;
     },
     linked: () => linked,
-    members: () => ['https://visor-studio.local:3141'],
+    members: () => ['https://visor-den.local:3141'],
     linkedAddress: () => linkedAddress,
     groupAuthority: () => groupAuthority,
     tools,
@@ -103,8 +104,8 @@ test('sharing starts off, named for the instance, and turns on under visor-<name
     available: true,
     enabled: false,
     state: 'off',
-    name: 'm3',
-    hostname: 'visor-m3.local',
+    name: 'lab-mac',
+    hostname: 'visor-lab-mac.local',
     certificate: 'visor',
     publishing: 'bonjour',
   });
@@ -114,23 +115,23 @@ test('sharing starts off, named for the instance, and turns on under visor-<name
   expect(view).toMatchObject({
     enabled: true,
     state: 'advertising',
-    url: 'https://visor-m3.local:3141',
+    url: 'https://visor-lab-mac.local:3141',
   });
-  expect(shared).toEqual([{ address: '10.0.1.20', hostname: 'visor-m3.local' }]);
+  expect(shared).toEqual([{ address: '10.0.1.20', hostname: 'visor-lab-mac.local' }]);
   expect((await service.setEnabled(false)).enabled).toBe(false);
 });
 
 test("Visor's own authority issues the certificate, keeping it until the name changes", async () => {
   const { service, rows } = fixture();
-  const first = await service.serverCertificate('visor-m3.local');
-  const again = await service.serverCertificate('visor-m3.local');
+  const first = await service.serverCertificate('visor-lab-mac.local');
+  const again = await service.serverCertificate('visor-lab-mac.local');
   const renamed = await service.serverCertificate('visor-tower.local');
   const stored = (await rows('sharing-tls').read()) as { authority: { certificate: string } };
   const authority = new X509Certificate(stored.authority.certificate);
 
   expect(again).toEqual(first);
   expect(renamed.cert).not.toBe(first.cert);
-  expect(authority.subject).toContain('CN=Visor on Mac M3');
+  expect(authority.subject).toContain('CN=Visor on Lab Mac');
   expect(new X509Certificate(renamed.cert).checkIssued(authority)).toBe(true);
   expect(new X509Certificate(renamed.cert).subjectAltName).toBe('DNS:visor-tower.local');
 });
@@ -162,16 +163,16 @@ test("a frame trusts Visor's own authority even while the owner's own files serv
   expect(await service.frameAuthorities()).toEqual([own ?? '']);
 
   // A certificate from the group's authority puts that one first; this one's own stays trusted.
-  const group = createAuthority('Visor on Studio');
+  const group = createAuthority('Visor on Den');
 
   const leaf = {
-    ...issueOwnLeaf(group, { hostname: 'visor-m3.local' }),
-    hostname: 'visor-m3.local',
+    ...issueOwnLeaf(group, { hostname: 'visor-lab-mac.local' }),
+    hostname: 'visor-lab-mac.local',
   };
 
-  await createCertificates(rows('sharing-tls')).adopt({
+  await createCertificates(rows('sharing-tls'), { restart: async () => {} }).adopt({
     authority: group.certificate,
-    holder: 'https://visor-studio.local:3141',
+    holder: 'https://visor-den.local:3141',
     leaf,
   });
   expect(await service.frameAuthorities()).toEqual([group.certificate, own ?? '']);
@@ -179,21 +180,21 @@ test("a frame trusts Visor's own authority even while the owner's own files serv
 
 test('a name another device answers for is taken, and the next free one is offered', async () => {
   const { service } = fixture({
-    answers: { 'visor-m3.local': ['10.0.1.30'], 'visor-m3-2.local': ['10.0.1.31'] },
+    answers: { 'visor-lab.local': ['10.0.1.30'], 'visor-lab-2.local': ['10.0.1.31'] },
   });
 
-  expect(await service.checkName('m3')).toEqual({ available: false, suggestion: 'm3-3' });
+  expect(await service.checkName('lab')).toEqual({ available: false, suggestion: 'lab-3' });
   expect(await service.checkName('tower')).toEqual({ available: true });
-  await expect(service.setName('m3')).rejects.toThrow('taken');
+  await expect(service.setName('lab')).rejects.toThrow('taken');
   await expect(service.checkName('Not Valid')).rejects.toThrow('lower case');
 });
 
 test("this machine's own answer doesn't make its name taken", async () => {
-  const { service } = fixture({ answers: { 'visor-m3.local': ['10.0.1.20'] } });
+  const { service } = fixture({ answers: { 'visor-lab.local': ['10.0.1.20'] } });
 
   await service.setEnabled(true);
 
-  expect(await service.checkName('m3')).toEqual({ available: true });
+  expect(await service.checkName('lab')).toEqual({ available: true });
 });
 
 test('renaming shares again under the new name, and a linked instance keeps its name', async () => {
@@ -205,16 +206,16 @@ test('renaming shares again under the new name, and a linked instance keeps its 
   expect(shared.at(-1)).toEqual({ address: '10.0.1.20', hostname: 'visor-tower.local' });
 
   // The group knows this one by its network name, which it keeps.
-  const named = fixture({ linked: true, linkedAddress: 'https://visor-m3.local:3141' });
+  const named = fixture({ linked: true, linkedAddress: 'https://visor-lab-mac.local:3141' });
 
   await expect(named.service.setName('tower')).rejects.toThrow('knows this instance as');
-  await expect(named.service.setOwnAddress('https://m3.home.example')).rejects.toThrow('Leave');
+  await expect(named.service.setOwnAddress('https://lab.home.example')).rejects.toThrow('Leave');
 });
 
 test('a linked instance the group knows by its proxy address can rename, and its advert follows', async () => {
   const { service, shared, spawned } = fixture({
     linked: true,
-    linkedAddress: 'https://m3.home.example',
+    linkedAddress: 'https://lab.home.example',
   });
 
   await service.setEnabled(true);
@@ -254,10 +255,14 @@ test('a launch shares only what the owner left on; a share command turns it on',
 
   expect((await fresh.service.fromControl({ address: '10.0.1.20' }, true)).state).toBe('off');
   expect(
-    (await fresh.service.fromControl({ address: '10.0.1.20', hostname: 'visor-cake.local' }, false))
-      .url,
-  ).toBe('https://visor-cake.local:3141');
-  expect((await fresh.service.view()).name).toBe('cake');
+    (
+      await fresh.service.fromControl(
+        { address: '10.0.1.20', hostname: 'visor-studio.local' },
+        false,
+      )
+    ).url,
+  ).toBe('https://visor-studio.local:3141');
+  expect((await fresh.service.view()).name).toBe('studio');
 });
 
 test('resume shares again only when the owner left sharing on', async () => {
@@ -274,7 +279,7 @@ test('resume shares again only when the owner left sharing on', async () => {
   const restarted = fixture({ rows: on.rows });
 
   await restarted.service.resume();
-  expect(restarted.shared).toEqual([{ address: '10.0.1.20', hostname: 'visor-m3.local' }]);
+  expect(restarted.shared).toEqual([{ address: '10.0.1.20', hostname: 'visor-lab-mac.local' }]);
 });
 
 test('without a backend, sharing is unavailable', async () => {
@@ -298,20 +303,20 @@ test('without a backend, sharing is unavailable', async () => {
 });
 
 test('a linked instance advertises the address its group knows it by, so Nearby marks it linked', async () => {
-  const { service, spawned } = fixture({ linked: true, linkedAddress: 'https://m3.home.example' });
+  const { service, spawned } = fixture({ linked: true, linkedAddress: 'https://lab.home.example' });
 
   await service.setEnabled(true);
-  await service.serverCertificate('visor-m3.local');
+  await service.serverCertificate('visor-lab-mac.local');
   await service.resume();
 
-  expect(spawned.at(-1)).toContain('url=https://m3.home.example');
+  expect(spawned.at(-1)).toContain('url=https://lab.home.example');
 });
 
 test('while sharing, the instance advertises itself as _visor._tcp with its badge and authority', async () => {
   const { service, spawned, killed } = fixture();
 
   await service.setEnabled(true);
-  await service.serverCertificate('visor-m3.local');
+  await service.serverCertificate('visor-lab-mac.local');
   await service.resume();
 
   const command = spawned.at(-1) ?? [];
@@ -319,13 +324,13 @@ test('while sharing, the instance advertises itself as _visor._tcp with its badg
   expect(command.slice(0, 6)).toEqual([
     '/usr/bin/dns-sd',
     '-R',
-    'Mac M3',
+    'Lab Mac',
     '_visor._tcp',
     'local.',
     '3141',
   ]);
   expect(command).toContain('v=1');
-  expect(command).toContain('url=https://visor-m3.local:3141');
+  expect(command).toContain('url=https://visor-lab-mac.local:3141');
   expect(command).toContain('icon=laptop');
   expect(command.some((pair) => /^ca=[0-9a-f]{64}$/.test(pair))).toBe(true);
   expect(command.some((pair) => /^id=[0-9a-f]{16}$/.test(pair))).toBe(true);
@@ -345,12 +350,17 @@ test('a new LAN address shares again there', async () => {
     certificates: rows('sharing-tls'),
     control: control.control,
     root: '/fixture/profile',
-    own: async () => ({ name: 'Mac M3' }),
+    own: async () => ({ name: 'Lab Mac' }),
     linked: () => false,
     members: () => [],
     linkedAddress: () => undefined,
     groupAuthority: () => undefined,
-    tools: { platform: 'linux', which: () => undefined, run: async () => '' },
+    tools: {
+      platform: 'linux',
+      which: () => undefined,
+      run: async () => '',
+      stopMatching: () => {},
+    },
     discoverAddress: async () => address,
     exists: async () => false,
     listenBootstrap: () => ({ stop: () => undefined }),
@@ -361,7 +371,10 @@ test('a new LAN address shares again there', async () => {
   address = '192.168.4.7';
   await service.resume();
 
-  expect(control.shared.at(-1)).toEqual({ address: '192.168.4.7', hostname: 'visor-m3.local' });
+  expect(control.shared.at(-1)).toEqual({
+    address: '192.168.4.7',
+    hostname: 'visor-lab-mac.local',
+  });
   service.close();
 });
 
@@ -388,12 +401,12 @@ test('Add a phone makes a QR code for a one-time setup address once sharing is o
 
   await expect(service.addPhone()).rejects.toThrow('Turn on');
   await service.setEnabled(true);
-  await service.serverCertificate('visor-m3.local');
+  await service.serverCertificate('visor-lab-mac.local');
   await service.resume();
 
   const phone = await service.addPhone();
 
-  expect(phone.url).toMatch(/^http:\/\/visor-m3\.local:3140\/phone\?code=/);
+  expect(phone.url).toMatch(/^http:\/\/visor-lab-mac\.local:3140\/phone\?code=/);
   expect(phone.svg).toStartWith('<svg');
   service.close();
 });

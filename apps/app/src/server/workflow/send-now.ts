@@ -20,7 +20,7 @@ import {
 
 import { abortTask, startBackgroundTask } from '@/server/runtime/harness';
 
-import { isOwnerMessage, releaseHoldTo, requireItem, userText } from './documents';
+import { isOwnerMessage, releaseHoldTo, requireItem, textBlocks, userText } from './documents';
 
 type InterruptInput = {
   content: UserInput;
@@ -29,17 +29,12 @@ type InterruptInput = {
   entry?: { kind: string; data: SendEntryData };
 };
 
-// Anthropic refuses an empty text block, so a message with no words adds none.
 const combinedContent = (contents: UserInput[]): UserInput =>
   contents.every((value) => typeof value === 'string')
     ? contents.join('\n\n')
     : contents.flatMap((value, index) => [
         ...(index ? [{ type: 'text' as const, text: '\n\n' }] : []),
-        ...(typeof value !== 'string'
-          ? value
-          : value.trim()
-            ? [{ type: 'text' as const, text: value }]
-            : []),
+        ...(typeof value === 'string' ? textBlocks(value) : value),
       ]);
 
 const combinedEntry = (messages: Exclude<InboxItem, { mode: 'write' }>[]) => ({

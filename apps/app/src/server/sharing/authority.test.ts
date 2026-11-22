@@ -41,26 +41,26 @@ const handshake = async (leaf: KeyedCertificate, ca: string, hostname: string) =
 };
 
 test('an authority is a CA that may only vouch for .local names and private addresses', () => {
-  const authority = createAuthority('Visor on Mac M3', NOW);
+  const authority = createAuthority('Visor on Lab Mac', NOW);
   const ca = new X509Certificate(authority.certificate);
 
   expect(ca.ca).toBe(true);
-  expect(ca.subject).toBe('O=Visor\nCN=Visor on Mac M3');
+  expect(ca.subject).toBe('O=Visor\nCN=Visor on Lab Mac');
   expect(ca.verify(ca.publicKey)).toBe(true);
   expect(Date.parse(ca.validTo) - NOW).toBeGreaterThan(3600 * DAY_MS);
   expect(authority.privateKey).toStartWith('-----BEGIN PRIVATE KEY-----');
 });
 
 test('a leaf is signed for one .local name, for under 398 days', () => {
-  const authority = createAuthority('Visor on Mac M3', NOW);
-  const leaf = issueOwnLeaf(authority, { hostname: 'visor-m3.local', now: NOW });
+  const authority = createAuthority('Visor on Lab Mac', NOW);
+  const leaf = issueOwnLeaf(authority, { hostname: 'visor-lab.local', now: NOW });
   const certificate = new X509Certificate(leaf.certificate);
   const ca = new X509Certificate(authority.certificate);
 
   expect(certificate.ca).toBe(false);
   expect(certificate.checkIssued(ca)).toBe(true);
   expect(certificate.verify(ca.publicKey)).toBe(true);
-  expect(certificate.subjectAltName).toBe('DNS:visor-m3.local');
+  expect(certificate.subjectAltName).toBe('DNS:visor-lab.local');
   expect(certificate.keyUsage).toEqual(['1.3.6.1.5.5.7.3.1']);
   expect(Date.parse(certificate.validTo) - NOW).toBeLessThan(398 * DAY_MS);
   expect(() =>
@@ -69,20 +69,20 @@ test('a leaf is signed for one .local name, for under 398 days', () => {
 });
 
 test('a client trusting the authority accepts its leaf for that name only', async () => {
-  const authority = createAuthority('Visor on Cake');
-  const leaf = issueOwnLeaf(authority, { hostname: 'visor-cake.local' });
+  const authority = createAuthority('Visor on Studio');
+  const leaf = issueOwnLeaf(authority, { hostname: 'visor-studio.local' });
 
-  expect(await handshake(leaf, authority.certificate, 'visor-cake.local')).toBe('ok');
-  expect(await handshake(leaf, authority.certificate, 'visor-m3.local')).toBe(
+  expect(await handshake(leaf, authority.certificate, 'visor-studio.local')).toBe('ok');
+  expect(await handshake(leaf, authority.certificate, 'visor-lab.local')).toBe(
     'ERR_TLS_CERT_ALTNAME_INVALID',
   );
   expect(
-    await handshake(leaf, createAuthority('Visor on Cake').certificate, 'visor-cake.local'),
+    await handshake(leaf, createAuthority('Visor on Studio').certificate, 'visor-studio.local'),
   ).not.toBe('ok');
 });
 
 test("the authority's constraints hold even for a name it was made to sign", async () => {
-  const authority = createAuthority('Visor on Cake');
+  const authority = createAuthority('Visor on Studio');
   const key = newServerKey();
 
   const forged = {
@@ -97,8 +97,8 @@ test("the authority's constraints hold even for a name it was made to sign", asy
 });
 
 test('a leaf serves until its name or authority changes, or it nears its end', () => {
-  const authority = createAuthority('Visor on Mac M3', NOW);
-  const request = { hostname: 'visor-m3.local', now: NOW };
+  const authority = createAuthority('Visor on Lab Mac', NOW);
+  const request = { hostname: 'visor-lab.local', now: NOW };
   const leaf = { ...issueOwnLeaf(authority, request), hostname: request.hostname };
 
   expect(leafServes(leaf, authority.certificate, request)).toBe(true);

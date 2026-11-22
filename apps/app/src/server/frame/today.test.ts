@@ -374,13 +374,13 @@ describe("the frame's Today", () => {
 
   test("lists what runs and waits on the linked instances, by the instance it's on", () => {
     const instance = {
-      url: 'https://m3.local:3141',
-      name: 'Mac M3',
+      url: 'https://lab.local:3141',
+      name: 'Lab Mac',
       color: '#1e4d8c',
       icon: 'laptop',
     } as const;
 
-    const other = { url: 'https://m1.local:3141', name: 'Mac M1' };
+    const other = { url: 'https://mini.local:3141', name: 'Mac Mini' };
 
     const linked = [
       {
@@ -446,18 +446,18 @@ describe("the frame's Today", () => {
     );
 
     expect(today.working.map(({ title, ref, detail }) => ({ title, ref, detail }))).toEqual([
-      { title: 'Sync the photos', ref: undefined, detail: 'Mac M3' },
+      { title: 'Sync the photos', ref: undefined, detail: 'Lab Mac' },
       { title: 'Fix the login', ref: 'TEST-1', detail: undefined },
-      { title: 'Ship the export', ref: 'TEST-12', detail: 'Mac M3' },
+      { title: 'Ship the export', ref: 'TEST-12', detail: 'Lab Mac' },
     ]);
     expect(today.needs.map(({ title, detail, actions }) => ({ title, detail, actions }))).toEqual([
-      { title: 'Pick a paint', detail: 'Mac M3 · Green or blue?', actions: [] },
-      { title: 'Relay', detail: expect.stringMatching(/^Mac M3 /), actions: [] },
+      { title: 'Pick a paint', detail: 'Lab Mac · Green or blue?', actions: [] },
+      { title: 'Relay', detail: expect.stringMatching(/^Lab Mac /), actions: [] },
     ]);
 
     // Each with the badge of the instance it's on, as Settings colors it; one waiting on a third
     // instance, with that one's.
-    const badge = { name: 'Mac M3', color: '#1e4d8c', ink: '#ffffff', icon: 'laptop' } as const;
+    const badge = { name: 'Lab Mac', color: '#1e4d8c', ink: '#ffffff', icon: 'laptop' } as const;
 
     expect(today.working.map((work) => work.instance)).toEqual([badge, undefined, badge]);
     expect(today.needs.map((need) => need.instance)).toEqual([badge, badge]);

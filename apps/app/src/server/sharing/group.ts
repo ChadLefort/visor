@@ -118,7 +118,6 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
     holder,
     leaf: { certificate: issued.certificate, privateKey: key.privateKey, hostname },
   });
-  await listener.restart();
   logger.info("This instance now shares with the group's certificate.");
 };
 

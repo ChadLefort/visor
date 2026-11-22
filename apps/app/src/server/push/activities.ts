@@ -1,6 +1,10 @@
 import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { LIVE_ACTIVITY_DISMISS_S } from '@visor/shared/push';
+import {
+  LIVE_ACTIVITY_DISMISS_S,
+  LIVE_ACTIVITY_HIDDEN_ORIGINS,
+  LIVE_ACTIVITY_LIMITS,
+} from '@visor/shared/push';
 import { type ChatOrigin, isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 
 import { clip } from '@/server/chats/text';
@@ -34,18 +38,11 @@ export type ActivityRun = {
  */
 export type ActivityContent = {
   runs: ActivityRun[];
-  /** Every run running and every one waiting on the owner, though `runs` holds at most `MAX_RUNS`. */
+  /** Every run running and every one waiting on the owner, though `runs` holds at most `LIVE_ACTIVITY_LIMITS.runs`. */
   running: number;
   needs: number;
   detail: string;
 };
-
-// The rows the island and the Lock Screen have room for, which also keeps a push under the 4 KB
-// APNs takes.
-export const MAX_RUNS = 3;
-const TITLE_MAX = 80;
-const STAGE_MAX = 40;
-const DETAIL_MAX = 200;
 
 const statusOf = (ticket: Ticket): RunStatus => {
   if (ticket.status === 'running' || ticket.status === 'approval' || ticket.status === 'blocked')
@@ -95,15 +92,14 @@ const detailOf = (ticket: Ticket) =>
       ticket.question ??
       (ticket.status === 'approval' ? ticket.results.at(-1)?.summary : undefined) ??
       activityLine(ticket),
-    DETAIL_MAX,
+    LIVE_ACTIVITY_LIMITS.detail,
   );
 
-// The heartbeat and memory run chats of their own in the background, which the owner never waits on.
-const BACKGROUND: ReadonlySet<ChatOrigin> = new Set(['heartbeat', 'memory']);
+const HIDDEN: ReadonlySet<ChatOrigin> = new Set(LIVE_ACTIVITY_HIDDEN_ORIGINS);
 
 // A split's runs show under the conversation that started them.
 const shows = (ticket: Ticket, now: number) =>
-  !(isChat(ticket) && ticket.origin && BACKGROUND.has(ticket.origin)) &&
+  !(isChat(ticket) && ticket.origin && HIDDEN.has(ticket.origin)) &&
   !ticket.runOf &&
   !isArchived(ticket) &&
   !(ticket.snoozedUntil && Date.parse(ticket.snoozedUntil) > now);
@@ -112,7 +108,7 @@ const shows = (ticket: Ticket, now: number) =>
 const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
   const run = {
     key: ticket.key,
-    title: clip(ticket.summary, TITLE_MAX),
+    title: clip(ticket.summary, LIVE_ACTIVITY_LIMITS.title),
     status: unreadReply(ticket) ? ('reply' as const) : statusOf(ticket),
     startedAt,
   };
@@ -120,7 +116,7 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
   if (isChat(ticket))
     return {
       ...run,
-      stage: clip(activityLine(ticket), STAGE_MAX),
+      stage: clip(activityLine(ticket), LIVE_ACTIVITY_LIMITS.stage),
       stageIndex: 0,
       stageCount: 1,
       chat: true,
@@ -128,7 +124,7 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
 
   return {
     ...run,
-    stage: clip(stageNameOf(ticket, ticket.stage), STAGE_MAX),
+    stage: clip(stageNameOf(ticket, ticket.stage), LIVE_ACTIVITY_LIMITS.stage),
     stageIndex: Math.max(
       ticket.stages.findIndex((stage) => stage.id === ticket.stage),
       0,
@@ -182,10 +178,12 @@ export const activityContent = ({
 
   if (!lead) return undefined;
 
-  const room = MAX_RUNS - Math.min(waiting.length, MAX_RUNS);
+  const room = LIVE_ACTIVITY_LIMITS.runs - Math.min(waiting.length, LIVE_ACTIVITY_LIMITS.runs);
 
   return {
-    runs: [...running.slice(0, room), ...waiting.slice(0, MAX_RUNS)].map(({ run }) => run),
+    runs: [...running.slice(0, room), ...waiting.slice(0, LIVE_ACTIVITY_LIMITS.runs)].map(
+      ({ run }) => run,
+    ),
     running: running.length,
     needs: waiting.length,
     detail: detailOf(lead.ticket),
@@ -210,7 +208,7 @@ export const endedContent = (
 
     // Its stage is what it was doing, which would still say "Working".
     return ticket && status !== 'done'
-      ? [{ ...run, status, stage: clip(statusLine(ticket), STAGE_MAX) }]
+      ? [{ ...run, status, stage: clip(statusLine(ticket), LIVE_ACTIVITY_LIMITS.stage) }]
       : [];
   });
 

@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { ARCHIVED_KEYS_MAX } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
 import {
@@ -41,7 +42,7 @@ import type { Message, Ticket } from '@visor/shared/types';
 import { createPromiseCache } from '@/server/cache/promises';
 import { clip } from '@/server/chats/text';
 import type { SecretRows } from '@/server/database/secret-rows';
-import { createAnswerCache, offeredAnswers } from '@/server/needs/answers';
+import { createAnswerCache } from '@/server/needs/answers';
 
 import { createFrameActions, type FrameOperations } from './actions';
 import { createFrameAppFile } from './app-file';
@@ -61,6 +62,8 @@ import { createFramePairings, type FrameLan } from './pairing';
 import { createFramePresence, type FramePresence } from './presence';
 import { createFrameSettings, type FrameSettingsStore } from './settings';
 import { buildToday, frameChat, frameNeeds, linkedChatOf, unlistedTodoLinks } from './today';
+
+const logger = getLogger(['visor', 'frame']);
 
 /** Home Assistant's pinned entities for the frame, kept live (home-assistant/frame/home.ts). */
 export type FrameHomeSource = {
@@ -135,7 +138,7 @@ export type FrameDependencies = {
   /** Where frames reach Visor, while LAN sharing is on. */
   lan: () => FrameLan | undefined;
   /** The certificate authorities frames trust, while LAN sharing is on. */
-  authorities?: FrameAuthoritiesSource;
+  authorities: FrameAuthoritiesSource;
   dashboard: () => Promise<Dashboard>;
   /** How many commits the Harness has settled, which changes whenever the dashboard may. */
   commits: () => number;
@@ -469,7 +472,7 @@ const createSources = (parts: Parts): FrameSources => {
 };
 
 const frameAuthorities = async ({ lan, authorities }: FrameDependencies) =>
-  lan() && authorities ? authorities() : [];
+  lan() ? authorities() : [];
 
 const settingsView = async (
   parts: Parts,
@@ -482,7 +485,11 @@ const settingsView = async (
     pairings.list(),
     parts.dependencies.photos?.configured().catch(() => false) ?? false,
     appUpdates.held(),
-    frameAuthorities(parts.dependencies).catch(() => []),
+    frameAuthorities(parts.dependencies).catch((error: unknown) => {
+      logger.warning('Reading the authorities frames trust failed: {error}', { error });
+
+      return [];
+    }),
   ]);
 
   const { photos } = parts.dependencies;
@@ -786,7 +793,7 @@ export const createFrame = (dependencies: FrameDependencies) => {
     operations: dependencies.operations,
     dashboard: dependencies.dashboard,
     needs: (dashboard, offered) => frameNeeds(dashboard, clockOf(parts), offered),
-    answers: (ticket) => dependencies.messages(ticket.key).then(offeredAnswers, () => []),
+    answers,
     now,
     timeZone: dependencies.timeZone,
   });

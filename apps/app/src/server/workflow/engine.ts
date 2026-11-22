@@ -65,6 +65,7 @@ import {
   releaseHoldTo,
   requireItem,
   type StoredItem,
+  textBlocks,
   ticketId,
   TodosDoc,
   userText,
@@ -202,14 +203,10 @@ const admissionInstructions = (input: Admission, splits: boolean) => {
     : {};
 };
 
-// Visor takes plain text, or text followed by image blocks. A picture sent without words has no
-// text block, since Anthropic refuses an empty one.
+// Visor takes plain text, or text followed by image blocks.
 const userContent = (text: string, images: ImageAttachment[] = []) =>
   images.length
-    ? [
-        ...(text.trim() ? [{ type: 'text' as const, text }] : []),
-        ...images.map((image) => ({ type: 'image' as const, ...image })),
-      ]
+    ? [...textBlocks(text), ...images.map((image) => ({ type: 'image' as const, ...image }))]
     : text;
 
 type EngineOptions = FeatureContext & {

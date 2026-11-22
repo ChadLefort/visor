@@ -21,6 +21,7 @@ import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 
 import { newKey, parseGroup, parseShared } from './config';
+import { BRIEF_CALL_MS } from './peer-call';
 import { createLinkService, type LinkService } from './service';
 
 type Node = {
@@ -348,7 +349,7 @@ test("an instance's badge reaches the others, and a short name from older code i
   const { tower, macbook, imac } = await linkedTrio();
 
   // Older code still sends the short name rows no longer show.
-  macbook.badge = { icon: 'apple', shortName: 'M3' };
+  macbook.badge = { icon: 'apple', shortName: 'LM' };
   await macbook.tick();
   await tower.tick();
   await imac.tick();
@@ -550,7 +551,6 @@ test("a peer's own Needs you rows come with what it has on now, and an older one
   ]);
 });
 
-const CALL_MS = 2500;
 const NOW_MS = 10_000;
 const STEP_MS = 250;
 
@@ -604,7 +604,11 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
 
       const entry = answer.find(({ instance }) => instance.url === towerUrl);
 
-      found.push({ at, summary: entry?.items[0]?.summary, waited: Date.now() - asked >= CALL_MS });
+      found.push({
+        at,
+        summary: entry?.items[0]?.summary,
+        waited: Date.now() - asked >= BRIEF_CALL_MS,
+      });
     }
   } finally {
     vi.useRealTimers();
@@ -619,7 +623,7 @@ const every = (ms: number, until: number) =>
 // Whether `up` held the whole time a poll may lag it: one ask again after it came back, or the
 // cache before it went.
 const settled = (up: (at: number) => boolean, at: number) => {
-  const lag = up(at) ? AWAY_RETRY_MS + CALL_MS : NOW_MS;
+  const lag = up(at) ? AWAY_RETRY_MS + BRIEF_CALL_MS : NOW_MS;
 
   for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS)
     if (up(past) !== up(at)) return false;
