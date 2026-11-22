@@ -23,7 +23,6 @@ import {
 import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import { GITHUB_IMAGE_PATHS } from '@visor/shared/images/github-images';
 import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
-import { INSTANCE_COLORS } from '@visor/shared/instances';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira-boards';
@@ -120,7 +119,6 @@ export const iosContract = () =>
       },
       // The usage and context rings' colour thresholds.
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
-      instanceColors: INSTANCE_COLORS,
       visorService: VISOR_SERVICE,
       themes: BUILT_IN_THEMES.map((theme) => ({
         id: theme.id,

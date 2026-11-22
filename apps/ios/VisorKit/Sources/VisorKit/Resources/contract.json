@@ -5007,14 +5007,6 @@
       "near": 85
     }
   },
-  "instanceColors": [
-    "#4ec9b0",
-    "#569cd6",
-    "#c586c0",
-    "#ce9178",
-    "#dcdcaa",
-    "#ff8e87"
-  ],
   "visorService": "_visor._tcp",
   "themes": [
     {

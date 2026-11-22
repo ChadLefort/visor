@@ -19,7 +19,7 @@ struct LinkedItemRow: View {
 }
 
 /// A linked instance's badge, as the web's InstanceBadge draws it: its icon, or its name's first
-/// letter, on its colour, or a colour its name picks from the theme's.
+/// letter, on the colour the server gives it.
 struct InstanceBadge: View {
   let instance: LinkMember
   var size: CGFloat = 28
@@ -40,7 +40,7 @@ struct InstanceBadge: View {
     .accessibilityHidden(true)
   }
 
-  private var hex: String { instance.color ?? InstanceColors.color(for: instance.name) }
+  private var hex: String { instance.color ?? "" }
 
   private var color: Color { Color(hexString: hex) ?? Palette.accent }
 

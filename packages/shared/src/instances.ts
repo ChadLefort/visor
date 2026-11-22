@@ -73,3 +73,8 @@ export const instanceColor = ({ name, color }: { name: string; color?: InstanceC
       (INSTANCE_COLORS.length - 1)
   ] ??
   INSTANCE_COLORS[0];
+
+/** An instance with the colour its badge shows, its own or the one its name picks. */
+export const withInstanceColor = <T extends { name: string; color?: InstanceColor }>(
+  instance: T,
+) => ({ ...instance, color: instanceColor(instance) });

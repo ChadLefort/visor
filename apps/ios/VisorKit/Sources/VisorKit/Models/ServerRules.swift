@@ -68,14 +68,3 @@ public enum JiraKey {
     Contract.regex(Contract.shared.jiraKey).map { text.wholeMatch(of: $0) != nil } ?? false
   }
 }
-
-/// The colour a linked instance without its own takes from its name, as `instanceColor` in
-/// `packages/shared/src/instances.ts` picks it.
-public enum InstanceColors {
-  public static func color(for name: String) -> String {
-    let colors = Contract.shared.instanceColors
-    let sum = name.lowercased().unicodeScalars.reduce(0) { $0 + Int($1.value) }
-
-    return colors[sum % (colors.count - 1)]
-  }
-}

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
+import { instanceColor } from '@visor/shared/instances';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import type { LinkedNow } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
@@ -230,7 +231,10 @@ describe("linked instances' own rows", () => {
       instance: CAKE,
       source: { kind: 'need', need: { instance: CAKE } },
     });
-    expect(found.find(({ id }) => id === 'review:example/api#4:review')?.instance).toEqual(CAKE);
+    expect(found.find(({ id }) => id === 'review:example/api#4:review')?.instance).toEqual({
+      ...CAKE,
+      color: instanceColor(CAKE),
+    });
   });
 
   test('show once: what this instance lists, or an agent here stands for, keeps its own row', () => {

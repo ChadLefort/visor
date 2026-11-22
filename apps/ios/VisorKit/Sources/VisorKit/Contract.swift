@@ -24,7 +24,6 @@ struct Contract: Decodable, Sendable {
   let limits: ServerLimits
   let heartbeat: HeartbeatLimits
   let levels: Levels
-  let instanceColors: [String]
   let visorService: String
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on

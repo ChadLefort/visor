@@ -1,5 +1,6 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPulls } from '@visor/shared/github';
+import { withInstanceColor } from '@visor/shared/instances';
 import { serverNeeds } from '@visor/shared/integrations/beszel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNow } from '@visor/shared/link';
@@ -359,10 +360,12 @@ export const needRow = (source: NeedEntry, answers: string[], clock: Clock): Nee
     ...view,
     ...(source.kind === 'item' ? { conversation: source.item.key } : {}),
     ...(source.kind === 'linked'
-      ? { instance: source.item.instance, linkedKey: source.item.key }
+      ? { instance: withInstanceColor(source.item.instance), linkedKey: source.item.key }
       : {}),
     ...(source.kind === 'need' ? { page: needPage(source.need.target) } : {}),
-    ...(source.kind === 'need' && source.need.instance ? { instance: source.need.instance } : {}),
+    ...(source.kind === 'need' && source.need.instance
+      ? { instance: withInstanceColor(source.need.instance) }
+      : {}),
     actions: actions.map((action): NeedAction => {
       if (action.id.startsWith(NEED_ACTIONS.reply))
         return { ...action, answer: offered[Number(action.id.slice(NEED_ACTIONS.reply.length))] };
