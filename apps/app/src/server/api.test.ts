@@ -18,6 +18,7 @@ import { openApplication } from '@/server/runtime/application';
 import { FIXTURE_OWNER, seedProjects } from '@/server/runtime/application.fixture';
 import type { Config } from '@/server/runtime/config';
 import { loadConfig } from '@/server/runtime/config.fixture';
+import type { ApplicationOptions } from '@/server/runtime/options';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
 import { ManagedError } from '@/server/workspaces/managed-cli';
@@ -25,6 +26,9 @@ import { ManagedError } from '@/server/workspaces/managed-cli';
 import { createApiHandler } from './api';
 
 const exec = promisify(execFile);
+
+type IntegrationCommands = NonNullable<ApplicationOptions['integrationCommands']>;
+
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -60,10 +64,11 @@ const skipHarnessResume = () => {
   });
 };
 
-const openRouteApplication = (config: Config) => {
+const openRouteApplication = (config: Config, integrationCommands?: IntegrationCommands) => {
   const models = routeModels();
 
   return openApplication({
+    ...(integrationCommands ? { integrationCommands } : {}),
     config,
     settings: createMemorySettings(config),
     secrets: createMemorySecretRows(),
@@ -92,7 +97,7 @@ const signIn = async (
   return cookie;
 };
 
-const start = async (workspace?: string) => {
+const start = async (workspace?: string, integrationCommands?: IntegrationCommands) => {
   const config = loadConfig({
     WORKSPACE: workspace,
     JIRA_WORKSPACE: workspace ?? tmpdir(),
@@ -102,7 +107,7 @@ const start = async (workspace?: string) => {
 
   skipHarnessResume();
 
-  const app = await openRouteApplication(config);
+  const app = await openRouteApplication(config, integrationCommands);
 
   const linked = config.jiraProjects?.PROJ ?? [];
 
@@ -213,30 +218,54 @@ it("keeps Needs you behind the owner's session, read from the app's own sources"
 });
 
 it('reads GitHub and Jira again for Needs you after a write through Visor', async () => {
-  const { app, request, login } = await start();
-  const forget = spyOn(app.needs, 'forget');
+  const offline = async () => {
+    throw new Error('Nothing answers in this test.');
+  };
+
+  // Both views are offered, so Needs you reads them; Jira itself never answers.
+  const { app, request, login } = await start(undefined, {
+    gh: offline,
+    jiraRest: { request: offline, site: offline, avatar: offline, attachment: offline },
+  });
+
+  const pulls = spyOn(app.panels.github, 'readPulls').mockResolvedValue({
+    login: 'owner',
+    authored: [],
+    reviewing: [],
+  });
+
+  const issues = spyOn(app.panels.jira(), 'board').mockResolvedValue([]);
   const ready = spyOn(app.panels.github, 'ready').mockResolvedValue(undefined);
+  const cookie = await login();
+  const needs = () => request('/api/needs', cookie);
+
+  await request('/api/github/pulls', cookie);
+  await needs();
+  await needs();
+
+  const [pullReads, issueReads] = [pulls.mock.calls.length, issues.mock.calls.length];
+
+  expect(pullReads).toBeGreaterThan(0);
+  expect(issueReads).toBeGreaterThan(0);
 
   expect((await request('/api/github/pulls/owner/app/1/ready', undefined, 'POST', {})).status).toBe(
     401,
   );
-  expect(forget).not.toHaveBeenCalled();
-
-  const cookie = await login();
+  await needs();
+  expect(pulls).toHaveBeenCalledTimes(pullReads);
 
   expect((await request('/api/github/pulls/owner/app/1/ready', cookie, 'POST', {})).status).toBe(
     200,
   );
   expect(ready).toHaveBeenCalledWith('owner/app', 1);
-  expect(forget.mock.calls).toEqual([['pulls']]);
+  await needs();
+  expect(pulls).toHaveBeenCalledTimes(pullReads + 1);
+  expect(issues).toHaveBeenCalledTimes(issueReads);
 
-  expect((await request('/api/github/pulls', cookie)).status).not.toBe(401);
-  expect(forget.mock.calls).toEqual([['pulls']]);
-
-  // Without Jira the move fails, and Needs you still reads Jira again, in case some of it landed.
+  // The move fails, and Needs you still reads Jira again, in case some of it landed.
   await request('/api/jira/issues/PROJ-1/transitions', cookie, 'POST', { id: '31' });
-
-  expect(forget.mock.calls).toEqual([['pulls'], ['issues']]);
+  await needs();
+  expect(issues).toHaveBeenCalledTimes(issueReads + 1);
 });
 
 it("keeps voice asks behind the owner's session", async () => {
