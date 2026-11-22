@@ -285,22 +285,16 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
 
 }
 
-/// The boards saved in Settings, from `/api/settings`: the default first, then each one opened.
-public struct JiraBoards: Decodable, Sendable, Hashable {
+/// The boards saved in Settings: the default first, then each one opened.
+public struct JiraBoards: Sendable, Hashable {
   public let boards: [JiraBoard]
 
-  private struct Saved: Decodable {
-    let jiraBoard: JiraBoard
-    let jiraBoards: [JiraBoard]?
-  }
-
-  private enum CodingKeys: String, CodingKey { case settings }
-
-  public init(from decoder: any Decoder) throws {
-    let saved = try decoder.container(keyedBy: CodingKeys.self).decode(Saved.self, forKey: .settings)
+  public init(_ saved: SettingsSnapshot) throws {
+    let chosen = try (saved.settings["jiraBoard"] ?? .null).decode(JiraBoard.self)
+    let opened = try saved.settings["jiraBoards"]?.decode([JiraBoard].self) ?? []
     var seen = Set<Int?>()
 
-    boards = ([saved.jiraBoard] + (saved.jiraBoards ?? [])).filter { seen.insert($0.id).inserted }
+    boards = ([chosen] + opened).filter { seen.insert($0.id).inserted }
   }
 
   /// The board a saved choice names, or the default one.
@@ -317,7 +311,7 @@ extension VisorClient {
   }
 
   /// The boards saved in Settings.
-  public func jiraBoards() async throws -> JiraBoards { try await get("/api/settings") }
+  public func jiraBoards() async throws -> JiraBoards { try JiraBoards(await settings()) }
 
   /// A board's issues and the sub-tasks that left their parents' columns; the default board reads
   /// without naming it, as the web asks for it.

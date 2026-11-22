@@ -7,7 +7,7 @@ struct NeedsYouView: View {
 
   var body: some View {
     List {
-      if !app.needsLoaded, app.live.needsProblem == nil {
+      if !app.live.needsLoaded, app.live.needsProblem == nil {
         Section {
           ForEach(Array(GhostSamples.needs.enumerated()), id: \.offset) { index, row in
             NeedRowView(row: row)
@@ -46,7 +46,7 @@ struct NeedsYouView: View {
       if let problem = app.live.needsProblem {
         ContentUnavailableView(
           "Can't read what needs you", systemImage: "exclamationmark.triangle", description: Text(problem))
-      } else if app.needsLoaded && app.needRows.isEmpty && !app.needs.loading {
+      } else if app.live.needsLoaded && app.live.needs.rows.isEmpty && !app.live.needs.loading {
         ContentUnavailableView(
           "Nothing needs you", systemImage: "checkmark.circle",
           description: Text("Approvals, blockers and questions land here."))
@@ -56,7 +56,7 @@ struct NeedsYouView: View {
 
   @ViewBuilder
   private func section(_ title: String, _ kinds: [NeedKind]) -> some View {
-    let rows = app.needRows.filter { kinds.contains($0.need) }
+    let rows = app.live.needs.rows.filter { kinds.contains($0.need) }
 
     if !rows.isEmpty {
       Section(title) {

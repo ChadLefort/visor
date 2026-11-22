@@ -32,7 +32,7 @@ public struct CodeHighlight: Decodable, Sendable, Hashable {
   }
 
   /// The most characters the server colors at once; longer text stays plain.
-  public static var maxLength: Int { Contract.shared.highlightLength }
+  public static var maxLength: Int { Contract.shared.limits.highlight }
 
   public let language: String
   public let theme: String

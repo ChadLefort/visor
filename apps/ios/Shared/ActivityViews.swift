@@ -1,25 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Colors for what's drawn on black: the Dynamic Island, which stays black on every theme, and
-/// StandBy. A dark theme's own colors read there; a light theme's text and muted are dark, so they
-/// give way to One Dark's, and its hues are lifted toward white.
-enum OnBlack {
-  private static var light: Bool { ThemeStore.shared.theme.light }
-
-  private static func lifted(_ color: Color) -> Color { light ? color.mix(with: .white, by: 0.45) : color }
-
-  static var text: Color { light ? Color("text", in: .oneDark) : Palette.text }
-  static var muted: Color { light ? Color("muted", in: .oneDark) : Palette.muted }
-  static var accent: Color { lifted(Palette.accent) }
-  static var yellow: Color { lifted(Palette.yellow) }
-  static var red: Color { lifted(Palette.red) }
-  /// The empty part of a ring or a stage bar.
-  static let track = Color.white.opacity(0.16)
-  /// A quiet button's ground.
-  static let button = Color.white.opacity(0.1)
-}
-
 extension RunsActivity {
   var needsLine: String { "\(needs) need\(needs == 1 ? "s" : "") you" }
 }
@@ -48,7 +29,7 @@ extension RunsActivity.Run {
 struct StageRing: View {
   let progress: Double
   let color: Color
-  var track: Color = OnBlack.track
+  var track: Color = SurfaceColors.onBlack.track
   var number: Int?
   var symbol: String?
   var lineWidth: CGFloat = 3
@@ -61,10 +42,12 @@ struct StageRing: View {
         .rotationEffect(.degrees(-90))
 
       if let number {
-        Text("\(number)").font(.system(size: 9, weight: .semibold, design: .monospaced)).foregroundStyle(OnBlack.text)
-          .minimumScaleFactor(0.6)
+        Text("\(number)").font(.system(size: 9, weight: .semibold, design: .monospaced)).foregroundStyle(
+          SurfaceColors.onBlack.text
+        )
+        .minimumScaleFactor(0.6)
       } else if let symbol {
-        Image(systemName: symbol).font(.system(size: 8, weight: .semibold)).foregroundStyle(OnBlack.text)
+        Image(systemName: symbol).font(.system(size: 8, weight: .semibold)).foregroundStyle(SurfaceColors.onBlack.text)
       }
     }
     .padding(lineWidth / 2)
@@ -77,7 +60,7 @@ struct StageRing: View {
 struct StageBar: View {
   let run: RunsActivity.Run
   let color: Color
-  var track: Color = OnBlack.track
+  var track: Color = SurfaceColors.onBlack.track
 
   var body: some View {
     HStack(spacing: 4) {
@@ -108,8 +91,8 @@ struct MoreRuns: View {
 /// A Live Activity's button: filled for the one to press, quiet for the rest.
 struct ActivityButtonLabel: View {
   let title: String
-  var tint: Color = OnBlack.text
-  var ground: Color = OnBlack.button
+  var tint: Color = SurfaceColors.onBlack.text
+  var ground: Color = SurfaceColors.onBlack.button
   var height: CGFloat = 36
 
   var body: some View {
@@ -128,27 +111,29 @@ struct StandByActivity: View {
   var body: some View {
     HStack(spacing: 14) {
       VStack(spacing: 6) {
-        SentinelMark(glow: OnBlack.accent, look: VoiceActivityAttributes.Gaze.atBars.point, halo: 2.5).frame(
-          width: 70, height: 70)
+        SentinelMark(glow: SurfaceColors.onBlack.accent, look: VoiceActivityAttributes.Gaze.atBars.point, halo: 2.5)
+          .frame(
+            width: 70, height: 70)
 
         if state.needs > 0 {
           Text(state.needsLine).font(.caption.weight(.semibold))
-            .foregroundStyle(OnBlack.yellow)
+            .foregroundStyle(SurfaceColors.onBlack.yellow)
         } else {
-          Text("\(state.running) running").font(.caption.weight(.semibold)).foregroundStyle(OnBlack.accent)
+          Text("\(state.running) running").font(.caption.weight(.semibold)).foregroundStyle(
+            SurfaceColors.onBlack.accent)
         }
       }
 
       VStack(alignment: .leading, spacing: 6) {
         Text(Date.now, style: .time).font(.system(size: 32, weight: .bold)).monospacedDigit()
-          .foregroundStyle(OnBlack.text).minimumScaleFactor(0.6).lineLimit(1)
+          .foregroundStyle(SurfaceColors.onBlack.text).minimumScaleFactor(0.6).lineLimit(1)
 
         ForEach(state.runs) { run in
           HStack(spacing: 10) {
             StageRing(progress: run.progress, color: SurfaceColors.onBlack(run.status.role), lineWidth: 4).frame(
               width: 30, height: 30)
             Text("\(run.title) · \(run.status.needsOwner ? run.status.word : run.stage)").font(.title3)
-              .foregroundStyle(OnBlack.muted).lineLimit(1)
+              .foregroundStyle(SurfaceColors.onBlack.muted).lineLimit(1)
           }
         }
       }

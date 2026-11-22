@@ -107,6 +107,11 @@ extension VisorClient {
     try await get("/api/speech/clips/\(Self.escape(id))")
   }
 
+  /// A voice clip's sound.
+  public func voiceClipAudio(_ id: String) async throws -> Data {
+    try await download("/api/speech/clips/\(Self.escape(id))/audio")
+  }
+
   /// Has Visor's voice say `text`, answering the clip, whose sound is at `voiceClipAudio`.
   public func speak(_ text: String) async throws -> VoiceClip { try await post("/api/speech/speak", ["text": text]) }
 

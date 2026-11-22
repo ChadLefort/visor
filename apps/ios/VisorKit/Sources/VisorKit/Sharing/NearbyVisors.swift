@@ -3,9 +3,9 @@ import Foundation
 import Network
 import Observation
 
-/// Another Visor sharing on this network, as its Bonjour advert describes it, read as the server's
-/// \`foundFrom\` in \`apps/app/src/server/sharing/browse.ts\` reads one. Nothing here is trusted: signing in
-/// checks the address, and its certificate authority against \`caHash\`.
+/// Another Visor sharing on this network, as its Bonjour advert describes it, read as `foundFrom` in
+/// `packages/shared/src/sharing-adverts.ts` reads one. Nothing here is trusted: signing in checks the
+/// address, and its certificate authority against `caHash`.
 public struct NearbyVisor: Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
@@ -103,7 +103,7 @@ private final class AuthorityProbe: NSObject, URLSessionTaskDelegate, @unchecked
 
     let chain = (SecTrustCopyCertificateChain(trust) as? [SecCertificate]) ?? []
     let match = chain.map { SecCertificateCopyData($0) as Data }.first { data in
-      SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() == caHash
+      SHA256.hash(data: data).hex == caHash
     }
 
     if let match { lock.withLock { found = .authority(match) } }

@@ -16,7 +16,7 @@ final class HomeTests: DemoTestCase {
     shot("tour-chats")
   }
 
-  func testHomeCards() {
+  func testHomeCards() throws {
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
     shot("home-cards-default")
@@ -29,13 +29,16 @@ final class HomeTests: DemoTestCase {
     customize.tap()
     XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
     shot("home-customize")
+    try requireWritableDemo()
 
     for kind in ["clock", "working", "weather", "server", "containers"] {
       let add = app.buttons["add-\(kind)"].firstMatch
 
       for _ in 0..<3 where !add.isHittable { app.swipeUp() }
 
-      if add.isEnabled, add.isHittable { add.tap() }
+      XCTAssertTrue(
+        waitUntil(add, "isEnabled == true AND isHittable == true"), "Customize Home can't add a \(kind) card")
+      add.tap()
     }
 
     app.swipeDown()
@@ -45,10 +48,19 @@ final class HomeTests: DemoTestCase {
     app.navigationBars.buttons.firstMatch.tap()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
 
+    var seen: Set<String> = []
+
     for index in 1...4 {
       shot("home-cards-\(index)")
+
+      for title in ["Clock", "Working", "Weather", "Busiest containers"] where app.staticTexts[title].exists {
+        seen.insert(title)
+      }
+
       app.swipeUp()
     }
+
+    XCTAssertEqual(seen, ["Clock", "Working", "Weather", "Busiest containers"], "Home doesn't show the added cards")
 
     // Put Home back as the demo had it, for the other tests.
     for _ in 0..<4 where !customize.isHittable { app.swipeUp() }
@@ -62,7 +74,8 @@ final class HomeTests: DemoTestCase {
     reset.tap()
   }
 
-  func testWeatherCards() {
+  func testWeatherCards() throws {
+    try requireWritableDemo()
     app.launchArguments += ["-VisorFakeForecast", "YES"]
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
@@ -116,7 +129,7 @@ final class HomeTests: DemoTestCase {
 
   /// The running bar above Home's tab bar: one run opens its conversation, several open the list of
   /// them all. It shows only while the demo has something running.
-  func testRunningBar() {
+  func testRunningBar() throws {
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
 
@@ -124,6 +137,8 @@ final class HomeTests: DemoTestCase {
 
     // Two chats of the demo's own, which run while its scripted model answers.
     if !bar.waitForExistence(timeout: 5) {
+      try requireWritableDemo()
+
       for ask in ["Draft this week's changelog", "Look over the chamber board"] {
         app.buttons["sentinel-button"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
@@ -137,11 +152,16 @@ final class HomeTests: DemoTestCase {
 
     XCTAssertTrue(bar.waitForExistence(timeout: 5), "Nothing is running in the demo")
     shot("running-bar")
+
+    // One run has its own Stop on the bar; several show how many more instead.
+    let several = !bar.buttons["Stop"].exists
+
     bar.tap()
 
-    if app.navigationBars.matching(NSPredicate(format: "identifier ENDSWITH ' running'")).firstMatch
-      .waitForExistence(timeout: 3)
-    {
+    if several {
+      XCTAssertTrue(
+        app.navigationBars.matching(NSPredicate(format: "identifier ENDSWITH ' running'")).firstMatch
+          .waitForExistence(timeout: 3), "Several runs opened no list of them")
       XCTAssertTrue(
         app.buttons.matching(NSPredicate(format: "label == 'Stop'")).firstMatch.waitForExistence(timeout: 3))
       shot("running-sheet")

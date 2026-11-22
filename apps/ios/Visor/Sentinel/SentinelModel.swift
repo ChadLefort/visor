@@ -289,7 +289,11 @@ final class SentinelModel {
     phase = .thinking
     levels = VoiceLevels.thinking
 
-    guard let client = app.voiceClient else { return }
+    guard let client = app.voiceClient else {
+      phase = .failed(NotSignedIn().localizedDescription)
+
+      return
+    }
 
     do {
       let speech = try await client.askVoice(text)

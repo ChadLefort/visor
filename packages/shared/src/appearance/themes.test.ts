@@ -2,7 +2,9 @@ import { expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
+import ink from './ink.fixtures.json';
 import {
+  badgeInk,
   BUILT_IN_THEMES,
   contrast,
   CustomThemeSchema,
@@ -85,4 +87,13 @@ test('every built-in theme draws text that reads at AA on each surface, accent b
   const oneDark = BUILT_IN_THEMES[0] as Theme;
 
   expect(readablePalette(oneDark)).toEqual(oneDark.palette);
+});
+
+// The iPhone app's `onAccent` and `BadgeInk` read the same cases.
+test.each(ink.onAccent)('text on the accent: $name', ({ palette, ink: expected }) => {
+  expect(onAccent({ ...(BUILT_IN_THEMES[0] as Theme).palette, ...palette })).toBe(expected);
+});
+
+test.each(ink.badgeInk)('a badge: $name', ({ badge, ink: expected }) => {
+  expect(badgeInk(badge)).toBe(expected);
 });

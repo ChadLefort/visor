@@ -35,19 +35,22 @@ struct HeartbeatSettingsView: View {
   }
 
   private var valid: Bool {
-    store.windows.allSatisfy { $0.start < $0.end }
-      && (store.value("instructions")?.string ?? "").utf16.count <= HeartbeatLimits.server.instructions
+    store.windows.allSatisfy(\.ordered)
+      && (store.value(.instructions)?.string ?? "").utf16.count <= HeartbeatLimits.server.instructions
   }
 }
 
 struct HeartbeatWindow: Hashable {
   var start: String
   var end: String
+
+  /// Whether it ends after it starts, which the server requires.
+  var ordered: Bool { start < end }
 }
 
 extension HeartbeatStore {
   var windows: [HeartbeatWindow] {
-    (value("windows")?.array ?? []).compactMap { window in
+    (value(.windows)?.array ?? []).compactMap { window in
       guard let start = window["start"]?.string, let end = window["end"]?.string else { return nil }
 
       return HeartbeatWindow(start: start, end: end)
@@ -55,10 +58,10 @@ extension HeartbeatStore {
   }
 
   func setWindows(_ windows: [HeartbeatWindow]) {
-    stage("windows", .array(windows.map { .object(["start": .string($0.start), "end": .string($0.end)]) }))
+    stage(.windows, .array(windows.map { .object(["start": .string($0.start), "end": .string($0.end)]) }))
   }
 
-  var sources: [String] { value("sources")?.array?.compactMap(\.string) ?? [] }
+  var sources: [String] { value(.sources)?.array?.compactMap(\.string) ?? [] }
 
-  func minutes(_ key: String, fallback: Int) -> Int { value(key)?.number.map(Int.init) ?? fallback }
+  func minutes(_ key: HeartbeatSetting, fallback: Int) -> Int { value(key)?.number.map(Int.init) ?? fallback }
 }

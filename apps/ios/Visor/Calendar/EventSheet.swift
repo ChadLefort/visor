@@ -212,14 +212,15 @@ struct EventEditor: View {
     switch choice {
     case .todo(let todo):
       // A repeating todo is linked by any of its occurrences, so taking it off takes off every one.
-      let series = todos.first { $0.id == todo.id }?.seriesID ?? todo.id
-      let kept = (links.todoIds ?? []).filter { id in (todos.first { $0.id == id }?.seriesID ?? id) != series }
+      let kept = (links.todoIds ?? []).filter { seriesID($0) != seriesID(todo.id) }
 
       links.todoIds = set ? kept + [todo.id] : kept
     case .chat(let chat): links.conversationKeys = TodoLinks.with(links.conversationKeys ?? [], chat.key, set: set)
     default: break
     }
   }
+
+  private func seriesID(_ id: String) -> String { todos.first { $0.id == id }?.seriesID ?? id }
 
   private func save() {
     let body = VisorEvent.edit(

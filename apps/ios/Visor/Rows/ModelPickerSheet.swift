@@ -35,9 +35,9 @@ struct ModelPickerSheet: View {
           .listRowBackground(Palette.panel)
         }
 
-        if app.models.isEmpty, app.loadingModels {
+        if app.catalog.models.isEmpty, app.catalog.loading {
           Section { GhostRows(label: "Loading models", count: 5) }
-        } else if app.models.isEmpty {
+        } else if app.catalog.models.isEmpty {
           unavailable
         }
 
@@ -70,18 +70,20 @@ struct ModelPickerSheet: View {
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
     .presentationDetents([.medium, .large])
-    .task { if app.models.isEmpty { await app.loadModels() } }
+    .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
   }
 
   private var unavailable: some View {
     Section {
-      Text(app.modelsProblem ?? "Visor didn't list any models.").foregroundStyle(Palette.muted)
-      Button("Try again") { Task { await app.loadModels() } }
+      Text(app.catalog.problem ?? "Visor didn't list any models.").foregroundStyle(Palette.muted)
+      Button("Try again") { Task { await app.catalog.load() } }
     }
     .listRowBackground(Palette.panel)
   }
 
   private var groups: [(provider: String, models: [ModelOption])] {
-    Dictionary(grouping: app.models, by: \.provider).map { ($0.key, $0.value) }.sorted { $0.provider < $1.provider }
+    Dictionary(grouping: app.catalog.models, by: \.provider).map { ($0.key, $0.value) }.sorted {
+      $0.provider < $1.provider
+    }
   }
 }

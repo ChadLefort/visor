@@ -1,7 +1,7 @@
 import XCTest
 
 final class CodeTests: DemoTestCase {
-  func testCode() {
+  func testCode() throws {
     visit("visor://code")
 
     let folder = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
@@ -27,6 +27,7 @@ final class CodeTests: DemoTestCase {
     XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 5))
     XCTAssertTrue(edit.waitForExistence(timeout: 10))
     shot("code-file")
+    try requireWritableDemo()
 
     edit.tap()
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))

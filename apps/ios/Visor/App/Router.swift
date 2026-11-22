@@ -35,7 +35,6 @@ enum Route: Hashable {
   case server(String, String)
   /// A file in the web app's editor.
   case editor(CodeFolder, String)
-  case navigationSettings
 }
 
 extension DeepLink {

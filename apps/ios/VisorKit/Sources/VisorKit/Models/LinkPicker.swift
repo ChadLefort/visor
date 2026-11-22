@@ -207,7 +207,7 @@ public enum LinkChoice: Sendable, Hashable, Identifiable {
 /// What a place lets you link: tickets and pull requests (`work`, with `pulls` off for tickets
 /// alone), events, this Visor's projects and a typed web link the picker finds itself; todos and
 /// chats come from the place, which knows which it can take.
-public struct LinkOffer: Decodable, Sendable {
+public struct LinkOffer: Sendable {
   public var work = false
   public var pulls = true
   public var events = false
@@ -228,20 +228,6 @@ public struct LinkOffer: Decodable, Sendable {
     self.todos = todos
     self.chats = chats
   }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-
-    work = try container.decodeIfPresent(Bool.self, forKey: .work) ?? false
-    pulls = try container.decodeIfPresent(Bool.self, forKey: .pulls) ?? true
-    events = try container.decodeIfPresent(Bool.self, forKey: .events) ?? false
-    projects = try container.decodeIfPresent(Bool.self, forKey: .projects) ?? false
-    web = try container.decodeIfPresent(Bool.self, forKey: .web) ?? false
-    todos = try container.decodeIfPresent([LinkTodo].self, forKey: .todos)
-    chats = try container.decodeIfPresent([LinkChat].self, forKey: .chats)
-  }
-
-  private enum CodingKeys: String, CodingKey { case work, pulls, events, projects, web, todos, chats }
 
   /// The kinds it offers, in the order the picker lists them.
   public var kinds: [LinkKind] {
@@ -269,8 +255,15 @@ public struct LinkOffer: Decodable, Sendable {
   }
 }
 
+extension LinkOffer {
+  /// What a chat on this phone's own Visor can link: work, events and the owner's open todos.
+  public static func own(_ todos: [OwnerTodo]) -> LinkOffer {
+    LinkOffer(work: true, events: true, todos: todos.filter { !$0.done }.map(LinkTodo.init))
+  }
+}
+
 /// What the searches found for what's typed, or suggest before anything is.
-public struct FoundLinks: Decodable, Sendable {
+public struct FoundLinks: Sendable {
   public var tickets: [TicketResult] = []
   public var pulls: [PullResult] = []
   public var events: [PlanningEvent] = []
@@ -297,7 +290,7 @@ public struct LinkGroup: Sendable, Identifiable {
 
 extension LinkGroup {
   /// How many of a kind the picker suggests, before typing and from a search alike.
-  public static let suggested = 8
+  public static var suggested: Int { Contract.shared.search.suggested }
 
   /// Every group the picker shows for what's typed, as the web's `linkGroups` makes them: the
   /// place's own lists filtered here, searches as found, and a key, pull request or web link typed

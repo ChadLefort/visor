@@ -297,7 +297,6 @@ public struct RexConnection: TerminalTransport {
   }
 
   /// Asks for the terminal at the phone's size while the phone reads it; the Mac gets it back after.
-  /// Visor fits the stream the phone has open, so this comes after `connect`.
   public func resize(_ size: TerminalSize) async throws {
     try await client.send(path("fit"), size)
   }

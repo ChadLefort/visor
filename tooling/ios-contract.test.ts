@@ -17,7 +17,7 @@ import {
 } from './ios-contract';
 import { ROOT } from './repo';
 
-test("the iPhone app's tool catalog is what tooling/ios-contract.ts makes", async () => {
+test("the iPhone app's contract is what tooling/ios-contract.ts makes", async () => {
   expect(await Bun.file(join(ROOT, IOS_CONTRACT)).text()).toBe(iosContract());
 });
 
