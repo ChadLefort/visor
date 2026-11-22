@@ -54,13 +54,11 @@ it("hands the launcher's times to the backend, and only known steps and numbers"
 
 const cake = 'https://cake.example.com:3443';
 
-const paneHost = (self: string | undefined, enabled: boolean) =>
-  fixture({ paneHost: { self: () => self, enabled: async () => enabled } });
+const paneHost = (address: string | undefined) => fixture({ paneHost: async () => address });
 
-it("names this instance's link address only while it's linked and lends its pane", async () => {
-  expect(await (await paneHost(cake, true)).paneHost()).toBe(cake);
-  expect(await (await paneHost(cake, false)).paneHost()).toBeUndefined();
-  expect(await (await paneHost(undefined, true)).paneHost()).toBeUndefined();
+it("passes on this instance's pane address, and none when it has none", async () => {
+  expect(await (await paneHost(cake)).paneHost()).toBe(cake);
+  expect(await (await paneHost(undefined)).paneHost()).toBeUndefined();
 });
 
 it('hands a check the host saw to the backend, and refuses a malformed one', async () => {

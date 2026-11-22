@@ -1,6 +1,7 @@
 import { PANE_CHECK_PATH, type PaneSeen } from '@visor/shared/browser-pane-check';
 import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 
+import { hashKey } from '@/server/auth/key-hash';
 import { desktopBrowserMarker } from '@/server/browser/desktop';
 
 export const MAC = 'https://visor-mac.example';
@@ -151,6 +152,15 @@ export const fakeLink = () => {
 
   const members = [MAC, CAKE, OTHER];
 
+  const caller = (headers: Headers) => {
+    const url = headers.get(LINK_INSTANCE_HEADER) ?? '';
+    const key = keys.get(url);
+
+    return members.includes(url) && key && headers.get('authorization') === `Bearer ${key}`
+      ? { url, keyHash: hashKey(key) }
+      : undefined;
+  };
+
   return {
     members,
     headers: (url: string) =>
@@ -167,13 +177,8 @@ export const fakeLink = () => {
           members: members.map((url) => ({ url, name: new URL(url).hostname })),
           sync: { todos: false, calendar: false },
         }) as const,
-      caller: (headers: Headers) => {
-        const url = headers.get(LINK_INSTANCE_HEADER) ?? '';
-
-        return members.includes(url) && headers.get('authorization') === `Bearer ${keys.get(url)}`
-          ? { url, name: new URL(url).hostname }
-          : undefined;
-      },
+      keyedCaller: caller,
+      fromLinkedInstance: (headers: Headers) => caller(headers) !== undefined,
     },
   };
 };

@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import { PANE_CHECK_WAIT_MS } from '@visor/shared/browser-pane-check';
 import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 import {
   PANE_OPERATIONS,
@@ -9,7 +10,6 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { LRUCache } from 'lru-cache';
 import type * as z from 'zod/mini';
 
-import { bearerKey, hashKey } from '@/server/auth/key-hash';
 import { ResponseTooLarge } from '@/server/browser/cdp';
 import { createDesktopBrowsers } from '@/server/browser/desktop';
 import {
@@ -37,17 +37,7 @@ const logger = getLogger(['visor', 'browser', 'relay']);
 
 type PaneInput<O extends PaneOperation> = z.output<(typeof PANE_OPERATIONS)[O]['request']>;
 
-export type PaneAnswer<O extends PaneOperation> =
-  { reply: PaneResponse<O> } | { refusal: PaneRefusal };
-
-/** Each operation, answering nothing for a caller that isn't a linked instance. */
-export type PaneHandlers = {
-  [O in PaneOperation]: (
-    headers: Headers,
-    input: PaneInput<O>,
-    signal: AbortSignal,
-  ) => Promise<PaneAnswer<O> | undefined>;
-};
+type PaneAnswer<O extends PaneOperation> = { reply: PaneResponse<O> } | { refusal: PaneRefusal };
 
 type Options = {
   /** This computer's CEF, where the window's panes are. */
@@ -55,10 +45,11 @@ type Options = {
   /** This backend's own origin, which the desktop host watches for check addresses. */
   origin: string;
   readSettings: () => Promise<Pick<SettingsValues, 'linkedBrowserPane'>>;
-  link: Pick<LinkService, 'caller' | 'view'>;
+  link: Pick<LinkService, 'view'>;
   checkWaitMs?: number;
 };
 
+/** A linked instance the route has authenticated, by its address and its key's hash. */
 type Caller = { url: string; keyHash: string };
 
 type Owner = Caller & { key: string; conversation: string };
@@ -89,7 +80,6 @@ const ownerOf = (caller: Caller, conversation: string): Owner => ({
 });
 
 const createPanes = (endpoint: string, checks: ReturnType<typeof createPaneChecks>) => {
-  // Only owners that opened a pane, which admit checks targets against.
   const owners = new Map<string, Owner>();
 
   const registry = createDesktopBrowsers(endpoint, {
@@ -116,14 +106,6 @@ const forget = ({ registry, owners, memories }: Panes, key: string) => {
   registry.stop(key);
   owners.delete(key);
   memories.delete(key);
-};
-
-const opening = (panes: Panes, caller: Caller, conversation: string) => {
-  const owner = ownerOf(caller, conversation);
-
-  panes.owners.set(owner.key, owner);
-
-  return owner;
 };
 
 const scopeOf = ({ endpoint, registry, memories, counter }: Panes, { key }: Owner): Scope => {
@@ -166,144 +148,97 @@ const browserOf = ({ registry }: Panes, owner: Owner) => {
   );
 };
 
-type Answer = <O extends PaneOperation>(
-  operation: O,
-  headers: Headers,
+type Work<O extends PaneOperation> = (
+  panes: Panes,
+  caller: Caller,
+  input: PaneInput<O>,
   signal: AbortSignal,
-  work: (caller: Caller, signal: AbortSignal) => Promise<PaneResponse<O>>,
-) => Promise<PaneAnswer<O> | undefined>;
+) => Promise<PaneResponse<O>>;
 
-// Each operation's gate: a member that left loses its panes, then the caller must be a member
-// and the setting on.
-const answerFor =
-  ({ link, readSettings }: Pick<Options, 'link' | 'readSettings'>, panes: Panes): Answer =>
-  async (operation, headers, signal, work) => {
-    const view = link.view();
-    const members = new Set(view.linked ? view.members.map((member) => member.url) : []);
+const onPage =
+  <I extends { conversation: string }, R>(
+    run: (scope: Scope, input: I, signal: AbortSignal) => Promise<R>,
+  ) =>
+  (panes: Panes, caller: Caller, input: I, signal: AbortSignal) =>
+    run(scopeOf(panes, ownerOf(caller, input.conversation)), input, signal);
 
-    for (const [key, owner] of panes.owners) if (!members.has(owner.url)) forget(panes, key);
+const WORK: { [O in PaneOperation]: Work<O> } = {
+  open: async (panes, caller, { conversation, url }, signal) => {
+    const href = url === undefined ? undefined : webUrl(url, RELAYED).href;
+    const owner = ownerOf(caller, conversation);
 
-    const member = link.caller(headers);
-    const key = bearerKey(headers.get('authorization'));
+    panes.owners.set(owner.key, owner);
 
-    if (!member || !key) return undefined;
+    const screen = await panes.registry.open(owner.key, href, signal).catch((error: unknown) => {
+      // A pane that never appeared leaves no browser, and so no owner to check targets for.
+      if (!panes.registry.get(owner.key)) panes.owners.delete(owner.key);
 
-    if ((await readSettings()).linkedBrowserPane !== true) return { refusal: { code: 'off' } };
+      throw error;
+    });
 
-    const deadline = AbortSignal.any([
-      signal,
-      AbortSignal.timeout(PANE_OPERATIONS[operation].deadlineMs),
-    ]);
+    const browser = browserOf(panes, owner);
 
-    try {
-      const reply = await work({ url: member.url, keyHash: hashKey(key) }, deadline);
+    if (!browser) throw new BrowserRefusal('This browser was closed.', { code: 'not-found' });
 
-      tooLarge(operation, reply);
+    return { browser, screen };
+  },
+  state: async (panes, caller, { conversations }, signal) => {
+    await panes.registry.refresh(signal);
 
-      return { reply };
-    } catch (error) {
-      const refusal = refusalOf(error);
+    return {
+      browsers: Object.fromEntries(
+        conversations.flatMap((conversation) => {
+          const browser = browserOf(panes, ownerOf(caller, conversation));
 
-      // The code and the reason or error's kind alone: a page's address or text never reaches the log.
-      logger.info('A linked pane {operation} was turned down: {code} ({why})', {
-        operation,
-        code: refusal.code,
-        why:
-          refusal.code === 'refused'
-            ? refusal.reason
-            : error instanceof Error
-              ? error.constructor.name
-              : typeof error,
-      });
-
-      return { refusal };
-    }
-  };
-
-type BrowserOperation = 'open' | 'state' | 'tab' | 'close';
-
-const browserOperations = (panes: Panes, answer: Answer): Pick<PaneHandlers, BrowserOperation> => ({
-  open: (headers, { conversation, url }, signal) =>
-    answer('open', headers, signal, async (caller, deadline) => {
-      const href = url === undefined ? undefined : webUrl(url, RELAYED).href;
-      const owner = opening(panes, caller, conversation);
-
-      const screen = await panes.registry
-        .open(owner.key, href, deadline)
-        .catch((error: unknown) => {
-          // A pane that never appeared leaves no browser, and so no owner to check targets for.
-          if (!panes.registry.get(owner.key)) panes.owners.delete(owner.key);
-
-          throw error;
-        });
-
-      const browser = browserOf(panes, owner);
-
-      if (!browser) throw new BrowserRefusal('This browser was closed.', { code: 'not-found' });
-
-      return { browser, screen };
-    }),
-  state: (headers, { conversations }, signal) =>
-    answer('state', headers, signal, async (caller, deadline) => {
-      await panes.registry.refresh(deadline);
-
-      return {
-        browsers: Object.fromEntries(
-          conversations.flatMap((conversation) => {
-            const browser = browserOf(panes, ownerOf(caller, conversation));
-
-            return browser ? [[conversation, browser]] : [];
-          }),
-        ),
-      };
-    }),
-  tab: (headers, { conversation, action, tab }, signal) =>
-    answer('tab', headers, signal, async (caller, deadline) => {
-      // A browser to change exists only once open made its owner.
-      const owner = ownerOf(caller, conversation);
-
-      await panes.registry.changeTab(owner.key, { action, tab }, deadline);
-
-      return { browser: browserOf(panes, owner) ?? null };
-    }),
-  close: (headers, { conversation }, signal) =>
-    answer('close', headers, signal, async (caller) => {
-      forget(panes, ownerOf(caller, conversation).key);
-
-      return {};
-    }),
-});
-
-const pageOperations = (panes: Panes, answer: Answer): Omit<PaneHandlers, BrowserOperation> => {
-  const scope = (caller: Caller, conversation: string) =>
-    scopeOf(panes, ownerOf(caller, conversation));
-
-  return {
-    list: (headers, { conversation }, signal) =>
-      answer('list', headers, signal, (caller, deadline) =>
-        listPages(scope(caller, conversation), deadline),
+          return browser ? [[conversation, browser]] : [];
+        }),
       ),
-    navigate: (headers, { conversation, screen, url }, signal) =>
-      answer('navigate', headers, signal, (caller, deadline) =>
-        navigateScreen(scope(caller, conversation), screen, url, deadline),
-      ),
-    snapshot: (headers, { conversation, screen, ...options }, signal) =>
-      answer('snapshot', headers, signal, (caller, deadline) =>
-        snapshotScreen(scope(caller, conversation), screen, options, deadline),
-      ),
-    screenshot: (headers, { conversation, screen }, signal) =>
-      answer('screenshot', headers, signal, (caller, deadline) =>
-        screenshotScreen(scope(caller, conversation), screen, deadline),
-      ),
-    click: (headers, { conversation, screen, node }, signal) =>
-      answer('click', headers, signal, (caller, deadline) =>
-        clickScreen(scope(caller, conversation), screen, node, deadline),
-      ),
-    type: (headers, { conversation, screen, node, text }, signal) =>
-      answer('type', headers, signal, (caller, deadline) =>
-        typeScreen(scope(caller, conversation), screen, node, text, deadline),
-      ),
-  };
+    };
+  },
+  tab: async (panes, caller, { conversation, action, tab }, signal) => {
+    const owner = ownerOf(caller, conversation);
+
+    await panes.registry.changeTab(owner.key, { action, tab }, signal);
+
+    return { browser: browserOf(panes, owner) ?? null };
+  },
+  close: async (panes, caller, { conversation }) => {
+    forget(panes, ownerOf(caller, conversation).key);
+
+    return {};
+  },
+  list: onPage(listPages),
+  navigate: onPage(navigateScreen),
+  snapshot: onPage(snapshotScreen),
+  screenshot: onPage(screenshotScreen),
+  click: onPage(clickScreen),
+  type: onPage(typeScreen),
+};
+
+// A member that left loses its panes on the next call, since the link has no hook to say so.
+const sweep = (link: Options['link'], panes: Panes) => {
+  const view = link.view();
+  const members = new Set(view.linked ? view.members.map((member) => member.url) : []);
+
+  for (const [key, owner] of panes.owners) if (!members.has(owner.url)) forget(panes, key);
+};
+
+const turnedDown = (operation: PaneOperation, error: unknown) => {
+  const refusal = refusalOf(error);
+
+  // The code and the reason or error's kind alone: a page's address or text never reaches the log.
+  logger.info('A linked pane {operation} was turned down: {code} ({why})', {
+    operation,
+    code: refusal.code,
+    why:
+      refusal.code === 'refused'
+        ? refusal.reason
+        : error instanceof Error
+          ? error.constructor.name
+          : typeof error,
+  });
+
+  return refusal;
 };
 
 /**
@@ -311,18 +246,48 @@ const pageOperations = (panes: Panes, answer: Answer): Omit<PaneHandlers, Browse
  * chats get panes of their own, which it reaches only once the desktop host says a target is a view
  * made in that chat's partition.
  */
-export const createLentPanes = (options: Options) => {
-  const checks = createPaneChecks({
-    origin: options.origin,
-    ...(options.checkWaitMs ? { waitMs: options.checkWaitMs } : {}),
-  });
-
+export const createLentPanes = ({ checkWaitMs = PANE_CHECK_WAIT_MS, ...options }: Options) => {
+  const checks = createPaneChecks({ origin: options.origin, waitMs: checkWaitMs });
   const panes = createPanes(options.endpoint, checks);
-  const answer = answerFor(options, panes);
+  const lends = async () => (await options.readSettings()).linkedBrowserPane === true;
 
   return {
-    ...browserOperations(panes, answer),
-    ...pageOperations(panes, answer),
+    /** Runs one operation for a caller the route has authenticated. */
+    serve: async <O extends PaneOperation>(
+      operation: O,
+      caller: Caller,
+      input: PaneInput<O>,
+      signal: AbortSignal,
+    ): Promise<PaneAnswer<O>> => {
+      sweep(options.link, panes);
+
+      if (!(await lends())) return { refusal: { code: 'off' } };
+
+      const deadline = AbortSignal.any([
+        signal,
+        AbortSignal.timeout(PANE_OPERATIONS[operation].deadlineMs),
+      ]);
+
+      try {
+        const reply = await WORK[operation](panes, caller, input, deadline);
+
+        tooLarge(operation, reply);
+
+        return { reply };
+      } catch (error) {
+        return { refusal: turnedDown(operation, error) };
+      }
+    },
+    /** Where this instance is in the link while it lends its pane, for other pages to send theirs. */
+    address: async () => {
+      if (!(await lends())) return undefined;
+
+      const view = options.link.view();
+
+      return view.linked ? view.self : undefined;
+    },
     seen: checks.seen,
   };
 };
+
+export type LentPanes = ReturnType<typeof createLentPanes>;

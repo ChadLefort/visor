@@ -62,9 +62,7 @@ export type BackendClient = {
   instances: () => Promise<InstancesReport>;
   /** Hands the desktop launcher's times to the backend's log. */
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
-  /** Where this instance is in the link, for another instance's page to send its pane to. */
   paneHost: () => Promise<string | undefined>;
-  /** Tells the backend which view tried a check address. */
   paneSeen: (seen: PaneSeen) => Promise<void>;
 };
 
@@ -91,8 +89,8 @@ type OwnerInput = {
   launchTiming?: (timing: LaunchTiming) => void;
   /** Checks this instance and the linked ones, for `backend-cli instances`. */
   instances?: () => Promise<InstancesReport>;
-  /** This instance's address in the link, and whether linked instances may use its browser pane. */
-  paneHost?: { self: () => string | undefined; enabled: () => Promise<boolean> };
+  /** This instance's address in the link while linked instances may use its browser pane. */
+  paneHost?: () => Promise<string | undefined>;
   /** Which view the desktop host saw try a check address. */
   paneSeen?: (seen: PaneSeen) => void;
 };
@@ -369,23 +367,13 @@ const callControl = async (
   return value;
 };
 
-const paneCalls = (
-  call: (
-    action: 'pane-host' | 'pane-seen',
-    extra?: ControlExtra,
-  ) => Promise<Record<string, unknown>>,
-) => ({
-  paneHost: async () => {
-    const reply = PaneHostReplySchema.safeParse(await call('pane-host'));
+const paneHostOf = (value: Record<string, unknown>) => {
+  const reply = PaneHostReplySchema.safeParse(value);
 
-    if (!reply.success) throw new Error('Local backend returned an invalid pane host.');
+  if (!reply.success) throw new Error('Local backend returned an invalid pane host.');
 
-    return reply.data.address;
-  },
-  paneSeen: async (seen: PaneSeen) => {
-    await call('pane-seen', { seen });
-  },
-});
+  return reply.data.address;
+};
 
 const backendClient = (
   paths: ControlPaths,
@@ -436,7 +424,10 @@ const backendClient = (
     reportLaunch: async (launch) => {
       await call('launch-timing', { launch });
     },
-    ...paneCalls(call),
+    paneHost: async () => paneHostOf(await call('pane-host')),
+    paneSeen: async (seen) => {
+      await call('pane-seen', { seen });
+    },
   };
 };
 
@@ -599,22 +590,20 @@ const shutdownControl = async (state: ControlState, response: ControlResponse) =
   return Response.json(response, { headers: { connection: 'close' } });
 };
 
-// The desktop host asking where this instance is in the link, and saying which view tried a check.
-const paneControl = async (
+const paneHostControl = async (input: OwnerInput, response: ControlResponse) => {
+  const address = await input.paneHost?.();
+
+  return Response.json({ ...response, ...(address ? { address } : {}) });
+};
+
+const paneSeenControl = (
   input: OwnerInput,
-  action: '/pane-host' | '/pane-seen',
   value: Record<string, unknown>,
   response: ControlResponse,
 ) => {
-  if (action === '/pane-seen') {
-    input.paneSeen?.(PaneSeenSchema.parse(value.seen));
+  input.paneSeen?.(PaneSeenSchema.parse(value.seen));
 
-    return Response.json(response);
-  }
-
-  const address = (await input.paneHost?.enabled()) ? input.paneHost?.self() : undefined;
-
-  return Response.json({ ...response, ...(address ? { address } : {}) });
+  return Response.json(response);
 };
 
 const runControlAction = async (
@@ -680,9 +669,9 @@ const runControlAction = async (
     return Response.json(response);
   }
 
-  if (action === '/pane-host' || action === '/pane-seen') {
-    return paneControl(input, action, value, response);
-  }
+  if (action === '/pane-host') return paneHostControl(input, response);
+
+  if (action === '/pane-seen') return paneSeenControl(input, value, response);
 
   if (action === '/shutdown') {
     return shutdownControl(state, response);

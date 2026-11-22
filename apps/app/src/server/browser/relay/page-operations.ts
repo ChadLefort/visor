@@ -1,6 +1,7 @@
 import {
   PANE_IMAGE_CHARS,
   PANE_SNAPSHOT_CHARS,
+  type PaneRequest,
   type PaneResponse,
 } from '@visor/shared/browser-pane-relay';
 
@@ -32,6 +33,7 @@ const outcomeOf = (result: { output: { text: string }[] }) => {
 /** The page tools' steps, run for a linked instance on one of its own panes here. */
 export const listPages = async (
   scope: Scope,
+  _input: PaneRequest<'list'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'list'>> => ({
   pages: (await pages(scope.config, signal)).map((page) => ({
@@ -42,8 +44,7 @@ export const listPages = async (
 
 export const navigateScreen = async (
   scope: Scope,
-  screen: string,
-  url: string,
+  { screen, url }: PaneRequest<'navigate'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'navigate'>> => {
   // Cleared before the address is checked, so a refused one also retires the old numbers.
@@ -54,8 +55,7 @@ export const navigateScreen = async (
 
 export const snapshotScreen = async (
   scope: Scope,
-  screen: string,
-  options: { interactive?: boolean; within?: string; changes?: boolean },
+  { screen, interactive, within, changes }: PaneRequest<'snapshot'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'snapshot'>> => {
   const text = textOf(
@@ -63,7 +63,7 @@ export const snapshotScreen = async (
       scope.config,
       screen,
       signal,
-      (cdp, current) => snapshotPage(scope, screen, cdp, current, options),
+      (cdp, current) => snapshotPage(scope, screen, cdp, current, { interactive, within, changes }),
       SNAPSHOT_BYTES,
     ),
   );
@@ -76,7 +76,7 @@ export const snapshotScreen = async (
 // Shrunk here to what a model takes and the link carries, as a PNG or, when that won't fit, a JPEG.
 export const screenshotScreen = async (
   scope: Scope,
-  screen: string,
+  { screen }: PaneRequest<'screenshot'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'screenshot'>> => {
   const data = await withPage(scope.config, screen, signal, capture, SCREENSHOT_BYTES);
@@ -96,8 +96,7 @@ export const screenshotScreen = async (
 
 export const clickScreen = async (
   scope: Scope,
-  screen: string,
-  node: string,
+  { screen, node }: PaneRequest<'click'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'click'>> => ({
   text: outcomeOf(await mutate(scope, screen, node, 'click', '', signal)),
@@ -105,9 +104,7 @@ export const clickScreen = async (
 
 export const typeScreen = async (
   scope: Scope,
-  screen: string,
-  node: string,
-  text: string,
+  { screen, node, text }: PaneRequest<'type'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'type'>> => ({
   text: outcomeOf(await mutate(scope, screen, node, 'fill', text, signal)),

@@ -19,7 +19,7 @@ import { loadConfig } from '@/server/runtime/config.fixture';
 
 import { createLentPanes } from './host';
 import { createPaneLinkedRoutes } from './host-route';
-import { CAKE, fakeLink, fakePane, MAC } from './pane.fixture';
+import { CAKE, fakeLink, fakePane, MAC, OTHER } from './pane.fixture';
 import { linkedPartition } from './partition';
 
 const cleanups: (() => unknown)[] = [];
@@ -96,10 +96,9 @@ const routes = () => {
 
   seen = host.seen;
 
-  const app = new Hono().onError(failure).route(
-    PANE_LINK_PATH,
-    createPaneLinkedRoutes(host, (headers) => links.link.caller(headers) !== undefined),
-  );
+  const app = new Hono()
+    .onError(failure)
+    .route(PANE_LINK_PATH, createPaneLinkedRoutes(host, links.link));
 
   const call = (
     operation: PaneOperation | string,
@@ -116,7 +115,7 @@ const routes = () => {
       },
     );
 
-  return { app, pane, call };
+  return { app, pane, links, call };
 };
 
 test('a member drives its pane through every route, and each reply parses with its schema', async () => {
@@ -180,9 +179,10 @@ test('an unknown key, a query, an unknown path and a body past its limit are ref
   const { call } = routes();
 
   // Not JSON at all, so a 401 means the key was checked before the body was read.
-  expect(
-    (await call('list', '{', new Headers({ authorization: 'Bearer pil_nobody' }))).status,
-  ).toBe(401);
+  const stranger = await call('list', '{', new Headers({ authorization: 'Bearer pil_nobody' }));
+
+  expect(stranger.status).toBe(401);
+  expect(await stranger.json()).toEqual({ error: 'Unknown linked instance.' });
   expect((await call('list', { conversation: 'chat-a' }, undefined, '?x=1')).status).toBe(400);
   expect((await call('/secrets', {})).status).toBe(404);
 
@@ -194,4 +194,35 @@ test('an unknown key, a query, an unknown path and a body past its limit are ref
   expect(large.status).toBe(400);
   expect(await large.json()).toMatchObject({ error: 'Request is too large.' });
   expect((await call('snapshot', { conversation: 'chat-a', screen: 'a/b' })).status).toBe(400);
+});
+
+test("a member that leaves is turned away, and the next member's call drops its panes", async () => {
+  const { pane, links, call } = routes();
+  const opening = call('open', { conversation: 'chat-a', url: 'https://example.com/' });
+
+  const browser = await eventually(async () => {
+    const answer = await call('state', { conversations: ['chat-a'] });
+
+    return answer.status === 200
+      ? z.parse(PANE_OPERATIONS.state.response, await answer.json()).browsers['chat-a']
+      : undefined;
+  });
+
+  pane.mount(browser.active, linkedPartition(CAKE, 'chat-a'));
+  expect((await opening).status).toBe(200);
+
+  links.members.splice(links.members.indexOf(CAKE), 1);
+
+  const removed = await call('list', { conversation: 'chat-a' });
+
+  expect(removed.status).toBe(401);
+  expect(await removed.json()).toEqual({ error: 'Unknown linked instance.' });
+
+  expect((await call('list', { conversation: 'chat-a' }, links.headers(OTHER))).status).toBe(200);
+
+  links.members.push(CAKE);
+
+  const list = await call('list', { conversation: 'chat-a' });
+
+  expect(await list.json()).toEqual({ pages: [] });
 });

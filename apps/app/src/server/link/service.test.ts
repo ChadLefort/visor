@@ -7,6 +7,7 @@ import {
   LINK_BACKEND_PATH,
   LINK_CLAIM_PATH,
   LINK_FRAME_CHAT_PATH,
+  LINK_INSTANCE_HEADER,
   LINK_NOW_PATH,
   LINK_SYNC_PATH,
   type LinkedItem,
@@ -266,6 +267,49 @@ test('a saved member that doesn’t read is dropped and logged, and the rest sta
     if (logging) await configure({ ...logging, reset: true });
     else await configure({ sinks: {}, loggers: [], reset: true });
   }
+});
+
+test('a keyed caller is the member whose own key the call brought, with that key hashed', async () => {
+  const key = newKey();
+  const self = { url: 'https://visor-tower.example.com', name: 'Tower', keyHash: hashKey(key) };
+  const otherKey = newKey();
+
+  const other = {
+    url: 'https://pi-macbook.example.com',
+    name: 'MacBook',
+    keyHash: hashKey(otherKey),
+  };
+
+  const group = { master: self.url, members: [self, other], at: 1 };
+
+  const service = createLinkService({
+    row: createMemorySecretRows({
+      link: { self: self.url, key, group, shared: {}, invites: [] },
+    })('link'),
+    fields: {},
+    own: async () => ({ name: 'Tower' }),
+    setInstances: async () => {},
+    fetch: (async () =>
+      Response.json({ error: 'Away.' }, { status: 503 })) as unknown as typeof fetch,
+  });
+
+  cleanups.push(service.close);
+  await service.start();
+
+  const headers = (url: string, bearer: string) =>
+    new Headers({ authorization: `Bearer ${bearer}`, [LINK_INSTANCE_HEADER]: url });
+
+  expect(service.keyedCaller(headers(other.url, otherKey))).toEqual({
+    url: other.url,
+    keyHash: hashKey(otherKey),
+  });
+  expect(service.keyedCaller(headers(other.url, newKey()))).toBeUndefined();
+  expect(service.keyedCaller(headers(self.url, otherKey))).toBeUndefined();
+  expect(service.keyedCaller(headers('https://stranger.example.com', otherKey))).toBeUndefined();
+
+  await service.remove({ url: other.url });
+
+  expect(service.keyedCaller(headers(other.url, otherKey))).toBeUndefined();
 });
 
 const towerUrl = 'https://visor-tower.example.com';
