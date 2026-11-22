@@ -111,12 +111,12 @@ struct MarkdownText: View {
     return Text("\(before)\(Self.cursor(cursor, em: em))\(after)")
   }
 
-  /// The web's `.stream-cursor`: an accent block 0.55em by 0.95em, 0.08em after the letter before it
-  /// and a tenth of an em under the baseline. The gap is part of the picture and a word joiner holds
-  /// it to that letter, so it never wraps onto a line of its own.
+  /// The caret a tenth of an em under the baseline. The gap is part of the picture and a word joiner
+  /// holds it to the letter before it, so it never wraps onto a line of its own.
   static func cursor(_ lit: Bool, em: CGFloat) -> Text {
-    let gap = (em * 0.08).rounded()
-    let block = CGRect(x: gap, y: 0, width: (em * 0.55).rounded(), height: (em * 0.95).rounded())
+    let gap = Caret.gap(em).rounded()
+    let size = Caret.size(em)
+    let block = CGRect(x: gap, y: 0, width: size.width.rounded(), height: size.height.rounded())
     let image = Image(size: CGSize(width: block.maxX, height: block.height)) { context in
       context.fill(Path(block), with: .color(lit ? Palette.accent : .clear))
     }
@@ -142,6 +142,12 @@ struct MarkdownText: View {
 
     return text
   }
+}
+
+/// The web's `.stream-cursor`: an accent block 0.55em by 0.95em, 0.08em after the letter before it.
+enum Caret {
+  static func size(_ em: CGFloat) -> CGSize { CGSize(width: em * 0.55, height: em * 0.95) }
+  static func gap(_ em: CGFloat) -> CGFloat { em * 0.08 }
 }
 
 struct CodeBlock: View {

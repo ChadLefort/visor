@@ -24,8 +24,8 @@ struct TypedText: View {
       Text(String(letters.prefix(count)))
       Rectangle()
         .fill(Palette.accent)
-        .frame(width: size * 0.55, height: size * 0.95)
-        .padding(.leading, size * 0.08)
+        .frame(width: Caret.size(size).width, height: Caret.size(size).height)
+        .padding(.leading, Caret.gap(size))
         .opacity(caret ? 1 : 0)
       Text(String(letters.dropFirst(count))).hidden()
     }

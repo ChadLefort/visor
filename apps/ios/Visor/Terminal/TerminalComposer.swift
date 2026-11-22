@@ -28,16 +28,16 @@ struct TerminalComposer: View {
       if !images.isEmpty { AttachedImages(images: $images) }
 
       ComposerCard(
-        text: $text, focused: $focused, placeholder: "Write to the terminal", dictation: dictation,
-        canSend: canSend && !sending, shellLabel: "Back to the terminal", attach: { attaching = true },
-        shell: back, send: send)
+        text: $text, focused: $focused, placeholder: "Write to the terminal", mode: .terminal(back: back),
+        dictation: dictation, canSend: canSend && !sending, attach: { attaching = true }, send: send)
     }
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
     .onAppear { focused = true }
     // The picker opens once this sheet has gone, since one sheet can't open over another.
     .sheet(isPresented: $attaching, onDismiss: openChosen) {
-      AttachmentSheet(photosOnly: true) { choice in
+      // The agent in a terminal reads photos from their paths, and nothing else.
+      AttachmentSheet(choices: [.camera, .photos]) { choice in
         chosen = choice
         attaching = false
       }

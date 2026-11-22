@@ -3,7 +3,6 @@ import VisorKit
 
 /// The checklist, the subagents and the runs, dropping from under the title.
 struct ProgressPanel: View {
-  @Environment(ConversationModel.self) private var model
   let snapshot: ConversationSnapshot
   let close: () -> Void
   @State private var agent: StageAgent?

@@ -109,27 +109,23 @@ final class QuickAsk {
     }
   }
 
-  // Sentinel scans side to side while Visor thinks, a push each way, as the app's eye does; with
-  // Reduce Motion it looks ahead instead.
+  // Sentinel scans while Visor thinks, as the app's eye does; with Reduce Motion it looks ahead instead.
   private func think() {
-    let still = UIAccessibility.isReduceMotionEnabled
-
-    state.look = still ? .ahead : Gaze(x: -3, y: 0)
-    push(now: true)
     scan?.cancel()
-    scan =
-      still
-      ? nil
-      : Task { [weak self] in
-        while !Task.isCancelled {
-          try? await Task.sleep(for: .milliseconds(700))
+    scan = nil
 
-          guard let self, !Task.isCancelled, state.phase == .thinking else { return }
+    guard !UIAccessibility.isReduceMotionEnabled else {
+      state.look = .ahead
 
-          state.look = Gaze(x: -state.look.x, y: 0)
-          push(now: true)
-        }
+      return push(now: true)
+    }
+
+    scan = Task { [weak self] in
+      await SentinelEye.scan { x in
+        self?.state.look = Gaze(x: Int(x), y: 0)
+        self?.push(now: true)
       }
+    }
   }
 
   private func speak(_ reply: String) {

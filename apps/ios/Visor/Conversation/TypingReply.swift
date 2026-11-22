@@ -120,9 +120,7 @@ private struct TypedReply: View {
     let head = ReplyTyping.prefix(shown, TypingUnits.settled(shown))
     let tail = String(shown.unicodeScalars.dropFirst(head.unicodeScalars.count))
 
-    HStack(alignment: .top, spacing: 12) {
-      SentinelMark().frame(width: 26).padding(.top, 1)
-
+    AssistantRow {
       VStack(alignment: .leading, spacing: 0) {
         if !head.isEmpty { MarkdownText(text: head, images: .local) }
 

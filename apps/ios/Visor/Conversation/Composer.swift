@@ -142,7 +142,7 @@ struct Composer: View {
         }
       }
     } else if let query = MentionSearch.query(in: text), !shell {
-      MentionPanel(search: mentions, query: query) { token in
+      MentionPanel(search: mentions) { token in
         text = MentionSearch.replacing(query: query, in: text, with: token)
       }
     }
@@ -167,24 +167,23 @@ struct Composer: View {
     let canSend = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty || !files.isEmpty
 
     return ComposerCard(
-      text: $text, focused: focused, placeholder: placeholder, mono: shell, dictation: dictation, canSend: canSend,
-      working: model.working, shellOn: shell, attach: { attaching = true }, chips: chips, send: submit,
-      stop: model.stopTurn)
+      text: $text, focused: focused, placeholder: placeholder, mode: shell ? .shell : .message, dictation: dictation,
+      canSend: canSend, working: model.working, attach: { attaching = true },
+      chips: shell || model.agent != nil ? chips : nil, send: submit, stop: model.stopTurn)
   }
 
-  private var chips: AnyView? {
+  @ViewBuilder private var chips: some View {
     if shell {
-      return AnyView(
-        Button {
-          shell = false
-          focused.wrappedValue = true
-        } label: {
-          ChipLabel("shell", systemImage: "xmark", mono: true, active: true)
-        }
-        .accessibilityLabel("Back to a message"))
+      Button {
+        shell = false
+        focused.wrappedValue = true
+      } label: {
+        ChipLabel("shell", systemImage: "xmark", mono: true, active: true)
+      }
+      .accessibilityLabel("Back to a message")
+    } else if let agent = model.agent {
+      StatusChips(agent: agent)
     }
-
-    return model.agent.map { AnyView(StatusChips(agent: $0)) }
   }
 
   private func openChosen() {
@@ -199,9 +198,7 @@ struct Composer: View {
     chosen = nil
   }
 
-  private func compose(_ start: String = "") {
-    if !start.isEmpty && text.isEmpty { text = start }
-
+  private func compose() {
     open = true
     focused.wrappedValue = true
   }

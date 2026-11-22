@@ -81,15 +81,36 @@ struct MessageWithFiles: View {
   }
 }
 
+/// Visor's mark beside what it says. What goes with its words lines up under them with `underAssistant()`.
+struct AssistantRow<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    HStack(alignment: .top, spacing: AssistantMark.gap) {
+      SentinelMark().frame(width: AssistantMark.size).padding(.top, 1)
+
+      content
+    }
+  }
+}
+
+private enum AssistantMark {
+  static let size: CGFloat = 26
+  static let gap: CGFloat = 12
+}
+
+extension View {
+  /// Lined up under Visor's words, past its mark.
+  func underAssistant() -> some View { padding(.leading, AssistantMark.size + AssistantMark.gap) }
+}
+
 /// What Visor said, beside its mark, with any pictures it sent.
 struct AssistantMessage: View {
   let text: String
   var images: [ImageAttachment] = []
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
-      SentinelMark().frame(width: 26).padding(.top, 1)
-
+    AssistantRow {
       VStack(alignment: .leading, spacing: 12) {
         if !text.isEmpty { MarkdownText(text: text, images: .local) }
 
@@ -107,19 +128,19 @@ struct StandaloneTool: View {
 
   var body: some View {
     if let result = call.result, let note = VoiceNote(ToolPresentation.readable(result.text)) {
-      VoiceNoteView(note: note).padding(.leading, 38)
+      VoiceNoteView(note: note).underAssistant()
     } else if (call.result?.images ?? []).isEmpty {
       // A call meant to be seen, like a question, reads as its own row, as the web shows it.
       ToolCallRow(call: call)
         .onTapGesture { shown = true }
         .background(Palette.panel, in: .rect(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle))
-        .padding(.leading, 38)
+        .underAssistant()
         .sheet(isPresented: $shown) { ToolSheet(call: call) }
     } else {
       VStack(alignment: .leading, spacing: 4) {
         if let images = call.result?.images, !images.isEmpty {
-          Pictures(pictures: images.map(Picture.attached)).padding(.leading, 38)
+          Pictures(pictures: images.map(Picture.attached)).underAssistant()
         }
 
         ToolBatchView(calls: [call], working: false)
@@ -200,7 +221,7 @@ struct ToolBatchView: View {
     }
     .background(expanded ? Palette.panel : .clear, in: .rect(cornerRadius: 14))
     .overlay { if expanded { RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle) } }
-    .padding(.leading, 38)
+    .underAssistant()
     .sheet(item: $shown) { call in ToolSheet(call: call) }
   }
 }
@@ -299,7 +320,7 @@ struct StageReportCard: View {
     .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
     .panel(radius: 14)
-    .padding(.leading, 38)
+    .underAssistant()
   }
 }
 

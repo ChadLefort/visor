@@ -87,7 +87,6 @@ final class MentionSearch {
 
 struct MentionPanel: View {
   let search: MentionSearch
-  let query: String
   let pick: (String) -> Void
 
   var body: some View {

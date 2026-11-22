@@ -32,7 +32,7 @@ struct NewChatComposer: View {
         ComposerCard(
           text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
           canSend: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, attach: { linking = true },
-          chips: AnyView(chips), send: send
+          chips: chips, send: send
         )
         .disabled(sending)
         // The tab bar's edges, measured on an iPhone 17.
