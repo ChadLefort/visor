@@ -59,8 +59,8 @@ const statusOf = (ticket: Ticket): RunStatus => {
 const needsOwner = (status: RunStatus) =>
   status === 'approval' || status === 'blocked' || status === 'question';
 
-// The line the app shows under a conversation, as `Ticket.statusLine` in the iPhone app words it.
-const statusLine = (ticket: Ticket) => {
+/** The line under a conversation, as `Ticket.statusLine` in the iPhone app words it too. */
+export const statusLine = (ticket: Ticket) => {
   const stage = stageNameOf(ticket, ticket.stage);
   const last = ticket.results.at(-1);
 

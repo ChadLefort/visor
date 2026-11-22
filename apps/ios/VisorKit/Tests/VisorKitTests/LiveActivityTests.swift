@@ -118,3 +118,17 @@ private func theActivityShowsWhatTheServerPushes(_ item: RunsCase) throws {
   #expect(RunsActivity(runs: [run(0, 4), run(3, 4)], running: 2, needs: 0, detail: "").progress == 0.625)
   #expect(RunsActivity(runs: [], running: 0, needs: 0, detail: "").progress == 0)
 }
+
+private struct StatusLineCase: Decodable {
+  let name: String
+  let ticket: Ticket
+  let line: String
+}
+
+@Test func wordsAStatusLineAsTheServerDoes() throws {
+  let cases = try sharedFixture("apps/app/src/server/push/status-lines.fixtures.json", as: [StatusLineCase].self)
+
+  try #require(!cases.isEmpty)
+
+  for item in cases { #expect(item.ticket.statusLine == item.line, "\(item.name)") }
+}
