@@ -37,6 +37,8 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public let instance: LinkMember?
   /// A linked instance's conversation it's about, by its key there.
   public let linkedKey: String?
+  /// A todo due on an earlier day.
+  public let overdue: Bool?
   public let actions: [Action]
 
   public var primary: Action? { actions.first { $0.primary == true } }

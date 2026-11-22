@@ -363,6 +363,7 @@ export const needRow = (source: NeedEntry, answers: string[], clock: Clock): Nee
       ? { instance: withInstanceColor(source.item.instance), linkedKey: source.item.key }
       : {}),
     ...(source.kind === 'need' ? { page: needPage(source.need.target) } : {}),
+    ...(source.kind === 'need' && source.need.overdue ? { overdue: true as const } : {}),
     ...(source.kind === 'need' && source.need.instance
       ? { instance: withInstanceColor(source.need.instance) }
       : {}),

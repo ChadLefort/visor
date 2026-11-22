@@ -131,6 +131,23 @@ describe('Needs you on the server', () => {
     });
   });
 
+  test('marks a todo due on an earlier day as overdue', () => {
+    const due = rows(
+      input({
+        dashboard: jiraDashboard({
+          todos: [
+            todo({ id: 'todo-late', dueAt: '2026-11-09T11:00:00.000Z' }),
+            todo({ id: 'todo-today', dueAt: '2026-11-11T11:00:00.000Z' }),
+          ],
+        }),
+        linked: [],
+        pulls: undefined,
+      }),
+    ).filter(({ kind }) => kind === 'todo');
+
+    expect(due.map(({ overdue }) => overdue)).toEqual([true, undefined]);
+  });
+
   test('says who a chat that asked another instance waits on, and marks review requests', () => {
     const asked = ticket({
       key: 'chat-ask',

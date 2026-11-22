@@ -192,6 +192,7 @@ describe('todos', () => {
       action: 'Overdue',
       reason: 'Todo due Nov 5, 9:00 AM',
       notify: false,
+      overdue: true,
     });
   });
 

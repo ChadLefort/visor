@@ -200,7 +200,7 @@ extension NeedRow {
     case .blocked: return "\(name) is blocked"
     case .review: return "\(name) needs your review"
     case .event: return ref.map { "\(Spoken.clip(title)) at \($0)" } ?? Spoken.clip(title)
-    case .todo: return "\(Spoken.clip(title)) is \(detail.hasPrefix("Overdue") ? "overdue" : "due")"
+    case .todo: return "\(Spoken.clip(title)) is \(overdue == true ? "overdue" : "due")"
     case .other:
       let first = detail.components(separatedBy: " · ").first ?? detail
 

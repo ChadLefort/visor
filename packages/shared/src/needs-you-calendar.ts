@@ -46,6 +46,8 @@ export type CalendarNeed = {
   at: string;
   /** Whether Visor sends a notification for it; all-day events without a reminder only show. */
   notify: boolean;
+  /** A todo due on an earlier day. */
+  overdue?: true;
 };
 
 export type CalendarNeedsInput = {
@@ -306,6 +308,7 @@ const todoNeed = (todo: Todo, now: number, timeZone: string): CalendarNeed[] => 
       target: { kind: 'todo', id: todo.id },
       at: new Date(due).toISOString(),
       notify: now - due < DUE_NOTICE,
+      ...(today ? {} : { overdue: true as const }),
     },
   ];
 };
