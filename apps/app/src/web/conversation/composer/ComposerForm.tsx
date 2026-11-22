@@ -502,8 +502,8 @@ const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
   );
 };
 
-// A phone's chips beside +: the status line's, a new chat's links, or shell mode. They only hide at
-// rest, so the model picker stays there for a blocked send to open.
+// A phone's chips beside +: a new chat's links, then the status line's, or shell mode. They only
+// hide at rest, so the model picker stays there for a blocked send to open.
 const ComposerChips = ({ props, composer }: ComposerParts) => (
   <div
     ref={markScrollEdges}
@@ -512,8 +512,8 @@ const ComposerChips = ({ props, composer }: ComposerParts) => (
     aria-label="Message settings"
     {...{ [VIM.pane]: true, [VIM.controls]: true }}
   >
-    <ComposerChipsContext value>{props.children}</ComposerChipsContext>
     {!composer.shell?.mode && props.chips}
+    <ComposerChipsContext value>{props.children}</ComposerChipsContext>
     <ShellModeControls shell={composer.shell} />
   </div>
 );
