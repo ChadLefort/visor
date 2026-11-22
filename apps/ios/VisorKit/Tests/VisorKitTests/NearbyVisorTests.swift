@@ -19,7 +19,7 @@ private struct AdvertCase: Decodable {
 }
 
 @Test func readsNearbyAdvertsAsTheServerDoes() throws {
-  let cases = try sharedFixture("apps/app/src/server/sharing/adverts.fixtures.json", as: [AdvertCase].self)
+  let cases = try sharedFixture("packages/shared/src/sharing-adverts.fixtures.json", as: [AdvertCase].self)
 
   try #require(!cases.isEmpty)
 

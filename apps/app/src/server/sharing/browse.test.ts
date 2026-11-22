@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import adverts from './adverts.fixtures.json';
-import { browseVisors, foundFrom } from './browse';
+import { browseVisors } from './browse';
 import { mdnsFor } from './mdns';
 
 const CAKE = 'aaaaaaaaaaaaaaaa';
@@ -58,11 +57,3 @@ test('Avahi browsing reads resolved rows', async () => {
 });
 
 // The iPhone app reads the same cases, since it browses for itself.
-test.each(adverts)('an advert: $name', ({ service, txt, found }) => {
-  const parsed: unknown = foundFrom(
-    service,
-    Object.entries(txt).map(([key, value]) => `${key}=${value}`),
-  );
-
-  expect(parsed).toEqual(found ?? undefined);
-});

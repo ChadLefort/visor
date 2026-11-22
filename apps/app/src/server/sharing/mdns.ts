@@ -1,9 +1,10 @@
 import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
+import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
 
 import { capture } from '@/server/processes/capture';
 import { searchPath } from '@/server/setup/search-path';
 
-import { avahiFound, browsedNames, type Found, foundFrom, lookedUpPairs } from './browse';
+import { avahiFound, browsedNames, lookedUpPairs } from './browse';
 
 /** What this instance tells the network about itself, besides its name's address. */
 export type Advert = {

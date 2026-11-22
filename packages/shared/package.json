@@ -89,6 +89,7 @@
     "./instances": "./src/instances.ts",
     "./instructions": "./src/instructions.ts",
     "./sharing": "./src/sharing.ts",
+    "./sharing-adverts": "./src/sharing-adverts.ts",
     "./network-names": "./src/network-names.ts",
     "./certificates": "./src/certificates.ts",
     "./side-chat": "./src/side-chat.ts",
