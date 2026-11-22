@@ -31,8 +31,9 @@ Built in `apps/ios`:
 - Ticket details read Jira's rich text as Markdown, open the ticket in Jira and its pull request on GitHub, and list linked tickets, pull requests and pages. The context sheet shows what fills the window, as the web's context ring does.
 - Connection trouble in plain words (`VisorKit/Client/ConnectionFailure.swift`): the phone is offline, Visor can't be reached (with a reminder to check the VPN for a private address), its certificate isn't trusted, or Visor had a problem. Home and conversations keep what they last showed under a banner saying what's wrong, when they try again and how old it is, with Try now. The app watches the phone's network and retries at once when it comes back or a VPN connects.
 - Loading: a screen with nothing to show yet draws its own rows as breathing placeholders (`Theme/Ghost.swift`), as the web's skeletons do, and Sentinel scans where there's no layout yet, like connecting at launch (`Sentinel/SentinelLoading.swift`). Both hold still with Reduce Motion.
-- Settings, the Live Activity, the Needs you and Working widgets, the controls, Siri phrases, and notifications with Approve, Reply and Stop.
+- Settings, the Live Activity, the Needs you and Working widgets, the controls, and notifications with Approve, Reply and Stop.
 - Share into Visor (`VisorShare`, a share extension): a link, up to 6 pictures, text, or up to 10 files from any app start a chat, with the project and model the new chat composer offers. A link or text can be added as a todo instead. The extension runs without the app. The app leaves its server in the app group's defaults and a copy of the session cookie in the Keychain under the app group (`VisorKit/Sharing/SharedSession.swift`) each time it signs in or starts, and clears both when the owner signs out. The password stays the app's own. Pictures shrink to 2048 pixels on the long side as they're read (`SharedImage.swift`), and files upload from a body written to disk a piece at a time, so a large one never sits in the extension's memory. `SharedContent.swift` turns what was shared into the chat's message, its linked issue or pull request, and the todo. A share extension can't open the app, so the sheet says the chat started and the owner opens it from Chats or a notification.
+- Siri and Spotlight: what needs you, starting a chat, checking and approving a ticket by voice, and conversations, pull requests and todos in Spotlight. See [Siri and Spotlight](#siri-and-spotlight).
 
 Where it differs from the plan below:
 
@@ -40,7 +41,7 @@ Where it differs from the plan below:
 - **Hand-written wire types.** `VisorKit` decodes only the fields it reads, every new field optional and unknown enum values kept. Captured `bun run dev:demo` data in `VisorKit/Tests/VisorKitTests/Fixtures` keeps them honest, and `packages/shared/src/snapshot-patch.fixtures.json` runs in both patchers. `tooling/ios-contract.ts` writes what the app shares with the web app: the tool catalog, the Sentinel mark, the themes, the provider marks and JetBrains Mono. `check:generated` keeps them current. There is no OpenAPI document.
 - **Linked instances need the group's certificate.** A linked instance's address uses Visor's group CA. The phone trusts it once the CA from Add a phone is installed, or when the app was paired with it.
 - **Older Visors lack some routes.** On a Visor built before the editor's phone host, `/api/rex` and `/api/code/highlight`, the editor shows the web's own toolbar, Terminals says Rex can't be reached, and diffs stay plain.
-- **Only a phone can prove some of it:** the share extension's memory limit with a large photo or file, the Keychain group on a signed build, the echo canceller and talking over Visor, the Action button's background intent and how often the island updates, and signing in to a real linked instance.
+- **Only a phone can prove some of it:** Siri by voice, the share extension's memory limit with a large photo or file, the Keychain group on a signed build, the echo canceller and talking over Visor, the Action button's background intent and how often the island updates, and signing in to a real linked instance.
 - **APNs needs the owner's key.** The app registers its device and Live Activity tokens. The server needs a `.p8` key, its Key ID and the Team ID, entered in Settings, Notifications, before it can send.
 
 ## Working on it
@@ -193,6 +194,48 @@ The iPhone's own settings, like the Action button and which notifications to sho
 A `ControlWidget` button runs a `TalkToVisorIntent` that opens the app straight to Sentinel. The owner picks it in iOS Settings, Action Button, Controls, and the same control shows in Control Center and on the Lock Screen. An `AppShortcutsProvider` adds "Talk to Visor" to Siri.
 
 Still to check: whether an `AudioRecordingIntent` can start listening without bringing the app forward. Opening the app works either way.
+
+## Siri and Spotlight
+
+Researched on 2026-11-21 against the iOS 27.2 SDK in Xcode 27.2, Apple's documentation and the WWDC 2026 sessions.
+
+### What iOS 27 offers apps
+
+- **App Intents is the way in.** Siri reaches an app through its App Intents and app entities ([Build intelligent Siri experiences with App Schemas](https://developer.apple.com/videos/play/wwdc2026/240/)).
+- **App Schemas.** `@AppIntent(schema:)` and `@AppEntity(schema:)`, which replace assistant schemas, let Siri act on an app's content from plain speech, with no phrases. iOS 27 adds domains for audio, calendar, clock, mail, maps, messages, notes, phone and reminders, plus `.system.open` and `.system.searchInApp`. None of them models a ticket moving through stages, and a domain makes Xcode require its sibling schemas, so Visor adopts none. Todos could become `.reminders` later.
+- **Spotlight's semantic index.** Entities that adopt `IndexedEntity` and go into `CSSearchableIndex.indexAppEntities` are what Spotlight and Siri search, by meaning as well as words. iOS 27 adds `IndexedEntityQuery`, whose `reindexEntities` and `reindexAllEntities` the system calls when its copy is damaged ([Making app entities available in Spotlight](https://developer.apple.com/documentation/appintents/making-app-entities-available-in-spotlight), [IndexedEntityQuery](https://developer.apple.com/documentation/appintents/indexedentityquery)).
+- **Snippets.** An intent can return a SwiftUI view (`ShowsSnippetView`), or a `SnippetIntent` (`ShowsSnippetIntent`, iOS 26) whose buttons run other intents. The system runs that one again after each button. Siri may only speak, so the dialog's `full` text has to stand alone ([Displaying static and interactive snippets](https://developer.apple.com/documentation/appintents/displaying-static-and-interactive-snippets)).
+- **Where an intent runs.** `allowedExecutionTargets` (iOS 27: `.main`, `.appIntentsExtension`, `.widgetKitExtension`) names the processes that may run an intent or query. `supportedModes` (iOS 26) replaces `openAppWhenRun` ([IntentExecutionTargets](https://developer.apple.com/documentation/appintents/intentexecutiontargets), [Discover new capabilities in the App Intents framework](https://developer.apple.com/videos/play/wwdc2026/345/)).
+- **On-screen awareness.** `.appEntityIdentifier` on views, `appEntityIdentifier` on an `NSUserActivity`, and `appEntityIdentifiers` on a notification's content (iOS 27) tell Siri what "this one" means ([Explore advanced App Intents features for Siri and Apple Intelligence](https://developer.apple.com/videos/play/wwdc2026/343/)).
+- **Also new in 27.** `LongRunningIntent` runs past 30 seconds with its own Live Activity. `RelevantEntities`, `SyncableEntity`, `EntityCollection`, `IntentValueQuery` and `OwnershipProvidingEntity` are new too. `AppIntentsTesting` runs intents, queries and Spotlight searches from a test without Siri or UI automation.
+- **The Siri AI Developer Preview.** It came with the 27.3 betas on 3 November 2026. Siri runs intents marked `@AppIntent(.tool)` from plain speech, using personal context and what's on screen, and shows entities as `CardSnippet`s. It needs Apple Intelligence, isn't in the EU on iPhone, and reaches only development builds and internal TestFlight. Adding any tool intent takes an app's App Shortcuts away from Siri. The 27.2 SDK has none of it ([Siri AI Developer Preview](https://developer.apple.com/documentation/appintents/siri-ai-developer-preview), [Bringing custom actions and content to Siri](https://developer.apple.com/documentation/appintents/bringing-custom-actions-and-content-to-siri)).
+
+### What Visor does
+
+- **Spotlight** finds open conversations by title, key and description, the pull requests they link, and open todos (`Visor/Siri/Entities.swift`). A result opens its conversation, the pull request on GitHub's screen, or Todos. `SpotlightIndex` tells the index only what changed in each dashboard from this phone's own Visor, starts over at each launch, and empties it on sign-out.
+- **Siri phrases** work by voice with no setup, as App Shortcuts (`VisorShortcuts.swift`):
+
+| Say                                     | Does                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| "What needs me in Visor?"               | Says how many things need you and the first three, with a snippet of four rows |
+| "Start a Visor chat"                    | Asks what about, then starts the chat                                          |
+| "How's TEST-428 doing in Visor?"        | Says its stage and what it's doing or waiting on, with a snippet of its stages |
+| "Approve TEST-428 in Visor"             | Face ID, then "Start Branch for TEST-428?", then approves                      |
+| "Talk to Visor", "Open Visor Needs you" | Unchanged                                                                      |
+
+- **The server decides.** "What needs me" reads `GET /api/needs`, the list Home's Needs you shows, in its order. The snippet gives each row its own approve label, which runs `ApproveIntent` behind Face ID and redraws without the row, and Open. Approving by voice approves only what Needs you offers to approve, and says the conversation's state otherwise.
+- **Names.** Siri matches a ticket by its key, said as "TEST 428" or just "428", or by words from its title (`SearchItems.matching`). It offers the 30 most recent conversations, which the phrases are refreshed with as they change.
+- **They run in the app.** The new intents and entities sit in the app target, not `Shared`, with `allowedExecutionTargets` set to `.main`, since they need the session. They read Visor afresh, because Siri can start the app in the background before the stream has anything. The Live Activity and control intents in `Shared` keep `VisorIntents.handler`.
+- **Wording.** What Siri says is built in `VisorKit/Models/Siri.swift` and tested in `SiriTests.swift`.
+- **No free text in phrases.** An App Shortcut phrase takes only an entity or an enum, so "Start a Visor chat about …" can't be said in one breath. Siri asks what the chat is about.
+
+Not done yet:
+
+- **On-screen awareness.** `.appEntityIdentifier` on rows and the conversation, and entity ids on notifications. The server sends the notifications, so they'd need a notification service extension. Siri only reads them once Siri AI ships.
+- **Tool intents** for the Siri AI preview, once its SDK is installed. Siri would then use them in place of the App Shortcuts.
+- **`.system.searchInApp`** into the command palette.
+
+`apps/ios/VisorUITests/SiriTour.swift` checks it in the simulator with `AppIntentsTesting`: Spotlight's index, names Siri resolves, each intent run, the snippet's Approve, and opening what was found. It starts a chat and approves a stage, so run it against a demo of your own with `TEST_RUNNER_VISOR_SERVER`.
 
 ## Notifications and the Live Activity
 

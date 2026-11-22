@@ -69,4 +69,4 @@ Drawn on the [Visor iOS canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgaw
 
 - **Interactive widgets.** Needs you with Approve and Answer buttons (Face ID before Approve), a run with its stage ring, and Ask Visor. Built on WidgetKit with App Intent buttons, beside the Needs you and Working widgets the app already has.
 - **More controls.** A Needs you count and New chat, beside Ask Visor and Talk to Visor.
-- **Shortcuts.** App Intents the Shortcuts app can chain: what needs me, start a chat, approve, and check a run. The Siri work adds most of these intents, so this is mostly exposing them as App Shortcuts with their phrases.
+- **Shortcuts.** The Siri intents (what needs me, start a chat, approve, check a run) already show in the Shortcuts app. What's left is chaining them: results Shortcuts can pass on, and parameter summaries.
