@@ -127,7 +127,7 @@ The editor never imports the app, so the app hands it what it needs:
 - `packages/editor/src` keeps editor browser and unit tests beside the source, using a neutral host and local preference context. Its test harnesses also serve the app's integration suites.
 - `apps/app/src/web/code` keeps tests of app leader keys, comment delivery, the terminal, navigation and real language server routes.
 - `apps/app/src/web/shared/review/Comment.tsx` and `apps/app/src/web/shared/markdown/Markdown.tsx`: Markdown links into conversations, and comments use the shared Markdown editor, so the host injects them. Comment data lives in `packages/shared/src/code/comments.ts`.
-- `apps/app/src/web/vim/LeaderKeys`, `KeyGuide`, `useLeaderKeys`: app dispatch and guides stay above the editor. Each feature offers its own leader through command registration. `useVimNavigation` keeps its row, control and tab movers (`pane-rows.ts`, `controls.ts`, `tabs.ts`) beside it.
+- `apps/app/src/web/vim/LeaderKeys.tsx`, `KeyGuide`, `useLeaderKeys`: app dispatch and guides stay above the editor. Each feature offers its own leader through command registration. `useVimNavigation` keeps its row, control and tab movers (`pane-rows.ts`, `controls.ts`, `tabs.ts`) beside it.
 - `apps/app/src/web/keys/hooks.ts`: the keymap's saved bindings come from the dashboard.
 
 ## Future package boundaries

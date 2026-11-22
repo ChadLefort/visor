@@ -28,7 +28,7 @@ The pixels in `src/sentinel-mark.ts` were generated once from the owner's pixel 
 
 ## Adding an asset
 
-Draw it from the sources here, then add a row to `tooling/assets.ts`:
+Draw it from the sources here, then add a row to `packages/brand/tooling/assets.ts`:
 
 - `contents` for a file code writes directly, like an SVG string or a PNG from `image.node.ts`.
 - `shot` for a raster photographed from an HTML template, with the files the template loads by URL. Templates set words in the app's JetBrains Mono, from `@visor/ui`'s fonts.
@@ -37,6 +37,6 @@ Run `bun run brand:build` and commit the file and `renders.json`. A file written
 
 ## Build and check
 
-`bun run brand:build` writes every file in `tooling/assets.ts` into place. It renders rasters in Playwright's own Chromium, which is pinned with Playwright, and records a hash of each one's inputs (its HTML, size and every file it loads) and of the image it wrote in `renders.json`. A raster whose inputs haven't changed is left alone, so another machine's Chromium never churns its pixels; `--force` redraws them all.
+`bun run brand:build` writes every file in `packages/brand/tooling/assets.ts` into place. It renders rasters in Playwright's own Chromium, which is pinned with Playwright, and records a hash of each one's inputs (its HTML, size and every file it loads) and of the image it wrote in `renders.json`. A raster whose inputs haven't changed is left alone, so another machine's Chromium never churns its pixels; `--force` redraws them all.
 
 `bun run brand:check`, part of `bun run check`, fails when a committed file differs from what the build would write. Files written from code must match byte for byte. Chromium's pixels differ a little between machines, so rasters aren't redrawn to check them: one is current while the hash of its inputs and the hash of the committed image both match `renders.json`. Editing a template, a font or the tour's frame, or a raster by hand, fails the check until `bun run brand:build` runs again.

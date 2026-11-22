@@ -63,23 +63,6 @@ A debug build started with `-VisorServer http://127.0.0.1:3142` signs in to `bun
 
 The commit hook formats staged Swift files, and `bun run test:affected` runs the Swift tests when `apps/ios` or what it shares changed. On a machine without Xcode the Swift parts say they skipped.
 
-## What the first release does
-
-| Area                   | In the first release                                                                                                                                                                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Home                   | Sentinel greeting, the Needs you count and card, Start and Approve from a row, Sentinel's button to start a chat                                                                                                                                                                                       |
-| Chats                  | The list (Needs you, recent, snoozed, archived), swipe to snooze or archive, search                                                                                                                                                                                                                    |
-| Conversation           | Live messages and tool batches, the tool call sheet, the composer with images and files, `/` commands, `@` mentions, suggested replies, Approve, Stop, Auto or Manual, the checklist and Agents panel, subagent sheets, `/btw` side chats, ticket details, the Runs panel read-only with Open and Stop |
-| Sentinel               | Full screen voice in the frame's phases (listening, thinking, speaking) on the day's voice chat                                                                                                                                                                                                        |
-| Action button and Siri | A Talk to Visor control for the Action button, Control Center and the Lock Screen, and a Siri phrase                                                                                                                                                                                                   |
-| Notifications          | Approvals, blockers, questions and finished chats, with Approve, Reply and Stop on the notification                                                                                                                                                                                                    |
-| Live Activity          | Every run and chat turn in one activity on the Lock Screen, in StandBy and in the Dynamic Island, staying while a run needs you and ending when nothing runs or waits                                                                                                                                  |
-| Settings               | Sign in and out, the server, notifications, voice, default model, workflow mode                                                                                                                                                                                                                        |
-
-Next, in this order: todos, calendar, widgets, then the Work board, the Code view and diffs, and starting runs and councils from the phone. The design canvas already has screens for all of them.
-
-iPhone Duo works from the first release because the app is built on `TabView` and `NavigationSplitView`, which adapt to the open and closed displays. Its own layouts, like chat and details on either side of the fold, come after.
-
 ## How the app is built
 
 - **One Xcode project in `apps/ios`.** It isn't part of the Bun workspace and imports nothing from it. It talks to the backend over HTTP only, as `apps/frame/android` does.
@@ -275,20 +258,6 @@ The app starts the activity when a ticket or a chat's turn runs and the phone ha
 It ends once nothing runs or waits on the owner, showing how each ticket ended for 15 minutes. Chats whose replies were read leave the ended activity, and one with only those is dismissed at once, by the server's push and by the app's own end alike. An older app shows a `reply` row as Done. The server sends an update only when the content changes, and a chat's content holds still through a turn, so a chat costs an update when its turn starts and one when it ends. A chat that runs alone ends the activity with its turn, so the next turn while the owner is away starts a new one, with the start's alert. A run waiting on the owner sends an update, not an alert, since the notification for that event already buzzes with its actions. What the agent is doing shows the run's status line; the tool it's running isn't on the dashboard the push service reads.
 
 Ask Visor's island follows the Sentinel screen: the bars and phase colors, the eye looking at the bars while the owner talks, scanning side to side while Visor thinks, and glowing brighter while it speaks. Each glance while it thinks is a push, and with Reduce Motion the eye looks ahead instead.
-
-## Order of work
-
-| Step | Work                                                                                                                                                                                         |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Backend: `needs` in the dashboard, the OpenAPI emit and its check, `POST /api/voice/ask`, the Pair an iPhone QR. The web app moves to the server's `needs`.                                  |
-| 2    | `apps/ios` skeleton: sign-in, the pinned certificate, the dashboard stream, Home and the tab bar.                                                                                            |
-| 3    | Chats and conversations: the stream and patcher, messages and tool batches, the composer with `/` and `@`, actions, `/btw`, the checklist and Agents panel, subagent sheets, ticket details. |
-| 4    | Sentinel, the Talk to Visor control and the Siri phrase.                                                                                                                                     |
-| 5    | APNs on the backend, notifications with actions, presence, then the Live Activity. This needs the paid developer account to be active.                                                       |
-| 6    | Settings.                                                                                                                                                                                    |
-| 7    | Next release: todos (`/api/todos`) and the calendar agenda (`/api/calendar/sources`), then widgets.                                                                                          |
-
-Steps 2 to 4 need only the free Personal Team in Xcode. Its builds expire after 7 days on the phone.
 
 ## Testing
 

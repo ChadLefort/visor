@@ -277,7 +277,7 @@ A tool that drives a browser outside a test, like the bench or the Storybook che
 
 For an app-table change:
 
-1. Update the schema in `apps/app/src/server/database/schema.ts` or `apps/app/src/server/auth/local-schema.ts`.
+1. Update the schema in `apps/app/src/server/database/schema.ts`.
 2. Run `bun run db:generate`, or `bun run db:generate --custom --name NAME` for a custom data step. Keep the generated migration, metadata and `migrations/embedded.ts` together so packaged builds carry the migration.
 3. Run `bun run db:check` and the migration tests. Never edit a shipped migration or use `drizzle-kit push`, which bypasses migration history.
 
