@@ -56,7 +56,6 @@ const RowBody: FC<RowBodyProps> = ({ title, detail }) => {
   );
 };
 
-// What it's doing comes first, then where it is.
 const ItemText: FC<{ item: AttentionItem }> = ({ item }) => (
   <>
     <AttentionIcon item={item} />

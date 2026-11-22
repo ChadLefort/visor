@@ -11,8 +11,6 @@ import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 export const useOpenTarget = (onNavigate?: () => void) => {
   const navigate = useNavigate();
 
-  // Where the owner picks another model: the cron, the heartbeat, voice, the memory review, or the
-  // default in Settings.
   const openModel = ({ view, label }: Extract<NeedsYouTarget, { kind: 'model' }>) => {
     if (view === 'cron') return navigate({ to: '/bot', search: { q: label } });
 

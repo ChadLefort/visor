@@ -65,7 +65,6 @@ export const runningIn = (client: QueryClient, folder: string) => {
 
 type Addressee = { key: string; summary: string };
 
-// The question, then everything waiting for this folder and, in a ticket, its diff comments.
 const takeWaiting = (folder: string | undefined, question: string, key?: string) => {
   const feedback = waitingFeedback(folder, key);
   const { snippets, review } = feedback;

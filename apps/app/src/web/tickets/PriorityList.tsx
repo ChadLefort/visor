@@ -56,8 +56,6 @@ type GroupProps = {
 
 type PendingProps = { pending: NeedsShape; shown: number; more: boolean; dismissed: boolean };
 
-// What hasn't landed yet of what Needs you showed last time: its rows past those here, then Show
-// more and Show dismissed when they aren't here yet.
 const Pending: FC<PendingProps> = ({ pending, shown, more, dismissed }) => {
   const rows = Math.max(0, pending.rows - shown);
 

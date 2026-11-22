@@ -137,7 +137,6 @@ const useDraftLinks = (link: string | undefined) => {
   const [source, setSource] = useState(() => seeded(link).source);
   const [seed, setSeed] = useState(link);
 
-  // Starting from another ticket, pull request, todo or event, the chat links that one instead.
   if (seed !== link) {
     setSeed(link);
     setTickets(seededTickets(link));
@@ -145,7 +144,6 @@ const useDraftLinks = (link: string | undefined) => {
     setSource(seeded(link).source);
   }
 
-  // Tickets and pull requests join the ones linked; a todo and an event take each other's place.
   const add = (choice: LinkChoice) => {
     if (choice.kind === 'todo' || choice.kind === 'event')
       setSource({ kind: choice.kind, id: choice.item.id });

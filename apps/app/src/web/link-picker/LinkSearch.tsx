@@ -139,7 +139,6 @@ const row = (item: LinkItem): Row => {
   return { id: linkedId(choice), choice, ...itemRow(item) };
 };
 
-// Every group the picker shows for what's typed: local lists filtered here, searches as found.
 const useGroups = (offer: LinkOffer, query: string) => {
   const kinds = new Set(offered(offer).map(({ kind }) => kind));
 
@@ -192,7 +191,6 @@ export type LinkSearchProps = {
   full?: readonly LinkKind[];
 };
 
-// Rows that can't be picked: what's locked, and anything not linked yet of a kind that's full.
 const disabledKeys = (groups: Group[], { linked, locked = {}, full = [] }: LinkSearchProps) => {
   const fullRows = groups
     .filter(({ kind }) => full.includes(kind))

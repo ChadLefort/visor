@@ -1,7 +1,6 @@
 import { type AgentStatus, CONTEXT_LEVELS } from '@visor/shared/conversation';
 import { nearUsageLimit, USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 
-// Visor's status line colors, from the theme.
 const COLORS = {
   text: 'var(--text)',
   blue: 'var(--blue)',

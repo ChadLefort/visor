@@ -95,7 +95,6 @@ const FrameName: FC<{ device: FrameDevice }> = ({ device }) => {
   );
 };
 
-// Online and what it shows, or when it was last seen.
 const status = (device: FrameDevice, layout: FrameLayout) =>
   device.online
     ? `Online, showing ${showingText(layout, device.showing)}`

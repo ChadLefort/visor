@@ -731,7 +731,6 @@ type SendOrStopProps = Pick<
   'content' | 'images' | 'files' | 'picked' | 'pending' | 'sendDisabled' | 'sendLabel' | 'working'
 > & { composer: ComposerState };
 
-// While Visor works, an empty box offers Stop in place of Send.
 const SendOrStop = ({
   content,
   images,

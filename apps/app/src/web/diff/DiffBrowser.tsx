@@ -275,7 +275,6 @@ const useDiffTree = () => {
   };
 };
 
-// The app's picks show a file or a thread's lines, and it hears which file was picked last.
 const useSurfacePicks = (
   surface: DiffSurface | undefined,
   threads: DiffThread[],

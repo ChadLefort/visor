@@ -25,7 +25,6 @@ type Restoring = { key: string; index: number; waiting?: boolean };
 const heading = (grid: string) =>
   document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(grid)}"]`);
 
-// Nothing holds focus, or the heading holds it while the restored row is on its way.
 const focusFree = (gone: Restoring, grid: string) => {
   const active = document.activeElement;
 
@@ -51,7 +50,6 @@ const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid
       (item) => dismissKey(item) === gone.key || muteKey(item) === gone.key,
     );
 
-    // Still on its way, with focus already on the heading.
     if (!restored && gone.waiting) return;
 
     restoring.current = restored || keys ? undefined : { ...gone, waiting: true };
