@@ -89,6 +89,17 @@ const tooLarge = (operation: PaneOperation, reply: object) => {
     throw new ReplyTooLarge();
 };
 
+// A tab that moved to this computer's own pages keeps its address and title here.
+const onTheWeb = (url: string) => {
+  try {
+    webUrl(url, RELAYED);
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const partitionOf = (owner: Owner) =>
   linkedPartition(new URL(owner.url).origin, owner.conversation);
 
@@ -170,7 +181,9 @@ const browserOf = ({ registry }: Panes, owner: Owner) => {
     browser && {
       id: browser.id,
       url: browser.url,
-      tabs: browser.tabs.map(({ id, url, title }) => ({ id, url, title })),
+      tabs: browser.tabs.map(({ id, url, title }) =>
+        onTheWeb(url) ? { id, url, title } : { id, url: '', title: '' },
+      ),
       active: browser.active,
       partition: partitionOf(owner),
     }
@@ -215,10 +228,11 @@ const answerFor =
     } catch (error) {
       const refusal = refusalOf(error);
 
-      // The code alone: a page's address or text never reaches the log.
-      logger.info('A linked pane {operation} was turned down: {code}', {
+      // The code and the error's kind alone: a page's address or text never reaches the log.
+      logger.info('A linked pane {operation} was turned down: {code} ({kind})', {
         operation,
         code: refusal.code,
+        kind: error instanceof Error ? error.constructor.name : typeof error,
       });
 
       return { refusal };
@@ -230,9 +244,18 @@ type BrowserOperation = 'open' | 'state' | 'tab' | 'close';
 const browserOperations = (panes: Panes, answer: Answer): Pick<PaneHandlers, BrowserOperation> => ({
   open: (headers, { conversation, url }, signal) =>
     answer('open', headers, signal, async (caller, deadline) => {
-      const owner = opening(panes, caller, conversation);
       const href = url === undefined ? undefined : webUrl(url, RELAYED).href;
-      const screen = await panes.registry.open(owner.key, href, deadline);
+      const owner = opening(panes, caller, conversation);
+
+      const screen = await panes.registry
+        .open(owner.key, href, deadline)
+        .catch((error: unknown) => {
+          // A pane that never appeared leaves no browser, and so no owner to check targets for.
+          if (!panes.registry.get(owner.key)) panes.owners.delete(owner.key);
+
+          throw error;
+        });
+
       const browser = browserOf(panes, owner);
 
       if (!browser) throw new UnknownTab('This browser was closed.');
@@ -255,7 +278,8 @@ const browserOperations = (panes: Panes, answer: Answer): Pick<PaneHandlers, Bro
     }),
   tab: (headers, { conversation, action, tab }, signal) =>
     answer('tab', headers, signal, async (caller, deadline) => {
-      const owner = opening(panes, caller, conversation);
+      // A browser to change exists only once open made its owner.
+      const owner = ownerOf(caller, conversation);
 
       await panes.registry.changeTab(owner.key, { action, tab }, deadline);
 

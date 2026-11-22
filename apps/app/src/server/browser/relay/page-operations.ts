@@ -26,6 +26,13 @@ export class ReplyTooLarge extends Error {}
 const textOf = ({ output }: { output: { text: string }[] }) =>
   output.map((item) => item.text).join('\n');
 
+// What a click or a fill did, which the tools hand the model as a JSON string.
+const outcomeOf = (result: { output: { text: string }[] }) => {
+  const outcome: unknown = JSON.parse(textOf(result));
+
+  return typeof outcome === 'string' ? outcome : textOf(result);
+};
+
 /** The page tools' steps, run for a linked instance on one of its own panes here. */
 export const listPages = async (
   scope: Scope,
@@ -94,7 +101,7 @@ export const clickScreen = async (
   node: string,
   signal: AbortSignal,
 ): Promise<PaneResponse<'click'>> => ({
-  text: textOf(await mutate(scope, screen, node, 'click', '', signal)),
+  text: outcomeOf(await mutate(scope, screen, node, 'click', '', signal)),
 });
 
 export const typeScreen = async (
@@ -104,5 +111,5 @@ export const typeScreen = async (
   text: string,
   signal: AbortSignal,
 ): Promise<PaneResponse<'type'>> => ({
-  text: textOf(await mutate(scope, screen, node, 'fill', text, signal)),
+  text: outcomeOf(await mutate(scope, screen, node, 'fill', text, signal)),
 });

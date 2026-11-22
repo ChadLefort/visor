@@ -86,9 +86,9 @@ test("a view in the chat's own partition is admitted once, and every page operat
   expect(reply(await host.click(cake, { ...page, node: 'e1' }, signal())).text).toContain(
     'clicked',
   );
-  expect(
-    reply(await host.type(cake, { ...page, node: 'e1', text: 'hello' }, signal())).text,
-  ).toContain('filled');
+  expect(reply(await host.type(cake, { ...page, node: 'e1', text: 'hello' }, signal())).text).toBe(
+    'filled text field',
+  );
   expect(
     reply(await host.navigate(cake, { ...page, url: 'https://example.com/next' }, signal())).text,
   ).toContain('navigation requested');
@@ -269,4 +269,46 @@ test('a member that leaves the link loses its panes', async () => {
   links.members.push(CAKE);
 
   expect(reply(await host.list(cake, { conversation: 'chat-a' }, signal()))).toEqual({ pages: [] });
+});
+
+test("a tab the window adds is admitted only in the chat's partition", async () => {
+  const { host, pane, cake, signal, opened } = setup();
+  const { answer, view } = await opened();
+  const { browser } = reply(answer);
+
+  const add = (tab: string) =>
+    host.tab(cake, { conversation: 'chat-a', action: 'add', tab }, signal());
+
+  const stranger = `${browser.id}-0000000a`;
+
+  pane.mount(stranger, 'persist:visor-_general');
+
+  expect(await add(stranger)).toEqual({ refusal: { code: 'pane-missing' } });
+
+  const added = `${browser.id}-0000000b`;
+  const tab = pane.mount(added, linkedPartition(CAKE, 'chat-a'));
+
+  expect(reply(await add(added)).browser?.active).toBe(added);
+
+  tab.url = 'https://example.com/second';
+
+  expect(
+    reply(await host.list(cake, { conversation: 'chat-a' }, signal())).pages.map(
+      (page) => page.screen,
+    ),
+  ).toEqual([view.id, tab.id]);
+});
+
+test("a tab that moved to this computer's own pages shows no address or title", async () => {
+  const { host, cake, signal, opened } = setup();
+  const { view } = await opened();
+
+  view.url = 'http://127.0.0.1:3141/settings';
+  view.title = 'Visor settings';
+
+  const { browsers } = reply(await host.state(cake, { conversations: ['chat-a'] }, signal()));
+
+  expect(browsers['chat-a']?.tabs).toEqual([
+    { id: browsers['chat-a']?.active, url: '', title: '' },
+  ]);
 });
