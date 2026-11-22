@@ -5,10 +5,7 @@ export const PANE_CHECK_PATH = '/api/pane-check';
 
 export const PANE_CHECK_WAIT_MS = 3000;
 
-/** How long the backend keeps a nonce the host reported, for a check that hasn't started waiting yet. */
-export const PANE_SEEN_KEEP_MS = 10_000;
-
-export const PaneNonceSchema = z.string().check(z.regex(/^[0-9a-f]{32}$/));
+const PaneNonceSchema = z.string().check(z.regex(/^[0-9a-f]{32}$/));
 
 export const PaneSeenSchema = z.object({
   nonce: PaneNonceSchema,
@@ -17,3 +14,21 @@ export const PaneSeenSchema = z.object({
 });
 
 export type PaneSeen = z.output<typeof PaneSeenSchema>;
+
+export const paneCheckUrl = (origin: string, nonce: string) =>
+  `${origin}${PANE_CHECK_PATH}/${nonce}`;
+
+/** The nonce a check address's path names, or nothing for any other path. */
+export const paneCheckPathNonce = (path: string) => {
+  const prefix = `${PANE_CHECK_PATH}/`;
+  const nonce = PaneNonceSchema.safeParse(path.startsWith(prefix) ? path.slice(prefix.length) : '');
+
+  return nonce.success ? nonce.data : undefined;
+};
+
+/** The nonce of a check address under `origin`, or nothing for any other address. */
+export const paneCheckNonce = (url: string, origin: string) => {
+  const parsed = URL.parse(url);
+
+  return parsed?.origin === origin ? paneCheckPathNonce(parsed.pathname) : undefined;
+};

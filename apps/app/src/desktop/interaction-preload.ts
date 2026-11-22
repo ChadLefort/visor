@@ -173,9 +173,6 @@ export const desktopMenuDelivery = (action: DesktopMenuAction) =>
 export const desktopLookDelivery = (look: WindowLook) =>
   `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify({ kind: 'look', look })}); })();`;
 
-// For another instance's page, by the origin it asked from.
-export const desktopInstanceDelivery = (origin: string, message: unknown) =>
-  `(() => { if (window === window.top && location.origin === ${JSON.stringify(origin)}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;
-
+// Reaches the page only while the window still shows `origin`.
 export const desktopInteractionDelivery = (origin: string, message: unknown) =>
-  `(() => { if (window === window.top && location.origin === ${JSON.stringify(ownedOrigin(`${origin}/`))}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;
+  `(() => { if (window === window.top && location.origin === ${JSON.stringify(origin)}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;

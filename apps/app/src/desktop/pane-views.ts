@@ -1,36 +1,37 @@
 import {
-  PANE_CHECK_PATH,
-  PANE_SEEN_KEEP_MS,
-  PaneNonceSchema,
+  PANE_CHECK_WAIT_MS,
+  paneCheckNonce,
   type PaneSeen,
 } from '@visor/shared/browser-pane-check';
+import * as z from 'zod/mini';
+
+/**
+ * How long a reported nonce stays burned, and how long a flood keeps the host quiet. It outlasts
+ * the backend's wait, so no check still waiting can hear from a second view.
+ */
+export const PANE_SEEN_KEEP_MS = PANE_CHECK_WAIT_MS + 7000;
 
 const MAX_BURNED = 256;
 const MAX_REPORTING = 16;
 const MAX_DETAIL = 16_384;
 
 // Electrobun's will-navigate detail is JSON text, `{ "url": ..., "allowed": ... }`, and a page can forge it.
-const checkedNonce = (home: string, detail: unknown) => {
-  if (typeof detail !== 'string' || detail.length > MAX_DETAIL) return;
+const NavigationSchema = z.object({ url: z.string() });
 
+const parseJson = (text: string): unknown => {
   try {
-    const parsed: unknown = JSON.parse(detail);
-
-    if (!parsed || typeof parsed !== 'object' || !('url' in parsed)) return;
-
-    if (typeof parsed.url !== 'string') return;
-
-    const url = new URL(parsed.url);
-    const prefix = `${PANE_CHECK_PATH}/`;
-
-    if (url.origin !== home || !url.pathname.startsWith(prefix)) return;
-
-    const nonce = PaneNonceSchema.safeParse(url.pathname.slice(prefix.length));
-
-    return nonce.success ? nonce.data : undefined;
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
+};
+
+const checkedNonce = (home: string, detail: unknown) => {
+  if (typeof detail !== 'string' || detail.length > MAX_DETAIL) return undefined;
+
+  const navigation = NavigationSchema.safeParse(parseJson(detail));
+
+  return navigation.success ? paneCheckNonce(navigation.data.url, home) : undefined;
 };
 
 // The nonces seen in the last PANE_SEEN_KEEP_MS. One is never forgotten early to make room.

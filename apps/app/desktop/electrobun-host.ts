@@ -430,7 +430,6 @@ const newWindowUrl = (event: unknown) => {
   return detail && typeof detail === 'object' && 'url' in detail ? detail.url : undefined;
 };
 
-// Every view the window makes, and the main view, report the check addresses they try.
 const watchPaneChecks = (
   window: HostWindow,
   view: HostView,

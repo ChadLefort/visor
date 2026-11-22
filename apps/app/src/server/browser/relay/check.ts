@@ -1,10 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import {
-  PANE_CHECK_PATH,
-  PANE_CHECK_WAIT_MS,
-  type PaneSeen,
-} from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_WAIT_MS, paneCheckUrl, type PaneSeen } from '@visor/shared/browser-pane-check';
 
 import { connect } from '@/server/browser/cdp';
 import type { Target } from '@/server/browser/desktop';
@@ -36,31 +32,29 @@ export const createPaneChecks = ({
 
       signal.addEventListener('abort', stop, { once: true });
       waits.set(nonce, done);
+
+      if (signal.aborted) stop();
     });
 
   return {
     admit: async (target: Target, partition: string, signal: AbortSignal) => {
-      const nonce = randomBytes(16).toString('hex');
-      const seen = reported(nonce, signal);
       const cdp = await connect(target.debuggerUrl, signal).catch(() => undefined);
 
-      if (!cdp) {
-        waits.get(nonce)?.();
-
-        return false;
-      }
+      if (!cdp) return false;
 
       try {
+        const nonce = randomBytes(16).toString('hex');
+        const seen = reported(nonce, signal);
+
         // The check address answers 204, which never commits, so Chrome's answer is an error
         // either way and only the host's report counts.
-        cdp.send('Page.navigate', { url: `${origin}${PANE_CHECK_PATH}/${nonce}` }).catch(() => {});
+        cdp.send('Page.navigate', { url: paneCheckUrl(origin, nonce) }).catch(() => {});
 
         return (await seen)?.partition === partition;
       } finally {
         cdp.close();
       }
     },
-    /** The host's report; one for a nonce nobody waits for any more is ignored. */
     seen: (report: PaneSeen) => {
       waits.get(report.nonce)?.(report);
     },

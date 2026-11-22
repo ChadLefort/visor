@@ -878,3 +878,31 @@ test("this Mac's own page has no pane host to ask for", () => {
   );
   expect(window.visorDesktop?.paneHost).toBeUndefined();
 });
+
+test("this Mac's answers reach only a page still at this Mac's origin", async () => {
+  const heard: { origin: string; message: unknown }[] = [];
+  const location = { origin };
+  const window: Record<string, unknown> = {};
+
+  window.top = window;
+  window.__durableDesktopReceive = (message: unknown) =>
+    heard.push({ origin: location.origin, message });
+
+  const page = createContext({ window, location });
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: (script) => runInContext(script, page),
+    adapter: { activate: () => {}, requestPermission: async () => 'granted' },
+  });
+
+  host.receive({ token, kind: 'permission' });
+  await Bun.sleep(0);
+  location.origin = 'https://visor-tower.example.com';
+  host.receive({ token, kind: 'permission' });
+  await Bun.sleep(0);
+
+  expect(heard).toEqual([{ origin, message: { kind: 'permission', permission: 'granted' } }]);
+});

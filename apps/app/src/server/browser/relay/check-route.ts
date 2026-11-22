@@ -1,4 +1,4 @@
-import { PANE_CHECK_PATH, PaneNonceSchema } from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_PATH, paneCheckPathNonce } from '@visor/shared/browser-pane-check';
 import { Hono } from 'hono';
 
 /**
@@ -8,9 +8,7 @@ import { Hono } from 'hono';
  */
 export const createPaneCheckRoutes = () =>
   new Hono().all(`${PANE_CHECK_PATH}/*`, (c) => {
-    const nonce = c.req.path.slice(PANE_CHECK_PATH.length + 1);
-
-    if (c.req.method !== 'GET' || !PaneNonceSchema.safeParse(nonce).success)
+    if (c.req.method !== 'GET' || !paneCheckPathNonce(c.req.path))
       return c.body(null, 404, { 'Cache-Control': 'no-store' });
 
     return c.body(null, 204, { 'Cache-Control': 'no-store' });

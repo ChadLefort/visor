@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { attachDesktopHost, type DesktopHost } from './host';
+import { attachDesktopHost, type DesktopApplication, type DesktopHost } from './host';
 import { createDesktopLifecycle } from './lifecycle';
 import {
   classifyNavigation,
@@ -396,4 +396,52 @@ test('a quit before the backend answers detaches the application once it does', 
   await application;
   await Promise.resolve();
   expect(calls).toEqual(['quit', 'reject']);
+});
+
+test("the window's pane calls wait for the backend, and an application without them has no address", async () => {
+  const seen = { nonce: 'a'.repeat(32), view: 3, partition: null };
+  const reports: unknown[] = [];
+  const windows: Parameters<DesktopHost['createWindow']>[0][] = [];
+  let pending: (application: DesktopApplication) => void = () => {};
+
+  const state: FakeHostState = {
+    beforeQuit: () => {},
+    escape: () => {},
+    toggle: () => {},
+    fullscreen: false,
+  };
+
+  const host: DesktopHost = {
+    ...fakeHost([], state),
+    createWindow: (options) => {
+      windows.push(options);
+
+      return { setFullScreen: () => {}, isFullScreen: () => false };
+    },
+  };
+
+  const application = new Promise<DesktopApplication>((resolve) => {
+    pending = resolve;
+  });
+
+  attachDesktopHost({ setup: fakeSetup, application }, host);
+
+  const address = windows[0]?.paneHost();
+  const reported = windows[0]?.paneSeen(seen);
+
+  pending({
+    ...fakeApplication([]),
+    paneHost: async () => 'https://visor-mac.example',
+    paneSeen: async (report) => {
+      reports.push(report);
+    },
+  });
+
+  expect(await address).toBe('https://visor-mac.example');
+  await reported;
+  expect(reports).toEqual([seen]);
+
+  attachDesktopHost({ setup: fakeSetup, application: Promise.resolve(fakeApplication([])) }, host);
+  expect(await windows[1]?.paneHost()).toBeUndefined();
+  expect(await windows[1]?.paneSeen(seen)).toBeUndefined();
 });

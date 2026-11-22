@@ -83,9 +83,7 @@ export type DesktopHost = {
     saveEditorPreferences: (preferences: EditorPreferences) => Promise<void>;
     onLaunchShown?: () => void;
     onPageLoaded?: () => void;
-    /** Where this Mac is in the link, for an instance's page to use its browser pane; nothing when it can't. */
     paneHost: () => Promise<string | undefined>;
-    /** Reports the first view that tried a check address. */
     paneSeen: (seen: PaneSeen) => Promise<void>;
   }) => DesktopWindow;
   onBeforeQuit: (callback: (event: { response?: { allow: boolean } }) => void) => void;

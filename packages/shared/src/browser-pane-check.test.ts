@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { PANE_CHECK_WAIT_MS, PANE_SEEN_KEEP_MS, PaneSeenSchema } from './browser-pane-check';
+import { paneCheckNonce, paneCheckUrl, PaneSeenSchema } from './browser-pane-check';
 
 const accepts = (schema: { safeParse: (value: unknown) => { success: boolean } }, value: unknown) =>
   schema.safeParse(value).success;
@@ -16,5 +16,16 @@ test('a host report needs a well formed nonce and a bounded partition', () => {
   expect(accepts(PaneSeenSchema, { ...seen, nonce: seen.nonce.toUpperCase() })).toBe(false);
   expect(accepts(PaneSeenSchema, { ...seen, view: -1 })).toBe(false);
   expect(accepts(PaneSeenSchema, { ...seen, partition: 'p'.repeat(201) })).toBe(false);
-  expect(PANE_SEEN_KEEP_MS).toBeGreaterThan(PANE_CHECK_WAIT_MS);
+});
+
+test("a check address names its nonce only under the origin it's read for", () => {
+  const origin = 'http://127.0.0.1:3141';
+  const nonce = '0123456789abcdef0123456789abcdef';
+
+  expect(paneCheckNonce(paneCheckUrl(origin, nonce), origin)).toBe(nonce);
+  expect(paneCheckNonce(paneCheckUrl(origin, nonce), 'http://127.0.0.1:3142')).toBeUndefined();
+  expect(paneCheckNonce(paneCheckUrl(origin, nonce.slice(1)), origin)).toBeUndefined();
+  expect(paneCheckNonce(`${paneCheckUrl(origin, nonce)}/more`, origin)).toBeUndefined();
+  expect(paneCheckNonce(`${origin}/api/other/${nonce}`, origin)).toBeUndefined();
+  expect(paneCheckNonce('not a url', origin)).toBeUndefined();
 });

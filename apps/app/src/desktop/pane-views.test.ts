@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test';
 
 import {
   PANE_CHECK_PATH,
-  PANE_SEEN_KEEP_MS,
+  PANE_CHECK_WAIT_MS,
   type PaneSeen,
 } from '@visor/shared/browser-pane-check';
 
-import { createPaneViews } from './pane-views';
+import { createPaneViews, PANE_SEEN_KEEP_MS } from './pane-views';
 
 const home = 'http://127.0.0.1:3141';
 const partition = 'persist:visor-linked-0123456789abcdef-0123456789abcdef';
@@ -86,6 +86,19 @@ test('anything but a check address on this Mac is ignored', () => {
   expect(reports).toHaveLength(1);
 });
 
+test('a check address is read from its path alone, in a detail of bounded size', () => {
+  const { panes, reports } = fixture();
+  const url = `${home}${PANE_CHECK_PATH}/${nonce(1)}`;
+
+  panes.navigating(7, JSON.stringify({ url, allowed: true, padding: 'p'.repeat(16_384) }));
+  panes.navigating(7, JSON.stringify([url]));
+  expect(reports).toEqual([]);
+
+  panes.navigating(7, detail(`${url}?again=1`));
+  panes.navigating(7, detail(`${home}${PANE_CHECK_PATH}/${nonce(2)}#again`));
+  expect(reports.map((seen) => seen.nonce)).toEqual([nonce(1), nonce(2)]);
+});
+
 test('a failed report leaves the nonce burned', async () => {
   const reports: PaneSeen[] = [];
 
@@ -153,4 +166,8 @@ test('too many reports in flight drop the sighting and quiet the host', async ()
   clock.at += PANE_SEEN_KEEP_MS;
   panes.navigating(4, check(nonce(19)));
   expect(reports.at(-1)).toEqual({ nonce: nonce(19), view: 4, partition: null });
+});
+
+test("a burned nonce outlasts the backend's wait", () => {
+  expect(PANE_SEEN_KEEP_MS).toBeGreaterThan(PANE_CHECK_WAIT_MS);
 });

@@ -8,7 +8,6 @@ import * as z from 'zod';
 
 import {
   type DesktopBridgeTokens,
-  desktopInstanceDelivery,
   desktopInteractionDelivery,
   desktopLookDelivery,
 } from './interaction-preload';
@@ -53,7 +52,6 @@ type NativeInteractionAdapter = {
   clearBrowser?: (partition: string) => void;
   /** The system's folder dialog: the folder the owner picked, or nothing. */
   chooseFolder?: () => Promise<string | undefined>;
-  /** Where this Mac is in the link while it lends its browser pane. */
   paneHost?: () => Promise<string | undefined>;
 };
 
@@ -71,7 +69,7 @@ type InteractionContext = {
   /** What each notification still on screen opens. */
   tickets: Map<string, DesktopNavigationTarget>;
   deliver: (message: unknown) => void;
-  /** Answers another instance's page, if the window still shows that origin. */
+  /** Answers the page at `origin`, if the window still shows it. */
   deliverTo: (origin: string, message: unknown) => void;
   /** Tells the page the window shows, whichever instance it is, how see-through to draw. */
   deliverLook: (look: WindowLook) => void;
@@ -304,18 +302,16 @@ const homePage = (home: string, target: DesktopNavigationTarget) =>
     ? `${home}/?open=${encodeURIComponent(target.ticket)}`
     : `${home}${target.path}`;
 
-const instanceDelivery = (options: InteractionOptions) => (origin: string, message: unknown) => {
-  if (options.isOwnedView()) options.execute(desktopInstanceDelivery(origin, message));
-};
-
 export const createDesktopInteractions = (options: InteractionOptions) => {
   const { adapter } = options;
   const tickets = new Map<string, DesktopNavigationTarget>();
   const view = { away: false, home: new URL(options.origin).origin };
 
-  const deliver = (message: unknown) => {
-    if (options.isOwnedView()) options.execute(desktopInteractionDelivery(options.origin, message));
+  const deliverTo = (origin: string, message: unknown) => {
+    if (options.isOwnedView()) options.execute(desktopInteractionDelivery(origin, message));
   };
+
+  const deliver = (message: unknown) => deliverTo(view.home, message);
 
   const deliverLook = (look: WindowLook) => {
     if (options.isOwnedView()) options.execute(desktopLookDelivery(look));
@@ -325,7 +321,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
     adapter,
     tickets,
     deliver,
-    deliverTo: instanceDelivery(options),
+    deliverTo,
     deliverLook,
     instances: options.instances ?? [],
     view,
