@@ -3,7 +3,7 @@ import VisorKit
 
 /// Which of a surface's colours a status draws in.
 enum ColorRole {
-  case text, muted, accent, attention, danger, success
+  case text, muted, accent, attention, danger
 }
 
 /// The colours one surface draws statuses with: the theme's in the app, on the Lock Screen and in
@@ -14,7 +14,6 @@ struct SurfaceColors {
   let accent: Color
   let yellow: Color
   let red: Color
-  let green: Color
   /// The empty part of a ring or a stage bar.
   let track: Color
   /// A quiet button's ground.
@@ -23,13 +22,13 @@ struct SurfaceColors {
   static var theme: SurfaceColors {
     SurfaceColors(
       text: Palette.text, muted: Palette.muted, accent: Palette.accent, yellow: Palette.yellow, red: Palette.red,
-      green: Palette.green, track: Palette.panelDark, button: Palette.panelLight)
+      track: Palette.panelDark, button: Palette.panelLight)
   }
 
   static var onBlack: SurfaceColors {
     SurfaceColors(
       text: OnBlack.text, muted: OnBlack.muted, accent: OnBlack.accent, yellow: OnBlack.yellow, red: OnBlack.red,
-      green: OnBlack.green, track: OnBlack.track, button: OnBlack.button)
+      track: OnBlack.track, button: OnBlack.button)
   }
 
   func callAsFunction(_ role: ColorRole) -> Color {
@@ -39,7 +38,6 @@ struct SurfaceColors {
     case .accent: accent
     case .attention: yellow
     case .danger: red
-    case .success: green
     }
   }
 }
@@ -73,7 +71,7 @@ extension ActivityStatus {
     case .running, .reply: .accent
     case .approval, .question: .attention
     case .blocked: .danger
-    case .done, .other: .success
+    case .done, .other: .muted
     }
   }
 }

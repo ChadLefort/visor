@@ -14,7 +14,6 @@ enum OnBlack {
   static var accent: Color { lifted(Palette.accent) }
   static var yellow: Color { lifted(Palette.yellow) }
   static var red: Color { lifted(Palette.red) }
-  static var green: Color { lifted(Palette.green) }
   /// The empty part of a ring or a stage bar.
   static let track = Color.white.opacity(0.16)
   /// A quiet button's ground.
