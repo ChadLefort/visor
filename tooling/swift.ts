@@ -29,7 +29,11 @@ const swiftFiles = async () => {
 const staged = () =>
   (git(ROOT, ['diff', '--cached', '--name-only', '--diff-filter=ACMR']) ?? '')
     .split('\n')
-    .filter((file) => file.startsWith(`${IOS}/`) && file.endsWith('.swift'));
+    .filter(
+      (file) =>
+        file.endsWith('.swift') &&
+        IOS_SWIFT_FOLDERS.some((folder) => file.startsWith(`${folder}/`)),
+    );
 
 const run = (args: string[]) => {
   const ran = Bun.spawnSync(args, { cwd: ROOT, env, stdout: 'inherit', stderr: 'inherit' });

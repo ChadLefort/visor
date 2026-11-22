@@ -212,5 +212,3 @@ export const TodoPageSchema = z.object({
 });
 
 export type TodoPage = z.infer<typeof TodoPageSchema>;
-
-export const TodoLookupSchema = z.object({ items: z.array(TodoSchema) });

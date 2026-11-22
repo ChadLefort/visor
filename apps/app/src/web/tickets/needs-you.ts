@@ -153,7 +153,7 @@ const listedNeed = (
   return need && { kind: 'need', id, need };
 };
 
-const handoffsOf = (all: Need[]) =>
+export const handoffsOf = (all: Need[]) =>
   all.flatMap((need) => (need.kind === 'need' ? [need.need] : []));
 
 const dismissalsOf = (cached: Cached, needs: Needs | undefined, now: number) => {
