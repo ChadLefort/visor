@@ -228,13 +228,24 @@ private struct AppTabs: View {
 
 extension UIImage {
   /// Sentinel's mark in its own colours, at a tab icon's size.
-  @MainActor static let sentinelTab: UIImage = {
+  /// Drawn once for each theme, since its eye glows in the theme's accent.
+  @MainActor static var sentinelTab: UIImage {
+    let theme = ThemeStore.shared.theme.id
+
+    if let drawn = sentinelTabs[theme] { return drawn }
+
     let renderer = ImageRenderer(content: SentinelMark(halo: 0).frame(width: 36, height: 36))
 
     renderer.scale = 3
 
-    return (renderer.uiImage ?? UIImage()).withRenderingMode(.alwaysOriginal)
-  }()
+    let drawn = (renderer.uiImage ?? UIImage()).withRenderingMode(.alwaysOriginal)
+
+    sentinelTabs[theme] = drawn
+
+    return drawn
+  }
+
+  @MainActor private static var sentinelTabs: [String: UIImage] = [:]
 
   /// A brand's mark at a tab icon's size, drawn in the tab bar's colours.
   static func tabMark(_ name: String) -> UIImage? {

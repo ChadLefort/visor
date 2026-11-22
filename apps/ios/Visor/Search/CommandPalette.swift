@@ -3,7 +3,7 @@ import VisorKit
 
 /// The command palette, as the web's: jump to any place, conversation or linked instance, run an
 /// action, or start a chat in a project. Typing searches archived conversations too. It opens from
-/// every screen's toolbar, the sidebar, ⌘K on a keyboard and `visor://search`.
+/// every screen's toolbar, ⌘K on a keyboard and `visor://search`.
 struct CommandPalette: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss

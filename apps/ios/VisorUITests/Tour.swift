@@ -677,7 +677,22 @@ final class Tour: XCTestCase {
     shot("nav-slide-out")
     app.buttons["place-todos"].tap()
     XCTAssertTrue(app.navigationBars["Todos"].waitForExistence(timeout: 5))
+
+    // Each tab keeps its own stack.
+    app.tabBars.buttons["Chats"].tap()
+    XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 5))
+    app.tabBars.buttons["Home"].tap()
+    XCTAssertTrue(app.navigationBars["Todos"].waitForExistence(timeout: 5))
     app.navigationBars.buttons.firstMatch.tap()
+
+    // Chats' New chat goes to Home's composer, open.
+    app.tabBars.buttons["Chats"].tap()
+    app.buttons["New chat"].firstMatch.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
+    shot("nav-new-chat")
+    app.swipeDown()
+    sleep(1)
 
     // A swipe from the edge of a tab's first screen pulls the slide-out too.
     app.tabBars.buttons["Chats"].tap()
@@ -702,13 +717,14 @@ final class Tour: XCTestCase {
     XCTAssertTrue(app.navigationBars["Navigation"].waitForExistence(timeout: 5))
     shot("nav-settings")
 
-    // Servers takes the last tab's place, then everything goes back for the other tours.
-    app.buttons["Add Servers to the tab bar"].firstMatch.tap()
-    XCTAssertTrue(app.tabBars.buttons["Servers"].waitForExistence(timeout: 5))
+    // GitHub takes the last tab's place, then everything goes back for the other tours.
+    app.buttons["Add GitHub to the tab bar"].firstMatch.tap()
+    XCTAssertTrue(app.tabBars.buttons["GitHub"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.tabBars.buttons["Terminal"].exists)
     shot("nav-settings-swapped")
-    app.tabBars.buttons["Servers"].tap()
-    XCTAssertTrue(app.navigationBars["Servers"].waitForExistence(timeout: 5))
+    app.tabBars.buttons["GitHub"].tap()
+    XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 5))
+    shot("nav-github-tab")
     app.tabBars.buttons["Home"].tap()
 
     let reset = app.buttons["Put the navigation back"].firstMatch
@@ -727,7 +743,19 @@ final class Tour: XCTestCase {
 
     let bar = app.otherElements["running-accessory"]
 
-    try XCTSkipUnless(bar.waitForExistence(timeout: 20), "Nothing is running in the demo.")
+    // Two chats of the demo's own, which run while its scripted model answers.
+    if !bar.waitForExistence(timeout: 5) {
+      for ask in ["Draft this week's changelog", "Look over the chamber board"] {
+        app.buttons["composer-field"].firstMatch.tap()
+        app.typeText(ask)
+        app.buttons["Send"].firstMatch.tap()
+        _ = app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 10)
+        app.navigationBars.buttons.firstMatch.tap()
+        _ = app.buttons["composer-field"].waitForExistence(timeout: 5)
+      }
+    }
+
+    try XCTSkipUnless(bar.waitForExistence(timeout: 5), "Nothing is running in the demo.")
     shot("running-bar")
     bar.tap()
 
@@ -1243,7 +1271,7 @@ final class Tour: XCTestCase {
     sleep(1)
     shot("jira-sidebar")
 
-    let place = app.buttons["Jira"].firstMatch
+    let place = app.buttons["place-jira"]
 
     XCTAssertTrue(place.waitForExistence(timeout: 5))
     place.tap()
