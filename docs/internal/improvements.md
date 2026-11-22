@@ -12,8 +12,7 @@ What's still open. Done work has been removed; Git history has the earlier versi
 - **PR comment identity.** A comment the owner left once showed no username or avatar. The posting path renders GitHub's returned author, and tests cover it, but the original live symptom was never reproduced. Recheck it on a real PR.
 - **Usage's Refresh stands alone on a phone.** Phones hide the page's heading, which leaves Refresh by itself above the cards. Move it into the top card's heading there.
 - **Bot's crons filter clips its placeholder at 360 wide** ("Filter cro"). The row holds the filter, Show crons and New cron, so it needs a shorter placeholder or an icon-only Show crons.
-- **Usage has no phone baseline.** The demo's usage percentages drift with the server's clock and reorder the limits (`apps/app/src/demo/models.ts`), so a capture would be nearly all mask. Pin them first.
-- **A Needs you mask paints over Home's composer** in `phone-home.png` and `phone-360-home.png`, hiding its Link chip, because a row's meta sits behind the composer.
+- **Usage has no phone baseline.** The demo's usage percentages drift with the server's clock and reorder the limits (`apps/app/src/demo/models.ts`), so a capture would be nearly all mask.
 
 ## Performance
 
