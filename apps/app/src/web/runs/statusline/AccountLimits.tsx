@@ -9,6 +9,7 @@ import {
   usageAccountLabel,
   usageWindowKind,
 } from '@visor/shared/models/provider-usage';
+import { bankedLabel, windowLabel } from '@visor/shared/models/usage-labels';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { CalendarDays, ChevronDown, Clock, Coins, Gauge } from 'lucide-react';
@@ -17,13 +18,7 @@ import { Dialog, DialogTrigger, Heading, Meter, Popover } from 'react-aria-compo
 
 import { useNow } from '@/web/shared/useNow';
 
-import {
-  bankedLabel,
-  formatPercent,
-  limitReset,
-  usageUpdatedLabel,
-  windowLabel,
-} from './account-limit-format';
+import { formatPercent, limitReset, usageUpdatedLabel } from './account-limit-format';
 import { usageColor } from './color';
 import { limitsLabel } from './format';
 import '../assets/account-limits.css';

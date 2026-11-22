@@ -120,6 +120,7 @@
     "./models/model-search": "./src/models/model-search.ts",
     "./models/model-thinking": "./src/models/model-thinking.ts",
     "./models/provider-usage": "./src/models/provider-usage.ts",
+    "./models/usage-labels": "./src/models/usage-labels.ts",
     "./needs-you": "./src/needs-you.ts",
     "./needs-you-calendar": "./src/needs-you-calendar.ts",
     "./needs-you-dismissals": "./src/needs-you-dismissals.ts",

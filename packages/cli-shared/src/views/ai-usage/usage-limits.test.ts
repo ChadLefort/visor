@@ -9,8 +9,8 @@ import {
   resetLabel,
   usageNote,
   usagePeak,
-  windowLabel,
 } from '@visor/cli-shared/views/ai-usage/usage-limits';
+import { windowLabel } from '@visor/shared/models/usage-labels';
 
 const createResult = (family: ProviderResult['family']): ProviderResult => ({
   id: family,

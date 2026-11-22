@@ -1,11 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import {
-  bankedLabel,
-  formatUsageReset,
-  limitReset,
-  usageUpdatedLabel,
-} from './account-limit-format';
+import { formatUsageReset, limitReset, usageUpdatedLabel } from './account-limit-format';
 
 it('formats month/day reset labels without inventing a year, timezone or countdown', () => {
   expect(formatUsageReset('10-24 9:47 AM')).toBe('↻ Oct 24, 9:47 AM');
@@ -60,12 +55,4 @@ it('says when extra usage credits renew instead of an unknown reset', () => {
   expect(limitReset({ kind: 'extra', resetLabel: null }, october)).toBe('↻ Nov 1');
   expect(limitReset({ kind: 'extra', resetLabel: null }, new Date(2026, 11, 5))).toBe('↻ Jan 1');
   expect(limitReset({ kind: 'window', resetLabel: null }, october)).toBe('Reset time unavailable');
-});
-
-it('banked resets say how many and when the next one expires', () => {
-  expect(bankedLabel({ count: 2, expiresLabel: '11-14 3:05 PM' })).toBe(
-    '↻ 2 banked resets · expires Nov 14, 3:05 PM',
-  );
-  expect(bankedLabel({ count: 1, expiresLabel: null })).toBe('↻ 1 banked reset');
-  expect(bankedLabel({ count: 1, expiresLabel: 'soon' })).toBe('↻ 1 banked reset');
 });

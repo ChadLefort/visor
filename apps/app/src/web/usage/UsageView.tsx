@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
+import { windowLabel } from '@visor/shared/models/usage-labels';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { RefreshButton } from '@visor/ui/controls';
 import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
@@ -9,7 +10,7 @@ import { type FC, useEffect, useState } from 'react';
 import { Meter } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { formatPercent, limitReset, windowLabel } from '@/web/runs/statusline/account-limit-format';
+import { formatPercent, limitReset } from '@/web/runs/statusline/account-limit-format';
 import { AccountLimitsContent } from '@/web/runs/statusline/AccountLimits';
 import { usageColor } from '@/web/runs/statusline/color';
 import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';

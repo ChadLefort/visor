@@ -13,9 +13,9 @@ import {
   hasHiddenUsageLimits,
   resetLabel,
   usagePeak,
-  windowLabel,
 } from '@visor/cli-shared/views/ai-usage/usage-limits';
 import { useAiUsageKeyboard } from '@visor/cli-shared/views/ai-usage/useAiUsageKeyboard';
+import { windowLabel } from '@visor/shared/models/usage-labels';
 import { Fragment, useEffect, useState } from 'react';
 
 import { providerStyle } from './provider-style';
