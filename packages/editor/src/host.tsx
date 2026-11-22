@@ -6,7 +6,7 @@ import { type ComponentType, createContext, type ReactNode, use } from 'react';
 
 import type { SentComment } from './comments/snippets';
 import type { EditorNavigation } from './file-editor/file-opener';
-import type { SessionAgent } from './file-editor/session';
+import type { NativeCommentActions, SessionAgent } from './file-editor/session';
 
 type CommentEditorProps = {
   folder: string;
@@ -48,6 +48,20 @@ export type SentCard = { comment: SentComment; thread: CommentThread };
 
 export type AgentCard = { comment: AgentComment; conversation: Ticket; thread: CommentThread };
 
+/**
+ * Comments the app the editor is hosted in draws and writes itself, like the iPhone app's sheets. The
+ * editor then marks the lines threads are on, and hands writing and reading them to the app.
+ */
+export type NativeComments = NativeCommentActions & {
+  /** The threads on this file, each time they change, and every sent comment in its folder. */
+  show: (
+    folder: string,
+    path: string,
+    cards: { sent: SentCard[]; agent: AgentCard[] },
+    kept: SentComment[],
+  ) => void;
+};
+
 type TerminalPaneProps = {
   id: string;
   folder: string;
@@ -86,6 +100,7 @@ export type EditorHost = {
   OpenInPi: ComponentType<OpenInPiProps>;
   /** Reopens the folder's side chats beside the code, and shows nothing while it has none. */
   SideChats: ComponentType<{ folder: string }>;
+  nativeComments?: NativeComments;
 };
 
 export const EditorHostContext = createContext<EditorHost | undefined>(undefined);

@@ -170,6 +170,15 @@ export const markSent = (
   });
 };
 
+/** Sent comments kept somewhere else, like the iPhone app, back beside any this page still has. */
+export const keepSent = (folder: string, kept: SentComment[]) => {
+  const known = new Set(sentComments(folder).map(({ id }) => id));
+
+  change(folder, {
+    sent: [...kept.filter(({ id }) => !known.has(id)), ...sentComments(folder)].slice(-MAX_SENT),
+  });
+};
+
 /** Dismisses a sent comment and the owner's replies in its thread. */
 export const dismissSent = (folder: string, id: string) =>
   change(folder, {

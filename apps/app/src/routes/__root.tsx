@@ -21,7 +21,7 @@ import { lazy, Suspense, useEffect } from 'react';
 
 import { ExtensionReceiver } from '@/web/browser/extension/ExtensionReceiver';
 import { CommandPalette } from '@/web/commands/CommandPalette';
-import { usePhoneHost } from '@/web/commands/phone-host';
+import { PhoneHostContext, PhoneHostSearchSchema, usePhoneHost } from '@/web/commands/phone-host';
 import { useDesktopFrame, useDesktopMenu } from '@/web/commands/useDesktopMenu';
 import { BulkActions } from '@/web/conversation-actions/BulkActions';
 import { InstanceFrame } from '@/web/instances/InstanceFrame';
@@ -74,16 +74,16 @@ const RootPage = () => {
   useEffect(markHydrated, []);
   useEffect(animateDetails, []);
   useDesktopMenu();
-  usePhoneHost();
   useWindowLookSync();
 
   const tooltipInset = useDesktopFrame();
   const desktop = Boolean(useDesktopBridge());
 
   const { queryClient } = Route.useRouteContext();
+  const phone = usePhoneHost(Route.useSearch().phone === true, queryClient);
 
   return (
-    <html lang="en">
+    <html lang="en" data-phone-host={phone ? '' : undefined}>
       <head>
         <HeadContent />
       </head>
@@ -97,7 +97,9 @@ const RootPage = () => {
               <DesktopHistory />
               <InstanceLinks>
                 <BulkActions>
-                  <Outlet />
+                  <PhoneHostContext value={phone}>
+                    <Outlet />
+                  </PhoneHostContext>
                 </BulkActions>
               </InstanceLinks>
               <KeymapSync />
@@ -130,6 +132,7 @@ const Root = () => (
 );
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  validateSearch: PhoneHostSearchSchema,
   head: () => ({
     meta: [
       { charSet: 'utf-8' },

@@ -41,7 +41,8 @@ export const conversationsIn = <T extends Conversation>(
     .toSorted((a, b) => rank(a) - rank(b));
 };
 
-const conversationsFrom = (client: QueryClient, folder: string) =>
+/** The conversations in a folder, as the dashboard last had them, the one to ask first. */
+export const conversationsFrom = (client: QueryClient, folder: string) =>
   conversationsIn(
     conversationsOf(client.getQueryData<Dashboard>(DASHBOARD_KEY)),
     folder,

@@ -1,20 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
-import { startPhoneHost } from './phone-host';
-
-const root = () => {
-  const attributes = new Map<string, string>();
-
-  return {
-    attributes,
-    element: {
-      setAttribute: (name: string, value: string) => attributes.set(name, value),
-    } as unknown as HTMLElement,
-  };
-};
+import { PhoneHostSearchSchema, startPhoneHost, tellPhone } from './phone-host';
 
 describe('the iPhone editor host', () => {
-  test("inside the app's web view, marks the page and lets the app run commands", () => {
+  test("inside the app's web view, lets the app run commands and ask for its own", () => {
     const sent: unknown[] = [];
 
     const win: Parameters<typeof startPhoneHost>[0] = {
@@ -23,20 +12,25 @@ describe('the iPhone editor host', () => {
       },
     };
 
-    const page = root();
-
-    expect(startPhoneHost(win, page.element)).toBe(true);
-    expect(page.attributes.has('data-phone-host')).toBe(true);
-    expect(win.visorPhone?.run('no-such-command')).toBe(false);
+    expect(startPhoneHost(win, { echo: (input) => input })).toBe(true);
+    expect(win.visorPhone?.run?.('no-such-command')).toBe(false);
+    expect(() => win.visorPhone?.run?.(7)).toThrow();
+    expect(win.visorPhone?.echo?.('hi')).toBe('hi');
     expect(sent).toEqual([{ type: 'ready' }]);
+    tellPhone({ type: 'open', ids: ['a'] });
+    expect(sent).toEqual([{ type: 'ready' }, { type: 'open', ids: ['a'] }]);
   });
 
   test('anywhere else, leaves the page alone', () => {
     const win: Parameters<typeof startPhoneHost>[0] = {};
-    const page = root();
 
-    expect(startPhoneHost(win, page.element)).toBe(false);
-    expect(page.attributes.size).toBe(0);
+    expect(startPhoneHost(win, {})).toBe(false);
     expect(win.visorPhone).toBeUndefined();
   });
+});
+
+test('the address asks for the phone host only with true', () => {
+  expect(PhoneHostSearchSchema.parse({ phone: true })).toEqual({ phone: true });
+  expect(PhoneHostSearchSchema.parse({ phone: 1 })).toEqual({});
+  expect(PhoneHostSearchSchema.parse({ phone: 'yes' })).toEqual({});
 });

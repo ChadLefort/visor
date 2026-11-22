@@ -30,6 +30,7 @@ import { runCommand } from '@visor/ui/commands/registry';
 
 import { isBundledLanguage } from '../code-view/highlight-language';
 import { commentPlaces } from '../comments/comments';
+import { threadGutter } from '../comments/thread-markers';
 import { gitChanges } from '../git/markers';
 import { reviewField } from '../review/field';
 import { EXPAND_SELECTION, SHRINK_SELECTION } from '../tab-commands';
@@ -127,6 +128,24 @@ const editorTheme = EditorView.theme({
     backgroundColor: 'color-mix(in srgb, var(--orange) 35%, var(--panel-solid))',
     color: 'var(--text)',
   },
+  // A thread's marker, for an app that draws its comments itself: the whole cell takes the tap.
+  '.cm-thread-gutter .cm-gutterElement': {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '16px',
+    cursor: 'pointer',
+  },
+  '.cm-thread-marker': {
+    width: '8px',
+    height: '8px',
+    borderRadius: '50%',
+    backgroundColor: 'var(--accent)',
+  },
+  '.cm-thread-marker-resolved': {
+    backgroundColor: 'transparent',
+    boxShadow: 'inset 0 0 0 1.5px var(--dim)',
+  },
   '.cm-gutters': {
     backgroundColor: 'var(--panel)',
     color: 'var(--dim)',
@@ -195,6 +214,8 @@ export const viewHandlers = new WeakMap<
     /** Opens a comment on these lines, counting from one. */
     comment: (first: number, last: number) => void;
     walk: (direction: JumpDirection) => void;
+    /** Shows these comment threads, in the app that draws them. */
+    openThreads: (ids: readonly string[]) => void;
   }
 >();
 
@@ -422,6 +443,7 @@ export const fileEditorState = ({
       lspCompartment.of([]),
       copilotCompartment.of([]),
       syntaxCompartment.of(plain ? [] : fileSyntax({ language: languageOf(path), theme }, seed)),
+      threadGutter((view, ids) => viewHandlers.get(view)?.openThreads(ids)),
       editorTheme,
       reportUpdates,
       EditorView.contentAttributes.of({ 'aria-label': `Contents of ${path}` }),

@@ -25,18 +25,11 @@ import {
   AgentCommentChangeSchema,
   agentLabel,
   applyCommentChange,
+  quoted,
   resolvedStatus,
+  takesReply,
 } from './comment-threads';
 import { openConversation } from './open-conversation';
-
-const QUOTE_LENGTH = 80;
-
-// Enough of a comment to name its thread in the message that answers it.
-const quoted = (text: string) => {
-  const line = text.replace(/\s+/g, ' ').trim();
-
-  return line.length > QUOTE_LENGTH ? `${line.slice(0, QUOTE_LENGTH - 1)}…` : line;
-};
 
 // Who said each reply, with the same faces as the conversation.
 const Replies: FC<{ replies: ThreadReply[] }> = ({ replies }) =>
@@ -161,8 +154,6 @@ export const SentCommentCard: FC<SentCommentCardProps> = ({
   const root = { id: comment.id, path: comment.path, line: comment.line, text: comment.note ?? '' };
   const to = comment.sentKey ? { key: comment.sentKey, summary: comment.sentTo } : undefined;
   const reply = useReplyBox(folder, root, to, onDone);
-  // Once the agent has answered there's something to answer back to, while it's still open.
-  const answered = !thread.resolved && thread.replies.some(({ by }) => by === 'agent');
 
   return (
     <ReviewCommentCard
@@ -174,7 +165,7 @@ export const SentCommentCard: FC<SentCommentCardProps> = ({
         !thread.resolved &&
         to && (
           <>
-            {answered && reply.button}
+            {takesReply('owner', thread, true) && reply.button}
             <ConversationButton conversationKey={to.key} />
           </>
         )

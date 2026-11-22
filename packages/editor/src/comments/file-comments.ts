@@ -76,8 +76,10 @@ export const placeComments = (session: FileSession) => {
   if (!view) return;
 
   const editing = status.commenting;
+  // An app that draws comments itself has only markers beside the lines.
+  const drawn = session.native ? [] : commentsInFile(session);
 
-  const places = commentsInFile(session)
+  const places = drawn
     .map((item) => ({ id: item.id, line: item.whole ? 0 : commentEndLine(item) }))
     .concat([...session.agentLines].map(([id, line]) => ({ id, line })))
     .concat(editing ? [{ id: editing.id, line: editing.whole ? 0 : editing.last }] : [])
@@ -152,11 +154,34 @@ const openComment = (session: FileSession, commenting: FileEditorStatus['comment
   placeComments(session);
 };
 
+// An app that writes comments itself gets the lines instead of the box.
+const composeNatively = (
+  { native, view, folder, path }: FileSession,
+  { first, last, note, whole }: NonNullable<FileEditorStatus['commenting']>,
+) => {
+  if (!native) return false;
+
+  if (view)
+    native.compose({
+      folder,
+      path,
+      first,
+      last,
+      text: whole ? '' : lineText(view.state.doc, first, last),
+      note,
+      ...(whole ? { whole } : {}),
+    });
+
+  return true;
+};
+
 // Opening another would drop what's being written, so that one gets finished first.
 const openNewComment = (
   session: FileSession,
   commenting: NonNullable<FileEditorStatus['commenting']>,
 ) => {
+  if (composeNatively(session, commenting)) return;
+
   if (session.status.commenting) {
     session.view?.dom.querySelector<HTMLElement>('[data-file-editor-comment] .cm-content')?.focus();
     session.announce('Finish or cancel this comment first');

@@ -1,4 +1,10 @@
-import { type SentComment, useSentComments } from '@visor/editor/comments/snippets';
+import {
+  dismissSent,
+  keepSent,
+  markSent,
+  type SentComment,
+  useSentComments,
+} from '@visor/editor/comments/snippets';
 import type { AgentCard, CommentThread, SentCard, ThreadReply } from '@visor/editor/host';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/dashboard';
@@ -77,6 +83,24 @@ export const threadOf = (
   return { ...(resolved ? { resolved } : {}), replies };
 };
 
+/**
+ * Whether the owner can answer in a thread: it's still open and has a conversation to answer in, and
+ * it's the agent's comment or the agent has answered the owner's.
+ */
+export const takesReply = (by: ThreadReply['by'], thread: CommentThread, conversation: boolean) =>
+  conversation &&
+  !thread.resolved &&
+  (by === 'agent' || thread.replies.some((reply) => reply.by === 'agent'));
+
+const QUOTE_LENGTH = 80;
+
+/** Enough of a comment to name its thread in the message that answers it. */
+export const quoted = (text: string) => {
+  const line = text.replace(/\s+/g, ' ').trim();
+
+  return line.length > QUOTE_LENGTH ? `${line.slice(0, QUOTE_LENGTH - 1)}…` : line;
+};
+
 /** What a resolved card reads, in place of where it was sent. */
 export const resolvedStatus = ({ resolved }: CommentThread) => {
   if (!resolved) return undefined;
@@ -132,3 +156,56 @@ export const FolderComments: FC<{
   folder: string;
   children: (comments: FolderCommentsList) => ReactNode;
 }> = ({ folder, children }) => children(useFolderComments(folder));
+
+const CodeCommentSchema = z.object({
+  id: z.string(),
+  path: z.string(),
+  line: z.int(),
+  text: z.string(),
+  note: z.optional(z.string()),
+  endLine: z.optional(z.int()),
+  whole: z.optional(z.literal(true)),
+  replyTo: z.optional(z.object({ id: z.string(), text: z.string() })),
+});
+
+const SentInputSchema = z.object({
+  folder: z.string(),
+  comment: CodeCommentSchema,
+  to: z.object({ key: z.string(), summary: z.string() }),
+});
+
+const SeedInputSchema = z.object({
+  folder: z.string(),
+  sent: z.array(
+    z.extend(CodeCommentSchema, {
+      sentTo: z.string(),
+      sentKey: z.optional(z.string()),
+      sentAt: z.optional(z.string()),
+    }),
+  ),
+});
+
+/**
+ * The iPhone app's changes to the sent comments this page keeps (`code/phone-comments.ts`): one it
+ * sent, one it dismissed, and those it kept from before, each checked as it comes in. Sent says where
+ * it went.
+ */
+export const phoneSentComments = {
+  sent: (input: unknown) => {
+    const { folder, comment, to } = SentInputSchema.parse(input);
+
+    markSent(folder, [comment], to);
+
+    return to.key;
+  },
+  dismiss: (input: unknown) => {
+    const { folder, id } = z.object({ folder: z.string(), id: z.string() }).parse(input);
+
+    dismissSent(folder, id);
+  },
+  seed: (input: unknown) => {
+    const { folder, sent } = SeedInputSchema.parse(input);
+
+    keepSent(folder, sent);
+  },
+};

@@ -124,6 +124,26 @@ export type SessionEvents = {
   onSaved: (saved: TextFile) => void;
 };
 
+/** Lines to comment on, for an app that writes the comment itself. A whole file's lines start at 1. */
+export type CommentDraft = {
+  folder: string;
+  path: string;
+  first: number;
+  last: number;
+  /** The lines as they read now, empty for the whole file. */
+  text: string;
+  /** What's already written, like a question with nowhere to go yet. */
+  note: string;
+  whole?: true;
+};
+
+/** What the hosting app does in place of the comment box and the cards (`NativeComments`). */
+export type NativeCommentActions = {
+  compose: (draft: CommentDraft) => void;
+  /** A marker was tapped: the threads that start on its line. */
+  open: (ids: readonly string[]) => void;
+};
+
 /** How this editor reaches the conversations in its folder. */
 export type SessionAgent = {
   /** What a question would go to, if there's anything to ask. */
@@ -151,6 +171,8 @@ export type SessionOptions = {
   /** With editing off: everything but changing the file. */
   readOnly: boolean;
   agent: SessionAgent;
+  /** Comments the hosting app draws and writes, in place of the cards and the box. */
+  native?: NativeCommentActions;
   navigation: EditorNavigation;
   files: OtherFiles;
   /** Asks for the tree again, and says once it has it. */
@@ -181,6 +203,7 @@ export type FileSession = {
   /** Named when it isn't UTF-8. */
   encoding?: string;
   agent: SessionAgent;
+  native?: NativeCommentActions;
   navigation: EditorNavigation;
   files: OtherFiles;
   refreshTree: SessionOptions['refreshTree'];
@@ -242,6 +265,7 @@ export const createFileSession = ({
   vim,
   readOnly,
   agent,
+  native,
   navigation,
   files,
   refreshTree,
@@ -268,6 +292,7 @@ export const createFileSession = ({
     ...(file.refused ? { refused: file.refused } : {}),
     ...(file.encoding ? { encoding: file.encoding } : {}),
     agent,
+    ...(native ? { native } : {}),
     navigation,
     files,
     refreshTree,
@@ -936,6 +961,7 @@ const handlersOf = (session: FileSession, view: EditorView, events: SessionEvent
     else startComment(session, from, to);
   },
   walk: (direction: JumpDirection) => walkJumps(session, direction),
+  openThreads: (ids: readonly string[]) => session.native?.open(ids),
 });
 
 const keepForLater = (session: FileSession, view: EditorView) => {

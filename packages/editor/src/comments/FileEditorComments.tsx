@@ -3,7 +3,7 @@ import { type FC, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { FileEditorStatus, FileSession } from '../file-editor/session';
-import { type AgentCard, type SentCard, useEditorHost } from '../host';
+import { type AgentCard, type NativeComments, type SentCard, useEditorHost } from '../host';
 import {
   closeComment,
   commentHost,
@@ -16,7 +16,8 @@ import {
   sendComment,
   startChatFromComment,
 } from './file-comments';
-import { snippetLocation, usePendingSnippets } from './snippets';
+import { sentComments, snippetLocation, usePendingSnippets } from './snippets';
+import { markThreads } from './thread-markers';
 
 type CommentsProps = { session: FileSession; editing: FileEditorStatus['commenting'] };
 
@@ -123,15 +124,56 @@ const CommentsHere: FC<CommentsHereProps> = ({ session, editing, sent, agent }) 
   );
 };
 
+type NativeThreadsProps = {
+  session: FileSession;
+  native: NativeComments;
+  sent: SentCard[];
+  agent: AgentCard[];
+};
+
+// Only a marker on the lines each thread starts on; the hosting app draws the threads.
+const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent }) => {
+  useEffect(() => {
+    const here = {
+      sent: sent.filter(
+        ({ comment }) => comment.path === session.path && comment.note && !comment.oldSide,
+      ),
+      agent: agent.filter(({ comment }) => comment.path === session.path),
+    };
+
+    native.show(session.folder, session.path, here, sentComments(session.folder));
+    session.view?.dispatch({
+      effects: markThreads([
+        ...here.sent.map(({ comment, thread }) => ({
+          id: comment.id,
+          line: comment.whole ? 1 : comment.line,
+          resolved: Boolean(thread.resolved),
+        })),
+        ...here.agent.map(({ comment, thread }) => ({
+          id: comment.id,
+          line: comment.line,
+          resolved: Boolean(thread.resolved),
+        })),
+      ]),
+    });
+  }, [session, native, sent, agent]);
+
+  return null;
+};
+
 /** The comments on this file and the box for writing one, drawn among its lines as in a diff. */
 export const FileEditorComments: FC<CommentsProps> = ({ session, editing }) => {
-  const { FolderComments } = useEditorHost();
+  const { FolderComments, nativeComments } = useEditorHost();
 
   return (
     <FolderComments folder={session.folder}>
-      {({ sent, agent }) => (
-        <CommentsHere session={session} editing={editing} sent={sent} agent={agent} />
-      )}
+      {({ sent, agent }) =>
+        nativeComments ? (
+          <NativeThreads session={session} native={nativeComments} sent={sent} agent={agent} />
+        ) : (
+          <CommentsHere session={session} editing={editing} sent={sent} agent={agent} />
+        )
+      }
     </FolderComments>
   );
 };
