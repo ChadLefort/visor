@@ -1,7 +1,11 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CalendarEventInput, CalendarRange, ExternalReminder } from '@visor/shared/calendar';
+import {
+  type CalendarEventInput,
+  type CalendarRange,
+  type ExternalReminder,
+  relinkedEvent,
+} from '@visor/shared/calendar';
 import type { GoogleEventInput } from '@visor/shared/calendar-sources';
-import { withChat } from '@visor/shared/links';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -68,17 +72,11 @@ const linkEvent = async (
   linked: string,
   set: boolean,
 ) => {
-  const {
-    id: _id,
-    revision,
-    createdAt: _created,
-    updatedAt: _updated,
-    ...event
-  } = await call(calendar[':id'].$get({ param: { id } }));
+  const event = await call(calendar[':id'].$get({ param: { id } }));
 
-  const links = { ...event.links, [field]: withChat(event.links?.[field], linked, set) };
-
-  return call(calendar[':id'].edit.$post({ param: { id }, json: { ...event, links, revision } }));
+  return call(
+    calendar[':id'].edit.$post({ param: { id }, json: relinkedEvent(event, field, linked, set) }),
+  );
 };
 
 export const linkEventChat = (id: string, key: string, set: boolean) =>

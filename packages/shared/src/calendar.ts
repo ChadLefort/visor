@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import { TimeZoneSchema } from './crons';
-import { ConversationKeysSchema, MAX_LINKS, unique, WebUrlsSchema } from './links';
+import { ConversationKeysSchema, MAX_LINKS, unique, WebUrlsSchema, withChat } from './links';
 import { TODO_ID } from './todo-list';
 import { isIsoInstant } from './wire';
 
@@ -142,3 +142,14 @@ export type CalendarEventEdit = z.infer<typeof CalendarEventEditSchema>;
 export type CalendarRevision = z.infer<typeof CalendarRevisionSchema>;
 
 export type CalendarRange = z.infer<typeof CalendarRangeSchema>;
+
+/** An event as it reads now, as the body of its edit, with one chat or todo linked to it or taken off. */
+export const relinkedEvent = (
+  { id: _id, createdAt: _created, updatedAt: _updated, ...event }: CalendarEvent,
+  field: 'conversationKeys' | 'todoIds',
+  linked: string,
+  set: boolean,
+): CalendarEventEdit => ({
+  ...event,
+  links: { ...event.links, [field]: withChat(event.links?.[field], linked, set) },
+});

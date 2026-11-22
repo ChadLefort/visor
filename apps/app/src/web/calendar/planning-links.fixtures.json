@@ -1,0 +1,240 @@
+{
+  "withChat": [
+    {
+      "name": "links a chat after the ones linked",
+      "keys": ["TEST-1"],
+      "key": "TEST-2",
+      "set": true,
+      "expected": ["TEST-1", "TEST-2"]
+    },
+    {
+      "name": "links a chat already linked once",
+      "keys": ["TEST-1"],
+      "key": "TEST-1",
+      "set": true,
+      "expected": ["TEST-1"]
+    },
+    {
+      "name": "takes a chat off",
+      "keys": ["TEST-1", "TEST-2"],
+      "key": "TEST-1",
+      "set": false,
+      "expected": ["TEST-2"]
+    },
+    {
+      "name": "takes off a chat that was never linked",
+      "keys": [],
+      "key": "TEST-1",
+      "set": false,
+      "expected": []
+    }
+  ],
+  "todos": [
+    {
+      "id": "todo-00000001-0000-4000-8000-000000000000",
+      "title": "Todo 1",
+      "notes": "",
+      "revision": 1,
+      "createdAt": "2026-11-01T00:00:00.000Z",
+      "updatedAt": "2026-11-01T00:00:00.000Z",
+      "series": "todo-00000000-0000-4000-8000-000000000000",
+      "completedAt": "2026-11-02T00:00:00.000Z"
+    },
+    {
+      "id": "todo-00000002-0000-4000-8000-000000000000",
+      "title": "Todo 2",
+      "notes": "",
+      "revision": 1,
+      "createdAt": "2026-11-01T00:00:00.000Z",
+      "updatedAt": "2026-11-01T00:00:00.000Z",
+      "series": "todo-00000000-0000-4000-8000-000000000000"
+    },
+    {
+      "id": "todo-00000003-0000-4000-8000-000000000000",
+      "title": "Todo 3",
+      "notes": "",
+      "revision": 1,
+      "createdAt": "2026-11-01T00:00:00.000Z",
+      "updatedAt": "2026-11-01T00:00:00.000Z"
+    },
+    {
+      "id": "todo-00000004-0000-4000-8000-000000000000",
+      "title": "Todo 4",
+      "notes": "",
+      "revision": 1,
+      "createdAt": "2026-11-01T00:00:00.000Z",
+      "updatedAt": "2026-11-01T00:00:00.000Z",
+      "completedAt": "2026-11-03T00:00:00.000Z"
+    }
+  ],
+  "linkedTodo": [
+    {
+      "name": "an open todo is itself",
+      "id": "todo-00000002-0000-4000-8000-000000000000",
+      "expected": "todo-00000002-0000-4000-8000-000000000000"
+    },
+    {
+      "name": "a completed occurrence means its open one",
+      "id": "todo-00000001-0000-4000-8000-000000000000",
+      "expected": "todo-00000002-0000-4000-8000-000000000000"
+    },
+    {
+      "name": "a series id means its open occurrence",
+      "id": "todo-00000000-0000-4000-8000-000000000000",
+      "expected": "todo-00000002-0000-4000-8000-000000000000"
+    },
+    {
+      "name": "a completed todo with no open occurrence is itself",
+      "id": "todo-00000004-0000-4000-8000-000000000000",
+      "expected": "todo-00000004-0000-4000-8000-000000000000"
+    },
+    {
+      "name": "an unknown id means nothing",
+      "id": "todo-00000009-0000-4000-8000-000000000000",
+      "expected": null
+    }
+  ],
+  "linkableTodos": [
+    {
+      "name": "offers each series once, by its open occurrence, and no completed todo",
+      "linked": [],
+      "expected": [
+        "todo-00000002-0000-4000-8000-000000000000",
+        "todo-00000003-0000-4000-8000-000000000000"
+      ]
+    },
+    {
+      "name": "leaves out a series linked through a completed occurrence",
+      "linked": ["todo-00000001-0000-4000-8000-000000000000"],
+      "expected": ["todo-00000003-0000-4000-8000-000000000000"]
+    },
+    {
+      "name": "leaves out a series linked by its id",
+      "linked": [
+        "todo-00000000-0000-4000-8000-000000000000",
+        "todo-00000003-0000-4000-8000-000000000000"
+      ],
+      "expected": []
+    }
+  ],
+  "relinkedEvent": [
+    {
+      "name": "links a chat and writes the rest back as it reads",
+      "event": {
+        "id": "event-00000001-0000-4000-8000-000000000000",
+        "title": "Planning",
+        "body": "",
+        "time": {
+          "kind": "timed",
+          "start": "2026-11-21T09:00:00.000Z",
+          "end": "2026-11-21T10:00:00.000Z",
+          "timeZone": "UTC"
+        },
+        "revision": 3,
+        "links": {
+          "todoIds": ["todo-00000000-0000-4000-8000-000000000000"],
+          "conversationKeys": ["TEST-1"]
+        },
+        "reminder": "10m",
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-02T00:00:00.000Z"
+      },
+      "field": "conversationKeys",
+      "value": "TEST-2",
+      "set": true,
+      "expected": {
+        "title": "Planning",
+        "body": "",
+        "time": {
+          "kind": "timed",
+          "start": "2026-11-21T09:00:00.000Z",
+          "end": "2026-11-21T10:00:00.000Z",
+          "timeZone": "UTC"
+        },
+        "revision": 3,
+        "links": {
+          "todoIds": ["todo-00000000-0000-4000-8000-000000000000"],
+          "conversationKeys": ["TEST-1", "TEST-2"]
+        },
+        "reminder": "10m"
+      }
+    },
+    {
+      "name": "takes a todo off",
+      "event": {
+        "id": "event-00000001-0000-4000-8000-000000000000",
+        "title": "Planning",
+        "body": "",
+        "time": {
+          "kind": "timed",
+          "start": "2026-11-21T09:00:00.000Z",
+          "end": "2026-11-21T10:00:00.000Z",
+          "timeZone": "UTC"
+        },
+        "revision": 3,
+        "links": {
+          "todoIds": ["todo-00000000-0000-4000-8000-000000000000"],
+          "conversationKeys": ["TEST-1"]
+        },
+        "reminder": "10m",
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-02T00:00:00.000Z"
+      },
+      "field": "todoIds",
+      "value": "todo-00000000-0000-4000-8000-000000000000",
+      "set": false,
+      "expected": {
+        "title": "Planning",
+        "body": "",
+        "time": {
+          "kind": "timed",
+          "start": "2026-11-21T09:00:00.000Z",
+          "end": "2026-11-21T10:00:00.000Z",
+          "timeZone": "UTC"
+        },
+        "revision": 3,
+        "links": {
+          "todoIds": [],
+          "conversationKeys": ["TEST-1"]
+        },
+        "reminder": "10m"
+      }
+    },
+    {
+      "name": "links a todo to an event without links",
+      "event": {
+        "id": "event-00000001-0000-4000-8000-000000000000",
+        "title": "Planning",
+        "body": "",
+        "time": {
+          "kind": "timed",
+          "start": "2026-11-21T09:00:00.000Z",
+          "end": "2026-11-21T10:00:00.000Z",
+          "timeZone": "UTC"
+        },
+        "revision": 3,
+        "reminder": "10m",
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-02T00:00:00.000Z"
+      },
+      "field": "todoIds",
+      "value": "todo-00000000-0000-4000-8000-000000000000",
+      "set": true,
+      "expected": {
+        "title": "Planning",
+        "body": "",
+        "time": {
+          "kind": "timed",
+          "start": "2026-11-21T09:00:00.000Z",
+          "end": "2026-11-21T10:00:00.000Z",
+          "timeZone": "UTC"
+        },
+        "revision": 3,
+        "links": {
+          "todoIds": ["todo-00000000-0000-4000-8000-000000000000"]
+        },
+        "reminder": "10m"
+      }
+    }
+  ]
+}

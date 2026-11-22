@@ -54,3 +54,11 @@ private let linked = """
     body["time"]
       == .object(["kind": .string("all-day"), "startDate": .string("2026-11-21"), "endDate": .string("2026-11-23")]))
 }
+
+@Test func relinksAnEventAsTheWebDoes() throws {
+  for item in try PlanningLinks.load().relinkedEvent {
+    #expect(
+      VisorEvent.relinked(item.event, field: item.field, value: item.value, set: item.set) == item.expected,
+      "\(item.name)")
+  }
+}

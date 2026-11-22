@@ -51,33 +51,74 @@ private func todo(_ fields: String) throws -> OwnerTodo {
   #expect(body["urls"] == .array([.string("https://example.com")]))
 }
 
-@Test func linksAChatToATodoAndTakesItOff() throws {
+@Test func linksAChatToATodo() throws {
   let open = try todo(#","conversationKeys":["TEST-1"]"#)
 
   #expect(
     open.linking(chat: "TEST-2", set: true)["conversationKeys"] == .array([.string("TEST-1"), .string("TEST-2")]))
-  #expect(open.linking(chat: "TEST-1", set: true)["conversationKeys"] == .array([.string("TEST-1")]))
   #expect(open.linking(chat: "TEST-1", set: false)["conversationKeys"] == .array([]))
-  #expect(try todo(#","series":"todo-0""#).seriesID == "todo-0")
-  #expect(open.seriesID == "t1")
 }
 
-@Test func anEventLinksARepeatingTodoByItsOpenOccurrenceOnce() throws {
-  let done = try todo(#","series":"t0","completedAt":"2026-11-02T00:00:00Z""#)
-  let open = try JSONDecoder().decode(
-    OwnerTodo.self,
-    from: Data(
-      #"{"id":"t2","title":"Again","notes":"","series":"t0","revision":1,"createdAt":"2026-11-01T00:00:00Z","updatedAt":"2026-11-01T00:00:00Z"}"#
-        .utf8))
-  let other = try JSONDecoder().decode(
-    OwnerTodo.self,
-    from: Data(
-      #"{"id":"t3","title":"Other","notes":"","revision":1,"createdAt":"2026-11-01T00:00:00Z","updatedAt":"2026-11-01T00:00:00Z"}"#
-        .utf8))
-  let todos = [done, open, other]
+/// The cases `apps/app/src/web/calendar/event-draft.test.ts` runs too.
+struct PlanningLinks: Decodable {
+  struct WithChat: Decodable {
+    let name: String
+    let keys: [String]
+    let key: String
+    let set: Bool
+    let expected: [String]
+  }
 
-  #expect(OwnerTodo.linked(todos, "t1")?.id == "t2")
-  #expect(OwnerTodo.linked(todos, "t0")?.id == "t2")
-  #expect(OwnerTodo.linkable(todos, linked: []).map(\.id) == ["t2", "t3"])
-  #expect(OwnerTodo.linkable(todos, linked: ["t1"]).map(\.id) == ["t3"])
+  struct Linked: Decodable {
+    let name: String
+    let id: String
+    let expected: String?
+  }
+
+  struct Linkable: Decodable {
+    let name: String
+    let linked: [String]
+    let expected: [String]
+  }
+
+  struct Relinked: Decodable {
+    let name: String
+    let event: JSONValue
+    let field: String
+    let value: String
+    let set: Bool
+    let expected: JSONValue
+  }
+
+  let withChat: [WithChat]
+  let todos: [OwnerTodo]
+  let linkedTodo: [Linked]
+  let linkableTodos: [Linkable]
+  let relinkedEvent: [Relinked]
+
+  static func load() throws -> PlanningLinks {
+    try sharedFixture("apps/app/src/web/calendar/planning-links.fixtures.json")
+  }
+}
+
+@Test func changesALinkListAsTheWebDoes() throws {
+  for item in try PlanningLinks.load().withChat {
+    #expect(TodoLinks.with(item.keys, item.key, set: item.set) == item.expected, "\(item.name)")
+  }
+}
+
+@Test func findsTheTodoALinkMeansAsTheWebDoes() throws {
+  let cases = try PlanningLinks.load()
+
+  for item in cases.linkedTodo {
+    #expect(OwnerTodo.linked(cases.todos, item.id)?.id == item.expected, "\(item.name)")
+  }
+}
+
+@Test func offersTheTodosAnEventCanLinkAsTheWebDoes() throws {
+  let cases = try PlanningLinks.load()
+
+  for item in cases.linkableTodos {
+    #expect(OwnerTodo.linkable(cases.todos, linked: item.linked).map(\.id) == item.expected, "\(item.name)")
+  }
 }
