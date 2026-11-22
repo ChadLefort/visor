@@ -1,12 +1,14 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 
 import type { GithubPulls } from '@visor/shared/github';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
+import { needDismissal } from '@visor/shared/needs-you-dismissals';
 import { NeedsSchema } from '@visor/shared/needs-you-rows';
 
 import { NOW, ticket, todo } from '@/server/frame/today.fixture';
 
 import { issue, jiraDashboard, needsDependencies, pull, pulls } from './needs.fixture';
-import { createNeeds } from './service';
+import { createNeeds, type NeedsDependencies } from './service';
 
 const deferred = <T>() => {
   let resolve: (value: T) => void = () => {};
@@ -265,4 +267,91 @@ test('a write in Visor has GitHub and Jira read again before Needs you answers',
 
   expect(landed.loading).toBe(false);
   expect(landed.rows).toEqual([]);
+});
+
+describe("linked instances' Needs you", () => {
+  const CAKE = { url: 'https://cake.example.test', name: 'Cake', color: '#f5a623' };
+
+  const moveToTest: NeedsYouItem = {
+    id: 'jira:PROJ-9:ready-for-qa',
+    kind: 'jira',
+    state: 'ready-for-qa',
+    key: 'PROJ-9',
+    label: 'PROJ-9',
+    title: 'Ship the export',
+    action: 'Move to Ready to Test',
+    reason: 'In Review · api#3 approved',
+    target: { kind: 'jira', key: 'PROJ-9' },
+    pulls: ['example/api#3'],
+  };
+
+  const down = [
+    { system: 'c0re', name: 'Core-Zero', kind: 'down' as const, since: '2026-11-11T11:00:00Z' },
+  ];
+
+  test("lists a peer's own rows, each with the instance it's on", async () => {
+    const answer = await createNeeds(
+      needsDependencies({
+        dashboard: async () => jiraDashboard(),
+        linked: async () => [{ instance: CAKE, items: [], needs: [moveToTest] }],
+        now: () => NOW,
+      }),
+    ).read();
+
+    expect(NeedsSchema.parse(answer)).toEqual(answer);
+    expect(answer.rows.map(({ id, instance }) => [id, instance])).toEqual([
+      ['jira:PROJ-9:ready-for-qa', CAKE],
+    ]);
+  });
+
+  test('shares only its own rows, never asks its linked instances, and never waits on GitHub', async () => {
+    let asked = 0;
+
+    const needs = createNeeds(
+      needsDependencies({
+        dashboard: async () =>
+          jiraDashboard({ tickets: [ticket({ status: 'approval' })], servers: down }),
+        linked: async () => {
+          asked += 1;
+
+          return [{ instance: CAKE, items: [], needs: [moveToTest] }];
+        },
+        pulls: () => deferred<GithubPulls>().promise,
+        now: () => NOW,
+      }),
+    );
+
+    const shared = await needs.shared();
+
+    expect(asked).toBe(0);
+    // The approval waiting here goes as a conversation, with what it has on now.
+    expect(shared?.map(({ id, instance }) => [id, instance])).toEqual([
+      ['server:c0re:down', undefined],
+    ]);
+  });
+
+  test("a peer that's away lists nothing, and holds back calling its dismissals stale", async () => {
+    const dismissal = {
+      ...needDismissal(moveToTest, 'dismiss', { now: NOW, timeZone: 'UTC' }),
+      at: '2026-11-01T00:00:00.000Z',
+    };
+
+    const read = (linked: Awaited<ReturnType<NeedsDependencies['linked']>>) =>
+      createNeeds(
+        needsDependencies({
+          dashboard: async () => jiraDashboard({ needDismissals: [dismissal] }),
+          linked: async () => linked,
+          now: () => NOW,
+        }),
+      ).read();
+
+    const away = await read([{ instance: CAKE, items: [], error: "Cake isn't answering." }]);
+
+    expect(away.rows).toEqual([]);
+    expect(away.stale).toEqual([]);
+    expect(away.dismissed.map(({ key }) => key)).toEqual([dismissal.key]);
+
+    // Back and no longer listing it, the dismissal hides nothing.
+    expect((await read([{ instance: CAKE, items: [], needs: [] }])).stale).toEqual([dismissal.key]);
+  });
 });

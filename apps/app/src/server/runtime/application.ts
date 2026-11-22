@@ -103,6 +103,7 @@ import { createPromptCache } from '@/server/models/settings/prompt-cache';
 import { chosenAgentSettings, requireAgentSettings } from '@/server/models/ticket-agent-settings';
 import { createUnattendedAgent } from '@/server/models/unattended-model';
 import { openNeeds } from '@/server/needs/runtime';
+import type { NeedsService } from '@/server/needs/service';
 import { startNoticeTracking } from '@/server/notices/cleared';
 import { createNoticeContext } from '@/server/notices/context';
 import { cloneRepository } from '@/server/orchestration/clone';
@@ -169,6 +170,7 @@ type LateParts = {
   link: LinkService;
   connectedTabs: ConnectedTabControl;
   deviceScreens: DeviceScreens;
+  needs: NeedsService;
 };
 
 const NOT_OPEN: Record<keyof LateParts, string> = {
@@ -178,6 +180,7 @@ const NOT_OPEN: Record<keyof LateParts, string> = {
   link: 'Linked instances are',
   connectedTabs: 'Connected tabs are',
   deviceScreens: 'Devices are',
+  needs: 'Needs you is',
 };
 
 type LateServices = FeatureContext & {
@@ -190,6 +193,7 @@ type LateServices = FeatureContext & {
   link: () => LinkService;
   connectedTabs: () => ConnectedTabControl;
   deviceScreens: () => DeviceScreens;
+  needs: () => NeedsService;
 };
 
 const createLateServices = () => {
@@ -215,6 +219,7 @@ const createLateServices = () => {
     link: () => get('link'),
     connectedTabs: () => get('connectedTabs'),
     deviceScreens: () => get('deviceScreens'),
+    needs: () => get('needs'),
   };
 
   return { opened, late };
@@ -790,6 +795,7 @@ const createInstanceServices = (
     profile: core.options.linkedProfile,
     backendRestart: core.options.backendRestart,
     // Its runs here open on this instance, which the asking one knows by its address and name.
+    // Its Needs you rows go too, once Needs you is open.
     nowItems: async () => {
       const view = link.view();
 
@@ -797,7 +803,14 @@ const createInstanceServices = (
         ? view.members.find((member) => member.url === view.self)
         : undefined;
 
-      return linkedItems(await dashboard(), self);
+      const [current, needs] = await Promise.all([
+        dashboard(),
+        Promise.resolve()
+          .then(() => core.late.needs().shared())
+          .catch(() => undefined),
+      ]);
+
+      return { ...linkedItems(current, self), ...(needs ? { needs } : {}) };
     },
     // As this instance's own frame would show it, read only.
     frameChat: (key) =>
@@ -1317,10 +1330,14 @@ export const openApplication = async (options: ApplicationOptions) => {
       appFolder: profilePaths(options.config.database).frameApp,
     });
 
+    const needs = openNeeds(opened, core.integrations.ghInstalled);
+
+    lateServices.opened.needs = needs;
+
     return {
       ...opened,
       frame,
-      needs: openNeeds(opened, core.integrations.ghInstalled),
+      needs,
       close: () => {
         frame.close();
         parts.sharing.close();

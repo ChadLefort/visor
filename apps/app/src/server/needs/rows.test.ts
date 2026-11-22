@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import type { LinkedNow } from '@visor/shared/link';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { type NeedDismissal, needDismissal } from '@visor/shared/needs-you-dismissals';
 
 import { CLOCK, NOW, ticket, todo } from '@/server/frame/today.fixture';
@@ -165,6 +166,100 @@ describe('Needs you on the server', () => {
   });
 });
 
+// A handoff Cake lists for itself and shares, as the service marks it with Cake.
+const fromCake = (fields: Partial<NeedsYouItem> = {}): NeedsYouItem => ({
+  id: 'jira:PROJ-9:ready-for-qa',
+  kind: 'jira',
+  state: 'ready-for-qa',
+  key: 'PROJ-9',
+  label: 'PROJ-9',
+  title: 'Ship the export',
+  action: 'Move to Ready to Test',
+  reason: 'In Review · api#3 approved',
+  target: { kind: 'jira', key: 'PROJ-9' },
+  pulls: ['example/api#3'],
+  instance: CAKE,
+  ...fields,
+});
+
+const reviewOnCake = fromCake({
+  id: 'review:example/api#4:review',
+  kind: 'review',
+  state: 'review',
+  key: undefined,
+  label: 'api#4',
+  title: 'Tidy the cart',
+  action: 'Review PR',
+  reason: 'Requested by glados on api#4',
+  target: { kind: 'pull', repository: 'example/api', number: 4 },
+  pulls: ['example/api#4'],
+});
+
+describe("linked instances' own rows", () => {
+  test("show among this instance's by what can wait least, each marked with its instance", () => {
+    const found = rows(input({ shared: [reviewOnCake, fromCake()] }));
+
+    expect(found.map(({ id }) => id).slice(-5)).toEqual([
+      'server:c0re:down',
+      'pull:PROJ-1:failing',
+      'jira:PROJ-3:qa-passed',
+      'jira:PROJ-9:ready-for-qa',
+      'review:example/api#4:review',
+    ]);
+
+    expect(found.find(({ id }) => id === 'jira:PROJ-9:ready-for-qa')).toMatchObject({
+      kind: 'other',
+      ref: 'PROJ-9',
+      detail: 'Cake · Move to Ready to Test · In Review · api#3 approved',
+      instance: CAKE,
+      source: { kind: 'need', need: { instance: CAKE } },
+    });
+    expect(found.find(({ id }) => id === 'review:example/api#4:review')?.instance).toEqual(CAKE);
+  });
+
+  test('show once: what this instance lists, or an agent here stands for, keeps its own row', () => {
+    const found = ids(
+      input({
+        shared: [
+          // The pull request this instance's own row is about, as Cake words it.
+          fromCake({
+            id: 'pull:PROJ-1:feedback',
+            kind: 'pull',
+            state: 'feedback',
+            key: 'PROJ-1',
+            target: { kind: 'pull', repository: 'example/storefront', number: 1 },
+            pulls: ['example/storefront#1'],
+          }),
+          // The same review request from two instances.
+          reviewOnCake,
+          { ...reviewOnCake, instance: { url: 'https://studio.example.test', name: 'Studio' } },
+          // A ticket whose agent waits here.
+          fromCake({ id: 'jira:PROJ-2:ready-for-qa', key: 'PROJ-2', label: 'PROJ-2' }),
+        ],
+      }),
+    );
+
+    expect(found.filter((id) => id.startsWith('pull:'))).toEqual(['pull:PROJ-1:failing']);
+    expect(found.filter((id) => id.startsWith('review:'))).toEqual(['review:example/api#4:review']);
+    expect(found).not.toContain('jira:PROJ-2:ready-for-qa');
+  });
+
+  test("a todo on another instance is only dismissed here, since it's done there", () => {
+    const due = fromCake({
+      id: 'todo:todo-cake:2026-11-11T11:00:00.000Z',
+      kind: 'todo',
+      state: 'due',
+      key: undefined,
+      target: { kind: 'todo', id: 'todo-cake' },
+      pulls: [],
+    });
+
+    const row = rows(input({ shared: [due] })).find(({ id }) => id === due.id);
+
+    expect(row?.actions.map(({ id }) => id)).toEqual(['dismiss']);
+  });
+});
+
 describe('dismissals', () => {
   const LONG_AGO = '2026-11-01T00:00:00.000Z';
 
@@ -200,6 +295,18 @@ describe('dismissals', () => {
 
     expect(stale).toEqual(['mute:todo:todo-gone']);
     expect(dismissed.map(({ key }) => key)).toEqual([dismissedPull().key]);
+  });
+
+  test("one here hides a linked instance's row, and isn't stale while that instance lists it", () => {
+    const needs = input({ shared: [fromCake()] });
+    const dismissal = { ...needDismissal(fromCake(), 'dismiss', CLOCK), at: LONG_AGO };
+    const dismissing = { ...needs, dashboard: { ...needs.dashboard, needDismissals: [dismissal] } };
+
+    expect(ids(dismissing)).not.toContain('jira:PROJ-9:ready-for-qa');
+    expect(needDismissals({ ...dismissing, loaded: true, todos: [] }).stale).toEqual([]);
+    expect(needDismissals({ ...dismissing, shared: [], loaded: true, todos: [] }).stale).toEqual([
+      dismissal.key,
+    ]);
   });
 
   test('count none stale until every source answered and the dismissed todos were looked up', () => {

@@ -1,5 +1,38 @@
 import { useNavigate } from '@tanstack/react-router';
-import type { NeedsYouTarget } from '@visor/shared/needs-you';
+import type { NeedsYouItem, NeedsYouTarget } from '@visor/shared/needs-you';
+
+import { switchInstance } from '@/web/instances/useInstances';
+import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
+
+const MODEL_PAGES: Record<Extract<NeedsYouTarget, { kind: 'model' }>['view'], string> = {
+  cron: '/bot',
+  heartbeat: '/bot/heartbeat',
+  voice: '/bot/connectors',
+  memory: '/settings/memory',
+  models: '/settings/models',
+};
+
+/**
+ * The page a Needs you row opens, without the search a page here would add, for opening it on
+ * another instance. A page that isn't a plain path, like a repository with a dot in its name,
+ * opens that instance's home.
+ */
+export const targetPage = (target: NeedsYouTarget) => {
+  switch (target.kind) {
+    case 'jira':
+      return `/jira/${target.key}`;
+    case 'pull':
+      return `/github/${target.repository}/pull/${target.number}`;
+    case 'todo':
+      return '/todos';
+    case 'model':
+      return MODEL_PAGES[target.view];
+    case 'server':
+      return `/servers/${target.id}`;
+    case 'event':
+      return '/calendar';
+  }
+};
 
 /**
  * Opens what a Needs you row is about: the issue, the pull request, the event, the todo, the
@@ -61,4 +94,23 @@ export const useOpenTarget = (onNavigate?: () => void) => {
     void go(target);
     onNavigate?.();
   };
+};
+
+/**
+ * Opens a Needs you row where it lives: here, or on the linked instance that listed it, keeping the
+ * name of one that didn't answer for `InstanceUnanswered`.
+ */
+export const useOpenNeed = (onNavigate?: () => void) => {
+  const openTarget = useOpenTarget(onNavigate);
+  const there = useOpenOnInstance();
+
+  const open = ({ target, instance }: NeedsYouItem) => {
+    if (!instance) return openTarget(target);
+
+    void there.open(instance.name, () =>
+      switchInstance(instance.url, targetPage(target), instance.name),
+    );
+  };
+
+  return { open, opening: there.opening, unanswered: there.unanswered };
 };

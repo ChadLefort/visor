@@ -12,6 +12,7 @@ import {
   type LinkedItems,
   type LinkMember,
 } from '@visor/shared/link';
+import type { SharedNeeds } from '@visor/shared/needs-you-rows';
 import { isLocalHostname } from '@visor/shared/network-names';
 import { ErrorSchema, RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
@@ -57,8 +58,8 @@ export type LinkOptions = {
   setInstances: (members: LinkMember[]) => Promise<void>;
   /** A one-time sign-in for another linked instance to open this one with. */
   issueClaim?: () => string;
-  /** What this instance has on now, for the others' sidebars. */
-  nowItems?: () => Promise<LinkedItems>;
+  /** What this instance has on now and its own Needs you rows, for the others' sidebars. */
+  nowItems?: () => Promise<LinkedItems & SharedNeeds>;
   /** A chat as this instance's wall frame would show it, for another's; none it wouldn't show. */
   frameChat?: (key: string) => Promise<FrameChat | undefined>;
   /** Where the todos and events the group can sync live here. */

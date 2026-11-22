@@ -12,6 +12,7 @@ import {
   type LinkedItem,
   type LinkMember,
 } from '@visor/shared/link';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { hashKey } from '@/server/auth/key-hash';
@@ -33,6 +34,8 @@ type Node = {
   instances: LinkMember[];
   online: boolean;
   items: LinkedItem[];
+  /** Its own Needs you rows; older instances share none. */
+  needs?: NeedsYouItem[];
   /** The chats its wall frame would show, by key. */
   chats: Record<string, FrameChat>;
   reads: number;
@@ -155,7 +158,7 @@ const network = () => {
         nowItems: async () => {
           node.reads += 1;
 
-          return { items: node.items };
+          return { items: node.items, ...(node.needs ? { needs: node.needs } : {}) };
         },
         frameChat: async (key) => node.chats[key],
         fetch: fetcher,
@@ -513,6 +516,36 @@ test('only linked peers read sessions, with shared reads and offline peers sayin
   ).toEqual([
     [towerUrl, 1, undefined],
     [imacUrl, 0, "pi-imac.example.com isn't answering."],
+  ]);
+});
+
+test("a peer's own Needs you rows come with what it has on now, and an older one's are none", async () => {
+  const { tower, macbook } = await linkedTrio();
+
+  const review: NeedsYouItem = {
+    id: 'review:example/storefront#7:review',
+    kind: 'review',
+    state: 'review',
+    label: 'storefront#7',
+    title: 'Tidy the cart',
+    action: 'Review PR',
+    reason: 'Requested by glados on storefront#7',
+    target: { kind: 'pull', repository: 'example/storefront', number: 7 },
+    pulls: ['example/storefront#7'],
+  };
+
+  tower.items = [active];
+  tower.needs = [review];
+
+  expect(
+    (await macbook.service.linkedNow()).map(({ instance, items, needs }) => [
+      instance.url,
+      items.length,
+      needs,
+    ]),
+  ).toEqual([
+    [towerUrl, 1, [review]],
+    [imacUrl, 0, undefined],
   ]);
 });
 

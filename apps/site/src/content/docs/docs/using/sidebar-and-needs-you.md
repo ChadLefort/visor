@@ -67,6 +67,12 @@ Your other PRs ask to be merged once they're approved, passing checks and mergea
 
 Each ticket has one row. A ticket an agent row already shows keeps that row. Your PRs and review requests for a ticket join its handoff row, which also says what's failing if it didn't already. A PR that names no ticket has its own row. Ready to merge comes first, then what's blocked or failing, then feedback, then reviews. Within each group, the longest waiting comes first. Rows leave when GitHub or Jira no longer shows the need.
 
+### Rows from linked instances
+
+Each [linked instance](/docs/settings/instances/) shares its own reminders, handoffs, PRs, reviews, model fallbacks and server rows, and Needs you lists them among yours by the same rules. Each ends with the badge of the instance it came from, and selecting it opens it there. The iPhone app names the instance in the row's details. A Jira issue or PR that two instances both list shows once, as this instance lists it. A ticket an agent row already shows, here or on a linked instance, keeps that row. An instance never passes on rows it got from another one.
+
+Dismissing a linked instance's row hides it on this instance only. Dismiss it on the instance it came from to hide it everywhere. A todo from another instance has no **Done** here, so check it off there. When an instance stops answering, its rows go until it's back, as its chats do.
+
 ### Dismiss a row
 
 Right-click a reminder, handoff, PR or review row in the sidebar or on Home, long-press it on a phone, or focus it and press Shift+F10 or the menu key, including after `j` and `k` in Vim mode. The menu has two choices:

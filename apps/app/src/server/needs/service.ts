@@ -2,8 +2,8 @@ import { TimeZoneSchema } from '@visor/shared/crons';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPulls } from '@visor/shared/github';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
-import type { LinkedNow } from '@visor/shared/link';
-import type { Needs } from '@visor/shared/needs-you-rows';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
+import type { LinkedNeedsNow, Needs } from '@visor/shared/needs-you-rows';
 import type { Todo } from '@visor/shared/todo-list';
 import type { Message } from '@visor/shared/types';
 import { sidebarLayout, viewById, viewShown } from '@visor/shared/views';
@@ -16,7 +16,7 @@ import { needDismissals, type NeedEntry, needRow, needRows, unlistedDismissedTod
 /** What Needs you reads, each the app's own. */
 export type NeedsDependencies = {
   dashboard: () => Promise<Dashboard>;
-  linked: () => Promise<LinkedNow>;
+  linked: () => Promise<LinkedNeedsNow>;
   /** The GitHub view's read of the owner's pull requests and review requests. */
   pulls: () => Promise<GithubPulls>;
   /** The Jira view's read of the default board's issues. */
@@ -39,6 +39,8 @@ export type NeedsDependencies = {
 const PULLS_FRESH = 30_000;
 const ISSUES_FRESH = 60_000;
 const WAIT_MS = 2_000;
+// Well inside the time a linked instance gives this one to say what it has on now.
+const SHARE_MS = 1_000;
 
 type Read<T> = { value?: T; loading: boolean };
 
@@ -63,7 +65,7 @@ const sharedRead = <T>(
   let forgotten = false;
   let confirming: Promise<T> | undefined;
 
-  const read = async (): Promise<Read<T>> => {
+  const read = async (wait = waitMs): Promise<Read<T>> => {
     const reading = cache.read(undefined, load, forgotten);
 
     if (forgotten) {
@@ -84,7 +86,7 @@ const sharedRead = <T>(
         (value) => ({ value }),
         () => ({ failed: true }),
       ),
-      last === undefined || alwaysWait ? waitMs : 0,
+      last === undefined || alwaysWait ? wait : 0,
       undefined,
     );
 
@@ -110,10 +112,14 @@ const lookUp = (todos: NeedsDependencies['todos'], ids: string[]) =>
   ids.length ? todos(ids).catch(() => undefined) : Promise.resolve([]);
 
 type Reads = {
-  linked: () => Promise<Read<LinkedNow>>;
+  linked: () => Promise<Read<LinkedNeedsNow>>;
   pulls: () => Promise<Read<GithubPulls>>;
   issues: () => Promise<Read<JiraIssue[]>>;
 };
+
+// Whether every linked instance answered.
+const peersAnswered = (peers: Read<LinkedNeedsNow>) =>
+  peers.value !== undefined && peers.value.every((entry) => !entry.error);
 
 // What Needs you is made from: the dashboard's own parts, then linked instances, and GitHub and
 // Jira only where the rail offers their views.
@@ -140,9 +146,59 @@ const readInput = async (dependencies: NeedsDependencies, reads: Reads, dashboar
     tickets,
     jira,
     board,
-    loaded: (!gh || prs.value !== undefined) && (!jira || tickets.value !== undefined),
+    // Linked instances too, so a row one of them lists isn't taken as gone while it's away.
+    loaded:
+      (!gh || prs.value !== undefined) &&
+      (!jira || tickets.value !== undefined) &&
+      peersAnswered(peers),
   };
 };
+
+// Each linked instance's own rows, marked with the instance that listed them.
+const sharedBy = (linked: LinkedNeedsNow) =>
+  linked.flatMap(({ instance, needs = [] }) => needs.map((need) => ({ ...need, instance })));
+
+type SharedRead<T> = ReturnType<typeof sharedRead<T>>;
+
+type OwnReads = { pulls: SharedRead<GithubPulls>; issues: SharedRead<JiraIssue[]> };
+
+// This instance's own handoffs, reminders and alerts, without its conversations, which linked
+// instances already hear about. Linked instances are left out, so two instances asking each other
+// never wait on each other, and GitHub and Jira answer with their last read.
+const ownRows = async (
+  dependencies: NeedsDependencies,
+  { pulls, issues }: OwnReads,
+  now: number,
+): Promise<NeedsYouItem[]> => {
+  const dashboard = await dependencies.dashboard();
+
+  const { prs, tickets, jira, board } = await readInput(
+    dependencies,
+    { linked: async () => NOT_OFFERED, pulls: () => pulls.read(0), issues: () => issues.read(0) },
+    dashboard,
+  );
+
+  const sources = needRows({
+    dashboard,
+    clock: { now, timeZone: dependencies.timeZone() },
+    linked: [],
+    pulls: prs.value,
+    jira,
+    issues: tickets.value,
+    board,
+  });
+
+  return sources.flatMap((source) => (source.kind === 'need' ? [source.need] : []));
+};
+
+// Undefined when they can't be read in time, so the instance asking still hears what this one has
+// on now.
+const sharedRows = (dependencies: NeedsDependencies, reads: OwnReads, now: number) =>
+  within(
+    ownRows(dependencies, reads, now).catch(() => undefined),
+    SHARE_MS,
+    undefined,
+  );
 
 /** Needs you for any client, read from the server's own sources. */
 export const createNeeds = (dependencies: NeedsDependencies) => {
@@ -151,7 +207,9 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
   const linked = sharedRead(dependencies.linked, 0, timing, { alwaysWait: true });
   const pulls = sharedRead(dependencies.pulls, PULLS_FRESH, timing);
   const issues = sharedRead(dependencies.issues, ISSUES_FRESH, timing);
+
   const reads = { linked: linked.read, pulls: pulls.read, issues: issues.read };
+
   const answers = createAnswerCache(dependencies.messages);
 
   const offered = async (sources: NeedEntry[]) => {
@@ -184,6 +242,7 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
         jira,
         issues: tickets.value,
         board,
+        shared: sharedBy(peers.value ?? []),
       };
 
       const sources = needRows(input);
@@ -202,6 +261,8 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
           peers.loading || prs.loading || tickets.loading || dashboard.upcoming?.reading === true,
       };
     },
+    /** This instance's own rows for its linked instances: none it has from them, after its own dismissals. */
+    shared: () => sharedRows(dependencies, { pulls, issues }, now()),
     /** Reads GitHub's or Jira's rows again on the next request, after Visor wrote to it. */
     forget: (source: 'pulls' | 'issues') => {
       (source === 'pulls' ? pulls : issues).forget();

@@ -24,7 +24,7 @@ import { AttentionIcon } from '@/web/tickets/AttentionIcon';
 import { needMenu } from '@/web/tickets/need-dismissals';
 import { NeedIcon } from '@/web/tickets/NeedIcon';
 import type { Need } from '@/web/tickets/needs-you';
-import { useOpenTarget } from '@/web/tickets/needs-you-target';
+import { useOpenNeed } from '@/web/tickets/needs-you-target';
 import { NeedsMenu } from '@/web/tickets/NeedsMenu';
 
 import { rowsThatFit, useHomeCardSize } from './home-card-size';
@@ -119,9 +119,9 @@ type Dismiss = (item: NeedsYouItem, mode: NeedDismissalMode) => void;
 type HandoffRowProps = { need: NeedsYouItem; onDismiss: Dismiss };
 
 // An event starting soon, a due todo, a Jira handoff or a pull request, as the sidebar marks it,
-// with the sidebar's right-click menu.
+// with the sidebar's right-click menu. A linked instance's ends with its mark and opens there.
 const HandoffRow: FC<HandoffRowProps> = ({ need, onDismiss }) => {
-  const open = useOpenTarget();
+  const { open, opening, unanswered } = useOpenNeed();
   const openMenu = useContextMenu();
 
   return (
@@ -129,7 +129,8 @@ const HandoffRow: FC<HandoffRowProps> = ({ need, onDismiss }) => {
       <Button
         className="home-row"
         data-state={need.state}
-        onPress={() => open(need.target)}
+        isDisabled={opening}
+        onPress={() => open(need)}
         {...{ [VIM.item]: true }}
       >
         <NeedIcon item={need} className="needs-you-mark" />
@@ -141,7 +142,9 @@ const HandoffRow: FC<HandoffRowProps> = ({ need, onDismiss }) => {
           }
           detail={[need.label]}
         />
+        {need.instance && <InstanceMark {...need.instance} />}
       </Button>
+      <InstanceUnanswered name={unanswered} />
     </li>
   );
 };

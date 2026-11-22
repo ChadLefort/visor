@@ -1,6 +1,6 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { JiraBoard } from '@visor/shared/jira-panel';
-import type { LinkedNow } from '@visor/shared/link';
+import type { LinkedNeedsNow } from '@visor/shared/needs-you-rows';
 import type { Message } from '@visor/shared/types';
 
 import { machineTimeZone } from '@/server/chats/day-chats';
@@ -12,7 +12,7 @@ import { createNeeds } from './service';
 /** The parts of Visor Needs you reads, each the app's own. */
 export type NeedsApplication = {
   dashboard: () => Promise<Dashboard>;
-  link: { linkedNow: () => Promise<LinkedNow> };
+  link: { linkedNow: () => Promise<LinkedNeedsNow> };
   panels: Pick<Panels, 'github' | 'jira'>;
   jira: { readJiraBoard: () => Promise<JiraBoard> };
   conversations: { snapshot: (key: string) => Promise<{ messages: readonly Message[] }> };

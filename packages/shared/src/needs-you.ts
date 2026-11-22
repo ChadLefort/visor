@@ -4,6 +4,7 @@ import * as z from 'zod/mini';
 
 import { type GithubPull, type GithubPulls, pullId, pullTicket } from './github';
 import { boardStage, boardStatuses, type JiraBoard, type JiraIssue } from './jira-panel';
+import { LinkMemberSchema } from './link';
 import { ModelFallbackSchema } from './models/model-availability';
 import {
   calendarNeeds,
@@ -88,6 +89,8 @@ export const NeedsYouItemSchema = z.object({
    * have none.
    */
   version: z.optional(z.string()),
+  /** The linked instance that listed it, for a row this instance has from another. */
+  instance: z.optional(LinkMemberSchema),
 });
 
 export type NeedsYouItem = z.infer<typeof NeedsYouItemSchema>;
@@ -103,6 +106,10 @@ export type NeedsYouInput = {
   /** Calendar events and todos, where the dashboard has them. */
   calendar?: CalendarNeedsInput;
 };
+
+/** Needs in the order Needs you lists them, by what can wait least. */
+export const byUrgency = (a: Pick<NeedsYouItem, 'state'>, b: Pick<NeedsYouItem, 'state'>) =>
+  STATES.indexOf(a.state) - STATES.indexOf(b.state);
 
 type Handoff = { state: NeedsYouState; action: string; reason: string };
 
@@ -489,10 +496,6 @@ export const needsYouItems = ({ pulls, issues, board, shown, calendar }: NeedsYo
   );
 
   return [...rows.values()]
-    .sort(
-      (a, b) =>
-        STATES.indexOf(a.item.state) - STATES.indexOf(b.item.state) ||
-        a.since.localeCompare(b.since),
-    )
+    .sort((a, b) => byUrgency(a.item, b.item) || a.since.localeCompare(b.since))
     .map(({ item }) => versioned(item, byId));
 };

@@ -4,10 +4,13 @@ import { serverNeeds } from '@visor/shared/integrations/beszel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNow } from '@visor/shared/link';
 import { modelNeeds } from '@visor/shared/models/model-availability';
-import { type NeedsYouItem, needsYouItems } from '@visor/shared/needs-you';
+import { byUrgency, type NeedsYouItem, needsYouItems } from '@visor/shared/needs-you';
 import {
   activeDismissals,
+  dismissKey,
+  muteKey,
   needDismissal,
+  needSubject,
   staleDismissals,
   undismissedNeeds,
 } from '@visor/shared/needs-you-dismissals';
@@ -39,6 +42,8 @@ export type NeedsInput = {
   issues?: JiraIssue[];
   /** The default board, which names tickets and says what each lane means. */
   board: JiraBoard;
+  /** Other linked instances' own rows, each with the instance that listed it. */
+  shared?: NeedsYouItem[];
 };
 
 /** What starting events and due todos are read from, in the owner's time zone. */
@@ -62,25 +67,49 @@ const timely = (need: NeedsYouItem) => need.kind === 'event' || need.kind === 't
 
 const fromNeed = (need: NeedsYouItem): NeedEntry => ({ kind: 'need', need });
 
+// The same Jira issue or pull request, however each instance words its row.
+const sameNeed = (a: NeedsYouItem, b: NeedsYouItem) =>
+  a.id === b.id ||
+  needSubject(a) === needSubject(b) ||
+  (a.key !== undefined && a.key === b.key) ||
+  a.pulls.some((id) => b.pulls.includes(id));
+
+/**
+ * Linked instances' rows, each once: one this instance lists too, or that an agent's row here or
+ * there already stands for, is left to that one.
+ */
+const fromPeers = (shared: NeedsYouItem[], own: NeedsYouItem[], shown: ReadonlySet<string>) => {
+  const kept = [...own];
+
+  for (const need of shared) {
+    const covered = need.key !== undefined && shown.has(need.key);
+
+    if (!covered && !kept.some((other) => sameNeed(other, need))) kept.push(need);
+  }
+
+  return kept.slice(own.length);
+};
+
 /**
  * Needs you in the sidebar's order: what's starting or due, this instance's agents longest waiting
  * first, the linked instances' agents, then models that fell back, servers that are down or full,
- * Jira handoffs and pull requests. Rows the owner dismissed are left out.
+ * Jira handoffs and pull requests, linked instances' among this one's. Rows the owner dismissed
+ * here are left out.
  */
 export const needRows = (input: NeedsInput): NeedEntry[] => {
   const { dashboard, clock } = input;
   const here = priorityItems(dashboard, clock.now).waiting;
   const there = priorityItems({ tickets: remoteItems(input.linked) }, clock.now).waiting;
+  const shown = new Set([...here, ...there].map(({ key }) => key));
+
+  const own = [
+    ...modelNeeds(dashboard.modelAvailability?.fallbacks),
+    ...serverNeeds(dashboard.servers),
+    ...needsYouItems({ ...needSources(input), shown }),
+  ];
 
   const handoffs = undismissedNeeds(
-    [
-      ...modelNeeds(dashboard.modelAvailability?.fallbacks),
-      ...serverNeeds(dashboard.servers),
-      ...needsYouItems({
-        ...needSources(input),
-        shown: new Set([...here, ...there].map(({ key }) => key)),
-      }),
-    ],
+    [...own, ...fromPeers(input.shared ?? [], own, shown)].toSorted(byUrgency),
     dashboard.needDismissals,
     clock.now,
   );
@@ -107,7 +136,7 @@ export const unlistedDismissedTodos = (dashboard: Dashboard) => {
 };
 
 type DismissalsInput = NeedsInput & {
-  /** Whether every source the rail offers has answered. */
+  /** Whether every source the rail offers, and every linked instance, has answered. */
   loaded: boolean;
   /** The dismissed todos `unlistedDismissedTodos` named, or undefined until they're looked up. */
   todos?: Pick<Todo, 'id'>[];
@@ -115,10 +144,15 @@ type DismissalsInput = NeedsInput & {
 
 /**
  * The dismissals still hiding something, and those that no longer do, once every source has
- * answered; until then none count as stale, as a source still loading hasn't changed its rows.
+ * answered; until then none count as stale, as a source still loading hasn't changed its rows. One
+ * that hides a linked instance's row isn't stale while that instance still lists it.
  */
 export const needDismissals = (input: DismissalsInput) => {
   const { dashboard, clock, loaded, todos } = input;
+
+  const listedThere = new Set(
+    (input.shared ?? []).flatMap((need) => [dismissKey(need), muteKey(need)]),
+  );
 
   const stale =
     loaded && todos
@@ -131,7 +165,7 @@ export const needDismissals = (input: DismissalsInput) => {
             todos: [...(dashboard.todos ?? []), ...todos],
           },
           clock.now,
-        )
+        ).filter((key) => !listedThere.has(key))
       : [];
 
   return {
@@ -268,9 +302,10 @@ export const needView = (source: NeedEntry, answers: string[], max: number): Nee
       need.kind === 'event' || need.kind === 'todo' || need.kind === 'review' ? need.kind : 'other',
     title: clip(need.title, max),
     ref: clip(need.label, max),
-    detail: clip(`${need.action} · ${need.reason}`, max),
+    detail: clip([need.instance?.name, need.action, need.reason].filter(Boolean).join(' · '), max),
+    // A todo on another instance is done there; dismissing hides it here.
     actions:
-      need.target.kind === 'todo'
+      need.target.kind === 'todo' && !need.instance
         ? [{ id: 'done', label: 'Done', primary: true }, DISMISS]
         : [DISMISS],
   };
@@ -301,6 +336,7 @@ export const needRow = (source: NeedEntry, answers: string[], clock: Clock): Nee
     ...view,
     ...(source.kind === 'item' ? { conversation: source.item.key } : {}),
     ...(source.kind === 'linked' ? { instance: source.item.instance } : {}),
+    ...(source.kind === 'need' && source.need.instance ? { instance: source.need.instance } : {}),
     actions: actions.map((action): NeedAction => {
       if (action.id.startsWith('reply:'))
         return { ...action, answer: offered[Number(action.id.slice('reply:'.length))] };

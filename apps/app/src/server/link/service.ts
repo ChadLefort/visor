@@ -18,7 +18,6 @@ import {
   LINK_TODO_PATH,
   LinkClaimSchema,
   LinkedItemsSchema,
-  type LinkedNow,
   linkedSignInPage,
   type LinkSync,
   type LinkView,
@@ -26,6 +25,7 @@ import {
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
+import { type LinkedNeedsNow, SharedNeedsSchema } from '@visor/shared/needs-you-rows';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -357,15 +357,20 @@ const BRIEF_CALL_MS = 2500;
 /** How long one that didn't answer waits before it's asked again, whether anyone polls or not. */
 export const NOW_AWAY_MS = 30_000;
 
-type Instance = LinkedNow[number]['instance'];
+type Instance = LinkedNeedsNow[number]['instance'];
 
 const askNow = async (state: LinkState, instance: Instance) => {
-  const now = LinkedItemsSchema.safeParse(
-    await call(state, instance.url, LINK_NOW_PATH, {}, { timeoutMs: BRIEF_CALL_MS }),
-  );
+  const answer = await call(state, instance.url, LINK_NOW_PATH, {}, { timeoutMs: BRIEF_CALL_MS });
+  const now = LinkedItemsSchema.safeParse(answer);
+  const needs = SharedNeedsSchema.safeParse(answer).data?.needs;
 
   return now.success
-    ? { instance, items: now.data.items, ...(now.data.splits ? { splits: now.data.splits } : {}) }
+    ? {
+        instance,
+        items: now.data.items,
+        ...(now.data.splits ? { splits: now.data.splits } : {}),
+        ...(needs ? { needs } : {}),
+      }
     : { instance, items: [], error: `${instance.name} sent an answer this instance can't read.` };
 };
 
@@ -383,7 +388,7 @@ const position = (state: LinkState, url: string) =>
 const gatherNow = async (
   state: LinkState,
   away: ReturnType<typeof createAwayWatch>,
-): Promise<LinkedNow> => {
+): Promise<LinkedNeedsNow> => {
   const current = state.config;
 
   if (!current) return [];
@@ -408,7 +413,7 @@ const gatherNow = async (
 };
 
 const cachedNow = (state: LinkState) => {
-  const gathered = createPromiseCache<string, LinkedNow>({
+  const gathered = createPromiseCache<string, LinkedNeedsNow>({
     ttlMs: NOW_MS,
     now: state.now,
     cacheErrors: true,
@@ -589,7 +594,7 @@ export const createLinkService = (options: LinkOptions) => {
     claim: (headers: Headers) =>
       options.issueClaim && callerOf(state, headers) ? { claim: options.issueClaim() } : undefined,
     signIn: ({ url, next }: { url?: string; next?: string }) => signIn(state, url, next),
-    /** This instance's items on now, for a linked instance asking. */
+    /** This instance's items on now and its own Needs you rows, for a linked instance asking. */
     nowFor: async (headers: Headers) =>
       options.nowItems && callerOf(state, headers) ? await options.nowItems() : undefined,
     ...createLinkedFrameChats(state),

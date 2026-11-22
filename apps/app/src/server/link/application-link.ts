@@ -2,6 +2,7 @@ import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import { DEFAULT_WINDOW_LOOK, WindowLookSchema } from '@visor/shared/appearance/window-look';
 import type { FrameChat } from '@visor/shared/frame';
 import type { LinkedItems, LinkMember } from '@visor/shared/link';
+import type { SharedNeeds } from '@visor/shared/needs-you-rows';
 import { parseRequest } from '@visor/shared/responses';
 
 import { readWindowLook, writeWindowLook } from '@/desktop/window-look';
@@ -38,8 +39,8 @@ type ApplicationLinkInput = FeatureContext & {
   settings: SettingsRepository;
   profile?: LinkedProfile;
   backendRestart?: Parameters<typeof createLinkService>[0]['backendRestart'];
-  /** What this instance has on now, for the others' sidebars. */
-  nowItems: () => Promise<LinkedItems>;
+  /** What this instance has on now and its own Needs you rows, for the others' sidebars. */
+  nowItems: () => Promise<LinkedItems & SharedNeeds>;
   /** A chat as this instance's wall frame would show it, for another instance's frame. */
   frameChat?: (key: string) => Promise<FrameChat | undefined>;
   /** The todos and calendar events the group can sync. */

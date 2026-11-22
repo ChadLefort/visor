@@ -136,9 +136,10 @@ const useNeedsRead = (now: number, linked: readonly string[]) => {
   });
 };
 
-// A todo done or deleted here leaves its row before the server says so.
+// A todo done or deleted here leaves its row before the server says so. One on a linked instance
+// isn't among this one's todos.
 const openTodo = (todos: Todo[] | undefined) => (need: NeedsYouItem) => {
-  if (!todos || need.target.kind !== 'todo') return true;
+  if (!todos || need.target.kind !== 'todo' || need.instance) return true;
 
   const { id } = need.target;
 
