@@ -5732,7 +5732,6 @@
     "letterMs": 110,
     "idleMs": 1000
   },
-  "presenceMs": 20000,
   "liveActivityDismissS": 900,
   "badgeInk": {
     "lightest": 0.18,
@@ -5824,5 +5823,12 @@
     "approved",
     "changes",
     "commented"
-  ]
+  ],
+  "shimmer": {
+    "periodMs": 2800,
+    "staggerMs": 60,
+    "peak": 0.65,
+    "rise": 0.18,
+    "fall": 0.36
+  }
 }

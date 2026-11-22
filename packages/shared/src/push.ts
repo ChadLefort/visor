@@ -48,15 +48,6 @@ export const PushPresenceSchema = z.strictObject({
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
-/** How long an ended Live Activity stays on the Lock Screen, in seconds. */
-export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;
-
-/** How often an open page says again what it shows. */
-export const PRESENCE_EVERY_MS = 20_000;
-
-/** How long the server trusts a page's last report, comfortably longer than a page waits to repeat it. */
-export const PRESENCE_FRESH_MS = 45_000;
-
 /** Hex as Apple hands out device, Live Activity and push-to-start tokens. */
 export const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
 
@@ -127,3 +118,6 @@ export const ApnsKeySchema = z.strictObject({
 });
 
 export type ApnsKey = z.infer<typeof ApnsKeySchema>;
+
+/** How long an ended Live Activity stays on the Lock Screen, in seconds. */
+export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;

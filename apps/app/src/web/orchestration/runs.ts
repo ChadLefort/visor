@@ -35,18 +35,15 @@ export const runStatus = (
     : RUN_STATUS[run.state];
 };
 
-const STATE_WORDS: Partial<Record<RunState, string>> = {
-  'handed-back': 'Handed back',
-  stopped: 'Stopped',
-  failed: 'Failed',
-};
-
+// A run at work says nothing more; one that ended says how.
 const stateWords = (run: Run) => {
   if (run.state === 'moved') return movedWords(run);
 
+  if (run.state === 'working') return undefined;
+
   return run.state === 'waiting'
     ? runWaitingWords(run.waiting ?? 'question')
-    : STATE_WORDS[run.state];
+    : RUN_STATE_LABELS[run.state];
 };
 
 /** A chat's run's workflow and the stage it stops after, by name. */

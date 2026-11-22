@@ -1,4 +1,3 @@
-import { PRESENCE_EVERY_MS } from '@visor/shared/push';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
 
@@ -8,6 +7,9 @@ import { useSelectedTicket } from '@/web/router/workspace-state';
 import { inDesktopApp } from '@/web/shared/desktop-bridge';
 
 const api = hc<PushApp>('/api');
+
+// Often enough that the backend's 45 seconds never runs out while the page is open.
+const EVERY_MS = 20_000;
 
 const PAGE = crypto.randomUUID();
 
@@ -49,7 +51,7 @@ export const usePresence = () => {
 
     send();
 
-    const timer = setInterval(send, PRESENCE_EVERY_MS);
+    const timer = setInterval(send, EVERY_MS);
 
     document.addEventListener('visibilitychange', change);
     window.addEventListener('focus', change);

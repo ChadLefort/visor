@@ -44,7 +44,7 @@ import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
-import { LIVE_ACTIVITY_DISMISS_S, PRESENCE_EVERY_MS } from '@visor/shared/push';
+import { LIVE_ACTIVITY_DISMISS_S } from '@visor/shared/push';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
@@ -58,6 +58,7 @@ import { SSE_EVENTS } from '@visor/shared/transport';
 import { WorkspaceRuntimeSchema } from '@visor/shared/types';
 import { MAX_UPLOAD_BYTES, MAX_UPLOADS } from '@visor/shared/uploads';
 import { DEFAULT_RAIL, DIVIDER, VIEWS } from '@visor/shared/views';
+import { WORKING_SHIMMER } from '@visor/shared/working-shimmer';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
 import * as z from 'zod/mini';
 
@@ -121,7 +122,6 @@ const tables = () => ({
   weatherWords: WEATHER_WORDS,
   search: { waitMs: SEARCH_WAIT, min: SEARCH_MIN },
   typing: { letterMs: LETTER_MS, idleMs: IDLE_MS },
-  presenceMs: PRESENCE_EVERY_MS,
   liveActivityDismissS: LIVE_ACTIVITY_DISMISS_S,
   badgeInk: BADGE_INK,
   burdenTones: BURDEN_TONES,
@@ -133,6 +133,7 @@ const tables = () => ({
   jiraInterval: jiraInterval(),
   slashCommands: SLASH_COMMANDS,
   reviewerStates: GithubReviewerSchema.shape.state.options,
+  shimmer: WORKING_SHIMMER,
 });
 
 export const iosContract = () =>

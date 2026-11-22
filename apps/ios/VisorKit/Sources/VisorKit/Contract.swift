@@ -34,7 +34,6 @@ struct Contract: Decodable, Sendable {
   let weatherWords: [String: String]
   let search: SearchPace
   let typing: TypingPace
-  let presenceMs: Int
   let liveActivityDismissS: Int
   let badgeInk: BadgeInk
   let burdenTones: [String: String]
@@ -46,6 +45,7 @@ struct Contract: Decodable, Sendable {
   let jiraInterval: JiraInterval
   let slashCommands: [String: SlashCommandWords]
   let reviewerStates: [String]
+  let shimmer: ThinkingLabel.Shimmer
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.
@@ -106,12 +106,6 @@ public struct TypingPace: Decodable, Sendable {
   public static var letter: Duration { .milliseconds(Contract.shared.typing.letterMs) }
   /// How long the pupil keeps looking down after the last letter.
   public static var idle: Duration { .milliseconds(Contract.shared.typing.idleMs) }
-}
-
-/// How often an open conversation tells the server again that it's on screen, well inside the time
-/// the server trusts a report for.
-public enum PresencePace {
-  public static var every: Duration { .milliseconds(Contract.shared.presenceMs) }
 }
 
 /// One tone of the Sentinel mark: its colour, or none for the eye, which glows in the accent,

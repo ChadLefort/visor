@@ -202,7 +202,7 @@ struct ConversationView: View {
       // Presence tells this Visor what's on screen; a linked conversation is another's to know.
       while !Task.isCancelled, model.instance == nil {
         Presence.show(model.key)
-        try? await Task.sleep(for: PresencePace.every)
+        try? await Task.sleep(for: .seconds(25))
       }
     }
     .onDisappear {

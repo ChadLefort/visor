@@ -1,5 +1,8 @@
-import { PRESENCE_FRESH_MS, type PushPresence } from '@visor/shared/push';
+import type { PushPresence } from '@visor/shared/push';
 
+// A page says again every 20 seconds while it's open, so one that closed or crashed stops counting
+// soon after.
+const FRESH_MS = 45_000;
 const MAX_PAGES = 32;
 
 /** The open pages' last reports: which conversations are in view, and whether the desktop's in front. */
@@ -9,7 +12,7 @@ export const createPresence = (now = () => Date.now()) => {
   const fresh = () => {
     const time = now();
 
-    for (const [page, entry] of pages) if (time - entry.at > PRESENCE_FRESH_MS) pages.delete(page);
+    for (const [page, entry] of pages) if (time - entry.at > FRESH_MS) pages.delete(page);
 
     return [...pages.values()].map((entry) => entry.report);
   };
