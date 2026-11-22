@@ -1,6 +1,11 @@
 import * as z from 'zod/mini';
 
-import { InstanceColorSchema, InstanceIconSchema } from './instances';
+import {
+  type InstanceColor,
+  InstanceColorSchema,
+  type InstanceIcon,
+  InstanceIconSchema,
+} from './instances';
 import { MAX_MESSAGE_LENGTH } from './messages';
 import {
   CHAT_ORIGINS,
@@ -308,28 +313,24 @@ export type RemoteChat = z.infer<typeof RemoteChatSchema>;
 export const RemoteChatsSchema = z.array(RemoteChatSchema);
 
 /** Linking with a matching code, as both owners see it in any open Visor tab. */
-const PairingSideSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  url: z.string(),
-  color: z.optional(InstanceColorSchema),
-  icon: z.optional(InstanceIconSchema),
+export type PairingSide = {
+  id: string;
+  name: string;
+  url: string;
+  color?: InstanceColor;
+  icon?: InstanceIcon;
   /** The six digits both sides show, once both have them. */
-  code: z.optional(z.string()),
-  state: z.enum(['confirm', 'waiting', 'linked', 'failed']),
-  error: z.optional(z.string()),
-});
+  code?: string;
+  state: 'confirm' | 'waiting' | 'linked' | 'failed';
+  error?: string;
+};
 
-export type PairingSide = z.infer<typeof PairingSideSchema>;
-
-export const PairingViewSchema = z.object({
+export type PairingView = {
   /** One this instance started, from Nearby. */
-  outgoing: z.optional(PairingSideSchema),
+  outgoing?: PairingSide;
   /** One another instance started with this one. */
-  incoming: z.optional(PairingSideSchema),
-});
-
-export type PairingView = z.infer<typeof PairingViewSchema>;
+  incoming?: PairingSide;
+};
 
 export const PairingStartSchema = z.strictObject({
   id: z.string().check(z.regex(/^[0-9a-f]{16}$/)),

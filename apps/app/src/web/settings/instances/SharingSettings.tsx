@@ -1,4 +1,9 @@
-import { networkHostname, SHORT_NAME } from '@visor/shared/network-names';
+import {
+  LOCAL_SUFFIX,
+  NAME_PREFIX,
+  networkHostname,
+  SHORT_NAME,
+} from '@visor/shared/network-names';
 import { type SharingView } from '@visor/shared/sharing';
 import { errorText } from '@visor/ui/api';
 import { Button, IconButton, Input } from '@visor/ui/controls';
@@ -55,10 +60,13 @@ const NameCheck: FC<{ status: NameStatus; onUse: (name: string) => void }> = ({
 
   return (
     <span className="settings-share-check" data-tone="danger">
-      {suggestion ? `Taken by another device, try visor-${suggestion}` : 'Taken by another device'}
+      {suggestion
+        ? `Taken by another device, try ${NAME_PREFIX}${suggestion}`
+        : 'Taken by another device'}
       {suggestion && (
         <Button className="button button-quiet" onPress={() => onUse(suggestion)}>
-          Use visor-{suggestion}
+          Use {NAME_PREFIX}
+          {suggestion}
         </Button>
       )}
     </span>
@@ -115,9 +123,9 @@ const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
         <Label>Network name</Label>
         <div className="settings-share-name">
           <div className="settings-share-affix">
-            <span aria-hidden="true">visor-</span>
+            <span aria-hidden="true">{NAME_PREFIX}</span>
             <Input spellCheck={false} />
-            <span aria-hidden="true">.local</span>
+            <span aria-hidden="true">{LOCAL_SUFFIX}</span>
           </div>
           <span role="status">
             {field.editing && <NameCheck status={field.status} onUse={field.use} />}

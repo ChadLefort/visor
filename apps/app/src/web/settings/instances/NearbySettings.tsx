@@ -1,3 +1,4 @@
+import { hostnameOf } from '@visor/shared/network-names';
 import type { Nearby } from '@visor/shared/sharing';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
@@ -8,8 +9,6 @@ import { type FC, useId, useState } from 'react';
 import { usePairing, useStartPairing } from './pairing-hooks';
 import { PairingDialog } from './PairingDialog';
 import { useNearby, useSharing } from './sharing-hooks';
-
-const hostOf = (url: string) => new URL(url).hostname;
 
 type LinkingProps = {
   instance: Nearby;
@@ -86,7 +85,7 @@ export const NearbySettings: FC = () => {
               <InstanceBadge {...instance} />
               <span className="settings-member-name">
                 <strong>{instance.name}</strong>
-                <span>{hostOf(instance.url)}</span>
+                <span>{hostnameOf(instance.url)}</span>
               </span>
               <div className="settings-member-actions">
                 <Button

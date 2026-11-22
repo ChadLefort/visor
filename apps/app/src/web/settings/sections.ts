@@ -338,6 +338,10 @@ const SECTION_LIST = [
       { id: 'instances.invite', label: 'Invite code' },
       { id: 'instances.syncTodos', label: 'Sync todos' },
       { id: 'instances.syncCalendar', label: 'Sync the calendar' },
+      { id: 'instances.sharing', label: 'Share on this network' },
+      { id: 'instances.networkName', label: 'Network name' },
+      { id: 'instances.ownAddress', label: 'Use my own address instead' },
+      { id: 'instances.nearby', label: 'Nearby Visors' },
     ],
     terms: ['switcher', 'link', 'badge', 'sync'],
     summary: (settings) =>

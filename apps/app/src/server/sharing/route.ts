@@ -28,3 +28,5 @@ export const createSharingRoutes = (sharing: SharingService) =>
     .post('/sharing/address', jsonBody(SharingAddressSchema), async (c) =>
       c.json(await sharing.setOwnAddress(c.req.valid('json').address)),
     );
+
+export type SharingApp = ReturnType<typeof createSharingRoutes>;

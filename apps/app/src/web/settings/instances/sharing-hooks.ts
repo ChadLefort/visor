@@ -1,20 +1,19 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SHORT_NAME } from '@visor/shared/network-names';
-import {
-  NameCheckSchema,
-  NearbyListSchema,
-  PhoneSetupSchema,
-  type SharingView,
-  SharingViewSchema,
-} from '@visor/shared/sharing';
-import { post, request } from '@visor/ui/api';
+import type { SharingView } from '@visor/shared/sharing';
+import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
+import { hc } from 'hono/client';
+
+import type { SharingApp } from '@/server/sharing/route';
+
+const sharing = hc<SharingApp>('/api').sharing;
 
 const SHARING_KEY = ['sharing'] as const;
 
 const sharingOptions = queryOptions({
   queryKey: SHARING_KEY,
-  queryFn: ({ signal }) => request('/api/sharing', SharingViewSchema, { signal }),
+  queryFn: ({ signal }) => call(sharing.$get(undefined, { init: { signal } })),
 });
 
 export const useSharing = () =>
@@ -26,47 +25,43 @@ export const useSharing = () =>
 export const useNameCheck = (name: string, current: string | undefined) =>
   useQuery({
     queryKey: [...SHARING_KEY, 'name', name],
-    queryFn: ({ signal }) =>
-      request(`/api/sharing/name?name=${encodeURIComponent(name)}`, NameCheckSchema, { signal }),
+    queryFn: ({ signal }) => call(sharing.name.$get({ query: { name } }, { init: { signal } })),
     enabled: SHORT_NAME.test(name) && name !== current,
     staleTime: 10_000,
     retry: false,
   });
 
-const useSharingChange = <Body extends object>(path: string) => {
+const useSharingChange = <Body>(send: (body: Body) => Promise<SharingView>, failure?: string) => {
   const client = useQueryClient();
 
   return useMutation({
     retry: false,
-    mutationFn: (body: Body) => post(path, SharingViewSchema, body),
+    mutationFn: send,
     onSuccess: (view: SharingView) => client.setQueryData(SHARING_KEY, view),
+    onError: (error) => {
+      if (failure) toast.error(failure, { error });
+    },
     onSettled: () => client.invalidateQueries({ queryKey: SHARING_KEY, exact: true }),
   });
 };
 
-export const useSetSharing = () => useSharingChange<{ enabled: boolean }>('/api/sharing');
+export const useSetSharing = () =>
+  useSharingChange((json: { enabled: boolean }) => call(sharing.$post({ json })));
 
-export const useSetNetworkName = () => useSharingChange<{ name: string }>('/api/sharing/name');
+export const useSetNetworkName = () =>
+  useSharingChange((json: { name: string }) => call(sharing.name.$post({ json })));
 
 export const useSetOwnAddress = () =>
-  useSharingChange<{ address: string | null }>('/api/sharing/address');
+  useSharingChange((json: { address: string | null }) => call(sharing.address.$post({ json })));
 
 /** Asks macOS, through the backend on this Mac, to trust Visor's certificates. */
-export const useTrustOnThisMac = () => {
-  const client = useQueryClient();
-
-  return useMutation({
-    retry: false,
-    mutationFn: () => post('/api/sharing/trust', SharingViewSchema, {}),
-    onSuccess: (view: SharingView) => client.setQueryData(SHARING_KEY, view),
-    onError: (error) => toast.error("Couldn't trust Visor on this Mac", { error }),
-  });
-};
+export const useTrustOnThisMac = () =>
+  useSharingChange(() => call(sharing.trust.$post()), "Couldn't trust Visor on this Mac");
 
 export const useNearby = (enabled: boolean) =>
   useQuery({
     queryKey: [...SHARING_KEY, 'nearby'],
-    queryFn: ({ signal }) => request('/api/sharing/nearby', NearbyListSchema, { signal }),
+    queryFn: ({ signal }) => call(sharing.nearby.$get(undefined, { init: { signal } })),
     enabled,
     refetchInterval: 15_000,
     retry: false,
@@ -76,7 +71,7 @@ export const useNearby = (enabled: boolean) =>
 export const useAddPhone = () =>
   useQuery({
     queryKey: [...SHARING_KEY, 'phone'],
-    queryFn: () => post('/api/sharing/phone', PhoneSetupSchema, {}),
+    queryFn: () => call(sharing.phone.$post()),
     gcTime: 0,
     // The code is good until the server says; a minute short of that, the dialog makes another.
     staleTime: (query) =>
