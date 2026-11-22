@@ -75,13 +75,6 @@ struct NewChatComposer: View {
 
   private var chips: some View {
     ComposerChips {
-      Button {
-        picking = true
-      } label: {
-        ModelChipLabel(model: current, thinking: thinking)
-      }
-      .accessibilityLabel(current.map { "Model \($0.name), thinking \(thinking.rawValue)" } ?? "Choose a model")
-
       Menu {
         Button("No folder") { folder = nil }
 
@@ -100,6 +93,13 @@ struct NewChatComposer: View {
         }
         .accessibilityLabel("Remove \(choice.name)")
       }
+
+      Button {
+        picking = true
+      } label: {
+        ModelChipLabel(model: current, thinking: thinking)
+      }
+      .accessibilityLabel(current.map { "Model \($0.name), thinking \(thinking.rawValue)" } ?? "Choose a model")
     }
   }
 

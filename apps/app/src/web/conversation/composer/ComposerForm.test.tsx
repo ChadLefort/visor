@@ -25,10 +25,11 @@ const onPhone = () => {
   });
 };
 
-const open = (content = '') =>
+const open = (content = '', chips?: React.ReactNode) =>
   renderWebComponent(
     <ComposerForm
       content={content}
+      chips={chips}
       onChange={() => {}}
       onSubmit={(event) => event.preventDefault()}
       authenticated
@@ -54,6 +55,18 @@ test('on a phone it rests slim, with its chips in the row beside + rather than o
 
   expect(chips.parentElement).toBe(row());
   expect(row()?.contains(screen.getByRole('button', { name: 'Opus 5.5 high' }))).toBe(true);
+});
+
+test("on a phone a new chat's links lead the chips, ahead of the model", async () => {
+  onPhone();
+  await open('', <button type="button">TEST-431</button>);
+
+  const [first, second] = screen
+    .getByRole('group', { name: 'Message settings' })
+    .querySelectorAll('button');
+
+  expect(first?.textContent).toBe('TEST-431');
+  expect(second?.textContent).toBe('Opus 5.5 high');
 });
 
 test('on a phone a press in the composer opens it out', async () => {

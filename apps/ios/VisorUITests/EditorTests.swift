@@ -1,13 +1,30 @@
 import XCTest
 
-/// The editor tests open files in `VISOR_PROBE_FOLDER`, one of the demo's folders from
-/// `/api/code/folders`, like a ticket's worktree.
+/// The editor tests open `src/banner.ts` in the worktree the demo's TEST-431 makes it in.
 final class EditorTests: DemoTestCase {
-  private func openBanner() throws {
-    guard let folder = ProcessInfo.processInfo.environment["VISOR_PROBE_FOLDER"] else {
-      throw XCTSkip("VISOR_PROBE_FOLDER names no demo folder to open files in.")
+  private struct Folder: Decodable {
+    let path: String
+  }
+
+  /// The demo lists its tickets' worktrees once it has made them, a while after it first answers.
+  private func bannerWorktree() async throws -> String {
+    let url = try XCTUnwrap(URL(string: Demo.server + "/api/code/folders"))
+    let deadline = Date.now.addingTimeInterval(90)
+
+    while Date.now < deadline {
+      let folders = try JSONDecoder().decode([Folder].self, from: try await URLSession.shared.data(from: url).0)
+
+      if let found = folders.first(where: { $0.path.hasSuffix("/TEST-431-add-greeting-banner") }) { return found.path }
+
+      try await Task.sleep(for: .seconds(1))
     }
 
+    return try XCTUnwrap(nil as String?, "The demo never listed TEST-431's worktree, which has src/banner.ts.")
+  }
+
+  @MainActor
+  private func openBanner() async throws {
+    let folder = try await bannerWorktree()
     var link = try XCTUnwrap(URLComponents(string: "visor://editor"))
 
     link.queryItems = [.init(name: "folder", value: folder), .init(name: "file", value: "src/banner.ts")]
@@ -20,13 +37,14 @@ final class EditorTests: DemoTestCase {
 
   private var bannerLine: XCUIElement { line("export const banner = (name: string) =>") }
 
-  /// Line 3's "banner", a double tap on which selects it.
+  /// Line 3's "banner", selected by holding it, as text the owner can't edit selects on an iPhone; the
+  /// demo's files open read-only.
   private func selectBanner() {
     XCTAssertTrue(bannerLine.waitForExistence(timeout: 30), "The page never showed src/banner.ts")
-    bannerLine.coordinate(withNormalizedOffset: CGVector(dx: 0.41, dy: 0.5)).doubleTap()
+    bannerLine.coordinate(withNormalizedOffset: CGVector(dx: 0.41, dy: 0.5)).press(forDuration: 1)
     XCTAssertTrue(
       app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Fix'")).firstMatch.waitForExistence(timeout: 5),
-      "The double tap selected nothing")
+      "Holding the word selected nothing")
   }
 
   /// Where the page draws a line's number, or past it, its comment marker. It hides its gutter from
@@ -36,8 +54,9 @@ final class EditorTests: DemoTestCase {
   }
 
   /// Selecting a word brings up the page's own actions over the code.
-  func testEditorProbe() throws {
-    try openBanner()
+  @MainActor
+  func testEditorProbe() async throws {
+    try await openBanner()
 
     XCTAssertTrue(
       app.staticTexts["editor-ready"].waitForExistence(timeout: 20),
@@ -58,8 +77,9 @@ final class EditorTests: DemoTestCase {
 
   /// The title lists the open files in place of the page's tab row: open a second one, switch back
   /// through the menu, and close the other.
-  func testEditorTabs() throws {
-    try openBanner()
+  @MainActor
+  func testEditorTabs() async throws {
+    try await openBanner()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
 
     // The system's title menu, labelled with the open file's name.
@@ -110,9 +130,10 @@ final class EditorTests: DemoTestCase {
 
   /// Comments in the editor are the app's own: select lines, comment, see the marker, open the
   /// thread from the list, answer the agent's reply, and see the agent resolve it.
-  func testEditorComments() throws {
+  @MainActor
+  func testEditorComments() async throws {
     try requireWritableDemo()
-    try openBanner()
+    try await openBanner()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
     shot("comments-editor")
 
@@ -194,7 +215,7 @@ final class EditorTests: DemoTestCase {
     XCTAssertTrue(waitFor("-resolved", 30), "Not resolved: \(threads.label)")
     shot("comments-resolved")
 
-    // The page forgets with its screen; the app brings the comment back.
+    // The page keeps its storage across a relaunch, sent comments with it.
     app.terminate()
     app.launch()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 30))

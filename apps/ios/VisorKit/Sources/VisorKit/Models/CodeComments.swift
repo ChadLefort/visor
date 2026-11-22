@@ -68,15 +68,12 @@ extension [CodeThread] {
   public var open: Int { count(where: { !$0.isResolved }) }
 }
 
-/// What the editor's page says about comments on the open file, or a diff's about those on its lines,
-/// with every sent comment in its folder for the app to keep, since the page's storage goes with its
-/// screen.
+/// What the editor's page says about comments on the open file, or a diff's about those on its lines.
 public struct CodeCommentReport: Decodable, Sendable {
   public let folder: String
   /// The open file, in the editor.
   public let path: String?
   public let threads: [CodeThread]
-  public let kept: JSONValue
 }
 
 /// The page asking the app to write a comment: the lines, and the folder's conversations to send it

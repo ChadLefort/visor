@@ -56,13 +56,8 @@ export type NativeComments = {
   compose: (draft: CommentDraft) => void;
   /** A marker was tapped: the threads that start on its line. */
   open: (ids: readonly string[]) => void;
-  /** The threads on this file, each time they change, and every sent comment in its folder. */
-  show: (
-    folder: string,
-    path: string,
-    cards: { sent: SentCard[]; agent: AgentCard[] },
-    kept: SentComment[],
-  ) => void;
+  /** The threads on this file, each time they change. */
+  show: (folder: string, path: string, cards: { sent: SentCard[]; agent: AgentCard[] }) => void;
 };
 
 /** An open file, with its folder's name when another open file shares its own. */

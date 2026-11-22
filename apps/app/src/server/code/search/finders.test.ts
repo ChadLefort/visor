@@ -95,6 +95,19 @@ it('lists and reads only indexed files, and reports matches by character', async
   expect(await finders.grep(root, 'export', 'plain', 1)).toMatchObject({ stoppedEarly: true });
 });
 
+it('reads a file written before the watcher said, as an agent links to one it just wrote', async () => {
+  const root = await repository();
+  const finders = createCodeFinders({ open });
+
+  cleanups.push(finders.close);
+  await finders.tree(root);
+  await writeFile(join(root, 'src/written.ts'), 'export const just = 1;\n');
+
+  expect(await finders.read(root, 'src/written.ts')).toMatchObject({
+    text: expect.stringContaining('just'),
+  });
+});
+
 it("never lists, finds, searches or reads what a folder's link to another folder holds", async () => {
   const root = await repository();
   const outside = await mkdtemp(join(tmpdir(), 'visor-linked-folder-'));

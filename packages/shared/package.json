@@ -33,6 +33,7 @@
     "./ci/view": "./src/ci/view.ts",
     "./code/code": "./src/code/code.ts",
     "./code/highlight": "./src/code/highlight.ts",
+    "./code/edit-diff": "./src/code/edit-diff.ts",
     "./code/comment-ids": "./src/code/comment-ids.ts",
     "./code/comments": "./src/code/comments.ts",
     "./code/copilot": "./src/code/copilot.ts",

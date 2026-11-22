@@ -1,4 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@visor/ui/api';
 import { type Command, useCommands } from '@visor/ui/commands/registry';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
@@ -23,7 +24,7 @@ import {
   useDirtyDrafts,
 } from '../file-editor/drafts';
 import { type NativeTabs, useEditorHost } from '../host';
-import { codeKeys, codeTabsTreeOptions, codeTreeOptions } from '../queries';
+import { codeFileOptions, codeKeys, codeTabsTreeOptions, codeTreeOptions } from '../queries';
 import { LocationPicker } from '../symbols/LocationPicker';
 import {
   CLOSE_LEFT_TABS,
@@ -67,6 +68,22 @@ type EditorTabsProps = {
   onReveal: (path: string) => void;
 };
 
+// The server reads a file it hasn't listed yet once it's on disk, so a refusal means it's gone. A
+// request that didn't get that far says nothing either way.
+const goneFiles = async (client: QueryClient, folder: string, paths: string[]) => {
+  const read = await Promise.all(
+    paths.map((path) =>
+      client.fetchQuery({ ...codeFileOptions(folder, path), staleTime: 0 }).then(
+        () => [],
+        (error: unknown) =>
+          error instanceof ApiError && error.status >= 400 && error.status < 500 ? [path] : [],
+      ),
+    ),
+  );
+
+  return read.flat();
+};
+
 // A file that's gone closes its tab, and the tree catches up then too. The tabs look at the list
 // again whenever the folder's watch hears a removal or a rescan, whether or not a file is showing.
 const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
@@ -105,22 +122,30 @@ const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
     void client.invalidateQueries({ queryKey: tree, exact: true });
   });
 
-  const { data, dataUpdatedAt } = check;
+  const { data } = check;
 
   useEffect(() => {
     // Files missing from a partial list may still be there.
     if (!data || data.truncated || data.scanning) return;
 
-    const gone = missingTabs(
+    const missing = missingTabs(
       folder,
       data.files,
-      dataUpdatedAt,
       (path) => isDraftDirty(draftKey(folder, path)) || isDraftReviewing(draftKey(folder, path)),
     );
 
-    // oxlint-disable-next-line react-doctor/no-pass-data-to-parent, react-doctor/no-pass-live-state-to-parent -- A file list arriving from the server closes tabs; nothing in React causes it.
-    if (gone.length) close(gone);
-  }, [folder, data, dataUpdatedAt]);
+    if (!missing.length) return;
+
+    let current = true;
+
+    void goneFiles(client, folder, missing).then((gone) => {
+      if (current && gone.length) close(gone);
+    });
+
+    return () => {
+      current = false;
+    };
+  }, [client, folder, data]);
 };
 
 type TabCommandOptions = {

@@ -1,0 +1,43 @@
+import SwiftUI
+import VisorKit
+
+/// A GitHub description or comment, its `<details>` sections folded as GitHub and the web fold them.
+struct GitHubText: View {
+  let text: String
+  let images: ImagePolicy
+
+  var body: some View { Sections(sections: GitHubHTML.sections(text), images: images) }
+
+  private struct Sections: View {
+    let sections: [GitHubHTML.Section]
+    let images: ImagePolicy
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 8) {
+        ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
+          switch section {
+          case .text(let text): MarkdownText(text: text, images: images)
+          case .details(let summary, let open, let sections):
+            Folded(summary: summary, sections: sections, images: images, expanded: open)
+          }
+        }
+      }
+    }
+  }
+
+  private struct Folded: View {
+    let summary: String
+    let sections: [GitHubHTML.Section]
+    let images: ImagePolicy
+    @State var expanded: Bool
+
+    var body: some View {
+      DisclosureGroup(isExpanded: $expanded.animation(.snappy)) {
+        Sections(sections: sections, images: images).padding(.top, 4)
+      } label: {
+        MarkdownText(text: summary)
+      }
+      .tint(Palette.dim)
+    }
+  }
+}

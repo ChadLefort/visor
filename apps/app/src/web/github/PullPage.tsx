@@ -452,7 +452,7 @@ const PullHeader: FC<PullHeaderProps> = ({
   <header className="pull-header">
     <div className="pull-header-text">
       <h1 id="pull-title">
-        {pull.title} <span className="pull-number">#{pull.number}</span>
+        <span className="pull-number">#{pull.number}</span> {pull.title}
       </h1>
       <div className="pull-header-meta">
         {/* Phones put refresh beside the status, where the title leaves room, so the actions fit. */}
@@ -549,8 +549,8 @@ const PullTabs: FC<PullTabsProps> = ({ route, tab, data, files }) => {
       {data && (
         <span className="pull-tabs-title" aria-hidden="true">
           <PullStateIcon pull={data.pull} size={16} />
-          <span className="pull-tabs-name">{data.pull.title}</span>
           <span className="pull-number">#{data.pull.number}</span>
+          <span className="pull-tabs-name">{data.pull.title}</span>
         </span>
       )}
       {tabs.map((item) => {

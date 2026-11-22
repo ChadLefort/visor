@@ -18,12 +18,6 @@ import * as z from 'zod/mini';
  */
 const ConversationSchema = z.object({ key: z.string(), summary: z.string() });
 
-const SentCodeCommentSchema = z.extend(CodeCommentSchema, {
-  sentTo: z.string(),
-  sentKey: z.optional(z.string()),
-  sentAt: z.optional(z.string()),
-});
-
 const ReplySchema = z.object({
   id: z.string(),
   by: z.enum(['agent', 'owner']),
@@ -81,14 +75,13 @@ const PhoneTabSchema = z.object({
 export const PhoneMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('selection'), selected: z.boolean() }),
-  /** The threads on the open file or the diff, and every sent comment in its folder for the app to keep. */
+  /** The threads on the open file or the diff. */
   z.object({
     type: z.literal('comments'),
     folder: z.string(),
     /** The open file, in the editor. */
     path: z.optional(z.string()),
     threads: z.array(PhoneThreadSchema),
-    kept: z.array(SentCodeCommentSchema),
   }),
   /** Lines to write a comment on, and the folder's conversations to send it to. */
   z.object({
@@ -147,8 +140,6 @@ export const PhoneInputs = {
   }),
   sent: z.object({ folder: FolderSchema, comment: CodeCommentSchema, to: ConversationSchema }),
   dismiss: z.object({ folder: FolderSchema, id: z.string() }),
-  /** The sent comments the app kept from before, back in a page whose storage went with its screen. */
-  seed: z.object({ folder: FolderSchema, sent: z.array(SentCodeCommentSchema) }),
   refresh: z.unknown(),
   /** A thread's lines: the editor goes to the line, a diff finds the thread by its id. */
   reveal: z.object({ line: z.int().check(z.gt(0)), id: z.optional(z.string()) }),

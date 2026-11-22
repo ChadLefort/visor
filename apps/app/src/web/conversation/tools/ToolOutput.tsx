@@ -112,6 +112,7 @@ export const ToolOutput: React.FC<ToolOutputProps> = ({
           path={presentation.edits.path}
           edits={presentation.edits.changes}
           patch={presentation.edits.patch}
+          running={running}
         />
       </Suspense>
     )}

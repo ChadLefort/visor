@@ -31,10 +31,6 @@ final class EditorBridge {
     var logs: [String] = []
   #endif
   @ObservationIgnored private weak var web: WKWebView?
-  @ObservationIgnored private var kept: SentComments?
-  // The page's sent comments are saved only once what was saved before is back in it, or an empty
-  // page would write over them.
-  @ObservationIgnored private var seeded = false
 
   init(folder: String, menu: [EditorCommand]) {
     self.folder = folder
@@ -45,7 +41,6 @@ final class EditorBridge {
   func load(_ url: URL, in web: EditorWKWebView, client: VisorClient) {
     self.web = web
     web.editor = self
-    kept = SentComments(origin: client.server.origin.absoluteString)
 
     let request = URLRequest(url: url)
 
@@ -60,7 +55,7 @@ final class EditorBridge {
 
   func receive(_ message: EditorMessage) {
     switch message {
-    case .ready: pageReady()
+    case .ready: ready = true
     case .selection(let selected): self.selected = selected
     case .comments(let report): received(report)
     case .compose(let request): composing = request
@@ -82,24 +77,10 @@ final class EditorBridge {
     Task { _ = try? await call(.run, command.rawValue) }
   }
 
-  private func pageReady() {
-    ready = true
-
-    Task {
-      if let saved = kept?.load(folder), let sent = try? JSONSerialization.jsonObject(with: saved) {
-        _ = try? await call(.seed, ["folder": folder, "sent": sent])
-      }
-
-      seeded = true
-    }
-  }
-
   private func received(_ report: CodeCommentReport) {
     guard report.folder == folder else { return }
 
     threads = report.threads.ordered()
-
-    if seeded, let data = try? JSONEncoder().encode(report.kept) { kept?.save(data, for: folder) }
   }
 
   /// Shows an open file, closes one (the page asks first about unsaved changes), or closes the rest.
@@ -165,18 +146,6 @@ extension EditorCommand {
     case .save: "square.and.arrow.down"
     }
   }
-}
-
-/// The owner's sent comments in each folder of a Visor, which the editor's page would lose with its
-/// screen, since its storage doesn't outlive it.
-private struct SentComments {
-  let origin: String
-
-  func load(_ folder: String) -> Data? { UserDefaults.standard.data(forKey: key(folder)) }
-
-  func save(_ data: Data, for folder: String) { UserDefaults.standard.set(data, forKey: key(folder)) }
-
-  private func key(_ folder: String) -> String { "editor.sentComments.\(origin).\(folder)" }
 }
 
 /// The hosted page's web view, whose edit menu adds the page's own actions on a selection.

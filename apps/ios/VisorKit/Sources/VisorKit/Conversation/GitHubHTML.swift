@@ -5,6 +5,64 @@ import Foundation
 /// pictures become their alt text so nothing loads unasked, and other tags keep just their text.
 /// Code, fenced or inline, stays as written.
 public enum GitHubHTML {
+  /// A comment cut where its `<details>` sections fold, each of those cut the same way inside.
+  public indirect enum Section: Equatable, Sendable {
+    case text(String)
+    case details(summary: String, open: Bool, sections: [Section])
+  }
+
+  public static func sections(_ text: String) -> [Section] {
+    var found: [Section] = []
+    var rest = Substring(text)
+
+    func keep(_ part: Substring) {
+      let text = markdown(String(part))
+
+      if !text.isEmpty { found.append(.text(text)) }
+    }
+
+    while let (open, close) = firstDetails(rest) {
+      keep(rest[..<open.lowerBound])
+
+      let inside = rest[open.upperBound..<(close?.lowerBound ?? rest.endIndex)]
+      let summary = inside.firstMatch(of: /(?i)<summary\b[^>]*>([\s\S]*?)<\/summary\s*>/)
+      let body = summary.map { inside[$0.range.upperBound...] } ?? inside
+      let attributes = rest[open]
+
+      found.append(
+        .details(
+          // What a browser labels one without a summary.
+          summary: summary.map { markdown(String($0.output.1)) }.flatMap { $0.isEmpty ? nil : $0 } ?? "Details",
+          open: attributes.firstMatch(of: /(?i)\sopen\b/) != nil,
+          sections: sections(String(body))))
+      rest = rest[(close?.upperBound ?? rest.endIndex)...]
+    }
+
+    keep(rest)
+
+    return found
+  }
+
+  /// The first `<details>` outside code, and the tag closing it, if any does.
+  private static func firstDetails(_ text: Substring) -> (Range<Substring.Index>, Range<Substring.Index>?)? {
+    let code = text.ranges(of: /```[\s\S]*?(?:```|\z)|`[^`\n]+`/)
+    let tags = text.matches(of: /(?i)<(\/?)details\b[^>]*>/).filter { tag in
+      !code.contains { $0.overlaps(tag.range) }
+    }
+
+    guard let open = tags.firstIndex(where: { $0.output.1.isEmpty }) else { return nil }
+
+    var depth = 0
+
+    for tag in tags[open...] {
+      depth += tag.output.1.isEmpty ? 1 : -1
+
+      if depth == 0 { return (tags[open].range, tag.range) }
+    }
+
+    return (tags[open].range, nil)
+  }
+
   public static func markdown(_ text: String) -> String {
     var result = ""
     var rest = Substring(text)

@@ -44,8 +44,7 @@ struct PullView: View {
           if detail.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text("No description.").foregroundStyle(Palette.dim)
           } else {
-            MarkdownText(
-              text: GitHubHTML.markdown(detail.body), images: .github(repository: repository, number: number))
+            GitHubText(text: detail.body, images: .github(repository: repository, number: number))
           }
         }
         .listRowBackground(Palette.panel)
@@ -255,8 +254,7 @@ struct PullView: View {
           .accessibilityValue(folded ? "Collapsed" : "Expanded")
 
           if !folded {
-            MarkdownText(
-              text: GitHubHTML.markdown(comment.body), images: .github(repository: repository, number: number))
+            GitHubText(text: comment.body, images: .github(repository: repository, number: number))
           }
         }
         .padding(.vertical, 4)
@@ -299,7 +297,8 @@ struct PullFilesView: View {
                   CodeLine(
                     number: line.new, text: line.text, kind: line.kind,
                     highlighted: colors[file.path]?.attributed(line: index, text: line.text))
-                case .thread(let thread): ThreadCard(thread: thread)
+                case .thread(let thread):
+                  ThreadCard(thread: thread, images: .github(repository: repository, number: number))
                 }
               }
             }
@@ -422,6 +421,7 @@ struct PullFilesView: View {
 /// A review thread under its line: each comment, and whether it's resolved.
 private struct ThreadCard: View {
   let thread: GithubThread
+  let images: ImagePolicy
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -435,7 +435,7 @@ private struct ThreadCard: View {
             Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
           }
 
-          Text(comment.body).font(.subheadline).foregroundStyle(Palette.text)
+          GitHubText(text: comment.body, images: images)
         }
       }
     }

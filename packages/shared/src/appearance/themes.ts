@@ -72,7 +72,9 @@ export const SYNTAX_THEMES = [
 
 export type SyntaxTheme = (typeof SYNTAX_THEMES)[number][0];
 
-export type Scheme = 'dark' | 'light';
+export const SCHEMES = ['dark', 'light'] as const;
+
+export type Scheme = (typeof SCHEMES)[number];
 
 export const TERMINAL_KEYS = [
   'background',
