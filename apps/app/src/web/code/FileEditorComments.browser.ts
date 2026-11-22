@@ -404,7 +404,12 @@ test.describe('by touch', () => {
     ]);
 
     const touched = page.locator('.cm-lineNumbers .cm-comment-drag-touched');
-    const scrolled = () => page.locator('.cm-scroller').evaluate((scroller) => scroller.scrollTop);
+
+    const scrolled = () =>
+      page
+        .locator('.cm-scroller')
+        .first()
+        .evaluate((scroller) => scroller.scrollTop);
 
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
     await expect(touched).toHaveText('2');
@@ -444,7 +449,12 @@ test.describe('by touch', () => {
 
     await moveTouches(page, [{ from: { x, y: 600 }, to: { x, y: 200 } }]);
     await expect
-      .poll(() => page.locator('.cm-scroller').evaluate((scroller) => scroller.scrollTop))
+      .poll(() =>
+        page
+          .locator('.cm-scroller')
+          .first()
+          .evaluate((scroller) => scroller.scrollTop),
+      )
       .toBeGreaterThan(100);
     await expect(page.locator('.cm-comment-drag')).toHaveCount(0);
     await expect(commentBox(page)).toHaveCount(0);
