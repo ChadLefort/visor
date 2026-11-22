@@ -6,6 +6,7 @@ import { fetchImage } from '@/server/images/remote-image';
 
 import { connect, debuggerUrl, endpointUrl, metadata, NavigationFailed, record } from './cdp';
 import { deliverInFrame, pageOrigin, TooLate } from './frames';
+import { BrowserRefusal } from './refusal';
 
 const logger = getLogger(['visor', 'browser', 'desktop']);
 
@@ -18,7 +19,6 @@ type DesktopBrowser = { id: string; url: string; tabs: Tab[]; active: string };
 
 export type Target = { id: string; title: string; url: string; favicon?: string; debuggerUrl: URL };
 
-/** Whether a marked target may be the owner's pane, asked before it's recorded. */
 type Admit = (target: Target, owner: string, signal: AbortSignal) => Promise<boolean>;
 
 type Entry = { id: string; tabs: (Tab & { targetId?: string })[]; active: string };
@@ -76,10 +76,13 @@ const listTargets = async (origin: URL, signal: AbortSignal): Promise<Target[]> 
 };
 
 /** The window never rendered the pane, as when the chat isn't open in it. */
-export class PaneMissing extends Error {}
+export class PaneMissing extends BrowserRefusal {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, { code: 'pane-missing' }, options);
+  }
+}
 
-/** A tab that isn't one of this browser's, or a browser closed meanwhile. */
-export class UnknownTab extends Error {}
+const unknownTab = (message: string) => new BrowserRefusal(message, { code: 'not-found' });
 
 const paneMissing = () =>
   new PaneMissing(
@@ -258,7 +261,7 @@ const changeTab = async (
   const entry = registry.browsers.get(owner);
 
   if (!entry || !TAB_ID.test(tab) || !tab.startsWith(entry.id))
-    throw new UnknownTab('That tab is not part of this browser.');
+    throw unknownTab('That tab is not part of this browser.');
 
   const known = entry.tabs.some((item) => item.id === tab);
 
@@ -282,13 +285,13 @@ const changeTab = async (
     return;
   }
 
-  if (!known && action !== 'add') throw new UnknownTab('That tab is not part of this browser.');
+  if (!known && action !== 'add') throw unknownTab('That tab is not part of this browser.');
 
   const target = known ? undefined : await ownTarget(registry, owner, tab, signal);
   // Read again: a refresh may have replaced the entry while the tab's page was found.
   const current = registry.browsers.get(owner);
 
-  if (!current) throw new UnknownTab('This browser was closed.');
+  if (!current) throw unknownTab('This browser was closed.');
 
   registry.browsers.set(owner, {
     ...current,

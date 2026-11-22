@@ -12,16 +12,12 @@ import {
   snapshotPage,
   withPage,
 } from '@/server/browser/page';
+import { replyTooLarge } from '@/server/browser/refusal';
 import { sizedScreenshot } from '@/server/images/screenshot';
 
-// Under the snapshot reply's limit, leaving room for its JSON.
 const MAX_SNAPSHOT_CHARS = 512 * 1024;
 
-// The shrunk screenshot's base64, under the screenshot reply's limit.
 const MAX_IMAGE_CHARS = 1_280_000;
-
-/** A reply that won't fit the link's limit for it. */
-export class ReplyTooLarge extends Error {}
 
 const textOf = ({ output }: { output: { text: string }[] }) =>
   output.map((item) => item.text).join('\n');
@@ -71,7 +67,7 @@ export const snapshotScreen = async (
     ),
   );
 
-  if (text.length > MAX_SNAPSHOT_CHARS) throw new ReplyTooLarge();
+  if (text.length > MAX_SNAPSHOT_CHARS) throw replyTooLarge();
 
   return { text };
 };
@@ -92,7 +88,7 @@ export const screenshotScreen = async (
   if (image.mimeType !== 'image/png' && image.mimeType !== 'image/jpeg')
     throw new Error('Chrome returned a screenshot of an unexpected type.');
 
-  if (image.data.length > MAX_IMAGE_CHARS) throw new ReplyTooLarge();
+  if (image.data.length > MAX_IMAGE_CHARS) throw replyTooLarge();
 
   return { image: image.data, mimeType: image.mimeType, width: size.width, height: size.height };
 };

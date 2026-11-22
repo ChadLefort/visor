@@ -6,6 +6,8 @@ import { PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
 import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { SCREENSHOT_BYTES } from '@/server/browser/page';
+
 import { createPaneHost } from './host';
 import { CAKE, fakeLink, fakePane, MAC, OTHER } from './pane.fixture';
 import { linkedPartition } from './partition';
@@ -229,6 +231,27 @@ test("the page's refusals and stale numbers come back as reasons", async () => {
   expect(await host.click(cake, { ...page, node: 'e1' }, signal())).toEqual({
     refusal: { code: 'failed' },
   });
+});
+
+test("a tab that isn't the chat's is not found", async () => {
+  const { host, cake, signal, opened } = setup();
+
+  await opened();
+
+  expect(
+    await host.tab(cake, { conversation: 'chat-a', action: 'select', tab: 'not-a-tab' }, signal()),
+  ).toEqual({ refusal: { code: 'not-found' } });
+});
+
+test("a screenshot past Chrome's limit comes back as too large", async () => {
+  const { host, pane, cake, signal, opened } = setup();
+  const { view } = await opened();
+
+  pane.behaviour.screenshot = 'A'.repeat(SCREENSHOT_BYTES);
+
+  expect(
+    await host.screenshot(cake, { conversation: 'chat-a', screen: view.id }, signal()),
+  ).toEqual({ refusal: { code: 'refused', reason: 'too-large' } });
 });
 
 test('with the setting off every operation answers off, and a stranger gets nothing', async () => {

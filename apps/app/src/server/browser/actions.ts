@@ -8,6 +8,7 @@ import { disposeChromeContext } from '@/server/browser/context';
 import { type DesktopBrowsers, PaneMissing } from '@/server/browser/desktop';
 import { captureView, pickElement } from '@/server/browser/pick';
 import { type RelayedPanes } from '@/server/browser/relay/client';
+import { ownerMessage } from '@/server/browser/relay/refusal-messages';
 import { abortable, memoPromise } from '@/server/cache/promises';
 import { PaneRefusedError } from '@/server/link/pane';
 import { type Engine } from '@/server/workflow/engine';
@@ -29,18 +30,10 @@ type BrowserActionsOptions = {
   tools: { desktopBrowsers: DesktopBrowsers; relayedPanes: RelayedPanes };
 };
 
-// The owner hears why a pane on another computer didn't do what they asked, in Visor's words.
 const paneRefused = (error: unknown): never => {
-  if (error instanceof PaneMissing) throw new WorkflowControlError('unavailable', error.message);
+  if (!(error instanceof PaneMissing || error instanceof PaneRefusedError)) throw error;
 
-  if (!(error instanceof PaneRefusedError)) throw error;
-
-  throw new WorkflowControlError(
-    'unavailable',
-    error.refusal.code === 'off'
-      ? "Turn on Let linked instances use this Mac's browser pane in that computer's Settings."
-      : "The browser pane on the other computer couldn't do that. Try again.",
-  );
+  throw new WorkflowControlError('unavailable', ownerMessage(error.refusal));
 };
 
 /**
@@ -59,11 +52,9 @@ export const sharedDevServers = (list = listDevServers) => {
 
 type Browsers = BrowserActionsOptions['tools'];
 
-// Whether the chat's pane is on another computer, by the rule its tools follow.
 const relayed = ({ desktopBrowsers, relayedPanes }: Browsers, id: string) =>
   relayedPanes.placement(id, desktopBrowsers.available()) !== undefined;
 
-// The globe opens the chat's pane where its tools would find it: here, or on another computer.
 const openPane = async (browsers: Browsers, id: string) => {
   const { desktopBrowsers, relayedPanes } = browsers;
 

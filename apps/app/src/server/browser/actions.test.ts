@@ -127,6 +127,25 @@ test("the owner hears to turn the setting on when that computer's pane is off", 
   );
 });
 
+test("the owner hears a pane that never appeared, or failed, in Visor's words", async () => {
+  for (const [code, message] of [
+    [
+      'pane-missing',
+      "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome endpoint.",
+    ],
+    ['failed', "The browser pane on the other computer couldn't do that. Try again."],
+  ] as const) {
+    const { actions } = relayedActions(() => {
+      throw new PaneRefusedError({ code });
+    });
+
+    const failure = actions.openBrowser('chat');
+
+    await expect(failure).rejects.toBeInstanceOf(WorkflowControlError);
+    await expect(failure).rejects.toThrow(message);
+  }
+});
+
 test("once the other computer's window closes, this instance's own window has the chat's tabs", async () => {
   const { actions, calls, own, release } = relayedActions(() => ({ browser: paneBrowser() }));
 

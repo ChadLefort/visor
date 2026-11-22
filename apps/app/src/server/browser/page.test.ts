@@ -1,6 +1,15 @@
 import { expect, test } from 'bun:test';
 
-import { AddressRefused, webUrl } from './page';
+import { webUrl } from './page';
+import { BrowserRefusal } from './refusal';
+
+const thrown = (run: () => unknown) => {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+};
 
 test('a relayed pane opens only web addresses off this computer', () => {
   for (const address of [
@@ -14,7 +23,10 @@ test('a relayed pane opens only web addresses off this computer', () => {
     'http://0.0.0.0/',
     'http://[::ffff:127.0.0.1]/',
   ]) {
-    expect(() => webUrl(address, { relayed: true })).toThrow(AddressRefused);
+    const error = thrown(() => webUrl(address, { relayed: true }));
+
+    expect(error).toBeInstanceOf(BrowserRefusal);
+    expect(error).toMatchObject({ refusal: { code: 'refused', reason: 'address' } });
   }
 
   expect(webUrl('https://example.com/', { relayed: true }).href).toBe('https://example.com/');

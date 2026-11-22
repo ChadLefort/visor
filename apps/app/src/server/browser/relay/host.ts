@@ -11,16 +11,9 @@ import type * as z from 'zod/mini';
 
 import { bearerKey, hashKey } from '@/server/auth/key-hash';
 import { ResponseTooLarge } from '@/server/browser/cdp';
-import { createDesktopBrowsers, PaneMissing, UnknownTab } from '@/server/browser/desktop';
-import {
-  AddressRefused,
-  type PageMemory,
-  PageNotFound,
-  Refused,
-  type Scope,
-  StaleNode,
-  webUrl,
-} from '@/server/browser/page';
+import { createDesktopBrowsers } from '@/server/browser/desktop';
+import { type PageMemory, type Scope, webUrl } from '@/server/browser/page';
+import { BrowserRefusal, replyTooLarge } from '@/server/browser/refusal';
 import type { LinkService } from '@/server/link/service';
 
 import { createPaneChecks } from './check';
@@ -28,7 +21,6 @@ import {
   clickScreen,
   listPages,
   navigateScreen,
-  ReplyTooLarge,
   screenshotScreen,
   snapshotScreen,
   typeScreen,
@@ -68,25 +60,16 @@ type Owner = Caller & { key: string; conversation: string };
 const RELAYED = { relayed: true } as const;
 
 const refusalOf = (error: unknown): PaneRefusal => {
-  if (error instanceof PaneMissing) return { code: 'pane-missing' };
+  if (error instanceof BrowserRefusal) return error.refusal;
 
-  if (error instanceof PageNotFound || error instanceof UnknownTab) return { code: 'not-found' };
-
-  if (error instanceof Refused && error.reason) return { code: 'refused', reason: error.reason };
-
-  if (error instanceof AddressRefused) return { code: 'refused', reason: 'address' };
-
-  if (error instanceof StaleNode) return { code: 'refused', reason: 'stale' };
-
-  if (error instanceof ResponseTooLarge || error instanceof ReplyTooLarge)
-    return { code: 'refused', reason: 'too-large' };
+  if (error instanceof ResponseTooLarge) return { code: 'refused', reason: 'too-large' };
 
   return { code: 'failed' };
 };
 
 const tooLarge = (operation: PaneOperation, reply: object) => {
   if (Buffer.byteLength(JSON.stringify(reply)) > PANE_OPERATIONS[operation].responseLimit)
-    throw new ReplyTooLarge();
+    throw replyTooLarge();
 };
 
 // A tab that moved to this computer's own pages keeps its address and title here.
@@ -228,11 +211,16 @@ const answerFor =
     } catch (error) {
       const refusal = refusalOf(error);
 
-      // The code and the error's kind alone: a page's address or text never reaches the log.
-      logger.info('A linked pane {operation} was turned down: {code} ({kind})', {
+      // The code and the reason or error's kind alone: a page's address or text never reaches the log.
+      logger.info('A linked pane {operation} was turned down: {code} ({why})', {
         operation,
         code: refusal.code,
-        kind: error instanceof Error ? error.constructor.name : typeof error,
+        why:
+          refusal.code === 'refused'
+            ? refusal.reason
+            : error instanceof Error
+              ? error.constructor.name
+              : typeof error,
       });
 
       return { refusal };
@@ -258,7 +246,7 @@ const browserOperations = (panes: Panes, answer: Answer): Pick<PaneHandlers, Bro
 
       const browser = browserOf(panes, owner);
 
-      if (!browser) throw new UnknownTab('This browser was closed.');
+      if (!browser) throw new BrowserRefusal('This browser was closed.', { code: 'not-found' });
 
       return { browser, screen };
     }),

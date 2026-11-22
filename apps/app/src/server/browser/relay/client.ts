@@ -7,6 +7,8 @@ import { PaneMissing } from '@/server/browser/desktop';
 import { PaneRefusedError } from '@/server/link/pane';
 import type { LinkService } from '@/server/link/service';
 
+import { PANE_MISSING } from './refusal-messages';
+
 const logger = getLogger(['visor', 'browser', 'relay']);
 
 type PaneLink = Pick<LinkService, 'view' | 'paneRequest'>;
@@ -25,9 +27,6 @@ export type PaneHost = { url: string; name: string };
 const STATE_BATCH = 50;
 
 const MAX_ADDRESS = 2048;
-
-const PANE_MISSING =
-  "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome endpoint.";
 
 const chunks = <T>(items: readonly T[], size: number) =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>

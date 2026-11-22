@@ -6,8 +6,9 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
+import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 
-import { AddressRefused } from '@/server/browser/page';
+import { BrowserRefusal } from '@/server/browser/refusal';
 import { createBrowserTools } from '@/server/browser/tools';
 import type { DeviceScreens } from '@/server/devices/screens';
 import { PaneRefusedError } from '@/server/link/pane';
@@ -123,10 +124,14 @@ test("this machine's devices stay here, and pages go to the pane's computer", as
 test("an address on this computer is refused before it's sent", async () => {
   const { tools, calls } = relayedTools(() => ({ text: 'navigated' }));
 
-  for (const url of ['file:///etc/hosts', 'http://127.0.0.1:3141/'])
-    await expect(
-      invoke(tools, 'screen_navigate', { screen: 'page:T1', url }),
-    ).rejects.toBeInstanceOf(AddressRefused);
+  for (const url of ['file:///etc/hosts', 'http://127.0.0.1:3141/']) {
+    const refused = invoke(tools, 'screen_navigate', { screen: 'page:T1', url });
+
+    await expect(refused).rejects.toBeInstanceOf(BrowserRefusal);
+    await expect(refused).rejects.toMatchObject({
+      refusal: { code: 'refused', reason: 'address' },
+    });
+  }
 
   expect(calls).toEqual([]);
 });
@@ -139,6 +144,59 @@ test("the agent hears the pane's refusal in Visor's words", async () => {
   await expect(invoke(tools, 'screen_snapshot', { screen: 'page:T1' })).rejects.toThrow(
     "Let linked instances use this Mac's browser pane in that computer's Settings",
   );
+});
+
+test('each refusal the computer names reaches the agent in its own words', async () => {
+  let refusal: PaneRefusal = { code: 'failed' };
+
+  const { tools } = relayedTools(() => {
+    throw new PaneRefusedError(refusal);
+  });
+
+  const cases: [PaneRefusal, string, string][] = [
+    [
+      { code: 'not-found' },
+      'screen_snapshot',
+      "That screen isn't one of this chat's pages on Mac. List the screens again with screen_list.",
+    ],
+    [
+      { code: 'pane-missing' },
+      'screen_snapshot',
+      "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome endpoint.",
+    ],
+    [
+      { code: 'failed' },
+      'screen_snapshot',
+      "The browser pane on Mac couldn't do that. Try again, or take a fresh screen_snapshot.",
+    ],
+    [
+      { code: 'refused', reason: 'address' },
+      'screen_snapshot',
+      "The pane on Mac opens only web addresses, never that computer's files or loopback, so nothing happened.",
+    ],
+    [
+      { code: 'refused', reason: 'stale' },
+      'screen_snapshot',
+      'That element number is from an older snapshot of the page, so nothing happened.',
+    ],
+    [
+      { code: 'refused', reason: 'too-large' },
+      'screen_snapshot',
+      'The page is too large to snapshot',
+    ],
+    [{ code: 'refused', reason: 'too-large' }, 'screen_screenshot', 'The screenshot is too large'],
+    [
+      { code: 'refused', reason: 'secret' },
+      'screen_snapshot',
+      'That is a password or credential field, which screen_type never fills.',
+    ],
+  ];
+
+  for (const [named, tool, message] of cases) {
+    refusal = named;
+
+    await expect(invoke(tools, tool, { screen: 'page:T1' })).rejects.toThrow(message);
+  }
 });
 
 test('a screenshot from the other computer is saved here, at the size it came', async () => {

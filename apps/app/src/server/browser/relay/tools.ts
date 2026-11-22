@@ -1,58 +1,21 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolExecutionResult } from '@earendil-works/pi-durable';
-import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 import * as z from 'zod';
 
-import { PaneMissing } from '@/server/browser/desktop';
 import { listedDevices } from '@/server/browser/device-tools';
-import {
-  output,
-  pageOf,
-  REFUSALS,
-  safeUrl,
-  saveScreenshot,
-  type Scope,
-  SCREENSHOT_TOO_LARGE,
-  SNAPSHOT_TOO_LARGE,
-  webUrl,
-} from '@/server/browser/page';
+import { output, pageOf, safeUrl, saveScreenshot, type Scope, webUrl } from '@/server/browser/page';
+import { BrowserRefusal } from '@/server/browser/refusal';
 import { isDeviceScreen, pageScreen } from '@/server/devices/screens';
 import { chatSizedImage, sizedScreenshot } from '@/server/images/screenshot';
 import { PaneRefusedError } from '@/server/link/pane';
 import { textOutput } from '@/server/tools/text-output';
 
 import type { PageOperation, PaneRelay } from './client';
-
-type Reason = Extract<PaneRefusal, { code: 'refused' }>['reason'];
-
-const reasons = (host: string, operation: PageOperation | 'open') =>
-  ({
-    ...REFUSALS,
-    address: `The pane on ${host} opens only web addresses, never that computer's files or loopback, so nothing happened.`,
-    stale:
-      'That element number is from an older snapshot of the page, so nothing happened. Take a fresh screen_snapshot and use its number.',
-    'too-large': operation === 'screenshot' ? SCREENSHOT_TOO_LARGE : SNAPSHOT_TOO_LARGE,
-  }) satisfies Record<Reason, string>;
-
-// What the agent hears when the host turned it down, in Visor's words, never the host's.
-const refusalMessage = (refusal: PaneRefusal, host: string, operation: PageOperation | 'open') => {
-  switch (refusal.code) {
-    case 'off':
-      return `Visor on ${host} doesn't let linked instances use its browser pane. Ask the owner to turn on Let linked instances use this Mac's browser pane in that computer's Settings.`;
-    case 'pane-missing':
-      return `The browser pane on ${host} didn't appear. Ask the owner to open this chat in that computer's Visor window.`;
-    case 'not-found':
-      return `That screen isn't one of this chat's pages on ${host}. List the screens again with screen_list.`;
-    case 'refused':
-      return reasons(host, operation)[refusal.reason];
-    case 'failed':
-      return `The browser pane on ${host} couldn't do that. Try again, or take a fresh screen_snapshot.`;
-  }
-};
+import { agentMessage } from './refusal-messages';
 
 const told = (relay: PaneRelay, operation: PageOperation | 'open') => (error: unknown) => {
   if (error instanceof PaneRefusedError)
-    throw new Error(refusalMessage(error.refusal, relay.host.name, operation), { cause: error });
+    throw new Error(agentMessage(error.refusal, relay.host.name, operation), { cause: error });
 
   throw error;
 };
@@ -86,7 +49,8 @@ const relayedList = async (scope: Scope, relay: PaneRelay, signal?: AbortSignal)
   const { pages } = await relay
     .run('list', { conversation: relay.conversation }, signal)
     .catch((error: unknown) => {
-      if (error instanceof PaneMissing) return { pages: [] };
+      if (error instanceof BrowserRefusal && error.refusal.code === 'pane-missing')
+        return { pages: [] };
 
       return told(relay, 'list')(error);
     });

@@ -27,6 +27,7 @@ import {
   ResponseTooLarge,
 } from './cdp';
 import { isThisComputer } from './local-address';
+import { BrowserRefusal } from './refusal';
 import { changedLines, formatTree, MAX_LINES, type Numbering } from './snapshot';
 
 // The pages an item owns: its desktop browser pane, or its private context in configured Chrome.
@@ -98,13 +99,11 @@ const MUTATION_RESULTS = {
   'new-password': 'filled new password',
 } as const;
 
-/** A relayed pane was asked for an address on this computer; the message holds nothing from the page. */
-export class AddressRefused extends Error {}
-
 const refuseLocal = (url: URL) => {
   if (!['http:', 'https:'].includes(url.protocol) || isThisComputer(url.hostname))
-    throw new AddressRefused(
+    throw new BrowserRefusal(
       'A pane on another computer opens only web addresses, never its files or loopback.',
+      { code: 'refused', reason: 'address' },
     );
 };
 
@@ -228,21 +227,14 @@ export const REFUSALS = {
     'That input takes a date, a choice, a file or another value that isn’t typed text, so nothing was filled. Use the page’s own controls with screen_click.',
 } as const satisfies Record<PanePageRefusal, string>;
 
-/** The page refused an action for one of REFUSALS' reasons; its message holds nothing from the page. */
-export class Refused extends Error {
-  constructor(
-    message: string,
-    readonly reason?: PanePageRefusal,
-  ) {
-    super(message);
+/** The page refused an action, for one of REFUSALS' reasons when it named one. */
+export class Refused extends BrowserRefusal {
+  constructor(message: string, reason?: PanePageRefusal) {
+    super(message, reason ? { code: 'refused', reason } : { code: 'failed' });
   }
 }
 
-/** The page isn't one of this conversation's, or isn't on the web any more. */
-export class PageNotFound extends Error {}
-
-/** A node from a snapshot of a document the page no longer shows. */
-export class StaleNode extends Error {}
+const STALE = { code: 'refused', reason: 'stale' } as const;
 
 const isReason = (answer: unknown): answer is keyof typeof REFUSALS =>
   typeof answer === 'string' && Object.hasOwn(REFUSALS, answer);
@@ -361,8 +353,9 @@ export const withPage = async <T>(
   const page = (await pages(config, signal)).find((item) => item.id === pageId);
 
   if (!page)
-    throw new PageNotFound(
+    throw new BrowserRefusal(
       'Browser page not found. List this conversation’s screens with screen_list.',
+      { code: 'not-found' },
     );
 
   const cdp = await connect(page.debuggerUrl, signal ?? AbortSignal.timeout(10000), {
@@ -508,7 +501,7 @@ export const mutate = async (
       Date.now() - observed.created > 120000 ||
       !sameFrame(current, observed.frame)
     )
-      throw new StaleNode('Stale browser node. Take a fresh snapshot.');
+      throw new BrowserRefusal('Stale browser node. Take a fresh snapshot.', STALE);
 
     const objectId = await isolatedObject(cdp, current.id, backendNodeId);
     const latest = await frame(cdp);
@@ -516,7 +509,7 @@ export const mutate = async (
     webUrl(latest.url, config);
 
     if (!sameFrame(latest, observed.frame))
-      throw new StaleNode('Page changed. Take a fresh snapshot.');
+      throw new BrowserRefusal('Page changed. Take a fresh snapshot.', STALE);
 
     const result = record(
       await cdp.send('Runtime.callFunctionOn', {

@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-const PANE_REFUSAL_REASONS = [
+const PANE_PAGE_REFUSALS = [
   'detached',
   'frame',
   'moved',
@@ -15,22 +15,20 @@ const PANE_REFUSAL_REASONS = [
   'not-plain',
   'number',
   'input-type',
-  'address',
-  'stale',
-  'too-large',
 ] as const;
+
+const PANE_RELAY_REFUSALS = ['address', 'stale', 'too-large'] as const;
 
 /** Why this computer turned an operation down; nothing in it comes from a page. */
 export const PaneRefusalSchema = z.discriminatedUnion('code', [
   z.object({ code: z.enum(['off', 'pane-missing', 'not-found', 'failed']) }),
-  z.object({ code: z.literal('refused'), reason: z.enum(PANE_REFUSAL_REASONS) }),
+  z.object({
+    code: z.literal('refused'),
+    reason: z.enum([...PANE_PAGE_REFUSALS, ...PANE_RELAY_REFUSALS]),
+  }),
 ]);
 
-/** A reason the page itself gave; server/browser/page.ts keys its messages by these. */
-export type PanePageRefusal = Exclude<
-  (typeof PANE_REFUSAL_REASONS)[number],
-  'address' | 'stale' | 'too-large'
->;
+export type PanePageRefusal = (typeof PANE_PAGE_REFUSALS)[number];
 
 export type PaneRefusal = z.output<typeof PaneRefusalSchema>;
 
