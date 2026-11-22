@@ -178,7 +178,10 @@ const conversationRoutes = (app: Application, events: Events) =>
     .route('/', createAgentDefinitionRoutes(app.models))
     .route('/', createCouncilListRoutes(app))
     .route('/', createProjectRoutes(app.projects))
-    .route('/', createChatRoutes(app.chats))
+    .route(
+      '/',
+      createChatRoutes({ createChat: app.chats.createChat, snapshot: app.conversations.snapshot }),
+    )
     .route('/', createTicketAdmissionRoutes(app.jira))
     .use(`${TICKET}/*`, knownKey)
     .route('/', createPiForkRoutes(app.piFork))

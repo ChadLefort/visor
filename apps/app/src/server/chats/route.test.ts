@@ -1,0 +1,102 @@
+import { expect, it } from 'bun:test';
+
+import type { NewChatInput } from '@visor/shared/chats';
+import type { Message } from '@visor/shared/types';
+import { Hono } from 'hono';
+
+import type { ApiEnv } from '@/lib/http/middleware.server';
+import { mountRoutes } from '@/lib/http/routes.fixture';
+import { ticket } from '@/server/frame/today.fixture';
+
+import { createChatRoutes } from './route';
+
+const PARENT = 'chat-6e74fa44-688e-4f9d-b9aa-4b313f38bcd3';
+
+const parent = ticket({
+  key: PARENT,
+  kind: 'chat',
+  summary: 'Fix the flaky deploy',
+  repository: '/project-a',
+});
+
+const long = `It retries the upload ${'three times. '.repeat(200)}`;
+
+const messages: Message[] = [
+  { id: 'ask', role: 'user', text: 'The deploy keeps failing on Tower.' },
+  { id: 'stage', role: 'user', source: 'workflow', text: 'Stage instructions.' },
+  {
+    id: 'run',
+    role: 'user',
+    text: 'ls',
+    shell: {
+      command: 'ls',
+      shared: false,
+      requestId: 'run-1',
+      output: '',
+      truncated: false,
+      status: 'done',
+      exitCode: 0,
+      startedAt: 0,
+      durationMs: 0,
+    },
+  },
+  { id: 'long', role: 'assistant', text: long },
+];
+
+const started = async (body: object) => {
+  const chats: NewChatInput[] = [];
+  const asked: string[] = [];
+
+  const routes = new Hono<ApiEnv>()
+    .use(async (c, next) => {
+      c.set('session', { owner: { id: 'owner' } } as never);
+      await next();
+    })
+    .route(
+      '/',
+      createChatRoutes({
+        createChat: async (input) => {
+          chats.push(input);
+
+          return ticket({ key: 'chat-side', kind: 'chat', summary: input.content });
+        },
+        snapshot: async (key) => {
+          asked.push(key);
+
+          return { ticket: parent, messages };
+        },
+      }),
+    );
+
+  const response = await mountRoutes('/api', routes).request('/api/chats', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content: 'why three retries?', mode: 'folder', ...body }),
+  });
+
+  return { status: response.status, chats, asked };
+};
+
+it('starts a side chat with the conversation it was asked from as its background', async () => {
+  const { status, chats, asked } = await started({ sideOf: PARENT });
+  const context = chats[0]?.context ?? '';
+
+  expect(status).toBe(201);
+  expect(asked).toEqual([PARENT]);
+  expect(chats[0]).not.toHaveProperty('sideOf');
+  expect(context).toStartWith(
+    `The owner asked this in passing from the conversation "Fix the flaky deploy" (${PARENT}, /chat/${PARENT}).`,
+  );
+  expect(context).toContain('It works in /project-a.');
+  expect(context).toContain('Owner: The deploy keeps failing on Tower.\n\nVisor: It retries');
+  expect(context).not.toContain('Stage instructions');
+  expect(context).not.toContain('Owner: ls');
+  expect(context).toEndWith(`Visor: ${long.slice(0, 2_000)}…`);
+});
+
+it('keeps a chat without a parent as it was asked', async () => {
+  const { chats, asked } = await started({ context: 'Background.' });
+
+  expect(asked).toEqual([]);
+  expect(chats[0]?.context).toBe('Background.');
+});

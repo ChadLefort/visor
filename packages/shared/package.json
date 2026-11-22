@@ -90,6 +90,7 @@
     "./sharing": "./src/sharing.ts",
     "./network-names": "./src/network-names.ts",
     "./certificates": "./src/certificates.ts",
+    "./side-chat": "./src/side-chat.ts",
     "./subagent-files": "./src/subagent-files.ts",
     "./integrations/beszel": "./src/integrations/beszel.ts",
     "./integrations/beszel-format": "./src/integrations/beszel-format.ts",
