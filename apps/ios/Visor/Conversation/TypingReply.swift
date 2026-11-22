@@ -67,7 +67,13 @@ final class ReplyTyping {
 
     guard let last = head.last, let first = MarkdownText.blocks(tail).first else { return 0 }
 
-    return MarkdownText.gap(after: last, before: first)
+    // One MarkdownText joins a list or quote that goes on after a blank line, so the halves sit as
+    // its items or lines do.
+    switch (last, first) {
+    case (.list, .list): return 6
+    case (.quote, .quote): return 5
+    default: return MarkdownText.gap(after: last, before: first)
+    }
   }
 
   // The first `length` UTF-16 units, short of a letter whose second half hasn't typed yet.

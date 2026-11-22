@@ -1782,6 +1782,862 @@
           "shown": 61
         }
       ]
+    },
+    {
+      "name": "a reply of several blocks arriving in chunks types through each",
+      "text": "",
+      "shown": 0,
+      "ended": false,
+      "steps": [
+        {
+          "at": 16,
+          "shown": 0
+        },
+        {
+          "at": 32,
+          "shown": 0
+        },
+        {
+          "at": 48,
+          "shown": 0
+        },
+        {
+          "at": 64,
+          "shown": 0
+        },
+        {
+          "at": 80,
+          "shown": 0
+        },
+        {
+          "at": 96,
+          "shown": 0
+        },
+        {
+          "at": 112,
+          "shown": 0
+        },
+        {
+          "at": 128,
+          "text": "## Steps\n\n1. Open `src/l",
+          "shown": 5
+        },
+        {
+          "at": 144,
+          "shown": 7
+        },
+        {
+          "at": 160,
+          "shown": 8
+        },
+        {
+          "at": 176,
+          "shown": 14
+        },
+        {
+          "at": 192,
+          "shown": 15
+        },
+        {
+          "at": 208,
+          "shown": 16
+        },
+        {
+          "at": 224,
+          "shown": 17
+        },
+        {
+          "at": 240,
+          "text": "## Steps\n\n1. Open `src/login.ts`\n\n2. Change the ",
+          "shown": 33
+        },
+        {
+          "at": 256,
+          "shown": 33
+        },
+        {
+          "at": 272,
+          "shown": 33
+        },
+        {
+          "at": 288,
+          "shown": 33
+        },
+        {
+          "at": 304,
+          "shown": 38
+        },
+        {
+          "at": 320,
+          "shown": 40
+        },
+        {
+          "at": 336,
+          "shown": 42
+        },
+        {
+          "at": 352,
+          "shown": 43
+        },
+        {
+          "at": 368,
+          "text": "## Steps\n\n1. Open `src/login.ts`\n\n2. Change the fallback to `/`\n\n```ts\ne",
+          "shown": 45
+        },
+        {
+          "at": 384,
+          "shown": 46
+        },
+        {
+          "at": 400,
+          "shown": 47
+        },
+        {
+          "at": 416,
+          "shown": 48
+        },
+        {
+          "at": 432,
+          "shown": 50
+        },
+        {
+          "at": 448,
+          "shown": 52
+        },
+        {
+          "at": 464,
+          "shown": 54
+        },
+        {
+          "at": 480,
+          "text": "## Steps\n\n1. Open `src/login.ts`\n\n2. Change the fallback to `/`\n\n```ts\nexport const redirectAfte",
+          "shown": 56
+        },
+        {
+          "at": 496,
+          "shown": 58
+        },
+        {
+          "at": 512,
+          "shown": 59
+        },
+        {
+          "at": 528,
+          "shown": 59
+        },
+        {
+          "at": 544,
+          "shown": 60
+        },
+        {
+          "at": 560,
+          "shown": 60
+        },
+        {
+          "at": 576,
+          "shown": 60
+        },
+        {
+          "at": 592,
+          "shown": 60
+        },
+        {
+          "at": 608,
+          "text": "## Steps\n\n1. Open `src/login.ts`\n\n2. Change the fallback to `/`\n\n```ts\nexport const redirectAfterLogin = (next: string |",
+          "shown": 60
+        },
+        {
+          "at": 624,
+          "shown": 60
+        },
+        {
+          "at": 640,
+          "shown": 60
+        },
+        {
+          "at": 656,
+          "shown": 60
+        },
+        {
+          "at": 672,
+          "shown": 60
+        },
+        {
+          "at": 688,
+          "shown": 60
+        },
+        {
+          "at": 704,
+          "shown": 60
+        },
+        {
+          "at": 720,
+          "text": "## Steps\n\n1. Open `src/login.ts`\n\n2. Change the fallback to `/`\n\n```ts\nexport const redirectAfterLogin = (next: string | null) => next ?? \"/\";\n`",
+          "shown": 90
+        },
+        {
+          "at": 736,
+          "shown": 108
+        },
+        {
+          "at": 752,
+          "shown": 127
+        },
+        {
+          "at": 768,
+          "shown": 143
+        },
+        {
+          "at": 784,
+          "shown": 143
+        },
+        {
+          "at": 800,
+          "shown": 143
+        },
+        {
+          "at": 816,
+          "shown": 143
+        },
+        {
+          "at": 832,
+          "shown": 143
+        },
+        {
+          "at": 848,
+          "text": "## Steps\n\n1. Open `src/login.ts`\n\n2. Change the fallback to `/`\n\n```ts\nexport const redirectAfterLogin = (next: string | null) => next ?? \"/\";\n```\n\n| Case | Lands on |\n",
+          "shown": 143
+        },
+        {
+          "at": 864,
+          "shown": 143
+        },
+        {
+          "at": 880,
+          "shown": 143
+        },
+        {
+          "at": 896,
+          "shown": 143
+        },
+        {
+          "at": 912,
+          "shown": 143
+        },
+        {
+          "at": 928,
+          "shown": 143
+        },
+        {
+          "at": 944,
+          "shown": 143
+        },
+        {
+          "at": 960,
+          "text": "## Steps\n\n1. Open `src/login.ts`\n\n2. Change the fallback to `/`\n\n```ts\nexport const redirectAfterLogin = (next: string | null) => next ?? \"/\";\n```\n\n| Case | Lands on |\n| --- | --- |\n| no next ",
+          "shown": 182
+        },
+        {
+          "at": 976,
+          "shown": 182
+        },
+        {
+          "at": 992,
+          "shown": 182
+        },
+        {
+          "at": 1008,
+          "shown": 185
+        },
+        {
+          "at": 1024,
+          "shown": 185
+        },
+        {
+          "at": 1040,
+          "shown": 186
+        },
+        {
+          "at": 1056,
+          "shown": 187
+        },
+        {
+          "at": 1072,
+          "shown": 188
+        },
+        {
+          "at": 1088,
+          "text": "## Steps\n\n1. Open `src/login.ts`\n\n2. Change the fallback to `/`\n\n```ts\nexport const redirectAfterLogin = (next: string | null) => next ?? \"/\";\n```\n\n| Case | Lands on |\n| --- | --- |\n| no next | / |\n\n> Then run **all*",
+          "shown": 189
+        },
+        {
+          "at": 1104,
+          "shown": 190
+        },
+        {
+          "at": 1120,
+          "shown": 192
+        },
+        {
+          "at": 1136,
+          "shown": 202
+        },
+        {
+          "at": 1152,
+          "shown": 203
+        },
+        {
+          "at": 1168,
+          "shown": 204
+        },
+        {
+          "at": 1184,
+          "shown": 206
+        },
+        {
+          "at": 1200,
+          "text": "## Steps\n\n1. Open `src/login.ts`\n\n2. Change the fallback to `/`\n\n```ts\nexport const redirectAfterLogin = (next: string | null) => next ?? \"/\";\n```\n\n| Case | Lands on |\n| --- | --- |\n| no next | / |\n\n> Then run **all** the checks.\n",
+          "shown": 207
+        },
+        {
+          "at": 1216,
+          "shown": 208
+        },
+        {
+          "at": 1232,
+          "shown": 209
+        },
+        {
+          "at": 1248,
+          "shown": 210
+        },
+        {
+          "at": 1264,
+          "shown": 218
+        },
+        {
+          "at": 1280,
+          "shown": 218
+        },
+        {
+          "at": 1296,
+          "shown": 218
+        },
+        {
+          "at": 1312,
+          "shown": 218
+        },
+        {
+          "at": 1328,
+          "shown": 219
+        },
+        {
+          "at": 1344,
+          "shown": 220
+        },
+        {
+          "at": 1360,
+          "shown": 221
+        },
+        {
+          "at": 1376,
+          "shown": 222
+        },
+        {
+          "at": 1392,
+          "shown": 224
+        },
+        {
+          "at": 1408,
+          "shown": 226
+        },
+        {
+          "at": 1424,
+          "shown": 228
+        },
+        {
+          "at": 1440,
+          "shown": 230
+        },
+        {
+          "at": 1456,
+          "shown": 230
+        },
+        {
+          "at": 1472,
+          "shown": 230
+        },
+        {
+          "at": 1488,
+          "shown": 230
+        },
+        {
+          "at": 1504,
+          "shown": 230
+        },
+        {
+          "at": 1520,
+          "shown": 230
+        },
+        {
+          "at": 1536,
+          "shown": 230
+        },
+        {
+          "at": 1552,
+          "shown": 230
+        },
+        {
+          "at": 1568,
+          "shown": 230
+        },
+        {
+          "at": 1584,
+          "shown": 230
+        },
+        {
+          "at": 1600,
+          "shown": 230
+        },
+        {
+          "at": 1616,
+          "shown": 230
+        },
+        {
+          "at": 1632,
+          "shown": 230
+        },
+        {
+          "at": 1648,
+          "shown": 230
+        },
+        {
+          "at": 1664,
+          "shown": 230
+        },
+        {
+          "at": 1680,
+          "shown": 230
+        },
+        {
+          "at": 1696,
+          "shown": 230
+        },
+        {
+          "at": 1712,
+          "shown": 230
+        },
+        {
+          "at": 1728,
+          "shown": 230
+        },
+        {
+          "at": 1744,
+          "shown": 230
+        },
+        {
+          "at": 1760,
+          "shown": 230
+        },
+        {
+          "at": 1776,
+          "shown": 230
+        },
+        {
+          "at": 1792,
+          "shown": 230
+        },
+        {
+          "at": 1808,
+          "shown": 230
+        },
+        {
+          "at": 1824,
+          "shown": 230
+        },
+        {
+          "at": 1840,
+          "shown": 230
+        },
+        {
+          "at": 1856,
+          "shown": 230
+        },
+        {
+          "at": 1872,
+          "shown": 230
+        },
+        {
+          "at": 1888,
+          "shown": 230
+        },
+        {
+          "at": 1904,
+          "shown": 230
+        },
+        {
+          "at": 1920,
+          "shown": 230
+        },
+        {
+          "at": 1936,
+          "shown": 230
+        },
+        {
+          "at": 1952,
+          "shown": 230
+        },
+        {
+          "at": 1968,
+          "shown": 230
+        },
+        {
+          "at": 1984,
+          "shown": 230
+        },
+        {
+          "at": 2000,
+          "shown": 230
+        },
+        {
+          "at": 2016,
+          "shown": 230
+        },
+        {
+          "at": 2032,
+          "shown": 230
+        },
+        {
+          "at": 2048,
+          "shown": 230
+        },
+        {
+          "at": 2064,
+          "shown": 230
+        },
+        {
+          "at": 2080,
+          "shown": 230
+        },
+        {
+          "at": 2096,
+          "shown": 230
+        },
+        {
+          "at": 2112,
+          "shown": 230
+        },
+        {
+          "at": 2128,
+          "shown": 230
+        },
+        {
+          "at": 2144,
+          "shown": 230
+        },
+        {
+          "at": 2160,
+          "shown": 230
+        },
+        {
+          "at": 2176,
+          "shown": 230
+        },
+        {
+          "at": 2192,
+          "shown": 230
+        },
+        {
+          "at": 2208,
+          "shown": 230
+        },
+        {
+          "at": 2224,
+          "shown": 230
+        },
+        {
+          "at": 2240,
+          "shown": 230
+        },
+        {
+          "at": 2256,
+          "shown": 230
+        },
+        {
+          "at": 2272,
+          "shown": 230
+        },
+        {
+          "at": 2288,
+          "shown": 230
+        },
+        {
+          "at": 2304,
+          "shown": 230
+        },
+        {
+          "at": 2320,
+          "shown": 230
+        },
+        {
+          "at": 2336,
+          "shown": 230
+        },
+        {
+          "at": 2352,
+          "shown": 230
+        },
+        {
+          "at": 2368,
+          "shown": 230
+        },
+        {
+          "at": 2384,
+          "shown": 230
+        },
+        {
+          "at": 2400,
+          "shown": 230
+        },
+        {
+          "at": 2416,
+          "shown": 230
+        },
+        {
+          "at": 2432,
+          "shown": 230
+        },
+        {
+          "at": 2448,
+          "shown": 230
+        },
+        {
+          "at": 2464,
+          "shown": 230
+        },
+        {
+          "at": 2480,
+          "shown": 230
+        },
+        {
+          "at": 2496,
+          "shown": 230
+        },
+        {
+          "at": 2512,
+          "shown": 230
+        },
+        {
+          "at": 2528,
+          "shown": 230
+        },
+        {
+          "at": 2544,
+          "shown": 230
+        },
+        {
+          "at": 2560,
+          "shown": 230
+        },
+        {
+          "at": 2576,
+          "shown": 230
+        },
+        {
+          "at": 2592,
+          "shown": 230
+        },
+        {
+          "at": 2608,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2624,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2640,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2656,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2672,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2688,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2704,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2720,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2736,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2752,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2768,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2784,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2800,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2816,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2832,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2848,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2864,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2880,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2896,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2912,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2928,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2944,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2960,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2976,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 2992,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3008,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3024,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3040,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3056,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3072,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3088,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3104,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3120,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3136,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3152,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3168,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3184,
+          "ended": true,
+          "shown": 230
+        },
+        {
+          "at": 3200,
+          "ended": true,
+          "shown": 230
+        }
+      ]
     }
   ]
 }

@@ -73,6 +73,14 @@ struct TypingTests {
     #expect(TypingUnits.withCursor("Above\n\n---") == nil)
   }
 
+  @Test func theHeadSettlesAtTheLastBlankLineOutsideCode() {
+    #expect(TypingUnits.settled("One\n\nTwo") == 5)
+    #expect(TypingUnits.settled("One\n\n  indented") == 0)
+    #expect(TypingUnits.settled("```\na\n\nb") == 0)
+    #expect(TypingUnits.settled("```\na\n```\n\nNext") == 11)
+    #expect(TypingUnits.settled("One\n\n") == 0)
+  }
+
   @Test func theCursorBlinksTwiceAndGoes() {
     #expect(
       [0, 399, 400, 799, 800, 1199, 1200].map { Reveal.cursorLit(after: $0) } == [
