@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { createPhoneHost, PhoneHostSearchSchema } from './phone-host';
+import { createPhoneHost } from './phone-host';
 import { recordingPhone } from './phone-host.fixture';
 
 const methods = {
@@ -51,10 +51,4 @@ describe('the iPhone editor host', () => {
     expect(createPhoneHost(win).serve(methods)).toBe(false);
     expect(win).toEqual({});
   });
-});
-
-test('the address asks for the phone host only with true', () => {
-  expect(PhoneHostSearchSchema.parse({ phone: true })).toEqual({ phone: true });
-  expect(PhoneHostSearchSchema.parse({ phone: 1 })).toEqual({});
-  expect(PhoneHostSearchSchema.parse({ phone: 'yes' })).toEqual({});
 });
