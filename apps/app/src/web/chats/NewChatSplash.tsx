@@ -12,7 +12,7 @@ type NewChatSplashProps = { project?: Project; hello: string };
 export const NewChatSplash: FC<NewChatSplashProps> = ({ project, hello }) => (
   <div className="new-chat-splash">
     <SentinelMark className="new-chat-mark" size={128} />
-    <TypedText as="h1" id="new-chat-title" text={hello} />
+    <TypedText as="h1" id="new-chat-title" text={hello} once="greeting" />
     {project && <p className="new-chat-intro">What are we working on in {project.name}?</p>}
     {project && (
       <div className="new-chat-options">

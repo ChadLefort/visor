@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Text that types out a letter at a time in monospace with the accent's block caret after it, as the
 /// web's `TypedText` does: 110 ms a letter, then the caret blinks twice and goes. The line keeps its
-/// whole width from the start, so typing never moves it.
+/// whole width from the start, so typing never moves it. It types only once a launch; later it shows whole.
 struct TypedText: View {
   let text: String
   var size: CGFloat = 28
@@ -11,6 +11,8 @@ struct TypedText: View {
   @State private var caret = true
 
   private static let letter = Duration.milliseconds(110)
+  /// Whether a greeting has typed out since the app launched; it stands still after that.
+  @MainActor private static var typedOnce = false
 
   var body: some View {
     let letters = Array(text)
@@ -36,7 +38,7 @@ struct TypedText: View {
   }
 
   private func type(_ letters: [Character]) async {
-    guard !reduceMotion else {
+    guard !reduceMotion, !Self.typedOnce || shown > 0 else {
       shown = letters.count
       caret = false
 
@@ -55,6 +57,8 @@ struct TypedText: View {
 
       shown += 1
     }
+
+    Self.typedOnce = true
 
     for lit in [false, true, false] {
       try? await Task.sleep(for: .milliseconds(400))

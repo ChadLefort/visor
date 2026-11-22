@@ -42,6 +42,13 @@
     typed-caret-along var(--typing) steps(var(--letters)) both,
     typed-caret-blink 0.8s step-end var(--typing) infinite;
 }
+/* A line that has already typed out once since the page loaded shows whole, with no caret. */
+.typed-text-still .typed-letters {
+  animation: none;
+}
+.typed-text-still::after {
+  display: none;
+}
 @keyframes typed-letters {
   from {
     clip-path: inset(0 100% 0 0);

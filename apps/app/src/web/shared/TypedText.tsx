@@ -1,8 +1,11 @@
-import type { CSSProperties, FC } from 'react';
+import { type CSSProperties, type FC, useEffect, useState } from 'react';
 
 import { LETTER_MS } from './sentinel-eye';
 
 import './assets/typed-text.css';
+
+// The lines that have typed out since the page loaded, by their `once` name.
+const typed = new Set<string>();
 
 type TypedTextProps = {
   text: string;
@@ -11,6 +14,8 @@ type TypedTextProps = {
   className?: string;
   /** Keep the caret blinking after the last letter, so a centred line stays centred on it. */
   keepCaret?: boolean;
+  /** Types out only the first time a line by this name shows after the page loads, then stands still. */
+  once?: string;
 };
 
 /**
@@ -24,12 +29,28 @@ export const TypedText: FC<TypedTextProps> = ({
   id,
   className,
   keepCaret = false,
-}) => (
-  <Tag
-    id={id}
-    className={['typed-text', keepCaret && 'typed-text-kept', className].filter(Boolean).join(' ')}
-    style={{ '--letters': text.length, '--letter-ms': `${LETTER_MS}ms` } as CSSProperties}
-  >
-    <span className="typed-letters">{text}</span>
-  </Tag>
-);
+  once,
+}) => {
+  const [still] = useState(() => once !== undefined && typed.has(once));
+
+  useEffect(() => {
+    if (once !== undefined) typed.add(once);
+  }, [once]);
+
+  return (
+    <Tag
+      id={id}
+      className={[
+        'typed-text',
+        keepCaret && 'typed-text-kept',
+        still && 'typed-text-still',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={{ '--letters': text.length, '--letter-ms': `${LETTER_MS}ms` } as CSSProperties}
+    >
+      <span className="typed-letters">{text}</span>
+    </Tag>
+  );
+};
