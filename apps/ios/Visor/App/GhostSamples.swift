@@ -44,7 +44,7 @@ enum GhostSamples {
 
   static let pulls: [GithubPull] = decode(
     summaries.prefix(5).enumerated().map { index, title in
-      #"{"repository":"visor/app","number":\#(index + 100),"title":"\#(title)","url":"","author":"someone","draft":false,"state":"open","branch":"ghost-branch-\#(index)","base":"main","additions":1,"deletions":1,"review":"none","mergeable":"mergeable","checks":"passed","labels":[],"updatedAt":"\#(at)"}"#
+      #"{"repository":"visor/app","number":\#(index + 100),"title":"\#(title)","url":"","author":"someone","draft":false,"state":"open","branch":"ghost-branch-\#(index)","base":"main","additions":1,"deletions":1,"review":"none","mergeable":"mergeable","checks":"passed","labels":[],"updatedAt":"\#(at)","stage":"review","statusLabel":"Open"}"#
     })
 
   static let runs: [GithubRun] = decode(

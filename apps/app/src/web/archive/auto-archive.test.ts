@@ -43,6 +43,8 @@ const pull = (repository: string, number: number): GithubPull => ({
   checks: 'none',
   labels: [],
   updatedAt: '',
+  stage: 'merged',
+  statusLabel: 'Merged',
 });
 
 const pulls = (...authored: GithubPull[]): GithubPulls => ({

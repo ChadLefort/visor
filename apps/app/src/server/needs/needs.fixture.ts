@@ -23,6 +23,8 @@ export const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
   checks: 'failed',
   labels: [],
   updatedAt: '2026-11-11T08:00:00.000Z',
+  stage: 'approved',
+  statusLabel: 'Approved',
   ...fields,
 });
 

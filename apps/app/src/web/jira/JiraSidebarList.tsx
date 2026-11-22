@@ -8,6 +8,7 @@ import {
   type JiraStage,
 } from '@visor/shared/jira-panel';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
+import type { WorkStage } from '@visor/shared/work-stage';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { SquareKanban } from 'lucide-react';
 import type { FC } from 'react';
@@ -16,7 +17,6 @@ import { ConversationRowContent } from '@/web/conversation-list/ConversationRowC
 import { useSidebarSearchState } from '@/web/router/sidebar-search-state';
 import { valueOptions } from '@/web/shared/filters/filters';
 import { SidebarFilters, SidebarSearch } from '@/web/shared/SidebarSearch';
-import type { WorkStage } from '@/web/shared/stage';
 import { SidebarListSkeleton } from '@/web/shell/SidebarListSkeleton';
 
 import { usePendingIssueChanges } from './issue-changes';

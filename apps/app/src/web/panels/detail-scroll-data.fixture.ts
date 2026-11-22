@@ -40,6 +40,8 @@ export const scrollPull: GithubPullDetail = {
     checks: 'none',
     labels: [],
     updatedAt: '2026-10-30T12:00:00Z',
+    stage: 'review',
+    statusLabel: 'Open',
   },
   merge: {
     methods: ['SQUASH'],

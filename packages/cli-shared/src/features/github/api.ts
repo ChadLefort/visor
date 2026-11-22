@@ -19,6 +19,7 @@ import {
   parseGithubCheck,
   splitRepository,
 } from '@visor/shared/github';
+import { withStage } from '@visor/shared/github-stage';
 import { count, list, type Raw, record, strictShape, text } from '@visor/shared/json-shape';
 import { singleQuote } from '@visor/shared/shell-quote';
 
@@ -87,7 +88,7 @@ const rollupState = (checks: GithubCheck[]): GithubCheckState => {
 const parsePR = (repository: string, raw: Raw): GithubPullChecks => {
   const checks = list(raw.statusCheckRollup).flatMap((check) => parseGithubCheck(check) ?? []);
 
-  const pull: GithubPull = {
+  const pull: GithubPull = withStage({
     repository,
     number: count(raw.number),
     title: text(raw.title),
@@ -104,7 +105,7 @@ const parsePR = (repository: string, raw: Raw): GithubPullChecks => {
     checks: rollupState(checks),
     labels: [],
     updatedAt: text(raw.updatedAt),
-  };
+  });
 
   return { pull, checks, changedFiles: count(raw.changedFiles) };
 };

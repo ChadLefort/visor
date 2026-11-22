@@ -33,6 +33,7 @@ import {
   statusState,
   uniquePulls,
 } from '@visor/shared/github';
+import { withStage } from '@visor/shared/github-stage';
 import { githubImageUrl } from '@visor/shared/images/github-images';
 import { count, list, type Raw, record, text } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -113,7 +114,7 @@ const parsePull = (node: Raw): GithubPull | undefined => {
   const stack = stackPlace(node);
   const head = text(node.headRefOid);
 
-  return {
+  return withStage({
     repository,
     number: node.number,
     title: text(node.title),
@@ -132,7 +133,7 @@ const parsePull = (node: Raw): GithubPull | undefined => {
     updatedAt: text(node.updatedAt),
     ...(head ? { head } : {}),
     ...(stack ? { stack } : {}),
-  };
+  });
 };
 
 // The whole stack, listed from the base branch up.

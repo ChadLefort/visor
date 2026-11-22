@@ -29,6 +29,8 @@ const detail = (): GithubPullDetail => ({
     checks: 'none',
     labels: [],
     updatedAt: '2026-10-30T12:00:00Z',
+    stage: 'new',
+    statusLabel: 'Draft',
   },
   merge: {
     methods: ['SQUASH'],

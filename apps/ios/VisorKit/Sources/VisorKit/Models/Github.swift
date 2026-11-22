@@ -84,40 +84,9 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   public var updated: Date { ISO8601.date(updatedAt) ?? .distantPast }
   public var conflicts: Bool { state == .open && mergeable == "conflicting" }
 
-  /// Its stage in Visor's colours: a review's while open, a draft not started, merged or stopped.
-  public var stage: String { Self.stage(state: state, draft: draft, review: review) }
-
-  /// What its stage says in words.
-  public var statusLabel: String { Self.statusLabel(state: state, draft: draft, review: review) }
-
-  static func stage(state: PullState, draft: Bool, review: PullReview) -> String {
-    switch state {
-    case .merged: return "merged"
-    case .closed: return "stopped"
-    case .open where draft: return "new"
-    case .open:
-      switch review {
-      case .approved: return "approved"
-      case .changes: return "changes"
-      case .required, .none: return "review"
-      }
-    }
-  }
-
-  static func statusLabel(state: PullState, draft: Bool, review: PullReview) -> String {
-    switch state {
-    case .merged: return "Merged"
-    case .closed: return "Closed"
-    case .open where draft: return "Draft"
-    case .open:
-      switch review {
-      case .approved: return "Approved"
-      case .changes: return "Changes requested"
-      case .required: return "Review required"
-      case .none: return "Open"
-      }
-    }
-  }
+  /// Its stage in Visor's colours and what that says, as the server reads them.
+  public let stage: String
+  public let statusLabel: String
 }
 
 /// The owner's open pull requests and the ones waiting on their review.

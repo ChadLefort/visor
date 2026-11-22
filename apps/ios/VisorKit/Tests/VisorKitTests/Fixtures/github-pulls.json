@@ -33,7 +33,9 @@
         "number": 7,
         "position": 3,
         "size": 3
-      }
+      },
+      "stage": "approved",
+      "statusLabel": "Approved"
     },
     {
       "repository": "aperture/test-chambers",
@@ -67,7 +69,9 @@
         "number": 7,
         "position": 2,
         "size": 3
-      }
+      },
+      "stage": "review",
+      "statusLabel": "Review required"
     },
     {
       "repository": "aperture/test-chambers",
@@ -90,7 +94,9 @@
         "number": 7,
         "position": 1,
         "size": 3
-      }
+      },
+      "stage": "new",
+      "statusLabel": "Draft"
     },
     {
       "repository": "aperture/gel-mobile",
@@ -114,7 +120,9 @@
           "description": "Updates a dependency"
         }
       ],
-      "updatedAt": "2026-11-21T02:38:03.996Z"
+      "updatedAt": "2026-11-21T02:38:03.996Z",
+      "stage": "review",
+      "statusLabel": "Open"
     }
   ],
   "reviewing": [
@@ -140,7 +148,9 @@
           "description": "Faster pages and builds"
         }
       ],
-      "updatedAt": "2026-11-21T03:38:03.996Z"
+      "updatedAt": "2026-11-21T03:38:03.996Z",
+      "stage": "changes",
+      "statusLabel": "Changes requested"
     }
   ]
 }

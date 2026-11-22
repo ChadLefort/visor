@@ -28,6 +28,8 @@ const pull = (
   checks: 'passed',
   labels: [],
   updatedAt: '2026-11-01T12:00:00Z',
+  stage: 'review',
+  statusLabel: 'Review required',
   ...options,
 });
 

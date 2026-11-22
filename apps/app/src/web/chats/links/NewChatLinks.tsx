@@ -1,3 +1,4 @@
+import { pullStatusLabel } from '@visor/shared/github-stage';
 import type { PlanningSource } from '@visor/shared/planning';
 import { linkedTodo } from '@visor/shared/todo-list';
 import type { Project } from '@visor/shared/types';
@@ -8,7 +9,6 @@ import type { FC } from 'react';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { PullStatus } from '@/web/github/parts';
-import { pullStatusLabel } from '@/web/github/stage';
 import { JiraStatus } from '@/web/jira/JiraStatus';
 import { LinkPicker, LinkSheet } from '@/web/link-picker/LinkPicker';
 import type { LinkSearchProps } from '@/web/link-picker/LinkSearch';

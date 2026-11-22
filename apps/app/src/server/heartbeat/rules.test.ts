@@ -106,6 +106,8 @@ const pull = (overrides: Partial<GithubPull>): GithubPull => ({
   checks: 'passed',
   labels: [],
   updatedAt: '2026-10-20T12:00:00Z',
+  stage: 'review',
+  statusLabel: 'Review required',
   ...overrides,
 });
 

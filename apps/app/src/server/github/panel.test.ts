@@ -79,6 +79,8 @@ test('pull request lists map review, merge and check states, and skip unknown an
       mergeable: 'conflicting',
       checks: 'passed',
       stack: { number: 7, position: 2, size: 3 },
+      stage: 'changes',
+      statusLabel: 'Changes requested',
     }),
   ]);
   expect(pulls.reviewing[0]).toMatchObject({

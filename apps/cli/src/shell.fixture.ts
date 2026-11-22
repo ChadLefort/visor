@@ -20,6 +20,8 @@ const pull = (
   checks: 'passed',
   labels: [],
   updatedAt: '2026-11-05T15:00:00Z',
+  stage: 'approved',
+  statusLabel: 'Approved',
   ...fields,
 });
 

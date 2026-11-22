@@ -4,6 +4,7 @@ import * as z from 'zod/mini';
 import { type ExternalLink, githubLink } from './ci/external-links';
 import { ticketKeys } from './jira-panel';
 import { list, type Raw, record, strictShape, text, UNSAFE_NAME_CHARACTERS } from './json-shape';
+import { WORK_STAGES } from './work-stage';
 
 export const PULL_REQUEST_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/;
 export const PULL_REQUEST_PREFIX = new RegExp(PULL_REQUEST_URL.source.slice(0, -1));
@@ -107,6 +108,9 @@ export const GithubPullSchema = z.object({
   /** The head commit, so a check that fails again on a new push is a new failure. */
   head: z.optional(z.string()),
   stack: z.optional(GithubStackPlaceSchema),
+  /** Where it stands and that in words, as `pullStage` and `pullStatusLabel` read it. */
+  stage: z.enum(WORK_STAGES),
+  statusLabel: z.string(),
 });
 
 export type GithubPull = z.infer<typeof GithubPullSchema>;

@@ -111,18 +111,16 @@ public struct PullResult: Decodable, Sendable, Hashable {
   public let number: Int
   public let repository: String
   public let title: String
-  public let state: PullState?
-  public let draft: Bool?
-  public let review: PullReview?
+  public let stage: String?
+  public let statusLabel: String?
 
   init(url: String, number: Int, repository: String) {
     self.url = url
     self.number = number
     self.repository = repository
     title = ""
-    state = nil
-    draft = nil
-    review = nil
+    stage = nil
+    statusLabel = nil
   }
 
   /// Its repository's name and number, like `bookshop#12`.
@@ -130,14 +128,9 @@ public struct PullResult: Decodable, Sendable, Hashable {
 
   /// Its stage and what that says, once GitHub has said where it stands.
   public var status: (label: String, stage: String)? {
-    guard let state, let draft else { return nil }
+    guard let statusLabel, let stage else { return nil }
 
-    let review = review ?? .none
-
-    return (
-      GithubPull.statusLabel(state: state, draft: draft, review: review),
-      GithubPull.stage(state: state, draft: draft, review: review)
-    )
+    return (statusLabel, stage)
   }
 }
 
