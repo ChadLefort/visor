@@ -4,17 +4,7 @@ import VisorKit
 
 extension Palette {
   /// A work stage's colour, as the web's tokens give them, shared by Jira's lanes and pull requests.
-  static func stage(_ stage: String) -> Color {
-    switch stage {
-    case "building": blue
-    case "review": yellow
-    case "changes", "stopped": red
-    case "testing": orange
-    case "approved", "done": green
-    case "merged": purple
-    default: dim
-    }
-  }
+  static func stage(_ stage: String) -> Color { named(PaletteKeys.stage(stage)) }
 
   /// A check's or run's colour.
   static func check(_ state: GithubCheckState) -> Color {

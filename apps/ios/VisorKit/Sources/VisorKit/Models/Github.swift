@@ -6,29 +6,23 @@ public enum GithubCheckState: String, OpenEnum, Sendable, CaseIterable {
 
   public init(unknown: String) { self = .neutral }
 
-  /// Failing first, then running, so a summary never hides a problem.
-  public var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
-
-  public var label: String {
-    switch self {
-    case .failed: "Failed"
-    case .running: "Running"
-    case .none: "No checks yet"
-    case .neutral: "Skipped or cancelled"
-    case .passed: "Passed"
-    }
+  /// How a state reads as a check's and as a run's or job's, and where it sorts, as `CHECK_STATE`
+  /// gives them.
+  struct Words: Decodable, Sendable {
+    let label: String
+    let runLabel: String
+    let order: Int
   }
+
+  private var words: Words? { Contract.shared.checkStates[rawValue] }
+
+  /// Failing first, then running, so a summary never hides a problem.
+  public var order: Int { words?.order ?? 0 }
+
+  public var label: String { words?.label ?? rawValue }
 
   /// How a run or job's state reads, as GitHub words it.
-  public var runLabel: String {
-    switch self {
-    case .failed: "Failed"
-    case .running: "In progress"
-    case .none: "Queued"
-    case .neutral: "Skipped or cancelled"
-    case .passed: "Succeeded"
-    }
-  }
+  public var runLabel: String { words?.runLabel ?? rawValue }
 }
 
 /// Open, closed or merged; anything else reads as open.
@@ -175,8 +169,8 @@ public struct GithubComment: Decodable, Sendable, Hashable {
   public let avatar: String?
   public let body: String
   public let createdAt: String
-  /// `approved`, `changes` or `commented` when the comment is a review's.
-  public let review: String?
+  /// What the review said, when the comment is a review's.
+  public let review: ReviewerState?
 }
 
 /// An inline review thread on the diff.
@@ -190,12 +184,19 @@ public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let comments: [GithubComment]
 }
 
+/// Where someone's review stands: owed while `requested`, else what they said; anything a newer
+/// server adds reads as a comment.
+public enum ReviewerState: String, OpenEnum, Sendable, CaseIterable {
+  case requested, approved, changes, commented
+
+  public init(unknown: String) { self = .commented }
+}
+
 /// Someone asked to review, or who has.
 public struct GithubReviewer: Decodable, Sendable, Hashable, Identifiable {
   public let login: String
   public let avatar: String?
-  /// `requested` while their review is owed, else `approved`, `changes` or `commented`.
-  public let state: String
+  public let state: ReviewerState
   public let team: String?
 
   public var id: String { team.map { "team:\($0)" } ?? login }

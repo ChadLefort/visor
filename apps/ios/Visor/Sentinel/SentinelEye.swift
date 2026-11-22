@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 
 /// Where Sentinel's pupil looks, a whole mark pixel at a time, as the web's `sentinel-eye` moves it:
 /// along typed text, and around while it listens and talks.
@@ -11,7 +12,6 @@ final class SentinelEye {
   /// How far the pupil looks, in mark pixels, keeping it inside the lens.
   static let reach: CGFloat = 3
   private static let step = Duration.milliseconds(50)
-  private static let idleAfter = Duration.seconds(1)
 
   var still: Bool { UIAccessibility.isReduceMotionEnabled }
 
@@ -41,18 +41,18 @@ final class SentinelEye {
     }
   }
 
-  /// Reads `letters` letters as they type out, 110 ms each: down at the line, left to right, then back up.
+  /// Reads `letters` letters as they type out, one each `TypingPace.letter`: down at the line, left to right, then back up.
   func readAlong(_ letters: Int) async {
     guard !still, letters > 0 else { return }
 
     for letter in 0..<letters {
       look(-Self.reach + 2 * Self.reach * CGFloat(letter) / CGFloat(max(1, letters - 1)), Self.reach)
-      try? await Task.sleep(for: .milliseconds(110))
+      try? await Task.sleep(for: TypingPace.letter)
 
       if Task.isCancelled { return }
     }
 
-    try? await Task.sleep(for: Self.idleAfter)
+    try? await Task.sleep(for: TypingPace.idle)
     look(0, 0)
   }
 

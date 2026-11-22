@@ -1,10 +1,16 @@
 import Foundation
 
+/// How long a search waits after the last key, and the fewest letters it searches for.
+struct SearchPace: Decodable, Sendable {
+  let waitMs: Int
+  let min: Int
+}
+
 /// What the link picker asks the server for, as the web's `useLinkSearch` does. Each search costs a
 /// Jira request or a gh process, so it waits for a pause and a few letters, as the palette's does.
 public enum LinkSearch {
-  public static let pause = Duration.milliseconds(300)
-  static let least = 2
+  public static var pause: Duration { .milliseconds(Contract.shared.search.waitMs) }
+  static var least: Int { Contract.shared.search.min }
 
   /// What's searched for: what's typed once it's a few letters long, or nothing, for suggestions.
   public static func term(_ query: String) -> String {

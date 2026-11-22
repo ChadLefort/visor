@@ -1,4 +1,6 @@
+import { BUILT_IN_THEMES, type Theme } from '@visor/shared/appearance/themes';
 import { APP_ICON } from '@visor/shared/web-shell';
+import { themeCss } from '@visor/ui/themes/css';
 
 const html = (text: string) =>
   text
@@ -21,25 +23,25 @@ export type PhonePage = {
   nonce: string;
 };
 
-// The design system's dark tokens, inline, since this page loads before the phone trusts Visor.
+// One Dark's tokens, inline, since this page loads before the phone trusts Visor.
 const STYLE = `
-:root{color-scheme:dark;--bg:#1b1f24;--panel:#282c34;--panel-dark:#23272e;--border:#3a404a;--border-subtle:#30353e;--text:#eceef2;--muted:#afb6c5;--dim:#9199a8;--accent:#4ec9b0;--on-accent:#1b1f24;--green:#73c991}
+${themeCss(BUILT_IN_THEMES[0] as Theme)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,Roboto,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg-solid);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,Roboto,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:480px;margin:0 auto;padding:32px 20px 40px;display:flex;flex-direction:column;gap:20px}
 h1{margin:0;font-size:24px;font-weight:600;line-height:1.3}
 p{margin:0}
 .muted{color:var(--muted);font-size:14px}
 ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
-li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:16px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--panel)}
-.n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--panel-dark);color:var(--muted);font-weight:600;font-size:14px}
+li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:16px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--panel-solid)}
+.n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--panel-dark-solid);color:var(--muted);font-weight:600;font-size:14px}
 li[data-done] .n{background:var(--green);color:var(--on-accent)}
 li strong{display:block;font-weight:600}
 .path{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;color:var(--muted)}
-.btn{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;padding:0 16px;border:1px solid var(--border);border-radius:8px;background:var(--panel-dark);color:var(--text);font-weight:500;text-decoration:none}
+.btn{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;padding:0 16px;border:1px solid var(--border);border-radius:8px;background:var(--panel-dark-solid);color:var(--text);font-weight:500;text-decoration:none}
 .primary{border-color:var(--accent);background:var(--accent);color:var(--on-accent);font-weight:600}
 .btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
-.note{padding:12px 16px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--panel-dark);color:var(--muted);font-size:14px}
+.note{padding:12px 16px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--panel-dark-solid);color:var(--muted);font-size:14px}
 .ok{color:var(--green);font-weight:600}
 `;
 

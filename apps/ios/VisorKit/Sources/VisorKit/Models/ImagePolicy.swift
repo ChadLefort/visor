@@ -27,7 +27,8 @@ public enum ImagePolicy: Hashable, Sendable {
   // `githubImageUrl` in packages/shared/src/images/github-images.ts allows. Its host and scheme come
   // back in lower case, as a browser's URL writes them.
   static func githubImage(_ src: String) -> String? {
-    guard src.utf16.count <= 8192, src.firstMatch(of: /[\s\\]/) == nil, var url = URLComponents(string: src),
+    guard src.utf16.count <= Contract.shared.githubImageLength, src.firstMatch(of: /[\s\\]/) == nil,
+      var url = URLComponents(string: src),
       url.scheme?.lowercased() == "https", url.user == nil, url.password == nil, url.port == nil,
       let host = url.host?.lowercased(), let path = Contract.shared.githubImages[host].flatMap(Contract.regex),
       url.percentEncodedPath.wholeMatch(of: path) != nil

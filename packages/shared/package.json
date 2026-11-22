@@ -143,10 +143,13 @@
     "./send-notes": "./src/send-notes.ts",
     "./signature": "./src/signature.ts",
     "./settings": "./src/settings.ts",
+    "./search": "./src/search.ts",
     "./setup": "./src/setup.ts",
+    "./stage-colors": "./src/stage-colors.ts",
     "./shell-command": "./src/shell-command.ts",
     "./shell-quote": "./src/shell-quote.ts",
     "./snapshot-patch": "./src/snapshot-patch.ts",
+    "./slash-commands": "./src/slash-commands.ts",
     "./snooze": "./src/snooze.ts",
     "./speech": "./src/speech.ts",
     "./stage-agents": "./src/stage-agents.ts",
@@ -168,7 +171,8 @@
     "./web-shell": "./src/web-shell.ts",
     "./wire": "./src/wire.ts",
     "./workflow-config": "./src/workflow-config.ts",
-    "./workflow-policy": "./src/workflow-policy.ts"
+    "./workflow-policy": "./src/workflow-policy.ts",
+    "./working-shimmer": "./src/working-shimmer.ts"
   },
   "dependencies": {
     "@internationalized/date": "3.12.4",

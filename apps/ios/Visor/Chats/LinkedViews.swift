@@ -44,16 +44,5 @@ struct InstanceBadge: View {
 
   private var color: Color { Color(hexString: hex) ?? Palette.accent }
 
-  // Dark ink on a light colour and white on a dark one, as the web's badgeInk picks.
-  private var ink: Color {
-    let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
-    let channels = [(value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF].map { channel -> Double in
-      let c = Double(channel) / 255
-
-      return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
-    }
-    let luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
-
-    return luminance > 0.18 ? Color(hexString: "#282c34") ?? .black : .white
-  }
+  private var ink: Color { Color(hexString: BadgeInk.on(hex)) ?? .white }
 }

@@ -38,8 +38,13 @@ public enum TicketKind: String, OpenEnum, Sendable {
   public init(unknown: String) { self = .general }
 }
 
+/// Where a ticket's workspace runs: on this machine, or in its dev container.
+public enum WorkspaceRuntime: String, Sendable, CaseIterable {
+  case host, container
+}
+
 /// How staged work moves on; an unknown mode reads as manual, which never skips a decision.
-public enum WorkflowMode: String, OpenEnum, Sendable {
+public enum WorkflowMode: String, OpenEnum, Sendable, CaseIterable {
   case auto, manual
 
   public init(unknown: String) { self = .manual }

@@ -107,12 +107,13 @@ private func body(_ value: some Encodable) throws -> JSONValue {
 }
 
 @Test func changesAChatsLinksOneAtATime() throws {
-  let long = String(repeating: "a", count: 320)
+  let limit = ServerLimits.server.ticketSummary
+  let long = String(repeating: "a", count: limit + 20)
 
   #expect(
     try body(ChatLinkChange.ticket(key: "TEST-1", summary: long, set: true))
       == .object([
-        "linkedTickets": .array([.object(["key": .string("TEST-1"), "summary": .string(String(long.prefix(300)))])])
+        "linkedTickets": .array([.object(["key": .string("TEST-1"), "summary": .string(String(long.prefix(limit)))])])
       ]))
   #expect(
     try body(ChatLinkChange.ticket(key: "TEST-1", summary: "", set: true))

@@ -118,3 +118,6 @@ export const ApnsKeySchema = z.strictObject({
 });
 
 export type ApnsKey = z.infer<typeof ApnsKeySchema>;
+
+/** How long an ended Live Activity stays on the Lock Screen, in seconds. */
+export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;

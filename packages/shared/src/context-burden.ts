@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import type { PaletteKey } from './appearance/themes';
+
 /** One thing in a conversation's context, in estimated tokens. */
 export const BurdenItemSchema = z.object({ label: z.string(), tokens: z.number() });
 
@@ -21,3 +23,10 @@ export const ContextBurdenSchema = z.object({
 });
 
 export type ContextBurden = z.infer<typeof ContextBurdenSchema>;
+
+/** Each part's colour in the bar and beside its name, by the label the server gives it. */
+export const BURDEN_TONES: Record<string, PaletteKey> = {
+  Instructions: 'blue',
+  Tools: 'purple',
+  Conversation: 'teal',
+};

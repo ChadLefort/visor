@@ -14,15 +14,9 @@ public struct HomeWeather: Decodable, Sendable, Hashable {
 
   public var words: String { Self.words(condition) }
 
+  /// As the web's `weatherWords` says it: a condition Home Assistant added since reads as it's spelled.
   public static func words(_ condition: String) -> String {
-    switch condition {
-    case "partlycloudy": "partly cloudy"
-    case "clear-night": "clear"
-    case "lightning", "lightning-rainy": "stormy"
-    case "snowy-rainy": "sleety"
-    case "exceptional": "unusual out"
-    default: condition.replacingOccurrences(of: "-", with: " ")
-    }
+    Contract.shared.weatherWords[condition] ?? condition.replacingOccurrences(of: "-", with: " ")
   }
 
   public var symbol: String { Self.symbol(condition) }

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import VisorKit
@@ -14,6 +15,30 @@ import Testing
 
 @Test func theNeedKindsAreTheServers() {
   #expect(NeedKind.allCases.map(\.rawValue) == Contract.shared.needKinds)
+}
+
+@Test func theVocabulariesTheAppBranchesOnAreTheServers() {
+  #expect(ServerStatus.allCases.map(\.rawValue) == Contract.shared.serverStatuses)
+  #expect(WorkspaceRuntime.allCases.map(\.rawValue) == Contract.shared.workspaceRuntimes)
+  #expect(Set(WorkflowMode.allCases.map(\.rawValue)) == Set(Contract.shared.workflowModes))
+  #expect(Set(GithubCheckState.allCases.map(\.rawValue)) == Set(Contract.shared.checkStates.keys))
+  #expect(ReviewerState.allCases.map(\.rawValue) == Contract.shared.reviewerStates)
+}
+
+@Test func aBadgeTakesDarkInkWhenLightAndWhiteWhenDark() {
+  #expect(BadgeInk.on("#dcdcaa") == VisorTheme.oneDark.palette["bg"])
+  #expect(BadgeInk.on("#264f78") == "#ffffff")
+}
+
+@Test func aWaitingRunSaysWhyItWaits() throws {
+  let run = { (waiting: String?) in
+    try JSONDecoder().decode(
+      Run.self,
+      from: JSONEncoder().encode(["key": "k", "title": "t", "state": "waiting", "waiting": waiting]))
+  }
+
+  #expect(try run("question").stateLabel == "Asks a question")
+  #expect(try run(nil).stateLabel == "Waiting for you")
 }
 
 @Test func readsJiraKeysAsTheServerDoes() {

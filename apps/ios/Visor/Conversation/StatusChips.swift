@@ -322,14 +322,7 @@ struct ContextSheet: View {
   }
 
   /// Each kind keeps its colour in the bar and beside its name, as on the web.
-  static func tone(_ label: String) -> Color {
-    switch label {
-    case "Instructions": Palette.blue
-    case "Tools": Palette.purple
-    case "Conversation": Palette.accent
-    default: Palette.muted
-    }
-  }
+  static func tone(_ label: String) -> Color { PaletteKeys.burden(label).map(Palette.named) ?? Palette.muted }
 
 }
 

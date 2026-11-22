@@ -3,8 +3,10 @@
 // `bun tooling/ios-contract.ts`. `ios-contract.test.ts` checks what's written is what this makes.
 import { join } from 'node:path';
 
+import { IDLE_MS, LETTER_MS } from '@visor/brand/intro';
 import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
 import {
+  BADGE_INK,
   BUILT_IN_THEMES,
   type Palette,
   PALETTE_KEYS,
@@ -12,19 +14,28 @@ import {
   terminalPalette,
 } from '@visor/shared/appearance/themes';
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats';
+import { CHECK_STATE } from '@visor/shared/ci/checks';
+import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
-import { PULL_REQUEST_URL } from '@visor/shared/github';
+import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import {
+  HEARTBEAT_DEFAULTS,
   HEARTBEAT_EVERY,
+  HEARTBEAT_OUTCOME_LABELS,
   HEARTBEAT_QUIET,
+  HEARTBEAT_SOURCE_LABELS,
+  HEARTBEAT_SOURCES,
   MAX_HEARTBEAT_INSTRUCTIONS,
   MAX_HEARTBEAT_WINDOWS,
 } from '@visor/shared/heartbeat';
 import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
-import { GITHUB_IMAGE_PATHS } from '@visor/shared/images/github-images';
+import { GITHUB_IMAGE_PATHS, MAX_GITHUB_IMAGE_URL } from '@visor/shared/images/github-images';
 import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
 import { INSTANCE_COLORS } from '@visor/shared/instances';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
+import { ServerStatusSchema } from '@visor/shared/integrations/beszel-system';
+import { MIN_HOME_ASSISTANT_TOKEN, WEATHER_WORDS } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira-boards';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
@@ -32,13 +43,24 @@ import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
 import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
+import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
+import { LIVE_ACTIVITY_DISMISS_S } from '@visor/shared/push';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
+import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
+import { SETTINGS } from '@visor/shared/settings';
+import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
+import { VOICE_MARKER } from '@visor/shared/speech';
+import { STAGE_COLORS } from '@visor/shared/stage-colors';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import { SSE_EVENTS } from '@visor/shared/transport';
+import { WorkspaceRuntimeSchema } from '@visor/shared/types';
 import { MAX_UPLOAD_BYTES, MAX_UPLOADS } from '@visor/shared/uploads';
+import { DEFAULT_RAIL, DIVIDER, VIEWS } from '@visor/shared/views';
+import { WORKING_SHIMMER } from '@visor/shared/working-shimmer';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
+import * as z from 'zod/mini';
 
 import { ROOT } from './repo';
 
@@ -51,6 +73,8 @@ export const IOS_MONO_FONT = 'apps/ios/Visor/Fonts/jetbrains-mono.woff2';
 /** The web terminal's Nerd Font glyphs, prompt icons and powerline, and the copy the terminal falls back to. */
 export const GLYPH_FONT = 'packages/ui/src/assets/fonts/nerd-glyphs.woff2';
 export const IOS_GLYPH_FONT = 'apps/ios/Visor/Fonts/nerd-glyphs.woff2';
+export const GLYPH_LICENSE = 'packages/ui/src/assets/fonts/NerdFonts-LICENSE.txt';
+export const IOS_GLYPH_LICENSE = 'apps/ios/Visor/Fonts/NerdFonts-LICENSE.txt';
 
 // The mark's runs as [x, y, width] in its 64 pixel grid; the glow tones follow the accent.
 const sentinel = () =>
@@ -64,11 +88,53 @@ const sentinel = () =>
 const terminalFromPalette = () =>
   terminalPalette({}, Object.fromEntries(PALETTE_KEYS.map((key) => [key, key])) as Palette);
 
+// Each action's name, from the enum or literal its branch of the union takes.
+const rexActions = () =>
+  RexActionSchema.def.options.flatMap(({ shape: { action } }) =>
+    action.def.type === 'enum' ? Object.values(action.def.entries) : action.def.values,
+  );
+
 // A pattern as Swift's Regex reads it, its case-insensitive flag written inline.
 const pattern = (regex: RegExp) => `${regex.flags.includes('i') ? '(?i)' : ''}${regex.source}`;
 
 // Only how a call shows: what a conversation may use stays the server's business.
 const SHOWN = ['label', 'kind', 'icon', 'batch', 'role', 'standalone', 'hidden', 'attachment'];
+
+// How often Settings may have Visor check Jira, and how often it does until the owner says.
+const jiraInterval = () => {
+  const { minimum, maximum } = z.toJSONSchema(SETTINGS.jiraIntervalMs.schema);
+
+  return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
+};
+
+// The tables and constants the app would otherwise type again, each from where the web or the
+// server keeps it.
+const tables = () => ({
+  checkStates: CHECK_STATE,
+  voiceMarker: pattern(VOICE_MARKER),
+  highlightLength: MAX_HIGHLIGHT_LENGTH,
+  githubImageLength: MAX_GITHUB_IMAGE_URL,
+  rail: {
+    views: VIEWS.map(({ id, locked, needs }) => ({ id, locked: locked ?? false, needs })),
+    defaultOrder: DEFAULT_RAIL,
+    divider: DIVIDER,
+  },
+  weatherWords: WEATHER_WORDS,
+  search: { waitMs: SEARCH_WAIT, min: SEARCH_MIN },
+  typing: { letterMs: LETTER_MS, idleMs: IDLE_MS },
+  liveActivityDismissS: LIVE_ACTIVITY_DISMISS_S,
+  badgeInk: BADGE_INK,
+  burdenTones: BURDEN_TONES,
+  stageColors: STAGE_COLORS,
+  runs: { labels: RUN_STATE_LABELS, waiting: RUN_WAITING_WORDS },
+  serverStatuses: ServerStatusSchema.options,
+  workspaceRuntimes: WorkspaceRuntimeSchema.options,
+  workflowModes: SETTINGS.workflowDefaultMode.schema.options,
+  jiraInterval: jiraInterval(),
+  slashCommands: SLASH_COMMANDS,
+  reviewerStates: GithubReviewerSchema.shape.state.options,
+  shimmer: WORKING_SHIMMER,
+});
 
 export const iosContract = () =>
   `${JSON.stringify(
@@ -86,7 +152,7 @@ export const iosContract = () =>
       events: [...new Set([...Object.values(SSE_EVENTS), ...Object.values(REX_EVENTS)])],
       terminal: {
         limits: TERMINAL_LIMITS,
-        rexActions: [...RexActionSchema._zod.propValues.action],
+        rexActions: rexActions(),
         fromPalette: terminalFromPalette(),
       },
       needKinds: NEED_ROW_KINDS,
@@ -111,12 +177,16 @@ export const iosContract = () =>
         webLink: MAX_WEB_URL,
         links: MAX_LINKS,
         ticketSummary: MAX_TICKET_SUMMARY,
+        homeAssistantToken: MIN_HOME_ASSISTANT_TOKEN,
       },
       heartbeat: {
         every: HEARTBEAT_EVERY,
         quiet: HEARTBEAT_QUIET,
         windows: MAX_HEARTBEAT_WINDOWS,
         instructions: MAX_HEARTBEAT_INSTRUCTIONS,
+        sources: HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] })),
+        outcomes: HEARTBEAT_OUTCOME_LABELS,
+        defaults: HEARTBEAT_DEFAULTS,
       },
       // The usage and context rings' colour thresholds.
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
@@ -129,6 +199,7 @@ export const iosContract = () =>
         palette: theme.palette,
         terminal: terminalPalette(theme, readablePalette(theme)),
       })),
+      ...tables(),
     },
     null,
     2,
@@ -138,8 +209,5 @@ if (import.meta.main) {
   await Bun.write(join(ROOT, IOS_CONTRACT), iosContract());
   await Bun.write(join(ROOT, IOS_MONO_FONT), Bun.file(join(ROOT, MONO_FONT)));
   await Bun.write(join(ROOT, IOS_GLYPH_FONT), Bun.file(join(ROOT, GLYPH_FONT)));
-  await Bun.write(
-    join(ROOT, 'apps/ios/Visor/Fonts/NerdFonts-LICENSE.txt'),
-    Bun.file(join(ROOT, 'packages/ui/src/assets/fonts/NerdFonts-LICENSE.txt')),
-  );
+  await Bun.write(join(ROOT, IOS_GLYPH_LICENSE), Bun.file(join(ROOT, GLYPH_LICENSE)));
 }

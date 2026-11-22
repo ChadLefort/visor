@@ -11,8 +11,8 @@ public struct AttachmentLimits: Decodable, Sendable {
   public static var server: AttachmentLimits { Contract.shared.attachments }
 }
 
-/// How long a todo's text and a linked ticket's summary may be, and how many links one todo or event
-/// keeps, as the server takes them.
+/// How long a todo's text and a linked ticket's summary may be, how many links one todo or event
+/// keeps, and how short a Home Assistant token may be, as the server takes them.
 public struct ServerLimits: Decodable, Sendable {
   public let todoTitle: Int
   public let todoNotes: Int
@@ -20,18 +20,47 @@ public struct ServerLimits: Decodable, Sendable {
   public let webLink: Int
   public let links: Int
   public let ticketSummary: Int
+  public let homeAssistantToken: Int
 
   public static var server: ServerLimits { Contract.shared.limits }
 }
 
-/// How often the heartbeat may check, how long it may stay quiet, and how much it's told.
+/// How often the heartbeat may check, how long it may stay quiet, and how much it's told, with what it
+/// watches and how each check's outcome reads, as Settings words them.
 public struct HeartbeatLimits: Decodable, Sendable {
+  public struct Source: Decodable, Sendable {
+    public let id: String
+    public let label: String
+  }
+
+  public struct Defaults: Decodable, Sendable {
+    public let every: Int
+    public let quiet: Int
+  }
+
   public let every: [Int]
   public let quiet: [Int]
   public let windows: Int
   public let instructions: Int
+  /// In the order Settings lists them, which is the order the server keeps them in.
+  public let sources: [Source]
+  public let outcomes: [String: String]
+  /// For a heartbeat that never set its own.
+  public let defaults: Defaults
 
   public static var server: HeartbeatLimits { Contract.shared.heartbeat }
+}
+
+/// How often Settings may have Visor check Jira, and how often it does until the owner says, in ms.
+public struct JiraInterval: Decodable, Sendable {
+  public let defaultMs: Int
+  public let minMs: Int
+  public let maxMs: Int
+
+  public static var server: JiraInterval { Contract.shared.jiraInterval }
+
+  /// The whole minutes a stepper offers within that range.
+  public var minutes: ClosedRange<Int> { max(1, minMs / 60_000)...(maxMs / 60_000) }
 }
 
 /// The shares past which a usage or context ring warns in yellow, then in red, as the web colours them.

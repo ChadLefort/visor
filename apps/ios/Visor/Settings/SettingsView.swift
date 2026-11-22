@@ -335,12 +335,12 @@ struct WorkflowView: View {
         Picker(
           "New work starts in",
           selection: Binding(
-            get: { store.value(.workflowDefaultMode)?.string ?? "manual" },
-            set: { mode in Task { await store.save(app.client, now: [.workflowDefaultMode: .string(mode)]) } }
+            get: { WorkflowMode(rawValue: store.value(.workflowDefaultMode)?.string ?? "") ?? .manual },
+            set: { mode in Task { await store.save(app.client, now: [.workflowDefaultMode: .string(mode.rawValue)]) } }
           )
         ) {
-          Text("Manual").tag("manual")
-          Text("Auto").tag("auto")
+          Text("Manual").tag(WorkflowMode.manual)
+          Text("Auto").tag(WorkflowMode.auto)
         }
         .pickerStyle(.segmented)
         .listRowBackground(Color.clear)
@@ -361,8 +361,10 @@ struct WorkflowView: View {
         Stepper(
           value: Binding(
             get: { jiraMinutes },
-            set: { store.stage(.jiraIntervalMs, .number(Double(max(1, $0)) * 60_000)) }
-          ), in: 1...120
+            set: {
+              store.stage(.jiraIntervalMs, .number(Double(max(JiraInterval.server.minutes.lowerBound, $0)) * 60_000))
+            }
+          ), in: JiraInterval.server.minutes
         ) {
           HStack {
             Text("Check Jira every")
@@ -396,8 +398,9 @@ struct WorkflowView: View {
 
   private var stages: [JSONValue] { store.value(.workflow)?["stages"]?.array ?? [] }
 
-  // Ten minutes is the server's own default until the owner sets one.
-  private var jiraMinutes: Int { Int((store.value(.jiraIntervalMs)?.number ?? 600_000) / 60_000) }
+  private var jiraMinutes: Int {
+    Int((store.value(.jiraIntervalMs)?.number ?? Double(JiraInterval.server.defaultMs)) / 60_000)
+  }
 }
 
 /// Unsaved typed changes, with Discard and Save, floating in glass.

@@ -1,6 +1,7 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import { GithubIcon, type IconComponent, JiraIcon } from '@visor/ui/BrandIcons';
 
 import { searchPullsOptions } from '@/web/github/queries';
@@ -21,10 +22,6 @@ export type Entry = {
 };
 
 export type Section = { id: string; title: string; category: PaletteCategory; entries: Entry[] };
-
-// Each search costs a Jira request or a gh process, so it waits for a pause and a few letters.
-const SEARCH_WAIT = 300;
-const SEARCH_MIN = 2;
 
 type SearchServices = { jira: boolean; github: boolean };
 

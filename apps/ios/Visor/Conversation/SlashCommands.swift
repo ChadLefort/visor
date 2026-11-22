@@ -1,8 +1,9 @@
 import SwiftUI
 import VisorKit
 
-/// A `/` command the composer offers, mirroring `composerCommands` in the web app's
-/// `apps/app/src/web/conversation/composer/commands.ts`. Commands that open desktop panes stay there.
+/// A `/` command the composer offers, as `composerCommands` in the web app's
+/// `apps/app/src/web/conversation/composer/commands.ts` does; those with fixed words take the web's.
+/// Commands that open desktop panes stay there.
 struct SlashCommand: Identifiable {
   let name: String
   var argument: String?
@@ -10,6 +11,15 @@ struct SlashCommand: Identifiable {
   let run: (String) -> Void
 
   var id: String { name }
+}
+
+extension SlashCommand {
+  /// A command the web offers too, in the web's words.
+  init(_ name: String, run: @escaping (String) -> Void) {
+    let words = SlashCommandWords.of(name)
+
+    self.init(name: name, argument: words?.argument, description: words?.description ?? "", run: run)
+  }
 }
 
 enum SlashCommands {
@@ -27,26 +37,17 @@ enum SlashCommands {
 
       let auto = ticket.mode == .auto
 
-      commands.append(
-        .init(name: auto ? "manual" : "auto", description: auto ? "Pause after each stage" : "Continue through stages")
-        { _ in
-          model.setMode(auto ? .manual : .auto)
-        })
+      commands.append(.init(auto ? "manual" : "auto") { _ in model.setMode(auto ? .manual : .auto) })
     }
 
     commands += [
-      .init(name: "todo", argument: "<text>", description: "Add an item to the checklist") { text in
+      .init("todo") { text in
         if !text.isEmpty { model.addTodo(text) }
       },
-      .init(
-        name: "btw", argument: "<question>", description: "Ask a side question in a side chat, without interrupting"
-      ) { text in
+      .init("btw") { text in
         if !text.isEmpty { btw(text) }
       },
-      .init(name: "compact", argument: "[focus]", description: "Summarize the conversation so far to free up context") {
-        text in
-        model.compact(text)
-      },
+      .init("compact") { text in model.compact(text) },
     ]
 
     if agent.model.thinkingLevels.count > 1 {
@@ -82,11 +83,11 @@ enum SlashCommands {
     }
 
     if ticket.status == .running {
-      commands.append(.init(name: "stop", description: "Stop the current response") { _ in model.stopTurn() })
+      commands.append(.init("stop") { _ in model.stopTurn() })
     }
 
     commands.append(
-      .init(name: "copy", description: "Copy Visor's last reply") { _ in
+      .init("copy") { _ in
         if let reply = model.snapshot?.messages.last(where: { $0.role == .assistant }) {
           UIPasteboard.general.string = reply.text
         }

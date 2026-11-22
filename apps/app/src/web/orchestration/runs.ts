@@ -1,16 +1,21 @@
-import { canCombine, type Run, runWaitingWords } from '@visor/shared/orchestration';
+import {
+  canCombine,
+  type Run,
+  RUN_STATE_LABELS,
+  runWaitingWords,
+} from '@visor/shared/orchestration';
 import { isChat, type Ticket, type TicketStatus } from '@visor/shared/types';
 
 type RunState = Run['state'];
 
 /** The status icon each state of a run shows, wherever a run shows: the panel, a report, a row. */
 const RUN_STATUS = {
-  working: { status: 'running', label: 'Working' },
-  waiting: { status: 'waiting', label: 'Waiting for you' },
-  'handed-back': { status: 'completed', label: 'Handed back' },
-  stopped: { status: 'stopped', label: 'Stopped' },
-  failed: { status: 'blocked', label: 'Failed' },
-  moved: { status: 'stopped', label: 'Moved' },
+  working: { status: 'running', label: RUN_STATE_LABELS.working },
+  waiting: { status: 'waiting', label: RUN_STATE_LABELS.waiting },
+  'handed-back': { status: 'completed', label: RUN_STATE_LABELS['handed-back'] },
+  stopped: { status: 'stopped', label: RUN_STATE_LABELS.stopped },
+  failed: { status: 'blocked', label: RUN_STATE_LABELS.failed },
+  moved: { status: 'stopped', label: RUN_STATE_LABELS.moved },
 } as const satisfies Record<RunState, { status: TicketStatus; label: string }>;
 
 const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
@@ -30,18 +35,15 @@ export const runStatus = (
     : RUN_STATUS[run.state];
 };
 
-const STATE_WORDS: Partial<Record<RunState, string>> = {
-  'handed-back': 'Handed back',
-  stopped: 'Stopped',
-  failed: 'Failed',
-};
-
+// A run at work says nothing more; one that ended says how.
 const stateWords = (run: Run) => {
   if (run.state === 'moved') return movedWords(run);
 
+  if (run.state === 'working') return undefined;
+
   return run.state === 'waiting'
     ? runWaitingWords(run.waiting ?? 'question')
-    : STATE_WORDS[run.state];
+    : RUN_STATE_LABELS[run.state];
 };
 
 /** A chat's run's workflow and the stage it stops after, by name. */

@@ -26,6 +26,26 @@ struct Contract: Decodable, Sendable {
   let levels: Levels
   let instanceColors: [String]
   let visorService: String
+  let checkStates: [String: GithubCheckState.Words]
+  let voiceMarker: String
+  let highlightLength: Int
+  let githubImageLength: Int
+  let rail: RailContract
+  let weatherWords: [String: String]
+  let search: SearchPace
+  let typing: TypingPace
+  let liveActivityDismissS: Int
+  let badgeInk: BadgeInk
+  let burdenTones: [String: String]
+  let stageColors: [String: String]
+  let runs: RunWords
+  let serverStatuses: [String]
+  let workspaceRuntimes: [String]
+  let workflowModes: [String]
+  let jiraInterval: JiraInterval
+  let slashCommands: [String: SlashCommandWords]
+  let reviewerStates: [String]
+  let shimmer: ThinkingLabel.Shimmer
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.
@@ -76,6 +96,18 @@ struct TerminalContract: Decodable, Sendable {
   }
 }
 
+/// How fast typed text types and the pupil reads along with it, as the web's `TypedText` and
+/// `sentinel-eye` pace them.
+public struct TypingPace: Decodable, Sendable {
+  let letterMs: Int
+  let idleMs: Int
+
+  /// How long each letter takes.
+  public static var letter: Duration { .milliseconds(Contract.shared.typing.letterMs) }
+  /// How long the pupil keeps looking down after the last letter.
+  public static var idle: Duration { .milliseconds(Contract.shared.typing.idleMs) }
+}
+
 /// One tone of the Sentinel mark: its colour, or none for the eye, which glows in the accent,
 /// and its runs of pixels as [x, y, width] in a 64 pixel grid.
 public struct SentinelLayer: Decodable, Sendable {
@@ -122,6 +154,42 @@ public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
     self.palette = palette
     self.terminal = terminal
   }
+}
+
+/// The text on a badge, dark on a light badge and white on a dark one whatever the theme, as the
+/// web's `badgeInk` picks it.
+public struct BadgeInk: Decodable, Sendable {
+  let lightest: Double
+  let dark: String
+  let light: String
+
+  /// The ink for a badge of `#rrggbb` `hex`.
+  public static func on(_ hex: String) -> String {
+    let ink = Contract.shared.badgeInk
+
+    return luminance(hex) > ink.lightest ? ink.dark : ink.light
+  }
+
+  // WCAG's relative luminance, 0 for black to 1 for white, as the web's `luminance` reads it.
+  static func luminance(_ hex: String) -> Double {
+    let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+    let channels = [(value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF].map { channel -> Double in
+      let c = Double(channel) / 255
+
+      return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+    }
+
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+  }
+}
+
+/// The palette colour each kind of work stage, context part and the like takes, by its palette key.
+public enum PaletteKeys {
+  /// A work stage's, shared by Jira's lanes and pull requests.
+  public static func stage(_ stage: String) -> String { Contract.shared.stageColors[stage] ?? "dim" }
+
+  /// A part of a conversation's context, by the label the server gives it.
+  public static func burden(_ label: String) -> String? { Contract.shared.burdenTones[label] }
 }
 
 /// Which mark a model provider draws, by the rule the web app's `ProviderIcon` uses.

@@ -108,10 +108,16 @@ struct TypingTests {
 
   @Test func theWorkingRowCountsUpAndShimmers() {
     #expect([0, 12, 59, 60, 65, 3600].map(ThinkingLabel.elapsed) == ["0s", "12s", "59s", "1m 0s", "1m 5s", "60m 0s"])
-    #expect(ThinkingLabel.shimmer(letter: 0, at: 0) == 0)
-    #expect(abs(ThinkingLabel.shimmer(letter: 0, at: 0.504) - 0.65) < 0.001)
-    #expect(abs(ThinkingLabel.shimmer(letter: 2, at: 0.12 + 0.504) - 0.65) < 0.001)
-    #expect(ThinkingLabel.shimmer(letter: 0, at: 1.5) == 0)
-    #expect(abs(ThinkingLabel.shimmer(letter: 0, at: 2.8 + 0.252) - 0.325) < 0.001)
+
+    // Brightest a `rise` share into a pass, half as bright halfway back down, out by `fall`, and the
+    // same again each pass, each letter a `stagger` behind the one before.
+    let (period, rise, fall) = (ThinkingLabel.period, ThinkingLabel.rise, ThinkingLabel.fall)
+    let shimmer = { (letter: Int, at: Double) in ThinkingLabel.shimmer(letter: letter, at: at) }
+
+    #expect(shimmer(0, 0) == 0)
+    #expect(abs(shimmer(0, rise * period) - ThinkingLabel.peak) < 0.001)
+    #expect(abs(shimmer(2, 2 * ThinkingLabel.stagger + rise * period) - ThinkingLabel.peak) < 0.001)
+    #expect(abs(shimmer(0, period + (rise + fall) / 2 * period) - ThinkingLabel.peak / 2) < 0.001)
+    #expect(shimmer(0, fall * period + 0.01) == 0)
   }
 }

@@ -414,7 +414,7 @@ struct Sidebar: View {
     case .calendar: app.homeSources.today.flatMap { $0.isEmpty ? nil : ("\($0.count) today", Palette.dim) }
     case .servers:
       app.homeSources.servers.flatMap { overview in
-        let down = overview.systems.filter { $0.status == "down" }.count
+        let down = overview.systems.filter { $0.status == .down }.count
 
         return overview.systems.isEmpty ? nil : down == 0 ? ("all up", Palette.green) : ("\(down) down", Palette.red)
       }

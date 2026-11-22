@@ -92,7 +92,7 @@ import Testing
   #expect(detail.pull.checks == .failed)
   #expect(groups.map(\.workflow) == ["CI", "Other checks"])
   #expect(groups.first?.checks.map(\.name) == ["verify", "e2e"])
-  #expect(detail.reviewers.map(\.state) == ["requested", "requested", "commented"])
+  #expect(detail.reviewers.map(\.state) == [.requested, .requested, .commented])
   #expect(detail.reviewers.first { $0.team != nil }?.id == "team:frontend")
   #expect(detail.stack?.pulls.map(\.position) == [1, 2, 3])
   #expect(detail.threads.first?.path == "src/cart/saved.ts")

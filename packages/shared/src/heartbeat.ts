@@ -15,9 +15,19 @@ export const HEARTBEAT_SOURCES = ['tickets', 'pulls', 'feedback', 'calendar'] as
 
 export type HeartbeatSource = (typeof HEARTBEAT_SOURCES)[number];
 
+export const HEARTBEAT_SOURCE_LABELS: Record<HeartbeatSource, string> = {
+  tickets: 'Tickets',
+  pulls: 'Pull requests',
+  feedback: 'Fix PR feedback',
+  calendar: 'Calendar',
+};
+
 export const HEARTBEAT_EVERY = [15, 30, 60] as const;
 
 export const HEARTBEAT_QUIET = [60, 120, 180, 240] as const;
+
+/** How often a new heartbeat checks, and how long it stays quiet after a message, in minutes. */
+export const HEARTBEAT_DEFAULTS = { every: 30, quiet: 120 } as const;
 
 export const MAX_HEARTBEAT_WINDOWS = 6;
 
@@ -91,6 +101,15 @@ export const HeartbeatOutcomeSchema = z.enum([
   'skipped',
 ]);
 
+export const HEARTBEAT_OUTCOME_LABELS: Record<z.infer<typeof HeartbeatOutcomeSchema>, string> = {
+  sent: 'Sent a message',
+  quiet: 'Stayed quiet',
+  nothing: 'Nothing new',
+  held: 'Holding for later',
+  failed: 'Failed',
+  skipped: 'Skipped',
+};
+
 export const HeartbeatBeatSchema = z.object({
   at: z.string(),
   outcome: HeartbeatOutcomeSchema,
@@ -123,8 +142,8 @@ export const defaultHeartbeat = (timeZone: string): HeartbeatSettings => ({
     { start: '13:00', end: '21:00' },
   ],
   timeZone,
-  everyMinutes: 30,
-  quietMinutes: 120,
+  everyMinutes: HEARTBEAT_DEFAULTS.every,
+  quietMinutes: HEARTBEAT_DEFAULTS.quiet,
   sources: [...HEARTBEAT_SOURCES],
   instructions: DEFAULT_HEARTBEAT_INSTRUCTIONS,
 });

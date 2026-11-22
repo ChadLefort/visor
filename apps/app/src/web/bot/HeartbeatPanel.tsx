@@ -4,10 +4,12 @@ import { Link } from '@tanstack/react-router';
 import { EVERY_DAY } from '@visor/shared/cron-schedule';
 import {
   HEARTBEAT_EVERY,
+  HEARTBEAT_OUTCOME_LABELS,
   HEARTBEAT_QUIET,
+  HEARTBEAT_SOURCE_LABELS,
+  HEARTBEAT_SOURCES,
   type HeartbeatBeat,
   type HeartbeatSettings,
-  type HeartbeatSource,
   type HeartbeatView,
   type HeartbeatWindow,
   MAX_HEARTBEAT_INSTRUCTIONS,
@@ -44,21 +46,7 @@ import { useCheckHeartbeat, useHeartbeat, useSaveHeartbeat } from './heartbeat-h
 import { useKeptKey } from './useKeptKey';
 import { VoiceModel } from './VoiceModel';
 
-const SOURCES: { id: HeartbeatSource; label: string }[] = [
-  { id: 'tickets', label: 'Tickets' },
-  { id: 'pulls', label: 'Pull requests' },
-  { id: 'feedback', label: 'Fix PR feedback' },
-  { id: 'calendar', label: 'Calendar' },
-];
-
-const OUTCOMES: Record<HeartbeatBeat['outcome'], string> = {
-  sent: 'Sent a message',
-  quiet: 'Stayed quiet',
-  nothing: 'Nothing new',
-  held: 'Holding for later',
-  failed: 'Failed',
-  skipped: 'Skipped',
-};
+const SOURCES = HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] }));
 
 /** What a check noticed shows a couple of lines, and how many more. */
 const NOTICED_SHOWN = 2;
@@ -305,7 +293,8 @@ const status = ({ settings, nextAt, beats }: HeartbeatView) => {
   const last = beats[0];
 
   const lastCheck =
-    last && `Last check ${displayTime(last.at)}: ${OUTCOMES[last.outcome].toLowerCase()}`;
+    last &&
+    `Last check ${displayTime(last.at)}: ${HEARTBEAT_OUTCOME_LABELS[last.outcome].toLowerCase()}`;
 
   if (!settings.enabled) return lastCheck ?? 'Off';
 
@@ -486,7 +475,7 @@ const RecentChecks: FC<{ beats: HeartbeatBeat[] }> = ({ beats }) => {
           <li key={beat.at} className="heartbeat-beat" data-outcome={beat.outcome}>
             <time dateTime={beat.at}>{displayTime(beat.at)}</time>
             <div className="heartbeat-beat-body">
-              <strong>{OUTCOMES[beat.outcome]}</strong>
+              <strong>{HEARTBEAT_OUTCOME_LABELS[beat.outcome]}</strong>
               {beat.error && <span className="heartbeat-beat-error">{beat.error}</span>}
               {beat.noticed && <Noticed items={beat.noticed} />}
             </div>

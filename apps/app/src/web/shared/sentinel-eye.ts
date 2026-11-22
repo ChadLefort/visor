@@ -1,15 +1,9 @@
-import { SENTINEL_REACH } from '@visor/brand/intro';
+import { IDLE_MS, LETTER_MS, SENTINEL_REACH } from '@visor/brand/intro';
 
 // How far the pupil looks, in mark pixels, and how long each pixel of the way takes. Reading looks
 // down as well as across, so it stops a pixel short of the scan's reach to keep the pupil in the lens.
 export const REACH = SENTINEL_REACH - 1;
 const STEP_MS = 50;
-
-/** How long the eye keeps looking down after the last letter before it looks back up. */
-export const IDLE_MS = 1000;
-
-/** How long typed text takes per letter, as `.typed-text` types it. */
-export const LETTER_MS = 110;
 
 const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

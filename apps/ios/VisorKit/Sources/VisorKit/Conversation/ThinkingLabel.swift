@@ -11,14 +11,27 @@ public enum ThinkingLabel {
     seconds < 60 ? "\(seconds)s" : "\(seconds / 60)m \(seconds % 60)s"
   }
 
-  /// One shimmer's pass, which each letter starts `stagger` after the one before.
-  public static let period = 2.8
-  public static let stagger = 0.06
-  /// The most the text colour shows over a letter, halfway up the pass.
-  public static let peak = 0.65
+  /// The shimmer as the web draws it, from `packages/shared/src/working-shimmer.ts`.
+  struct Shimmer: Decodable, Sendable {
+    let periodMs: Double
+    let staggerMs: Double
+    let peak: Double
+    let rise: Double
+    let fall: Double
+  }
+
+  private static var pass: Shimmer { Contract.shared.shimmer }
+
+  /// One shimmer's pass in seconds, which each letter starts `stagger` after the one before.
+  public static var period: Double { pass.periodMs / 1000 }
+  public static var stagger: Double { pass.staggerMs / 1000 }
+  /// The most the text colour shows over a letter, a `rise` share of the way through a pass.
+  public static var peak: Double { pass.peak }
+  static var rise: Double { pass.rise }
+  static var fall: Double { pass.fall }
 
   /// How much of the text colour shows over letter `index` `seconds` after the shimmer started: up
-  /// to `peak` and back over the first 36% of each pass, then nothing until the next.
+  /// to `peak` and back by `fall` of each pass, then nothing until the next.
   public static func shimmer(letter index: Int, at seconds: Double) -> Double {
     let started = seconds - Double(index) * stagger
 
@@ -26,9 +39,9 @@ public enum ThinkingLabel {
 
     let through = started.truncatingRemainder(dividingBy: period) / period
 
-    if through < 0.18 { return peak * through / 0.18 }
+    if through < rise { return peak * through / rise }
 
-    if through < 0.36 { return peak * (0.36 - through) / 0.18 }
+    if through < fall { return peak * (fall - through) / (fall - rise) }
 
     return 0
   }

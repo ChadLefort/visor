@@ -531,7 +531,7 @@ struct ServerCard: View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 8) {
         Circle().fill(ServerState.color(shown.status)).frame(width: 8, height: 8)
-        Text(shown.status.capitalized).font(.footnote.weight(.medium)).foregroundStyle(
+        Text(shown.status.rawValue.capitalized).font(.footnote.weight(.medium)).foregroundStyle(
           ServerState.color(shown.status))
         if let uptime = shown.uptime {
           Text("Up \(Duration.seconds(uptime).formatted(.units(allowed: [.days, .hours], width: .narrow)))")

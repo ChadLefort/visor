@@ -156,21 +156,21 @@ struct PullView: View {
     .listRowBackground(Palette.panel)
   }
 
-  static func reviewLabel(_ state: String) -> String {
+  static func reviewLabel(_ state: ReviewerState) -> String {
     switch state {
-    case "requested": "Waiting"
-    case "approved": "Approved"
-    case "changes": "Changes requested"
-    default: "Commented"
+    case .requested: "Waiting"
+    case .approved: "Approved"
+    case .changes: "Changes requested"
+    case .commented: "Commented"
     }
   }
 
-  static func reviewTint(_ state: String) -> Color {
+  static func reviewTint(_ state: ReviewerState) -> Color {
     switch state {
-    case "requested": Palette.yellow
-    case "approved": Palette.green
-    case "changes": Palette.red
-    default: Palette.dim
+    case .requested: Palette.yellow
+    case .approved: Palette.green
+    case .changes: Palette.red
+    case .commented: Palette.dim
     }
   }
 

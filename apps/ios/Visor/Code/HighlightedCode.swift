@@ -9,7 +9,7 @@ enum Highlighter {
   private static var unsupported: Set<URL> = []
 
   static func highlight(_ request: CodeHighlight.Request, client: VisorClient?) async -> CodeHighlight? {
-    guard let client, request.text.count <= CodeHighlight.maxLength, !unsupported.contains(client.server.origin)
+    guard let client, request.text.utf16.count <= CodeHighlight.maxLength, !unsupported.contains(client.server.origin)
     else { return nil }
 
     // The owner's theme picks the colors, so a theme change reads them again.

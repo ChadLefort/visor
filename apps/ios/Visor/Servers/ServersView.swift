@@ -96,7 +96,7 @@ struct ServerDetailView: View {
         Section {
           HStack(spacing: 8) {
             Circle().fill(ServerState.color(detail.system.status)).frame(width: 8, height: 8)
-            Text(detail.system.status.capitalized).foregroundStyle(ServerState.color(detail.system.status))
+            Text(detail.system.status.rawValue.capitalized).foregroundStyle(ServerState.color(detail.system.status))
             Spacer()
 
             if let uptime = detail.system.uptime {
@@ -210,11 +210,11 @@ struct ServerDetailView: View {
 
 /// A system's state in its colour.
 enum ServerState {
-  static func color(_ status: String) -> Color {
+  static func color(_ status: ServerStatus) -> Color {
     switch status {
-    case "up": Palette.green
-    case "down": Palette.red
-    default: Palette.yellow
+    case .up: Palette.green
+    case .down: Palette.red
+    case .paused, .pending: Palette.yellow
     }
   }
 }

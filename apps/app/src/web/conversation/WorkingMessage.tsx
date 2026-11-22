@@ -1,4 +1,5 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
+import { WORKING_SHIMMER } from '@visor/shared/working-shimmer';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { useEffect, useState } from 'react';
 
@@ -47,7 +48,10 @@ export const WorkingMessage = ({ activity }: { activity: Working }) => {
             {!activity.retryAt && (
               <span className="working-shimmer" aria-hidden="true" key={label}>
                 {Array.from(label).map((letter, index) => (
-                  <span key={`${index}-${letter}`} style={{ animationDelay: `${index * 60}ms` }}>
+                  <span
+                    key={`${index}-${letter}`}
+                    style={{ animationDelay: `${index * WORKING_SHIMMER.staggerMs}ms` }}
+                  >
                     {letter}
                   </span>
                 ))}
