@@ -209,15 +209,16 @@ import Testing
   #expect(lines.compactMap(\.number) == [1, 2, 3, 4])
 }
 
-@Test func showsAnAccountsAmountsAsTheServerWordsThem() throws {
+@Test func showsAnAccountsAmountsAndResetsAsTheServerWordsThem() throws {
   let json = #"""
     {"state":"ready","providerId":"anthropic","account":{"label":"Anthropic","status":"success",
-    "limits":[{"label":"Extra usage","percentage":60,"resetLabel":null,"amountLabel":"$6.00 of $10.00 used"},
-    {"label":"Weekly limit","percentage":40,"resetLabel":null}],
+    "limits":[{"label":"Extra usage","percentage":60,"resetText":"↻ Dec 1","amountLabel":"$6.00 of $10.00 used"},
+    {"label":"Weekly limit","percentage":40}],
     "readings":[{"label":"Balance","value":12.5,"unit":"usd","valueLabel":"$12.50"}]},"primary":null}
     """#
   let account = try #require(try JSONDecoder().decode(ProviderUsage.self, from: Data(json.utf8)).account)
 
   #expect(account.limits?.map(\.amountLabel) == ["$6.00 of $10.00 used", nil])
+  #expect(account.limits?.map(\.resetText) == ["↻ Dec 1", nil])
   #expect(account.readings?.map(\.valueLabel) == ["$12.50"])
 }

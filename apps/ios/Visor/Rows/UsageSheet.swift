@@ -56,8 +56,8 @@ struct UsageSheet: View {
             ProgressView(value: min(percentage, 100), total: 100).tint(RingChip.usage(percentage))
           }
 
-          if let reset = limit.resetLabel {
-            Text("Resets \(reset)").font(.caption).foregroundStyle(Palette.dim)
+          if let reset = limit.resetText {
+            Text(reset).font(.caption).foregroundStyle(Palette.dim)
           }
 
           if let amount = limit.amountLabel {

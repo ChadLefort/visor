@@ -82,6 +82,18 @@ it('carries a window length from its limit to its meter', () => {
   expect(meters[0]?.windowMinutes).toBe(300);
 });
 
+it('words a reset once, for every client to show as it is', () => {
+  const { account } = snapshot([
+    { ...limit('Weekly limit', 40), resetLabel: '11-07 5:00 AM' },
+    limit('5-hour limit', 10),
+  ]);
+
+  expect(account?.limits.map(({ resetText }) => resetText)).toEqual([
+    '↻ Nov 7, 5:00 AM',
+    undefined,
+  ]);
+});
+
 it('words each amount once, for every client to show as it is', () => {
   const read = snapshot([
     {

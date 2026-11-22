@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { GITHUB_LOGIN } from '../github';
 import { isDateString } from '../wire';
+import { limitResetText } from './usage-labels';
 
 /**
  * The Pi providers whose usage visor reads through the pi-usage extension, by their Pi ids. Each one
@@ -430,6 +431,8 @@ const MAX_METERS = 3;
 const ShownLimitSchema = z.extend(LimitSchema, {
   /** Its amounts as the usage views show them, like `$6.00 of $10.00 used`, when it has any. */
   amountLabel: z.optional(z.string()),
+  /** When it resets as the usage views show it, like `↻ Nov 7, 5:00 AM`, when that's known. */
+  resetText: z.optional(z.string()),
 });
 
 const ShownReadingSchema = z.extend(ReadingSchema, {
@@ -536,8 +539,13 @@ const shownAccount = (account: ProviderUsageAccount): ProviderUsageShownAccount 
     ...rest,
     limits: account.limits.map((limit) => {
       const amountLabel = formatLimitAmount(limit.amount);
+      const resetText = limitResetText(limit);
 
-      return amountLabel ? { ...limit, amountLabel } : limit;
+      return {
+        ...limit,
+        ...(amountLabel && { amountLabel }),
+        ...(resetText && { resetText }),
+      };
     }),
     ...(readings && {
       readings: readings.map((reading) => ({
@@ -550,7 +558,7 @@ const shownAccount = (account: ProviderUsageAccount): ProviderUsageShownAccount 
 
 /**
  * A usage read with what every client shows worked out once: the meters a status line shows, the
- * one a ring follows, and each amount as words.
+ * one a ring follows, and each amount and reset as words.
  */
 export const providerUsageSnapshot = (read: ProviderUsageRead): ProviderUsageSnapshot => {
   const limits = read.account?.status === 'success' ? read.account.limits : [];

@@ -304,7 +304,8 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   public struct Limit: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
     public let percentage: Double?
-    public let resetLabel: String?
+    /// When it resets as the server words it, like `↻ Nov 7, 5:00 AM`, when that's known.
+    public let resetText: String?
     /// Its amounts as the server words them, like `$6.00 of $10.00 used`, when it has any.
     public let amountLabel: String?
 
