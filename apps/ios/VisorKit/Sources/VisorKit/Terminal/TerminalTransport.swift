@@ -33,7 +33,8 @@ public protocol TerminalTransport: Sendable {
 
   func input(_ text: String) async throws
 
-  /// Asks for the terminal at the phone's size.
+  /// Asks for the terminal at the phone's size, once `connect`'s stream has said something: a Rex
+  /// pane fits only the stream the phone has open.
   func resize(_ size: TerminalSize) async throws
 }
 

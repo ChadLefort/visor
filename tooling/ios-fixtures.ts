@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import { CodeHighlightSchema } from '@visor/shared/code/highlight';
+import { ConversationSnapshotSchema } from '@visor/shared/conversation';
 import { DashboardSchema } from '@visor/shared/dashboard';
 import {
   GithubJobLogSchema,
@@ -18,6 +19,8 @@ import {
 } from '@visor/shared/jira-panel';
 import { MemorySettingsSchema } from '@visor/shared/memory';
 import { NeedsSchema } from '@visor/shared/needs-you-rows';
+import { SettingsSnapshotSchema } from '@visor/shared/settings';
+import { SnapshotPatchSchema, StreamSnapshotSchema } from '@visor/shared/snapshot-patch';
 import * as z from 'zod/mini';
 
 import { IOS } from './xcode';
@@ -49,6 +52,7 @@ export const CAPTURES: Record<string, Capture> = {
         jiraBoard: JiraBoardSchema,
         jiraBoards: z.optional(z.array(JiraBoardSchema)),
       }),
+      revision: SettingsSnapshotSchema.shape.revision,
     }),
     trim: true,
   },
@@ -77,6 +81,17 @@ export const CAPTURES: Record<string, Capture> = {
     schema: GithubJobLogSchema,
   },
   'code-highlight.json': { schema: CodeHighlightSchema },
+};
+
+/** Each stream fixture by its file name, with the schema each of its events' data keeps to. */
+export const STREAMS: Record<string, Record<string, z.ZodMiniType>> = {
+  'conversation.sse': {
+    snapshot: z.object({
+      revision: StreamSnapshotSchema.shape.revision,
+      value: ConversationSnapshotSchema,
+    }),
+    patch: SnapshotPatchSchema,
+  },
 };
 
 /** The answer at `path` from the demo at `origin`, once it keeps to its schema. */

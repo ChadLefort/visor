@@ -381,16 +381,17 @@ public struct PairingLink: Sendable, Hashable {
       throw VisorError.reaching(host, failed: error) ?? CancellationError()
     }
 
-    guard Self.hex(SHA256.hash(data: data)) == caHash else {
+    guard SHA256.hash(data: data).hex == caHash else {
       throw VisorError(status: 0, message: "The certificate didn't match the pairing code. Scan it again.")
     }
 
     return data
   }
+}
 
-  static func hex(_ digest: SHA256.Digest) -> String {
-    digest.map { String(format: "%02x", $0) }.joined()
-  }
+extension SHA256.Digest {
+  /// The digest as lower-case hex, as a pairing code and a Visor's advert give a CA's.
+  var hex: String { map { String(format: "%02x", $0) }.joined() }
 }
 
 extension VisorClient {

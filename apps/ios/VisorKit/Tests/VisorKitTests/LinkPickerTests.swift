@@ -9,11 +9,33 @@ private struct GroupCases: Decodable {
     let ids: [String]
   }
 
+  // The app builds what a place offers and what was found; the fixture writes them as the web's.
+  struct Offer: Decodable {
+    var work, pulls, events, projects, web: Bool?
+    var todos: [LinkTodo]?
+    var chats: [LinkChat]?
+
+    var offer: LinkOffer {
+      LinkOffer(
+        work: work ?? false, pulls: pulls ?? true, events: events ?? false, projects: projects ?? false,
+        web: web ?? false, todos: todos, chats: chats)
+    }
+  }
+
+  struct Found: Decodable {
+    let tickets: [TicketResult]
+    let pulls: [PullResult]
+    let events: [PlanningEvent]
+    let projects: [Project]
+
+    var found: FoundLinks { FoundLinks(tickets: tickets, pulls: pulls, events: events, projects: projects) }
+  }
+
   struct Case: Decodable {
     let name: String
-    let offer: LinkOffer
+    let offer: Offer
     let query: String
-    let found: FoundLinks
+    let found: Found
     let prompt: String
     let groups: [Group]
   }
@@ -27,10 +49,10 @@ private struct GroupCases: Decodable {
   try #require(!fixtures.cases.isEmpty)
 
   for item in fixtures.cases {
-    let groups = LinkGroup.all(item.offer, query: item.query, found: item.found)
+    let groups = LinkGroup.all(item.offer.offer, query: item.query, found: item.found.found)
 
     #expect(groups.map { GroupCases.Group(name: $0.name, ids: $0.items.map(\.id)) } == item.groups, "\(item.name)")
-    #expect(item.offer.prompt == item.prompt, "\(item.name)")
+    #expect(item.offer.offer.prompt == item.prompt, "\(item.name)")
   }
 }
 

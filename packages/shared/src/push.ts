@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import type { ChatOrigin } from './types';
+
 /** A linked instance posts its notices here, to the one that leads, with its link key. */
 export const PUSH_RELAY_PATH = '/api/push/relay';
 
@@ -141,3 +143,15 @@ export type ApnsKey = z.infer<typeof ApnsKeySchema>;
 
 /** How long an ended Live Activity stays on the Lock Screen, in seconds. */
 export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;
+
+/**
+ * What a Live Activity has room for: the island and the Lock Screen fit three rows, which also keeps
+ * a push under the 4 KB APNs takes, and each row's title, stage and the lead's detail are clipped.
+ */
+export const LIVE_ACTIVITY_LIMITS = { runs: 3, title: 80, stage: 40, detail: 200 } as const;
+
+/** The heartbeat and memory run chats of their own in the background, which the owner never waits on. */
+export const LIVE_ACTIVITY_HIDDEN_ORIGINS = [
+  'heartbeat',
+  'memory',
+] as const satisfies readonly ChatOrigin[];

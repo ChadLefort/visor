@@ -4969,19 +4969,21 @@
       "done": "done"
     }
   },
-  "attachments": {
-    "images": 6,
-    "imageLength": 2000000,
-    "files": 10,
-    "fileBytes": 26214400
-  },
   "limits": {
     "todoTitle": 300,
     "todoNotes": 30000,
     "webLink": 2048,
     "links": 20,
     "ticketSummary": 300,
-    "homeAssistantToken": 20
+    "homeAssistantToken": 20,
+    "highlight": 200000,
+    "githubImage": 8192,
+    "attachments": {
+      "images": 6,
+      "imageLength": 2000000,
+      "files": 10,
+      "fileBytes": 26214400
+    }
   },
   "heartbeat": {
     "every": [
@@ -5630,8 +5632,6 @@
     }
   },
   "voiceMarker": "\\s*<!-- voice:([a-f0-9]{32}) -->\\s*$",
-  "highlightLength": 200000,
-  "githubImageLength": 8192,
   "rail": {
     "views": [
       {
@@ -5718,13 +5718,28 @@
   },
   "search": {
     "waitMs": 300,
-    "min": 2
+    "min": 2,
+    "suggested": 8,
+    "eventsBefore": 30,
+    "eventsAfter": 90
   },
   "typing": {
     "letterMs": 110,
     "idleMs": 1000
   },
-  "liveActivityDismissS": 900,
+  "liveActivity": {
+    "dismissS": 900,
+    "limits": {
+      "runs": 3,
+      "title": 80,
+      "stage": 40,
+      "detail": 200
+    },
+    "hiddenOrigins": [
+      "heartbeat",
+      "memory"
+    ]
+  },
   "badgeInk": {
     "lightest": 0.18,
     "dark": "#1b1f24",

@@ -235,6 +235,11 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
     case .other(let raw): raw
     }
   }
+
+  /// A run's key and stage, under its title wherever it shows as running; a chat has neither.
+  public var runningDetail: String {
+    [shownKey, isChat ? nil : stageName].compactMap { $0 }.joined(separator: " · ")
+  }
 }
 
 extension Sequence<Ticket> {

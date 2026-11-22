@@ -8,11 +8,12 @@ public struct AttachmentLimits: Decodable, Sendable {
   public let files: Int
   public let fileBytes: Int
 
-  public static var server: AttachmentLimits { Contract.shared.attachments }
+  public static var server: AttachmentLimits { Contract.shared.limits.attachments }
 }
 
-/// How long a todo's text and a linked ticket's summary may be, how many links one todo or event
-/// keeps, and how short a Home Assistant token may be, as the server takes them.
+/// How long a todo's text, a linked ticket's summary, a coloured file and a GitHub picture's address
+/// may be, how many links one todo or event keeps, how short a Home Assistant token may be, and what
+/// a message carries, as the server takes them.
 public struct ServerLimits: Decodable, Sendable {
   public let todoTitle: Int
   public let todoNotes: Int
@@ -21,6 +22,9 @@ public struct ServerLimits: Decodable, Sendable {
   public let links: Int
   public let ticketSummary: Int
   public let homeAssistantToken: Int
+  let highlight: Int
+  let githubImage: Int
+  let attachments: AttachmentLimits
 
   public static var server: ServerLimits { Contract.shared.limits }
 }

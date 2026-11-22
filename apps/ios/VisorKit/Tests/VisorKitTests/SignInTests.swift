@@ -80,7 +80,7 @@ private func stubbed(_ origin: String) -> VisorClient {
   }
   @Test func keepsOnlyTheCertificateTheCodeNamed() async throws {
     let certificate = Data("fixture certificate".utf8)
-    let hash = PairingLink.hex(SHA256.hash(data: certificate))
+    let hash = SHA256.hash(data: certificate).hex
     let link = try #require(
       PairingLink(
         URL(

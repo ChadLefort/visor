@@ -107,13 +107,11 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   }
 
   /// How long an ended one stays on the Lock Screen, as the server ends it.
-  public static var dismissAfter: TimeInterval { TimeInterval(Contract.shared.liveActivityDismissS) }
+  public static var dismissAfter: TimeInterval { TimeInterval(Contract.shared.liveActivity.dismissS) }
 
   /// The rows the island and the Lock Screen have room for.
-  public static let maxRuns = 3
-  static let titleMax = 80
-  static let stageMax = 40
-  static let detailMax = 200
+  public static var maxRuns: Int { limits.runs }
+  static var limits: LiveActivityRules.Limits { Contract.shared.liveActivity.limits }
 
   /// The runs it has no row for: `running` and `needs` count every run, `runs` only those that fit.
   public var more: Int { max(running + needs - runs.count, 0) }
@@ -170,7 +168,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       guard let ticket, ended.status != .done else { return nil }
 
       // Its stage is what it was doing, which would still say "Working".
-      ended.stage = clip(ticket.statusLine, stageMax)
+      ended.stage = clip(ticket.statusLine, limits.stage)
 
       return ended
     }
@@ -179,13 +177,10 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       runs: runs, running: 0, needs: 0, detail: runs.first.flatMap { byKey[$0.key] }?.activityDetail ?? "Done")
   }
 
-  // The heartbeat and memory run chats of their own in the background, which the owner never waits on.
-  private static let background: Set<String> = ["heartbeat", "memory"]
-
   // A split's runs show under the conversation that started them.
   private static func shows(_ ticket: Ticket, now: Date) -> Bool {
     let snoozed = ticket.snoozedUntil.flatMap(ISO8601.date).map { $0 > now } ?? false
-    let inBackground = ticket.isChat && ticket.origin.map(background.contains) == true
+    let inBackground = ticket.isChat && ticket.origin.map(Contract.shared.liveActivity.hiddenOrigins.contains) == true
 
     return !inBackground && ticket.runOf == nil && !ticket.isArchived && !snoozed
   }
@@ -193,15 +188,15 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   private static func run(_ ticket: Ticket, startedAt: TimeInterval) -> Run {
     if ticket.isChat {
       return Run(
-        key: ticket.key, title: clip(ticket.summary, titleMax), stage: clip(ticket.activityLine, stageMax),
+        key: ticket.key, title: clip(ticket.summary, limits.title), stage: clip(ticket.activityLine, limits.stage),
         stageIndex: 0, stageCount: 1, status: ticket.unreadReply ? .reply : ActivityStatus(ticket),
         startedAt: startedAt, chat: true)
     }
 
     return Run(
       key: ticket.key,
-      title: clip(ticket.summary, titleMax),
-      stage: clip(ticket.stageName, stageMax),
+      title: clip(ticket.summary, limits.title),
+      stage: clip(ticket.stageName, limits.stage),
       stageIndex: ticket.stageIndex ?? 0,
       stageCount: max(ticket.stages.count, 1),
       status: ActivityStatus(ticket),
@@ -220,7 +215,7 @@ extension Ticket {
   public var activityDetail: String {
     let detail = blocker ?? question ?? (status == .approval ? results.last?.summary : nil) ?? activityLine
 
-    return RunsActivity.clip(detail, RunsActivity.detailMax)
+    return RunsActivity.clip(detail, RunsActivity.limits.detail)
   }
 
   /// A chat whose reply the owner hasn't opened yet, which the Live Activity keeps until they do.
@@ -228,4 +223,19 @@ extension Ticket {
 
   /// Its line in the Live Activity, where an unread reply says so rather than that it waits.
   var activityLine: String { unreadReply ? "New reply" : statusLine }
+}
+
+/// How long an ended activity stays, what it has room for, and the chat origins it never shows, as
+/// the server's `activities.ts` builds it.
+struct LiveActivityRules: Decodable, Sendable {
+  struct Limits: Decodable, Sendable {
+    let runs: Int
+    let title: Int
+    let stage: Int
+    let detail: Int
+  }
+
+  let dismissS: Int
+  let limits: Limits
+  let hiddenOrigins: [String]
 }
