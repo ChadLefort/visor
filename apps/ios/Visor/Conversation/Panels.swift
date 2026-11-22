@@ -357,12 +357,7 @@ struct TicketDetailsView: View {
     .compactMap { $0 }.joined(separator: " · ")
   }
 
-  // A linked ticket's page on the same Jira site as this ticket's.
-  private func jiraURL(_ key: String) -> URL? {
-    guard let site = external?.jira.available, let range = site.absoluteString.range(of: "/browse/") else { return nil }
-
-    return URL(string: site.absoluteString[..<range.upperBound] + key)
-  }
+  private func jiraURL(_ key: String) -> URL? { external?.linkedJira?[key]?.available }
 
   static func repo(_ url: String) -> String? {
     let parts = URL(string: url)?.pathComponents ?? []

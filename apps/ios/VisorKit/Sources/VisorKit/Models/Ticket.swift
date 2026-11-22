@@ -119,6 +119,8 @@ public struct TicketLinks: Decodable, Sendable, Hashable {
   public let jira: Link
   public let github: Link
   public let repository: Link
+  /// A chat's Jira tickets' pages, by key.
+  public let linkedJira: [String: Link]?
 }
 
 /// A chat, ticket or local task, as lists and the conversation show it.
