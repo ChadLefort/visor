@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { BrowserPartitionSchema } from './browser-pane-relay';
 import { ImageAttachmentsSchema } from './images/attachments';
 import { ServiceIdSchema } from './managed-protocol';
 import { ProjectColorSchema, ProjectIconSchema } from './projects';
@@ -266,6 +267,10 @@ export const TicketSchema = z.object({
       url: z.string(),
       tabs: z.optional(z.array(BrowserTabSchema)),
       active: z.optional(z.string()),
+      /** The pane's profile, set only for a pane on another computer, which made its name. */
+      partition: z.optional(BrowserPartitionSchema),
+      /** The computer the pane is on, when it isn't this one. */
+      host: z.optional(z.object({ name: z.string() })),
     }),
   ),
   /** Code comments the agent, or the owner for one of the agent's, marked as dealt with. */

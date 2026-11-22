@@ -41,11 +41,6 @@ export type DesktopFrameButtons = z.infer<typeof FrameButtonsSchema>;
 // for them at these spots, so change both together.
 export const FRAME_BUTTONS = { heading: { x: 20, y: 28 }, rail: { x: 81, y: 19 } } as const;
 
-/** A ticket's saved browser profile, the only kind of partition a page can clear. */
-export const BrowserPartitionSchema = z
-  .string()
-  .check(z.regex(/^persist:visor-[a-z0-9._-]{1,200}$/));
-
 export type DesktopBrowserBridge = {
   /** What this window can do: notifications, and a see-through, blurred window (macOS only). */
   /**

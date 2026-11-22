@@ -19,6 +19,7 @@
     "./browser-extension-linked": "./src/browser-extension-linked.ts",
     "./browser-extension-client": "./src/browser-extension-client.ts",
     "./browser-extension-control": "./src/browser-extension-control.ts",
+    "./browser-pane-relay": "./src/browser-pane-relay.ts",
     "./browser-pick": "./src/browser-pick.ts",
     "./build-version": "./src/build-version.ts",
     "./bytes": "./src/bytes.ts",

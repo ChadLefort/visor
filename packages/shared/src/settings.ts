@@ -138,6 +138,8 @@ export const SETTINGS = {
    * starts here. Unset, it clones nothing. Only this instance's owner sets it; it isn't shared.
    */
   cloneFolder: { schema: z.optional(PathSchema), restart: 'live' },
+  /** Lets a linked instance's chat, open in this computer's desktop window, use its browser pane. */
+  linkedBrowserPane: { schema: z.optional(z.boolean()), restart: 'live' },
   agentsRoot: { schema: PathSchema, restart: 'live' },
   provider: { schema: z.optional(identifier(100)), restart: 'live' },
   model: { schema: z.optional(identifier(200)), restart: 'live' },

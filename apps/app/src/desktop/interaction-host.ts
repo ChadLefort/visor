@@ -1,5 +1,6 @@
 import { type LaunchColors, LaunchColorsSchema } from '@visor/shared/appearance/launch-colors';
 import { type WindowLook, WindowLookSchema } from '@visor/shared/appearance/window-look';
+import { BrowserPartitionSchema } from '@visor/shared/browser-pane-relay';
 import { isLinkedSignInPage } from '@visor/shared/link';
 import type { ViewId } from '@visor/shared/views';
 import { isItemPage } from '@visor/shared/web-shell';
@@ -11,7 +12,6 @@ import {
   desktopLookDelivery,
 } from './interaction-preload';
 import {
-  BrowserPartitionSchema,
   type DesktopFrameButtons,
   type DesktopInstance,
   type DesktopNavigationTarget,
