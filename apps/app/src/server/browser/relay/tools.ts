@@ -16,7 +16,7 @@ import {
   webUrl,
 } from '@/server/browser/page';
 import { isDeviceScreen, pageScreen } from '@/server/devices/screens';
-import { sizedScreenshot } from '@/server/images/screenshot';
+import { chatSizedImage, sizedScreenshot } from '@/server/images/screenshot';
 import { type PaneRefusal, PaneRefusedError } from '@/server/link/pane';
 import { textOutput } from '@/server/tools/text-output';
 
@@ -108,8 +108,19 @@ type Call = {
   context: Context;
 };
 
+// A JPEG, which the other computer's shrinker can fall back to, skips the PNG checks.
+const shownImage = async (image: string, mimeType: string, source: string) => {
+  if (mimeType !== 'image/jpeg') return (await sizedScreenshot(image, source)).result;
+
+  const prepared = await chatSizedImage(Buffer.from(image, 'base64'), mimeType);
+
+  return prepared
+    ? { output: [{ type: 'image' as const, mimeType: prepared.mimeType, data: prepared.data }] }
+    : { isError: true, ...textOutput(`${source} sent an image that can't be shown.`) };
+};
+
 const relayedScreenshot = async ({ args, scope, relay, api, context }: Call) => {
-  const { image } = await relay
+  const { image, mimeType } = await relay
     .run(
       'screenshot',
       { conversation: relay.conversation, screen: screenOf(args) },
@@ -117,7 +128,7 @@ const relayedScreenshot = async ({ args, scope, relay, api, context }: Call) => 
     )
     .catch(told(relay, 'screenshot'));
 
-  const { result } = await sizedScreenshot(image, `The pane on ${relay.host.name}`);
+  const result = await shownImage(image, mimeType, `The pane on ${relay.host.name}`);
 
   if (!args.path || result.isError) return result;
 

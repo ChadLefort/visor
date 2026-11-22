@@ -325,6 +325,9 @@ const TICKET_REUSE_MS = 5_000;
 /** How long one look at Chrome's tabs serves the dashboard reads after it. */
 const BROWSER_REFRESH_MS = 2_000;
 
+/** How long linked computers get to say what their panes show, past any one state call's deadline. */
+const RELAYED_REFRESH_MS = 15_000;
+
 export const createDashboardReader = (
   core: DashboardSources,
   projects: ProjectActions,
@@ -338,12 +341,10 @@ export const createDashboardReader = (
 
   const refreshBrowsers = memoPromise(
     async () => {
-      const signal = AbortSignal.timeout(2000);
-
-      await Promise.all([
-        core.tools.desktopBrowsers.refresh(signal),
-        core.tools.relayedPanes.refresh(signal),
-      ]);
+      // Linked computers answer in the background, so a sleeping one never holds a read up; the
+      // board shows what they last said.
+      void core.tools.relayedPanes.refresh(AbortSignal.timeout(RELAYED_REFRESH_MS));
+      await core.tools.desktopBrowsers.refresh(AbortSignal.timeout(2000));
     },
     { ttlMs: BROWSER_REFRESH_MS },
   );

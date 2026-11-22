@@ -68,13 +68,15 @@ test('a page that goes away stops waiting, and the look still answers the next o
 // A chat in Cake's page in the Mac's window, with no window of Cake's own.
 const relayedActions = (answer: (call: PaneCall) => unknown) => {
   const { panes, calls } = relayedPanesFixture(answer);
+  const own = { window: false, tabs: [] as string[] };
 
   const noWindow = {
-    available: () => false,
+    available: () => own.window,
     stop: () => {},
+    changeTab: async (id: string) => void own.tabs.push(id),
   } as unknown as DesktopBrowsers;
 
-  panes.connect(MAC);
+  const release = panes.connect(MAC);
 
   const actions = createBrowserActions({
     harness: {} as Harness,
@@ -82,7 +84,7 @@ const relayedActions = (answer: (call: PaneCall) => unknown) => {
     tools: { desktopBrowsers: noWindow, relayedPanes: panes },
   });
 
-  return { actions, calls, panes };
+  return { actions, calls, panes, own, release };
 };
 
 test("the globe opens the chat's pane on the computer whose window shows it, and its tabs follow", async () => {
@@ -109,7 +111,7 @@ test("the globe opens the chat's pane on the computer whose window shows it, and
     AbortSignal.timeout(1000),
   );
   expect(calls.map((call) => call.operation)).toEqual(['open', 'tab']);
-  expect(panes.holds('7')).toBe(false);
+  expect(panes.get('7')).toBeUndefined();
 });
 
 test("the owner hears to turn the setting on when that computer's pane is off", async () => {
@@ -123,4 +125,20 @@ test("the owner hears to turn the setting on when that computer's pane is off", 
   await expect(failure).rejects.toThrow(
     "Turn on Let linked instances use this Mac's browser pane in that computer's Settings.",
   );
+});
+
+test("once the other computer's window closes, this instance's own window has the chat's tabs", async () => {
+  const { actions, calls, own, release } = relayedActions(() => ({ browser: paneBrowser() }));
+
+  await actions.openBrowser('chat');
+  release?.();
+  own.window = true;
+
+  await actions.browserTab(
+    'chat',
+    { action: 'select', tab: paneBrowser().id },
+    AbortSignal.timeout(1000),
+  );
+  expect(own.tabs).toEqual(['7']);
+  expect(calls.map((call) => call.operation)).toEqual(['open']);
 });

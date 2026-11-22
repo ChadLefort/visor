@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
@@ -7,11 +7,14 @@ import { PaneRefusedError } from '@/server/link/pane';
 import type { Vault } from '@/server/vault/bitwarden';
 import { ItemDoc } from '@/server/workflow/documents';
 
+import { fakeApi, fakeChrome, stopFakeChromes } from './context.fixture';
 import { type DesktopBrowsers, PaneMissing } from './desktop';
 import { MAC, paneBrowser, relayedPanesFixture } from './relay/link.fixture';
 import { resolveBrowserScope } from './scope';
 
 const vault = {} as Vault;
+
+afterEach(stopFakeChromes);
 
 const apiFor = (item: Record<string, unknown>) =>
   ({
@@ -194,4 +197,41 @@ test("a linked computer's pane that never appears falls back to Chrome as this o
   await expect(
     (await paneOnly(api, BACKGROUND_CONTEXT)).relay?.open('https://example.com/'),
   ).rejects.toBeInstanceOf(PaneMissing);
+});
+
+test('a chat whose pane never appeared on the other computer stays in Chrome until it has a pane there', async () => {
+  const missing = { current: true };
+
+  const { panes } = relayedPanesFixture(() => {
+    if (missing.current) throw new PaneRefusedError({ code: 'pane-missing' });
+
+    return { browser: paneBrowser(), screen: 'T1' };
+  });
+
+  const chrome = fakeChrome();
+  const { api } = fakeApi();
+
+  const resolver = resolveBrowserScope(
+    noWindow,
+    panes,
+    async () => ({ chromeEndpoint: chrome.endpoint }),
+    vault,
+  );
+
+  panes.connect(MAC);
+
+  const page = await (await resolver(api, BACKGROUND_CONTEXT)).relay?.open('https://example.com/');
+
+  expect(page).toBeDefined();
+  expect(chrome.state.targets.has(page ?? '')).toBe(true);
+
+  const inChrome = await resolver(api, BACKGROUND_CONTEXT);
+
+  expect(inChrome.chromeEndpoint).toBe(chrome.endpoint);
+  expect(inChrome.relay).toBeUndefined();
+
+  // The owner opens the pane with the globe, and the chat's tools go back to it.
+  missing.current = false;
+  await panes.open('1', undefined, AbortSignal.timeout(5000));
+  expect((await resolver(api, BACKGROUND_CONTEXT)).relay?.host.url).toBe(MAC);
 });

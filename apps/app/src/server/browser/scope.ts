@@ -103,7 +103,7 @@ export const resolveBrowserScope = (
         relay: {
           host,
           conversation: ownerKey,
-          run: relayedPanes.run,
+          run: (operation, body, signal) => relayedPanes.run(host.url, operation, body, signal),
           open: fallback(async (url, signal) => {
             const screen = await relayedPanes.open(
               ownerKey,

@@ -229,6 +229,7 @@ const shownPane = ({ placed, member }: Panes, conversation: string) => {
 export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
   const driven = new Map<string, number>();
   const member = memberOf(link);
+  let refreshing: Promise<void> | undefined;
   const panes: Panes = { link, placed: new Map(), member };
   const { placed } = panes;
   const windows = paneWindows(member);
@@ -243,8 +244,6 @@ export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
     /** Called while a window's dashboard stream names its computer; returns the release. */
     connect: windows.connect,
     available: () => windows.newest() !== undefined,
-    /** Whether the chat's pane is on another computer. */
-    holds: (conversation: string) => placed.has(conversation),
     /**
      * Where the chat's pane goes on another computer: there when it already is, or when this
      * instance has no window of its own.
@@ -271,17 +270,18 @@ export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
       driven.delete(conversation);
       await closePane(panes, conversation);
     },
-    refresh: (signal: AbortSignal) => refreshPanes(panes, signal),
-    /** Runs a page operation on the chat's pane. */
+    /** Asks the computers about their panes, sharing a look that's still out; never fails. */
+    refresh: (signal: AbortSignal) =>
+      (refreshing ??= refreshPanes(panes, signal).finally(() => {
+        refreshing = undefined;
+      })),
+    /** Runs a page operation on the chat's pane on that computer. */
     run: async <O extends PageOperation>(
+      host: string,
       operation: O,
       body: PaneRequest<NoInfer<O>> & { conversation: string },
       signal?: AbortSignal,
     ) => {
-      const host = placed.get(body.conversation)?.host ?? hostFor(body.conversation);
-
-      if (!host) throw new PaneMissing(PANE_MISSING);
-
       driven.set(body.conversation, Date.now());
 
       return request(panes, host, operation, body, signal);
@@ -297,6 +297,10 @@ export type RelayedPanes = ReturnType<typeof createRelayedPanes>;
 export type PaneRelay = {
   host: PaneHost;
   conversation: string;
-  run: RelayedPanes['run'];
+  run: <O extends PageOperation>(
+    operation: O,
+    body: PaneRequest<NoInfer<O>> & { conversation: string },
+    signal?: AbortSignal,
+  ) => Promise<PaneResponse<O>>;
   open: (url: string, signal?: AbortSignal) => Promise<string>;
 };

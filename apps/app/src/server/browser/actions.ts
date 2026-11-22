@@ -59,9 +59,15 @@ export const sharedDevServers = (list = listDevServers) => {
 
 type Browsers = BrowserActionsOptions['tools'];
 
+// Whether the chat's pane is on another computer, by the rule its tools follow.
+const relayed = ({ desktopBrowsers, relayedPanes }: Browsers, id: string) =>
+  relayedPanes.placement(id, desktopBrowsers.available()) !== undefined;
+
 // The globe opens the chat's pane where its tools would find it: here, or on another computer.
-const openPane = async ({ desktopBrowsers, relayedPanes }: Browsers, id: string) => {
-  if (relayedPanes.placement(id, desktopBrowsers.available())) {
+const openPane = async (browsers: Browsers, id: string) => {
+  const { desktopBrowsers, relayedPanes } = browsers;
+
+  if (relayed(browsers, id)) {
     await relayedPanes.open(id, undefined, AbortSignal.timeout(20000)).catch(paneRefused);
 
     return;
@@ -74,18 +80,18 @@ const openPane = async ({ desktopBrowsers, relayedPanes }: Browsers, id: string)
 };
 
 const changePaneTab = async (
-  { desktopBrowsers, relayedPanes }: Browsers,
+  browsers: Browsers,
   id: string,
   input: BrowserTabInput,
   signal: AbortSignal,
 ) => {
-  if (relayedPanes.holds(id)) {
-    await relayedPanes.changeTab(id, input, signal).catch(paneRefused);
+  if (relayed(browsers, id)) {
+    await browsers.relayedPanes.changeTab(id, input, signal).catch(paneRefused);
 
     return;
   }
 
-  await desktopBrowsers.changeTab(id, input, signal);
+  await browsers.desktopBrowsers.changeTab(id, input, signal);
 };
 
 export const createBrowserActions = (options: BrowserActionsOptions) => {
@@ -120,7 +126,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
       const id = String((await engine.conversationFor(key)).id);
 
       // Popups' messages aren't relayed to a pane on another computer.
-      if (relayedPanes.holds(id)) return;
+      if (relayed(options.tools, id)) return;
 
       return desktopBrowsers.frameMessage(id, input, signal);
     },
@@ -128,7 +134,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
     pickInBrowser: async (key: string, mode: 'element' | 'view', signal: AbortSignal) => {
       const id = String((await engine.conversationFor(key)).id);
 
-      if (relayedPanes.holds(id))
+      if (relayed(options.tools, id))
         throw new WorkflowControlError(
           'unavailable',
           "Picking doesn't work in a pane on another computer yet.",

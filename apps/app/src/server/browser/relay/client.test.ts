@@ -68,12 +68,12 @@ test('a pane the computer no longer has drops out, and the chat can open another
   missing.current = true;
 
   await expect(
-    panes.run('snapshot', { conversation: '7', screen: 'T1' }, signal()),
+    panes.run(MAC, 'snapshot', { conversation: '7', screen: 'T1' }, signal()),
   ).rejects.toBeInstanceOf(PaneMissing);
   expect(panes.get('7')).toBeUndefined();
-  expect(panes.holds('7')).toBe(false);
+  expect(panes.get('7')).toBeUndefined();
   await expect(panes.open('8', undefined, signal())).rejects.toBeInstanceOf(PaneMissing);
-  expect(panes.holds('8')).toBe(false);
+  expect(panes.get('8')).toBeUndefined();
 });
 
 test('a refresh keeps the last answer when the computer is away, and drops a pane it closed', async () => {
@@ -97,7 +97,7 @@ test('a refresh keeps the last answer when the computer is away, and drops a pan
 
   state.answer = () => ({ browsers: {} });
   await panes.refresh(signal());
-  expect(panes.holds('7')).toBe(false);
+  expect(panes.get('7')).toBeUndefined();
 });
 
 test("closing a chat's pane forgets it even when the computer doesn't answer", async () => {
@@ -110,7 +110,7 @@ test("closing a chat's pane forgets it even when the computer doesn't answer", a
   panes.connect(MAC);
   await panes.open('7', undefined, signal());
   await panes.stop('7');
-  expect(panes.holds('7')).toBe(false);
+  expect(panes.get('7')).toBeUndefined();
 
   // A computer that leaves the link keeps nothing of this instance's.
   await panes.open('8', undefined, signal());
@@ -118,6 +118,49 @@ test("closing a chat's pane forgets it even when the computer doesn't answer", a
   if (link.view.linked) link.view.members = link.view.members.filter((item) => item.url !== MAC);
 
   await panes.refresh(signal());
-  expect(panes.holds('8')).toBe(false);
+  expect(panes.get('8')).toBeUndefined();
   expect(panes.available()).toBe(false);
+});
+
+test("a pane still opening is asked about, so this instance's page can draw it before the open ends", async () => {
+  const opening = Promise.withResolvers<unknown>();
+  const state = { browsers: {} as Record<string, unknown> };
+
+  const { panes } = relayedPanesFixture((call) =>
+    call.operation === 'state' ? state : opening.promise,
+  );
+
+  panes.connect(MAC);
+
+  const open = panes.open('7', 'https://example.com/', signal());
+
+  // The computer hasn't made the pane yet, and the open goes on.
+  await panes.refresh(signal());
+  expect(panes.placement('7', true)).toEqual({ url: MAC, name: 'Mac' });
+
+  state.browsers = { '7': paneBrowser() };
+  await panes.refresh(signal());
+  expect(panes.get('7')).toMatchObject({ id: paneBrowser().id, host: { name: 'Mac' } });
+
+  opening.resolve({ browser: paneBrowser(), screen: 'T1' });
+  expect(await open).toBe('T1');
+});
+
+test('a refresh while another is still out shares it, so a slow computer gets one call at a time', async () => {
+  const answer = Promise.withResolvers<unknown>();
+
+  const { panes, calls } = relayedPanesFixture((call) =>
+    call.operation === 'state' ? answer.promise : opened(call),
+  );
+
+  panes.connect(MAC);
+  await panes.open('7', undefined, signal());
+
+  const first = panes.refresh(signal());
+  const second = panes.refresh(signal());
+
+  answer.resolve({ browsers: { '7': paneBrowser('tab-2') } });
+  await Promise.all([first, second]);
+  expect(calls.filter((call) => call.operation === 'state')).toHaveLength(1);
+  expect(panes.get('7')?.id).toBe('tab-2');
 });

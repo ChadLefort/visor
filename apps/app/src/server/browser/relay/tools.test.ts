@@ -12,6 +12,7 @@ import { createBrowserTools } from '@/server/browser/tools';
 import type { DeviceScreens } from '@/server/devices/screens';
 import { PaneRefusedError } from '@/server/link/pane';
 
+import type { PaneRelay } from './client';
 import { MAC, type PaneCall, relayedPanesFixture } from './link.fixture';
 
 const PNG =
@@ -54,7 +55,8 @@ const relayedTools = (answer: (call: PaneCall) => unknown) => {
   const relay = {
     host: { url: MAC, name: 'Mac' },
     conversation: '7',
-    run: panes.run,
+    run: ((operation, body, signal) =>
+      panes.run(MAC, operation, body, signal)) satisfies PaneRelay['run'],
     open: async (url: string) => (await panes.open('7', url, AbortSignal.timeout(5000))) ?? '',
   };
 
@@ -144,7 +146,12 @@ test('a screenshot from the other computer is saved here, at the size it came', 
 
   cleanup.push(() => rm(home, { recursive: true, force: true }));
 
-  const { tools } = relayedTools(() => ({ image: PNG, width: 1, height: 1 }));
+  const { tools } = relayedTools(() => ({
+    image: PNG,
+    mimeType: 'image/png',
+    width: 1,
+    height: 1,
+  }));
 
   const api = {
     env: new NodeExecutionEnv({ cwd: home }),
@@ -160,4 +167,22 @@ test('a screenshot from the other computer is saved here, at the size it came', 
 
   expect(textOf(result)).toContain('at the size shown, since the pane is on Mac');
   expect((await readFile(join(home, 'mac.png'))).toString('base64')).toBe(PNG);
+});
+
+test('a JPEG the other computer fell back to is shown as one', async () => {
+  const jpeg = Buffer.from(await new Bun.Image(Buffer.from(PNG, 'base64')).jpeg().bytes()).toString(
+    'base64',
+  );
+
+  const { tools } = relayedTools(() => ({
+    image: jpeg,
+    mimeType: 'image/jpeg',
+    width: 1,
+    height: 1,
+  }));
+
+  const result = await invoke(tools, 'screen_screenshot', { screen: 'page:T1' });
+
+  expect(result.isError).toBeUndefined();
+  expect(result.output?.[0]).toMatchObject({ type: 'image', mimeType: 'image/jpeg' });
 });
