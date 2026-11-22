@@ -9,9 +9,12 @@ const html = (text: string) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
+export const PROFILE_PATH = '/phone/visor.mobileconfig';
+export const AUTHORITY_PATH = '/phone/ca.der';
+
 export type PhonePage = {
   platform: 'ios' | 'android';
-  /** The instance's name, like Mac M3. */
+  /** The instance's name, like Lab Mac. */
   name: string;
   /** Where Visor opens once the phone trusts it. */
   url: string;
@@ -20,7 +23,7 @@ export type PhonePage = {
   fingerprint: string;
   /** Where the iPhone app downloads the authority, on this plain HTTP server. */
   authorityUrl: string;
-  /** The certificate's file name on Android, like visor-m3.crt. */
+  /** The certificate's file name on Android, like visor-lab.crt. */
   fileName: string;
   nonce: string;
 };
@@ -49,7 +52,7 @@ li strong{display:block;font-weight:600}
 
 const iosSteps = ({ code, name }: PhonePage) => `
 <li id="step-1"><span class="n">1</span><div><strong>Download the profile</strong><p class="muted" data-before>It adds Visor to your home screen too.</p><p class="muted" data-after hidden>Downloaded.</p>
-<a class="btn primary" data-download href="/phone/visor.mobileconfig?code=${html(code)}">Download the profile</a></div></li>
+<a class="btn primary" data-download href="${PROFILE_PATH}?code=${html(code)}">Download the profile</a></div></li>
 <li id="step-2"><span class="n">2</span><div><strong>Install it</strong><p class="muted">Open Settings › General › VPN &amp; Device Management. Tap Visor on ${html(name)}, then Install.</p></div></li>
 <li id="step-3"><span class="n">3</span><div><strong>Turn on full trust</strong><p class="muted">Then Settings › General › About › Certificate Trust Settings, and turn on Visor on ${html(name)}.</p></div></li>
 </ol>
@@ -57,7 +60,7 @@ const iosSteps = ({ code, name }: PhonePage) => `
 
 const androidSteps = ({ code, fileName }: PhonePage) => `
 <li id="step-1"><span class="n">1</span><div><strong>Download the certificate</strong><p class="muted" data-after hidden>Saved ${html(fileName)} to Downloads.</p>
-<a class="btn primary" data-download href="/phone/ca.der?code=${html(code)}" download="${html(fileName)}">Download the certificate</a></div></li>
+<a class="btn primary" data-download href="${AUTHORITY_PATH}?code=${html(code)}" download="${html(fileName)}">Download the certificate</a></div></li>
 <li id="step-2"><span class="n">2</span><div><strong>Install it</strong><p class="muted">Settings › Security › Install a certificate › CA certificate, then pick ${html(fileName)}. The menu's place differs between phones; search Settings for "CA certificate".</p></div></li>
 <li id="step-3"><span class="n">3</span><div><strong>Add Visor to your home screen</strong><p class="muted">Once Visor opens below, tap Add to home screen in Chrome's menu.</p></div></li>
 </ol>

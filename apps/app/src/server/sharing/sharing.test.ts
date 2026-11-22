@@ -214,6 +214,7 @@ const fixture = async () => {
     certificateFile,
     privateKeyFile,
     privateOrigin: 'http://127.0.0.1:3141',
+    hostname: 'visor.local',
     address: '10.0.1.7',
     passwordConfigured: true,
     assertOwner: async () => {},
