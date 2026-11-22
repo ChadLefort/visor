@@ -3,7 +3,7 @@ import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { Globe } from 'lucide-react';
 import { type FC, useEffect, useState } from 'react';
 
-import { windowInstance } from '@/web/shared/desktop-bridge';
+import { windowInstance, windowName } from '@/web/shared/desktop-bridge';
 
 import { thisComputer } from './this-computer';
 
@@ -33,7 +33,7 @@ type PaneHostProps = { driven?: number };
  */
 export const PaneHost: FC<PaneHostProps> = ({ driven }) => {
   const instance = windowInstance();
-  const name = instance?.name ?? location.host;
+  const name = windowName();
   const driving = useDriving(driven);
   const [open, setOpen] = useState(false);
 

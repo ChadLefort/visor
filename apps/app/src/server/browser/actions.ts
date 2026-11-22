@@ -51,6 +51,10 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
 
   const idOf = async (key: string) => String((await engine.conversationFor(key)).id);
 
+  const ownOnly = (id: string, what: string) => {
+    if (panes.elsewhere(id)) throw new WorkflowControlError('unavailable', what);
+  };
+
   const stopBrowser = async (key: string) => {
     const conversation = await engine.conversationFor(key);
 
@@ -72,11 +76,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
     frameMessage: async (key: string, input: BrowserFrameInput, signal: AbortSignal) => {
       const id = await idOf(key);
 
-      if (panes.place(id))
-        throw new WorkflowControlError(
-          'unavailable',
-          "Popups can't message their opener in a pane on another computer yet.",
-        );
+      ownOnly(id, "Popups can't message their opener in a pane on another computer yet.");
 
       return desktopBrowsers.frameMessage(id, input, signal);
     },
@@ -84,11 +84,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
     pickInBrowser: async (key: string, mode: 'element' | 'view', signal: AbortSignal) => {
       const id = await idOf(key);
 
-      if (panes.place(id))
-        throw new WorkflowControlError(
-          'unavailable',
-          "Picking doesn't work in a pane on another computer yet.",
-        );
+      ownOnly(id, "Picking doesn't work in a pane on another computer yet.");
 
       const url = await desktopBrowsers.debuggerUrl(id, signal);
 

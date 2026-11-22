@@ -7,6 +7,7 @@ import {
   type ToolRegistration,
 } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
+import { PANE_ADDRESS_CHARS, PANE_TYPE_CHARS } from '@visor/shared/browser-pane-relay';
 import { TOOL_NAMES, toolInfo, toolRegistration } from '@visor/shared/tool-catalog';
 import { LRUCache } from 'lru-cache';
 
@@ -236,7 +237,7 @@ const openTool = ({ config, privateValues }: Scope, relay?: PaneRelay) =>
     ...toolRegistration('screen_open'),
     description:
       'Open a web address, or a local file as a file:// URL, in this conversation’s own browser: the browser pane in the Visor desktop app, or its page in configured Chrome (a private context, or Chrome’s own profile in chats without a project). In the desktop app this navigates the browser pane’s open tab; screen_list lists every tab. Never changes human or other tabs. Not replay-safe.',
-    parameters: obj({ url: str({ minLength: 1, maxLength: 8192 }) }),
+    parameters: obj({ url: str({ minLength: 1, maxLength: PANE_ADDRESS_CHARS }) }),
     execute: async (args, _api, context) => {
       const { href: url } = webUrl(args.url, config);
 
@@ -259,7 +260,7 @@ const navigateTool = ({ config, privateValues, observations }: Scope, relay?: Pa
       'Navigate an existing page to a web address or a file:// URL. Navigation may submit or mutate application data. Never replay-safe.',
     parameters: obj({
       screen: screenParameter,
-      url: str({ minLength: 1, maxLength: 8192 }),
+      url: str({ minLength: 1, maxLength: PANE_ADDRESS_CHARS }),
     }),
     executionMode: 'sequential',
     execute: async (args, _api, context) => {
@@ -320,7 +321,7 @@ const typeTool = (scope: Scope, relay?: PaneRelay) =>
     parameters: obj({
       screen: screenParameter,
       node: opt(nodeParameter),
-      text: str({ maxLength: 4096 }),
+      text: str({ maxLength: PANE_TYPE_CHARS }),
     }),
     executionMode: 'sequential',
     execute: async (args, _api, context) => {
@@ -367,7 +368,7 @@ const createScopedBrowserTools = (
     credentialTool(scope, relay),
     vaultLoginsTool(scope),
     fillLoginTool(scope, relay),
-    saveLoginTool(scope),
+    saveLoginTool(scope, relay),
   ].map((tool): ToolRegistration => ({
     ...tool,
     ...(toolInfo(tool.name)?.readOnly ? { replay: 'safe' } : {}),

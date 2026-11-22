@@ -49,6 +49,7 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
   const picker = usePicker(ticketKey);
   const open = tabs.tabs.find((tab) => tab.id === tabs.active);
   const url = open?.url ?? '';
+  const linked = browser.host !== undefined;
 
   useEffect(() => {
     if (open?.url) rememberAddress(open.url, open.title, open.favicon);
@@ -72,12 +73,12 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
           onForward={() => view()?.goForward()}
           onReload={() => view()?.reload()}
         />
-        {browser.host && <PaneHost key={ticketKey} driven={browser.driven} />}
+        {linked && <PaneHost key={ticketKey} driven={browser.driven} />}
         <BrowserTools
           ticketKey={ticketKey}
           tab={tabs.active}
           url={url}
-          linked={browser.host !== undefined}
+          linked={linked}
           picker={picker}
           expanded={expanded}
           onExpandedChange={onExpandedChange}

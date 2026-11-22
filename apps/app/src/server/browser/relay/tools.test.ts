@@ -79,9 +79,9 @@ const textOf = (result: { output?: readonly { type: string; text?: string }[] })
 test('credentials are never filled in a pane on another computer, and nothing is sent', async () => {
   const { tools, calls } = relayedTools(() => ({}));
 
-  for (const name of ['screen_fill_credential', 'screen_fill_login'])
+  for (const name of ['screen_fill_credential', 'screen_fill_login', 'vault_save_login'])
     await expect(
-      invoke(tools, name, { screen: 'page:T1', node: 'e1', key: 'PASSWORD' }),
+      invoke(tools, name, { screen: 'page:T1', node: 'e1', key: 'PASSWORD', name: 'Example' }),
     ).rejects.toThrow("This chat's browser is the pane on Mac");
 
   expect(calls).toEqual([]);
@@ -233,6 +233,21 @@ test('a JPEG the other computer fell back to is shown as one', async () => {
 
   expect(result.isError).toBeUndefined();
   expect(result.output?.[0]).toMatchObject({ type: 'image', mimeType: 'image/jpeg' });
+
+  const home = await mkdtemp(join(tmpdir(), 'visor-relay-shots-'));
+
+  cleanup.push(() => rm(home, { recursive: true, force: true }));
+
+  const api = { env: new NodeExecutionEnv({ cwd: home }), snapshot: async () => ({ item: {} }) };
+
+  const saved = await invoke(
+    tools,
+    'screen_screenshot',
+    { screen: 'page:T1', path: 'mac.png' },
+    api,
+  );
+
+  expect(textOf(saved)).toMatch(/^Saved the screenshot to \S*mac\.png as a JPEG\./);
 });
 
 test("a JPEG past the PNG's size bound is turned down before it's decoded", async () => {
@@ -272,6 +287,21 @@ const PAGE_ARGS = {
   fromY: 1,
   toX: 2,
   toY: 2,
+};
+
+const DEVICES_ONLY = 'That screen is a browser page, and this tool works on devices.';
+
+const NO_CREDENTIALS =
+  "This chat's browser is the pane on Mac, and Visor never fills credentials on another computer. Close that pane, or ask the owner to sign in there.";
+
+// What every chat's tools refuse for a page on the pane's computer.
+const REFUSED_EVERYWHERE = {
+  screen_swipe: DEVICES_ONLY,
+  screen_press: DEVICES_ONLY,
+  screen_boot: DEVICES_ONLY,
+  screen_fill_credential: NO_CREDENTIALS,
+  screen_fill_login: NO_CREDENTIALS,
+  vault_save_login: NO_CREDENTIALS,
 };
 
 test("no tool of a chat whose pane is on another computer reaches this computer's pages or Chrome", async () => {
@@ -341,9 +371,16 @@ test("no tool of a chat whose pane is on another computer reaches this computer'
   const tools = createBrowserTools({}, resolver, [], fakeDevices().devices);
 
   // A general chat lists its vault's logins, which reads nothing of a page; a project chat has none.
-  for (const [item, local] of [
-    [{ kind: 'chat' }, ['vault_logins']],
-    [{ kind: 'chat', sourceRepo: '/repo' }, []],
+  for (const [item, local, refusedHere] of [
+    [{ kind: 'chat' }, ['vault_logins'], {}],
+    [
+      { kind: 'chat', sourceRepo: '/repo' },
+      [],
+      {
+        vault_logins:
+          'Vault logins only work in chats without a project, once Vaultwarden is set up under Connectors.',
+      },
+    ],
   ] as const) {
     const api = {
       conversationId: 'conversation-1',
@@ -351,19 +388,25 @@ test("no tool of a chat whose pane is on another computer reaches this computer'
     };
 
     const ranHere: string[] = [];
+    const refused: Record<string, string> = {};
 
     for (const tool of tools) {
       const before = calls.length;
 
       const ran = await invoke(tools, tool.name, PAGE_ARGS, api).then(
         () => true,
-        () => false,
+        (error: unknown) => {
+          refused[tool.name] = error instanceof Error ? error.message : String(error);
+
+          return false;
+        },
       );
 
       if (ran && calls.length === before) ranHere.push(tool.name);
     }
 
     expect(ranHere).toEqual([...local]);
+    expect(refused).toEqual({ ...REFUSED_EVERYWHERE, ...refusedHere });
   }
 
   expect(calls.every((call) => call.url === MAC)).toBe(true);

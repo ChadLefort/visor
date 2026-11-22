@@ -780,6 +780,16 @@ const boundsTests = () => {
     expect(await snapshotText(tools, { changes: true })).toContain('- textbox "Work email" [e2]');
   });
 
+  it('a navigate turned down for its address still makes the earlier numbers stale', async () => {
+    const { tools } = fakeChrome();
+    const node = await snapshot(tools);
+
+    await expect(
+      invoke(tools, 'screen_navigate', { screen: 'page1', url: 'javascript:alert(1)' }),
+    ).rejects.toThrow('Only HTTP(S)');
+    await expect(invoke(tools, 'screen_click', { screen: 'page1', node })).rejects.toThrow('Stale');
+  });
+
   it('bounds rendered snapshots and rejects oversized accessibility trees', async () => {
     const { state, tools } = fakeChrome();
 

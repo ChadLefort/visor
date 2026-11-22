@@ -1,9 +1,9 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 
+import { PaneMissing } from '@/server/browser/desktop';
 import { listedDevices } from '@/server/browser/device-tools';
 import { output, safeUrl, saveScreenshot, type Scope } from '@/server/browser/page';
-import { BrowserRefusal } from '@/server/browser/refusal';
 import { pageScreen } from '@/server/devices/screens';
 import {
   chatSizedImage,
@@ -34,8 +34,7 @@ export const credentialsRefused = (relay: PaneRelay) =>
 /** The chat's pages on the pane's computer, and this machine's devices. */
 export const relayedList = async (scope: Scope, relay: PaneRelay, signal?: AbortSignal) => {
   const { pages } = await relay.run('list', {}, signal).catch((error: unknown) => {
-    if (error instanceof BrowserRefusal && error.refusal.code === 'pane-missing')
-      return { pages: [] };
+    if (error instanceof PaneMissing) return { pages: [] };
 
     return told(relay, 'list')(error);
   });
@@ -105,7 +104,7 @@ export const relayedScreenshot = async (
     output: [
       {
         type: 'text' as const,
-        text: `Saved the screenshot to ${saved}. It's the size shown, not full size, since the pane is on ${relay.host.name}.`,
+        text: `Saved the screenshot to ${saved}${mimeType === 'image/jpeg' ? ' as a JPEG' : ''}. It's the size shown, not full size, since the pane is on ${relay.host.name}.`,
       },
       ...(result.output ?? []),
     ],

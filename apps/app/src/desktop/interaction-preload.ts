@@ -7,19 +7,6 @@ import { ownedOrigin } from './navigation';
 /** This Mac's pages send with `home`; other instances' pages only ever hold `switching`. */
 export type DesktopBridgeTokens = { home: string; switching: string };
 
-// Asks with the page's own origin, which the host answers only while the window still shows it.
-const PANE_HOST_REQUEST = `() => new Promise(resolve => {
-  const id = ++nextPaneHost;
-  const finish = address => {
-    clearTimeout(timer);
-    paneHosts.delete(id);
-    resolve(typeof address === 'string' ? address : undefined);
-  };
-  const timer = setTimeout(() => finish(undefined), 5000);
-  paneHosts.set(id, finish);
-  if (!send('pane-host', {id, origin: location.origin})) finish(undefined);
-})`;
-
 // The token keeps frames that can reach the Electrobun host bridge from forging requests. Other
 // instances get the bridge too, so they can switch back, but only with a token the host accepts
 // for switching, so notifications stay with this Mac even if a page reads what it sends.
@@ -149,7 +136,20 @@ export const desktopInteractionPreload = (
           if (!send('choose-folder', {id})) folders.get(id)(undefined);
         }),
       } : {}),
-      ...(home ? {} : { paneHost: ${PANE_HOST_REQUEST} }),
+      // Asks with the page's own origin, which the host answers only while the window still shows it.
+      ...(home ? {} : {
+        paneHost: () => new Promise(resolve => {
+          const id = ++nextPaneHost;
+          const finish = address => {
+            clearTimeout(timer);
+            paneHosts.delete(id);
+            resolve(typeof address === 'string' ? address : undefined);
+          };
+          const timer = setTimeout(() => finish(undefined), 5000);
+          paneHosts.set(id, finish);
+          if (!send('pane-host', {id, origin: location.origin})) finish(undefined);
+        }),
+      }),
       ...(windowLook ? { setWindowLook: look => { send('look', look); } } : {})
     }) });
     Object.defineProperty(window, '__durableDesktopReceive', { value: message => {

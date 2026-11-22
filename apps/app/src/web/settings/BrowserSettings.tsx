@@ -2,7 +2,7 @@ import { Input } from '@visor/ui/controls';
 import type { FC } from 'react';
 import { FieldError, Label, Switch, TextField } from 'react-aria-components';
 
-import { LEND_PANE_SETTING, lendPaneLabel } from '@/web/browser/this-computer';
+import { lendPaneLabel } from '@/web/browser/this-computer';
 import { useOwnWindow } from '@/web/shared/desktop-bridge';
 import { HelpTip } from '@/web/shared/HelpTip';
 
@@ -17,7 +17,7 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   return (
     <Switch
       className="switch"
-      data-setting-id={LEND_PANE_SETTING}
+      data-setting-id="linkedBrowserPane"
       isSelected={value.linkedBrowserPane === true}
       onChange={(on) =>
         changes.set(

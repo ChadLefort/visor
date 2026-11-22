@@ -10,7 +10,10 @@ const ScreenSchema = z.string().check(z.regex(/^[A-Za-z0-9_-]{1,200}$/));
 
 const NodeSchema = z.string().check(z.regex(/^e[0-9]{1,18}$/));
 
-const WebAddressSchema = z.string().check(z.minLength(1), z.maxLength(8192));
+/** The longest address a screen tool takes. */
+export const PANE_ADDRESS_CHARS = 8192;
+
+const WebAddressSchema = z.string().check(z.minLength(1), z.maxLength(PANE_ADDRESS_CHARS));
 
 const TabSchema = z.object({ id: z.string(), url: z.string(), title: z.string() });
 
@@ -35,7 +38,10 @@ export const PANE_SNAPSHOT_CHARS = 512 * KIB;
 /** The longest base64 screenshot a pane sends, leaving room under its reply limit for the JSON. */
 export const PANE_IMAGE_CHARS = 1_280_000;
 
-const SCREENSHOT_TYPES = ['image/png', 'image/jpeg'] as const;
+export const SCREENSHOT_TYPES = ['image/png', 'image/jpeg'] as const;
+
+/** The longest text screen_type types. */
+export const PANE_TYPE_CHARS = 4096;
 
 const IMAGE_STARTS = { 'image/png': 'iVBORw0KGgo', 'image/jpeg': '/9j/' } as const;
 
@@ -133,7 +139,7 @@ export const PANE_OPERATIONS = {
     }),
     response: z.object({ text: z.string().check(z.maxLength(PANE_SNAPSHOT_CHARS)) }),
     limit: KIB,
-    responseLimit: 600 * KIB,
+    responseLimit: PANE_SNAPSHOT_CHARS + 88 * KIB,
     deadlineMs: 30_000,
   }),
   screenshot: operation({
@@ -154,7 +160,7 @@ export const PANE_OPERATIONS = {
       })
       .check(z.refine(({ image, mimeType }) => image.startsWith(IMAGE_STARTS[mimeType]))),
     limit: KIB,
-    responseLimit: 1_300_000,
+    responseLimit: PANE_IMAGE_CHARS + 20_000,
     deadlineMs: 30_000,
   }),
   click: operation({
@@ -173,7 +179,7 @@ export const PANE_OPERATIONS = {
       conversation: ConversationSchema,
       screen: ScreenSchema,
       node: NodeSchema,
-      text: z.string().check(z.maxLength(4096)),
+      text: z.string().check(z.maxLength(PANE_TYPE_CHARS)),
     }),
     response: TextSchema,
     limit: 8 * KIB,

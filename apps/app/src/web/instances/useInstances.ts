@@ -169,6 +169,9 @@ const openingPage = async (url: string, next: string) => {
   }
 };
 
+// The desktop window lists this computer's own instance first.
+const homeOf = <T>(instances: readonly T[]) => instances[0];
+
 /**
  * Which of the desktop window's instances a linked one is. The others know this Mac by the address
  * it shares, but the window reaches it on loopback, so it goes by the name it gave them.
@@ -180,7 +183,7 @@ export const desktopInstanceUrl = (
 ) => {
   if (instances.some((instance) => instance.url === url)) return url;
 
-  const home = instances[0];
+  const home = homeOf(instances);
 
   return home && home.name === name ? home.url : undefined;
 };
@@ -233,9 +236,9 @@ export const switchInstance = async (
   return true;
 };
 
-/** Moves the desktop window to this computer's own instance, at `next` there. */
+/** Back to this computer's own instance, at `next` there. */
 export const switchHome = (next: string) => {
-  const home = desktopBridge()?.instances[0];
+  const home = homeOf(desktopBridge()?.instances ?? []);
 
   return home ? switchInstance(home.url, next) : Promise.resolve(false);
 };

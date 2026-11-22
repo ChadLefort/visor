@@ -429,8 +429,8 @@ export const timedStep = async <T>(tool: string, work: () => Promise<T>, url: st
 };
 
 /**
- * Navigates one of the conversation's pages, forgetting what was seen on it; neither where it was
- * nor where it goes may be refused.
+ * Navigates one of the conversation's pages, forgetting what was seen on it even when the address
+ * is refused; neither where it was nor where it goes may be refused.
  */
 export const navigatePage = async (
   { config, observations }: Pick<Scope, 'config' | 'observations'>,
@@ -438,9 +438,10 @@ export const navigatePage = async (
   value: string,
   signal: AbortSignal | undefined,
 ) => {
+  observations.delete(pageId);
+
   const { href: url } = webUrl(value, config);
 
-  observations.delete(pageId);
   browserEndpoint(config);
 
   return withPage(config, pageId, signal, async (cdp) => {

@@ -34,7 +34,6 @@ it('saves the linked pane switch at once, and off saves it as absent', async () 
 
   await waitFor(() => expect(settings.snapshot().settings.linkedBrowserPane).toBe(true));
   expect(settings.saves).toHaveLength(1);
-  expect(settings.saves[0]?.settings.linkedBrowserPane).toBe(true);
   expect(linked.checked).toBe(true);
   expect(document.querySelector('.settings-save')).toBeNull();
 

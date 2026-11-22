@@ -3,6 +3,7 @@ import {
   PANE_SNAPSHOT_CHARS,
   type PaneRequest,
   type PaneResponse,
+  SCREENSHOT_TYPES,
 } from '@visor/shared/browser-pane-relay';
 
 import {
@@ -46,12 +47,9 @@ export const navigateScreen = async (
   scope: Scope,
   { screen, url }: PaneRequest<'navigate'>,
   signal: AbortSignal,
-): Promise<PaneResponse<'navigate'>> => {
-  // Cleared before the address is checked, so a refused one also retires the old numbers.
-  scope.observations.delete(screen);
-
-  return { text: await navigatePage(scope, screen, url, signal) };
-};
+): Promise<PaneResponse<'navigate'>> => ({
+  text: await navigatePage(scope, screen, url, signal),
+});
 
 export const snapshotScreen = async (
   scope: Scope,
@@ -86,12 +84,13 @@ export const screenshotScreen = async (
   if (result.isError || image?.type !== 'image' || !size)
     throw new Error('Chrome returned an unreadable screenshot.');
 
-  if (image.mimeType !== 'image/png' && image.mimeType !== 'image/jpeg')
-    throw new Error('Chrome returned a screenshot of an unexpected type.');
+  const mimeType = SCREENSHOT_TYPES.find((type) => type === image.mimeType);
+
+  if (!mimeType) throw new Error('Chrome returned a screenshot of an unexpected type.');
 
   if (image.data.length > PANE_IMAGE_CHARS) throw replyTooLarge();
 
-  return { image: image.data, mimeType: image.mimeType, width: size.width, height: size.height };
+  return { image: image.data, mimeType, width: size.width, height: size.height };
 };
 
 export const clickScreen = async (

@@ -40,11 +40,7 @@ const withOwners = (servers: DevServer[], items: Ticket[]): StartServer[] =>
   });
 
 // Where this computer is in the link, or null when it doesn't lend the pane or can't say.
-const askPaneHost = async () => {
-  const ask = desktopBridge()?.paneHost;
-
-  return (await ask?.().catch(() => undefined)) ?? null;
-};
+const askPaneHost = async () => (await desktopBridge()?.paneHost?.()) ?? null;
 
 export const useDesktopBrowser = () => {
   const elsewhere = onAnotherInstance();

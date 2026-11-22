@@ -13,14 +13,12 @@ type Reason = Extract<PaneRefusal, { code: 'refused' }>['reason'];
 export const PANE_MISSING =
   "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome debugging address in Settings, Browser.";
 
-const reasons = (operation: PaneOperation) =>
-  ({
-    ...REFUSALS,
-    address: ADDRESS_REFUSED,
-    stale:
-      'That element number is from an older snapshot of the page, so nothing happened. Take a fresh screen_snapshot and use its number.',
-    'too-large': operation === 'screenshot' ? SCREENSHOT_TOO_LARGE : SNAPSHOT_TOO_LARGE,
-  }) satisfies Record<Reason, string>;
+const REASONS = {
+  ...REFUSALS,
+  address: ADDRESS_REFUSED,
+  stale:
+    'That element number is from an older snapshot of the page, so nothing happened. Take a fresh screen_snapshot and use its number.',
+} satisfies Record<Exclude<Reason, 'too-large'>, string>;
 
 /** What the agent hears when the host turned it down, in Visor's words, never the host's. */
 export const agentMessage = (refusal: PaneRefusal, host: string, operation: PaneOperation) => {
@@ -32,7 +30,9 @@ export const agentMessage = (refusal: PaneRefusal, host: string, operation: Pane
     case 'not-found':
       return `That screen isn't one of this chat's pages on ${host}. List the screens again with screen_list.`;
     case 'refused':
-      return reasons(operation)[refusal.reason];
+      if (refusal.reason !== 'too-large') return REASONS[refusal.reason];
+
+      return operation === 'screenshot' ? SCREENSHOT_TOO_LARGE : SNAPSHOT_TOO_LARGE;
     case 'failed':
       return `The browser pane on ${host} couldn't do that. Try again, or take a fresh screen_snapshot.`;
   }

@@ -86,7 +86,7 @@ const unknownTab = (message: string) => new BrowserRefusal(message, { code: 'not
 
 const paneMissing = () =>
   new PaneMissing(
-    "The browser pane didn't appear. Open this chat in the Visor window, or set a Chrome endpoint.",
+    "The browser pane didn't appear. Open this chat in the Visor window, or set a Chrome debugging address in Settings, Browser.",
   );
 
 // A tab's history starts at its marked page, even in a view a closed tab left with its own.

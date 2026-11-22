@@ -13,6 +13,9 @@ const RELAYED_REFRESH_MS = 15_000;
 /** How long this instance's own pane gets to appear; one on another computer takes its contract's. */
 const OWN_OPEN_MS = 20_000;
 
+/** How long this instance's own panes get to answer a refresh. */
+const OWN_REFRESH_MS = 2000;
+
 const paneRefused = (error: unknown): never => {
   if (!(error instanceof PaneMissing || error instanceof PaneRefusedError)) throw error;
 
@@ -26,20 +29,22 @@ const paneRefused = (error: unknown): never => {
 export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
   // A chat's pane goes to another computer when it's already there, or when this instance has no
   // window of its own.
-  const place = (conversation: string) => {
-    if (own.available() && !linked.placed(conversation)) return;
+  const hostOf = (conversation: string) =>
+    own.available() && !linked.placed(conversation) ? undefined : linked.placement(conversation);
 
-    const host = linked.placement(conversation);
-
-    return host && linked.forChat(conversation, host);
-  };
+  const elsewhere = (conversation: string) => hostOf(conversation) !== undefined;
 
   return {
     get: (conversation: string) => own.get(conversation) ?? linked.get(conversation),
     available: () => own.available() || linked.available(),
-    place,
+    elsewhere,
+    place: (conversation: string) => {
+      const host = hostOf(conversation);
+
+      return host && linked.forChat(conversation, host);
+    },
     open: async (conversation: string) => {
-      if (place(conversation)) {
+      if (elsewhere(conversation)) {
         await linked.open(conversation, undefined).catch(paneRefused);
 
         return;
@@ -51,7 +56,7 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
       await own.open(conversation, undefined, AbortSignal.timeout(OWN_OPEN_MS));
     },
     changeTab: async (conversation: string, change: BrowserTabInput, signal: AbortSignal) => {
-      if (place(conversation)) {
+      if (elsewhere(conversation)) {
         await linked.changeTab(conversation, change, signal).catch(paneRefused);
 
         return;
@@ -69,7 +74,7 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
      */
     refresh: async () => {
       void linked.refresh(AbortSignal.timeout(RELAYED_REFRESH_MS));
-      await own.refresh(AbortSignal.timeout(2000));
+      await own.refresh(AbortSignal.timeout(OWN_REFRESH_MS));
     },
     connect: (window: 'own' | { paneHost: string }) =>
       window === 'own' ? own.connect() : linked.connect(window.paneHost),

@@ -195,7 +195,7 @@ export const fillLoginTool = (scope: Scope, relay?: PaneRelay) =>
     },
   });
 
-export const saveLoginTool = (scope: Scope) =>
+export const saveLoginTool = (scope: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('vault_save_login'),
     description:
@@ -207,6 +207,8 @@ export const saveLoginTool = (scope: Scope) =>
       username: opt(str({ minLength: 1, maxLength: 320 })),
     }),
     execute: async (args, _api, context) => {
+      if (relay) throw credentialsRefused(relay);
+
       const vault = vaultOf(scope);
 
       const url = new URL(

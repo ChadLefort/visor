@@ -7,9 +7,9 @@ import {
   useSidePaneOpen,
 } from '@/web/runs/side-panes/state';
 import { useTicketAction } from '@/web/runs/ticket-actions';
-import { windowInstance } from '@/web/shared/desktop-bridge';
+import { windowName } from '@/web/shared/desktop-bridge';
 
-import { LEND_PANE_SETTING, thisComputer } from './this-computer';
+import { thisComputer } from './this-computer';
 
 const visibilityLabel = (open: boolean, shown: boolean) => {
   if (!open) return 'Open browser';
@@ -53,12 +53,10 @@ export const LEND_PANE: SidePaneVisibility = {
   shown: false,
   label: 'Open browser',
   toggle: () => {
-    const instance = windowInstance()?.name ?? location.host;
-
-    toast.info(`${instance} can't use ${thisComputer()}'s browser pane yet.`, {
+    toast.info(`${windowName()} can't use ${thisComputer()}'s browser pane yet.`, {
       action: {
         label: 'Open Settings',
-        onPress: () => void switchHome(`/settings/browser?setting=${LEND_PANE_SETTING}`),
+        onPress: () => void switchHome('/settings/browser?setting=linkedBrowserPane'),
       },
     });
   },

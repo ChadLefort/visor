@@ -33,7 +33,7 @@ export const dashboardEventsPath = (window?: DashboardWindow) => {
 
   return window === 'own'
     ? '/api/events?desktop=1'
-    : `/api/events?${new URLSearchParams({ desktop: '1', paneHost: window.paneHost })}`;
+    : `/api/events?${new URLSearchParams({ paneHost: window.paneHost })}`;
 };
 
 // Checked as written, since the address must match a linked member's exactly.
