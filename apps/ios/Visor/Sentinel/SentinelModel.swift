@@ -294,7 +294,7 @@ final class SentinelModel {
     guard let client = app.voiceClient else { return }
 
     do {
-      let speech = try await session.ask(text, client: client)
+      let speech = try await client.askVoice(text)
 
       guard !Task.isCancelled else { return }
 

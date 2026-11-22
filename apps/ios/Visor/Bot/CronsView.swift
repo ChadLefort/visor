@@ -41,7 +41,7 @@ struct CronsView: View {
 
   private func runNow(_ cron: Cron) -> some View {
     Button("Run now", systemImage: "play.fill") {
-      app.perform("Couldn't run the cron") { try await $0.send(Self.path(cron.id, "run")) }
+      app.perform("Couldn't run the cron") { try await $0.runCron(cron.id) }
     }
     .tint(Palette.accent)
   }
@@ -52,15 +52,11 @@ struct CronsView: View {
 
     Task {
       let worked: Void? = await app.attempt("Couldn't turn \(cron.title) \(on ? "on" : "off")") {
-        try await $0.send(Self.path(cron.id, "enabled"), ["enabled": on])
+        try await $0.setCron(cron.id, enabled: on)
       }
 
       if worked == nil { switched[cron.id] = nil }
     }
-  }
-
-  private static func path(_ id: String, _ action: String) -> String {
-    "/api/crons/\(VisorClient.escape(id))/\(action)"
   }
 }
 

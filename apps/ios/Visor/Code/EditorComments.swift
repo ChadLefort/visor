@@ -32,11 +32,6 @@ extension EditorBridge {
     let text: String
   }
 
-  nonisolated private struct Change: Encodable {
-    let action: String
-    let id: String
-  }
-
   /// A new comment on these lines, to a conversation or to a new chat in this folder.
   func send(_ draft: CodeCommentDraft, note: String, to: CodeConversation?, app: AppModel) async -> Bool {
     let lines = Lines(
@@ -63,7 +58,7 @@ extension EditorBridge {
     guard let key = thread.conversation?.key else { return }
 
     let changed: Void? = await app.attempt(action == "resolve" ? "Couldn't resolve" : "Couldn't dismiss") {
-      try await $0.send(VisorClient.conversationPath(key, "code-comment"), Change(action: action, id: thread.id))
+      try await $0.changeCodeComment(thread.id, action, in: key)
     }
 
     if changed != nil { _ = try? await call(.refresh) }
@@ -93,9 +88,7 @@ extension EditorBridge {
     let folder = folder
     let went: CodeConversation? = await app.attempt("Couldn't send the comment") { client in
       if let to {
-        try await client.send(
-          VisorClient.conversationPath(to.key, "messages"),
-          OutgoingMessage(content: written.content, images: nil, requestId: UUID().uuidString))
+        try await client.sendMessage(written.content, to: to.key)
 
         return to
       }

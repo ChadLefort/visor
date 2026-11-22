@@ -22,7 +22,7 @@ enum SavedSession {
   /// this device.
   static func signIn(server: Server, username: String, password: String) async throws -> SessionCookie? {
     let probe = VisorClient(server: server, cookie: nil)
-    let state: SessionState = try await probe.get("/api/session")
+    let state = try await probe.session()
     var cookie: SessionCookie?
 
     if state.authenticated {

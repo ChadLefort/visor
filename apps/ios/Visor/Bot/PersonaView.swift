@@ -54,7 +54,7 @@ struct PersonaView: View {
   }
 
   private func load() async {
-    await files.load(app.client) { try await $0.get("/api/memory", as: MemoryFiles.self) }
+    await files.load(app.client) { try await $0.memory() }
   }
 }
 
@@ -119,7 +119,7 @@ struct MemoryFileEditor: View {
     defer { saving = false }
 
     await app.attempt("Couldn't save \(file.fileName)") {
-      let answer: MemoryFiles = try await $0.post("/api/memory", [file.rawValue: text])
+      let answer = try await $0.save(file, text)
 
       files.set(answer)
       text = answer.text(file)

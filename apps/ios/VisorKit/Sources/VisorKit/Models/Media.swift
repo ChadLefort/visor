@@ -81,5 +81,45 @@ public struct VoiceClip: Decodable, Sendable, Hashable {
     return bars.map { max(0.12, $0 / loudest) }
   }
 
-  public static func path(_ id: String) -> String { "/api/speech/clips/\(id)" }
+}
+
+/// A voice Visor can speak in, from `GET /api/speech`.
+public struct SpeechVoice: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let name: String
+  public let description: String
+}
+
+/// Whose avatar route serves a person's photo.
+public enum AvatarSource: String, Sendable {
+  case jira, github
+}
+
+extension VisorClient {
+  /// Visor's spoken answer to what the owner said.
+  public func askVoice(_ text: String) async throws -> String {
+    nonisolated struct Answer: Decodable { let speech: String }
+
+    return try await post("/api/voice/ask", ["text": text], as: Answer.self).speech
+  }
+
+  public func voiceClip(_ id: String) async throws -> VoiceClip {
+    try await get("/api/speech/clips/\(Self.escape(id))")
+  }
+
+  /// Has Visor's voice say `text`, answering the clip, whose sound is at `voiceClipAudio`.
+  public func speak(_ text: String) async throws -> VoiceClip { try await post("/api/speech/speak", ["text": text]) }
+
+  public func voices() async throws -> [SpeechVoice] {
+    nonisolated struct Status: Decodable { let voices: [SpeechVoice] }
+
+    return try await get("/api/speech", as: Status.self).voices
+  }
+
+  public func chooseVoice(_ id: String) async throws { try await send("/api/speech/voice", ["voice": id]) }
+
+  /// Where the server serves a person's photo from Jira or GitHub, through the signed-in session.
+  public static func avatarPath(_ source: AvatarSource, _ photo: String) -> String {
+    path("/api/\(source.rawValue)/avatar", ["u": photo])
+  }
 }

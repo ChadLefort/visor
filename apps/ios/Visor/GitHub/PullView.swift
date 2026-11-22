@@ -95,7 +95,7 @@ struct PullView: View {
         Text(pull.title).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
 
         HStack(spacing: 6) {
-          PersonPhoto(name: pull.author, photo: detail.authorAvatar, source: "github", size: 20)
+          PersonPhoto(name: pull.author, photo: detail.authorAvatar, source: .github, size: 20)
           Text(pull.author).font(.subheadline)
           Text("in").foregroundStyle(Palette.dim)
           Text(pull.repository).font(.mono(13)).lineLimit(1)
@@ -145,7 +145,7 @@ struct PullView: View {
           if reviewer.team != nil {
             Image(systemName: "person.3").foregroundStyle(Palette.dim).frame(width: 24)
           } else {
-            PersonPhoto(name: reviewer.login, photo: reviewer.avatar, source: "github", size: 24)
+            PersonPhoto(name: reviewer.login, photo: reviewer.avatar, source: .github, size: 24)
           }
 
           Text(reviewer.team.map { "\($0) team" } ?? reviewer.login).foregroundStyle(Palette.text)
@@ -238,7 +238,7 @@ struct PullView: View {
             }
           } label: {
             HStack(spacing: 8) {
-              PersonPhoto(name: comment.author, photo: comment.avatar, source: "github", size: 24)
+              PersonPhoto(name: comment.author, photo: comment.avatar, source: .github, size: 24)
               Text(comment.author).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
               if let review = comment.review {
                 Text(Self.reviewLabel(review)).font(.caption.weight(.semibold)).foregroundStyle(
@@ -433,7 +433,7 @@ private struct ThreadCard: View {
       ForEach(Array(thread.comments.enumerated()), id: \.offset) { _, comment in
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: 6) {
-            PersonPhoto(name: comment.author, photo: comment.avatar, source: "github", size: 20)
+            PersonPhoto(name: comment.author, photo: comment.avatar, source: .github, size: 20)
             Text(comment.author).font(.caption.weight(.semibold))
             Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
           }

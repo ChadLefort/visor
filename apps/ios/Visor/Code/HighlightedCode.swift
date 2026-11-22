@@ -23,7 +23,7 @@ enum Highlighter {
     if let highlight = known[key] { return highlight }
 
     do {
-      let highlight: CodeHighlight = try await client.post("/api/code/highlight", request)
+      let highlight = try await client.highlight(request)
 
       if known.count > 100 { known.removeAll() }
 

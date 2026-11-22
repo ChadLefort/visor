@@ -23,18 +23,7 @@ final class MentionSearch {
 
   private(set) var options: [Option] = []
   /// The agent definitions, read at the first `@` rather than at every letter after it.
-  @ObservationIgnored private var agents: [Agent]?
-
-  nonisolated private struct Agent: Decodable {
-    let name: String
-    let description: String
-  }
-
-  nonisolated private struct Files: Decodable {
-    struct File: Decodable { let path: String }
-
-    let files: [File]?
-  }
+  @ObservationIgnored private var agents: [AgentDefinition]?
 
   /// The word being typed after an `@`, if the cursor's word is one.
   static func query(in text: String) -> String? {
@@ -60,13 +49,12 @@ final class MentionSearch {
     var found: [Option] = []
 
     if let folder = ticket?.workspace ?? ticket?.repository, !query.isEmpty, let client {
-      let path = VisorClient.path("/api/code/search", ["folder": folder, "q": query])
-      let files = (try? await client.get(path, as: Files.self))?.files ?? []
+      let files = (try? await client.searchCode(query, in: folder)) ?? []
 
-      found += files.prefix(4).map { Option(kind: .file, token: $0.path, label: $0.path) }
+      found += files.prefix(4).map { Option(kind: .file, token: $0, label: $0) }
     }
 
-    if agents == nil, let client { agents = try? await client.get("/api/agent-definitions", as: [Agent].self) }
+    if agents == nil, let client { agents = try? await client.agentDefinitions() }
 
     if let agents {
       found += agents.filter { matches($0.name) }.prefix(3).map {

@@ -77,7 +77,7 @@ struct HomeAssistantView: View {
     var untouched = false
 
     await read.load(app.client) {
-      let answer = try await $0.get("/api/home-assistant", as: HomeAssistant.self)
+      let answer = try await $0.homeAssistant()
 
       untouched = !dirty
 
@@ -93,7 +93,7 @@ struct HomeAssistantView: View {
       let update = HomeAssistantUpdate(
         url: url.trimmingCharacters(in: .whitespacesAndNewlines), token: token.isEmpty ? nil : typedToken)
 
-      read.set(try await client.post("/api/home-assistant", update, as: HomeAssistant.self))
+      read.set(try await client.save(update))
       reset()
     }
   }
@@ -101,8 +101,8 @@ struct HomeAssistantView: View {
   private func createVoiceKey() {
     Task {
       await run("Couldn't make a voice setup code") { client in
-        setupCode = try await client.post("/api/home-assistant/voice-key", as: VoiceSetup.self).setupCode
-        read.set(try await client.get("/api/home-assistant", as: HomeAssistant.self))
+        setupCode = try await client.makeVoiceKey()
+        read.set(try await client.homeAssistant())
       }
     }
   }
@@ -111,7 +111,7 @@ struct HomeAssistantView: View {
     Task {
       await run("Couldn't turn off voice") { client in
         setupCode = nil
-        read.set(try await client.post("/api/home-assistant/voice-key/remove", as: HomeAssistant.self))
+        read.set(try await client.removeVoiceKey())
       }
     }
   }
@@ -122,12 +122,6 @@ struct HomeAssistantView: View {
 
     await app.attempt(what, action)
   }
-}
-
-/// What `POST /api/home-assistant` takes from the phone: the address, and a token only when replacing it.
-nonisolated struct HomeAssistantUpdate: Encodable {
-  let url: String
-  let token: String?
 }
 
 /// Whether Visor reaches Home Assistant, and what it found there.

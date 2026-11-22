@@ -179,22 +179,19 @@ final class ConversationModel {
   func loadEarlier() {
     guard let client, !loadingEarlier else { return }
 
-    nonisolated struct Page: Decodable {
-      let messages: [Message]
-      let earlier: Bool?
-    }
-
     earlierPages += 1
     loadingEarlier = true
 
-    let path = VisorClient.conversationPath(key, "earlier") + "?pages=\(earlierPages)"
+    let pages = earlierPages
 
     Task {
       defer { loadingEarlier = false }
 
-      var read: Page?
+      var read: (messages: [Message], more: Bool)?
 
-      await app?.attempt("Couldn't show earlier messages", on: client) { read = try await $0.get(path, as: Page.self) }
+      await app?.attempt("Couldn't show earlier messages", on: client) { [key] in
+        read = try await $0.earlierMessages(key, pages: pages)
+      }
 
       guard let page = read else {
         earlierPages -= 1
@@ -205,7 +202,7 @@ final class ConversationModel {
       let anchor = items.first?.id
 
       earlier = page.messages
-      moreEarlier = page.earlier == true
+      moreEarlier = page.more
 
       if let snapshot { rebuildItems(snapshot) }
 
@@ -223,7 +220,7 @@ final class ConversationModel {
     seenCompletion = completion
     Task { [weak self] in
       do {
-        try await client.send("/api/conversations/seen", ["key": ticket.key, "completion": completion])
+        try await client.markSeen(ticket.key, completion: completion)
       } catch {
         self?.seenCompletion = nil
       }
@@ -260,7 +257,7 @@ final class ConversationModel {
 
   func setMode(_ mode: WorkflowMode) {
     perform("Couldn't change the mode") { [key] in
-      try await $0.send(VisorClient.conversationPath(key, "mode"), ["mode": mode.rawValue])
+      try await $0.setMode(mode, of: key)
     }
   }
 
@@ -272,41 +269,31 @@ final class ConversationModel {
       thinking: thinking ?? agent.thinkingLevel, fast: fast ?? (model.fast == true ? agent.fast : nil))
 
     perform("Couldn't change the model") { [key] in
-      try await $0.send(VisorClient.conversationPath(key, "settings"), body)
+      try await $0.choose(body, for: key)
     }
   }
 
   func compact(_ instructions: String) {
     perform("Couldn't compact") { [key] in
-      try await $0.send(
-        VisorClient.conversationPath(key, "compact"), instructions.isEmpty ? [:] : ["instructions": instructions])
+      try await $0.compact(key, instructions: instructions)
     }
   }
 
   /// Sends a queued message to the agent now instead of after its turn.
   func sendNow(_ pending: PendingMessage) {
     perform("Couldn't send it now") { [key] in
-      try await $0.send(VisorClient.conversationPath(key, "send-now"), ["id": pending.id])
+      try await $0.sendNow(pending.id, in: key)
     }
-  }
-
-  nonisolated struct Restored: Decodable {
-    let content: String
-    let images: [ImageAttachment]
   }
 
   /// Takes back a message the agent hasn't read yet, handing its text and images back to the composer.
-  func withdraw(_ pending: PendingMessage, restore: @escaping (Restored) -> Void) {
-    perform("Couldn't take it back") { [key] client in
-      let restored: Restored = try await client.post(VisorClient.conversationPath(key, "withdraw"), ["id": pending.id])
-
-      restore(restored)
-    }
+  func withdraw(_ pending: PendingMessage, restore: @escaping (WithdrawnMessage) -> Void) {
+    perform("Couldn't take it back") { [key] in restore(try await $0.withdraw(pending.id, from: key)) }
   }
 
   func addTodo(_ subject: String) {
     perform("Couldn't add the todo") { [key] in
-      try await $0.send(VisorClient.conversationPath(key, "todos"), ["subject": subject])
+      try await $0.addTodo(subject, in: key)
     }
   }
 
@@ -314,28 +301,10 @@ final class ConversationModel {
   func runShell(_ command: String) {
     guard !command.isEmpty else { return }
 
-    let body = ShellInput(command: command, shared: true, requestId: UUID().uuidString.lowercased())
-
-    perform("Couldn't run the command") { [key] in try await $0.send(VisorClient.conversationPath(key, "shell"), body) }
+    perform("Couldn't run the command") { [key] in try await $0.runShell(command, in: key) }
   }
 
   func messageAgent(_ id: String, _ text: String) {
-    let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
-
-    perform("Couldn't message the agent") { [key] in
-      try await $0.send(VisorClient.conversationPath(key, "agents/\(id)/messages"), body)
-    }
+    perform("Couldn't message the agent") { [key] in try await $0.messageAgent(id, text, in: key) }
   }
-}
-
-nonisolated struct OutgoingMessage: Encodable {
-  let content: String
-  let images: [ImageAttachment]?
-  let requestId: String
-}
-
-nonisolated struct ShellInput: Encodable {
-  let command: String
-  let shared: Bool
-  let requestId: String
 }

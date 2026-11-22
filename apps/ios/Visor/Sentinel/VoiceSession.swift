@@ -55,14 +55,6 @@ final class VoiceSession {
   /// What the owner has said so far, which starts the next turn afresh.
   func take() -> String { engine.take() }
 
-  func ask(_ text: String, client: VisorClient) async throws -> String {
-    nonisolated struct Answer: Decodable { let speech: String }
-
-    let answer: Answer = try await client.post("/api/voice/ask", ["text": text])
-
-    return answer.speech
-  }
-
   /// Says `text` in Visor's own voice, which the server reads with Piper, handing the clip's bars to
   /// `show` as they move. The answer matters more than the voice, so the phone's own says it when
   /// the clip can't be had or played, and nothing does once the owner has cut in.
@@ -71,8 +63,8 @@ final class VoiceSession {
     let audio: Data
 
     do {
-      clip = try await client.post("/api/speech/speak", ["text": text])
-      audio = try await client.download(VoiceClip.audioPath(clip.id))
+      clip = try await client.speak(text)
+      audio = try await client.voiceClipAudio(clip.id)
     } catch {
       guard !Task.isCancelled else { return }
 

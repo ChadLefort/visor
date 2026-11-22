@@ -64,3 +64,16 @@ public struct LinkedNow: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { instance.url }
 }
+
+extension VisorClient {
+  public func link() async throws -> LinkView { try await get("/api/link") }
+
+  public func linkedNow() async throws -> [LinkedNow] { try await get("/api/link/now") }
+
+  /// A one-time sign-in link to a linked instance, which that instance redeems for a session there.
+  public func linkSignIn(to instance: LinkMember) async throws -> URL? {
+    nonisolated struct Claim: Decodable { let url: String }
+
+    return URL(string: try await post("/api/link/sign-in", ["url": instance.url, "next": "/"], as: Claim.self).url)
+  }
+}

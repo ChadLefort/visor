@@ -127,12 +127,51 @@ public struct AgentSettings: Encodable, Sendable, Hashable {
   }
 }
 
+private struct OutgoingMessage: Encodable {
+  let content: String
+  let images: [ImageAttachment]?
+  let requestId = UUID().uuidString
+}
+
+/// A message taken back before the agent read it, for the composer.
+public struct WithdrawnMessage: Decodable, Sendable {
+  public let content: String
+  public let images: [ImageAttachment]
+}
+
+/// A subagent an `@` can name.
+public struct AgentDefinition: Decodable, Sendable, Hashable {
+  public let name: String
+  public let description: String
+}
+
 public struct StartedChat: Decodable, Sendable {
   public let key: String
   public let summary: String
 }
 
 extension VisorClient {
+  public func session() async throws -> SessionState { try await get("/api/session") }
+
+  public func dashboard() async throws -> Dashboard { try await get("/api/dashboard") }
+
+  /// Needs you, its times in this phone's zone.
+  public func needs() async throws -> Needs {
+    try await get(Self.path("/api/needs", ["timeZone": TimeZone.current.identifier]))
+  }
+
+  /// Whether the GitHub CLI is installed where Visor runs.
+  public func githubInstalled() async throws -> Bool {
+    nonisolated struct Tools: Decodable { let gh: Bool }
+
+    return try await get("/api/tools", as: Tools.self).gh
+  }
+
+  /// The owner's profile photo, which answers 404 until one's set.
+  public func profilePhoto() async throws -> Data { try await download("/api/profile/photo") }
+
+  public func usage() async throws -> [ProviderUsage] { try await get("/api/usage") }
+
   /// `/api/tickets/<key>/<action>`, where a conversation is read and changed.
   public static func conversationPath(_ key: String, _ action: String) -> String {
     "/api/tickets/\(escape(key))/\(action)"
@@ -144,15 +183,88 @@ extension VisorClient {
 
   /// Sends the owner's message, or answers the question it waits on.
   public func sendMessage(_ text: String, images: [ImageAttachment]? = nil, to key: String) async throws {
-    nonisolated struct Message: Encodable {
-      let content: String
-      let images: [ImageAttachment]?
+    try await send(Self.conversationPath(key, "messages"), OutgoingMessage(content: text, images: images))
+  }
+
+  /// Older messages than the transcript shows, `pages` pages back, and whether there are more still.
+  public func earlierMessages(_ key: String, pages: Int) async throws -> (messages: [Message], more: Bool) {
+    nonisolated struct Page: Decodable {
+      let messages: [Message]
+      let earlier: Bool?
+    }
+
+    let page = try await get(Self.conversationPath(key, "earlier") + "?pages=\(pages)", as: Page.self)
+
+    return (page.messages, page.earlier == true)
+  }
+
+  public func setMode(_ mode: WorkflowMode, of key: String) async throws {
+    try await send(Self.conversationPath(key, "mode"), ["mode": mode.rawValue])
+  }
+
+  public func choose(_ settings: AgentSettings, for key: String) async throws {
+    try await send(Self.conversationPath(key, "settings"), settings)
+  }
+
+  public func contextBurden(_ key: String) async throws -> ContextBurden {
+    try await get(Self.conversationPath(key, "context-burden"))
+  }
+
+  /// Resolves or dismisses an agent's code comment, by `action`.
+  public func changeCodeComment(_ id: String, _ action: String, in key: String) async throws {
+    try await send(Self.conversationPath(key, "code-comment"), ["action": action, "id": id])
+  }
+
+  /// Marks a conversation's finished reply read.
+  public func markSeen(_ key: String, completion: String) async throws {
+    try await send("/api/conversations/seen", ["key": key, "completion": completion])
+  }
+
+  /// Sends a queued message to the agent now instead of after its turn.
+  public func sendNow(_ id: String, in key: String) async throws {
+    try await send(Self.conversationPath(key, "send-now"), ["id": id])
+  }
+
+  /// Takes back a message the agent hasn't read yet, answering its text and images.
+  public func withdraw(_ id: String, from key: String) async throws -> WithdrawnMessage {
+    try await post(Self.conversationPath(key, "withdraw"), ["id": id])
+  }
+
+  public func compact(_ key: String, instructions: String) async throws {
+    try await send(Self.conversationPath(key, "compact"), instructions.isEmpty ? [:] : ["instructions": instructions])
+  }
+
+  public func addTodo(_ subject: String, in key: String) async throws {
+    try await send(Self.conversationPath(key, "todos"), ["subject": subject])
+  }
+
+  /// Runs a command in the conversation's folder, which the agent sees with its output.
+  public func runShell(_ command: String, in key: String) async throws {
+    nonisolated struct Input: Encodable {
+      let command: String
+      let shared: Bool
       let requestId: String
     }
 
     try await send(
-      Self.conversationPath(key, "messages"), Message(content: text, images: images, requestId: UUID().uuidString))
+      Self.conversationPath(key, "shell"),
+      Input(command: command, shared: true, requestId: UUID().uuidString.lowercased()))
   }
+
+  public func messageAgent(_ id: String, _ text: String, in key: String) async throws {
+    try await send(
+      Self.conversationPath(key, "agents/\(Self.escape(id))/messages"), OutgoingMessage(content: text, images: nil))
+  }
+
+  /// What a conversation links outside Visor, like web pages and packages.
+  public func links(of key: String) async throws -> TicketLinks { try await get(Self.conversationPath(key, "links")) }
+
+  /// A conversation's todos and events.
+  public func planning(_ key: String) async throws -> LinkedPlanning {
+    try await get("/api/planning/\(Self.escape(key))")
+  }
+
+  public func agentDefinitions() async throws -> [AgentDefinition] { try await get("/api/agent-definitions") }
 
   /// Starts the stage a conversation waits on.
   public func approve(_ key: String) async throws { try await send(Self.conversationPath(key, "approve")) }
