@@ -19,7 +19,7 @@ final class EditorTests: DemoTestCase {
       try await Task.sleep(for: .seconds(1))
     }
 
-    throw XCTSkip("The demo never listed TEST-431's worktree, which has src/banner.ts.")
+    return try XCTUnwrap(nil as String?, "The demo never listed TEST-431's worktree, which has src/banner.ts.")
   }
 
   @MainActor
