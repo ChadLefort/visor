@@ -133,7 +133,7 @@ struct RunRow: View {
 
       Spacer(minLength: 0)
 
-      Text(stateText).font(.footnote.weight(.medium)).foregroundStyle(stateColor)
+      Text(run.stateLabel).font(.footnote.weight(.medium)).foregroundStyle(stateColor)
 
       Menu {
         if run.instance == nil {
@@ -148,15 +148,6 @@ struct RunRow: View {
       }
       .buttonStyle(.glass)
       .buttonBorderShape(.circle)
-    }
-  }
-
-  private var stateText: String {
-    switch run.state {
-    case "working": "Working"
-    case "waiting": run.waiting.map { $0 == "question" ? "Asks a question" : $0.capitalized } ?? "Waiting"
-    case "handed-back": "Handed back"
-    default: run.state.capitalized
     }
   }
 
@@ -305,7 +296,7 @@ struct TicketDetailsView: View {
 
         detail("Project", ticket.repository.map { URL(fileURLWithPath: $0).lastPathComponent })
         detail("Branch", ticket.branch, mono: true, color: Palette.cyan)
-        detail("Runtime", ticket.workspaceRuntime.map { $0 == "host" ? "Host" : "Container" })
+        detail("Runtime", ticket.workspaceRuntime.map { $0 == WorkspaceRuntime.host.rawValue ? "Host" : "Container" })
 
       }
 

@@ -210,6 +210,23 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { key }
   /// Working, or waiting on something before it goes on.
   public var active: Bool { state == "working" || state == "waiting" }
+
+  /// How its state reads, as the web's `runStatus` words it: why it waits, like "Asks a question".
+  public var stateLabel: String {
+    let runs = Contract.shared.runs
+
+    if state == "waiting", let words = waiting.flatMap({ runs.waiting[$0] }) {
+      return words.prefix(1).uppercased() + words.dropFirst()
+    }
+
+    return runs.labels[state] ?? state.capitalized
+  }
+}
+
+/// How each state of a run reads, and why one waits, from `packages/shared/src/orchestration.ts`.
+struct RunWords: Decodable, Sendable {
+  let labels: [String: String]
+  let waiting: [String: String]
 }
 
 public struct Split: Decodable, Sendable, Hashable {

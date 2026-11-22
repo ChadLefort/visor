@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { IDLE_MS, LETTER_MS } from '@visor/brand/intro';
 import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
 import {
+  BADGE_INK,
   BUILT_IN_THEMES,
   type Palette,
   PALETTE_KEYS,
@@ -15,6 +16,7 @@ import {
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 import {
@@ -32,6 +34,7 @@ import { GITHUB_IMAGE_PATHS, MAX_GITHUB_IMAGE_URL } from '@visor/shared/images/g
 import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
 import { INSTANCE_COLORS } from '@visor/shared/instances';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
+import { ServerStatusSchema } from '@visor/shared/integrations/beszel-system';
 import { MIN_HOME_ASSISTANT_TOKEN, WEATHER_WORDS } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira-boards';
@@ -40,6 +43,7 @@ import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
 import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
+import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
 import {
   CLOSED_PULL_STAGES,
   OPEN_PULL_LABELS,
@@ -49,14 +53,18 @@ import {
 import { PRESENCE_EVERY_MS } from '@visor/shared/push';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
+import { SETTINGS } from '@visor/shared/settings';
 import { VOICE_MARKER } from '@visor/shared/speech';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import { SSE_EVENTS } from '@visor/shared/transport';
+import { WorkspaceRuntimeSchema } from '@visor/shared/types';
 import { MAX_UPLOAD_BYTES, MAX_UPLOADS } from '@visor/shared/uploads';
 import { DEFAULT_RAIL, DIVIDER, VIEWS } from '@visor/shared/views';
+import { STAGE_COLORS } from '@visor/shared/work-stage';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
+import * as z from 'zod/mini';
 
 import { ROOT } from './repo';
 
@@ -94,6 +102,13 @@ const pattern = (regex: RegExp) => `${regex.flags.includes('i') ? '(?i)' : ''}${
 // Only how a call shows: what a conversation may use stays the server's business.
 const SHOWN = ['label', 'kind', 'icon', 'batch', 'role', 'standalone', 'hidden', 'attachment'];
 
+// How often Settings may have Visor check Jira, and how often it does until the owner says.
+const jiraInterval = () => {
+  const { minimum, maximum } = z.toJSONSchema(SETTINGS.jiraIntervalMs.schema);
+
+  return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
+};
+
 // The tables and constants the app would otherwise type again, each from where the web or the
 // server keeps it.
 const tables = () => ({
@@ -116,6 +131,14 @@ const tables = () => ({
   search: { waitMs: SEARCH_WAIT, min: SEARCH_MIN },
   typing: { letterMs: LETTER_MS, idleMs: IDLE_MS },
   presenceMs: PRESENCE_EVERY_MS,
+  badgeInk: BADGE_INK,
+  burdenTones: BURDEN_TONES,
+  stageColors: STAGE_COLORS,
+  runs: { labels: RUN_STATE_LABELS, waiting: RUN_WAITING_WORDS },
+  serverStatuses: ServerStatusSchema.options,
+  workspaceRuntimes: WorkspaceRuntimeSchema.options,
+  workflowModes: SETTINGS.workflowDefaultMode.schema.options,
+  jiraInterval: jiraInterval(),
 });
 
 export const iosContract = () =>

@@ -36,6 +36,14 @@ struct Contract: Decodable, Sendable {
   let search: SearchPace
   let typing: TypingPace
   let presenceMs: Int
+  let badgeInk: BadgeInk
+  let burdenTones: [String: String]
+  let stageColors: [String: String]
+  let runs: RunWords
+  let serverStatuses: [String]
+  let workspaceRuntimes: [String]
+  let workflowModes: [String]
+  let jiraInterval: JiraInterval
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.
@@ -150,6 +158,42 @@ public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
     self.palette = palette
     self.terminal = terminal
   }
+}
+
+/// The text on a badge, dark on a light badge and white on a dark one whatever the theme, as the
+/// web's `badgeInk` picks it.
+public struct BadgeInk: Decodable, Sendable {
+  let lightest: Double
+  let dark: String
+  let light: String
+
+  /// The ink for a badge of `#rrggbb` `hex`.
+  public static func on(_ hex: String) -> String {
+    let ink = Contract.shared.badgeInk
+
+    return luminance(hex) > ink.lightest ? ink.dark : ink.light
+  }
+
+  // WCAG's relative luminance, 0 for black to 1 for white, as the web's `luminance` reads it.
+  static func luminance(_ hex: String) -> Double {
+    let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+    let channels = [(value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF].map { channel -> Double in
+      let c = Double(channel) / 255
+
+      return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+    }
+
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+  }
+}
+
+/// The palette colour each kind of work stage, context part and the like takes, by its palette key.
+public enum PaletteKeys {
+  /// A work stage's, shared by Jira's lanes and pull requests.
+  public static func stage(_ stage: String) -> String { Contract.shared.stageColors[stage] ?? "dim" }
+
+  /// A part of a conversation's context, by the label the server gives it.
+  public static func burden(_ label: String) -> String? { Contract.shared.burdenTones[label] }
 }
 
 /// Which mark a model provider draws, by the rule the web app's `ProviderIcon` uses.

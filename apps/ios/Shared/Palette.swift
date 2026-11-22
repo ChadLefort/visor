@@ -27,8 +27,9 @@ final class ThemeStore {
     if let saved = AppGroup.theme, saved != theme { theme = saved }
   }
 
-  func color(_ key: String, fallback: UInt32) -> Color {
-    theme.palette[key].flatMap(Color.init(hexString:)) ?? Color(hex: fallback)
+  /// A palette key's colour in the theme, or One Dark's for a key a theme the owner made leaves out.
+  func color(_ key: String) -> Color {
+    (theme.palette[key] ?? VisorTheme.oneDark.palette[key]).flatMap(Color.init(hexString:)) ?? .clear
   }
 }
 
@@ -36,24 +37,27 @@ final class ThemeStore {
 enum Palette {
   private static var store: ThemeStore { .shared }
 
-  static var bg: Color { store.color("bg", fallback: 0x1B1F24) }
-  static var panel: Color { store.color("panel", fallback: 0x282C34) }
-  static var panelDark: Color { store.color("panelDark", fallback: 0x23272E) }
-  static var panelLight: Color { store.color("panelLight", fallback: 0x30333A) }
-  static var border: Color { store.color("border", fallback: 0x3A404A) }
-  static var borderSubtle: Color { store.color("borderSubtle", fallback: 0x30353E) }
-  static var text: Color { store.color("text", fallback: 0xECEEF2) }
-  static var muted: Color { store.color("muted", fallback: 0xAFB6C5) }
-  static var dim: Color { store.color("dim", fallback: 0x9199A8) }
-  static var accent: Color { store.color("accent", fallback: 0x4EC9B0) }
-  static var blue: Color { store.color("blue", fallback: 0x569CD6) }
-  static var cyan: Color { store.color("cyan", fallback: 0x9CDCFD) }
-  static var green: Color { store.color("green", fallback: 0x73C991) }
-  static var yellow: Color { store.color("yellow", fallback: 0xDCDCAA) }
-  static var orange: Color { store.color("orange", fallback: 0xFFB86C) }
-  static var red: Color { store.color("red", fallback: 0xFF8E87) }
-  static var purple: Color { store.color("purple", fallback: 0xDDB5F2) }
-  static var string: Color { store.color("string", fallback: 0xCE9178) }
+  static var bg: Color { store.color("bg") }
+  static var panel: Color { store.color("panel") }
+  static var panelDark: Color { store.color("panelDark") }
+  static var panelLight: Color { store.color("panelLight") }
+  static var border: Color { store.color("border") }
+  static var borderSubtle: Color { store.color("borderSubtle") }
+  static var text: Color { store.color("text") }
+  static var muted: Color { store.color("muted") }
+  static var dim: Color { store.color("dim") }
+  static var accent: Color { store.color("accent") }
+  static var blue: Color { store.color("blue") }
+  static var cyan: Color { store.color("cyan") }
+  static var green: Color { store.color("green") }
+  static var yellow: Color { store.color("yellow") }
+  static var orange: Color { store.color("orange") }
+  static var red: Color { store.color("red") }
+  static var purple: Color { store.color("purple") }
+  static var string: Color { store.color("string") }
+
+  /// The colour a palette key names, like one the contract gives a stage.
+  static func named(_ key: String) -> Color { store.color(key) }
 
   static var active: Color { panel.mix(with: text, by: 0.08) }
   static var accentSoft: Color { accent.opacity(0.12) }

@@ -64,13 +64,19 @@ public struct Forecast: Decodable, Sendable, Hashable {
   public let daily: [Day]
 }
 
+/// Where Beszel says a system stands; anything a newer server adds reads as pending.
+public enum ServerStatus: String, OpenEnum, Sendable, CaseIterable {
+  case up, down, paused, pending
+
+  public init(unknown: String) { self = .pending }
+}
+
 /// Beszel's systems and their busiest containers, `ServersOverviewSchema`.
 public struct ServersOverview: Decodable, Sendable, Hashable {
   public struct System: Decodable, Sendable, Hashable, Identifiable {
     public let id: String
     public let name: String
-    /// up, down, paused or pending.
-    public let status: String
+    public let status: ServerStatus
     public let cpu: Double
     public let memoryPercent: Double
     public let diskPercent: Double

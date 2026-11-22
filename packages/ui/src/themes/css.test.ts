@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { BUILT_IN_THEMES, PALETTE_KEYS, type Theme } from '@visor/shared/appearance/themes';
+import { STAGE_COLORS } from '@visor/shared/work-stage';
 
 import { themeCss } from './css';
 
@@ -55,4 +56,17 @@ test("base.css's defaults are One Dark's palette, as a theme sets it", async () 
   expect(defaults).toHaveLength(PALETTE_KEYS.length - 1);
 
   for (const declaration of defaults) expect(oneDark).toContain(`${declaration};`);
+});
+
+test("tokens.css colours each stage as the iPhone app does, from the stage's palette colour", async () => {
+  const tokens = await Bun.file(`${import.meta.dir}/../assets/styles/tokens.css`).text();
+
+  const stages = Object.fromEntries(
+    [...tokens.matchAll(/--stage-([a-z]+): var\(--([a-z]+)\);/g)].map(([, stage, color]) => [
+      stage,
+      color,
+    ]),
+  );
+
+  expect(stages).toEqual(STAGE_COLORS);
 });

@@ -51,6 +51,18 @@ public struct HeartbeatLimits: Decodable, Sendable {
   public static var server: HeartbeatLimits { Contract.shared.heartbeat }
 }
 
+/// How often Settings may have Visor check Jira, and how often it does until the owner says, in ms.
+public struct JiraInterval: Decodable, Sendable {
+  public let defaultMs: Int
+  public let minMs: Int
+  public let maxMs: Int
+
+  public static var server: JiraInterval { Contract.shared.jiraInterval }
+
+  /// The whole minutes a stepper offers within that range.
+  public var minutes: ClosedRange<Int> { max(1, minMs / 60_000)...(maxMs / 60_000) }
+}
+
 /// The shares past which a usage or context ring warns in yellow, then in red, as the web colours them.
 public struct FullnessLevels: Decodable, Sendable {
   public let warn: Double

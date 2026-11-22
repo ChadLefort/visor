@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { BurdenPart } from '@visor/shared/context-burden';
+import { BURDEN_TONES, type BurdenPart } from '@visor/shared/context-burden';
 import { call } from '@visor/ui/api';
 import { ChevronRight } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -9,11 +9,10 @@ import { conversation, keyed } from '@/web/data/conversations';
 
 import { formatTokens } from '../session-usage-format';
 
-// Each kind keeps its color in the bar and beside its name.
-const TONES: Record<string, string> = {
-  Instructions: 'var(--blue)',
-  Tools: 'var(--purple)',
-  Conversation: 'var(--teal)',
+const tone = (label: string) => {
+  const key = BURDEN_TONES[label];
+
+  return key && `var(--${key})`;
 };
 
 const SHOWN = 8;
@@ -31,7 +30,7 @@ const Part: FC<{ part: BurdenPart; total: number }> = ({ part, total }) => {
       <Heading level={4} className="burden-heading">
         <Button slot="trigger" className="burden-toggle">
           <ChevronRight size={14} aria-hidden="true" className="burden-chevron" />
-          <span className="burden-swatch" style={{ background: TONES[part.label] }} />
+          <span className="burden-swatch" style={{ background: tone(part.label) }} />
           <span className="burden-label">{part.label}</span>
           <span className="burden-tokens">
             {formatTokens(part.tokens)} · {share(part.tokens, total)}
@@ -82,7 +81,7 @@ export const ContextBurdenList: FC<{ ticketKey: string }> = ({ ticketKey }) => {
         {parts.map((part) => (
           <span
             key={part.label}
-            style={{ width: share(part.tokens, tokens), background: TONES[part.label] }}
+            style={{ width: share(part.tokens, tokens), background: tone(part.label) }}
           />
         ))}
       </span>

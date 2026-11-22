@@ -15,7 +15,7 @@ struct JiraIssueView: View {
   @State private var comment = ""
   @State private var sending = false
   @State private var starting = false
-  @State private var runtime = "host"
+  @State private var runtime = WorkspaceRuntime.host
   @AppStorage(AppPreferences.jiraBoard) private var chosenBoard = 0
   @FocusState private var typing: Bool
 
@@ -101,13 +101,13 @@ struct JiraIssueView: View {
     HStack(spacing: 10) {
       Menu {
         Picker("Workspace runtime", selection: $runtime) {
-          Label("Host", systemImage: "laptopcomputer").tag("host")
-          Label("Dev container", systemImage: "shippingbox").tag("container")
+          Label("Host", systemImage: "laptopcomputer").tag(WorkspaceRuntime.host)
+          Label("Dev container", systemImage: "shippingbox").tag(WorkspaceRuntime.container)
         }
       } label: {
         Label(
-          runtime == "host" ? "Host" : "Dev container",
-          systemImage: runtime == "host" ? "laptopcomputer" : "shippingbox"
+          runtime == .host ? "Host" : "Dev container",
+          systemImage: runtime == .host ? "laptopcomputer" : "shippingbox"
         )
         .font(.subheadline)
       }
@@ -277,7 +277,7 @@ struct JiraIssueView: View {
     nonisolated struct Started: Decodable { let key: String }
 
     let started = await app.attempt("Couldn't start \(key)") {
-      try await $0.post("/api/jira/\(key)/start", ["workspaceRuntime": runtime], as: Started.self)
+      try await $0.post("/api/jira/\(key)/start", ["workspaceRuntime": runtime.rawValue], as: Started.self)
     }
 
     return started?.key

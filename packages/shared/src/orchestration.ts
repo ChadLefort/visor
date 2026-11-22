@@ -128,15 +128,25 @@ export const SplitSchema = z.object({
 
 export type Split = z.infer<typeof SplitSchema>;
 
-const WAITING_WORDS = {
+export const RUN_WAITING_WORDS = {
   question: 'asks a question',
   approval: 'needs your approval',
   blocked: 'is blocked',
   failure: 'hit an error',
 } as const;
 
+/** How each state of a run reads, wherever a run shows: the panel, a report, a row, the phone. */
+export const RUN_STATE_LABELS = {
+  working: 'Working',
+  waiting: 'Waiting for you',
+  'handed-back': 'Handed back',
+  stopped: 'Stopped',
+  failed: 'Failed',
+  moved: 'Moved',
+} as const satisfies Record<(typeof RUN_STATES)[number], string>;
+
 /** Why a run waits on the owner, after its title, like "asks a question". */
-export const runWaitingWords = (kind: keyof typeof WAITING_WORDS) => WAITING_WORDS[kind];
+export const runWaitingWords = (kind: keyof typeof RUN_WAITING_WORDS) => RUN_WAITING_WORDS[kind];
 
 /** Which of the other linked instances could take a run in a project's repository. */
 export const RunInstancesSchema = z.object({

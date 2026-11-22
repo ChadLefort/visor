@@ -5757,5 +5757,61 @@
     "letterMs": 110,
     "idleMs": 1000
   },
-  "presenceMs": 20000
+  "presenceMs": 20000,
+  "badgeInk": {
+    "lightest": 0.18,
+    "dark": "#1b1f24",
+    "light": "#ffffff"
+  },
+  "burdenTones": {
+    "Instructions": "blue",
+    "Tools": "purple",
+    "Conversation": "teal"
+  },
+  "stageColors": {
+    "new": "dim",
+    "building": "blue",
+    "review": "yellow",
+    "changes": "red",
+    "testing": "orange",
+    "approved": "green",
+    "merged": "purple",
+    "done": "green",
+    "stopped": "red"
+  },
+  "runs": {
+    "labels": {
+      "working": "Working",
+      "waiting": "Waiting for you",
+      "handed-back": "Handed back",
+      "stopped": "Stopped",
+      "failed": "Failed",
+      "moved": "Moved"
+    },
+    "waiting": {
+      "question": "asks a question",
+      "approval": "needs your approval",
+      "blocked": "is blocked",
+      "failure": "hit an error"
+    }
+  },
+  "serverStatuses": [
+    "up",
+    "down",
+    "paused",
+    "pending"
+  ],
+  "workspaceRuntimes": [
+    "host",
+    "container"
+  ],
+  "workflowModes": [
+    "manual",
+    "auto"
+  ],
+  "jiraInterval": {
+    "defaultMs": 60000,
+    "minMs": 15000,
+    "maxMs": 86400000
+  }
 }
