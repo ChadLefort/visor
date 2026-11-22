@@ -17,7 +17,6 @@ type PullStanding = 'changes' | 'failing' | 'ready' | 'waiting' | 'draft' | 'clo
 /** Needs you rows shown before "Show more", the same in the app and in `visor`. */
 export const NEEDS_YOU_SHOWN = 7;
 
-// Ready only once GitHub says so; checks that haven't reported or an unknown merge state wait.
 export const pullStanding = (pull: GithubPull): PullStanding => {
   if (pull.state !== 'open') return 'closed';
 
@@ -32,8 +31,6 @@ export const pullStanding = (pull: GithubPull): PullStanding => {
     : 'waiting';
 };
 
-// What can't wait comes first, then ready to merge, what's blocked or failing, then feedback, with
-// reviews last.
 const STATES = [
   'upcoming',
   'due',
@@ -149,7 +146,6 @@ const names = new Intl.ListFormat('en', { type: 'conjunction' });
 const pullName = (pull: GithubPull) =>
   `${pull.repository.slice(pull.repository.indexOf('/') + 1)}#${pull.number}`;
 
-// A couple of pull requests by name and more by count, so a stack's reason stays short.
 const which = (pulls: GithubPull[]) =>
   pulls.length > 2 ? `${pulls.length} PRs` : names.format(pulls.map(pullName));
 
@@ -161,8 +157,6 @@ const sentence = (parts: string[]) => {
 
 const stackOf = (pull: GithubPull) => (pull.stack ? `${pull.repository}#${pull.stack.number}` : '');
 
-// A ticket's open pull requests: those named after it, and the rest of their stacks unless a part
-// names another ticket.
 const linkedPulls = (key: string, pulls: GithubPull[], board: JiraBoard) => {
   const open = pulls.filter((pull) => pull.state === 'open');
 
@@ -283,8 +277,6 @@ const jiraHandoff = (
   return undefined;
 };
 
-// The owner's own pull requests: what fails, then feedback, then a merge once every one is ready,
-// unless a ticket on the board decides when that is. Drafts and waiting work need nothing.
 const pullHandoff = (
   pulls: GithubPull[],
   governed: boolean,
@@ -358,7 +350,6 @@ const jiraEntries = (
 /** Pull requests under one row: a ticket's, or a single one that names no ticket. */
 type Group = { id: string; key?: string; pulls: GithubPull[] };
 
-// The owner's open pull requests by ticket, with a stack's unnamed parts in its ticket's group.
 const authoredGroups = (authored: GithubPull[], board: JiraBoard): Group[] => {
   const open = authored.filter((pull) => pull.state === 'open');
   const keys = [...new Set(open.flatMap((pull) => pullTicket(pull, board.projectKeys) ?? []))];
@@ -373,8 +364,7 @@ const authoredGroups = (authored: GithubPull[], board: JiraBoard): Group[] => {
   ];
 };
 
-// Review requests by ticket, or by pull request when it names none, oldest first. One approval
-// is enough, so a request on a PR that's already approved no longer needs the owner.
+// One approval is enough, so a request on a PR that's already approved no longer needs the owner.
 const reviewGroups = (reviewing: GithubPull[], board: JiraBoard) => {
   const groups = new Map<string, Group>();
 
@@ -390,13 +380,11 @@ const reviewGroups = (reviewing: GithubPull[], board: JiraBoard) => {
   return groups.values();
 };
 
-// Another need joins a ticket's row, which says it too.
 const extend = ({ item, since }: Entry, need: string, reason: string): Entry => ({
   since,
   item: { ...item, id: `${item.id}:${need}`, reason: `${item.reason} · ${reason}` },
 });
 
-// Pull requests that join a ticket's row are its to show, whether or not it says more.
 const cover = ({ item, since }: Entry, pulls: GithubPull[]): Entry => ({
   since,
   item: { ...item, pulls: [...new Set([...item.pulls, ...pulls.map(pullId)])] },
@@ -482,7 +470,6 @@ const addReviewRow = (rows: Map<string, Entry>, { id, key, pulls }: Group) => {
   });
 };
 
-// What a PR says that a row might: its problems, with the commit checks fail on.
 const pullFacts = (id: string, pull: GithubPull | undefined) =>
   [
     id,

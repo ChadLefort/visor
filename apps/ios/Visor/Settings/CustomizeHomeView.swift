@@ -111,7 +111,6 @@ struct CustomizeHomeView: View {
     }
   }
 
-  // The first server card shows Beszel's first system; later ones the first no card shows yet.
   private func nextSystem(_ cards: [HomeCard], _ kind: HomeCard.Kind) -> String? {
     let shown = cards.filter { $0.kind == .server }
 

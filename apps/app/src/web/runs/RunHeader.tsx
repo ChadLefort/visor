@@ -66,14 +66,14 @@ const currentStage = (ticket: Ticket) => {
   return step?.statusLabel ? `${step.label} · ${step.statusLabel}` : step?.label;
 };
 
+/** Other chats with news, which a phone's title opens the navigation sheet to switch to. */
+type Switcher = { onOpen: () => void; unseen: number };
+
 /**
  * Focus mode and phones drop the run header, so the conversation's heading names the item and its
  * stage, or for a chat another instance asked for with nothing else to say, where it came from, and
  * for a run, always.
  */
-/** Other chats with news, which a phone's title opens the navigation sheet to switch to. */
-type Switcher = { onOpen: () => void; unseen: number };
-
 export const RunTitle = ({ ticket, switcher }: { ticket: Ticket; switcher?: Switcher }) => {
   const summary = (
     <span title={ticket.summary} data-run-title={ticket.key}>
@@ -103,7 +103,6 @@ export const RunTitle = ({ ticket, switcher }: { ticket: Ticket; switcher?: Swit
   );
 };
 
-// The item's key and stage, or where a chat came from.
 const TitleMeta = ({ ticket }: { ticket: Ticket }) => {
   const linked = isChat(ticket) ? ticket.linkedTicket : undefined;
   const key = linked?.key ?? headerKey(ticket);
@@ -116,7 +115,6 @@ const TitleMeta = ({ ticket }: { ticket: Ticket }) => {
         <LinkedFromLink from={ticket.linkedFrom} />
       ) : (
         <>
-          {/* A run says where it came from in place of its key. */}
           {ticket.runOf ? <RunOfLink runOf={ticket.runOf} /> : <span className="mono">{key}</span>}
           {detail && ` · ${detail}`}
         </>

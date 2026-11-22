@@ -28,14 +28,12 @@ export const LETTER_MS = 110;
 /** How long the eye keeps looking down after the last letter before it looks back up. */
 export const IDLE_MS = 1000;
 
-// Out to one side a pixel a step, a beat there, and back to centre.
 const swing = (side: -1 | 1) =>
   Array.from(
     { length: 2 * SENTINEL_REACH },
     (_, step) => side * Math.min(step + 1, 2 * SENTINEL_REACH - step),
   );
 
-// One look around, a mark pixel every step: left, right and back to centre.
 const LOOK = [0, ...swing(-1), 0, ...swing(1), 0];
 
 /** The loader's scan: a look around, then a rest, a step every tenth of a second. */

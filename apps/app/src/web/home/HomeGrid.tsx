@@ -83,7 +83,6 @@ export const HomeGrid: FC<HomeGridProps> = ({ cards, hiddenCards = [], children,
   const [width, setWidth] = useState(0);
   const layout = homeLayout(cards, hiddenCards, width);
 
-  // Its width before the first paint and on every resize, so the cards know their cells' size.
   const measure = (grid: HTMLDivElement) => {
     const read = () => setWidth(grid.getBoundingClientRect().width);
 

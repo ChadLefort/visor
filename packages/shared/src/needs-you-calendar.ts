@@ -161,7 +161,6 @@ const clock = (at: number, timeZone: string) => formatter('clock', timeZone).for
 
 const shortDay = (at: number, timeZone: string) => formatter('shortDay', timeZone).format(at);
 
-// Like 10 min, 2 hr or 1 hr 30 min.
 const duration = (minutes: number) => {
   if (minutes < 60) return `${minutes} min`;
 
@@ -219,7 +218,6 @@ const reminderWindow = (
     : { from: start - lead * MINUTE, until: start + GRACE, notify: true };
 };
 
-// What an event's row says, timed or all day, once it's within its window.
 const eventWording = (event: Occurrence, start: number, minutes: number, timeZone: string) => {
   const { time, calendar } = event;
   const soon = minutes > 0 ? `In ${duration(minutes)}` : undefined;

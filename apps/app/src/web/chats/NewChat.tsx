@@ -159,7 +159,6 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
     authenticated &&
     !chat.create.isPending;
 
-  // The box empties as the chat starts, and gets the draft back if it can't.
   const submit = (event: FormEvent) => {
     event.preventDefault();
 

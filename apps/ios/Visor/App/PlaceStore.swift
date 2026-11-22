@@ -22,7 +22,7 @@ final class PlaceStore {
     order = UserDefaults.standard.stringArray(forKey: AppPreferences.slideOutOrder)?.compactMap(Place.init)
   }
 
-  /// The tab bar: Home, then the picked tabs that can be reached.
+  /// The tab bar.
   func bar(_ reachable: (Place) -> Bool) -> [Place] { [.home] + tabs.filter(reachable) }
 
   /// The places that aren't tabs, in the owner's order: the one set in Settings, Navigation, or the web

@@ -78,7 +78,6 @@ const finishMacBundle = async () => {
   if (!info || typeof identifier !== 'string' || !identifier)
     throw new Error('Native build has no bundle identifier.');
 
-  // What Electrobun already wrote wins, so only what's missing is added; the version keys are ours.
   const finished = {
     ...USAGE_REASONS,
     NSBonjourServices: [HTTPS_SERVICE, VISOR_SERVICE],

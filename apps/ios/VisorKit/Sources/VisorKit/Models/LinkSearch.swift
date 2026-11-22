@@ -54,7 +54,6 @@ public enum LinkSearch {
       }
     }
 
-    /// A ticket's pull requests all show; the others, the first few.
     public var limit: Int {
       if case .ticket = self { return .max }
 

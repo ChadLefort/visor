@@ -274,7 +274,6 @@ const linkedDetail = (item: RemoteItem) => {
   return `${on} · ${item.unseenCompletion ? 'Finished' : 'Replied'}`;
 };
 
-/** The answers a conversation's question offers; none when it doesn't ask one. */
 const offeredBy = (ticket: Ticket, answers: string[]) => (ticket.question ? answers : []);
 
 /**

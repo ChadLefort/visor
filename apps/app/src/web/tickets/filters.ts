@@ -49,7 +49,6 @@ export const sidebarItems = (
   const prioritised = [...all.waiting, ...all.working, ...all.snoozed].map((item) => item.key);
   const pinned = (dashboard.pins ?? []).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : []));
 
-  // A run also folds under its orchestrator's row from another instance, wherever that shows.
   const folded = new Set([
     ...runsUnder(conversations, sidebarRows(dashboard, view, [...prioritised, ...pinned])),
     ...runsUnderLinked(conversations, linked),

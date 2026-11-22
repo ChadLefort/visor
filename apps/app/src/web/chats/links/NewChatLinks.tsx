@@ -43,7 +43,6 @@ const pullChip = (pull: Links['pulls'][number]): LinkChip => {
   };
 };
 
-// A todo or event shows by its title once the dashboard or calendar has it, and by its kind until.
 const sourceChip = (source: PlanningSource, title: string | undefined): LinkChip => ({
   id: 'source',
   label: title ?? (source.kind === 'todo' ? 'Todo' : 'Event'),

@@ -55,7 +55,7 @@ export const codeTreeOptions = (folder: string) =>
 
 /**
  * The tree as the open tabs check it for files that have gone. It's read again when the folder's
- * watch hears a removal or a rescan, not on a timer.
+ * watch hears a removal or a rescan, and on a timer.
  */
 export const codeTabsTreeOptions = (folder: string) =>
   queryOptions({ ...codeTreeOptions(folder), queryKey: codeKeys.tabs(folder) });

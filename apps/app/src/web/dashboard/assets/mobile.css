@@ -467,7 +467,7 @@
  * stays for screen readers.
  */
 @media (--phone) {
-  /* As specific as the focused conversation's colour above, and later, so it wins while open. */
+  /* As specific as the Code view's colour above, and later, so it wins while open. */
   :root:has(.side-sheet-overlay[data-rac]) {
     background: var(--sidebar);
   }

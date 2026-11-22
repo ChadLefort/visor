@@ -90,7 +90,7 @@ export type HeartbeatInput = z.infer<typeof HeartbeatInputSchema>;
 
 /**
  * What a check did: `sent` a message, decided to stay `quiet`, found `nothing` new, `held` news
- * for later to keep messages apart, or `failed`.
+ * for later to keep messages apart, `failed`, or was `skipped`.
  */
 export const HeartbeatOutcomeSchema = z.enum([
   'sent',

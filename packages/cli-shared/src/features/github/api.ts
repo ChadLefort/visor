@@ -265,15 +265,8 @@ export const fetchJobLog = async (jobId: number, repo: string): Promise<Result<s
 
 /**
  * Open a PR's diff locally in codediff.nvim's multi-file revision explorer, inside a new multiplexer window.
- *
- * Strategy:
- * 1. `git fetch --no-tags origin pull/<N>/head` pulls the PR commits into FETCH_HEAD only.
- *    No branch is created, no worktree, working tree untouched.
- * 2. `git merge-base FETCH_HEAD origin/<baseRef>` finds the point the PR diverged from base.
- * 3. `nvim -c "CodeDiff <base>...FETCH_HEAD"` opens codediff.nvim's multi-file explorer over
- *    the full PR range. Better than `git difftool` per-file for PR review.
- *
- * All steps run in a new multiplexer tab/window so the TUI keeps running in the current tab.
+ * It fetches the PR into FETCH_HEAD only, so no branch or worktree is made and the working tree is
+ * untouched. The TUI keeps running in the current tab.
  */
 export const openPRDiff = async (prNumber: number, baseRefName: string): Promise<Result> => {
   if (!isInsideTmux()) {

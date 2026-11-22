@@ -141,7 +141,6 @@ const startAgain = async ({ platform, run, say }: Options, { app, service, backe
 
 /** Stops and starts the Visor this machine runs: the Mac app, or the Linux service. */
 export const visorControl = (options: Options): VisorControl => ({
-  // A stop that fails partway starts again what it had stopped, so nothing is left down.
   stop: async (): Promise<Stopped> => {
     const mac = options.platform === 'darwin';
     const stopped: Stopped = { app: false, service: false, backend: false };

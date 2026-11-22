@@ -229,7 +229,6 @@ struct PullRow: View {
         Text(pull.branch).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
 
         if review != nil || !pull.labels.isEmpty {
-          // Each keeps its own width and the row wraps, so a long list of labels never squeezes one.
           WrappingRow(spacing: 6) {
             if let review {
               Text(review.text).font(.caption2.weight(.semibold)).foregroundStyle(Palette.stage(review.stage))

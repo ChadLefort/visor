@@ -287,7 +287,6 @@ export const closeUsageHost = async () => {
 /** The process's one usage session, started on first use. */
 export const usageHost = () => {
   host ??= createHost().catch((error: unknown) => {
-    // A start that failed is tried again by the next read.
     host = undefined;
 
     throw error;

@@ -26,7 +26,6 @@ public struct LiveReplies: Equatable, Sendable {
   public init(opening messages: [Message], partial: String) {
     first = messages.first?.id
     known = Set(messages.filter(Self.isReply).map(\.id))
-    // Streaming before the screen opened, so what's there already shows whole.
     if !partial.isEmpty { self.partial = LiveReply(key: "reply-0", fresh: false) }
   }
 

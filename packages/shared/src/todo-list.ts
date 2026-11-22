@@ -14,10 +14,9 @@ export const RevisionSchema = z.int().check(z.gte(0));
 /** One press of Start, the same on every retry of it. */
 export const AttemptSchema = z.string().check(z.regex(/^[a-z0-9-]{1,40}$/));
 const InstantSchema = z.iso.datetime({ offset: true }).check(z.maxLength(40));
-/** A todo repeats on the same schedules a cron uses, except once. */
 const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedule.kind !== 'once'));
 
-/** A linked instance by its address, which is always HTTPS. */
+/** A linked instance by its address. */
 const InstanceUrlSchema = z.url({ protocol: /^https$/ }).check(z.maxLength(300));
 
 /** A conversation Start made here: its key, when, and the press from another instance it answered. */
@@ -116,7 +115,6 @@ export type TodoProgress =
   | { state: 'finished'; key: string };
 
 /**
-/**
  * Where a todo's agent work stands on any linked instance: here, or `on` the one it's going on or
  * finished on. An instance that doesn't answer leaves it unknown there rather than not started.
  */
@@ -132,10 +130,7 @@ export const isGoing = (
 ): work is Extract<TodoWork, { state: 'in-progress' | 'needs-you' }> =>
   work?.state === 'in-progress' || work?.state === 'needs-you';
 
-/**
- * Where a todo's work stands from this instance's own answer and the other instances': work going
- * or unknown elsewhere wins over none here, and work here over work finished elsewhere.
- */
+/** Where a todo's work stands from this instance's own answer and the other instances'. */
 export const preferredWork = (
   here: TodoWork | undefined,
   there: TodoWork | undefined,

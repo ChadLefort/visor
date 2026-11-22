@@ -31,7 +31,6 @@ extension TerminalSnippet {
     return keys.split(separator: " ").map(Self.token)
   }
 
-  // `^x` holds Control, a name in angle brackets is a key, and anything else is typed as it is.
   private static func token(_ word: Substring) -> (press: Press, shown: String) {
     if word.count == 2, word.hasPrefix("^"), let character = word.last {
       return (.key(.character(character), [.control]), "ctrl \(character)")

@@ -22,7 +22,7 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let focused: String?
     public let panes: [Pane]
 
-    /// The pane it shows: the focused one, or its first.
+    /// The pane it shows.
     public var shown: String? { focused ?? panes.first?.id }
 
     public func name(_ number: Int) -> String { label.isEmpty ? "Tab \(number)" : "\(number) · \(label)" }

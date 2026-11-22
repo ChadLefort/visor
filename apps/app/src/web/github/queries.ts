@@ -20,7 +20,7 @@ export const pullParam = (repository: string, number: number) => ({
 
 const pull = github.pulls[':owner'][':name'][':number'];
 
-// gh reads cost a process each, so lists refresh every minute and details on demand.
+// gh reads cost a process each, so lists refresh every minute.
 export const pullsOptions = queryOptions({
   queryKey: ['github', 'pulls'],
   queryFn: ({ signal }) => call(github.pulls.$get({ query: {} }, { init: { signal } })),
@@ -102,7 +102,7 @@ export const invalidatePull = (client: QueryClient, repository: string, number: 
     client.invalidateQueries({ queryKey: NEEDS_KEY }),
   ]);
 
-// The repository's labels change rarely, so the picker reads them once a session.
+// The repository's labels change rarely, so the picker reads them again only after ten minutes.
 export const labelsOptions = (repository: string) =>
   queryOptions({
     queryKey: ['github', 'labels', repository],

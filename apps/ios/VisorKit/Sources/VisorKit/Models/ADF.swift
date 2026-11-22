@@ -118,7 +118,6 @@ public enum ADF {
     return address.contains(where: { $0 == "(" || $0 == ")" }) ? "<\(address)>" : address
   }
 
-  // Code sits inside the other marks, and a link outside them all.
   private static func renderText(_ node: Node) -> String {
     let raw = node.text ?? ""
     let marks = Set((node.marks ?? []).map(\.type))

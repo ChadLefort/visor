@@ -244,7 +244,6 @@ const endMessage = (content: ActivityContent, now: number) =>
     timestamp: seconds(now),
     event: 'end',
     'content-state': content,
-    // One with nothing left to show goes at once.
     'dismissal-date': seconds(now) + (content.runs.length ? LIVE_ACTIVITY_DISMISS_S : 0),
   });
 

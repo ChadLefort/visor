@@ -23,7 +23,6 @@ struct HomeView: View {
 
         ForEach(HomeGrid.phoneOrder(app.homeCards)) { card in HomeCardView(card: card) }
       }
-      // Full width even when nothing needs the owner, so the background reaches both edges.
       .frame(maxWidth: .infinity)
       .padding(.horizontal, 16)
       .padding(.bottom, 24)
@@ -36,7 +35,6 @@ struct HomeView: View {
 
       _ = await (shown, cards)
     }
-    // What the cards read beside the dashboard, again as Beszel and the weather move on.
     .task(id: [app.viewing?.url ?? ""] + app.homeCards.map(\.id)) {
       while !Task.isCancelled {
         await app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
@@ -61,7 +59,6 @@ struct HomeView: View {
         }
       }
 
-      // Another linked instance shown across the app, with the way back to this phone's own.
       if let instance = app.viewing {
         ToolbarItem(placement: .principal) {
           Menu {
@@ -249,7 +246,6 @@ private struct RunningSheet: View {
       .navigationTitle("\(running.count) running")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
-      // Once the last one stops, there's nothing left to list.
       .onChange(of: running.isEmpty) { _, empty in if empty { dismiss() } }
     }
     .presentationDetents([.medium, .large])

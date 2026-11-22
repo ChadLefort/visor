@@ -70,8 +70,6 @@ struct JiraView: View {
     }
   }
 
-  // Each column a little narrower than the screen, so the next one shows at the edge, and a swipe
-  // lands on a column's start.
   private func columns(_ board: JiraBoard) -> some View {
     let cards = cards(board)
 
@@ -263,8 +261,6 @@ struct JiraView: View {
 
     let names = shownColumns(board, cards: cards).map(\.name)
     let index = names.firstIndex(of: column)
-    // The board rests on the dropped-on column when the strip revealed it, else on the nearest one,
-    // and what the drop has to say goes there, where it can be read.
     let settle = { (revealed: Bool) -> String in
       let at = revealed ? index : names.indices.contains(scrolled.nearestIndex) ? scrolled.nearestIndex : nil
 

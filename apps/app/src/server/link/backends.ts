@@ -38,8 +38,6 @@ const readBackend = async (state: LinkState, url: string): Promise<LinkedBackend
 
     return { url, ...(backend.success ? { backend: backend.data } : {}) };
   } catch {
-    // An offline linked backend has no status to report.
-
     return { url };
   }
 };
@@ -68,7 +66,6 @@ const restart = async (state: LinkState, { url, bootId }: { url?: string; bootId
 const receive = async (state: LinkState, headers: Headers, input: unknown) => {
   if (!callerOf(state, headers)) return undefined;
 
-  // Parsed only once the caller is known to be linked.
   const { action, bootId } = parseRequest(BackendActionSchema, input, 'Choose status or restart.');
 
   return action === 'status'

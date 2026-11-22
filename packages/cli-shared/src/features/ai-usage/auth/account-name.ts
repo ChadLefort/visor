@@ -6,7 +6,6 @@ import { usageText } from '@visor/shared/models/provider-usage';
 
 import { readJsonFile } from './json';
 
-// One short line, as the usage views show an account's name.
 const nameOf = (value: unknown) => (typeof value === 'string' && usageText(value)) || undefined;
 
 /** An Anthropic account's email, or else its organization, from its OAuth profile. */

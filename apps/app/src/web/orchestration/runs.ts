@@ -20,7 +20,6 @@ const RUN_STATUS = {
 
 const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
-// Where a run the owner moved went, in words, like "Moved to Studio".
 const movedWords = ({ movedTo }: Pick<Run, 'movedTo'>) =>
   movedTo ? `Moved to ${movedTo.name}` : RUN_STATUS.moved.label;
 
@@ -35,7 +34,6 @@ export const runStatus = (
     : RUN_STATUS[run.state];
 };
 
-// A run at work says nothing more; one that ended says how.
 const stateWords = (run: Run) => {
   if (run.state === 'moved') return movedWords(run);
 

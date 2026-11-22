@@ -41,7 +41,6 @@ public enum ChatLinkChange: Encodable, Sendable, Hashable {
   }
 }
 
-// A ticket's summary as a link keeps it: no longer than the server takes, and none when it's empty.
 private func shortSummary(_ summary: String?) -> String? {
   summary.flatMap { $0.isEmpty ? nil : String($0.prefix(ServerLimits.server.ticketSummary)) }
 }

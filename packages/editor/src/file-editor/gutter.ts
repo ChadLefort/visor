@@ -82,7 +82,6 @@ export const commentDrag: Extension = [dragged, touched, draggedNumbers];
 const EDGE_PX = 24;
 const EDGE_STEP_PX = 18;
 
-// The line a drag is over, scrolling on when it's near an edge.
 const lineUnder = (view: EditorView, clientY: number) => {
   const { top, bottom } = view.scrollDOM.getBoundingClientRect();
 

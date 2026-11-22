@@ -19,9 +19,6 @@ import {
 import { ENDPOINT_TIMINGS_LINE } from './endpoints';
 import { percentile } from './metrics';
 
-// The bench starts this in a throwaway home under the system's temporary folder. Started any other
-// way it stops before it opens anything, and like a test it refuses real CLIs and anything past
-// loopback.
 if (!realpathSync(process.env.HOME ?? '/').startsWith(realpathSync(tmpdir())))
   throw new Error('The endpoint backend runs only in the throwaway home the bench gives it.');
 

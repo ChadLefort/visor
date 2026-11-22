@@ -100,7 +100,6 @@ struct EditorScreen: View {
     }
   }
 
-  // The file showing, which switching in the page or the title's menu changes.
   private var title: String { ((editor.active ?? path) as NSString).lastPathComponent }
 
   private func url(_ client: VisorClient) -> URL? {
@@ -118,7 +117,6 @@ struct EditorScreen: View {
 
 /// The title, as a menu of the open files in place of the page's tab row: the one showing is checked,
 /// a pick shows another, and Close closes one or the rest.
-/// The open files, in the title's menu in place of the page's tab row.
 private struct OpenFilesMenu: View {
   let editor: EditorBridge
 

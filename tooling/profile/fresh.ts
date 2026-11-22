@@ -232,7 +232,6 @@ const carrySignIns = async (profile: Profile, yours: string, trial: string) => {
 };
 
 const putBack = async (profile: Profile, stashed: string, trial: string, entries: Entry[]) => {
-  // Only what is still set aside is touched, so a restore that stopped half way can run again.
   for (const { original, name } of entries) {
     if (!(await exists(join(stashed, name)))) continue;
 
@@ -261,7 +260,6 @@ export const restore = async (profile: Profile) => {
     await makePrivate(profile, trial);
     await putBack(profile, stashed, trial, entries);
   } catch (error) {
-    // Half put back isn't a setup to run Visor on; nothing has been deleted.
     throw new Error(
       `${error instanceof Error ? error.message : String(error)} Visor was left stopped. Nothing was deleted: what isn't back yet is still in ${stashed}, and what the trial made is in ${trial}.`,
       { cause: error },

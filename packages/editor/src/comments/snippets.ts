@@ -107,7 +107,6 @@ export const addSnippet = (folder: string, snippet: Omit<CodeComment, 'id'> & { 
       ? `${whole.slice(0, MAX_SNIPPET_LENGTH)}\n… cut off here, ${snippet.path} has the rest`
       : whole;
 
-  // A blank line with nothing said about it isn't worth sending.
   if (!text.trim() && !snippet.note && !snippet.whole) return;
 
   // Editing keeps its id. A plain yank of the same lines is the same thing again, but a comment
@@ -118,7 +117,6 @@ export const addSnippet = (folder: string, snippet: Omit<CodeComment, 'id'> & { 
       (item.note || item.path !== snippet.path || item.line !== snippet.line || item.text !== text),
   );
 
-  // Editing a reply keeps it a reply.
   const replyTo = pendingSnippets(folder).find(({ id }) => id === snippet.id)?.replyTo;
 
   change(folder, {

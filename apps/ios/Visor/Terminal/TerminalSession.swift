@@ -138,7 +138,6 @@ final class TerminalSession {
     canvas?.setNeedsDisplay()
   }
 
-  // A snapshot this version can't read leaves the screen as it was and says so.
   private func restore(_ bytes: [UInt8]) {
     guard let restored = try? Terminal.restore(snapshot: bytes) else {
       status = .failed("This version of the app can't read Rex's terminal.")

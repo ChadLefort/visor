@@ -174,7 +174,6 @@ export const TicketExternalLinksSchema = z.strictObject({
 
 export type TicketExternalLinks = z.infer<typeof TicketExternalLinksSchema>;
 
-/** Whether a link is unavailable or points at one of `paths` in `repo` on GitHub. */
 const onGithub = (link: ExternalLink, repo: string, paths: string[]) => {
   if (link.state === 'unavailable') return true;
 

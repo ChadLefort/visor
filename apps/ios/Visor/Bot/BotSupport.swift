@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A server time as the Bot screens show it: the time today, otherwise the day and time.
 enum BotTime {
   static func text(_ iso: String) -> String {
     guard let date = ISO8601.date(iso) else { return iso }

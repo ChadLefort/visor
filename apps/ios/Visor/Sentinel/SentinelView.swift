@@ -1,7 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// Sentinel full screen: the mark in a ring, the bars, what was heard and what it's doing, in the
+/// Sentinel full screen: the mark, the bars, what was heard and what it's doing, in the
 /// frame's phases.
 struct SentinelView: View {
   @Environment(AppModel.self) private var app
@@ -39,7 +39,6 @@ struct SentinelView: View {
       // Sentinel with the same glow as on Home, rather than a ring around it.
       SentinelMark(look: eye.look).frame(width: 190)
         .animation(.easeInOut(duration: 0.6), value: model.phase)
-        // It looks around while the owner talks and while it replies, and scans while it thinks.
         .task(id: model.phase) {
           switch model.phase {
           case .listening, .speaking: await eye.wander(scanning: false)
@@ -130,7 +129,6 @@ struct SentinelView: View {
     }
   }
 
-  // Down starts listening and up sends; holding it while Visor answers cuts it off.
   private var holdButton: some View {
     Image(systemName: "mic.fill")
       .font(.system(size: 30, weight: .semibold))

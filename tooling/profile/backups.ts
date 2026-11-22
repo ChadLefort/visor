@@ -17,7 +17,6 @@ import { piAgentFolder } from '../../apps/app/src/server/backups/place';
 import { restoreFromBackup } from '../../apps/app/src/server/backups/restore';
 import type { Profile } from './files';
 
-// A practice run keeps Pi's folder inside the pretend home, wherever the real Pi keeps it.
 const place = async (profile: Profile) => ({
   home: profile.home,
   agent: profile.practice ? join(profile.home, PI_AGENT) : await piAgentFolder(),
@@ -56,7 +55,6 @@ export const listBackups = async (profile: Profile) => {
       `   ${name}  ${made}  ${formatBytes(size ?? (await backupSize(profile.home, name)))}`,
     );
 
-  // Clones share their blocks, so the sizes add up to more than the disk spends on them.
   if (backups.length)
     profile.say('   Sizes are what each copy holds; cloned files share space on disk.');
 };

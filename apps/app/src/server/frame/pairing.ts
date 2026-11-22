@@ -82,7 +82,6 @@ const deviceView = ({
 
 const NAME = 'Wall frame';
 
-// "Wall frame", or "Wall frame 2" and on while that's taken.
 const defaultName = (devices: readonly Device[]) => {
   const names = new Set(devices.map((device) => device.name));
   let number = 1;

@@ -200,7 +200,6 @@ final class SentinelModel {
 
     while let ending = await session.turn(.conversation) {
       switch ending {
-      // Visor's own reply, or the owner's last words landing again.
       case .said(let text) where VoiceTurn.isEcho(text, of: reply) || repeats(text):
         _ = session.take()
         listen()
@@ -265,7 +264,6 @@ final class SentinelModel {
     case .listening:
       heard = update.text
     case .thinking, .speaking:
-      // Held, only the button cuts in.
       guard handsFree else { return }
 
       let words = update.text.split(separator: " ")

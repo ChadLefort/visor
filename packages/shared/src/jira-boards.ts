@@ -186,7 +186,6 @@ export const reconcileBoard = (read: JiraBoardRead, saved?: JiraBoard): JiraBoar
   };
 };
 
-// Whether every status in the column is mapped to To do.
 const allNew = (board: JiraBoard, { statuses }: JiraBoard['columns'][number]) =>
   statuses.length > 0 && statuses.every(({ id }) => board.stages[id] === 'new');
 

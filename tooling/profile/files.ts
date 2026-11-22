@@ -34,7 +34,6 @@ export const PRACTICE_VISOR: VisorControl = {
   build: async () => undefined,
 };
 
-// A practice run touches nothing outside its pretend home.
 const guard = (profile: Profile, path: string) =>
   profile.practice ? checkInside(profile.home, path) : checkPlainPath(path);
 

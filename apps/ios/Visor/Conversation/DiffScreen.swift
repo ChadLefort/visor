@@ -88,7 +88,6 @@ private struct ChangedFilesMenu: View {
     .pickerStyle(.inline)
   }
 
-  // Its folder, or where it was when it moved, and how many lines came and went.
   private func detail(_ file: DiffChangesReport.File) -> String {
     [file.from.map { "from \($0)" } ?? file.folder, "+\(file.added) -\(file.removed)"].compactMap { $0 }
       .joined(separator: " · ")

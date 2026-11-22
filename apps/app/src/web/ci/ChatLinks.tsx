@@ -37,7 +37,6 @@ type HeaderLinkTarget =
   | { kind: 'todo'; item: PlanningTodo }
   | { kind: 'event'; item: PlanningEvent };
 
-// Where a chip opens: its page here, then Jira or GitHub when it lives there too.
 const useOpenItems = (target: HeaderLinkTarget): ContextMenuSections[number] => {
   const navigate = useNavigate();
 

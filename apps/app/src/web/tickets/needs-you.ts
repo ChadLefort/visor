@@ -156,7 +156,6 @@ const listedNeed = (
 const handoffsOf = (all: Need[]) =>
   all.flatMap((need) => (need.kind === 'need' ? [need.need] : []));
 
-// Dismissals still hiding something, as this page has them, less those the server found stale.
 const dismissalsOf = (cached: Cached, needs: Needs | undefined, now: number) => {
   const stale = (needs?.stale ?? []).filter((key) =>
     (cached.dismissals ?? []).some((dismissal) => dismissal.key === key),

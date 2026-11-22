@@ -39,7 +39,6 @@ final class MentionSearch {
   }
 
   func search(_ query: String, app: AppModel, client: VisorClient?, ticket: Ticket?) async {
-    // A moment after typing stops, so each keystroke doesn't ask Visor twice.
     try? await Task.sleep(for: .milliseconds(200))
 
     guard !Task.isCancelled else { return }

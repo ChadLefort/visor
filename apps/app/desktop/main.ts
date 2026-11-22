@@ -38,7 +38,6 @@ const runtimeChecked = verifyBundledRuntime(resourcesPath).then(() => clock.mark
 // Awaited before the backend starts; a failure is reported there.
 void runtimeChecked.catch(() => {});
 
-// No Keychain for a demo's throwaway profile, or when the owner turned the copy off in Settings.
 const store = launcherStore(
   async () => Boolean(await demoHome()) || !(await readKeepEnvironment(await root)),
   keychain,

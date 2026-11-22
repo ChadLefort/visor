@@ -310,7 +310,6 @@ const PullCrumbs: FC<{ route: PullRoute }> = ({ route }) => (
   </nav>
 );
 
-// The open tab's own shape while the pull request loads: its diff or its checks.
 const PANEL_SKELETONS: Partial<Record<PullTab, ReactNode>> = {
   files: (
     <div className="pull-panel-frame pull-files diff-dialog">
@@ -331,7 +330,6 @@ const PANEL_SKELETONS: Partial<Record<PullTab, ReactNode>> = {
   ),
 };
 
-// The page as it opens, with the open tab's own shape: its conversation, diff or checks.
 const PullPageSkeleton: FC<{ route: PullRoute; tab: PullTab }> = ({ route, tab }) => (
   <PullSkeleton tabs={<PullTabs route={route} tab={tab} />}>{PANEL_SKELETONS[tab]}</PullSkeleton>
 );

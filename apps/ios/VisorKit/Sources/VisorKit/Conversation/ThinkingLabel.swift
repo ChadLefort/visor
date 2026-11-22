@@ -30,8 +30,7 @@ public enum ThinkingLabel {
   static var rise: Double { pass.rise }
   static var fall: Double { pass.fall }
 
-  /// How much of the text colour shows over letter `index` `seconds` after the shimmer started: up
-  /// to `peak` and back by `fall` of each pass, then nothing until the next.
+  /// How much of the text colour shows over letter `index` `seconds` after the shimmer started.
   public static func shimmer(letter index: Int, at seconds: Double) -> Double {
     let started = seconds - Double(index) * stagger
 

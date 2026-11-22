@@ -177,7 +177,6 @@ const TightestLimit: FC<TightestLimitProps> = ({ provider, limit, peak }) => (
   </section>
 );
 
-// The limit closest to running out, then every provider's limits, most used first.
 const useProviderUsage = () => {
   const usage = useQuery(usageQuery);
 

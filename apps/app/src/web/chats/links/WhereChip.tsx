@@ -47,7 +47,6 @@ const Selected: FC<{ isSelected: boolean }> = ({ isSelected }) =>
 
 type WorktreeRowProps = { worktree: Worktree; project: Project };
 
-// The branch and when it was last used, then its ticket and pull request with where each stands.
 const WorktreeRow: FC<WorktreeRowProps> = ({ worktree, project }) => {
   const board = useQuery(useBoardIssuesOptions()).data;
   const pulls = useQuery(pullsOptions);

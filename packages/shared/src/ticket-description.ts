@@ -117,7 +117,6 @@ const destination = (href: string) => {
   return /[()]/.test(address) ? `<${address}>` : address;
 };
 
-// Code sits inside the other marks, and a link outside them all.
 const renderText = (node: AdfNode) => {
   const raw = node.text ?? '';
   const marks = new Set(node.marks?.map((mark) => mark.type));

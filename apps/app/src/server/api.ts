@@ -120,8 +120,6 @@ const authenticated = async (context: ApiContext, request: Request) => {
   try {
     return !context.closed && Boolean(await context.auth.session(request.headers, request.signal));
   } catch {
-    // An unreadable owner session cannot authorize the request.
-
     return false;
   }
 };
@@ -153,7 +151,6 @@ const gate = (reject: (request: Request, origin: string) => Response | undefined
     await next();
   });
 
-// Every API route past this needs the owner signed in, and can recheck it's the same session.
 const signedIn = (context: ApiContext) =>
   createMiddleware<ApiEnv>(async (c, next) => {
     const request = c.req.raw;
@@ -194,7 +191,6 @@ const conversationRoutes = (app: Application, events: Events) =>
 
 export type ConversationsApp = ReturnType<typeof conversationRoutes>;
 
-// The owner's settings, preferences and connectors, and what's been seen.
 const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
   new Hono<ApiEnv>()
     .route('/', createSettingsRoutes({ actions: app.settings, auth }))
@@ -246,7 +242,6 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
     .route('/', createSharingRoutes(app.sharing))
     .route('/', createBackupRoutes(app.backups));
 
-// The owner's own work: Code, terminals, the browser, devices, tasks, the calendar and panels.
 const workRoutes = (app: Application, hooks: Hooks) =>
   new Hono<ApiEnv>()
     .route('/', createExtensionOwnerRoutes(app.browserExtension))
@@ -308,7 +303,6 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   api.all(LOCAL_LAUNCH_PATH, launch);
   api.all(LOCAL_LAUNCH_COMPLETE_PATH, launch);
 
-  // Every other request has its Host checked, before any route sees it.
   api.use(gate(requestPolicy.host, config));
   // Extension requests need their own Origin and capability checks before the page's Origin gate.
   api.route(EXTENSION_CLIENT_PATH, createExtensionClientRoutes(app.browserExtension));
@@ -364,7 +358,6 @@ const createApi = (context: ApiContext) => {
   api.use(requestLog, apiHeaders);
   mountPublic(api, context);
 
-  // Everything past here is the signed-in owner's, each feature at its own paths under /api.
   api.use(signedIn(context));
   api.route('/api', createDashboardRoutes(app.dashboard, events));
   api.route('/api', settingsRoutes(app, auth));

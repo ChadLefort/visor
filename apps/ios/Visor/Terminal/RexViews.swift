@@ -35,7 +35,6 @@ struct RexLayoutPreview: View {
     .aspectRatio(1.6, contentMode: .fit)
   }
 
-  // Each pane a hair inside its share, so neighbours read as separate.
   private static func frame(_ pane: RexSessions.Pane, in size: CGSize) -> CGRect {
     let rect = pane.rect.count == 4 ? pane.rect : [0, 0, 1, 1]
 

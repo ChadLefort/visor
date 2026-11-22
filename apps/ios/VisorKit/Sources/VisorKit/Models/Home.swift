@@ -254,7 +254,6 @@ public enum HomeGrid {
     phoneOrder(cards).filter { $0.id != id }
   }
 
-  // An id no card has yet, from its kind: `server`, then `server-2`.
   static func freshID(_ cards: [HomeCard], _ kind: HomeCard.Kind) -> String {
     let taken = Set(cards.map(\.id))
 
@@ -320,7 +319,6 @@ public enum HomeGrid {
     }
   }
 
-  // `fixed` keeps its box; each other card keeps its own when it's free, else moves straight down.
   static func settle(_ cards: [HomeCard], _ fixed: HomeCard) -> [HomeCard] {
     var kept = [fixed]
 

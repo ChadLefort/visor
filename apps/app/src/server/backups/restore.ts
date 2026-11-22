@@ -45,7 +45,6 @@ const stage = async (place: BackupPlace, folder: string, part: BackupPart, aside
   return { part, staging, entries };
 };
 
-// Every entry the part holds, here now or in the backup, goes aside, and the backup's goes in.
 const swap = async ({ part, staging, entries }: Staged, aside: string, journal: Journal) => {
   await mkdir(part.live, { recursive: true, mode: 0o700 });
 
@@ -80,7 +79,6 @@ const keepStaged = async (staged: Staged[], aside: string) => {
       });
 };
 
-// The parts the backup holds, of those this place backs up.
 const heldParts = async (place: BackupPlace, folder: string) => {
   const parts: BackupPart[] = [];
 

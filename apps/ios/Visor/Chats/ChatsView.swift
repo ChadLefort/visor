@@ -11,7 +11,6 @@ struct ChatsView: View {
     List {
       if let dashboard = app.dashboard {
         let open = dashboard.conversations.filter { !$0.isArchived && matches($0) }
-        // Needs you's own order: the rows the server lists that are conversations here.
         let waiting = app.needRows.compactMap(\.conversation)
         let needs = waiting.compactMap { key in open.first { $0.key == key } }
         let snoozed = open.filter { $0.snoozed != nil }
@@ -131,7 +130,6 @@ struct ChatsView: View {
     .textCase(nil)
   }
 
-  /// When a snooze ends: a time today, a weekday this week, else a date.
   static func when(_ date: Date) -> String {
     DayTime.text(
       date,

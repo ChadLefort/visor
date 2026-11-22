@@ -20,7 +20,6 @@ extension ImageAttachment {
     while quality > 0.2 {
       guard let data = jpeg(image, quality: quality) else { return nil }
 
-      // Base64 takes four characters for every three bytes.
       if (data.count + 2) / 3 * 4 <= limit {
         return ImageAttachment(mimeType: "image/jpeg", data: data.base64EncodedString())
       }

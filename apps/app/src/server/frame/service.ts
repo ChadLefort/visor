@@ -468,7 +468,6 @@ const createSources = (parts: Parts): FrameSources => {
   };
 };
 
-/** The certificate authorities frames trust, while LAN sharing is on to reach them. */
 const frameAuthorities = async ({ lan, authorities }: FrameDependencies) =>
   lan() && authorities ? authorities() : [];
 
@@ -638,7 +637,6 @@ const cameraActions = (
   dependencies: FrameDependencies,
   now: () => number,
 ) => {
-  // A camera a camera card names, with Home Assistant's events for it, or why not.
   const onFrame = (entity: string) => {
     if (!settings.cameras().includes(entity))
       throw new RequestError('not-found', 'That camera is not on the frame.');
@@ -763,7 +761,6 @@ export const createFrame = (dependencies: FrameDependencies) => {
 
   const hub = createFrameHub(createSources(parts), { now });
 
-  // Only the cameras the layout's camera cards name.
   const cameras = createFrameCameras({
     ...(dependencies.camera ? { source: dependencies.camera } : {}),
     allowed: (entity) => settings.cameras().includes(entity),

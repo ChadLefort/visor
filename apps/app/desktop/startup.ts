@@ -86,7 +86,6 @@ export const startDesktop = async <Setup extends DesktopWindowSetup>(
   dependencies: StartupDependencies<Setup>,
 ) => {
   let application: Promise<DesktopApplication> | undefined;
-  // The window's native side loads while its setup is read.
   const loadingNative = dependencies.loadNative();
 
   // A failed load is retried below, for the dialog; this only keeps it from going unhandled.

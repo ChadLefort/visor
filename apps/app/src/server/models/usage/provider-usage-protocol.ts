@@ -49,7 +49,6 @@ export const isOutdatedAnswer = (text: string) => {
         answer.data.error?.code === PROVIDER_USAGE_ERRORS.unreadable)
     );
   } catch {
-    // Not JSON at all isn't an answer in another version.
     return false;
   }
 };

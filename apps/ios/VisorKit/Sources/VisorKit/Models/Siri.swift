@@ -27,7 +27,6 @@ public enum SearchItems {
     conversations(dashboard) + pullRequests(dashboard) + todos(dashboard)
   }
 
-  /// Open conversations, the most recently active first.
   public static func conversations(_ dashboard: Dashboard) -> [SearchItem] {
     dashboard.conversations.filter { !$0.isArchived }.newestFirst.map(item)
   }
@@ -66,7 +65,6 @@ public enum SearchItems {
     }
   }
 
-  /// The owner's open todos, in list order.
   public static func todos(_ dashboard: Dashboard) -> [SearchItem] {
     (dashboard.todos ?? []).filter { !$0.done }.map {
       SearchItem(
@@ -85,7 +83,6 @@ public enum SearchItems {
     let joined = words.joined()
     let phrase = words.joined(separator: " ")
 
-    // Its own key first, then a key it goes by, like a chat's linked ticket.
     func rank(_ item: SearchItem) -> Int? {
       for (place, name) in ([item.id] + item.synonyms).enumerated() {
         let key = Self.words(name).joined()
@@ -93,7 +90,6 @@ public enum SearchItems {
 
         if key == joined { return rank }
 
-        // A bare number names the ticket whose key ends in it.
         if joined.allSatisfy(\.isNumber), key.hasSuffix(joined), key.dropLast(joined.count).last?.isLetter == true {
           return rank + 2
         }

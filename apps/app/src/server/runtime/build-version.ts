@@ -18,8 +18,6 @@ const checkoutCommit = async (folder: string) => {
 
     return exitCode === 0 ? knownCommit(stdout.trim()) : undefined;
   } catch {
-    // No git on this machine reads the same as no checkout.
-
     return undefined;
   }
 };

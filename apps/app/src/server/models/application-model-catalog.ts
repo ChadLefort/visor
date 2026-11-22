@@ -79,7 +79,6 @@ const startingChoice = (state: ApplicationModelState) => {
   };
 };
 
-// The owner's choice, else Pi's own `enabledModels`, else every model.
 const choiceOf = async ({ chosenModels, startingChoice }: Catalog): Promise<Choice> => {
   const saved = await chosenModels.read();
 

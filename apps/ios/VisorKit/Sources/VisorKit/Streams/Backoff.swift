@@ -6,7 +6,6 @@ struct Backoff: Sendable {
 
   private var wait = first
 
-  /// The wait before the next try, after which the one after is longer.
   mutating func next() -> Duration {
     defer { wait = min(wait * 2, Self.longest) }
 

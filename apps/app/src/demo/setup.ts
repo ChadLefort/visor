@@ -90,7 +90,6 @@ export const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
       clearTimeout(timer);
       state = waiting(provider, method, siteOrigin);
 
-      // An API key waits for its answer; an account sign-in finishes on its own.
       if (method === 'oauth') timer = setTimeout(() => finish(provider), FINISH_MS);
 
       return state;

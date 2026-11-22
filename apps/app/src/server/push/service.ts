@@ -309,7 +309,6 @@ const unchanged = (state: PushState, commits: number) =>
 const poll = async (state: PushState) => {
   if (state.polling) return;
 
-  // Nobody to tell, so no dashboard to build.
   if (!audience(state)) {
     state.listening = false;
 
@@ -386,7 +385,6 @@ const relay = async (state: PushState, headers: Headers, input: unknown) => {
 
   if (!instance) return false;
 
-  // Read only once the sender is known to be linked.
   const notice = parseRequest(PushNoticeSchema, input, 'Send a title, body, path and tag.');
 
   const relayed = {
@@ -441,7 +439,6 @@ const environmentOf = ({ config }: PushState, device: string, environment?: Apns
   config.apnsDevices.at(-1)?.environment ??
   'production';
 
-// A phone's activity or push-to-start token, in its phone's environment.
 const phoneTokenOf = (
   state: PushState,
   { token, device, environment }: ApnsActivity | ApnsActivityStart,

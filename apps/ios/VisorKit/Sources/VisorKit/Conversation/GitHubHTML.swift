@@ -18,7 +18,6 @@ public enum GitHubHTML {
     return (result + convert(rest)).replacing(/\n{3,}/, with: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  // Tags whose content is never text to show.
   private static let hidden: Set<String> = ["script", "style", "template", "iframe", "object", "noscript"]
 
   private static func convert(_ html: Substring) -> String {
@@ -216,7 +215,6 @@ private struct Writer {
     frames[frames.count - 1].text += text
   }
 
-  // A paragraph break, or a space inside a cell or link.
   private mutating func block() {
     guard frames.count == 1 else { return write(" ") }
 

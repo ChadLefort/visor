@@ -48,7 +48,6 @@ const refuseRestart = async (home: string, status: BackendStatus, bootId: string
 
 const SHOW_LAST_MS = 3 * 24 * 60 * 60 * 1000;
 
-// How the last start's try went, while nothing newer has happened and it's from the last 3 days.
 const lastWorthShowing = (last: BackupResult | undefined, backups: { at: string }[], now: Date) => {
   if (!last) return undefined;
 

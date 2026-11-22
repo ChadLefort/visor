@@ -98,7 +98,6 @@ const appVersion = (header: string | undefined) =>
 
 const SHA256 = /^[0-9a-f]{64}$/;
 
-// The certificate authorities the app trusts, by SHA-256; a list with anything else isn't kept.
 const authoritiesReport = (header: string | undefined) => {
   const authorities = header?.split(',');
 
@@ -202,7 +201,6 @@ const admission = () => {
 /** Whether who a request came as may still see the frame: a paired frame, or the same session. */
 type Active = (request: Request, device: string) => Promise<boolean>;
 
-// A paired frame's cookie first, else the owner's own session; neither, and it's refused.
 const pairedOnly = (frame: Frame, ownerSession: FrameOwnerSession) =>
   createMiddleware<FrameEnv>(async (c, next) => {
     const device = await frame.pairings.authorize(getCookie(c, FRAME_COOKIE));
@@ -321,7 +319,6 @@ export const createFrameClientRoutes = (
     .all('*', notFound);
 };
 
-// Only a paired frame takes part in an update; the owner's browser can't install anything.
 const frameOnly = createMiddleware<FrameEnv>(async (c, next) => {
   if (c.get('device').startsWith(OWNER))
     return json(403, { error: 'Only a paired frame downloads the frame app.' });
@@ -447,7 +444,7 @@ export const createFrameOwnerRoutes = (frame: Frame) =>
     .get('/', async (c) => c.json(await frame.owner.view()))
     .post(
       '/',
-      // Six tabs of up to 32 cards each, with room to spare.
+      // Six tabs of up to five pages of 32 cards each.
       jsonBody(FrameSettingsUpdateSchema, { limit: 65_536 }),
       stillSignedIn(signedOut),
       async (c) => c.json(await frame.owner.save(c.req.valid('json'))),

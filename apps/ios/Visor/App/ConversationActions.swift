@@ -38,7 +38,6 @@ extension AppModel {
   /// Needs you, the conversation, the Live Activity, Siri and notifications.
   func approve(_ key: String, on client: VisorClient) async throws {
     try await client.approve(key)
-    // Siri's Needs you snippet draws again without the row.
     NeedsSnippetIntent.reload()
     live.refreshNeeds()
   }

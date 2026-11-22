@@ -246,7 +246,6 @@ const receiveRecords = async (
   return { version: LINK_VERSION, kinds };
 };
 
-// Asks the leader, and reads its reply only when it's a version this one knows.
 const ask = async (state: LinkState, leader: string, body: object) => {
   const reply = RecordsReplySchema.safeParse(
     await call(

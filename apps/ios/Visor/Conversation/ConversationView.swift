@@ -56,7 +56,6 @@ struct ConversationView: View {
           composing = true
         }
     }
-    // The composer takes the tab bar's place; Back returns to the tab.
     .toolbar(.hidden, for: .tabBar)
   }
 
@@ -118,7 +117,6 @@ struct ConversationView: View {
     .onChange(of: app.wakes) { model.reconnect() }
     .simultaneousGesture(TapGesture().onEnded { composing = false })
     .screenBackground()
-    // Within 120 points of the end counts as at the latest message.
     .onScrollGeometryChange(for: Bool.self) { geometry in
       geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 120
     } action: { _, isNear in
@@ -260,7 +258,6 @@ struct ConversationView: View {
     return parts.isEmpty ? "Chat" : parts.joined(separator: " · ")
   }
 
-  // The batch Visor is working in is the transcript's last entry.
   private func isLast(_ item: TimelineItem) -> Bool {
     guard case .batch = item else { return false }
 

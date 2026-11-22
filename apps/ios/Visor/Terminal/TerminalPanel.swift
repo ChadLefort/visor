@@ -12,7 +12,6 @@ struct TerminalSnippetsPanel: View {
   var body: some View {
     VStack(spacing: 12) {
       HStack(spacing: 6) {
-        // The groups by name, as a switch, rather than icons.
         HStack(spacing: 2) {
           ForEach(host.panelTabs) { item in
             Button(item.title) { tab = item }
@@ -103,7 +102,7 @@ struct NumberRow: View {
   }
 }
 
-/// The panel's tiles two to a row. Up to four rows sit as they are; more scroll in four rows' room.
+/// The panel's tiles two to a row.
 struct PanelGrid<Item: Identifiable, Cell: View>: View {
   let items: [Item]
   @ViewBuilder let cell: (Item) -> Cell
@@ -162,7 +161,6 @@ struct PanelTile: View {
     }
     .padding(.horizontal, 10)
     .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .leading)
-    // Solid, with an edge, so each tile stands out on the panel's glass.
     .keyCap(.rect(cornerRadius: 12))
     .contentShape(.rect)
   }

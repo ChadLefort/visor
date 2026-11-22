@@ -354,7 +354,6 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
   const startNewChat = useStartNewChat();
   const isMobile = useIsMobile();
 
-  // A phone's title opens the navigation sheet, where the other chats are.
   const switcher =
     isMobile && zen
       ? { onOpen: () => onTicketsOpenChange(true), unseen: unseenChats(dashboard, ticketKey) }

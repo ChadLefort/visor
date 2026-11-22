@@ -141,7 +141,6 @@ export const takeReadyFlag = (flag: string, argument: string | undefined) => {
     timing.parts['login shell'] = shellMs;
   }
 
-  // A clock that moved backwards between the two reads counts as no time at all.
   if (spawnedAt !== undefined) timing.spawned = Math.max(0, performance.timeOrigin - spawnedAt);
 
   return ready;

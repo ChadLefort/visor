@@ -76,7 +76,6 @@ export const MessageSkeleton = ({
 
 /** The exchange, with the owner's messages on their side when Appearance puts them there. */
 export const MessagesSkeleton = ({ label }: { label?: string }) => {
-  // The owner's messages land where they will once they've loaded.
   const sides = useDashboardPart(({ appearance }) => appearance?.messageSides).data;
 
   return (

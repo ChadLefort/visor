@@ -530,7 +530,6 @@
     min-width: 0;
   }
 
-  /* It grows to four lines, then scrolls. */
   .composer-row .composer-editor .cm-editor {
     min-height: var(--touch-target);
     max-height: calc(4 * 24px + 20px);
@@ -790,7 +789,6 @@
   }
 }
 
-/* The chips fade in under the field as it opens out. */
 @media (--phone) and (prefers-reduced-motion: no-preference) {
   .composer-wrap[data-compact] .composer-chips {
     animation: fade-in var(--motion-fast) var(--ease-out);

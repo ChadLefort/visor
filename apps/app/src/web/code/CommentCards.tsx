@@ -85,7 +85,6 @@ const useReplyBox = (
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
-  // A reply sent now moves to its conversation, where the answer comes.
   const send = useMutation({
     mutationFn: (addressee: Addressee) => sendToConversation(client, folder, addressee, ''),
     onSuccess: (_, addressee) => openConversation(navigate, client, addressee.key),

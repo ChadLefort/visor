@@ -31,7 +31,6 @@ class ThreadMarker extends GutterMarker {
   }
 }
 
-// One marker a line, open while any thread on it is. Lines past the end sit on the last one.
 const markersFor = (marks: ThreadMark[], lines: number, lineStart: (line: number) => number) => {
   const byLine = new Map<number, ThreadMark[]>();
 

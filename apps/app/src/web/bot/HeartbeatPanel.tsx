@@ -245,7 +245,6 @@ const When: FC<FieldsProps> = (fields) => (
   </Section>
 );
 
-// A switch per source, like Fast mode below it.
 const Watching: FC<FieldsProps> = ({ draft, form, disabled }) => (
   <Section title="Watch">
     <div className="heartbeat-sources">
@@ -308,7 +307,6 @@ const status = ({ settings, nextAt, beats }: HeartbeatView) => {
 
 type StatusProps = Actions & { draft: HeartbeatSettings; saved: HeartbeatView; dirty: boolean };
 
-// Switching it on or off saves the form as it stands, so it takes effect at once.
 const Status: FC<StatusProps> = ({ save, check, draft, saved, dirty }) => {
   const busy = save.isPending || check.isPending;
 
@@ -493,7 +491,6 @@ const RecentChecks: FC<{ beats: HeartbeatBeat[] }> = ({ beats }) => {
 
 const SwitchSkeleton: FC = () => <Bone width={36} height={20} />;
 
-// The switch and Check now as they land, with the status line still to come.
 const StatusSkeleton: FC = () => (
   <div className="bot-card heartbeat-status" {...skeleton('Loading the heartbeat')}>
     <span className="switch heartbeat-on">
@@ -513,7 +510,6 @@ const StatusSkeleton: FC = () => (
 
 const PACE = ['Check every', 'At most one message every'];
 
-// The form's fixed labels for real, with bones where the saved days, hours and choices go.
 const WhenSkeleton: FC = () => (
   <section className="heartbeat-section">
     {/* The time zone joins the title's line when it loads. */}

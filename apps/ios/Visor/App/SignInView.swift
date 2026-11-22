@@ -107,7 +107,6 @@ struct SignInView: View {
   private func submit() async {
     guard let parsed = Server.parse(address) else { return }
 
-    // A paired server keeps its CA, as long as the address is still the one it paired with.
     let server = app.pairing.flatMap { $0.origin == parsed.origin ? $0 : nil } ?? parsed
 
     working = true

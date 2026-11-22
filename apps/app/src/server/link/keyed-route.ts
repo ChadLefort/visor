@@ -26,7 +26,6 @@ import { RECORDS_BODY_BYTES } from '@/server/link/records';
 import { LINK_BODY_BYTES } from '@/server/link/trade';
 import type { Application } from '@/server/runtime/application.ts';
 
-// An answer for a linked instance, or none for a caller this one doesn't know.
 const known = <T extends object>(c: Context<PublicEnv>, value: T | undefined) =>
   value ? c.json(value) : c.json(UNKNOWN_INSTANCE, 401);
 

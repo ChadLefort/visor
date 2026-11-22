@@ -24,7 +24,6 @@ const Weather: FC<{ connected: boolean }> = ({ connected }) => {
 
   useRememberWeather(reading ? undefined : Boolean(connected && data));
 
-  // While it reads, it holds the line only if the weather showed last time.
   if (reading) return remembered ? <WeatherBone /> : null;
 
   if (!connected || !data) return null;
@@ -54,7 +53,6 @@ const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
 
   useRememberNoSummary(!loading && !parts.length);
 
-  // With nothing to say yet, it holds the lines it last took until everything has come in.
   if (!parts.length && loading) return <SummaryBones />;
 
   if (!parts.length) return null;

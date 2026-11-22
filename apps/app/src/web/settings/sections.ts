@@ -283,7 +283,6 @@ const SECTION_LIST = [
       'read-only',
     ],
     ownForms: true,
-    // Only a workflow with stages switched off says how many run.
     summary: ({ workflow }) => {
       const running = workflow.stages.filter((stage) => stage.enabled).length;
 
