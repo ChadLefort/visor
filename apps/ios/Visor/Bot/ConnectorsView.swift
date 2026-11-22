@@ -11,7 +11,7 @@ struct ConnectorsView: View {
         NavigationLink {
           HomeAssistantView()
         } label: {
-          LabeledContent("Home Assistant", value: homeAssistant)
+          LabeledContent("Home Assistant", value: ConnectorState.text(app.dashboard?.homeAssistant?.connected))
         }
       } footer: {
         Text("Visor can see and control your home in chats without a project, on Discord and in crons.")
@@ -23,12 +23,6 @@ struct ConnectorsView: View {
     .listScreen()
     .navigationTitle("Connectors")
   }
-
-  private var homeAssistant: String {
-    guard let status = app.dashboard?.homeAssistant else { return "Not set up" }
-
-    return status.connected ? "Connected" : "Can't reach it"
-  }
 }
 
 /// Discord as the dashboard reports it. Setting it up stays on the desktop.
@@ -37,7 +31,9 @@ struct DiscordSection: View {
 
   var body: some View {
     Section {
-      LabeledContent("Status", value: state)
+      LabeledContent(
+        "Status",
+        value: ConnectorState.text(status?.connected, as: status?.bot.map { "Connected as \($0)" } ?? "Connected"))
 
       if let status {
         LabeledContent("Home channel", value: status.home == true ? "Set" : "Not set")
@@ -50,13 +46,5 @@ struct DiscordSection: View {
       Text("Crons and the heartbeat post to Discord. Set it up in Visor's Connectors on the desktop.")
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private var state: String {
-    guard let status else { return "Not set up" }
-
-    guard status.connected else { return "Can't reach it" }
-
-    return status.bot.map { "Connected as \($0)" } ?? "Connected"
   }
 }

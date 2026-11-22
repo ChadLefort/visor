@@ -6,9 +6,7 @@ enum BotTime {
   static func text(_ iso: String) -> String {
     guard let date = ISO8601.date(iso) else { return iso }
 
-    return Calendar.current.isDateInToday(date)
-      ? date.formatted(date: .omitted, time: .shortened)
-      : date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+    return DayTime.text(date, otherwise: .dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
   }
 }
 
@@ -27,13 +25,11 @@ enum WallClock {
   }
 }
 
-/// Why a Bot page couldn't be read, over the ghost it shows until it is.
-struct BotFailure: View {
-  let failure: String?
+/// A connector as every Bot page words it: not set up, connected, or out of reach.
+enum ConnectorState {
+  static func text(_ connected: Bool?, as connection: String = "Connected") -> String {
+    guard let connected else { return "Not set up" }
 
-  var body: some View {
-    if let failure {
-      ContentUnavailableView("Couldn't load", systemImage: "exclamationmark.triangle", description: Text(failure))
-    }
+    return connected ? connection : "Can't reach it"
   }
 }

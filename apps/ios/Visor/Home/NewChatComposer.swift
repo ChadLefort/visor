@@ -32,7 +32,7 @@ struct NewChatComposer: View {
         ComposerCard(
           text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
           canSend: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, attach: { linking = true },
-          chips: AnyView(chips), send: send
+          chips: chips, send: send
         )
         .disabled(sending)
         // The tab bar's edges, measured on an iPhone 17.
@@ -53,7 +53,7 @@ struct NewChatComposer: View {
     )
     .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy, value: app.compose != nil)
     .sheet(isPresented: $linking, onDismiss: { focused = true }) {
-      LinkPicker(offer: links.offer(app.dashboard?.todos), client: app.client, rules: links.rules) { choice, set in
+      LinkPicker(offer: .own(app.dashboard?.todos ?? []), client: app.client, rules: links.rules) { choice, set in
         links.change(choice, set: set)
 
         return true
@@ -151,13 +151,7 @@ private struct NewChatDraft {
   var pulls: [PullResult] = []
   var about: LinkChoice?
 
-  var isEmpty: Bool { tickets.isEmpty && pulls.isEmpty && about == nil }
-
   var chosen: [LinkChoice] { tickets.map(LinkChoice.ticket) + pulls.map(LinkChoice.pull) + [about].compactMap { $0 } }
-
-  func offer(_ todos: [OwnerTodo]?) -> LinkOffer {
-    LinkOffer(work: true, events: true, todos: (todos ?? []).filter { !$0.done }.map(LinkTodo.init))
-  }
 
   var rules: LinkRules { LinkRules(linked: Set(chosen.map(\.id)), single: [.todo, .event]) }
 

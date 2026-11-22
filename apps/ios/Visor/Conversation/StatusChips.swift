@@ -137,95 +137,7 @@ struct ModelChipLabel: View {
 
       if thinking != .off { Text(thinking.rawValue).font(.mono(12)).foregroundStyle(Palette.purple) }
     }
-    .padding(.horizontal, 10)
-    .frame(minHeight: 30)
-    .fixedSize()
-    .glassEffect(Palette.glass.interactive(), in: .capsule)
-  }
-}
-
-/// Every model the pickers offer, by provider, with thinking and fast mode for the one in use.
-struct ModelPickerSheet: View {
-  @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
-  let current: ModelOption?
-  let thinking: ThinkingLevel
-  /// Fast mode as it stands, or nil where there's no switch for it, like a new chat.
-  var fast: Bool?
-  let pickModel: (ModelOption) -> Void
-  let pickThinking: (ThinkingLevel) -> Void
-  var pickFast: (Bool) -> Void = { _ in }
-
-  var body: some View {
-    NavigationStack {
-      List {
-        if let levels = current?.thinkingLevels, levels.count > 1 {
-          Section("Thinking") {
-            Picker("Thinking", selection: Binding(get: { thinking }, set: pickThinking)) {
-              ForEach(levels, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .listRowBackground(Color.clear)
-          }
-        }
-
-        if let fast, current?.fast == true {
-          Section {
-            Toggle("Fast mode", isOn: Binding(get: { fast }, set: pickFast))
-          } footer: {
-            Text("Quicker answers for about twice the usage.")
-          }
-          .listRowBackground(Palette.panel)
-        }
-
-        if app.models.isEmpty, app.loadingModels {
-          Section { GhostRows(label: "Loading models", count: 5) }
-        } else if app.models.isEmpty {
-          unavailable
-        }
-
-        ForEach(groups, id: \.provider) { group in
-          Section {
-            ForEach(group.models) { option in
-              Button {
-                pickModel(option)
-                dismiss()
-              } label: {
-                HStack(spacing: 12) {
-                  ProviderMark(provider: option.provider, size: 18)
-                  Text(option.name).foregroundStyle(Palette.text)
-                  Spacer()
-                  if option.id == current?.id && option.provider == current?.provider {
-                    Image(systemName: "checkmark").foregroundStyle(Palette.accent)
-                  }
-                }
-              }
-            }
-          } header: {
-            Text(group.provider.capitalized)
-          }
-          .listRowBackground(Palette.panel)
-        }
-      }
-      .scrollContentBackground(.hidden)
-      .navigationTitle("Model")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
-    }
-    .presentationDetents([.medium, .large])
-    .task { if app.models.isEmpty { await app.loadModels() } }
-  }
-
-  private var unavailable: some View {
-    Section {
-      Text(app.modelsProblem ?? "Visor didn't list any models.").foregroundStyle(Palette.muted)
-      Button("Try again") { Task { await app.loadModels() } }
-    }
-    .listRowBackground(Palette.panel)
-  }
-
-  private var groups: [(provider: String, models: [ModelOption])] {
-    Dictionary(grouping: app.models, by: \.provider).map { ($0.key, $0.value) }.sorted { $0.provider < $1.provider }
+    .chip()
   }
 }
 
@@ -236,9 +148,7 @@ struct ContextSheet: View {
   @Environment(\.dismiss) private var dismiss
   let agent: AgentStatus
   @State private var focus = ""
-  @State private var burden: ContextBurden?
-  @State private var measured = false
-  @State private var unmeasured: String?
+  @State private var burden = Resource<ContextBurden>()
 
   var body: some View {
     NavigationStack {
@@ -267,17 +177,17 @@ struct ContextSheet: View {
         }
         .listRowBackground(Palette.panel)
 
-        if let burden, burden.tokens > 0 {
+        if let burden = burden.value, burden.tokens > 0 {
           Section("What's using it") {
             BurdenBar(burden: burden).listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
 
             ForEach(burden.parts) { part in BurdenPart(part: part, total: burden.tokens) }
           }
           .listRowBackground(Palette.panel)
-        } else if let unmeasured {
-          Section { Text("Couldn't measure what's in it: \(unmeasured)").foregroundStyle(Palette.dim) }
+        } else if let problem = burden.problem {
+          Section { Text("Couldn't measure what's in it: \(problem)").foregroundStyle(Palette.dim) }
             .listRowBackground(Palette.panel)
-        } else if !measured {
+        } else if burden.loading {
           Section { Text("Measuring what's in it…").foregroundStyle(Palette.dim) }.listRowBackground(Palette.panel)
         }
 
@@ -298,14 +208,9 @@ struct ContextSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .task {
-        do {
-          burden = try await model.client?.get(
-            VisorClient.conversationPath(model.key, "context-burden"), as: ContextBurden.self)
-        } catch {
-          unmeasured = error.localizedDescription
+        await burden.load(model.client) {
+          try await $0.get(VisorClient.conversationPath(model.key, "context-burden"), as: ContextBurden.self)
         }
-
-        measured = true
       }
     }
     .presentationDetents([.medium, .large])
@@ -375,72 +280,5 @@ private struct BurdenPart: View {
       }
     }
     .tint(Palette.dim)
-  }
-}
-
-/// Account limits, each window with how much is used and when it resets: one provider's, or every
-/// provider's from Home.
-struct UsageSheet: View {
-  @Environment(\.dismiss) private var dismiss
-  let accounts: [ProviderUsage]
-
-  init(usage: ProviderUsage?) {
-    accounts = usage.map { [$0] } ?? []
-  }
-
-  init(all: [ProviderUsage]) {
-    accounts = all.filter(\.answered)
-  }
-
-  var body: some View {
-    NavigationStack {
-      List {
-        ForEach(Array(accounts.enumerated()), id: \.offset) { _, usage in
-          if let limits = usage.account?.limits, !limits.isEmpty {
-            section(usage, limits)
-          }
-        }
-
-        if accounts.allSatisfy({ ($0.account?.limits ?? []).isEmpty }) {
-          Text("Visor can't read this account's limits right now.").foregroundStyle(Palette.muted)
-            .listRowBackground(Palette.panel)
-        }
-      }
-      .scrollContentBackground(.hidden)
-      .navigationTitle("Account limits")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
-    }
-    .presentationDetents([.medium, .large])
-  }
-
-  private func section(_ usage: ProviderUsage, _ limits: [ProviderUsage.Limit]) -> some View {
-    Section {
-      ForEach(limits) { limit in
-        VStack(alignment: .leading, spacing: 6) {
-          HStack {
-            Text(limit.label)
-            Spacer()
-            Text(limit.percentage.map { "\(Int($0.rounded()))% used" } ?? "–")
-              .font(.mono(13)).foregroundStyle(RingChip.usage(limit.percentage))
-          }
-
-          if let percentage = limit.percentage {
-            ProgressView(value: min(percentage, 100), total: 100).tint(RingChip.usage(percentage))
-          }
-
-          if let reset = limit.resetLabel {
-            Text("Resets \(reset)").font(.caption).foregroundStyle(Palette.dim)
-          }
-        }
-        .padding(.vertical, 4)
-      }
-    } header: {
-      HStack(spacing: 6) {
-        if let provider = usage.providerId { ProviderMark(provider: provider, size: 13) }
-        Text(usage.account?.label ?? usage.providerId?.capitalized ?? "Account")
-      }
-    }
-    .listRowBackground(Palette.panel)
   }
 }

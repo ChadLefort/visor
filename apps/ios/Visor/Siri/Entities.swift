@@ -63,7 +63,7 @@ nonisolated struct ConversationQuery: EntityStringQuery, IndexedEntityQuery {
 
   /// What Siri offers and matches spoken names against: the most recently active.
   func suggestedEntities() async throws -> [ConversationEntity] {
-    SearchItems.conversations(try await SiriData.dashboard()).prefix(30).map(ConversationEntity.init)
+    SpotlightIndex.suggested(try await SiriData.dashboard()).map(ConversationEntity.init)
   }
 
   func reindexEntities(for identifiers: [String], indexDescription: CSSearchableIndexDescription) async throws {

@@ -15,7 +15,6 @@ final class SentinelEye {
 
   var still: Bool { UIAccessibility.isReduceMotionEnabled }
 
-  // A whole pixel toward the target, or none once there.
   private static func unit(_ gap: CGFloat) -> CGFloat { gap > 0 ? 1 : gap < 0 ? -1 : 0 }
 
   func look(_ x: CGFloat, _ y: CGFloat) {
@@ -58,19 +57,27 @@ final class SentinelEye {
 
   /// Glances around while listening or talking, and scans side to side while thinking, until cancelled.
   func wander(scanning: Bool) async {
-    var side: CGFloat = 1
-
-    while !Task.isCancelled {
-      if scanning {
-        look(side * Self.reach, 0)
-        side = -side
-        try? await Task.sleep(for: .milliseconds(700))
-      } else {
+    if scanning {
+      await Self.scan { look($0, 0) }
+    } else {
+      while !Task.isCancelled {
         look(CGFloat(Int.random(in: -3...3)), CGFloat(Int.random(in: -2...2)))
         try? await Task.sleep(for: .milliseconds(Int.random(in: 500...1300)))
       }
     }
 
     look(0, 0)
+  }
+
+  /// Looks to one side and the other, a push each way, until cancelled: Sentinel thinking, in the app
+  /// and on the island.
+  static func scan(_ look: (CGFloat) -> Void) async {
+    var side: CGFloat = -1
+
+    while !Task.isCancelled {
+      look(side * reach)
+      side = -side
+      try? await Task.sleep(for: .milliseconds(700))
+    }
   }
 }

@@ -158,7 +158,7 @@ private struct VideoFileView: View {
   var body: some View {
     VideoPlayer(player: player)
       .onAppear {
-        try? AVAudioSession.sharedInstance().setCategory(.playback)
+        try? AudioSession.start(.video)
         player = AVPlayer(url: url)
         player?.play()
       }

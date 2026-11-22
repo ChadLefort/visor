@@ -77,21 +77,3 @@ struct NeedsYouView: View {
     }
   }
 }
-
-/// Snooze and archive, from a conversation row's swipe or its menu.
-struct ConversationSwipes: View {
-  @Environment(AppModel.self) private var app
-  let item: Ticket
-
-  var body: some View {
-    Button("Archive", systemImage: "archivebox") { app.archive(item.key) }
-      .tint(Palette.blue)
-
-    Menu {
-      SnoozeOptions(key: item.key)
-    } label: {
-      Label("Snooze", systemImage: "alarm")
-    }
-    .tint(Palette.active)
-  }
-}

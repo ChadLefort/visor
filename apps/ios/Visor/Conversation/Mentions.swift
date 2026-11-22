@@ -22,6 +22,8 @@ final class MentionSearch {
   }
 
   private(set) var options: [Option] = []
+  /// The agent definitions, read at the first `@` rather than at every letter after it.
+  @ObservationIgnored private var agents: [Agent]?
 
   nonisolated private struct Agent: Decodable {
     let name: String
@@ -64,7 +66,9 @@ final class MentionSearch {
       found += files.prefix(4).map { Option(kind: .file, token: $0.path, label: $0.path) }
     }
 
-    if let client, let agents = try? await client.get("/api/agent-definitions", as: [Agent].self) {
+    if agents == nil, let client { agents = try? await client.get("/api/agent-definitions", as: [Agent].self) }
+
+    if let agents {
       found += agents.filter { matches($0.name) }.prefix(3).map {
         Option(kind: .agent, token: $0.name, label: "@" + $0.name, detail: $0.description)
       }
@@ -87,7 +91,6 @@ final class MentionSearch {
 
 struct MentionPanel: View {
   let search: MentionSearch
-  let query: String
   let pick: (String) -> Void
 
   var body: some View {

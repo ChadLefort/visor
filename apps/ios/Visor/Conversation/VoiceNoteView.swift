@@ -43,8 +43,7 @@ final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
 
     if Self.playing !== self { Self.playing?.pause() }
 
-    try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-    try AVAudioSession.sharedInstance().setActive(true)
+    try AudioSession.start(.voiceNote)
     player?.currentTime = position
     player?.play()
     Self.playing = self
@@ -162,7 +161,7 @@ struct VoicePlayer: View {
     guard let client = app.client else { return }
 
     do {
-      try await playback.toggle { try await client.download(VoiceClip.path(clip) + "/audio") }
+      try await playback.toggle { try await client.download(VoiceClip.audioPath(clip)) }
       failed = nil
     } catch {
       failed = "The voice message didn't play."

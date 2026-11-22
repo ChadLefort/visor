@@ -3,7 +3,6 @@ import VisorKit
 
 /// The checklist, the subagents and the runs, dropping from under the title.
 struct ProgressPanel: View {
-  @Environment(ConversationModel.self) private var model
   let snapshot: ConversationSnapshot
   let close: () -> Void
   @State private var agent: StageAgent?
@@ -305,7 +304,7 @@ struct TicketDetailsView: View {
 
       Section("Linked") {
         ForEach(ticket.chatTickets, id: \.key) { linked in
-          let row = linkRow("square.stack.3d.up", Palette.blue, linked.key, linked.summary, mono: true)
+          let row = linkRow(LinkKind.ticket.symbol, Palette.blue, linked.key, linked.summary, mono: true)
 
           if inApp {
             NavigationLink(value: Route.jiraIssue(linked.key)) { row }
@@ -320,7 +319,8 @@ struct TicketDetailsView: View {
         }
 
         ForEach(ticket.pulls, id: \.url) { pull in
-          let row = linkRow("arrow.triangle.pull", Palette.purple, "#\(pull.number)", Self.repo(pull.url), mono: true)
+          let repository = PullRequestURL.parts(pull.url).map { "\($0.owner)/\($0.name)" }
+          let row = linkRow(LinkKind.pull.symbol, Palette.purple, "#\(pull.number)", repository, mono: true)
 
           if let page = pullPage(pull.url) {
             NavigationLink(value: page) { row }
@@ -338,7 +338,7 @@ struct TicketDetailsView: View {
             if let url = link.url { openURL(url) }
           } label: {
             linkRow(
-              link.url != nil ? "link" : "shippingbox", Palette.cyan, link.title ?? link.target,
+              link.url != nil ? LinkKind.url.symbol : "shippingbox", Palette.cyan, link.title ?? link.target,
               link.title == nil ? nil : link.target
             )
             .externalMark()
@@ -377,12 +377,6 @@ struct TicketDetailsView: View {
   }
 
   private func jiraURL(_ key: String) -> URL? { external?.linkedJira?[key]?.available }
-
-  static func repo(_ url: String) -> String? {
-    let parts = URL(string: url)?.pathComponents ?? []
-
-    return parts.count >= 3 ? "\(parts[1])/\(parts[2])" : nil
-  }
 
   // Its page in Visor when there's one, which links on to Jira or GitHub; else the site itself.
   private func open(_ title: String, _ symbol: String, _ url: URL, page: Route? = nil, tint: Color) -> some View {

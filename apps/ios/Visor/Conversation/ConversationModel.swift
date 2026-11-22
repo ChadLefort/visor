@@ -98,7 +98,7 @@ final class ConversationModel {
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     guard let client, let app else { return }
 
-    Task { await app.attempt(what) { _ in try await action(client) } }
+    Task { await app.attempt(what, on: client, action) }
   }
 
   private func refused(_ error: VisorError) {
@@ -125,7 +125,6 @@ final class ConversationModel {
     }
   }
 
-  // Set only when a reply starts or is stored, not on every word of one.
   private func follow(_ snapshot: ConversationSnapshot) {
     let next =
       replies?.following(snapshot.messages, partial: snapshot.partial)
@@ -146,7 +145,6 @@ final class ConversationModel {
     return typing
   }
 
-  // Rebuilt only when the messages or running tools change, not on every word of a reply.
   private func rebuildIfChanged(_ snapshot: ConversationSnapshot) {
     let next =
       [
@@ -196,7 +194,7 @@ final class ConversationModel {
 
       var read: Page?
 
-      await app?.attempt("Couldn't show earlier messages") { _ in read = try await client.get(path, as: Page.self) }
+      await app?.attempt("Couldn't show earlier messages", on: client) { read = try await $0.get(path, as: Page.self) }
 
       guard let page = read else {
         earlierPages -= 1
@@ -236,22 +234,21 @@ final class ConversationModel {
 
   func send(_ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = []) {
     let content = UploadedFile.withFiles(text, files)
-    let body = OutgoingMessage(content: content, images: images.isEmpty ? nil : images, requestId: UUID().uuidString)
 
-    perform("Couldn't send") { [key] in try await $0.send(VisorClient.conversationPath(key, "messages"), body) }
+    perform("Couldn't send") { [key] in
+      try await $0.sendMessage(content, images: images.isEmpty ? nil : images, to: key)
+    }
   }
 
   /// Answers the open question or picks a suggested reply, which come back only if it fails to send.
   func answer(_ text: String, to id: String) {
     guard answering != id, let client, let app else { return }
 
-    let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
-
     answering = id
 
     Task {
-      let sent: Void? = await app.attempt("Couldn't send") { [key] _ in
-        try await client.send(VisorClient.conversationPath(key, "messages"), body)
+      let sent: Void? = await app.attempt("Couldn't send", on: client) { [key] in
+        try await $0.sendMessage(text, to: key)
       }
 
       if sent == nil && answering == id { answering = nil }
@@ -259,7 +256,7 @@ final class ConversationModel {
   }
 
   func approve() { perform("Couldn't approve") { [key, app] in try await app?.approve(key, on: $0) } }
-  func stopTurn() { perform("Couldn't stop") { [key] in try await $0.send(VisorClient.conversationPath(key, "stop")) } }
+  func stopTurn() { perform("Couldn't stop") { [key] in try await $0.stop(key) } }
 
   func setMode(_ mode: WorkflowMode) {
     perform("Couldn't change the mode") { [key] in
@@ -323,7 +320,7 @@ final class ConversationModel {
   }
 
   func messageAgent(_ id: String, _ text: String) {
-    let body = ["content": text, "requestId": UUID().uuidString]
+    let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
 
     perform("Couldn't message the agent") { [key] in
       try await $0.send(VisorClient.conversationPath(key, "agents/\(id)/messages"), body)

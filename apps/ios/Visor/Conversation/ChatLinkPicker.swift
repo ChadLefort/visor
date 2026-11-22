@@ -24,9 +24,7 @@ struct ChatLinkPicker: View {
   private var todos: [OwnerTodo] { app.dashboard?.todos ?? [] }
 
   private var offer: LinkOffer {
-    own
-      ? LinkOffer(work: true, events: true, todos: todos.filter { !$0.done }.map(LinkTodo.init))
-      : LinkOffer(work: true)
+    own ? .own(todos) : LinkOffer(work: true)
   }
 
   private var rules: LinkRules {
@@ -37,7 +35,9 @@ struct ChatLinkPicker: View {
     // A todo or event linked through another one, rather than naming this chat, can't come off here.
     let lockedTodos = todoIDs.filter { id in !(todos.first { $0.id == id }?.conversationKeys ?? []).contains(key)
     }
-    let lockedEvents = events.filter { !($0.links?.conversationKeys ?? []).contains(key) }.map(\.id)
+    let lockedEvents = eventIDs.filter { id in
+      !(events.first { $0.id == id }?.links?.conversationKeys ?? []).contains(key)
+    }
 
     return LinkRules(
       linked: Set(
@@ -58,16 +58,19 @@ struct ChatLinkPicker: View {
       return
     }
 
-    planning = read
-
-    var stored: [VisorEvent] = []
-
-    for event in read.events {
-      if let event = try? await client.get("/api/calendar/\(VisorClient.escape(event.id))", as: VisorEvent.self) {
-        stored.append(event)
+    let stored = await withTaskGroup(of: VisorEvent?.self) { group in
+      for event in read.events {
+        group.addTask { try? await client.get("/api/calendar/\(VisorClient.escape(event.id))", as: VisorEvent.self) }
       }
+
+      var stored: [VisorEvent] = []
+
+      for await event in group { if let event { stored.append(event) } }
+
+      return stored
     }
 
+    planning = read
     events = stored
   }
 
@@ -77,33 +80,25 @@ struct ChatLinkPicker: View {
     guard let client = model.client else { return false }
 
     let what = set ? "Couldn't link \(choice.name)" : "Couldn't remove the link to \(choice.name)"
-    let links = VisorClient.conversationPath(key, "links")
-
-    let done: Void? = await app.attempt(what) { _ in
+    let done: Void? = await app.attempt(what, on: client) { client in
       switch choice {
       case .ticket(let found):
-        try await client.send(links, ChatLinkChange.ticket(key: found.key, summary: found.summary, set: set))
-      case .pull(let found): try await client.send(links, ChatLinkChange.pull(url: found.url, set: set))
+        try await client.link(key, .ticket(key: found.key, summary: found.summary, set: set))
+      case .pull(let found): try await client.link(key, .pull(url: found.url, set: set))
       case .todo(let found):
         guard let todo = todos.first(where: { $0.id == found.id }) else { throw LinkError.todoGone }
 
-        try await client.send("/api/todos/\(todo.id)/edit", todo.linking(chat: key, set: set))
+        try await client.edit(todo, todo.linking(chat: key, set: set))
       case .event(let found):
-        let path = "/api/calendar/\(VisorClient.escape(found.id))"
-        let stored = try await client.get(path, as: JSONValue.self)
-
-        guard let body = VisorEvent.relinked(stored, field: "conversationKeys", value: key, set: set) else {
-          throw LinkError.eventGone
-        }
-
-        try await client.send(path + "/edit", body)
+        try await client.relink(found.id, field: "conversationKeys", value: key, set: set)
       case .chat, .project, .url: break
       }
     }
 
-    if case .todo = choice { await loadPlanning() }
-
-    if case .event = choice { await loadPlanning() }
+    switch choice {
+    case .todo, .event: await loadPlanning()
+    case .ticket, .pull, .chat, .project, .url: break
+    }
 
     return done != nil
   }
@@ -111,12 +106,7 @@ struct ChatLinkPicker: View {
 }
 
 private enum LinkError: LocalizedError {
-  case todoGone, eventGone
+  case todoGone
 
-  var errorDescription: String? {
-    switch self {
-    case .todoGone: "That todo is no longer listed."
-    case .eventGone: "That event is no longer there."
-    }
-  }
+  var errorDescription: String? { "That todo is no longer listed." }
 }

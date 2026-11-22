@@ -6,25 +6,27 @@ import VisorKit
 struct AttachmentSheet: View {
   enum Choice { case camera, photos, file, link }
 
-  /// A terminal takes photos only: the agent in it reads them from their paths.
-  var photosOnly = false
+  var choices: Set<Choice> = [.camera, .photos, .file, .link]
   let choose: (Choice) -> Void
 
   var body: some View {
     NavigationStack {
       List {
         Section {
-          if UIImagePickerController.isSourceTypeAvailable(.camera) {
+          if choices.contains(.camera), UIImagePickerController.isSourceTypeAvailable(.camera) {
             option("Camera", detail: "Take a new photo", systemImage: "camera") { choose(.camera) }
           }
 
-          option("Photo", detail: "Choose from your library", systemImage: "photo.on.rectangle") { choose(.photos) }
-          if !photosOnly {
+          if choices.contains(.photos) {
+            option("Photo", detail: "Choose from your library", systemImage: "photo.on.rectangle") { choose(.photos) }
+          }
+
+          if choices.contains(.file) {
             option("File", detail: "Upload a file to Visor", systemImage: "doc") { choose(.file) }
           }
         }
 
-        if !photosOnly {
+        if choices.contains(.link) {
           Section {
             option("Link", detail: "A ticket, pull request, todo or event", systemImage: "link") { choose(.link) }
           }
@@ -153,7 +155,7 @@ enum Uploads {
         continue
       }
 
-      if let file = await app.attempt("Couldn't upload \(name)", { _ in try await client.upload(url, name: name) }) {
+      if let file = await app.attempt("Couldn't upload \(name)", on: client, { try await $0.upload(url, name: name) }) {
         sent.append(file)
       }
     }

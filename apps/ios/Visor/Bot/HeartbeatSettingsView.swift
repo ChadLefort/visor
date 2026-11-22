@@ -15,29 +15,23 @@ struct HeartbeatSettingsView: View {
         HeartbeatWatchSection(store: store)
         HeartbeatInstructionsSection(store: store)
         HeartbeatChecksSection(beats: store.saved?.beats ?? [])
-      } else if store.loadFailure == nil {
+      } else if store.read.loading {
         GhostSections(label: "Loading the heartbeat", rows: [2, 3, 2])
       }
     }
     .listScreen()
     .navigationTitle("Heartbeat")
-    .overlay { if store.saved == nil { BotFailure(failure: store.loadFailure) } }
+    .overlay { ResourceStatus(resource: store.read, failure: "Couldn't load", ghosted: true) }
     .disabled(store.busy)
     .safeAreaInset(edge: .bottom) {
       if store.dirty {
         SaveBar(count: store.pending.count, canSave: valid && !store.busy, discard: store.discard) {
-          await app.attempt("Couldn't save the heartbeat") { _ in try await store.save(app.client) }
+          await app.attempt("Couldn't save the heartbeat") { try await store.save($0) }
         }
       }
     }
     .refreshable { await store.load(app.client) }
-    // Checks run in the background, so the screen looks again now and then for the latest, as the web does.
-    .task {
-      while !Task.isCancelled {
-        await store.load(app.client)
-        try? await Task.sleep(for: .seconds(15))
-      }
-    }
+    .task { await store.poll(app.client) }
   }
 
   private var valid: Bool {

@@ -14,7 +14,7 @@ struct ComposerInput: View {
       field
 
       Button {
-        app.sentinelOpen = true
+        app.openSentinel()
       } label: {
         // Sentinel, as on the button beside the tabs.
         SentinelMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
@@ -39,7 +39,7 @@ struct ComposerInput: View {
       .accessibilityIdentifier("composer-field")
 
       Button(action: dictate) {
-        ComposerGlyph(symbol: "mic").frame(width: 46, height: 48).contentShape(.rect)
+        ComposerGlyph.symbol("mic").frame(width: 46, height: 48).contentShape(.rect)
       }
       .foregroundStyle(Palette.text)
       .accessibilityLabel("Dictate")
@@ -49,24 +49,28 @@ struct ComposerInput: View {
   }
 }
 
-/// The open card every composer shares: the field over attach, a shell button where one has a use,
-/// and the composer's chips, like its model, on the left, and the mic with Send, or Stop while Visor
-/// works and there's nothing to send, on the right.
-struct ComposerCard: View {
+/// What a composer writes: a message, a shell command in monospace, or a terminal's input, with a
+/// way back to the terminal.
+enum ComposerMode {
+  case message
+  case shell
+  case terminal(back: () -> Void)
+}
+
+/// The open card every composer shares: the field over attach, the way back to a terminal where it
+/// writes to one, and the composer's chips, like its model, on the left, and the mic with Send, or
+/// Stop while Visor works and there's nothing to send, on the right.
+struct ComposerCard<Chips: View>: View {
   @Binding var text: String
   var focused: FocusState<Bool>.Binding
   let placeholder: String
-  var mono = false
+  var mode = ComposerMode.message
   let dictation: Dictation
   let canSend: Bool
   var working = false
-  var shellOn = false
-  /// What the shell button says, where it means something else, like going back to a terminal.
-  var shellLabel: String?
   let attach: () -> Void
-  var shell: (() -> Void)?
   /// The model, rings and the like, in the card's bottom row as the web's composer has them.
-  var chips: AnyView?
+  let chips: Chips?
   let send: () -> Void
   var stop: () -> Void = {}
 
@@ -80,13 +84,9 @@ struct ComposerCard: View {
         .padding(.top, 8)
 
       HStack(spacing: 2) {
-        icon("plus", "Add attachment", tint: Palette.text, attach)
+        icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach)
 
-        if let shell {
-          icon(
-            ComposerGlyph.shell, shellLabel ?? (shellOn ? "Back to a message" : "Run a shell command"),
-            tint: shellOn ? Palette.accent : Palette.text, shell)
-        }
+        if case .terminal(let back) = mode { icon(.prompt, "Back to the terminal", tint: Palette.text, back) }
 
         if let chips {
           chips.frame(maxWidth: .infinity, alignment: .leading)
@@ -95,7 +95,7 @@ struct ComposerCard: View {
         }
 
         icon(
-          dictation.listening ? "mic.fill" : "mic", dictation.listening ? "Stop dictating" : "Dictate",
+          .symbol(dictation.listening ? "mic.fill" : "mic"), dictation.listening ? "Stop dictating" : "Dictate",
           tint: dictation.listening ? Palette.accent : Palette.text
         ) { dictation.toggle(into: $text) }
 
@@ -116,25 +116,39 @@ struct ComposerCard: View {
     .composerSurface()
   }
 
-  private func icon(_ symbol: String, _ label: String, tint: Color, _ action: @escaping () -> Void) -> some View {
+  private var mono: Bool {
+    if case .shell = mode { true } else { false }
+  }
+
+  private func icon(_ glyph: ComposerGlyph, _ label: String, tint: Color, _ action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      ComposerGlyph(symbol: symbol).frame(width: 42, height: 40).contentShape(.rect)
+      glyph.frame(width: 42, height: 40).contentShape(.rect)
     }
     .foregroundStyle(tint)
     .accessibilityLabel(label)
   }
 }
 
-struct ComposerGlyph: View {
-  static let shell = ">_"
+extension ComposerCard where Chips == EmptyView {
+  init(
+    text: Binding<String>, focused: FocusState<Bool>.Binding, placeholder: String, mode: ComposerMode = .message,
+    dictation: Dictation, canSend: Bool, attach: @escaping () -> Void, send: @escaping () -> Void
+  ) {
+    self.init(
+      text: text, focused: focused, placeholder: placeholder, mode: mode, dictation: dictation, canSend: canSend,
+      attach: attach, chips: nil, send: send)
+  }
+}
 
-  let symbol: String
+enum ComposerGlyph: View {
+  case symbol(String)
+  /// A shell's prompt, which goes back to a terminal.
+  case prompt
 
   var body: some View {
-    if symbol == Self.shell {
-      Text(Self.shell).font(.mono(17, weight: .semibold)).tracking(-1)
-    } else {
-      Image(systemName: symbol).font(.system(size: 19, weight: .regular))
+    switch self {
+    case .symbol(let name): Image(systemName: name).font(.system(size: 19, weight: .regular))
+    case .prompt: Text(">_").font(.mono(17, weight: .semibold)).tracking(-1)
     }
   }
 }
@@ -214,11 +228,18 @@ struct ChipLabel: View {
       Text(title).font(mono ? .mono(12) : .caption.weight(.medium)).lineLimit(1)
     }
     .foregroundStyle(active ? Palette.accent : Palette.muted)
-    .padding(.horizontal, 10)
-    .frame(minHeight: 30)
-    .fixedSize()
-    .glassEffect(Palette.glass.interactive(), in: .capsule)
-    .contentShape(.capsule)
+    .chip()
+  }
+}
+
+extension View {
+  /// A composer chip's glass capsule, as wide as what's in it.
+  func chip() -> some View {
+    padding(.horizontal, 10)
+      .frame(minHeight: 30)
+      .fixedSize()
+      .glassEffect(Palette.glass.interactive(), in: .capsule)
+      .contentShape(.capsule)
   }
 }
 

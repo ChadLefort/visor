@@ -72,7 +72,7 @@ final class VoiceSession {
 
     do {
       clip = try await client.post("/api/speech/speak", ["text": text])
-      audio = try await client.download("/api/speech/clips/\(VisorClient.escape(clip.id))/audio")
+      audio = try await client.download(VoiceClip.audioPath(clip.id))
     } catch {
       guard !Task.isCancelled else { return }
 

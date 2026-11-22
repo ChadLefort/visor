@@ -116,26 +116,13 @@ struct SentinelView: View {
     }
     .screenBackground()
     .sensoryFeedback(.start, trigger: model.phase == .listening)
-    // The Action button counts its presses here, so each one is taken by resetting it. Held from the
-    // button beside the tabs, it listens until that's let go.
-    .task {
-      model.start(
-        app, handsFree: handsFree,
-        opening: app.sentinelHeld ? .whileHeld : app.sentinelCalled > 0 ? .untilPause : .waiting)
-      app.sentinelCalled = 0
-    }
-    .onChange(of: app.sentinelHeld) { _, held in if !held { model.release() } }
-    .onChange(of: app.sentinelCalled) { _, called in
-      guard called > 0 else { return }
-
-      app.sentinelCalled = 0
-      model.summoned()
-    }
+    .task { model.start(app, handsFree: handsFree, opening: app.sentinel?.listening ?? .waiting) }
+    .onChange(of: app.sentinel?.listening == .whileHeld) { _, held in if !held { model.release() } }
+    .onChange(of: app.sentinel?.ask) { _, ask in if ask != nil { model.summoned() } }
     .onChange(of: handsFree) { _, handsFree in model.start(app, handsFree: handsFree) }
     .onDisappear { model.stop() }
   }
 
-  // The button shows while the held mic is on: everything but resting and a failure.
   private var holdable: Bool {
     switch model.phase {
     case .ready, .listening, .thinking, .speaking: true
@@ -172,8 +159,7 @@ struct SentinelView: View {
       .accessibilityAddTraits(.isButton)
   }
 
-  // This button, or Sentinel's beside the tabs that opened it.
-  private var held: Bool { holding || app.sentinelHeld }
+  private var held: Bool { holding || app.sentinel?.listening == .whileHeld }
 
   private func note(_ text: String) -> some View {
     Text(text).font(.footnote).foregroundStyle(Palette.dim)
@@ -205,7 +191,6 @@ struct SentinelView: View {
 
   private func close() {
     model.stop()
-    app.sentinelHeld = false
-    app.sentinelOpen = false
+    app.closeSentinel()
   }
 }

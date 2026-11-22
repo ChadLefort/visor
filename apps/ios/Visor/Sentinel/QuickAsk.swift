@@ -90,7 +90,7 @@ final class QuickAsk {
     state.levels = VoiceLevels.thinking
     think()
 
-    guard let client = AppModel.shared.client else { return finish("Open Visor to sign in.") }
+    guard let client = AppModel.shared.voiceClient else { return finish("Open Visor to sign in.") }
 
     do {
       let speech = try await session.ask(said, client: client)
@@ -109,27 +109,23 @@ final class QuickAsk {
     }
   }
 
-  // Sentinel scans side to side while Visor thinks, a push each way, as the app's eye does; with
-  // Reduce Motion it looks ahead instead.
+  // Sentinel scans while Visor thinks, as the app's eye does; with Reduce Motion it looks ahead instead.
   private func think() {
-    let still = UIAccessibility.isReduceMotionEnabled
-
-    state.look = still ? .ahead : Gaze(x: -3, y: 0)
-    push(now: true)
     scan?.cancel()
-    scan =
-      still
-      ? nil
-      : Task { [weak self] in
-        while !Task.isCancelled {
-          try? await Task.sleep(for: .milliseconds(700))
+    scan = nil
 
-          guard let self, !Task.isCancelled, state.phase == .thinking else { return }
+    guard !UIAccessibility.isReduceMotionEnabled else {
+      state.look = .ahead
 
-          state.look = Gaze(x: -state.look.x, y: 0)
-          push(now: true)
-        }
+      return push(now: true)
+    }
+
+    scan = Task { [weak self] in
+      await SentinelEye.scan { x in
+        self?.state.look = Gaze(x: Int(x), y: 0)
+        self?.push(now: true)
       }
+    }
   }
 
   private func speak(_ reply: String) {
@@ -160,39 +156,4 @@ final class QuickAsk {
   private nonisolated static func activity(_ id: String) -> Activity<VoiceActivityAttributes>? {
     Activity<VoiceActivityAttributes>.activities.first { $0.id == id }
   }
-
-  #if DEBUG
-    /// Walks the island through a question without the mic or a server, for screenshots:
-    /// `-VisorQuickAskDemo YES`.
-    func demo() {
-      state = .start
-      activity = try? Activity.request(
-        attributes: VoiceActivityAttributes(), content: .init(state: state, staleDate: nil), pushType: nil)
-      task = Task {
-        for step in 0..<200 {
-          let at = Double(step) * 0.25
-
-          if step == 40 {
-            state.phase = .thinking
-            state.levels = VoiceLevels.thinking
-            think()
-          } else if step == 52 {
-            speak("Two things need you: TEST-428 waits on approval, and the dependency review starts at nine.")
-          }
-
-          if state.phase == .listening {
-            state.heard = String("What needs me this morning?".prefix(step))
-            state.levels = Array(state.levels.dropFirst()) + [Float(0.2 + 0.7 * abs(sin(at * 3)))]
-          } else if state.phase == .speaking {
-            state.levels = (0..<VoiceLevels.count).map { Float(0.25 + 0.6 * abs(sin(at * 7 + Double($0)))) }
-          }
-
-          push(now: true)
-          try? await Task.sleep(for: .milliseconds(250))
-        }
-
-        finish(nil)
-      }
-    }
-  #endif
 }

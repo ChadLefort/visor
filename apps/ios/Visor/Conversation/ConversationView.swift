@@ -14,9 +14,12 @@ struct ConversationView: View {
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
+  /// Opened to reply, so the composer opens once it shows.
+  @State private var replying: Bool
 
-  init(key: String, instance: LinkMember? = nil) {
+  init(key: String, instance: LinkMember? = nil, replying: Bool = false) {
     _model = State(initialValue: ConversationModel(key: key, instance: instance))
+    _replying = State(initialValue: replying)
   }
 
   var body: some View {
@@ -48,10 +51,10 @@ struct ConversationView: View {
           .composerFade()
         }
         // A Live Activity's Reply: an intent there can't take text, so the composer opens here.
-        .task(id: app.replying) {
-          guard app.replying == model.key else { return }
+        .task {
+          guard replying else { return }
 
-          app.replying = nil
+          replying = false
           composerOpen = true
           composing = true
         }
@@ -118,7 +121,7 @@ struct ConversationView: View {
     .onChange(of: app.wakes) { model.reconnect() }
     .simultaneousGesture(TapGesture().onEnded { composing = false })
     .screenBackground()
-    // Within a screen of the end counts as at the latest message.
+    // Within 120 points of the end counts as at the latest message.
     .onScrollGeometryChange(for: Bool.self) { geometry in
       geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 120
     } action: { _, isNear in
@@ -185,16 +188,14 @@ struct ConversationView: View {
       }
     }
     #if DEBUG
-      // Screenshots open a state without tapping: a `VisorDraft` environment variable types into the
-      // composer, since arguments would mangle its newlines, and `-VisorShow progress` or `details`
-      // opens a panel.
+      // Screenshots open a state without tapping.
       .task {
-        if let draft = ProcessInfo.processInfo.environment["VisorDraft"] {
+        if let draft = DemoMode.draft {
           self.draft = draft
           composing = true
         }
 
-        switch UserDefaults.standard.string(forKey: "VisorShow") {
+        switch DemoMode.panel {
         case "progress": showsProgress = true
         case "details": showsDetails = true
         default: break

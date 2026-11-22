@@ -45,10 +45,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
   /// Starts the mic and transcription, reporting what's heard and the mic's level as they change.
   func start(update: @escaping @Sendable (Heard) -> Void) async throws {
-    let session = AVAudioSession.sharedInstance()
-
-    try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
-    try session.setActive(true, options: .notifyOthersOnDeactivation)
+    try AudioSession.start(.voiceChat)
 
     let locale = await SpeechTranscriber.supportedLocale(equivalentTo: .current) ?? Locale(identifier: "en-US")
     let transcriber = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
@@ -257,7 +254,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     input = nil
     reading?.cancel()
     analyzing?.cancel()
-    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    AudioSession.end(.voiceChat)
   }
 
   private static func level(_ buffer: AVAudioPCMBuffer) -> Float {

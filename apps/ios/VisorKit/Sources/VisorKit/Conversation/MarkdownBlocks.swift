@@ -1,0 +1,177 @@
+import Foundation
+
+/// A block of Markdown as the phone draws it: the web's `.markdown-body` blocks.
+public enum MarkdownBlock: Hashable, Sendable {
+  case paragraph(String)
+  case heading(Int, String)
+  case list([MarkdownListItem])
+  case code(String)
+  case table([[String]])
+  case quote(String)
+  case rule
+  case picture(alt: String, source: String)
+}
+
+public struct MarkdownListItem: Hashable, Sendable {
+  public let marker: String
+  public let text: String
+  public let depth: Int
+}
+
+public enum MarkdownBlocks {
+  /// Fenced code stands apart; the rest groups into paragraphs at blank lines, list items into lists
+  /// (their wrapped and indented lines joining the item), and a picture into a block of its own. Fences
+  /// open and close as `TypingUnits` reads them, so typing and drawing split a reply the same way.
+  public static func read(_ text: String) -> [MarkdownBlock] {
+    var reader = BlockReader()
+
+    for line in text.components(separatedBy: "\n") { reader.read(line) }
+
+    return reader.finish()
+  }
+}
+
+/// Reads Markdown a line at a time into blocks.
+private struct BlockReader {
+  private(set) var blocks: [MarkdownBlock] = []
+  private var paragraph: [String] = []
+  private var code: (fence: TypingUnits.Fence, lines: [String])?
+  // A line right after a list item, unless a blank line came between, carries on that item.
+  private var inItem = false
+
+  mutating func read(_ line: String) {
+    if let open = code {
+      if TypingUnits.closes(line, open.fence) {
+        blocks.append(.code(open.lines.joined(separator: "\n")))
+        code = nil
+      } else {
+        code?.lines.append(line)
+      }
+
+      return
+    }
+
+    if let fence = TypingUnits.fenceAt(line) {
+      flush()
+      code = (fence, [])
+
+      return
+    }
+
+    let trimmed = line.trimmingCharacters(in: .whitespaces)
+
+    if trimmed.isEmpty {
+      flush()
+      inItem = false
+
+      return
+    }
+
+    if let item = Self.item(line) { return add(item) }
+
+    if inItem, case .list(var items) = blocks.last, let last = items.popLast() {
+      items.append(.init(marker: last.marker, text: last.text + " " + trimmed, depth: last.depth))
+      blocks[blocks.count - 1] = .list(items)
+
+      return
+    }
+
+    if let heading = trimmed.firstMatch(of: /^(#{1,6})\s+(.+)$/) {
+      flush()
+      blocks.append(.heading(heading.1.count, String(heading.2)))
+    } else if trimmed.wholeMatch(of: /(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,}/) != nil {
+      flush()
+      blocks.append(.rule)
+    } else if trimmed.hasPrefix("|") {
+      flush()
+      row(trimmed)
+    } else if line.hasPrefix("> ") || line == ">" {
+      flush()
+      quote(String(line.dropFirst(2)))
+    } else {
+      text(line)
+    }
+  }
+
+  mutating func finish() -> [MarkdownBlock] {
+    // A fence still open while a reply streams shows as code so far.
+    if let open = code { blocks.append(.code(open.lines.joined(separator: "\n"))) }
+
+    flush()
+
+    return blocks
+  }
+
+  private mutating func flush() {
+    if !paragraph.isEmpty { blocks.append(.paragraph(paragraph.joined(separator: "\n"))) }
+
+    paragraph = []
+  }
+
+  // A paragraph's line, a picture in it standing apart as a block of its own.
+  private mutating func text(_ line: String) {
+    var rest = Substring(line)
+
+    while let picture = rest.firstMatch(of: /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/) {
+      let before = rest[..<picture.range.lowerBound].trimmingCharacters(in: .whitespaces)
+
+      if !before.isEmpty { paragraph.append(before) }
+
+      flush()
+      blocks.append(.picture(alt: String(picture.1), source: String(picture.2)))
+      rest = rest[picture.range.upperBound...]
+    }
+
+    if !rest.trimmingCharacters(in: .whitespaces).isEmpty { paragraph.append(String(rest)) }
+
+    inItem = false
+  }
+
+  private static func item(_ line: String) -> MarkdownListItem? {
+    guard let match = line.firstMatch(of: /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/) else { return nil }
+
+    let depth = match.1.count / 2
+    var text = String(match.3)
+    var marker = match.2.first?.isNumber == true ? String(match.2.dropLast()) + "." : depth == 0 ? "•" : "◦"
+
+    if let task = text.firstMatch(of: /^\[([ xX])\]\s+/) {
+      marker = task.1 == " " ? "☐" : "☑"
+      text = String(text[task.range.upperBound...])
+    }
+
+    return .init(marker: marker, text: text, depth: min(depth, 4))
+  }
+
+  private mutating func add(_ item: MarkdownListItem) {
+    flush()
+    inItem = true
+
+    if case .list(let items) = blocks.last {
+      blocks[blocks.count - 1] = .list(items + [item])
+    } else {
+      blocks.append(.list([item]))
+    }
+  }
+
+  // A table's row, its separator row dropped, joined to the table before it.
+  private mutating func row(_ line: String) {
+    let cells = line.trimmingCharacters(in: CharacterSet(charactersIn: "|")).components(separatedBy: "|")
+      .map { $0.trimmingCharacters(in: .whitespaces) }
+
+    if cells.allSatisfy({ $0.allSatisfy { "-: ".contains($0) } }) { return }
+
+    if case .table(let rows) = blocks.last {
+      blocks[blocks.count - 1] = .table(rows + [cells])
+    } else {
+      blocks.append(.table([cells]))
+    }
+  }
+
+  private mutating func quote(_ line: String) {
+    if case .quote(let text) = blocks.last {
+      blocks[blocks.count - 1] = .quote(text + "\n" + line)
+    } else {
+      blocks.append(.quote(line))
+    }
+  }
+}

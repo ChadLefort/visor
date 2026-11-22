@@ -15,8 +15,7 @@ struct ChatsView: View {
         let waiting = app.needRows.compactMap(\.conversation)
         let needs = waiting.compactMap { key in open.first { $0.key == key } }
         let snoozed = open.filter { $0.snoozed != nil }
-        let recent = open.filter { !waiting.contains($0.key) && $0.snoozed == nil }
-          .sorted { $0.updated > $1.updated }
+        let recent = open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst
 
         if !needs.isEmpty {
           Section {
@@ -134,11 +133,10 @@ struct ChatsView: View {
 
   /// When a snooze ends: a time today, a weekday this week, else a date.
   static func when(_ date: Date) -> String {
-    if Calendar.current.isDateInToday(date) { return date.formatted(date: .omitted, time: .shortened) }
-
-    if date.timeIntervalSinceNow < 6 * 86_400 { return date.formatted(.dateTime.weekday(.abbreviated)) }
-
-    return date.formatted(.dateTime.month(.abbreviated).day())
+    DayTime.text(
+      date,
+      otherwise: date.timeIntervalSinceNow < 6 * 86_400
+        ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
   }
 
   private func row(_ item: Ticket, trailing: String? = nil, icon: String? = nil) -> some View {
@@ -151,69 +149,27 @@ struct ChatsView: View {
   }
 }
 
-struct ConversationRow: View {
-  let item: Ticket
-  var trailing: String?
-  var icon: String?
-
-  var body: some View {
-    HStack(spacing: 10) {
-      if let icon {
-        Image(systemName: icon).foregroundStyle(Palette.dim).frame(width: 20)
-      } else {
-        StatusIcon(ticket: item)
-      }
-
-      if let key = item.shownKey {
-        Text(key).font(.mono(14)).foregroundStyle(Palette.dim)
-      }
-
-      Text(item.summary).foregroundStyle(Palette.text).lineLimit(1)
-
-      Spacer(minLength: 0)
-
-      if let trailing {
-        Text(trailing).font(.subheadline).foregroundStyle(Palette.dim)
-      }
-    }
-  }
-}
-
-/// Archived conversations a page at a time, from `/api/conversations/archived`.
+/// Archived conversations, the first page of `/api/conversations/archived`.
 struct ArchivedView: View {
   @Environment(AppModel.self) private var app
-  @State private var items: [Ticket] = []
-  @State private var failure: String?
-
-  nonisolated struct Page: Decodable { let items: [Ticket] }
+  @State private var archived = Resource<[Ticket]>()
 
   var body: some View {
-    List(items) { item in
+    List(archived.value ?? []) { item in
       NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
         .listRowBackground(Palette.panel)
         .conversationMenu(item)
         .swipeActions {
           Button("Unarchive", systemImage: "tray.and.arrow.up") {
             app.archive(item.key, false)
-            items.removeAll { $0.key == item.key }
+            archived.set((archived.value ?? []).filter { $0.key != item.key })
           }
           .tint(Palette.accent)
         }
     }
     .listScreen()
     .navigationTitle("Archived")
-    .overlay {
-      if let failure {
-        ContentUnavailableView("Couldn't load", systemImage: "exclamationmark.triangle", description: Text(failure))
-      }
-    }
-    .task {
-      do {
-        items = try await app.client?.get("/api/conversations/archived", as: Page.self).items ?? []
-        failure = nil
-      } catch {
-        failure = error.localizedDescription
-      }
-    }
+    .overlay { ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true) }
+    .task { await archived.load(app.client) { try await $0.archived() } }
   }
 }

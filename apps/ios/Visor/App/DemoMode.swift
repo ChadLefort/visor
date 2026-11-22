@@ -24,6 +24,13 @@
     /// `-VisorStandByDemo YES`.
     static var standBy: Bool { defaults.bool(forKey: "VisorStandByDemo") }
 
+    /// Types into a conversation's composer, from the environment since arguments would mangle its
+    /// newlines: `VisorDraft`.
+    static var draft: String? { ProcessInfo.processInfo.environment["VisorDraft"] }
+
+    /// Opens a conversation's panel: `-VisorShow progress` or `details`.
+    static var panel: String? { defaults.string(forKey: "VisorShow") }
+
     /// Says the phone is offline, which the simulator can't be: `-VisorOffline YES`.
     static var offline: Bool { defaults.bool(forKey: "VisorOffline") }
 

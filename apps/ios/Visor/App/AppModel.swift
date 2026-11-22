@@ -41,13 +41,8 @@ final class AppModel {
   var paletteOpen = false
   /// The new chat composer, open over the tab shown while this is set, perhaps in a project.
   var compose: NewChatRequest?
-  var sentinelOpen = false
-  /// Sentinel's button is held down: Sentinel listens until it's let go, then sends.
-  var sentinelHeld = false
-  /// The Action button asked Sentinel to listen, once it opens or again while it's open.
-  var sentinelCalled = 0
-  /// The conversation whose composer opens once it shows, as a Live Activity's Reply asks.
-  var replying: String?
+  /// Sentinel open over everything, and how it was asked to listen; nil while it's closed.
+  var sentinel: SentinelRequest?
   var failure: String?
   /// Counts the times the app came to the front or the network changed, for screens with streams of
   /// their own to reconnect.
@@ -78,8 +73,8 @@ final class AppModel {
 
         if let link = DemoMode.link { open(link) }
 
-        if DemoMode.quickAsk { QuickAsk.shared.demo() }
-        if let activity = DemoMode.activity { LiveActivities.demo(activity) }
+        if DemoMode.quickAsk { DemoMode.walkQuickAsk() }
+        if let activity = DemoMode.activity { DemoMode.showRuns(activity) }
 
         return
       }
@@ -148,6 +143,9 @@ final class AppModel {
 
     return homeClient
   }
+
+  /// The dashboard of this phone's own Visor, for Siri and Spotlight; nil while a linked one is shown.
+  var ownDashboard: Dashboard? { viewing == nil ? dashboard : nil }
 
   func reachable(_ place: Place) -> Bool { place.reachable(dashboard, gh: githubInstalled == true) }
 
@@ -333,11 +331,18 @@ final class AppModel {
     _ = await (dashboard, group, models, weather, usage)
   }
 
-  /// Runs a write the owner asked for and says what went wrong instead of throwing; nil when it failed.
+  /// Runs a write the owner asked for on the Visor shown and says what went wrong instead of throwing; nil
+  /// when it failed.
   @discardableResult
   func attempt<T>(_ what: String, _ action: (VisorClient) async throws -> T) async -> T? {
     guard let client else { return nil }
 
+    return await attempt(what, on: client, action)
+  }
+
+  /// The same on another Visor, like a linked conversation's.
+  @discardableResult
+  func attempt<T>(_ what: String, on client: VisorClient, _ action: (VisorClient) async throws -> T) async -> T? {
     do {
       return try await action(client)
     } catch {
