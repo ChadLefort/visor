@@ -727,6 +727,99 @@ final class Tour: XCTestCase {
     }
   }
 
+  /// Comments in the editor are the app's own: select lines, comment, see the marker, open the
+  /// thread from the list, answer the agent's reply, and see the agent resolve it. Writes to the demo,
+  /// so it runs against `TEST_RUNNER_VISOR_SERVER`'s own.
+  func testEditorComments() {
+    let folder = ProcessInfo.processInfo.environment["VISOR_PROBE_FOLDER"] ?? ""
+    var link = URLComponents(string: "visor://editor")!
+
+    link.queryItems = [.init(name: "folder", value: folder), .init(name: "file", value: "src/banner.ts")]
+    app.launchArguments += ["-VisorOpen", link.url!.absoluteString]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
+    sleep(2)
+    shot("comments-editor")
+
+    let threads = app.staticTexts["editor-threads"]
+    let waitFor = { (text: String, timeout: TimeInterval) -> Bool in
+      let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: threads)
+
+      return XCTWaiter().wait(for: [found], timeout: timeout) == .completed
+    }
+
+    // Line 3's "banner", once the page has drawn the file.
+    sleep(3)
+    app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.2)).doubleTap()
+    sleep(1)
+    app.buttons["Actions"].firstMatch.tap()
+    app.buttons["Comment"].firstMatch.tap()
+
+    let note = app.textViews["comment-note"].exists ? app.textViews["comment-note"] : app.textFields["comment-note"]
+
+    XCTAssertTrue(note.waitForExistence(timeout: 10), "The composer didn't open")
+
+    let place = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'src/banner.ts:'")).firstMatch.label
+    let line = Int(place.split(separator: ":").last ?? "") ?? 1
+    note.typeText("Why is the banner here?")
+    sleep(1)
+
+    // The keyboard's first-run tip covers the sheet.
+    if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
+
+    shot("comments-composer")
+    app.buttons["Send"].firstMatch.tap()
+
+    // The demo's agent answers a question in its thread.
+    XCTAssertTrue(waitFor("2-open", 60), "No marker or answer: \(threads.label)")
+    sleep(2)
+    shot("comments-markers")
+
+    // The marker beside the line, just past its number.
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.138, dy: 0.253 + Double(line - 1) * 0.0265)).tap()
+    sleep(1)
+    shot("comments-thread-marker")
+
+    if app.buttons["Done"].exists { app.buttons["Done"].firstMatch.tap() }
+
+    app.buttons["Comments"].firstMatch.tap()
+    sleep(1)
+    shot("comments-list")
+    app.buttons["Open"].firstMatch.tap()
+    sleep(1)
+    shot("comments-thread")
+
+    let reply = app.textViews["comment-reply"].exists ? app.textViews["comment-reply"] : app.textFields["comment-reply"]
+
+    XCTAssertTrue(reply.waitForExistence(timeout: 5), "The thread takes no reply")
+    reply.tap()
+    // The demo's agent leaves a comment of its own when asked to.
+    reply.typeText("Thanks. Leave a comment on src/banner.ts:3 as well")
+    app.buttons["Send reply"].firstMatch.tap()
+    XCTAssertTrue(waitFor("1-open", 60), "The agent left no comment: \(threads.label)")
+    sleep(1)
+    shot("comments-replied")
+
+    // Back to the list, to resolve the agent's.
+    app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'src/banner.ts'")).buttons.firstMatch.tap()
+    sleep(1)
+    app.buttons.matching(NSPredicate(format: "label == 'Open'")).element(boundBy: 1).tap()
+    sleep(1)
+    shot("comments-agent-thread")
+    app.buttons["More"].firstMatch.tap()
+    app.buttons["Resolve"].firstMatch.tap()
+    XCTAssertTrue(waitFor("-resolved", 30), "Not resolved: \(threads.label)")
+    sleep(2)
+    shot("comments-resolved")
+
+    // The page forgets with its screen; the app brings the comment back.
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 30))
+    XCTAssertTrue(waitFor("3-open", 30), "The owner's comment didn't come back: \(threads.label)")
+    shot("comments-reopened")
+  }
+
   func testConversationMenu() {
     app.launchArguments += ["-VisorOpen", "visor://chats"]
     app.launch()

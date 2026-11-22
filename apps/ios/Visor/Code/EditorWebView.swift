@@ -5,7 +5,8 @@ import WebKit
 /// The web app's code editor in a web view, signed in as the app is: a cookie of its own in a store
 /// that doesn't outlive the screen, shown only once the page has drawn, so it never flashes white.
 /// The page tells the app when there's a selection, and the app runs the page's own commands, like
-/// Comment on these lines, from its bar and from the iPhone's edit menu.
+/// Comment on these lines, from its bar and from the iPhone's edit menu. Comments are the app's own
+/// sheets: the page marks the lines threads are on and reports them (`code/phone-comments.ts`).
 struct EditorWebView: UIViewRepresentable {
   let url: URL
   let client: VisorClient
@@ -41,6 +42,13 @@ struct EditorWebView: UIViewRepresentable {
       editor.problem = error.localizedDescription
     }
 
+    static func decode<T: Decodable>(_ type: T.Type, _ body: Any) -> T? {
+      guard JSONSerialization.isValidJSONObject(body), let data = try? JSONSerialization.data(withJSONObject: body)
+      else { return nil }
+
+      return try? JSONDecoder().decode(type, from: data)
+    }
+
     // The paired Visor CA, trusted beside the system's anchors as the app's own requests trust it.
     func webView(
       _ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge
@@ -62,8 +70,11 @@ struct EditorWebView: UIViewRepresentable {
       guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
 
       switch type {
-      case "ready": editor.ready = true
+      case "ready": editor.pageReady()
       case "selection": editor.selected = body["selected"] as? Bool ?? false
+      case "comments": editor.received(body)
+      case "compose": editor.composing = Self.decode(CodeCommentRequest.self, body)
+      case "open": editor.open(body["ids"] as? [String] ?? [])
       default:
         #if DEBUG
           if type == "log" { editor.logs.append(body["text"] as? String ?? "") }
@@ -125,6 +136,7 @@ struct EditorWebView: UIViewRepresentable {
       web.isInspectable = true
     #endif
     editor.web = web
+    editor.kept = SentComments(origin: client.server.origin.absoluteString)
 
     let request = URLRequest(url: url)
 
@@ -149,18 +161,35 @@ struct EditorWebView: UIViewRepresentable {
   }
 }
 
-/// The editor page as the app drives it: whether it's ready and has a selection, and running its
-/// commands.
+/// The editor page as the app drives it: whether it's ready and has a selection, running its
+/// commands, and the comments on the open file.
 @Observable
 final class EditorBridge {
+  let folder: String
   var ready = false
   var selected = false
   /// Why the page didn't load, which otherwise leaves the screen blank.
   var problem: String?
+  /// The open file's comment threads, down the file.
+  var threads: [CodeThread] = []
+  /// Lines the page asked for a comment on.
+  var composing: CodeCommentRequest?
+  /// The thread a tapped marker opened.
+  var reading: String?
+  /// More than one thread starts on a tapped line, or the owner asked for them all.
+  var listing = false
   #if DEBUG
     var logs: [String] = []
   #endif
   @ObservationIgnored weak var web: WKWebView?
+  @ObservationIgnored var kept: SentComments?
+  // The page's sent comments are saved only once what was saved before is back in it, or an empty
+  // page would write over them.
+  @ObservationIgnored private var seeded = false
+
+  init(folder: String) {
+    self.folder = folder
+  }
 
   /// The page's commands the app offers, by their ids in `packages/editor/src/tab-commands.ts`.
   enum Command: String {
@@ -200,6 +229,56 @@ final class EditorBridge {
   func run(_ command: Command) {
     web?.evaluateJavaScript("window.visorPhone?.run('\(command.rawValue)')")
   }
+
+  func pageReady() {
+    ready = true
+
+    Task {
+      if let saved = kept?.load(folder), let sent = try? JSONSerialization.jsonObject(with: saved) {
+        _ = try? await call("seed", ["folder": folder, "sent": sent])
+      }
+
+      seeded = true
+    }
+  }
+
+  func received(_ body: [String: Any]) {
+    guard let report = EditorWebView.Coordinator.decode(CodeCommentReport.self, body), report.folder == folder
+    else { return }
+
+    threads = report.threads.ordered()
+
+    if seeded, let sent = body["kept"], let data = try? JSONSerialization.data(withJSONObject: sent) {
+      kept?.save(data, for: folder)
+    }
+  }
+
+  func open(_ ids: [String]) {
+    if ids.count == 1 { reading = ids.first } else if !ids.isEmpty { listing = true }
+  }
+
+  /// Asks the page (`visorPhone` in `commands/phone-host.ts`), with arguments rather than script
+  /// text, so nothing written can run.
+  @discardableResult
+  func call(_ method: String, _ input: [String: Any] = [:]) async throws -> Any? {
+    guard let web else { throw VisorError(status: 0, message: "The editor isn't open.") }
+
+    return try await web.callAsyncJavaScript(
+      "return await window.visorPhone[method](input)", arguments: ["method": method, "input": input],
+      contentWorld: .page)
+  }
+}
+
+/// The owner's sent comments in each folder of a Visor, which the editor's page would lose with its
+/// screen, since its storage doesn't outlive it.
+struct SentComments {
+  let origin: String
+
+  func load(_ folder: String) -> Data? { UserDefaults.standard.data(forKey: key(folder)) }
+
+  func save(_ data: Data, for folder: String) { UserDefaults.standard.set(data, forKey: key(folder)) }
+
+  private func key(_ folder: String) -> String { "editor.sentComments.\(origin).\(folder)" }
 }
 
 /// The editor's web view, whose edit menu adds the page's own actions on a selection.

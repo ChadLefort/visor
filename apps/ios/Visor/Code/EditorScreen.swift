@@ -1,13 +1,20 @@
 import SwiftUI
 import VisorKit
 
-/// A file in the web app's editor, under the app's own bar: Find file and Search there, and Comment,
-/// Explain, Fix and Definition floating over the code while something is selected.
+/// A file in the web app's editor, under the app's own bar: Find file, Search and Comments there, and
+/// Comment, Explain, Fix and Definition floating over the code while something is selected. Comments
+/// open in the app's own sheets.
 struct EditorScreen: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
   let path: String
-  @State private var editor = EditorBridge()
+  @State private var editor: EditorBridge
+
+  init(folder: CodeFolder, path: String) {
+    self.folder = folder
+    self.path = path
+    _editor = State(initialValue: EditorBridge(folder: folder.path))
+  }
 
   var body: some View {
     Group {
@@ -32,10 +39,18 @@ struct EditorScreen: View {
           "editor-log")
 
         if editor.ready { Text("ready").font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-ready") }
+
+        // Each thread's messages and whether it's open, like "threads 2-open".
+        Text(
+          "threads "
+            + editor.threads.map { "\($0.count)-\($0.isResolved ? "resolved" : "open")" }.joined(separator: ",")
+        )
+        .font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-threads")
       }
     #endif
     .overlay(alignment: .bottom) {
-      if editor.selected {
+      // A Visor without the phone host runs none of these, so they wait for it.
+      if editor.selected && editor.ready {
         HStack(spacing: 4) {
           ForEach([EditorBridge.Command.comment, .explain, .fix, .definition], id: \.self) { command in
             Button {
@@ -63,21 +78,32 @@ struct EditorScreen: View {
     .animation(.snappy, value: editor.selected)
     .navigationTitle((path as NSString).lastPathComponent)
     .navigationBarTitleDisplayMode(.inline)
+    .sheet(item: $editor.composing) { CommentComposer(request: $0, editor: editor).failureAlert() }
+    .sheet(item: Binding(get: { editor.reading.map(Reading.init) }, set: { editor.reading = $0?.id })) {
+      CommentThreadSheet(id: $0.id, editor: editor).failureAlert()
+    }
+    .sheet(isPresented: $editor.listing) { CommentList(editor: editor).failureAlert() }
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
-        Button(EditorBridge.Command.findFiles.title, systemImage: EditorBridge.Command.findFiles.symbol) {
-          editor.run(.findFiles)
-        }
-        Button(EditorBridge.Command.search.title, systemImage: EditorBridge.Command.search.symbol) {
-          editor.run(.search)
+        if editor.ready {
+          Button(EditorBridge.Command.findFiles.title, systemImage: EditorBridge.Command.findFiles.symbol) {
+            editor.run(.findFiles)
+          }
+          Button(EditorBridge.Command.search.title, systemImage: EditorBridge.Command.search.symbol) {
+            editor.run(.search)
+          }
+          Button("Comments", systemImage: "text.bubble") { editor.listing = true }
+            .badge(editor.threads.open)
         }
         // The same actions on the cursor's line when nothing is selected.
         Menu("Actions", systemImage: "sparkles") {
-          ForEach([EditorBridge.Command.comment, .explain, .fix, .definition, .save], id: \.self) { command in
-            Button(command.title, systemImage: command.symbol) { editor.run(command) }
-          }
+          if editor.ready {
+            ForEach([EditorBridge.Command.comment, .explain, .fix, .definition, .save], id: \.self) { command in
+              Button(command.title, systemImage: command.symbol) { editor.run(command) }
+            }
 
-          Divider()
+            Divider()
+          }
 
           // The app's own plain view, for a Visor whose editor can't be hosted yet.
           NavigationLink(value: Route.file(folder, path)) {
@@ -92,8 +118,16 @@ struct EditorScreen: View {
     var parts = URLComponents(url: client.server.origin, resolvingAgainstBaseURL: false)
 
     parts?.path = "/code"
-    parts?.queryItems = [.init(name: "folder", value: folder.path), .init(name: "file", value: path)]
+    // `phone` has the page leave out what the app's bar replaces from its first paint.
+    parts?.queryItems = [
+      .init(name: "folder", value: folder.path), .init(name: "file", value: path), .init(name: "phone", value: "true"),
+    ]
 
     return parts?.url
   }
+}
+
+/// A thread to show in a sheet, by its id.
+private struct Reading: Identifiable {
+  let id: String
 }
