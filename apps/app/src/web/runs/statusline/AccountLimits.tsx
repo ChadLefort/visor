@@ -242,7 +242,11 @@ export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage }) => {
   const meters = usage?.meters ?? [];
   const primary = usage?.primary;
   const peak = primary?.percentage ?? null;
-  const near = nearUsageLimit(meters.length ? Math.max(...meters.map((m) => m.percentage)) : null);
+
+  const near = nearUsageLimit(
+    meters.length ? Math.max(...meters.map(({ percentage }) => percentage)) : null,
+  );
+
   const peakIndex = meters.findIndex((limit) => limit.label === primary?.label);
   const stale = usage?.state !== 'loading' && (usage?.stale || account?.stale);
 
