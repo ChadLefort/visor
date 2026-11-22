@@ -25,6 +25,7 @@ import {
 import {
   createProviderUsage,
   type ProviderUsageSelection,
+  USAGE_TTL_MS,
 } from '@/server/models/usage/provider-usage';
 import { requireProject } from '@/server/repositories/repositories';
 import { runningBundle } from '@/server/runtime/app-bundle';
@@ -52,9 +53,9 @@ type ModelReadDependencies = {
   options: { modelOptions?: ApplicationModelsOptions };
 };
 
-// Each provider keeps to its reader's own five minute wait between reads, so a check every minute
-// reads each one again soon after its wait is over.
-const BACKGROUND_REFRESH_MS = 60_000;
+// Each provider keeps to its reader's own wait between reads, so checking five times as often reads
+// each one again soon after its wait is over.
+const BACKGROUND_REFRESH_MS = USAGE_TTL_MS / 5;
 
 // Usage comes through Visor's own CLI; tests pass a stand-in.
 export const createUsageReader = (config: Config, modelOptions?: ApplicationModelsOptions) => {

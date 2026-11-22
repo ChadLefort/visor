@@ -263,7 +263,7 @@ it('Start refuses with a reason, and a refusal starts nothing', async () => {
 
   await changeStored(app, remote.id, (stored) => {
     stored.workflow = TASK;
-    stored.workflowOn = 'https://cake.example';
+    stored.workflowOn = 'https://studio.example';
   });
   expect((await press(started, remote)).status).toBe(400);
 
@@ -542,7 +542,7 @@ it('two presses at once make one local task, and one ticket run', async () => {
 
 it('the app keeps the instance chosen for a todo through create and edit', async () => {
   const { request, cookie, create } = await fixture();
-  const start = { instance: 'https://cake.example', chat: true as const };
+  const start = { instance: 'https://studio.example', chat: true as const };
   const todo = await create({ ...draft, start });
 
   expect(todo.start).toEqual(start);

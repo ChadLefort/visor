@@ -60,6 +60,9 @@ export const userText = (content: UserInput) =>
     ? content
     : content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n');
 
+// Anthropic refuses an empty text block, so text with no words adds none.
+export const textBlocks = (text: string) => (text.trim() ? [{ type: 'text' as const, text }] : []);
+
 export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stages'> & {
   conversationId: ConversationId;
   owner: OwnerPrincipal;

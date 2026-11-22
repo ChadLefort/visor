@@ -186,7 +186,7 @@ export const certificateFingerprint = (pem: string) => new X509Certificate(pem).
 const newKeys = () => generateKeyPairSync('ec', { namedCurve: 'P-256' });
 
 /**
- * A new certificate authority, named for the instance it's on, like "Visor on Mac M3", which phones
+ * A new certificate authority, named for the instance it's on, like "Visor on Lab Mac", which phones
  * show when you trust it. It lasts ten years and may only vouch for `.local` names and private
  * addresses.
  */

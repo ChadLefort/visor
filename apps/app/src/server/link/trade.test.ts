@@ -123,20 +123,20 @@ test('signed calls send the link key and never follow a redirect; joining sends 
 });
 
 test('pinned authorities count only for .local names', () => {
-  const ca = createAuthority('Visor on Cake').certificate;
+  const ca = createAuthority('Visor on Studio').certificate;
 
   const state = {
     config: {
-      self: 'https://visor-m3.local:3141',
+      self: 'https://visor-lab.local:3141',
       key: `pil_${'a'.repeat(43)}`,
-      group: { master: 'https://visor-m3.local:3141', members: [], at: 0 },
+      group: { master: 'https://visor-lab.local:3141', members: [], at: 0 },
       shared: {},
       invites: [],
       cas: [ca],
     },
   } as never;
 
-  expect(pinnedTls(state, 'https://visor-cake.local:3141')).toMatchObject({
+  expect(pinnedTls(state, 'https://visor-studio.local:3141')).toMatchObject({
     tls: { ca: expect.arrayContaining([ca]) },
   });
   expect(pinnedTls(state, 'https://visor.example.com')).toEqual({});

@@ -94,7 +94,7 @@ test("shows a linked instance's report in its place, under its name and badge, w
     ],
     [
       { url: GLADOS, name: 'GLaDOS', color: '#1e4d8c', icon: 'server' },
-      { url: 'https://cake.example.test', name: 'Cake', icon: 'desktop' },
+      { url: 'https://studio.example.test', name: 'Studio', icon: 'desktop' },
     ],
   );
 

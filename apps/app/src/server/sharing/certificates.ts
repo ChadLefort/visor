@@ -128,9 +128,13 @@ const leaveGroup = async ({ row, read }: Store) => {
  * Visor's own certificate authority and the certificate this server holds, kept in the profile's
  * secrets. The authority is made once, the first time it's needed, and the server's certificate is
  * issued again when its name changes or it nears its end. A linked instance holds one from the
- * group's authority instead, as long as it serves.
+ * group's authority instead, as long as it serves. Adopting or leaving the group's calls `restart`,
+ * since the listener serves the certificate it had until then.
  */
-export const createCertificates = (row: SecretRow, now: () => number = Date.now) => {
+export const createCertificates = (
+  row: SecretRow,
+  { restart, now = Date.now }: { restart: () => Promise<void>; now?: () => number },
+) => {
   const serial = createSerial();
 
   // Nothing saved is no authority yet; something saved that doesn't parse is never written over.
@@ -186,7 +190,13 @@ export const createCertificates = (row: SecretRow, now: () => number = Date.now)
     /** Signs another linked instance's certificate with this instance's own authority. */
     sign: (publicKey: Uint8Array, hostname: string) =>
       serial(() => signMember(store, publicKey, hostname)),
-    adopt: (group: Parameters<typeof adoptGroup>[1]) => serial(() => adoptGroup(store, group)),
-    leave: () => serial(() => leaveGroup(store)),
+    adopt: async (group: Parameters<typeof adoptGroup>[1]) => {
+      await serial(() => adoptGroup(store, group));
+      await restart();
+    },
+    leave: async () => {
+      await serial(() => leaveGroup(store));
+      await restart();
+    },
   };
 };

@@ -97,11 +97,11 @@
       "kind": "other",
       "title": "Ship the export",
       "ref": "PROJ-9",
-      "detail": "Cake · Move to Ready to Test · In Review · api#3 approved",
+      "detail": "Studio · Move to Ready to Test · In Review · api#3 approved",
       "page": "/jira/PROJ-9",
       "instance": {
-        "url": "https://cake.example.test",
-        "name": "Cake",
+        "url": "https://studio.example.test",
+        "name": "Studio",
         "color": "#f5a623",
         "icon": "server"
       },
@@ -137,8 +137,8 @@
             "key": "PROJ-9"
           },
           "instance": {
-            "url": "https://cake.example.test",
-            "name": "Cake",
+            "url": "https://studio.example.test",
+            "name": "Studio",
             "color": "#f5a623",
             "icon": "server"
           }

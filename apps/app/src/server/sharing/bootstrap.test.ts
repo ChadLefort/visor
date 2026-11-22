@@ -5,13 +5,13 @@ import { createAuthority } from './authority';
 import { BOOTSTRAP_PORT, createBootstrap } from './bootstrap';
 import { publicAuthority } from './certificates';
 
-const authority = createAuthority('Visor on Mac M3');
+const authority = createAuthority('Visor on Lab Mac');
 
 const material = {
-  name: 'Mac M3',
-  label: 'Visor on Mac M3',
-  url: 'https://visor-m3.local:3141',
-  hostname: 'visor-m3.local',
+  name: 'Lab Mac',
+  label: 'Visor on Lab Mac',
+  url: 'https://visor-lab.local:3141',
+  hostname: 'visor-lab.local',
   address: '10.0.1.20',
   authority: publicAuthority(authority.certificate),
 };
@@ -39,7 +39,7 @@ const fixture = () => {
 
   const get = (
     path: string,
-    { client = '10.0.1.50', host = `visor-m3.local:${BOOTSTRAP_PORT}`, agent = IPHONE } = {},
+    { client = '10.0.1.50', host = `visor-lab.local:${BOOTSTRAP_PORT}`, agent = IPHONE } = {},
   ) =>
     handler?.(
       new Request(`http://${host}${path}`, { headers: { host, 'user-agent': agent } }),
@@ -67,7 +67,7 @@ test('it serves only at the LAN address, on 3140, while there is something to se
   f.bootstrap.update(material);
   expect(f.listened).toEqual([{ hostname: '10.0.1.20', port: BOOTSTRAP_PORT }]);
   expect(f.bootstrap.issue()?.url).toMatch(
-    /^http:\/\/visor-m3\.local:3140\/phone\?code=[\w-]{16}$/,
+    /^http:\/\/visor-lab\.local:3140\/phone\?code=[\w-]{16}$/,
   );
 });
 
@@ -82,12 +82,12 @@ test('the setup page, profile and certificate need a live code, from one device'
 
   expect(page.status).toBe(200);
   expect(page.headers.get('content-security-policy')).toContain(
-    'img-src https://visor-m3.local:3141',
+    'img-src https://visor-lab.local:3141',
   );
   expect(body).toContain('Set up this iPhone');
   expect(body).toContain(`visor://pair?origin=${encodeURIComponent(material.url)}&amp;ca=`);
   expect(body).toContain(
-    `&amp;caUrl=${encodeURIComponent(`http://visor-m3.local:3140/phone/ca.der?code=${code}`)}`,
+    `&amp;caUrl=${encodeURIComponent(`http://visor-lab.local:3140/phone/ca.der?code=${code}`)}`,
   );
   expect(body).toContain('sign in with your Visor password');
 
@@ -98,7 +98,7 @@ test('the setup page, profile and certificate need a live code, from one device'
   expect(plist).toContain('com.apple.security.root');
   expect(plist).toContain('com.apple.webClip.managed');
   expect(plist).toContain(Buffer.from(material.authority.der).toString('base64'));
-  expect(plist).toContain('<string>https://visor-m3.local:3141</string>');
+  expect(plist).toContain('<string>https://visor-lab.local:3141</string>');
 
   const der = new Uint8Array(await f.get(`/phone/ca.der?code=${code}`).arrayBuffer());
 
@@ -120,7 +120,7 @@ test('Android gets the certificate to install, and nothing else is served', asyn
 
   const code = codeOf(f.bootstrap.issue()?.url);
 
-  expect(await f.get(`/phone?code=${code}`, { agent: ANDROID }).text()).toContain('visor-m3.crt');
+  expect(await f.get(`/phone?code=${code}`, { agent: ANDROID }).text()).toContain('visor-lab.crt');
   expect(f.get(`/api/sharing?code=${code}`).status).toBe(404);
   expect(f.get(`/phone?code=${code}`, { host: 'evil.example:3140' }).status).toBe(404);
   expect(f.get(`/phone?code=${code}`, { host: `10.0.1.20:${BOOTSTRAP_PORT}` }).status).toBe(200);

@@ -6,7 +6,7 @@ import { localLabel } from '@visor/shared/network-names';
 import { createRateLimit } from '@/server/runtime/rate-limit';
 
 import { mobileconfig } from './mobileconfig';
-import { phonePage } from './phone-page';
+import { AUTHORITY_PATH, phonePage, PROFILE_PATH } from './phone-page';
 
 /** The plain HTTP port a phone opens first, before it trusts Visor's HTTPS one. */
 export const BOOTSTRAP_PORT = 3140;
@@ -17,7 +17,7 @@ const REQUESTS_PER_MINUTE = 120;
 /** What a phone gets: only public material, the authority's certificate and where Visor is. */
 export type PhoneMaterial = {
   name: string;
-  /** What iOS shows the profile as, like "Visor on Mac M3". */
+  /** What iOS shows the profile as, like "Visor on Lab Mac". */
   label: string;
   /** Visor's HTTPS address. */
   url: string;
@@ -72,6 +72,9 @@ const download = (body: string | Uint8Array, type: string, file: string) =>
     },
   });
 
+const certificateName = (material: PhoneMaterial, extension: string) =>
+  `${localLabel(material.hostname)}.${extension}`;
+
 const page = (material: PhoneMaterial, code: string, request: Request) => {
   const nonce = randomBytes(16).toString('base64');
   const android = /Android/i.test(request.headers.get('user-agent') ?? '');
@@ -83,8 +86,8 @@ const page = (material: PhoneMaterial, code: string, request: Request) => {
       url: material.url,
       code,
       fingerprint: plainFingerprint(material.authority.fingerprint),
-      authorityUrl: `http://${material.hostname}:${BOOTSTRAP_PORT}/phone/ca.der?code=${encodeURIComponent(code)}`,
-      fileName: `${localLabel(material.hostname)}.crt`,
+      authorityUrl: `http://${material.hostname}:${BOOTSTRAP_PORT}${AUTHORITY_PATH}?code=${encodeURIComponent(code)}`,
+      fileName: certificateName(material, 'crt'),
       nonce,
     }),
     {
@@ -97,33 +100,31 @@ const page = (material: PhoneMaterial, code: string, request: Request) => {
   );
 };
 
+type Route = (material: PhoneMaterial, code: string, request: Request) => Response;
+
 // Each route hands out public material only; the code just keeps the page from being found.
-const ROUTES: Record<
-  string,
-  (material: PhoneMaterial, code: string, request: Request) => Response
-> = {
-  '/phone': page,
-  '/phone/visor.mobileconfig': (material) =>
+const DOWNLOADS: Record<string, Route> = {
+  [PROFILE_PATH]: (material) =>
     download(
       mobileconfig({ ...material.authority, label: material.label, url: material.url }),
       'application/x-apple-aspen-config',
       'visor.mobileconfig',
     ),
-  '/phone/ca.der': (material) =>
+  [AUTHORITY_PATH]: (material) =>
     download(
       material.authority.der,
       'application/x-x509-ca-cert',
-      `${localLabel(material.hostname)}.crt`,
+      certificateName(material, 'crt'),
     ),
   '/phone/ca.pem': (material) =>
     download(
       material.authority.certificate,
       'application/x-pem-file',
-      `${localLabel(material.hostname)}.pem`,
+      certificateName(material, 'pem'),
     ),
 };
 
-const DOWNLOADS = new Set(['/phone/visor.mobileconfig', '/phone/ca.der', '/phone/ca.pem']);
+const ROUTES: Record<string, Route> = { '/phone': page, ...DOWNLOADS };
 
 type BootstrapState = {
   codes: Map<string, Code>;
@@ -169,7 +170,7 @@ const handle = (state: BootstrapState, request: Request, client: string | undefi
 
   if (!entry || !code) return ended();
 
-  if (DOWNLOADS.has(url.pathname) && !entry.counted) {
+  if (Object.hasOwn(DOWNLOADS, url.pathname) && !entry.counted) {
     entry.counted = true;
     state.onSetUp();
   }

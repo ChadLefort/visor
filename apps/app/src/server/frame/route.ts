@@ -1,6 +1,7 @@
 import {
   FRAME_API_PATH,
   FRAME_APP_HEADER,
+  FRAME_AUTHORITIES_MAX,
   FRAME_CA_HEADER,
   FRAME_COOKIE,
   FRAME_ROUTES,
@@ -101,7 +102,9 @@ const SHA256 = /^[0-9a-f]{64}$/;
 const authoritiesReport = (header: string | undefined) => {
   const authorities = header?.split(',');
 
-  return authorities && authorities.length <= 4 && authorities.every((item) => SHA256.test(item))
+  return authorities &&
+    authorities.length <= FRAME_AUTHORITIES_MAX &&
+    authorities.every((item) => SHA256.test(item))
     ? { authorities }
     : {};
 };

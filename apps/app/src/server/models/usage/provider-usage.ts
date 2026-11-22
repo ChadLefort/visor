@@ -394,14 +394,16 @@ const closeUsage = async (context: UsageContext) => {
   await within(Promise.allSettled([...context.operations]), 1500, []);
 };
 
+// Providers rate-limit their usage endpoints, so read rarely and lean on the last good result.
+export const USAGE_TTL_MS = 5 * 60_000;
+
 export const createProviderUsage = (options: ProviderUsageOptions) => {
   const context: UsageContext = {
     options,
     cache: new Map(),
     operations: new Set(),
     now: options.now ?? Date.now,
-    // Providers rate-limit their usage endpoints, so read rarely and lean on the last good result.
-    ttl: options.ttlMs ?? 300000,
+    ttl: options.ttlMs ?? USAGE_TTL_MS,
     transport:
       options.transport ??
       (options.executable

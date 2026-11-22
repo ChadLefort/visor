@@ -185,11 +185,11 @@ test("reads a linked item without an origin, as older instances send, and one it
 });
 
 test('an orchestrator carries its runs, each with the instance it lives on, its page there and its provider', () => {
-  const cake = {
-    key: 'chat-split-cake',
-    title: 'Note from Cake',
+  const studio = {
+    key: 'chat-split-studio',
+    title: 'Note from Studio',
     state: 'working' as const,
-    instance: { url: 'https://cake.example.test', name: 'Cake', key: 'chat-there' },
+    instance: { url: 'https://studio.example.test', name: 'Studio', key: 'chat-there' },
     provider: 'openai',
   };
 
@@ -198,7 +198,7 @@ test('an orchestrator carries its runs, each with the instance it lives on, its 
     key: 'chat-split',
     status: 'running',
     runsWaiting: [{ key: 'chat-here', summary: 'Note from this Mac', kind: 'question' }],
-    runs: [cake],
+    runs: [studio],
   };
 
   const run: Ticket = {
@@ -230,7 +230,7 @@ test('an orchestrator carries its runs, each with the instance it lives on, its 
       provider: 'anthropic',
       instance: { ...self, key: 'chat-here', path: '/chat/chat-here' },
     },
-    cake,
+    studio,
   ]);
   expect(sent.find((item) => item.key === 'chat-here')?.runs).toBeUndefined();
 
@@ -244,9 +244,9 @@ test('an orchestrator carries its runs, each with the instance it lives on, its 
 test('sends an idle orchestrator with runs on other instances as a split, and a working one as an item', () => {
   const elsewhere = {
     key: 'run-1',
-    title: 'Note from Cake',
+    title: 'Note from Studio',
     state: 'handed-back' as const,
-    instance: { url: 'https://cake.example.test', name: 'Cake', key: 'chat-cake' },
+    instance: { url: 'https://studio.example.test', name: 'Studio', key: 'chat-studio' },
   };
 
   const idle = { ...chat, key: 'chat-idle', runs: [elsewhere] };

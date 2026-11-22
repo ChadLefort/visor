@@ -57,9 +57,9 @@ test('Combine hears that a run on another instance may start from another commit
   const remote: StoredRun = {
     ...RUNS[0],
     key: 'task-4',
-    line: 'cake',
-    title: 'Cake part',
-    instance: { url: 'https://cake.example.test', name: 'Cake' },
+    line: 'studio',
+    title: 'Studio part',
+    instance: { url: 'https://studio.example.test', name: 'Studio' },
   } as StoredRun;
 
   expect(splitStageNote([...RUNS, remote], orchestrator({}), workflow)).toContain(

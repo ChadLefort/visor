@@ -22,7 +22,7 @@ const spawnPublisher: Spawn = (command) =>
  */
 export const createAdvertiser = (
   mdns: Pick<Mdns, 'advertCommands' | 'stopStaleAdverts'>,
-  spawn?: Spawn,
+  spawn: Spawn = spawnPublisher,
 ) => {
   let running: { key: string; publishers: Publisher[] } | undefined;
   let started = false;
@@ -34,11 +34,11 @@ export const createAdvertiser = (
   };
 
   const start = (commands: string[][]) => {
-    if (!spawn && !started) mdns.stopStaleAdverts();
+    if (!started) mdns.stopStaleAdverts();
 
     started = true;
 
-    return commands.map(spawn ?? spawnPublisher);
+    return commands.map(spawn);
   };
 
   return {

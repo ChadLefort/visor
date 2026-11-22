@@ -270,7 +270,7 @@ test('a write in Visor has GitHub and Jira read again before Needs you answers',
 });
 
 describe("linked instances' Needs you", () => {
-  const CAKE = { url: 'https://cake.example.test', name: 'Cake', color: '#f5a623' };
+  const STUDIO = { url: 'https://studio.example.test', name: 'Studio', color: '#f5a623' };
 
   const moveToTest: NeedsYouItem = {
     id: 'jira:PROJ-9:ready-for-qa',
@@ -293,14 +293,14 @@ describe("linked instances' Needs you", () => {
     const answer = await createNeeds(
       needsDependencies({
         dashboard: async () => jiraDashboard(),
-        linked: async () => [{ instance: CAKE, items: [], needs: [moveToTest] }],
+        linked: async () => [{ instance: STUDIO, items: [], needs: [moveToTest] }],
         now: () => NOW,
       }),
     ).read();
 
     expect(NeedsSchema.parse(answer)).toEqual(answer);
     expect(answer.rows.map(({ id, instance }) => [id, instance])).toEqual([
-      ['jira:PROJ-9:ready-for-qa', CAKE],
+      ['jira:PROJ-9:ready-for-qa', STUDIO],
     ]);
   });
 
@@ -314,7 +314,7 @@ describe("linked instances' Needs you", () => {
         linked: async () => {
           asked += 1;
 
-          return [{ instance: CAKE, items: [], needs: [moveToTest] }];
+          return [{ instance: STUDIO, items: [], needs: [moveToTest] }];
         },
         pulls: () => deferred<GithubPulls>().promise,
         now: () => NOW,
@@ -345,13 +345,15 @@ describe("linked instances' Needs you", () => {
         }),
       ).read();
 
-    const away = await read([{ instance: CAKE, items: [], error: "Cake isn't answering." }]);
+    const away = await read([{ instance: STUDIO, items: [], error: "Studio isn't answering." }]);
 
     expect(away.rows).toEqual([]);
     expect(away.stale).toEqual([]);
     expect(away.dismissed.map(({ key }) => key)).toEqual([dismissal.key]);
 
     // Back and no longer listing it, the dismissal hides nothing.
-    expect((await read([{ instance: CAKE, items: [], needs: [] }])).stale).toEqual([dismissal.key]);
+    expect((await read([{ instance: STUDIO, items: [], needs: [] }])).stale).toEqual([
+      dismissal.key,
+    ]);
   });
 });

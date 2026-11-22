@@ -669,14 +669,14 @@ it('sends literal text word for word: no skill, subagent, workflow or comment is
     profileAgents: join(root, 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
-    mentionInstances: () => [{ name: 'Cake', url: 'https://cake.example', handle: 'cake' }],
+    mentionInstances: () => [{ name: 'Studio', url: 'https://studio.example', handle: 'studio' }],
     literal: true,
   });
 
   for (const content of [
     '@subagent review the login',
     '/skill:tidy the desk',
-    '@workflow:research-only look first @cake',
+    '@workflow:research-only look first @studio',
   ]) {
     await createChat({ content, mode: 'folder' });
 
@@ -695,10 +695,10 @@ it('sends literal text word for word: no skill, subagent, workflow or comment is
     profileAgents: join(root, 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
-    mentionInstances: () => [{ name: 'Cake', url: 'https://cake.example', handle: 'cake' }],
+    mentionInstances: () => [{ name: 'Studio', url: 'https://studio.example', handle: 'studio' }],
   });
 
-  await owners({ content: 'look first @cake', mode: 'folder' });
+  await owners({ content: 'look first @studio', mode: 'folder' });
   expect(admitted.at(-1)?.sendNote).toEqual({ handOffs: [] });
-  expect(admitted.at(-1)?.description).toBe('look first @cake');
+  expect(admitted.at(-1)?.description).toBe('look first @studio');
 });

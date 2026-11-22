@@ -14,14 +14,14 @@ import { issue, jiraDashboard, pull, pulls } from './needs.fixture';
 import pageCases from './row-pages.fixtures.json';
 import { type Clock, needDismissals, needRow, needRows, type NeedsInput } from './rows';
 
-const CAKE = { url: 'https://cake.example.test', name: 'Cake' };
+const STUDIO = { url: 'https://studio.example.test', name: 'Studio' };
 
 const linked: LinkedNow = [
   {
-    instance: CAKE,
+    instance: STUDIO,
     items: [
       {
-        key: 'chat-cake',
+        key: 'chat-studio',
         kind: 'chat',
         summary: 'Water the plants',
         status: 'waiting',
@@ -62,7 +62,7 @@ describe('Needs you on the server', () => {
       // Longest waiting first; PROJ-2's agent row stands for its Jira handoff.
       'TEST-1',
       'PROJ-2',
-      'https://cake.example.test:chat-cake',
+      'https://studio.example.test:chat-studio',
       'server:c0re:down',
       'pull:PROJ-1:failing',
       'jira:PROJ-3:qa-passed',
@@ -117,13 +117,13 @@ describe('Needs you on the server', () => {
       primary: true,
     });
     expect(byId.get('TEST-1')?.detail).toBe('Needs a token');
-    expect(byId.get('https://cake.example.test:chat-cake')).toMatchObject({
-      detail: 'Cake · Which ones?',
-      instance: CAKE,
-      linkedKey: 'chat-cake',
+    expect(byId.get('https://studio.example.test:chat-studio')).toMatchObject({
+      detail: 'Studio · Which ones?',
+      instance: STUDIO,
+      linkedKey: 'chat-studio',
       actions: [],
     });
-    expect(byId.get('https://cake.example.test:chat-cake')?.conversation).toBeUndefined();
+    expect(byId.get('https://studio.example.test:chat-studio')?.conversation).toBeUndefined();
     expect(byId.get('pull:PROJ-1:failing')).toMatchObject({
       kind: 'other',
       ref: 'PROJ-1',
@@ -153,9 +153,9 @@ describe('Needs you on the server', () => {
       key: 'chat-ask',
       kind: 'chat',
       status: 'waiting',
-      summary: 'Ask the studio',
+      summary: 'Ask the den',
       remoteWaiting: {
-        instance: { url: 'https://studio.example.test', name: 'Studio' },
+        instance: { url: 'https://den.example.test', name: 'Den' },
         chat: { key: 'chat-there', summary: 'Pick a palette' },
         kind: 'question',
       },
@@ -170,7 +170,7 @@ describe('Needs you on the server', () => {
 
     const [chat, review] = rows(needs);
 
-    expect(chat?.detail).toBe('Studio asks a question');
+    expect(chat?.detail).toBe('Den asks a question');
     expect(review).toMatchObject({
       kind: 'review',
       detail: 'Review PR · Requested by glados on storefront#1',
@@ -188,8 +188,8 @@ describe('Needs you on the server', () => {
   });
 });
 
-// A handoff Cake lists for itself and shares, as the service marks it with Cake.
-const fromCake = (fields: Partial<NeedsYouItem> = {}): NeedsYouItem => ({
+// A handoff Studio lists for itself and shares, as the service marks it with Studio.
+const fromStudio = (fields: Partial<NeedsYouItem> = {}): NeedsYouItem => ({
   id: 'jira:PROJ-9:ready-for-qa',
   kind: 'jira',
   state: 'ready-for-qa',
@@ -200,11 +200,11 @@ const fromCake = (fields: Partial<NeedsYouItem> = {}): NeedsYouItem => ({
   reason: 'In Review · api#3 approved',
   target: { kind: 'jira', key: 'PROJ-9' },
   pulls: ['example/api#3'],
-  instance: CAKE,
+  instance: STUDIO,
   ...fields,
 });
 
-const reviewOnCake = fromCake({
+const reviewOnStudio = fromStudio({
   id: 'review:example/api#4:review',
   kind: 'review',
   state: 'review',
@@ -231,7 +231,7 @@ test.each(PageCasesSchema.parse(pageCases))(
 
 describe("linked instances' own rows", () => {
   test("show among this instance's by what can wait least, each marked with its instance", () => {
-    const found = rows(input({ shared: [reviewOnCake, fromCake()] }));
+    const found = rows(input({ shared: [reviewOnStudio, fromStudio()] }));
 
     expect(found.map(({ id }) => id).slice(-5)).toEqual([
       'server:c0re:down',
@@ -244,13 +244,13 @@ describe("linked instances' own rows", () => {
     expect(found.find(({ id }) => id === 'jira:PROJ-9:ready-for-qa')).toMatchObject({
       kind: 'other',
       ref: 'PROJ-9',
-      detail: 'Cake · Move to Ready to Test · In Review · api#3 approved',
-      instance: CAKE,
-      source: { kind: 'need', need: { instance: CAKE } },
+      detail: 'Studio · Move to Ready to Test · In Review · api#3 approved',
+      instance: STUDIO,
+      source: { kind: 'need', need: { instance: STUDIO } },
     });
     expect(found.find(({ id }) => id === 'review:example/api#4:review')?.instance).toEqual({
-      ...CAKE,
-      color: instanceColor(CAKE),
+      ...STUDIO,
+      color: instanceColor(STUDIO),
     });
   });
 
@@ -258,8 +258,8 @@ describe("linked instances' own rows", () => {
     const found = ids(
       input({
         shared: [
-          // The pull request this instance's own row is about, as Cake words it.
-          fromCake({
+          // The pull request this instance's own row is about, as Studio words it.
+          fromStudio({
             id: 'pull:PROJ-1:feedback',
             kind: 'pull',
             state: 'feedback',
@@ -268,10 +268,10 @@ describe("linked instances' own rows", () => {
             pulls: ['example/storefront#1'],
           }),
           // The same review request from two instances.
-          reviewOnCake,
-          { ...reviewOnCake, instance: { url: 'https://studio.example.test', name: 'Studio' } },
+          reviewOnStudio,
+          { ...reviewOnStudio, instance: { url: 'https://den.example.test', name: 'Den' } },
           // A ticket whose agent waits here.
-          fromCake({ id: 'jira:PROJ-2:ready-for-qa', key: 'PROJ-2', label: 'PROJ-2' }),
+          fromStudio({ id: 'jira:PROJ-2:ready-for-qa', key: 'PROJ-2', label: 'PROJ-2' }),
         ],
       }),
     );
@@ -282,12 +282,12 @@ describe("linked instances' own rows", () => {
   });
 
   test("a todo on another instance is only dismissed here, since it's done there", () => {
-    const due = fromCake({
-      id: 'todo:todo-cake:2026-11-11T11:00:00.000Z',
+    const due = fromStudio({
+      id: 'todo:todo-studio:2026-11-11T11:00:00.000Z',
       kind: 'todo',
       state: 'due',
       key: undefined,
-      target: { kind: 'todo', id: 'todo-cake' },
+      target: { kind: 'todo', id: 'todo-studio' },
       pulls: [],
     });
 
@@ -335,8 +335,8 @@ describe('dismissals', () => {
   });
 
   test("one here hides a linked instance's row, and isn't stale while that instance lists it", () => {
-    const needs = input({ shared: [fromCake()] });
-    const dismissal = { ...needDismissal(fromCake(), 'dismiss', CLOCK), at: LONG_AGO };
+    const needs = input({ shared: [fromStudio()] });
+    const dismissal = { ...needDismissal(fromStudio(), 'dismiss', CLOCK), at: LONG_AGO };
     const dismissing = { ...needs, dashboard: { ...needs.dashboard, needDismissals: [dismissal] } };
 
     expect(ids(dismissing)).not.toContain('jira:PROJ-9:ready-for-qa');
