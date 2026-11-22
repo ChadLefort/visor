@@ -25,6 +25,7 @@ import {
   record,
   ResponseTooLarge,
 } from './cdp';
+import { isThisComputer } from './local-address';
 import { changedLines, formatTree, MAX_LINES, type Numbering } from './snapshot';
 
 // The pages an item owns: its desktop browser pane, or its private context in configured Chrome.
@@ -100,9 +101,7 @@ const MUTATION_RESULTS = {
 export class AddressRefused extends Error {}
 
 const refuseLocal = (url: URL) => {
-  const loopback = LOOPBACK_HOSTS.includes(url.hostname) || url.hostname.endsWith('.localhost');
-
-  if (!['http:', 'https:'].includes(url.protocol) || loopback)
+  if (!['http:', 'https:'].includes(url.protocol) || isThisComputer(url.hostname))
     throw new AddressRefused(
       'A pane on another computer opens only web addresses, never its files or loopback.',
     );

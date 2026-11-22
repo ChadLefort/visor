@@ -9,6 +9,10 @@ test('a relayed pane opens only web addresses off this computer', () => {
     'http://localhost/',
     'http://[::1]/',
     'http://app.localhost/',
+    'http://localhost./',
+    'http://127.0.0.2/',
+    'http://0.0.0.0/',
+    'http://[::ffff:127.0.0.1]/',
   ]) {
     expect(() => webUrl(address, { relayed: true })).toThrow(AddressRefused);
   }
