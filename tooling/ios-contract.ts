@@ -23,6 +23,7 @@ import {
 import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import { GITHUB_IMAGE_PATHS } from '@visor/shared/images/github-images';
 import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
+import { INSTANCE_ICONS } from '@visor/shared/instances';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira-boards';
@@ -127,6 +128,8 @@ export const iosContract = () =>
         palette: theme.palette,
         terminal: terminalPalette(theme, readablePalette(theme)),
       })),
+      // What the app reads for itself before any Visor answers: the badges a nearby one may advertise.
+      instanceIcons: INSTANCE_ICONS,
     },
     null,
     2,

@@ -2,29 +2,35 @@ import Testing
 
 @testable import VisorKit
 
-@Test func readsANearbyVisorsAdvertAsTheServerDoes() {
-  let found = NearbyVisor(
-    service: "Studio",
-    txt: [
-      "id": "4f1c2a9e7b3d5a60", "v": "1", "url": "https://visor-studio.example.com", "name": "Studio",
-      "color": "#6b6b6b", "icon": "apple", "ca": String(repeating: "8a", count: 32),
-    ])
+private struct AdvertCase: Decodable {
+  struct Found: Decodable {
+    let id: String
+    let name: String
+    let url: String
+    let color: String?
+    let icon: String?
+    let ca: String?
+  }
 
-  #expect(found?.name == "Studio")
-  #expect(found?.url.host() == "visor-studio.example.com")
-  #expect(found?.caHash?.count == 64)
+  let name: String
+  let service: String
+  let txt: [String: String]
+  let found: Found?
 }
 
-@Test func leavesOutAdvertsItCantTrustTheShapeOf() {
-  #expect(NearbyVisor(service: "x", txt: ["id": "nothex", "v": "1", "url": "https://a.local"]) == nil)
-  #expect(NearbyVisor(service: "x", txt: ["id": "4f1c2a9e7b3d5a60", "v": "1", "url": "ftp://a.local"]) == nil)
-  #expect(NearbyVisor(service: "x", txt: ["id": "4f1c2a9e7b3d5a60", "url": "https://a.local"]) == nil)
-}
+@Test func readsNearbyAdvertsAsTheServerDoes() throws {
+  let cases = try sharedFixture("apps/app/src/server/sharing/adverts.fixtures.json", as: [AdvertCase].self)
 
-@Test func namesAnAdvertWithoutANameByItsService() {
-  let found = NearbyVisor(
-    service: "Desk", txt: ["id": "4f1c2a9e7b3d5a60", "v": "1", "url": "https://desk.local", "color": "red"])
+  try #require(!cases.isEmpty)
 
-  #expect(found?.name == "Desk")
-  #expect(found?.color == nil)
+  for item in cases {
+    let found = NearbyVisor(service: item.service, txt: item.txt)
+
+    #expect(found?.id == item.found?.id, "\(item.name)")
+    #expect(found?.name == item.found?.name, "\(item.name)")
+    #expect(found?.url.absoluteString == item.found?.url, "\(item.name)")
+    #expect(found?.color == item.found?.color, "\(item.name)")
+    #expect(found?.icon == item.found?.icon, "\(item.name)")
+    #expect(found?.caHash == item.found?.ca, "\(item.name)")
+  }
 }

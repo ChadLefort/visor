@@ -5570,5 +5570,20 @@
         "brightWhite": "#073642"
       }
     }
+  ],
+  "instanceIcons": [
+    "laptop",
+    "desktop",
+    "server",
+    "home",
+    "cloud",
+    "apple",
+    "ubuntu",
+    "debian",
+    "fedora",
+    "arch",
+    "nixos",
+    "linux",
+    "raspberry-pi"
   ]
 }

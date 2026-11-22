@@ -1,0 +1,166 @@
+[
+  {
+    "name": "a whole advert",
+    "service": "Mac M3",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://visor-m3.local:3141",
+      "name": "Mac M3",
+      "color": "#4ec9b0",
+      "icon": "laptop",
+      "ca": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "found": {
+      "id": "4f1c2a9e7b3d5a60",
+      "name": "Mac M3",
+      "url": "https://visor-m3.local:3141",
+      "color": "#4ec9b0",
+      "icon": "laptop",
+      "ca": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  },
+  {
+    "name": "plain HTTP",
+    "service": "Cake",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "http://visor-cake.local:3141"
+    },
+    "found": null
+  },
+  {
+    "name": "no id",
+    "service": "Cake",
+    "txt": {
+      "v": "1",
+      "url": "https://visor-cake.local:3141"
+    },
+    "found": null
+  },
+  {
+    "name": "an id that is not 16 hex digits",
+    "service": "Cake",
+    "txt": {
+      "id": "4F1C2A9E7B3D5A60",
+      "v": "1",
+      "url": "https://visor-cake.local:3141"
+    },
+    "found": null
+  },
+  {
+    "name": "no version",
+    "service": "Cake",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "url": "https://visor-cake.local:3141"
+    },
+    "found": null
+  },
+  {
+    "name": "an address with a path",
+    "service": "Cake",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://visor-cake.local:3141/app"
+    },
+    "found": null
+  },
+  {
+    "name": "an address with a capital in its host",
+    "service": "Cake",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://Visor-cake.local:3141"
+    },
+    "found": null
+  },
+  {
+    "name": "an address that names the default port",
+    "service": "Cake",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://visor-cake.local:443"
+    },
+    "found": null
+  },
+  {
+    "name": "a badge it does not know is dropped",
+    "service": "Cake",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://visor-cake.local:3141",
+      "color": "teal",
+      "icon": "rocket",
+      "ca": "abc"
+    },
+    "found": {
+      "id": "4f1c2a9e7b3d5a60",
+      "name": "Cake",
+      "url": "https://visor-cake.local:3141"
+    }
+  },
+  {
+    "name": "no name takes the service name",
+    "service": "Cake",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://visor-cake.local:3141"
+    },
+    "found": {
+      "id": "4f1c2a9e7b3d5a60",
+      "name": "Cake",
+      "url": "https://visor-cake.local:3141"
+    }
+  },
+  {
+    "name": "a name with spaces around it takes the service name",
+    "service": "Cake",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://visor-cake.local:3141",
+      "name": " Tower "
+    },
+    "found": {
+      "id": "4f1c2a9e7b3d5a60",
+      "name": "Cake",
+      "url": "https://visor-cake.local:3141"
+    }
+  },
+  {
+    "name": "a name over 40 characters takes the service name, cut to 40",
+    "service": "A service name that runs well past forty characters",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://visor-cake.local:3141",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "found": {
+      "id": "4f1c2a9e7b3d5a60",
+      "name": "A service name that runs well past forty",
+      "url": "https://visor-cake.local:3141"
+    }
+  },
+  {
+    "name": "a blank service name takes the host",
+    "service": "   ",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://visor-cake.local:3141"
+    },
+    "found": {
+      "id": "4f1c2a9e7b3d5a60",
+      "name": "visor-cake.local",
+      "url": "https://visor-cake.local:3141"
+    }
+  }
+]

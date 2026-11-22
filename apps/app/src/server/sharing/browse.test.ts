@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import adverts from './adverts.fixtures.json';
 import { avahiFound, browsedNames, browseVisors, foundFrom, lookedUpPairs } from './browse';
 import { mdnsFor } from './mdns';
 
@@ -34,12 +35,14 @@ test('Avahi browsing reads resolved rows', () => {
   ).toEqual([{ id: CAKE, name: 'Cake', url: 'https://visor-cake.local:3141', ca: CA }]);
 });
 
-test("an advertisement that isn't Visor's, or isn't HTTPS, is left out, and a bad badge is dropped", () => {
-  expect(foundFrom('X', ['v=1', `id=${CAKE}`, 'url=http://visor-cake.local:3141'])).toBeUndefined();
-  expect(foundFrom('X', ['v=1', 'url=https://visor-cake.local:3141'])).toBeUndefined();
-  expect(
-    foundFrom('Cake', [`id=${CAKE}`, 'v=1', 'url=https://visor-cake.local:3141', 'icon=rocket']),
-  ).toEqual({ id: CAKE, name: 'Cake', url: 'https://visor-cake.local:3141' });
+// The iPhone app reads the same cases, since it browses for itself.
+test.each(adverts)('an advert: $name', ({ service, txt, found }) => {
+  const parsed: unknown = foundFrom(
+    service,
+    Object.entries(txt).map(([key, value]) => `${key}=${value}`),
+  );
+
+  expect(parsed).toEqual(found ?? undefined);
 });
 
 test('browsing leaves this instance out and asks each name once', async () => {
