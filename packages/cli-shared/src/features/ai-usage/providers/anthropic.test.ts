@@ -155,8 +155,9 @@ it('adds no model window when the account has none, or only ones it cannot name'
   ).toEqual(['5-hour limit', 'Weekly limit']);
 });
 
-it("puts the work account's extra usage spend beside its share, in its currency", async () => {
+it("puts extra usage's spend beside its share, in its currency, for Pi's sign-in and Claude Code's", async () => {
   piToken = { token: 'pi-token' };
+  signIn();
 
   const extra = {
     is_enabled: true,
@@ -166,16 +167,15 @@ it("puts the work account's extra usage spend beside its share, in its currency"
     monthly_limit: 50000,
   };
 
-  const anthropic = await fetchReadOnlyAnthropicUsage(
-    answering({ five_hour: { utilization: 10 }, extra_usage: { ...extra, utilization: 24 } }),
-  );
+  const body = { five_hour: { utilization: 10 }, extra_usage: { ...extra, utilization: 24 } };
 
-  expect(anthropic?.limits.at(-1)).toMatchObject({
-    label: 'Extra usage',
-    kind: 'extra',
-    percentage: 24,
-    amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
-  });
+  for (const read of [fetchReadOnlyAnthropicUsage, fetchReadOnlyClaudeCodeUsage])
+    expect((await read(answering(body)))?.limits.at(-1)).toMatchObject({
+      label: 'Extra usage',
+      kind: 'extra',
+      percentage: 24,
+      amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
+    });
 
   // Without a share of its own, the spend against the limit gives it.
   const unshared = await fetchReadOnlyAnthropicUsage(answering({ extra_usage: extra }));
