@@ -87,7 +87,7 @@ struct SharedItems {
       _ = provider.loadFileRepresentation(for: .image) { url, _, _ in
         let source = url.flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }
 
-        guard let source, let attachment = ImageAttachment.downscaled(source),
+        guard let source, let attachment = ImageAttachment.shrunk(source),
           let preview = ImageAttachment.thumbnail(source, side: 168)
         else { return done.resume(returning: nil) }
 
@@ -116,7 +116,7 @@ struct SharedItems {
 
         guard size <= limit else {
           return done.resume(
-            returning: .failure(Problem(message: "\(name) is over \(UploadedFile.formatSize(Double(limit))).")))
+            returning: .failure(Problem(message: UploadedFile.tooLarge(name))))
         }
 
         let copy = folder.appending(path: UUID().uuidString)

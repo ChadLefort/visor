@@ -3,18 +3,17 @@ import ImageIO
 import UniformTypeIdentifiers
 
 extension ImageAttachment {
-  /// The longest side a shared picture keeps. A screenshot stays legible, and a camera photo shrinks
-  /// to a size the agent reads as well.
-  public static let sharedSide = 2048
+  /// The longest side a picture sent with a message keeps. A screenshot stays legible, and a camera
+  /// photo shrinks to a size the agent reads as well.
+  public static let longestSide = 2048
 
-  /// A picture as a JPEG the server takes, read from its file without decoding it whole: ImageIO
-  /// draws it no larger than `side` on its longest edge, so a share extension's small memory holds
-  /// even a large photo, then the quality steps down, as the app's composer does, until its base64
-  /// fits the server's limit.
-  public static func downscaled(
-    _ source: CGImageSource, side: Int = sharedSide, limit: Int = AttachmentLimits.server.imageLength
-  ) -> ImageAttachment? {
-    guard let image = thumbnail(source, side: side) else { return nil }
+  /// A picture as a JPEG the server takes, read without decoding it whole: ImageIO draws it no larger
+  /// than `longestSide` on its longest edge, so a share extension's small memory holds even a large
+  /// photo, then the quality steps down until its base64 fits the server's limit.
+  public static func shrunk(_ source: CGImageSource) -> ImageAttachment? {
+    guard let image = thumbnail(source, side: longestSide) else { return nil }
+
+    let limit = AttachmentLimits.server.imageLength
 
     var quality = 0.85
 
@@ -30,6 +29,11 @@ extension ImageAttachment {
     }
 
     return nil
+  }
+
+  /// A picture's encoded bytes, like a photo the library hands over, shrunk the same way.
+  public static func shrunk(_ data: Data) -> ImageAttachment? {
+    CGImageSourceCreateWithData(data as CFData, nil).flatMap(shrunk)
   }
 
   /// A picture no larger than `side` on its longest edge, turned the way its camera held it.

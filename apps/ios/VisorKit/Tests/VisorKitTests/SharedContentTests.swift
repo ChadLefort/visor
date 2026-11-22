@@ -127,16 +127,15 @@ import UniformTypeIdentifiers
 
 @Test func aLargePictureShrinksToFitTheServer() throws {
   let large = try #require(picture(width: 4000, height: 3000))
-  let attachment = try #require(ImageAttachment.downscaled(large))
+  let attachment = try #require(ImageAttachment.shrunk(large))
   let data = try #require(Data(base64Encoded: attachment.data))
   let shrunk = try #require(CGImageSourceCreateWithData(data as CFData, nil))
   let properties = try #require(CGImageSourceCopyPropertiesAtIndex(shrunk, 0, nil) as? [CFString: Any])
 
   #expect(attachment.mimeType == "image/jpeg")
   #expect(attachment.data.count <= AttachmentLimits.server.imageLength)
-  #expect(properties[kCGImagePropertyPixelWidth] as? Int == ImageAttachment.sharedSide)
+  #expect(properties[kCGImagePropertyPixelWidth] as? Int == ImageAttachment.longestSide)
   #expect(properties[kCGImagePropertyPixelHeight] as? Int == 1536)
-  #expect(ImageAttachment.downscaled(large, limit: 100) == nil)
 }
 
 private func picture(width: Int, height: Int) -> CGImageSource? {

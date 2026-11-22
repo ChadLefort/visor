@@ -73,9 +73,14 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
     return Listed(id: id, name: file, size: size, path: path)
   }
 
+  /// Why a file can't go with a message: it's larger than the server takes.
+  public static func tooLarge(_ name: String) -> String {
+    "\(name) is over \(formatSize(Double(AttachmentLimits.server.fileBytes)))."
+  }
+
   /// Writes the body `POST /api/uploads` takes, `{"name": …, "data": <base64>}`, to a file a piece
   /// at a time, so a large file never sits in memory whole, or twice over as base64.
-  public static func writeUploadBody(name: String, contents: URL, to body: URL) throws {
+  static func writeUploadBody(name: String, contents: URL, to body: URL) throws {
     guard FileManager.default.createFile(atPath: body.path(), contents: nil) else {
       throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: body.path()])
     }
@@ -109,5 +114,19 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
 
     return (1...2).contains(number.count) && number[0].allSatisfy(\.isNumber) && !number[0].isEmpty
       && (number.count == 1 || (number[1].count == 1 && number[1].allSatisfy(\.isNumber)))
+  }
+}
+
+extension VisorClient {
+  /// Keeps a file for a message with `POST /api/uploads`, sending its body from a file written beside
+  /// it a piece at a time.
+  public func upload(_ file: URL, name: String) async throws -> UploadedFile {
+    let body = FileManager.default.temporaryDirectory.appending(path: "upload-\(UUID().uuidString).json")
+
+    defer { try? FileManager.default.removeItem(at: body) }
+
+    try UploadedFile.writeUploadBody(name: name, contents: file, to: body)
+
+    return try await post("/api/uploads", bodyFile: body)
   }
 }

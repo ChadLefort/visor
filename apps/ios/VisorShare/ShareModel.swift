@@ -104,14 +104,7 @@ final class ShareModel {
     do {
       var uploaded: [UploadedFile] = []
 
-      for file in items.files {
-        let body = folder.appending(path: UUID().uuidString + ".json")
-
-        defer { try? FileManager.default.removeItem(at: body) }
-
-        try UploadedFile.writeUploadBody(name: file.name, contents: file.url, to: body)
-        uploaded.append(try await client.post("/api/uploads", bodyFile: body))
-      }
+      for file in items.files { uploaded.append(try await client.upload(file.url, name: file.name)) }
 
       let agent = model.map { picked in
         AgentSettings(

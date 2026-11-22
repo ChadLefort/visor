@@ -105,46 +105,29 @@ struct AttachedImages: View {
   }
 }
 
-/// Photos sent inline as base64, each kept as small as the server takes.
+/// Photos sent inline as base64, each shrunk to what the server takes.
 enum ImageAttachments {
   static func load(_ items: [PhotosPickerItem]) async -> [ImageAttachment] {
     var images: [ImageAttachment] = []
 
     for item in items.prefix(AttachmentLimits.server.images) {
-      guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
-        continue
-      }
+      guard let data = try? await item.loadTransferable(type: Data.self), let image = ImageAttachment.shrunk(data)
+      else { continue }
 
-      if let attachment = attachment(image) { images.append(attachment) }
+      images.append(image)
     }
 
     return images
   }
 
-  /// A photo as a JPEG, its quality stepped down until its base64 fits what the server takes.
+  /// A photo just taken, through its JPEG so it keeps the way the camera held it.
   static func attachment(_ image: UIImage) -> ImageAttachment? {
-    let limit = AttachmentLimits.server.imageLength
-    var quality = 0.85
-    var data = image.jpegData(compressionQuality: quality)?.base64EncodedString()
-
-    while let current = data, current.count > limit, quality > 0.2 {
-      quality -= 0.15
-      data = image.jpegData(compressionQuality: quality)?.base64EncodedString()
-    }
-
-    guard let data, data.count <= limit else { return nil }
-
-    return ImageAttachment(mimeType: "image/jpeg", data: data)
+    image.jpegData(compressionQuality: 1).flatMap(ImageAttachment.shrunk)
   }
 }
 
 /// Files sent to the server for a message, each read from where the owner picked it.
 enum Uploads {
-  nonisolated struct Body: Encodable {
-    let name: String
-    let data: String
-  }
-
   static func send(_ urls: [URL], client: VisorClient?, app: AppModel) async -> [UploadedFile] {
     guard let client else { return [] }
 
@@ -155,16 +138,17 @@ enum Uploads {
 
       defer { if access { url.stopAccessingSecurityScopedResource() } }
 
-      guard let data = try? Data(contentsOf: url), data.count <= AttachmentLimits.server.fileBytes else {
-        app.failure =
-          "\(url.lastPathComponent) is over \(UploadedFile.formatSize(Double(AttachmentLimits.server.fileBytes)))."
+      let name = url.lastPathComponent
+      let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+
+      guard size <= AttachmentLimits.server.fileBytes else {
+        app.failure = UploadedFile.tooLarge(name)
 
         continue
       }
 
-      await app.attempt("Couldn't upload \(url.lastPathComponent)") { _ in
-        sent.append(
-          try await client.post("/api/uploads", Body(name: url.lastPathComponent, data: data.base64EncodedString())))
+      if let file = await app.attempt("Couldn't upload \(name)", { _ in try await client.upload(url, name: name) }) {
+        sent.append(file)
       }
     }
 
