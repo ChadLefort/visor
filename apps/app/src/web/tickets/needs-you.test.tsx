@@ -290,7 +290,25 @@ it("keeps the last answer when a read fails, and isn't loading once one has", as
 it('settles with no rows when the first read fails', async () => {
   await renderNeeds({ fail: true });
 
-  expect(shown()).toMatchObject({ all: [], loading: false });
+  // With no rows to show them in, the chats that need the owner stay in the other lists.
+  expect(shown()).toMatchObject({ all: [], attention: [], loading: false });
+});
+
+it('holds no chat back from the other lists until Needs you has answered', async () => {
+  let open = () => {};
+
+  const gate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+
+  const { requests } = await renderNeeds({ gate });
+
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(shown().attention).toEqual([]);
+  act(open);
+
+  await waitFor(() => expect(shown().attention).toContain('local-approval'));
+  expect(shown().waiting).toContain('local-approval');
 });
 
 it('asks again soon while the server says a source is still loading', async () => {

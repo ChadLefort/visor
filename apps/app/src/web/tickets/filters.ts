@@ -42,6 +42,8 @@ export const sidebarItems = (
   dashboard: Dashboard,
   view?: ViewId,
   linked: readonly LinkedOrchestratorRow[] = [],
+  /** The conversations Needs you lists, which leave the other lists; every waiting one when unset. */
+  needsYou?: ReadonlySet<string>,
 ) => {
   const all = priorityItems(dashboard);
   const conversations = conversationsOf(dashboard);
@@ -60,9 +62,11 @@ export const sidebarItems = (
     snoozed: withoutRuns(all.snoozed, folded),
   };
 
+  const listedWaiting = all.waiting.filter((item) => !needsYou || needsYou.has(item.key));
+
   // An archived conversation the dashboard still has, while it runs, stays out of every list.
   const claimed = new Set([
-    ...prioritised,
+    ...[...listedWaiting, ...all.working, ...all.snoozed].map((item) => item.key),
     ...conversations.filter(isArchived).map((item) => item.key),
     ...folded,
   ]);

@@ -29,12 +29,17 @@ import { todo as todoFixture } from '@/web/todos/todo.fixture';
 import { Sidebar } from './Sidebar';
 import { useSidebarLayout } from './useSidebarLayout';
 
-const renderSidebar = async (entry: string, data?: Dashboard, client = new QueryClient()) => {
+const renderSidebar = async (
+  entry: string,
+  data?: Dashboard,
+  client = new QueryClient(),
+  { answered = true } = {},
+) => {
   // The rail and the view's lists read which views are offered from the dashboard's own query.
   if (data) client.setQueryData(DASHBOARD_KEY, data);
 
   // Needs you as the server would list it, since a static render can't wait for its read.
-  if (data) await seedNeeds(client, cachedNeedsSources(client));
+  if (data && answered) await seedNeeds(client, cachedNeedsSources(client));
 
   const root = createRootRoute({ component: Outlet });
 
@@ -477,6 +482,17 @@ it('partitions attention, working, snoozed and pins without losing an unseen com
 
   expect(onlyPriority).toContain('No other tickets.');
   expect(onlyPriority).not.toContain('No tickets yet.');
+});
+
+it('keeps the chats that need you in their lists until Needs you has answered', async () => {
+  const data = groupedSidebarDashboard();
+
+  for (const path of ['/development', '/chat']) {
+    const html = await renderSidebar(path, data, new QueryClient(), { answered: false });
+
+    for (const key of ['needs-owner', 'finished-chat'])
+      expect(html.match(new RegExp(`class="ticket-summary">${key}</span>`, 'g'))).toHaveLength(1);
+  }
 });
 
 it('keeps one global search and a filter trigger', async () => {

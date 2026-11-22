@@ -184,7 +184,8 @@ export const useNeeds = () => {
   const { dismiss } = useDismissNeed();
 
   return {
-    attentionKeys: new Set(cached.waiting.map((item) => item.key)),
+    // Needs you lists nothing until its first answer, so until then every list keeps its chats.
+    attentionKeys: new Set(read.data ? cached.waiting.map((item) => item.key) : []),
     handoffs: handoffsOf(all),
     all,
     // Until an answer comes, and while the server or linked instances are still read, no rows isn't
