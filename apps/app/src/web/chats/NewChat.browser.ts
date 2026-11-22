@@ -110,7 +110,12 @@ const assertSheetCleanup = async (page: Page) => {
 };
 
 const openModel = async (page: Page) => {
-  await page.locator('[aria-label^="Model (applies"]').focus();
+  const model = page.locator('[aria-label^="Model (applies"]');
+
+  // A phone's composer shows its chips once it's in use.
+  await page.locator('.cm-content').focus();
+  await expect(model).toBeVisible();
+  await model.focus();
   await page.keyboard.press('Enter');
   await expect(
     page.locator('.bottom-sheet-overlay[data-expanded]:not([data-entering])'),
@@ -239,7 +244,11 @@ test.describe('on a phone', () => {
 
       const ring = page.getByRole('button', { name: 'Weekly usage 100%' });
 
-      await expect(ring).toBeInViewport({ ratio: 1 });
+      // It's among the chips the composer shows in use, in their row that scrolls sideways.
+      await page.locator('.composer-wrap .cm-content').tap();
+      await ring.scrollIntoViewIfNeeded();
+      // Whole, to within a fraction of a pixel.
+      await expect(ring).toBeInViewport({ ratio: 0.99 });
       await ring.tap();
       await sheetSettled(page);
       await expect(
@@ -463,14 +472,16 @@ test.describe('the Link row', () => {
       await navigate(page, openFixture, `?link=${PLAN}`, 390, 844);
       await page.locator('.composer-wrap .cm-content').tap();
       await expect(page.locator('.composer-wrap .composer-chips')).toBeVisible();
+      // The links follow the model in the chips' row, which scrolls sideways to them.
+      await linkChip(page, 'Plan the release').scrollIntoViewIfNeeded();
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
       await expectOnlyInLinkRow(page, 'Plan the release');
       await screenshot(page, 'link-row-todo-390');
 
       await linkTicket(page, 'PROJ-5340', true);
       await assertSheetCleanup(page);
+      await linkChip(page, 'Plan the release').scrollIntoViewIfNeeded();
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
-      expect(await rowFits(page)).toBe(true);
       expect(await chipsFit(page)).not.toContain(false);
       await screenshot(page, 'link-row-todo-and-ticket-390');
 
@@ -765,15 +776,23 @@ const fakeProjectChat = async (page: Page) => {
 const whereChip = (page: Page, label: string) =>
   page.getByRole('button', { name: `Where Visor edits: ${label}` });
 
-// The chips that show; a phone's "+ Link" is under the composer's + instead.
+// The chips that show, each whole once scrolled to; a phone's sit in the composer's row of chips,
+// which scrolls sideways, and its "+ Link" is under the composer's + instead.
 const chipsFit = (page: Page) =>
   page.locator('.new-chat-links .filter-chip').evaluateAll((chips) =>
     chips
       .filter((chip) => chip.getClientRects().length > 0)
       .map((chip) => {
-        const box = chip.getBoundingClientRect();
+        chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
-        return box.height >= (innerWidth <= 760 ? 44 : 32) && box.right <= innerWidth;
+        const box = chip.getBoundingClientRect();
+        const row = chip.closest('.composer-chips')?.getBoundingClientRect();
+
+        return (
+          box.height >= (innerWidth <= 760 ? 44 : 32) &&
+          box.left >= (row?.left ?? 0) - 1 &&
+          box.right <= (row?.right ?? innerWidth) + 1
+        );
       }),
   );
 

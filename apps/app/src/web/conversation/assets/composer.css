@@ -620,6 +620,7 @@
     --fade-before: 0px;
     --fade-after: 0px;
 
+    container-type: inline-size;
     display: flex;
     flex: 1 1 0;
     align-items: center;
@@ -759,6 +760,15 @@
 
   .composer-chips .new-chat-links .link-chips {
     flex-wrap: nowrap;
+  }
+
+  /* A long link's title shortens to fit the row, so scrolling to it shows it whole. */
+  .composer-chips .new-chat-links .filter-chip {
+    max-width: 100cqi;
+  }
+
+  .composer-chips .new-chat-links .link-chip-open > .status-label {
+    flex-shrink: 0;
   }
 
   .composer-chips .new-chat-links:not(:has(.link-chip, .new-chat-finding, .where-error)) {
