@@ -47,7 +47,7 @@ const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked
         <p>
           Every site in this browser signs out, and its pages reload.{' '}
           {linked
-            ? 'Its sign-ins are kept only for this chat.'
+            ? 'No other chat shares this browser.'
             : "Tickets and chats in the same project share this browser, so they're signed out too."}
         </p>
       </ConfirmDialog>

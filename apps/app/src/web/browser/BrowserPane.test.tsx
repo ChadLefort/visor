@@ -92,7 +92,7 @@ it("says a linked pane's sign-out is that chat's alone, and a project's is share
   expect(
     screen.getByRole('heading', { name: "Sign out of this chat's browser pane?" }),
   ).toBeTruthy();
-  expect(screen.getByText(/Its sign-ins are kept only for this chat\.$/)).toBeTruthy();
+  expect(screen.getByText(/No other chat shares this browser\.$/)).toBeTruthy();
   linked.unmount();
 
   const own = await renderPane();

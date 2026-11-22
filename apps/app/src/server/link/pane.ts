@@ -31,7 +31,7 @@ const ANSWER_MARGIN_MS = 3000;
 const unreadable = () =>
   new WorkflowControlError(
     'unavailable',
-    'The computer with the browser pane sent a reply it couldn’t read.',
+    'Visor couldn’t read the reply from the computer with the browser pane.',
   );
 
 export const paneRequest = async <O extends PaneOperation>(

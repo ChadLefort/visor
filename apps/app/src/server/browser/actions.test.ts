@@ -148,7 +148,7 @@ test("the owner hears to turn the setting on when that computer's pane is off", 
 
   await expect(failure).rejects.toBeInstanceOf(WorkflowControlError);
   await expect(failure).rejects.toThrow(
-    "Turn on Let linked instances use this computer's browser pane in that computer's Settings.",
+    "The other computer doesn't let linked instances use its browser pane yet. Turn that on in its Settings, Browser.",
   );
 });
 
@@ -156,7 +156,7 @@ test("the owner hears a pane that never appeared, or failed, in Visor's words", 
   for (const [code, message] of [
     [
       'pane-missing',
-      "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome endpoint.",
+      "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome debugging address in Settings, Browser.",
     ],
     ['failed', "The browser pane on the other computer couldn't do that. Try again."],
   ] as const) {

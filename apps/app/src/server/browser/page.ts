@@ -106,7 +106,7 @@ const MUTATION_RESULTS = {
 
 /** Why a pane on another computer turned an address down, before it was sent or once it arrived. */
 export const ADDRESS_REFUSED =
-  "The pane on the other computer opens only web addresses, never that computer's files or loopback, so nothing happened.";
+  "The pane on the other computer opens only web addresses, not that computer's files or its loopback addresses, so nothing happened.";
 
 /** A web address that isn't this computer's own, the only kind a linked instance's pane reaches. */
 export const offThisComputer = (value: string) => {

@@ -28,7 +28,7 @@ export const told = (relay: PaneRelay, operation: PageOperation | 'open') => (er
 /** Credentials stay on this computer, so a chat whose pane is on another one fills none. */
 export const credentialsRefused = (relay: PaneRelay) =>
   new Error(
-    `This chat's browser is the pane on ${relay.host.name}, and credentials are never filled on another computer. Close that pane, or ask the owner to sign in there.`,
+    `This chat's browser is the pane on ${relay.host.name}, and Visor never fills credentials on another computer. Close that pane, or ask the owner to sign in there.`,
   );
 
 /** The chat's pages on the pane's computer, and this machine's devices. */
@@ -105,7 +105,7 @@ export const relayedScreenshot = async (
     output: [
       {
         type: 'text' as const,
-        text: `Saved the screenshot to ${saved}, at the size shown, since the pane is on ${relay.host.name}.`,
+        text: `Saved the screenshot to ${saved}. It's the size shown, not full size, since the pane is on ${relay.host.name}.`,
       },
       ...(result.output ?? []),
     ],

@@ -4,6 +4,8 @@ import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/
 import { VIEWS } from '@visor/shared/views';
 import { BriefcaseBusiness, Laptop, Plug, SlidersHorizontal, Sparkles, Wrench } from 'lucide-react';
 
+import { lendPaneLabel } from '@/web/browser/this-computer';
+
 import type { SettingsGroupProps } from './draft';
 
 export type SectionProps = SettingsGroupProps & {
@@ -352,7 +354,7 @@ const SECTION_LIST = [
     title: 'Browser',
     settings: [
       { id: 'chromeEndpoint', label: 'Chrome debugging address (optional)' },
-      { id: 'linkedBrowserPane', label: 'Let linked instances use the browser pane' },
+      { id: 'linkedBrowserPane', label: lendPaneLabel() },
     ],
     terms: ['chrome', 'cdp'],
   },

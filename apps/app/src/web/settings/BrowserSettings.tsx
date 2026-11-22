@@ -2,7 +2,7 @@ import { Input } from '@visor/ui/controls';
 import type { FC } from 'react';
 import { FieldError, Label, Switch, TextField } from 'react-aria-components';
 
-import { LEND_PANE_SETTING, thisComputer } from '@/web/browser/this-computer';
+import { LEND_PANE_SETTING, lendPaneLabel } from '@/web/browser/this-computer';
 import { useOwnWindow } from '@/web/shared/desktop-bridge';
 import { HelpTip } from '@/web/shared/HelpTip';
 
@@ -30,10 +30,10 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
       data-setting-field
     >
       <span className="settings-switch-label" data-setting-label>
-        <strong>Let linked instances use {thisComputer()}'s browser pane</strong>
+        <strong>{lendPaneLabel()}</strong>
         <span>
-          A chat on a linked instance, open in this window, can show and drive a pane here. Each
-          instance and chat gets its own sign-ins.
+          A linked instance's chat, open in this window, gets a browser pane here that its agent can
+          use. Each chat has its own sign-ins.
         </span>
       </span>
       <span className="switch-track" aria-hidden="true" />

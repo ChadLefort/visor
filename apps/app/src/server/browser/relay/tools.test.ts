@@ -21,7 +21,7 @@ import { MAC, paneBrowser, type PaneCall, PNG, relayedPanesFixture } from './lin
 
 // What the agent hears for an address on the pane's computer, whichever side turns it down.
 const ADDRESS =
-  "The pane on the other computer opens only web addresses, never that computer's files or loopback, so nothing happened.";
+  "The pane on the other computer opens only web addresses, not that computer's files or its loopback addresses, so nothing happened.";
 
 const cleanup: (() => Promise<unknown>)[] = [];
 
@@ -146,7 +146,7 @@ test('each refusal the computer names reaches the agent in its own words', async
     [
       { code: 'off' },
       'screen_snapshot',
-      "Visor on Mac doesn't let linked instances use its browser pane. Ask the owner to turn on Let linked instances use this computer's browser pane in that computer's Settings.",
+      "Visor on Mac doesn't let linked instances use its browser pane. Ask the owner to turn that on in Settings, Browser on Mac.",
     ],
     [
       { code: 'not-found' },
@@ -156,7 +156,7 @@ test('each refusal the computer names reaches the agent in its own words', async
     [
       { code: 'pane-missing' },
       'screen_snapshot',
-      "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome endpoint.",
+      "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome debugging address in Settings, Browser.",
     ],
     [
       { code: 'failed' },
@@ -213,7 +213,7 @@ test('a screenshot from the other computer is saved here, at the size it came', 
     api,
   );
 
-  expect(textOf(result)).toContain('at the size shown, since the pane is on Mac');
+  expect(textOf(result)).toContain("It's the size shown, not full size, since the pane is on Mac");
   expect((await readFile(join(home, 'mac.png'))).toString('base64')).toBe(PNG);
 });
 
