@@ -48,13 +48,11 @@ struct CronsView: View {
 
   // On at once, and back if Visor refuses, as the web's switch does.
   private func setEnabled(_ cron: Cron, _ on: Bool) {
-    guard let client = app.client else { return }
-
     switched[cron.id] = on
 
     Task {
-      let worked: Void? = await app.attempt("Couldn't turn \(cron.title) \(on ? "on" : "off")") { _ in
-        try await client.send(Self.path(cron.id, "enabled"), ["enabled": on])
+      let worked: Void? = await app.attempt("Couldn't turn \(cron.title) \(on ? "on" : "off")") {
+        try await $0.send(Self.path(cron.id, "enabled"), ["enabled": on])
       }
 
       if worked == nil { switched[cron.id] = nil }

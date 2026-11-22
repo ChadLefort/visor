@@ -16,7 +16,7 @@ struct HeartbeatStatusSection: View {
       }
 
       Button("Check now", systemImage: "waveform.path.ecg") {
-        Task { await app.attempt("Couldn't start a heartbeat check") { _ in try await store.check(app.client) } }
+        Task { await app.attempt("Couldn't start a heartbeat check") { try await store.check($0) } }
       }
       .disabled(store.dirty || store.saved?.revision == 0)
     } footer: {
@@ -30,8 +30,8 @@ struct HeartbeatStatusSection: View {
   // Like the web's switch, it saves the form as it stands, so it takes effect at once.
   private func toggle(_ on: Bool) {
     Task {
-      await app.attempt("Couldn't turn \(on ? "on" : "off") heartbeat messages") { _ in
-        try await store.save(app.client, now: ["enabled": .bool(on)])
+      await app.attempt("Couldn't turn \(on ? "on" : "off") heartbeat messages") {
+        try await store.save($0, now: ["enabled": .bool(on)])
       }
     }
   }

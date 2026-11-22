@@ -236,9 +236,7 @@ struct ContextSheet: View {
   @Environment(\.dismiss) private var dismiss
   let agent: AgentStatus
   @State private var focus = ""
-  @State private var burden: ContextBurden?
-  @State private var measured = false
-  @State private var unmeasured: String?
+  @State private var burden = Resource<ContextBurden>()
 
   var body: some View {
     NavigationStack {
@@ -267,17 +265,17 @@ struct ContextSheet: View {
         }
         .listRowBackground(Palette.panel)
 
-        if let burden, burden.tokens > 0 {
+        if let burden = burden.value, burden.tokens > 0 {
           Section("What's using it") {
             BurdenBar(burden: burden).listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
 
             ForEach(burden.parts) { part in BurdenPart(part: part, total: burden.tokens) }
           }
           .listRowBackground(Palette.panel)
-        } else if let unmeasured {
-          Section { Text("Couldn't measure what's in it: \(unmeasured)").foregroundStyle(Palette.dim) }
+        } else if let problem = burden.problem {
+          Section { Text("Couldn't measure what's in it: \(problem)").foregroundStyle(Palette.dim) }
             .listRowBackground(Palette.panel)
-        } else if !measured {
+        } else if burden.loading {
           Section { Text("Measuring what's in it…").foregroundStyle(Palette.dim) }.listRowBackground(Palette.panel)
         }
 
@@ -298,13 +296,9 @@ struct ContextSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .task {
-        do {
-          burden = try await model.client?.get(AppModel.path(model.key, "context-burden"), as: ContextBurden.self)
-        } catch {
-          unmeasured = error.localizedDescription
+        await burden.load(model.client) {
+          try await $0.get(AppModel.path(model.key, "context-burden"), as: ContextBurden.self)
         }
-
-        measured = true
       }
     }
     .presentationDetents([.medium, .large])

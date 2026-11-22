@@ -134,7 +134,7 @@ struct NewChatComposer: View {
       let chat = NewChat(
         content: content, links: links.request, planningSource: links.source, folder: folder?.path, agent: agent)
 
-      guard let key = await app.attempt("Couldn't start the chat", { _ in try await app.newChat(chat) }) else { return }
+      guard let key = await app.attempt("Couldn't start the chat", { try await $0.startChat(chat).key }) else { return }
 
       text = ""
       links = NewChatDraft()

@@ -153,7 +153,7 @@ enum Uploads {
         continue
       }
 
-      if let file = await app.attempt("Couldn't upload \(name)", { _ in try await client.upload(url, name: name) }) {
+      if let file = await app.attempt("Couldn't upload \(name)", on: client, { try await $0.upload(url, name: name) }) {
         sent.append(file)
       }
     }

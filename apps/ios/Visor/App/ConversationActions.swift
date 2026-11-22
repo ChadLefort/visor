@@ -94,11 +94,4 @@ extension AppModel {
       try await $0.send("/api/conversations/archive", ArchiveRequest(key: key, archived: archived))
     }
   }
-
-  /// Starts a chat and gives its key, to open it.
-  func newChat(_ input: NewChat) async throws -> String {
-    guard let client else { throw VisorError(status: 0, message: "Not connected.") }
-
-    return try await client.startChat(input).key
-  }
 }

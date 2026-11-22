@@ -4,8 +4,7 @@ import VisorKit
 /// Home Assistant's address and token, and voice through its assistants, as the web's connector edits them.
 struct HomeAssistantView: View {
   @Environment(AppModel.self) private var app
-  @State private var saved: HomeAssistant?
-  @State private var failure: String?
+  @State private var read = Resource<HomeAssistant>()
   @State private var url = ""
   @State private var token = ""
   @State private var busy = false
@@ -14,18 +13,18 @@ struct HomeAssistantView: View {
 
   var body: some View {
     List {
-      if let saved {
+      if let saved = read.value {
         HomeAssistantStatusSection(saved: saved)
         connection(saved)
         HomeAssistantVoiceSection(
           saved: saved, setupCode: setupCode, busy: busy, create: createVoiceKey, remove: removeVoiceKey)
-      } else if failure == nil {
+      } else if read.loading {
         GhostSections(label: "Loading Home Assistant", rows: [1, 2, 2])
       }
     }
     .listScreen()
     .navigationTitle("Home Assistant")
-    .overlay { if saved == nil { BotFailure(failure: failure) } }
+    .overlay { ResourceStatus(resource: read, failure: "Couldn't load", ghosted: true) }
     .disabled(busy)
     .safeAreaInset(edge: .bottom) {
       if dirty {
@@ -61,6 +60,8 @@ struct HomeAssistantView: View {
     .listRowBackground(Palette.panel)
   }
 
+  private var saved: HomeAssistant? { read.value }
+
   private var dirty: Bool { saved != nil && (url != (saved?.url ?? "") || !token.isEmpty) }
 
   private var typedToken: String { token.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -73,18 +74,11 @@ struct HomeAssistantView: View {
   }
 
   private func load() async {
-    guard let client = app.client else { return }
+    let untouched = !dirty
 
-    do {
-      let read = try await client.get("/api/home-assistant", as: HomeAssistant.self)
-      let untouched = !dirty
+    await read.load(app.client) { try await $0.get("/api/home-assistant", as: HomeAssistant.self) }
 
-      saved = read
-      failure = nil
-      if untouched { reset() }
-    } catch {
-      failure = error.localizedDescription
-    }
+    if untouched { reset() }
   }
 
   /// Leaving the token out keeps the saved one, and the model, fast mode and light rings stay as they are.
@@ -93,7 +87,7 @@ struct HomeAssistantView: View {
       let update = HomeAssistantUpdate(
         url: url.trimmingCharacters(in: .whitespacesAndNewlines), token: token.isEmpty ? nil : typedToken)
 
-      saved = try await client.post("/api/home-assistant", update, as: HomeAssistant.self)
+      read.set(try await client.post("/api/home-assistant", update, as: HomeAssistant.self))
       reset()
     }
   }
@@ -102,7 +96,7 @@ struct HomeAssistantView: View {
     Task {
       await run("Couldn't make a voice setup code") { client in
         setupCode = try await client.post("/api/home-assistant/voice-key", as: VoiceSetup.self).setupCode
-        saved = try await client.get("/api/home-assistant", as: HomeAssistant.self)
+        read.set(try await client.get("/api/home-assistant", as: HomeAssistant.self))
       }
     }
   }
@@ -111,18 +105,16 @@ struct HomeAssistantView: View {
     Task {
       await run("Couldn't turn off voice") { client in
         setupCode = nil
-        saved = try await client.post("/api/home-assistant/voice-key/remove", as: HomeAssistant.self)
+        read.set(try await client.post("/api/home-assistant/voice-key/remove", as: HomeAssistant.self))
       }
     }
   }
 
   private func run(_ what: String, _ action: (VisorClient) async throws -> Void) async {
-    guard let client = app.client else { return }
-
     busy = true
     defer { busy = false }
 
-    await app.attempt(what) { _ in try await action(client) }
+    await app.attempt(what, action)
   }
 }
 

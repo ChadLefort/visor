@@ -4,22 +4,21 @@ import VisorKit
 /// The persona and the bot's two memory files, as the web app's Bot pages show them.
 struct PersonaView: View {
   @Environment(AppModel.self) private var app
-  @State private var files: MemoryFiles?
-  @State private var failure: String?
+  @State private var files = Resource<MemoryFiles>()
 
   var body: some View {
     List {
       Section {
         // Only once read, so an editor never opens on a file it hasn't seen and saves it empty.
-        if let files {
+        if let read = files.value {
           ForEach(MemoryFiles.File.allCases) { file in
             NavigationLink {
-              MemoryFileEditor(file: file, files: $files, text: files.text(file))
+              MemoryFileEditor(file: file, files: files, text: read.text(file))
             } label: {
-              row(file, files: files)
+              row(file, files: read)
             }
           }
-        } else if failure == nil {
+        } else if files.loading {
           GhostRows(label: "Loading the persona", count: MemoryFiles.File.allCases.count)
         }
       } footer: {
@@ -31,7 +30,7 @@ struct PersonaView: View {
     }
     .listScreen()
     .navigationTitle("Persona")
-    .overlay { if files == nil { BotFailure(failure: failure) } }
+    .overlay { ResourceStatus(resource: files, failure: "Couldn't load", ghosted: true) }
     .task { await load() }
     .refreshable { await load() }
   }
@@ -55,14 +54,7 @@ struct PersonaView: View {
   }
 
   private func load() async {
-    guard let client = app.client else { return }
-
-    do {
-      files = try await client.get("/api/memory", as: MemoryFiles.self)
-      failure = nil
-    } catch {
-      failure = error.localizedDescription
-    }
+    await files.load(app.client) { try await $0.get("/api/memory", as: MemoryFiles.self) }
   }
 }
 
@@ -70,13 +62,13 @@ struct PersonaView: View {
 struct MemoryFileEditor: View {
   @Environment(AppModel.self) private var app
   let file: MemoryFiles.File
-  @Binding var files: MemoryFiles?
+  let files: Resource<MemoryFiles>
   @State private var text: String
   @State private var saving = false
 
-  init(file: MemoryFiles.File, files: Binding<MemoryFiles?>, text: String) {
+  init(file: MemoryFiles.File, files: Resource<MemoryFiles>, text: String) {
     self.file = file
-    _files = files
+    self.files = files
     _text = State(initialValue: text)
   }
 
@@ -101,8 +93,8 @@ struct MemoryFileEditor: View {
       .safeAreaInset(edge: .bottom) { footer }
   }
 
-  private var saved: String { files?.text(file) ?? "" }
-  private var limit: Int? { files?.limit(file) }
+  private var saved: String { files.value?.text(file) ?? "" }
+  private var limit: Int? { files.value?.limit(file) }
   private var tooLong: Bool { limit.map { text.utf16.count > $0 } ?? false }
 
   @ViewBuilder private var footer: some View {
@@ -123,15 +115,13 @@ struct MemoryFileEditor: View {
   }
 
   private func save() async {
-    guard let client = app.client else { return }
-
     saving = true
     defer { saving = false }
 
-    await app.attempt("Couldn't save \(file.fileName)") { _ in
-      let answer: MemoryFiles = try await client.post("/api/memory", [file.rawValue: text])
+    await app.attempt("Couldn't save \(file.fileName)") {
+      let answer: MemoryFiles = try await $0.post("/api/memory", [file.rawValue: text])
 
-      files = answer
+      files.set(answer)
       text = answer.text(file)
     }
   }

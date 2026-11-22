@@ -178,41 +178,29 @@ struct ConversationRow: View {
   }
 }
 
-/// Archived conversations a page at a time, from `/api/conversations/archived`.
+/// Archived conversations, the first page of `/api/conversations/archived`.
 struct ArchivedView: View {
   @Environment(AppModel.self) private var app
-  @State private var items: [Ticket] = []
-  @State private var failure: String?
+  @State private var archived = Resource<[Ticket]>()
 
   nonisolated struct Page: Decodable { let items: [Ticket] }
 
   var body: some View {
-    List(items) { item in
+    List(archived.value ?? []) { item in
       NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
         .listRowBackground(Palette.panel)
         .conversationMenu(item)
         .swipeActions {
           Button("Unarchive", systemImage: "tray.and.arrow.up") {
             app.archive(item.key, false)
-            items.removeAll { $0.key == item.key }
+            archived.set((archived.value ?? []).filter { $0.key != item.key })
           }
           .tint(Palette.accent)
         }
     }
     .listScreen()
     .navigationTitle("Archived")
-    .overlay {
-      if let failure {
-        ContentUnavailableView("Couldn't load", systemImage: "exclamationmark.triangle", description: Text(failure))
-      }
-    }
-    .task {
-      do {
-        items = try await app.client?.get("/api/conversations/archived", as: Page.self).items ?? []
-        failure = nil
-      } catch {
-        failure = error.localizedDescription
-      }
-    }
+    .overlay { ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true) }
+    .task { await archived.load(app.client) { try await $0.get("/api/conversations/archived", as: Page.self).items } }
   }
 }

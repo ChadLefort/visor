@@ -6,26 +6,21 @@ import VisorKit
 /// setting back as it read it, the ones the phone doesn't edit included, as the web form does.
 @Observable
 final class HeartbeatStore {
-  private(set) var saved: Heartbeat?
+  let read = Resource<Heartbeat>()
   /// Typed changes not saved yet, by setting.
   private(set) var pending: [String: JSONValue] = [:]
   private(set) var busy = false
   /// A check started from here, until the next read shows how it went.
   private(set) var checking = false
-  private(set) var loadFailure: String?
+
+  var saved: Heartbeat? { read.value }
 
   func load(_ client: VisorClient?) async {
-    guard let client else { return }
+    let last = saved?.beats?.first?.at
 
-    do {
-      let read = try await client.get("/api/heartbeat", as: Heartbeat.self)
+    await read.load(client) { try await $0.get("/api/heartbeat", as: Heartbeat.self) }
 
-      if read.beats?.first?.at != saved?.beats?.first?.at { checking = false }
-      saved = read
-      loadFailure = nil
-    } catch {
-      loadFailure = error.localizedDescription
-    }
+    if saved?.beats?.first?.at != last { checking = false }
   }
 
   func value(_ key: String) -> JSONValue? { pending[key] ?? saved?.settings[key] }
@@ -39,8 +34,8 @@ final class HeartbeatStore {
   var dirty: Bool { !pending.isEmpty }
 
   /// Saves the pending changes, with `now` on top, like the switch that saves the form as it stands.
-  func save(_ client: VisorClient?, now: [String: JSONValue] = [:]) async throws {
-    guard let client, let saved else { return }
+  func save(_ client: VisorClient, now: [String: JSONValue] = [:]) async throws {
+    guard let saved else { return }
 
     var settings = saved.settings
 
@@ -53,17 +48,15 @@ final class HeartbeatStore {
     busy = true
     defer { busy = false }
 
-    self.saved = try await client.post("/api/heartbeat", settings, as: Heartbeat.self)
+    read.set(try await client.post("/api/heartbeat", settings, as: Heartbeat.self))
     pending = [:]
   }
 
-  func check(_ client: VisorClient?) async throws {
-    guard let client else { return }
-
+  func check(_ client: VisorClient) async throws {
     busy = true
     defer { busy = false }
 
-    saved = try await client.post("/api/heartbeat/check", as: Heartbeat.self)
+    read.set(try await client.post("/api/heartbeat/check", as: Heartbeat.self))
     checking = true
   }
 }

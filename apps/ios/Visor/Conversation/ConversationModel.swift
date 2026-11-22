@@ -98,7 +98,7 @@ final class ConversationModel {
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     guard let client, let app else { return }
 
-    Task { await app.attempt(what) { _ in try await action(client) } }
+    Task { await app.attempt(what, on: client, action) }
   }
 
   private func refused(_ error: VisorError) {
@@ -196,7 +196,7 @@ final class ConversationModel {
 
       var read: Page?
 
-      await app?.attempt("Couldn't show earlier messages") { _ in read = try await client.get(path, as: Page.self) }
+      await app?.attempt("Couldn't show earlier messages", on: client) { read = try await $0.get(path, as: Page.self) }
 
       guard let page = read else {
         earlierPages -= 1
@@ -250,8 +250,8 @@ final class ConversationModel {
     answering = id
 
     Task {
-      let sent: Void? = await app.attempt("Couldn't send") { [key] _ in
-        try await client.send(AppModel.path(key, "messages"), body)
+      let sent: Void? = await app.attempt("Couldn't send", on: client) { [key] in
+        try await $0.send(AppModel.path(key, "messages"), body)
       }
 
       if sent == nil && answering == id { answering = nil }

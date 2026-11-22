@@ -344,11 +344,18 @@ final class AppModel {
     _ = await (dashboard, group, models, weather, usage)
   }
 
-  /// Runs a write the owner asked for and says what went wrong instead of throwing; nil when it failed.
+  /// Runs a write the owner asked for on the Visor shown and says what went wrong instead of throwing; nil
+  /// when it failed.
   @discardableResult
   func attempt<T>(_ what: String, _ action: (VisorClient) async throws -> T) async -> T? {
     guard let client else { return nil }
 
+    return await attempt(what, on: client, action)
+  }
+
+  /// The same on another Visor, like a linked conversation's.
+  @discardableResult
+  func attempt<T>(_ what: String, on client: VisorClient, _ action: (VisorClient) async throws -> T) async -> T? {
     do {
       return try await action(client)
     } catch {

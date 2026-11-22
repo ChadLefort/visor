@@ -64,15 +64,14 @@ struct PictureView: View {
   let picture: Picture
   var fill = false
   var radius: CGFloat = 14
-  @State private var image: UIImage?
-  @State private var failed = false
+  @State private var image = Resource<UIImage>()
 
   var body: some View {
     Group {
-      if let image {
+      if let image = image.value {
         Image(uiImage: image).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
           .clipShape(.rect(cornerRadius: fill ? 0 : radius))
-      } else if failed {
+      } else if image.problem != nil {
         Label("Picture unavailable", systemImage: "photo.badge.exclamationmark")
           .font(.footnote)
           .foregroundStyle(Palette.muted)
@@ -82,17 +81,16 @@ struct PictureView: View {
         Palette.panelLight.aspectRatio(4 / 3, contentMode: .fit).ghost(label: "Loading the picture")
       }
     }
-    .task(id: picture) {
-      image = MediaStore.shared.cached(picture)
+    .task(id: picture) { await image.load(picture, app.client) }
+  }
+}
 
-      guard image == nil else { return }
+extension Resource where Value == UIImage {
+  /// A picture from the media store, at once when it's cached.
+  func load(_ picture: Picture, _ client: VisorClient?) async {
+    if let cached = MediaStore.shared.cached(picture) { return set(cached) }
 
-      do {
-        image = try await MediaStore.shared.load(picture, app.client)
-      } catch {
-        failed = true
-      }
-    }
+    await load(client) { try await MediaStore.shared.load(picture, $0) }
   }
 }
 
@@ -182,28 +180,22 @@ private struct ZoomablePicture: View {
   @Environment(AppModel.self) private var app
   let picture: Picture
   let loaded: (UIImage) -> Void
-  @State private var image: UIImage?
-  @State private var failed = false
+  @State private var image = Resource<UIImage>()
 
   var body: some View {
     Group {
-      if let image {
+      if let image = image.value {
         ZoomingImage(image: image)
-      } else if failed {
+      } else if image.problem != nil {
         Label("Picture unavailable", systemImage: "photo.badge.exclamationmark").foregroundStyle(Palette.muted)
       } else {
         SentinelLoading()
       }
     }
     .task(id: picture) {
-      do {
-        let image = try await MediaStore.shared.load(picture, app.client)
+      await image.load(picture, app.client)
 
-        self.image = image
-        loaded(image)
-      } catch {
-        failed = true
-      }
+      if let loaded = image.value { self.loaded(loaded) }
     }
   }
 }

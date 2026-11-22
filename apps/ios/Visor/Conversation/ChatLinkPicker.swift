@@ -35,7 +35,9 @@ struct ChatLinkPicker: View {
     // A todo or event linked through another one, rather than naming this chat, can't come off here.
     let lockedTodos = todoIDs.filter { id in !(todos.first { $0.id == id }?.conversationKeys ?? []).contains(key)
     }
-    let lockedEvents = events.filter { !($0.links?.conversationKeys ?? []).contains(key) }.map(\.id)
+    let lockedEvents = eventIDs.filter { id in
+      !(events.first { $0.id == id }?.links?.conversationKeys ?? []).contains(key)
+    }
 
     return LinkRules(
       linked: Set(
@@ -57,16 +59,17 @@ struct ChatLinkPicker: View {
     }
 
     planning = read
-
-    var stored: [VisorEvent] = []
-
-    for event in read.events {
-      if let event = try? await client.get("/api/calendar/\(VisorClient.escape(event.id))", as: VisorEvent.self) {
-        stored.append(event)
+    events = await withTaskGroup(of: VisorEvent?.self) { group in
+      for event in read.events {
+        group.addTask { try? await client.get("/api/calendar/\(VisorClient.escape(event.id))", as: VisorEvent.self) }
       }
-    }
 
-    events = stored
+      var stored: [VisorEvent] = []
+
+      for await event in group { if let event { stored.append(event) } }
+
+      return stored
+    }
   }
 
   private func change(_ choice: LinkChoice, set: Bool) async -> Bool {
@@ -77,7 +80,7 @@ struct ChatLinkPicker: View {
     let what = set ? "Couldn't link \(choice.name)" : "Couldn't remove the link to \(choice.name)"
     let links = AppModel.path(key, "links")
 
-    let done: Void? = await app.attempt(what) { _ in
+    let done: Void? = await app.attempt(what, on: client) { client in
       switch choice {
       case .ticket(let found):
         try await client.send(links, ChatLinkChange.ticket(key: found.key, summary: found.summary, set: set))
@@ -99,9 +102,10 @@ struct ChatLinkPicker: View {
       }
     }
 
-    if case .todo = choice { await loadPlanning() }
-
-    if case .event = choice { await loadPlanning() }
+    switch choice {
+    case .todo, .event: await loadPlanning()
+    case .ticket, .pull, .chat, .project, .url: break
+    }
 
     return done != nil
   }
