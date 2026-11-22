@@ -87,6 +87,7 @@
 		5A1E00000000000000000055 /* Exceptions for "Shared" folder in "VisorShare" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				ActivityViews.swift,
 				Bars.swift,
 				SentinelMark.swift,
 				VisorActivity.swift,
