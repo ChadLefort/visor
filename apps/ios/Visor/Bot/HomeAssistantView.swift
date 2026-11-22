@@ -74,9 +74,15 @@ struct HomeAssistantView: View {
   }
 
   private func load() async {
-    let untouched = !dirty
+    var untouched = false
 
-    await read.load(app.client) { try await $0.get("/api/home-assistant", as: HomeAssistant.self) }
+    await read.load(app.client) {
+      let answer = try await $0.get("/api/home-assistant", as: HomeAssistant.self)
+
+      untouched = !dirty
+
+      return answer
+    }
 
     if untouched { reset() }
   }

@@ -58,8 +58,7 @@ struct ChatLinkPicker: View {
       return
     }
 
-    planning = read
-    events = await withTaskGroup(of: VisorEvent?.self) { group in
+    let stored = await withTaskGroup(of: VisorEvent?.self) { group in
       for event in read.events {
         group.addTask { try? await client.get("/api/calendar/\(VisorClient.escape(event.id))", as: VisorEvent.self) }
       }
@@ -70,6 +69,9 @@ struct ChatLinkPicker: View {
 
       return stored
     }
+
+    planning = read
+    events = stored
   }
 
   private func change(_ choice: LinkChoice, set: Bool) async -> Bool {
