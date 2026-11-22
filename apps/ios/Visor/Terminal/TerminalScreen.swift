@@ -34,7 +34,7 @@ struct TerminalScreen: View {
     .task {
       if host == nil {
         do {
-          host = try TerminalHost(source, client: app.client, theme: ThemeStore.shared.theme)
+          host = try TerminalHost(source, client: app.client, rex: app.rex, theme: ThemeStore.shared.theme)
         } catch {
           failure = error.localizedDescription
           return

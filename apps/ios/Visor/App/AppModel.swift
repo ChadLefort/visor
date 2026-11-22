@@ -15,6 +15,8 @@ final class AppModel {
   let group = LinkedGroup()
   let homeSources = HomeSources()
   let catalog = ModelCatalog()
+  /// The Rex sessions on Visor's machine, kept between the terminal list and its panes.
+  let rex = RexList()
   let connectivity = Connectivity()
 
   private(set) var server: Server?
@@ -141,7 +143,7 @@ final class AppModel {
   /// This phone's own Visor, which what the system shows outside the app acts on: notifications, the
   /// Live Activity, widgets and Siri, while a linked one is on screen too.
   func ownClient() throws -> VisorClient {
-    guard let homeClient else { throw VisorError(status: 401, message: "Open Visor to sign in.") }
+    guard let homeClient else { throw NotSignedIn() }
 
     return homeClient
   }
@@ -259,7 +261,7 @@ final class AppModel {
     // A linked instance's session came from a one-time sign-in, never the owner's password, so one
     // that's gone takes the app back to this phone's own Visor.
     if let instance = viewing {
-      let state: SessionState? = try? await client.get("/api/session")
+      let state = try? await client.session()
 
       if state?.authenticated != true {
         group.forget(instance)
@@ -273,7 +275,7 @@ final class AppModel {
     }
 
     do {
-      let state: SessionState = try await client.get("/api/session")
+      let state = try await client.session()
 
       if state.authenticated { owner = state.owner } else { await renewSession() }
     } catch let error as VisorError where error.signedOut {
@@ -286,7 +288,7 @@ final class AppModel {
     var known = owner
 
     if known == nil, let server {
-      known = (try? await VisorClient(server: server, cookie: nil).get("/api/session", as: SessionState.self))?.owner
+      known = (try? await VisorClient(server: server, cookie: nil).session())?.owner
     }
 
     guard let server, let owner = known, let password = SavedSession.password() else {
@@ -302,15 +304,12 @@ final class AppModel {
     }
   }
 
-  /// The owner's photo from `/api/profile/photo`, which answers 404 until one's set.
   private func loadPhoto() async {
-    ownerPhoto = (try? await client?.download("/api/profile/photo")).flatMap(UIImage.init(data:))
+    ownerPhoto = (try? await client?.profilePhoto()).flatMap(UIImage.init(data:))
   }
 
   private func loadTools() async {
-    nonisolated struct Tools: Decodable { let gh: Bool }
-
-    if let tools = try? await client?.get("/api/tools", as: Tools.self) { githubInstalled = tools.gh }
+    if let installed = try? await client?.githubInstalled() { githubInstalled = installed }
   }
 
   /// Back in front, or the network changed: a quiet stream reopens at once and the rest reads again.
@@ -408,7 +407,7 @@ final class AppModel {
 
     if let client, instance.url == viewing?.url { return client }
 
-    guard let home = homeClient else { throw VisorError(status: 401, message: "Sign in to Visor first.") }
+    guard let home = homeClient else { throw NotSignedIn() }
 
     #if DEBUG
       if DemoMode.fakeLinked {
@@ -484,6 +483,11 @@ final class AppModel {
 
     return true
   }
+}
+
+/// There's no Visor to ask: the phone isn't signed in, or hasn't reached its Visor yet.
+struct NotSignedIn: LocalizedError {
+  var errorDescription: String? { "Sign in to Visor first." }
 }
 
 /// A chat to start in the new chat composer, perhaps in a project.

@@ -5,7 +5,6 @@ import VisorKit
 /// sessions on Visor's machine.
 struct TerminalsView: View {
   @Environment(AppModel.self) private var app
-  @State private var list = RexList.shared
 
   var body: some View {
     List {
@@ -23,7 +22,7 @@ struct TerminalsView: View {
       }
       .listRowBackground(Palette.panel)
 
-      if let rex = list.sessions, rex.available {
+      if let rex = app.rex.sessions, rex.available {
         ForEach(rex.sessions) { session in
           Section(session.heading) {
             ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
@@ -36,7 +35,7 @@ struct TerminalsView: View {
           }
           .listRowBackground(Palette.panel)
         }
-      } else if list.sessions == nil && list.failure == nil {
+      } else if app.rex.sessions == nil && app.rex.failure == nil {
         Section("Rex") {
           ForEach(0..<3, id: \.self) { index in
             HStack(spacing: 12) {
@@ -53,7 +52,7 @@ struct TerminalsView: View {
         .listRowBackground(Palette.panel)
       } else {
         Section("Rex") {
-          Text(list.failure ?? "Rex isn't running on Visor's machine.").font(.subheadline).foregroundStyle(
+          Text(app.rex.failure ?? "Rex isn't running on Visor's machine.").font(.subheadline).foregroundStyle(
             Palette.muted)
         }
         .listRowBackground(Palette.panel)
@@ -69,7 +68,7 @@ struct TerminalsView: View {
   private func load() async {
     guard let client = app.client else { return }
 
-    await list.load(client)
+    await app.rex.load(client)
   }
 
   /// A Rex tab: its panes drawn small, its number and label, and how many panes it has.

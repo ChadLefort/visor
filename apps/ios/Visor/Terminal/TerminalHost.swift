@@ -26,10 +26,6 @@ final class TerminalHost {
     case rex(RexWorkspace)
   }
 
-  struct NotConnected: LocalizedError {
-    var errorDescription: String? { "Not connected to Visor." }
-  }
-
   let place: Place
   private(set) var session: TerminalSession
   let keyboard = TerminalKeyboard()
@@ -41,7 +37,7 @@ final class TerminalHost {
     session = try TerminalSession(transport: transport, theme: theme)
   }
 
-  convenience init(_ source: TerminalSource, client: VisorClient?, theme: VisorTheme) throws {
+  convenience init(_ source: TerminalSource, client: VisorClient?, rex: RexList, theme: VisorTheme) throws {
     #if DEBUG
       if case .sample = source {
         try self.init(place: .shell(nil, name: "Sample"), transport: SampleTransport(), theme: theme)
@@ -50,7 +46,7 @@ final class TerminalHost {
       }
     #endif
 
-    guard let client else { throw NotConnected() }
+    guard let client else { throw NotSignedIn() }
 
     switch source {
     case .shell(let id):
@@ -58,13 +54,13 @@ final class TerminalHost {
 
       try self.init(place: .shell(shell, name: id == "home" ? "Home" : "Terminal"), transport: shell, theme: theme)
     case .rex(let session, let block):
-      let workspace = RexWorkspace(client: client, session: session, block: block)
+      let workspace = RexWorkspace(client: client, list: rex, session: session, block: block)
 
       try self.init(
         place: .rex(workspace), transport: RexConnection(client: client, session: session, block: block), theme: theme)
       workspace.host = self
     #if DEBUG
-      case .sample: throw NotConnected()
+      case .sample: throw NotSignedIn()
     #endif
     }
   }
