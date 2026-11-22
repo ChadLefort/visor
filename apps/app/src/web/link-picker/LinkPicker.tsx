@@ -1,7 +1,7 @@
 import { Button } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Plus } from 'lucide-react';
-import { type FC, lazy, Suspense, useState } from 'react';
+import { type FC, lazy, Suspense } from 'react';
 import { DialogTrigger, type PopoverProps } from 'react-aria-components';
 
 import type { LinkSearchProps } from './LinkSearch';
@@ -21,9 +21,6 @@ const LinkSearch = lazy(() =>
 
 type LinkPickerProps = LinkSearchProps & {
   isDisabled?: boolean;
-  /** Open from elsewhere too, like a phone composer's + menu. */
-  isOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
   /** The button's look where it sits: a chip in a chip row, a header button over a running chat. */
   className: string;
   placement: PopoverProps['placement'];
@@ -36,18 +33,14 @@ type LinkPickerProps = LinkSearchProps & {
  */
 export const LinkPicker: FC<LinkPickerProps> = ({
   isDisabled,
-  isOpen,
-  onOpenChange,
   className,
   placement,
   ...search
 }) => {
-  const { offer } = search;
-  const [ownOpen, setOwnOpen] = useState(false);
-  const title = linkTitle(offer);
+  const title = linkTitle(search.offer);
 
   return (
-    <DialogTrigger isOpen={isOpen ?? ownOpen} onOpenChange={onOpenChange ?? setOwnOpen}>
+    <DialogTrigger>
       <Button
         className={`${className} link-picker-trigger`}
         aria-label={title}

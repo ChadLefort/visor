@@ -617,15 +617,8 @@
     scrollbar-width: none;
   }
 
-  /* The folder is under +, and the context and usage show as rings. */
-  .composer-chips
-    :is(
-      .runtime-group-workspace,
-      .runtime-context,
-      .runtime-quota,
-      .lucide-chevron-down,
-      .where-chip
-    ) {
+  /* The folder is under +. */
+  .composer-chips :is(.runtime-group-workspace, .lucide-chevron-down, .where-chip) {
     display: none;
   }
 

@@ -4,6 +4,7 @@ import type { AgentSettings } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
 
+import { useInComposerChips } from '@/web/conversation/composer/composer-chips';
 import { unavailableModel, useModelMarks } from '@/web/runs/model/availability';
 import { FastToggle } from '@/web/runs/model/FastToggle';
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
@@ -48,6 +49,7 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
   const marks = useModelMarks();
   const unavailable = unavailableModel(settings, marks, catalog.data?.runnable);
   const usage = defaults.data?.usage;
+  const inChips = useInComposerChips();
 
   // Its bones hold the toolbar's middle, so the buttons beside it don't jump across as it lands.
   if (catalog.isPending || (!settings && !defaults.isFetched)) return <StatuslineSkeleton />;
@@ -87,8 +89,7 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
                   onChange={(fast) => onChange({ ...settings, fast })}
                 />
               )}
-              <AccountLimits usage={usage} />
-              <UsageRing usage={usage} />
+              {inChips ? <UsageRing usage={usage} /> : <AccountLimits usage={usage} />}
             </>
           )}
         </div>

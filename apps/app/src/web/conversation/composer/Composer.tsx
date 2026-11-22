@@ -8,10 +8,9 @@ import type { ShellCommand } from '@visor/shared/shell-command';
 import { isChat, type Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
-import { useIsMobile } from '@visor/ui/useIsMobile';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { Archive, ArchiveRestore } from 'lucide-react';
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect } from 'react';
 
 import { PickChips } from '@/web/browser/PickChips';
 import { pendingPicks, usePendingPicks } from '@/web/browser/picks';
@@ -36,6 +35,7 @@ import type { ScrollAction } from '../scroll-keys';
 import { useStopShell } from '../shell-commands';
 import { useCommandTargets } from './command-targets';
 import { composerCommands } from './commands';
+import { linkPicker } from './composer-pickers';
 import { ComposerForm } from './ComposerForm';
 import { useReplyPlaceholder } from './placeholders';
 import type { Message, useComposerDraft } from './useComposerDraft';
@@ -306,10 +306,6 @@ const useComposer = (props: ComposerProps) => {
 
 export const Composer = (props: ComposerProps) => {
   const { ticket, onScroll, children, runningShell } = props;
-  // A phone's + menu links a chat as its details' "+ Link" does.
-  const compact = useIsMobile();
-  const [linking, setLinking] = useState(false);
-  const linkable = compact && isChat(ticket);
 
   const {
     stopShell,
@@ -365,11 +361,14 @@ export const Composer = (props: ComposerProps) => {
         working={working}
         onStash={draft.stash}
         onStopShell={runningShell ? () => stopShell.mutate(runningShell.requestId) : undefined}
-        onLink={linkable ? () => setLinking(true) : undefined}
+        pickers={
+          isChat(ticket)
+            ? [linkPicker((sheet) => <ChatLinkSheet ticket={ticket} {...sheet} />)]
+            : undefined
+        }
       >
         {children}
       </ComposerForm>
-      {linkable && <ChatLinkSheet ticket={ticket} isOpen={linking} onOpenChange={setLinking} />}
     </ModelPickerOpener>
   );
 };

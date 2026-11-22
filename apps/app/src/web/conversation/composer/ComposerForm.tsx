@@ -39,6 +39,8 @@ import { MentionMenu } from '../mentions/MentionMenu';
 import { type ComposerMentions, useMentionMenu } from '../mentions/useMentionMenu';
 import { useMessageQuote } from '../QuoteContext';
 import type { ScrollAction } from '../scroll-keys';
+import { ComposerChipsContext } from './composer-chips';
+import type { ComposerPicker } from './composer-pickers';
 import { ComposerAttachments } from './ComposerAttachments';
 import { ComposerEditor, type ComposerField } from './ComposerEditor';
 import { ComposerMore } from './ComposerMore';
@@ -108,12 +110,8 @@ type ComposerFormProps = {
   onStash?: () => void;
   /** The editor's handle, for a page that moves focus to it itself. */
   field?: RefObject<ComposerField | null>;
-  /** Where a new chat works, which a phone's + menu names and opens the picker for. */
-  folder?: { label: string; onOpen: () => void };
-  /** Opens the page's link picker, from a phone's + menu. */
-  onLink?: () => void;
-  /** A phone shows the chips over its field even while idle, as a new chat's model matters first. */
-  chipsAtRest?: boolean;
+  /** What a phone's + opens a sheet for, like linking, beside attaching and shell mode. */
+  pickers?: ComposerPicker[];
 };
 
 type SlashMenuOptions = {
@@ -325,7 +323,8 @@ const isBusy = (props: ComposerFormProps, composer: ComposerState, voice: Voice)
 
 /**
  * A phone's composer is always one row (`data-compact`); while it's in use its chips show above it
- * (`data-typing`), and a new chat shows them at rest (`data-chips`). See composer.css.
+ * (`data-typing`), and a composer with chips of its own, like a new chat's, shows them at rest
+ * (`data-chips`), as what it starts with matters first. See composer.css.
  */
 const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
   const quote = useMessageQuote();
@@ -338,7 +337,7 @@ const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
       ? {
           'data-compact': true,
           'data-typing': typing || undefined,
-          'data-chips': props.chipsAtRest,
+          'data-chips': props.chips ? true : undefined,
         }
       : {},
   };
@@ -451,7 +450,6 @@ type ComposerParts = {
   onVoice?: (content: string) => void;
 };
 
-// The vim attributes and keys a composer box carries, wide or compact.
 const boxProps = ({ composer, field }: ComposerParts) => ({
   [VIM.editor]: composer.vim.mode,
   [VIM.pending]: composer.vim.pending ? true : undefined,
@@ -512,7 +510,7 @@ const ComposerChips = ({ props, composer }: ComposerParts) => (
     aria-label="Message settings"
     {...{ [VIM.pane]: true, [VIM.controls]: true }}
   >
-    {props.children}
+    <ComposerChipsContext value>{props.children}</ComposerChipsContext>
     {!composer.shell?.mode && props.chips}
     <ShellModeControls shell={composer.shell} />
   </div>
@@ -530,7 +528,7 @@ const CompactMore = ({ props, composer, field }: ComposerParts) => {
           ? { files: Boolean(props.files), onAttach: (list) => void attachment.attach(list) }
           : undefined
       }
-      onLink={message ? props.onLink : undefined}
+      pickers={message ? (props.pickers ?? []) : []}
       shell={
         shell && {
           on: !message,
@@ -540,7 +538,6 @@ const CompactMore = ({ props, composer, field }: ComposerParts) => {
           },
         }
       }
-      folder={message ? props.folder : undefined}
     />
   );
 };

@@ -49,3 +49,5 @@ export const useFolderChoice = (onChange: (place: Place) => void) => {
 
   return { typing, setTyping, error, choose, change, open };
 };
+
+export type FolderChoice = ReturnType<typeof useFolderChoice>;

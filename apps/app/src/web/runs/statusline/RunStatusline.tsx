@@ -5,6 +5,7 @@ import { useCommands } from '@visor/ui/commands/registry';
 import { FolderGit2, Gauge, GitBranch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { useInComposerChips } from '@/web/conversation/composer/composer-chips';
 import {
   type Unavailable,
   type useModelMarks,
@@ -163,7 +164,52 @@ const ModelGroup = ({
   disabled,
   unavailable,
   marks,
-}: ModelGroupProps) => {
+}: ModelGroupProps) => (
+  <div
+    className="runtime-group runtime-group-model"
+    role="group"
+    aria-label="Model and usage information"
+  >
+    <ModelPicker
+      key={ticketKey}
+      ticketKey={ticketKey}
+      models={catalog.data?.models ?? []}
+      hidden={catalog.data?.hidden}
+      selected={agent.model}
+      preferences={catalog.data?.preferences}
+      unavailable={unavailable}
+      marks={marks}
+      isDisabled={disabled}
+      onChange={(model) => {
+        if (modelKey(model) !== modelKey(agent.model)) picks.model(agent, model);
+      }}
+    />
+    <ThinkingPicker
+      levels={agent.model.thinkingLevels}
+      value={agent.thinkingLevel}
+      isDisabled={
+        disabled || !agent.model.thinkingLevels.some((level) => level !== agent.thinkingLevel)
+      }
+      onChange={(level) => {
+        if (level !== agent.thinkingLevel) picks.thinking(agent, level);
+      }}
+    />
+    {agent.model.fast && (
+      <FastToggle
+        isSelected={agent.fast}
+        isDisabled={disabled}
+        onChange={(fast) => picks.fast(agent, fast)}
+      />
+    )}
+    <Meters ticketKey={ticketKey} agent={agent} />
+  </div>
+);
+
+type MetersProps = { ticketKey: string; agent: Agent };
+
+// How full the context and the account's limits are: rings in a phone composer's chips, segments
+// elsewhere.
+const Meters = ({ ticketKey, agent }: MetersProps) => {
   const context = contextText(agent.context);
   const percent = contextPercent(agent.context);
   const [contextOpen, setContextOpen] = useState(false);
@@ -173,43 +219,21 @@ const ModelGroup = ({
     { id: 'context', label: 'Show context', icon: Gauge, run: () => setContextOpen(true) },
   ]);
 
-  return (
-    <div
-      className="runtime-group runtime-group-model"
-      role="group"
-      aria-label="Model and usage information"
-    >
-      <ModelPicker
-        key={ticketKey}
-        ticketKey={ticketKey}
-        models={catalog.data?.models ?? []}
-        hidden={catalog.data?.hidden}
-        selected={agent.model}
-        preferences={catalog.data?.preferences}
-        unavailable={unavailable}
-        marks={marks}
-        isDisabled={disabled}
-        onChange={(model) => {
-          if (modelKey(model) !== modelKey(agent.model)) picks.model(agent, model);
-        }}
-      />
-      <ThinkingPicker
-        levels={agent.model.thinkingLevels}
-        value={agent.thinkingLevel}
-        isDisabled={
-          disabled || !agent.model.thinkingLevels.some((level) => level !== agent.thinkingLevel)
-        }
-        onChange={(level) => {
-          if (level !== agent.thinkingLevel) picks.thinking(agent, level);
-        }}
-      />
-      {agent.model.fast && (
-        <FastToggle
-          isSelected={agent.fast}
-          isDisabled={disabled}
-          onChange={(fast) => picks.fast(agent, fast)}
+  if (useInComposerChips())
+    return (
+      <>
+        <ContextRing
+          ticketKey={ticketKey}
+          context={agent.context}
+          isOpen={contextOpen}
+          onOpenChange={setContextOpen}
         />
-      )}
+        <UsageRing usage={agent.providerUsage} />
+      </>
+    );
+
+  return (
+    <>
       <StatusDetails
         className="runtime-context"
         label={`Context: ${context} used`}
@@ -223,9 +247,6 @@ const ModelGroup = ({
         <ContextBurdenList ticketKey={ticketKey} />
       </StatusDetails>
       <AccountLimits usage={agent.providerUsage} />
-      {/* A phone composer's chips show these in place of the segments above. */}
-      <ContextRing ticketKey={ticketKey} context={agent.context} />
-      <UsageRing usage={agent.providerUsage} />
-    </div>
+    </>
   );
 };

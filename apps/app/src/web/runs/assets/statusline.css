@@ -73,10 +73,6 @@
 .runtime-quota {
   color: var(--teal);
 }
-/* Only a phone composer's chips show the rings; see composer.css. */
-.runtime-ring-pill {
-  display: none;
-}
 .runtime-branch .runtime-details-text {
   max-width: 220px;
 }
