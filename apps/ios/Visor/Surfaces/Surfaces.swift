@@ -48,7 +48,13 @@ enum LiveActivities {
     #endif
 
     let conversations = dashboard.conversations
-    let activities = Activity<VisorActivityAttributes>.activities
+    // An ended activity stays listed until it's dismissed, and a chat's next turn needs a new one.
+    var activities: [Activity<VisorActivityAttributes>] = []
+
+    for activity in Activity<VisorActivityAttributes>.activities
+    where activity.activityState != .ended && activity.activityState != .dismissed {
+      activities.append(activity)
+    }
 
     // The app's own start and the server's push-to-start can race; one is enough. The server keeps
     // the token a phone sent last, which may have been the one that ends, so the one that stays
