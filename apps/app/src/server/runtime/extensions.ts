@@ -19,6 +19,7 @@ import {
   createConnectedTabExtension,
 } from '@/server/browser-extension/tools';
 import { createDesktopBrowsers, type DesktopBrowsers } from '@/server/browser/desktop';
+import { type ChatPanes, createChatPanes } from '@/server/browser/panes';
 import { type RelayedPanes } from '@/server/browser/relay/client';
 import { resolveBrowserScope } from '@/server/browser/scope';
 import {
@@ -141,8 +142,8 @@ type ExtensionDependencies = {
   speech: Speech;
   readSettings: ReadSettings;
   desktopBrowsers: DesktopBrowsers;
-  /** Panes on other linked computers whose windows show this instance. */
   relayedPanes: RelayedPanes;
+  panes: ChatPanes;
   jiraWatcher: JiraWatcher;
   cronTask: CronTask;
   crons: CronActions;
@@ -231,7 +232,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
   });
 
 const createExtensions = (dependencies: ExtensionDependencies, startChat: StartChatTools) => {
-  const { config, readSettings, desktopBrowsers, mcp, codeFinders, rules } = dependencies;
+  const { config, readSettings, desktopBrowsers, panes, mcp, codeFinders, rules } = dependencies;
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
   return [
@@ -290,12 +291,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
       sections: [browserSection, vaultSection],
       tools: createBrowserTools(
         config,
-        resolveBrowserScope(
-          desktopBrowsers,
-          dependencies.relayedPanes,
-          readSettings,
-          dependencies.vault,
-        ),
+        resolveBrowserScope(desktopBrowsers, panes, readSettings, dependencies.vault),
         rules,
         dependencies.deviceScreens,
       ),
@@ -339,7 +335,7 @@ const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
 
 type ToolServices = Pick<
   ExtensionDependencies,
-  'desktopBrowsers' | 'mcp' | 'codemodeSandbox' | 'codeFinders'
+  'desktopBrowsers' | 'panes' | 'mcp' | 'codemodeSandbox' | 'codeFinders'
 >;
 
 export const createToolRegistry = async (
@@ -358,7 +354,8 @@ export const createToolRegistry = async (
 
   const codemodeSandbox = new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 });
   const codeFinders = createCodeFinders(codeFinderOptions);
-  const services: ToolServices = { desktopBrowsers, mcp, codemodeSandbox, codeFinders };
+  const panes = createChatPanes(desktopBrowsers, dependencies.relayedPanes);
+  const services: ToolServices = { desktopBrowsers, panes, mcp, codemodeSandbox, codeFinders };
 
   const startChat = createStartChatTools(
     dependencies.startChat,
@@ -389,7 +386,6 @@ export const createToolRegistry = async (
 
   return {
     ...services,
-    relayedPanes: dependencies.relayedPanes,
     registry,
     extensions,
     applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {

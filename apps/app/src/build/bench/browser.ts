@@ -308,7 +308,7 @@ const streamOnce = async (origin: string) => {
   await conversation.quiet(0);
 
   const { page, close } = await openSettled(`${origin}/chat/${key}`);
-  const dashboard = recordEvents(origin, dashboardEventsPath(false));
+  const dashboard = recordEvents(origin, dashboardEventsPath());
 
   // Counts start again from here, past the page's first load and each earlier exchange.
   const restart = async () => {

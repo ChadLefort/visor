@@ -24,6 +24,15 @@ export const chatSizedImage = async (
   });
 };
 
+/** A prepared image as a tool's result. */
+export const imageResult = ({
+  mimeType,
+  data,
+}: {
+  mimeType: string;
+  data: string;
+}): ToolExecutionResult => ({ output: [{ type: 'image', mimeType, data }] });
+
 const failure = (message: string): ToolExecutionResult => ({
   isError: true,
   ...textOutput(message),
@@ -64,7 +73,7 @@ export const sizedScreenshot = async (
     return { result: failure(`${source} returned a PNG that is invalid or too large to show.`) };
 
   return {
-    result: { output: [{ type: 'image', mimeType: prepared.mimeType, data: prepared.data }] },
+    result: imageResult(prepared),
     size: prepared.resized?.to ?? { width, height },
   };
 };

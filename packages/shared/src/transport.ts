@@ -1,3 +1,5 @@
+import * as z from 'zod/mini';
+
 export const SSE_EVENTS = {
   dashboard: 'dashboard',
   snapshot: 'snapshot',
@@ -21,13 +23,36 @@ export const VIEW_STREAMS = {
 } as const;
 
 /**
- * The dashboard's stream; a desktop window's also tells the server its inline browser pane is open,
- * and another computer's window names that computer as `paneHost`.
+ * The desktop window a dashboard stream comes from: this instance's own, whose inline browser pane
+ * is then open, or another computer's showing this instance's page, named by that computer's address.
  */
-export const dashboardEventsPath = (desktop: boolean, paneHost?: string) => {
-  if (!desktop) return '/api/events';
+export type DashboardWindow = 'own' | { paneHost: string };
 
-  return paneHost === undefined
+export const dashboardEventsPath = (window?: DashboardWindow) => {
+  if (window === undefined) return '/api/events';
+
+  return window === 'own'
     ? '/api/events?desktop=1'
-    : `/api/events?${new URLSearchParams({ desktop: '1', paneHost })}`;
+    : `/api/events?${new URLSearchParams({ desktop: '1', paneHost: window.paneHost })}`;
 };
+
+// Checked as written, since the address must match a linked member's exactly.
+const PaneHostSchema = z.string().check(z.maxLength(2048), z.refine(URL.canParse));
+
+/**
+ * The stream's window, which never fails the request. A window that names its computer badly is
+ * still not this instance's own, so it names no window at all.
+ */
+export const DashboardEventsQuerySchema = z.pipe(
+  z.object({
+    desktop: z.catch(z.optional(z.literal('1')), undefined),
+    paneHost: z.optional(z.unknown()),
+  }),
+  z.transform(({ desktop, paneHost }): DashboardWindow | undefined => {
+    if (paneHost === undefined) return desktop && 'own';
+
+    const named = PaneHostSchema.safeParse(paneHost);
+
+    return named.success ? { paneHost: named.data } : undefined;
+  }),
+);

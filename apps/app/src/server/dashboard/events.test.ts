@@ -4,9 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { type ConversationId, MemoryStorage } from '@earendil-works/pi-durable';
+import { type ConversationId, type Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 
+import { createBrowserActions } from '@/server/browser/actions';
+import { createChatPanes } from '@/server/browser/panes';
+import { MAC, relayedPanesFixture } from '@/server/browser/relay/link.fixture';
 import { JiraDoc } from '@/server/jira/jira';
 import { createProviderUsage } from '@/server/models/usage/provider-usage';
 import type { Application } from '@/server/runtime/application';
@@ -17,8 +20,10 @@ import {
 } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { TodosDoc } from '@/server/workflow/documents';
+import type { Engine } from '@/server/workflow/engine';
 
 import { createEvents } from './events';
+import { createDashboardRoutes } from './route';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -225,7 +230,7 @@ const openStreams = async (keys: string[] = []) => {
 test("the dashboard's stream doesn't reread while nothing is committed, and does once something is", async () => {
   const { app, events, request, reader, tick, poll } = await openStreams();
   const readDashboard = spyOn(app, 'dashboard');
-  const stream = reader(events.dashboard(request(), { desktop: false }));
+  const stream = reader(events.dashboard(request()));
 
   expect(await stream.next()).toStartWith('event: dashboard\n');
 
@@ -284,7 +289,7 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
   }));
 
   // Nothing reads it, so its first value stays queued.
-  const response = events.dashboard(request(), { desktop: false });
+  const response = events.dashboard(request());
 
   if (!response.body) throw new Error('Missing event stream.');
 
@@ -309,26 +314,32 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
   expect(await closed).toContain('Stream consumer is too slow');
 });
 
-test("another computer's window names that computer, and never counts as this instance's own", async () => {
-  const connected: string[] = [];
+// Which pane a dashboard stream's window opens: this instance's own, the named computer's, or none.
+const windowOf = async (query: string) => {
+  const own = { windows: 0 };
+
+  // This instance's own window registry, as far as a stream's window reaches it.
+  const desktopBrowsers = {
+    connect: () => {
+      own.windows += 1;
+
+      return () => {};
+    },
+    available: () => own.windows > 0,
+  } as unknown as Parameters<typeof createChatPanes>[0];
+
+  const { panes: relayedPanes } = relayedPanesFixture();
   const abort = new AbortController();
 
   const app = {
     commits: { settled: 0 },
     dashboard: async () => ({}),
     browserExtension: { pairings: { subscribe: () => () => {} } },
-    browser: {
-      connectDesktop: () => {
-        connected.push('this window');
-
-        return () => {};
-      },
-      connectPaneHost: (address: string) => {
-        connected.push(address);
-
-        return () => {};
-      },
-    },
+    browser: createBrowserActions({
+      harness: {} as Harness,
+      engine: {} as Engine,
+      tools: { desktopBrowsers, panes: createChatPanes(desktopBrowsers, relayedPanes) },
+    }),
   } as unknown as Application;
 
   const events = createEvents({
@@ -339,12 +350,38 @@ test("another computer's window names that computer, and never counts as this in
     finish: () => undefined,
   });
 
-  const request = () => new Request('http://localhost/events', { signal: abort.signal });
-
   cleanups.push(async () => abort.abort());
-  events.dashboard(request(), { desktop: true, paneHost: 'https://mac.example' });
-  events.dashboard(request(), { desktop: true, paneHost: 'https://unlinked.example' });
-  events.dashboard(request(), { desktop: true });
 
-  expect(connected).toEqual(['https://mac.example', 'https://unlinked.example', 'this window']);
+  await createDashboardRoutes(app.dashboard, events).request(
+    new Request(`http://localhost/events${query}`, { signal: abort.signal }),
+  );
+
+  return { own: desktopBrowsers.available(), linked: relayedPanes.available() };
+};
+
+test("another computer's window names that computer, and never counts as this instance's own", async () => {
+  const cases: [string, { own: boolean; linked: boolean }][] = [
+    ['', { own: false, linked: false }],
+    ['?desktop=0', { own: false, linked: false }],
+    ['?desktop=1', { own: true, linked: false }],
+    [`?${new URLSearchParams({ desktop: '1', paneHost: MAC })}`, { own: false, linked: true }],
+    [`?${new URLSearchParams({ paneHost: MAC })}`, { own: false, linked: true }],
+    // A window that names a computer badly is still not this instance's own.
+    ['?desktop=1&paneHost=not%20an%20address', { own: false, linked: false }],
+    [
+      `?${new URLSearchParams({ desktop: '1', paneHost: `${MAC}/${'x'.repeat(2048)}` })}`,
+      { own: false, linked: false },
+    ],
+    [
+      `?${new URLSearchParams({ desktop: '1', paneHost: ` ${MAC} ` })}`,
+      { own: false, linked: false },
+    ],
+    [
+      `?${new URLSearchParams({ desktop: '1', paneHost: 'https://unlinked.example' })}`,
+      { own: false, linked: false },
+    ],
+  ];
+
+  for (const [query, opened] of cases)
+    expect({ query, ...(await windowOf(query)) }).toEqual({ query, ...opened });
 });

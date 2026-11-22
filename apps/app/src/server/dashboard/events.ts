@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type ConversationId, LiveDoc } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/conversation';
-import { VIEW_STREAMS } from '@visor/shared/transport';
+import { type DashboardWindow, VIEW_STREAMS } from '@visor/shared/transport';
 import type { Message } from '@visor/shared/types';
 
 import { viewStream, type ViewStreams } from '@/lib/http/view-stream.server';
@@ -109,18 +109,10 @@ export const createEvents = (context: EventsContext) => {
 
   const readDashboard = () => dashboardReads.read(app.commits.settled, () => app.dashboard());
 
-  const dashboard = (
-    request: Request,
-    { desktop, paneHost }: { desktop: boolean; paneHost?: string },
-  ) => {
+  const dashboard = (request: Request, window?: DashboardWindow) => {
     // A desktop window's stream doubles as its signal that the inline browser pane is available.
     // Another computer's window names that computer instead, and its pane is never this one's.
-    const release =
-      paneHost !== undefined
-        ? app.browser.connectPaneHost(paneHost)
-        : desktop
-          ? app.browser.connectDesktop()
-          : undefined;
+    const release = window && app.browser.connectWindow(window);
 
     const finished = finish(request);
 

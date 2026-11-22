@@ -1,6 +1,7 @@
+import { DashboardEventsQuerySchema } from '@visor/shared/transport';
 import { Hono } from 'hono';
 
-import { type ApiEnv } from '@/lib/http/middleware.server';
+import { type ApiEnv, queryOf } from '@/lib/http/middleware.server';
 import { localImage } from '@/lib/http/response.server';
 import type { Events } from '@/server/dashboard/events';
 import type { Application } from '@/server/runtime/application.ts';
@@ -9,11 +10,8 @@ import type { Application } from '@/server/runtime/application.ts';
 export const createDashboardRoutes = (dashboard: Application['dashboard'], events: Events) =>
   new Hono<ApiEnv>()
     .get('/dashboard', async (c) => c.json(await dashboard()))
-    .get('/events', (c) =>
-      events.dashboard(c.req.raw, {
-        desktop: c.req.query('desktop') === '1',
-        paneHost: c.req.query('paneHost'),
-      }),
+    .get('/events', queryOf(DashboardEventsQuerySchema), (c) =>
+      events.dashboard(c.req.raw, c.req.valid('query')),
     )
     .get('/local-image', (c) => localImage(c.req.query('path') ?? ''));
 

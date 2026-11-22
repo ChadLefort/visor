@@ -90,11 +90,12 @@ const useWorkspaceCommands = ({
 // pane's views follow the board it brings.
 const useDashboardStream = (paused: boolean, dashboard: Dashboard | undefined) => {
   const { desktop, paneHost } = useDesktopBrowser();
+  const from = paneHost === undefined ? 'own' : { paneHost };
 
   useDesktopBrowserSync(desktop, dashboard);
 
   return useEventStream(
-    paused ? null : dashboardEventsPath(desktop, paneHost),
+    paused ? null : dashboardEventsPath(desktop ? from : undefined),
     VIEW_STREAMS.dashboard.event,
     DASHBOARD_KEY,
     DashboardSchema,

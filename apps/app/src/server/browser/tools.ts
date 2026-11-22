@@ -54,7 +54,7 @@ import {
   withPage,
 } from './page';
 import { type PaneRelay } from './relay/client';
-import { relayedTool } from './relay/tools';
+import { relayedList, relayedScreenshot, relayedText, told } from './relay/tools';
 import { credentialTool, fillLoginTool, saveLoginTool, vaultLoginsTool } from './vault-tools';
 
 /**
@@ -98,13 +98,21 @@ export const vaultSection = personalSection('vault', async (input) =>
     : 'Sign in to sites with your Vaultwarden logins through vault_logins, screen_fill_login and vault_save_login, which one tool_search for "vault" loads together, callable from your next response. Never type a password with agent-desktop; sign in through these instead.',
 );
 
-const listTool = (scope: Scope) =>
+const pageNode = (node: string | undefined) => {
+  if (!node) throw new Error('A browser page takes a node from screen_snapshot.');
+
+  return node;
+};
+
+const listTool = (scope: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen_list'),
     description:
       'List the screens you can see and use: this conversation’s browser pages, and this machine’s iOS simulators and Android emulators with whether each is booted. Read-only and safe to repeat. Page URLs omit queries/fragments.',
     parameters: obj({}),
-    execute: async (_args, api, context) => {
+    execute: async (_args, _api, context) => {
+      if (relay) return relayedList(scope, relay, context.abortSignal);
+
       const { config, privateValues } = scope;
       const devices = await listedDevices(scope);
 
@@ -123,7 +131,7 @@ const listTool = (scope: Scope) =>
     },
   });
 
-const snapshotTool = (scope: Scope) =>
+const snapshotTool = (scope: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen_snapshot'),
     description:
@@ -146,14 +154,22 @@ const snapshotTool = (scope: Scope) =>
         }),
       ),
     }),
-    execute: async (args, _api, context) =>
-      withPage(
+    execute: async (args, _api, context) => {
+      if (relay) {
+        const { interactive, within, changes } = args;
+        const page = { screen: pageOf(args.screen), interactive, within, changes };
+
+        return relayedText(relay, 'snapshot', page, context.abortSignal);
+      }
+
+      return withPage(
         scope.config,
         pageOf(args.screen),
         context.abortSignal,
         async (cdp, current) => snapshotPage(scope, pageOf(args.screen), cdp, current, args),
         SNAPSHOT_BYTES,
-      ).catch(tooLarge(SNAPSHOT_TOO_LARGE)),
+      ).catch(tooLarge(SNAPSHOT_TOO_LARGE));
+    },
   });
 
 const pageScreenshot = async ({ config }: Scope, screen: string, signal?: AbortSignal) => {
@@ -164,7 +180,7 @@ const pageScreenshot = async ({ config }: Scope, screen: string, signal?: AbortS
   return { data, result: (await sizedScreenshot(data, 'Chrome')).result };
 };
 
-const screenshotTool = (scope: Scope) =>
+const screenshotTool = (scope: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen_screenshot'),
     description:
@@ -180,6 +196,12 @@ const screenshotTool = (scope: Scope) =>
       ),
     }),
     execute: async (args, api, context) => {
+      if (relay && !isDeviceScreen(args.screen)) {
+        const shot = { scope, screen: pageOf(args.screen), path: args.path, api, context };
+
+        return relayedScreenshot(relay, shot);
+      }
+
       const { data, result } = isDeviceScreen(args.screen)
         ? await deviceScreenshot(scope, args.screen)
         : await pageScreenshot(scope, args.screen, context.abortSignal);
@@ -198,7 +220,18 @@ const screenshotTool = (scope: Scope) =>
     },
   });
 
-const openTool = ({ config, privateValues }: Scope) =>
+// Opens the address in the conversation's own browser on this computer.
+const openOwned = async (config: BrowserConfig, url: string, signal?: AbortSignal) => {
+  browserEndpoint(config);
+
+  if (!config.owned) throw new Error('No browser is available to open the page.');
+
+  const { owned } = config;
+
+  return timedStep('screen_open', () => owned.open(url, signal), url);
+};
+
+const openTool = ({ config, privateValues }: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen_open'),
     description:
@@ -207,17 +240,9 @@ const openTool = ({ config, privateValues }: Scope) =>
     execute: async (args, _api, context) => {
       const { href: url } = webUrl(args.url, config);
 
-      browserEndpoint(config);
-
-      if (!config.owned) throw new Error('No browser is available to open the page.');
-
-      const { owned } = config;
-
-      const pageId = await timedStep(
-        'screen_open',
-        () => owned.open(url, context.abortSignal),
-        url,
-      );
+      const pageId = relay
+        ? await relay.open(url, context.abortSignal).catch(told(relay, 'open'))
+        : await openOwned(config, url, context.abortSignal);
 
       return output(privateValues, {
         screen: pageScreen(pageId),
@@ -227,7 +252,7 @@ const openTool = ({ config, privateValues }: Scope) =>
     },
   });
 
-const navigateTool = ({ config, privateValues, observations }: Scope) =>
+const navigateTool = ({ config, privateValues, observations }: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen_navigate'),
     description:
@@ -238,6 +263,12 @@ const navigateTool = ({ config, privateValues, observations }: Scope) =>
     }),
     executionMode: 'sequential',
     execute: async (args, _api, context) => {
+      if (relay) {
+        const page = { screen: pageOf(args.screen), url: webUrl(args.url, config).href };
+
+        return relayedText(relay, 'navigate', page, context.abortSignal);
+      }
+
       return output(
         privateValues,
         await navigatePage(
@@ -250,7 +281,7 @@ const navigateTool = ({ config, privateValues, observations }: Scope) =>
     },
   });
 
-const clickTool = (scope: Scope) =>
+const clickTool = (scope: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen_click'),
     description:
@@ -269,13 +300,19 @@ const clickTool = (scope: Scope) =>
         return textOutput('tapped the device; take a screen_screenshot to see what changed');
       }
 
-      if (!args.node) throw new Error('A browser page takes a node from screen_snapshot.');
+      if (relay) {
+        const page = { screen: pageOf(args.screen), node: pageNode(args.node) };
 
-      return mutate(scope, pageOf(args.screen), args.node, 'click', '', context.abortSignal);
+        return relayedText(relay, 'click', page, context.abortSignal);
+      }
+
+      const node = pageNode(args.node);
+
+      return mutate(scope, pageOf(args.screen), node, 'click', '', context.abortSignal);
     },
   });
 
-const typeTool = (scope: Scope) =>
+const typeTool = (scope: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen_type'),
     description:
@@ -293,32 +330,43 @@ const typeTool = (scope: Scope) =>
         return textOutput('typed on the device');
       }
 
-      if (!args.node) throw new Error('A browser page takes a node from screen_snapshot.');
+      if (relay) {
+        const page = { screen: pageOf(args.screen), node: pageNode(args.node), text: args.text };
 
-      return mutate(scope, pageOf(args.screen), args.node, 'fill', args.text, context.abortSignal);
+        return relayedText(relay, 'type', page, context.abortSignal);
+      }
+
+      const node = pageNode(args.node);
+
+      return mutate(scope, pageOf(args.screen), node, 'fill', args.text, context.abortSignal);
     },
   });
 
-const createScopedBrowserTools = (settings: BrowserConfig, state: ScopeState) => {
+// A chat whose pane is on another computer sends its pages' operations there with `relay`.
+const createScopedBrowserTools = (
+  settings: BrowserConfig,
+  state: ScopeState,
+  relay?: PaneRelay,
+) => {
   const scope: Scope = {
     ...state,
     config: settings,
   };
 
   return [
-    listTool(scope),
-    snapshotTool(scope),
-    screenshotTool(scope),
-    openTool(scope),
-    navigateTool(scope),
-    clickTool(scope),
-    typeTool(scope),
+    listTool(scope, relay),
+    snapshotTool(scope, relay),
+    screenshotTool(scope, relay),
+    openTool(scope, relay),
+    navigateTool(scope, relay),
+    clickTool(scope, relay),
+    typeTool(scope, relay),
     swipeTool(scope),
     pressTool(scope),
     bootTool(scope),
-    credentialTool(scope),
+    credentialTool(scope, relay),
     vaultLoginsTool(scope),
-    fillLoginTool(scope),
+    fillLoginTool(scope, relay),
     saveLoginTool(scope),
   ].map((tool): ToolRegistration => ({
     ...tool,
@@ -326,8 +374,8 @@ const createScopedBrowserTools = (settings: BrowserConfig, state: ScopeState) =>
   }));
 };
 
-/** A conversation's browser, or the pane on another computer its pages go to. */
-export type BrowserScope = BrowserConfig & { relay?: PaneRelay };
+export type BrowserScope = BrowserConfig &
+  ({ relay?: undefined } | { relay: PaneRelay; relayed: true });
 
 export type BrowserScopeResolver = (
   api: ToolExecutionApi,
@@ -365,12 +413,7 @@ export const createBrowserTools = (
     execute: async (args, api, context) => {
       const scoped = await resolveScope(api, context);
 
-      const key = JSON.stringify([
-        scoped.chromeEndpoint,
-        scoped.relay?.host.url,
-        scoped.workspace,
-        Boolean(scoped.vault),
-      ]);
+      const key = JSON.stringify([scoped.chromeEndpoint, scoped.workspace, Boolean(scoped.vault)]);
 
       let memory = scopes.get(key);
 
@@ -381,17 +424,13 @@ export const createBrowserTools = (
 
       const { relay, ...config } = scoped;
       const state = { privateValues, counter, rules, devices, shown, ...memory };
-      const scopedTools: ToolRegistration[] = createScopedBrowserTools(config, state);
+      const scopedTools: ToolRegistration[] = createScopedBrowserTools(config, state, relay);
 
       const selected = scopedTools.find((candidate) => candidate.name === tool.name);
 
       if (!selected) throw new Error('Browser tool unavailable.');
 
-      const local = () => selected.execute(args, api, context);
-
-      return relay
-        ? relayedTool(tool.name, args, { scope: { ...state, config }, relay, api, context }, local)
-        : local();
+      return selected.execute(args, api, context);
     },
   }));
 };

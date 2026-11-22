@@ -11,8 +11,7 @@ import { workflowLookup } from '@visor/shared/workflow-config';
 import { readAppearance } from '@/server/appearance/appearance';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { type Beszel } from '@/server/beszel/service';
-import { type DesktopBrowsers } from '@/server/browser/desktop';
-import { type RelayedPanes } from '@/server/browser/relay/client';
+import { type ChatPanes } from '@/server/browser/panes';
 import { memoPromise } from '@/server/cache/promises';
 import { aroundToday, type CalendarSourcesReader } from '@/server/calendar/sources';
 import { type ProjectActions } from '@/server/chats/projects';
@@ -56,7 +55,7 @@ type DashboardSources = {
   late: FeatureContext;
   readSettings: ReadSettings;
   options: { owner?: OwnerPrincipal };
-  tools: { desktopBrowsers: DesktopBrowsers; relayedPanes: RelayedPanes };
+  tools: { panes: ChatPanes };
   crons: Pick<CronActions, 'listCrons'>;
   scripts: Pick<Scripts, 'list' | 'folder'>;
   speech: Speech;
@@ -209,31 +208,29 @@ type DashboardReads = {
 // The board's rows, an archived one kept while the desktop app has a browser open for it.
 const readBoardRows = async (core: DashboardSources, reuse: DashboardReuse) => {
   const workflowOf = workflowLookup(await core.readSettings());
-  const { desktopBrowsers, relayedPanes } = core.tools;
+  const { panes } = core.tools;
 
   return readDashboardBoard(core.harness, core.root, workflowOf, {
     reuse,
-    browsing: (id) => desktopBrowsers.get(id) !== undefined || relayedPanes.get(id) !== undefined,
+    browsing: (id) => panes.get(id) !== undefined,
   });
 };
 
 type RowViews = {
   completionViews: Parameters<typeof withCompletionView>[1];
   surfaceReplies: Awaited<ReturnType<typeof readSurfaceReplies>>;
-  browsers: DashboardSources['tools'];
+  panes: ChatPanes;
 };
 
 // Each row as the owner sees it: its answer seen or unread, where it was heard, its browser.
 const shownRows = (
   tickets: readonly Ticket[],
-  { completionViews, surfaceReplies, browsers }: RowViews,
+  { completionViews, surfaceReplies, panes }: RowViews,
 ) =>
   tickets
     .map((ticket) => withSurfaceReply(withCompletionView(ticket, completionViews), surfaceReplies))
     .map((ticket) => {
-      const browser =
-        browsers.desktopBrowsers.get(ticket.conversationId) ??
-        browsers.relayedPanes.get(ticket.conversationId);
+      const browser = panes.get(ticket.conversationId);
 
       return browser ? { ...ticket, browser } : ticket;
     })
@@ -245,7 +242,7 @@ const readDashboard = async (
   { reuse, follows = false, held, refreshBrowsers }: DashboardReads,
 ): Promise<Dashboard> => {
   const { harness, root } = core;
-  const { desktopBrowsers, relayedPanes } = core.tools;
+  const { panes } = core.tools;
 
   const [
     { board, items: tickets, archived },
@@ -276,7 +273,7 @@ const readDashboard = async (
     refreshBrowsers(),
   ]);
 
-  const items = shownRows(tickets, { completionViews, surfaceReplies, browsers: core.tools });
+  const items = shownRows(tickets, { completionViews, surfaceReplies, panes });
 
   // Pins and Jira's candidates go by every conversation on the board, archived ones included.
   const keys = new Set(Object.keys(board?.tickets ?? {}));
@@ -310,8 +307,7 @@ const readDashboard = async (
     ...(core.discord.status() ? { discord: core.discord.status() } : {}),
     ...(core.homeAssistant.status() ? { homeAssistant: core.homeAssistant.status() } : {}),
     capabilities: {
-      chrome:
-        Boolean(settings.chromeEndpoint) || desktopBrowsers.available() || relayedPanes.available(),
+      chrome: Boolean(settings.chromeEndpoint) || panes.available(),
     },
   };
 };
@@ -325,9 +321,6 @@ const TICKET_REUSE_MS = 5_000;
 /** How long one look at Chrome's tabs serves the dashboard reads after it. */
 const BROWSER_REFRESH_MS = 2_000;
 
-/** How long linked computers get to say what their panes show, past any one state call's deadline. */
-const RELAYED_REFRESH_MS = 15_000;
-
 export const createDashboardReader = (
   core: DashboardSources,
   projects: ProjectActions,
@@ -339,15 +332,7 @@ export const createDashboardReader = (
   // is a commit to that conversation itself.
   const checkedArchived = conversationCache<Ticket>(commits, Number.POSITIVE_INFINITY);
 
-  const refreshBrowsers = memoPromise(
-    async () => {
-      // Linked computers answer in the background, so a sleeping one never holds a read up; the
-      // board shows what they last said.
-      void core.tools.relayedPanes.refresh(AbortSignal.timeout(RELAYED_REFRESH_MS));
-      await core.tools.desktopBrowsers.refresh(AbortSignal.timeout(2000));
-    },
-    { ttlMs: BROWSER_REFRESH_MS },
-  );
+  const refreshBrowsers = memoPromise(core.tools.panes.refresh, { ttlMs: BROWSER_REFRESH_MS });
 
   return () =>
     readDashboard(core, projects, {

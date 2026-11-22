@@ -240,7 +240,7 @@ const setup = async ({ on = true, chrome = false } = {}) => {
   );
 
   // The Mac's window shows Cake's page, whose dashboard stream names the Mac.
-  const release = cake.app.browser.connectPaneHost(MAC);
+  const release = cake.app.browser.connectWindow({ paneHost: MAC });
 
   cleanups.push(() => release?.());
 

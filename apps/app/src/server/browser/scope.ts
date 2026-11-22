@@ -8,7 +8,7 @@ import { BrowserUnreachable } from './cdp';
 import { chromePages, openChromePage } from './context';
 import { type DesktopBrowsers, PaneMissing } from './desktop';
 import type { OwnedPages } from './page';
-import type { RelayedPanes } from './relay/client';
+import type { ChatPanes } from './panes';
 import type { BrowserScopeResolver } from './tools';
 
 type ChromeScope = { chromeEndpoint: string; owned: OwnedPages };
@@ -51,7 +51,7 @@ const orChrome =
  */
 export const resolveBrowserScope = (
   desktopBrowsers: DesktopBrowsers,
-  relayedPanes: RelayedPanes,
+  panes: ChatPanes,
   readSettings: () => Promise<Pick<SettingsValues, 'chromeEndpoint'>>,
   vault: Vault,
 ): BrowserScopeResolver => {
@@ -87,35 +87,18 @@ export const resolveBrowserScope = (
     const fallback = (open: OwnedPages['open']) =>
       orChrome(open, chrome, () => inChrome.add(ownerKey));
 
-    const stayInChrome =
-      chrome &&
-      inChrome.has(ownerKey) &&
-      !desktopBrowsers.get(ownerKey) &&
-      !relayedPanes.get(ownerKey);
+    const stayInChrome = chrome && inChrome.has(ownerKey) && !panes.get(ownerKey);
+    const relay = stayInChrome ? undefined : panes.place(ownerKey);
 
-    const host = stayInChrome
-      ? undefined
-      : relayedPanes.placement(ownerKey, desktopBrowsers.available());
-
-    if (host)
+    if (relay)
       return {
         ...scope,
+        relayed: true,
         relay: {
-          host,
-          conversation: ownerKey,
-          run: (operation, body, signal) => relayedPanes.run(host.url, operation, body, signal),
-          open: fallback(async (url, signal) => {
-            const screen = await relayedPanes.open(
-              ownerKey,
-              url,
-              signal ?? AbortSignal.timeout(30000),
-            );
-
-            if (!screen)
-              throw new Error(`The pane on ${host.name} didn't say which page it opened.`);
-
-            return screen;
-          }),
+          ...relay,
+          open: fallback(async (url, signal) =>
+            relay.open(url, signal ?? AbortSignal.timeout(30000)),
+          ),
         },
       };
 

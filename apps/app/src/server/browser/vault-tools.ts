@@ -23,6 +23,8 @@ import {
   screenParameter,
   withPage,
 } from './page';
+import type { PaneRelay } from './relay/client';
+import { credentialsRefused } from './relay/tools';
 
 // Any sign-in key in .env.agent.local, like ADMIN_PASSWORD or MEMBER_USERNAME.
 const CREDENTIAL_KEY = /^[A-Z][A-Z0-9_]*_(?:EMAIL|PASSWORD|USERNAME)$/;
@@ -72,7 +74,7 @@ const credential = async ({ config, privateValues }: Scope, key: string) => {
   }
 };
 
-export const credentialTool = (scope: Scope) =>
+export const credentialTool = (scope: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen_fill_credential'),
     description:
@@ -88,6 +90,8 @@ export const credentialTool = (scope: Scope) =>
     executionMode: 'sequential',
     // Neither step's errors carry the value, so the agent hears why it wasn't filled.
     execute: async (args, _api, context) => {
+      if (relay) throw credentialsRefused(relay);
+
       browserEndpoint(scope.config);
 
       const pageId = pageOf(args.screen);
@@ -144,7 +148,7 @@ export const vaultLoginsTool = (scope: Scope) =>
     },
   });
 
-export const fillLoginTool = (scope: Scope) =>
+export const fillLoginTool = (scope: Scope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen_fill_login'),
     description:
@@ -157,6 +161,8 @@ export const fillLoginTool = (scope: Scope) =>
     }),
     executionMode: 'sequential',
     execute: async (args, _api, context) => {
+      if (relay) throw credentialsRefused(relay);
+
       const vault = vaultOf(scope);
       const login = (await vault.logins()).find((item) => item.id === args.login);
 

@@ -135,7 +135,9 @@ it('clears nothing while the board has not answered, or when asking fails', asyn
 const Stream = () => {
   const { desktop, paneHost } = useDesktopBrowser();
 
-  return <output>{`${desktop} ${dashboardEventsPath(desktop, paneHost)}`}</output>;
+  const from = paneHost === undefined ? 'own' : { paneHost };
+
+  return <output>{`${desktop} ${dashboardEventsPath(desktop ? from : undefined)}`}</output>;
 };
 
 it("names this computer on another instance's stream once the host says where it is, and not before", async () => {

@@ -8,13 +8,16 @@ import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-dura
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 
+import { createChatPanes } from '@/server/browser/panes';
 import { BrowserRefusal } from '@/server/browser/refusal';
+import { resolveBrowserScope } from '@/server/browser/scope';
 import { createBrowserTools } from '@/server/browser/tools';
 import type { DeviceScreens } from '@/server/devices/screens';
 import { PaneRefusedError } from '@/server/link/pane';
+import type { Vault } from '@/server/vault/bitwarden';
+import { ItemDoc } from '@/server/workflow/documents';
 
-import type { PaneRelay } from './client';
-import { MAC, type PaneCall, relayedPanesFixture } from './link.fixture';
+import { MAC, paneBrowser, type PaneCall, relayedPanesFixture } from './link.fixture';
 
 const PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
@@ -53,15 +56,9 @@ const relayedTools = (answer: (call: PaneCall) => unknown) => {
 
   panes.connect(MAC);
 
-  const relay = {
-    host: { url: MAC, name: 'Mac' },
-    conversation: '7',
-    run: ((operation, body, signal) =>
-      panes.run(MAC, operation, body, signal)) satisfies PaneRelay['run'],
-    open: async (url: string) => (await panes.open('7', url, AbortSignal.timeout(5000))) ?? '',
-  };
+  const relay = panes.forChat('7', { url: MAC, name: 'Mac' });
 
-  const tools = createBrowserTools({}, async () => ({ relay }), [], devices);
+  const tools = createBrowserTools({}, async () => ({ relay, relayed: true }), [], devices);
 
   return { tools, calls, asked };
 };
@@ -243,4 +240,122 @@ test('a JPEG the other computer fell back to is shown as one', async () => {
 
   expect(result.isError).toBeUndefined();
   expect(result.output?.[0]).toMatchObject({ type: 'image', mimeType: 'image/jpeg' });
+});
+
+// Every argument any of the tools takes, naming a page of the chat's.
+const PAGE_ARGS = {
+  screen: 'page:T1',
+  node: 'e1',
+  key: 'ADMIN_PASSWORD',
+  url: 'https://example.com/',
+  text: 'hello',
+  login: 'L1',
+  field: 'password',
+  name: 'Example',
+  username: 'glados',
+  search: 'example',
+  button: 'home',
+  x: 1,
+  y: 1,
+  fromX: 1,
+  fromY: 1,
+  toX: 2,
+  toY: 2,
+};
+
+test("no tool of a chat whose pane is on another computer reaches this computer's pages or Chrome", async () => {
+  const touched: string[] = [];
+  let chromeAsked = 0;
+
+  const chrome = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: () => {
+      chromeAsked += 1;
+
+      return Response.json({});
+    },
+  });
+
+  cleanup.push(async () => chrome.stop(true));
+
+  const desktopBrowsers = new Proxy(
+    {},
+    {
+      get: (_target, name) => {
+        if (name === 'available') return () => false;
+
+        if (name === 'endpoint') return 'http://127.0.0.1:9333';
+
+        return () => void touched.push(`desktop.${String(name)}`);
+      },
+    },
+  ) as Parameters<typeof resolveBrowserScope>[0];
+
+  const vault = {
+    logins: async () => [{ id: 'L1', name: 'Example', sites: ['example.com'] }],
+    secret: async () => {
+      touched.push('vault.secret');
+
+      return 'hunter2';
+    },
+    saveLogin: async () => {
+      touched.push('vault.saveLogin');
+
+      return { id: 'L2', password: 'hunter2' };
+    },
+  } as unknown as Vault;
+
+  const { panes, calls } = relayedPanesFixture((call) => {
+    if (call.operation === 'list')
+      return { pages: [{ screen: 'T1', url: 'https://example.com/' }] };
+
+    if (call.operation === 'open') return { browser: paneBrowser(), screen: 'T1' };
+
+    if (call.operation === 'screenshot')
+      return { image: PNG, mimeType: 'image/png', width: 1, height: 1 };
+
+    return { text: 'done' };
+  });
+
+  panes.connect(MAC);
+
+  const resolver = resolveBrowserScope(
+    desktopBrowsers,
+    createChatPanes(desktopBrowsers, panes),
+    async () => ({ chromeEndpoint: `http://127.0.0.1:${chrome.port}` }),
+    vault,
+  );
+
+  const tools = createBrowserTools({}, resolver, [], fakeDevices().devices);
+
+  // A general chat lists its vault's logins, which reads nothing of a page; a project chat has none.
+  for (const [item, local] of [
+    [{ kind: 'chat' }, ['vault_logins']],
+    [{ kind: 'chat', sourceRepo: '/repo' }, []],
+  ] as const) {
+    const api = {
+      conversationId: 'conversation-1',
+      snapshot: async (doc: unknown) => (doc === ItemDoc ? { item } : undefined),
+    };
+
+    const ranHere: string[] = [];
+
+    for (const tool of tools) {
+      const before = calls.length;
+
+      const ran = await invoke(tools, tool.name, PAGE_ARGS, api).then(
+        () => true,
+        () => false,
+      );
+
+      if (ran && calls.length === before) ranHere.push(tool.name);
+    }
+
+    expect(ranHere).toEqual([...local]);
+  }
+
+  expect(calls.every((call) => call.url === MAC)).toBe(true);
+  expect(touched).toEqual([]);
+  expect(chromeAsked).toBe(0);
 });

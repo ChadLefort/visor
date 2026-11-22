@@ -122,7 +122,7 @@ test("a chat's pane on the computer whose window shows it is on the board at onc
   await app.jira.createTicket({ key: 'PROJ-1', summary: 'Pane', description: '' });
   await settleChat(app, 'PROJ-1');
 
-  const release = app.browser.connectPaneHost('https://visor-tower.example.test');
+  const release = app.browser.connectWindow({ paneHost: 'https://visor-tower.example.test' });
 
   cleanups.push(async () => release?.());
   await app.browser.openBrowser('PROJ-1');

@@ -9,6 +9,7 @@ import type { Engine } from '@/server/workflow/engine';
 
 import { createBrowserActions, sharedDevServers } from './actions';
 import type { DesktopBrowsers } from './desktop';
+import { createChatPanes } from './panes';
 import { MAC, paneBrowser, type PaneCall, relayedPanesFixture } from './relay/link.fixture';
 
 afterEach(() => {
@@ -81,7 +82,7 @@ const relayedActions = (answer: (call: PaneCall) => unknown) => {
   const actions = createBrowserActions({
     harness: {} as Harness,
     engine: { conversationFor: async () => ({ id: 7 }) } as unknown as Engine,
-    tools: { desktopBrowsers: noWindow, relayedPanes: panes },
+    tools: { desktopBrowsers: noWindow, panes: createChatPanes(noWindow, panes) },
   });
 
   return { actions, calls, panes, own, release };

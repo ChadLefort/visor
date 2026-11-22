@@ -22,7 +22,7 @@ test('only a linked computer other than this one can offer its pane', () => {
     expect(panes.connect(address)).toBeUndefined();
 
   expect(panes.available()).toBe(false);
-  expect(panes.placement('7', false)).toBeUndefined();
+  expect(panes.placement('7')).toBeUndefined();
 });
 
 test('a chat goes to the newest window, and stays on its computer while that window is open', async () => {
@@ -30,28 +30,24 @@ test('a chat goes to the newest window, and stays on its computer while that win
   const releaseMac = panes.connect(MAC);
   const releaseStudio = panes.connect(STUDIO);
 
-  expect(panes.placement('7', false)).toEqual({ url: STUDIO, name: 'Studio' });
+  expect(panes.placement('7')).toEqual({ url: STUDIO, name: 'Studio' });
   expect(await panes.open('7', 'https://example.com/', signal())).toBe('T1');
   expect(calls.map((call) => call.url)).toEqual([STUDIO]);
 
   // A window opened later doesn't take a chat that already has a pane.
   const again = panes.connect(MAC);
 
-  expect(panes.placement('7', false)).toEqual({ url: STUDIO, name: 'Studio' });
-  expect(panes.placement('8', false)).toEqual({ url: MAC, name: 'Mac' });
+  expect(panes.placement('7')).toEqual({ url: STUDIO, name: 'Studio' });
+  expect(panes.placement('8')).toEqual({ url: MAC, name: 'Mac' });
   expect(panes.get('7')).toEqual({ ...paneBrowser(), host: { name: 'Studio' } });
 
-  // This instance's own window keeps chats that aren't on another computer.
-  expect(panes.placement('8', true)).toBeUndefined();
-  expect(panes.placement('7', true)).toEqual({ url: STUDIO, name: 'Studio' });
-
   releaseStudio?.();
-  expect(panes.placement('7', false)).toEqual({ url: MAC, name: 'Mac' });
+  expect(panes.placement('7')).toEqual({ url: MAC, name: 'Mac' });
 
   releaseMac?.();
   again?.();
   expect(panes.available()).toBe(false);
-  expect(panes.placement('7', false)).toBeUndefined();
+  expect(panes.placement('7')).toBeUndefined();
 });
 
 test('a pane the computer no longer has drops out, and the chat can open another', async () => {
@@ -68,7 +64,7 @@ test('a pane the computer no longer has drops out, and the chat can open another
   missing.current = true;
 
   await expect(
-    panes.run(MAC, 'snapshot', { conversation: '7', screen: 'T1' }, signal()),
+    panes.forChat('7', { url: MAC, name: 'Mac' }).run('snapshot', { screen: 'T1' }, signal()),
   ).rejects.toBeInstanceOf(PaneMissing);
   expect(panes.get('7')).toBeUndefined();
   expect(panes.get('7')).toBeUndefined();
@@ -136,7 +132,7 @@ test("a pane still opening is asked about, so this instance's page can draw it b
 
   // The computer hasn't made the pane yet, and the open goes on.
   await panes.refresh(signal());
-  expect(panes.placement('7', true)).toEqual({ url: MAC, name: 'Mac' });
+  expect(panes.placed('7')).toBe(true);
 
   state.browsers = { '7': paneBrowser() };
   await panes.refresh(signal());
@@ -174,6 +170,6 @@ test("the board says when a chat's tools last drove its pane on another computer
   await panes.open('7', undefined, signal());
   expect(panes.get('7')?.driven).toBeUndefined();
 
-  await panes.run(MAC, 'snapshot', { conversation: '7', screen: 'T1' }, signal());
+  await panes.forChat('7', { url: MAC, name: 'Mac' }).run('snapshot', { screen: 'T1' }, signal());
   expect(panes.get('7')?.driven).toEqual(expect.any(Number));
 });
