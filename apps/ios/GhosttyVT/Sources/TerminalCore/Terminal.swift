@@ -290,6 +290,72 @@ public final class Terminal {
     ghostty_terminal_scroll_viewport(handle, behavior)
   }
 
+  /// What scrolling `rows` sends a program that scrolls itself, as a desktop terminal does: a wheel
+  /// turn a row when it tracks the mouse, or an arrow key a row on the alternate screen, which has
+  /// no scrollback. Empty when the terminal scrolls its own scrollback. Negative rows go back.
+  public func wheel(rows: Int, column: Int, row: Int) -> [UInt8] {
+    guard rows != 0 else { return [] }
+
+    let turn: [UInt8]
+
+    if value(GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING, as: Bool.self) == true {
+      turn = wheelTurn(back: rows < 0, column: column, row: row)
+    } else if value(GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, as: GhosttyTerminalScreen.self)
+      == GHOSTTY_TERMINAL_SCREEN_ALTERNATE, mode(1007)
+    {
+      turn = encode(rows < 0 ? .up : .down)
+    } else {
+      return []
+    }
+
+    return Array(repeatElement(turn, count: abs(rows)).joined())
+  }
+
+  private func mode(_ number: UInt16) -> Bool {
+    var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(number, false), value: false)
+
+    return ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode) == GHOSTTY_SUCCESS && mode.value
+  }
+
+  // One wheel turn at a cell, in the mouse format the program asked for.
+  private func wheelTurn(back: Bool, column: Int, row: Int) -> [UInt8] {
+    var mouse: GhosttyMouseEncoder?
+    var event: GhosttyMouseEvent?
+
+    guard ghostty_mouse_encoder_new(nil, &mouse) == GHOSTTY_SUCCESS, let mouse else { return [] }
+
+    defer { ghostty_mouse_encoder_free(mouse) }
+
+    guard ghostty_mouse_event_new(nil, &event) == GHOSTTY_SUCCESS, let event else { return [] }
+
+    defer { ghostty_mouse_event_free(event) }
+
+    ghostty_mouse_encoder_set_from_terminal(mouse, handle)
+
+    // A pixel a cell, so a position is its cell.
+    var size = GhosttyMouseEncoderSize()
+
+    size.size = MemoryLayout<GhosttyMouseEncoderSize>.size
+    size.screen_width = UInt32(value(GHOSTTY_TERMINAL_DATA_COLS, as: UInt16.self) ?? 1)
+    size.screen_height = UInt32(value(GHOSTTY_TERMINAL_DATA_ROWS, as: UInt16.self) ?? 1)
+    size.cell_width = 1
+    size.cell_height = 1
+    ghostty_mouse_encoder_set(mouse, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, &size)
+
+    ghostty_mouse_event_set_action(event, GHOSTTY_MOUSE_ACTION_PRESS)
+    ghostty_mouse_event_set_button(event, back ? GHOSTTY_MOUSE_BUTTON_FOUR : GHOSTTY_MOUSE_BUTTON_FIVE)
+    ghostty_mouse_event_set_position(event, GhosttyMousePosition(x: Float(column) + 0.5, y: Float(row) + 0.5))
+
+    var buffer = [UInt8](repeating: 0, count: 64)
+    var written = 0
+
+    guard ghostty_mouse_encoder_encode(mouse, event, &buffer, buffer.count, &written) == GHOSTTY_SUCCESS else {
+      return []
+    }
+
+    return Array(buffer.prefix(written))
+  }
+
   /// Whether the viewport follows new output, rather than showing scrollback.
   public var atBottom: Bool { value(GHOSTTY_TERMINAL_DATA_VIEWPORT_ACTIVE, as: Bool.self) ?? true }
 
@@ -370,8 +436,7 @@ public final class Terminal {
 
   /// What pasting text sends: bracketed when the program asked for it, and stripped of control bytes.
   public func paste(_ text: String) -> [UInt8] {
-    var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(2004, false), value: false)
-    let bracketed = ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode) == GHOSTTY_SUCCESS && mode.value
+    let bracketed = mode(2004)
     var data = Array(text.utf8CString.dropLast())
     var needed = 0
 

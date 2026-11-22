@@ -185,10 +185,20 @@ final class TerminalCanvas: UIView, UIKeyInput {
         }
       }
 
-      NSAttributedString(string: text, attributes: attributes(for: first, frame: frame))
+      NSAttributedString(string: Self.asText(text), attributes: attributes(for: first, frame: frame))
         .draw(at: CGPoint(x: CGFloat(column) * cell.width, y: y))
       column = end
     }
+  }
+
+  // A symbol that's text unless asked otherwise, like Claude Code's ⏺, draws as text, as a desktop
+  // terminal shows it; an emoji like ✅, or one a program asked for in colour, keeps its colour.
+  private static func asText(_ text: String) -> String {
+    guard text.unicodeScalars.count == 1, let scalar = text.unicodeScalars.first, !scalar.isASCII,
+      scalar.properties.isEmoji, !scalar.properties.isEmojiPresentation
+    else { return text }
+
+    return text + "\u{FE0E}"
   }
 
   private static func sameRun(_ first: TerminalCell, _ next: TerminalCell) -> Bool {
@@ -277,8 +287,18 @@ final class TerminalCanvas: UIView, UIKeyInput {
     guard rows != 0 else { return }
 
     scrollRemainder -= CGFloat(rows) * cell.height
-    terminal.scroll(by: -rows)
-    setNeedsDisplay()
+
+    // A program on the whole screen, like Claude Code, scrolls itself, so the drag goes to it.
+    let point = pan.location(in: self)
+    let turns = terminal.wheel(
+      rows: -rows, column: Int((point.x + offsetX) / cell.width), row: Int((point.y + offsetY) / cell.height))
+
+    if turns.isEmpty {
+      terminal.scroll(by: -rows)
+      setNeedsDisplay()
+    } else {
+      send(turns)
+    }
   }
 
   @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {

@@ -136,6 +136,21 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.atBottom)
 }
 
+@MainActor @Test func aProgramThatScrollsItselfGetsTheScroll() throws {
+  let terminal = try Terminal(columns: 10, rows: 4)
+
+  #expect(terminal.wheel(rows: -1, column: 0, row: 0).isEmpty)
+
+  terminal.write("\u{1B}[?1049h")
+
+  #expect(terminal.wheel(rows: 2, column: 0, row: 0) == Array("\u{1B}[B\u{1B}[B".utf8))
+
+  terminal.write("\u{1B}[?1000h\u{1B}[?1006h")
+
+  #expect(terminal.wheel(rows: -1, column: 2, row: 1) == Array("\u{1B}[<64;3;2M".utf8))
+  #expect(terminal.wheel(rows: 1, column: 2, row: 1) == Array("\u{1B}[<65;3;2M".utf8))
+}
+
 @MainActor @Test func drawsEachStyleAProgramAsksFor() throws {
   let terminal = try Terminal(columns: 10, rows: 1)
 
