@@ -12,11 +12,17 @@ const cakeCa = createAuthority('Visor on Cake').certificate;
 const otherCa = createAuthority('Visor on Mallory').certificate;
 const TOKEN = `pil_${'a'.repeat(43)}`;
 
-type Wire = { to?: ReturnType<typeof createPairing>; tamper?: (body: unknown) => unknown };
+type Wire = {
+  to?: ReturnType<typeof createPairing>;
+  tamper?: (body: unknown) => unknown;
+  down?: boolean;
+};
 
 // Calls go straight to the other side's handler, as its keyed route would pass them on.
 const wired = (wire: Wire): typeof fetch =>
   (async (_url: string, init?: RequestInit) => {
+    if (wire.down) throw new TypeError('fetch failed');
+
     const answer = await wire.to?.receive(JSON.parse(String(init?.body)));
     const body = wire.tamper ? wire.tamper(answer?.body) : answer?.body;
 
@@ -91,6 +97,23 @@ test('both sides show the same code, and Cake joins Mac M3 once both owners conf
   // Mac M3's side reads linked once Cake shows up in its group.
   m3.members.push({ url: CAKE });
   expect(m3.pairing.view().outgoing?.state).toBe('linked');
+});
+
+test("the other side's refusal reaches the owner, or why it couldn't be asked", async () => {
+  const toLinked: Wire = { to: side(CAKE, cakeCa, 'Cake', {}, true).pairing };
+
+  await expect(
+    side(M3, m3Ca, 'Mac M3', toLinked).pairing.start('0123456789abcdef'),
+  ).rejects.toThrow('It is linked to a group already. Remove it from that group first.');
+  await expect(
+    side(M3, m3Ca, 'Mac M3', { ...toLinked, tamper: () => 'unreadable' }).pairing.start(
+      '0123456789abcdef',
+    ),
+  ).rejects.toThrow("visor-cake.local:3141 didn't take the link request.");
+
+  await expect(
+    side(M3, m3Ca, 'Mac M3', { down: true }).pairing.start('0123456789abcdef'),
+  ).rejects.toThrow("visor-cake.local:3141 isn't answering.");
 });
 
 test("a device in between can't make the codes match", async () => {
