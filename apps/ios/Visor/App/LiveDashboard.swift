@@ -80,7 +80,7 @@ final class LiveDashboard {
   func refresh() async {
     guard let client else { return }
 
-    if let dashboard = try? await client.get("/api/dashboard", as: Dashboard.self), client === self.client {
+    if let dashboard = try? await client.dashboard(), client === self.client {
       show(dashboard)
     }
 
@@ -102,10 +102,8 @@ final class LiveDashboard {
   private func loadNeeds() async {
     guard let client else { return }
 
-    let path = VisorClient.path("/api/needs", ["timeZone": TimeZone.current.identifier])
-
     do {
-      let read = try await client.get(path, as: Needs.self)
+      let read = try await client.needs()
 
       guard client === self.client else { return }
 
@@ -113,7 +111,7 @@ final class LiveDashboard {
       needsLoaded = true
       needsProblem = nil
 
-      if surfaces { Surfaces.update(needs: needs, dashboard: dashboard) }
+      if surfaces { Surfaces.update(needs: needs, dashboard: dashboard, client: client) }
     } catch {
       // A read cancelled for a newer one says nothing, and one failing after a good read keeps its rows.
       guard client === self.client, !needsLoaded, let problem = VisorError.reaching(client.host, failed: error) else {
@@ -128,7 +126,7 @@ final class LiveDashboard {
     self.dashboard = dashboard
     problem = nil
 
-    if surfaces { Surfaces.update(needs: needs, dashboard: dashboard) }
+    if surfaces { Surfaces.update(needs: needs, dashboard: dashboard, client: client) }
 
     Appearance.update(dashboard)
     arrived(dashboard)

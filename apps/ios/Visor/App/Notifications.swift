@@ -18,8 +18,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     return true
   }
 
+  // The system calls in here, outside SwiftUI, so this is where the app's model is reached.
+  private var app: AppModel { AppModel.shared }
+
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-    Notifications.register(deviceToken)
+    Notifications.register(deviceToken, on: app.homeClient)
   }
 
   // A notice about something else shows even while the app is open.
@@ -30,7 +33,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
   }
 
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-    await Notifications.handle(response)
+    await Notifications.handle(response, app: app)
   }
 }
 
@@ -70,7 +73,7 @@ enum Notifications {
   private static var waitingForDevice: [CheckedContinuation<String, Never>] = []
   private static var watching = false
 
-  static func register(_ token: Data) {
+  static func register(_ token: Data, on client: VisorClient?) {
     let hex = hex(token)
 
     device = hex
@@ -78,15 +81,15 @@ enum Notifications {
     for waiting in waitingForDevice { waiting.resume(returning: hex) }
     waitingForDevice = []
 
-    tell("/api/push/apns/register", ["token": hex, "environment": environment])
+    tell(client) { try await $0.registerPush(hex, environment: environment) }
   }
 
   /// Sends what the app reports on its own to this phone's own Visor, whichever one is shown. It stays
   /// quiet on failure: an older server may not take it, and the owner can't act on it.
-  static func tell(_ path: String, _ body: some Encodable & Sendable) {
-    guard let client = AppModel.shared.homeClient else { return }
+  static func tell(_ client: VisorClient?, _ report: @escaping (VisorClient) async throws -> Void) {
+    guard let client else { return }
 
-    Task { try? await client.send(path, body) }
+    Task { try? await report(client) }
   }
 
   static var environment: String {
@@ -97,19 +100,18 @@ enum Notifications {
     #endif
   }
 
-  static func handle(_ response: UNNotificationResponse) async {
+  static func handle(_ response: UNNotificationResponse, app: AppModel) async {
     let info = response.notification.request.content.userInfo
     let key = info["key"] as? String
-    let app = AppModel.shared
 
     switch response.actionIdentifier {
     case approve:
-      if let key { await act("Couldn't approve") { try await app.approve(key, on: $0) } }
+      if let key { await act("Couldn't approve", app) { try await app.approve(key, on: $0) } }
     case stop:
-      if let key { await act("Couldn't stop") { try await $0.stop(key) } }
+      if let key { await act("Couldn't stop", app) { try await $0.stop(key) } }
     case reply:
       if let key, let text = (response as? UNTextInputNotificationResponse)?.userText, !text.isEmpty {
-        await act("Couldn't reply") { try await $0.sendMessage(text, to: key) }
+        await act("Couldn't reply", app) { try await $0.sendMessage(text, to: key) }
       }
     default:
       if let key {
@@ -123,11 +125,11 @@ enum Notifications {
   }
 
   // The notice came from this phone's own Visor, so its actions go there even while another is shown.
-  private static func act(_ what: String, _ action: (VisorClient) async throws -> Void) async {
+  private static func act(_ what: String, _ app: AppModel, _ action: (VisorClient) async throws -> Void) async {
     do {
-      try await action(AppModel.shared.ownClient())
+      try await action(app.ownClient())
     } catch {
-      AppModel.shared.failure = "\(what): \(error.localizedDescription)"
+      app.failure = "\(what): \(error.localizedDescription)"
     }
   }
 
@@ -142,15 +144,15 @@ enum Notifications {
 
   /// Hands the server the update token of the phone's one Live Activity, which it keeps one of per
   /// phone, the latest.
-  static func tellActivity(_ token: Data) async {
+  static func tellActivity(_ token: Data, on client: VisorClient?) async {
     let device = await deviceToken()
 
-    tell("/api/push/apns/activity", ["token": hex(token), "device": device, "environment": environment])
+    tell(client) { try await $0.registerActivity(hex(token), device: device, environment: environment) }
   }
 
   /// Hands the server the update token of the phone's one Live Activity, and the token that lets it
   /// start one, each with this phone's device token. Signing in again keeps the watch already running.
-  static func watchActivityTokens() {
+  static func watchActivityTokens(_ app: AppModel) {
     guard !watching else { return }
 
     watching = true
@@ -160,14 +162,14 @@ enum Notifications {
         let hex = hex(token)
         let device = await deviceToken()
 
-        tell("/api/push/apns/activity-start", ["token": hex, "device": device, "environment": environment])
+        tell(app.homeClient) { try await $0.registerActivityStart(hex, device: device, environment: environment) }
       }
     }
 
     Task {
       for await activity in Activity<VisorActivityAttributes>.activityUpdates {
         Task {
-          for await token in activity.pushTokenUpdates { await tellActivity(token) }
+          for await token in activity.pushTokenUpdates { await tellActivity(token, on: app.homeClient) }
         }
       }
     }
@@ -177,27 +179,15 @@ enum Notifications {
 /// Tells the server which conversation is on screen, so it doesn't notify about it, as the web
 /// app does.
 enum Presence {
-  private struct Answer: Decodable {
-    let everyMs: Int
-  }
-
   static let page = "ios-" + UUID().uuidString.lowercased().prefix(18)
 
-  static func show(_ key: String?) { Notifications.tell("/api/push/presence", body(key)) }
+  static func show(_ key: String?, on client: VisorClient?) {
+    Notifications.tell(client) { try await $0.present(key, page: page) }
+  }
 
   /// Says what's on screen and how long until it should say so again, which the server decides;
   /// nil when it couldn't be told.
-  static func report(_ key: String) async -> Duration? {
-    let answer = try? await AppModel.shared.homeClient?.post("/api/push/presence", body(key), as: Answer.self)
-
-    return answer.map { .milliseconds($0.everyMs) }
-  }
-
-  private static func body(_ key: String?) -> [String: JSONValue] {
-    var body: [String: JSONValue] = ["page": .string(String(page)), "desktopFocused": .bool(false)]
-
-    if let key { body["conversation"] = .string(key) }
-
-    return body
+  static func report(_ key: String, on client: VisorClient?) async -> Duration? {
+    try? await client?.present(key, page: page)
   }
 }

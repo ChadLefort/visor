@@ -31,7 +31,7 @@ struct VisorApp: App {
           #endif
 
           await Notifications.requestPermission()
-          Notifications.watchActivityTokens()
+          Notifications.watchActivityTokens(app)
         }
     }
   }

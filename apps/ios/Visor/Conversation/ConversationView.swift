@@ -162,7 +162,7 @@ struct ConversationView: View {
     // The side chat said it was on screen while it was open, so this one says so again once it's gone.
     .sheet(
       item: Binding(get: { sideChat.map(SideQuestion.init) }, set: { sideChat = $0?.text }),
-      onDismiss: { if model.instance == nil { Presence.show(model.key) } }
+      onDismiss: { if model.instance == nil { Presence.show(model.key, on: app.homeClient) } }
     ) { question in
       SideChatSheet(question: question.text, parent: model.ticket)
     }
@@ -206,13 +206,13 @@ struct ConversationView: View {
       var every = Duration.seconds(15)
 
       while !Task.isCancelled, model.instance == nil {
-        every = await Presence.report(model.key) ?? every
+        every = await Presence.report(model.key, on: app.homeClient) ?? every
         try? await Task.sleep(for: every)
       }
     }
     .onDisappear {
       model.stop()
-      Presence.show(nil)
+      Presence.show(nil, on: app.homeClient)
     }
   }
 
