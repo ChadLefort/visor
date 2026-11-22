@@ -182,6 +182,10 @@ public final class LiveStream: Sendable {
           let pause = Task { [backoff] in await wait(backoff) }
 
           nap.value = pause
+
+          // A reconnect that came before the nap began has nothing to cancel, so it cuts it short here.
+          if hurry.value { pause.cancel() }
+
           await withTaskCancellationHandler {
             await pause.value
           } onCancel: {

@@ -191,14 +191,9 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
   let stream = LiveStream(events: script.open, wait: { _ in try? await Task.sleep(for: .seconds(3600)) })
 
   await withCheckedContinuation { done in
-    stream.start(refused: { _ in done.resume() }, handle: { _ in })
-
-    Task {
-      while script.opened.withLock({ $0 }) < 2 {
-        stream.reconnect()
-        await Task.yield()
-      }
-    }
+    stream.start(
+      status: { status in if status.trouble?.retry != nil { stream.reconnect() } },
+      refused: { _ in done.resume() }, handle: { _ in })
   }
 
   #expect(script.opened.withLock { $0 } == 2)
