@@ -84,7 +84,6 @@ export const RunTitle = ({ ticket, switcher }: { ticket: Ticket; switcher?: Swit
   return (
     <span className="run-title" data-switch={switcher ? true : undefined}>
       {switcher ? (
-        // A phone's title opens the navigation sheet to switch chats; the whole title takes the tap.
         <Button className="run-title-switch" aria-haspopup="dialog" onPress={switcher.onOpen}>
           {summary}
           <ChevronDown size={14} aria-hidden="true" />

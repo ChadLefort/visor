@@ -90,15 +90,31 @@ export const ApnsActivityStartSchema = z.strictObject({
 
 export type ApnsActivityStart = z.infer<typeof ApnsActivityStartSchema>;
 
+const PEM_PROBLEM = 'Paste the whole .p8 file, from BEGIN PRIVATE KEY to END PRIVATE KEY.';
+const TOPIC_PROBLEM = "The bundle ID looks like com.example.visor, as the iPhone app's is.";
+
 /**
  * The owner's APNs signing key: the .p8 file's text, its Key ID, the developer Team ID and the
- * app's bundle id. Saved as a secret and never sent back.
+ * app's bundle id, each trimmed, and what to fix as Settings says it. Saved as a secret and never
+ * sent back.
  */
 export const ApnsKeySchema = z.strictObject({
-  key: z.string().check(z.maxLength(4096), z.includes('BEGIN PRIVATE KEY')),
-  keyId: z.string().check(z.regex(/^[A-Z\d]{10}$/)),
-  teamId: z.string().check(z.regex(/^[A-Z\d]{10}$/)),
-  topic: z.string().check(z.regex(/^[A-Za-z\d-]+(?:\.[A-Za-z\d-]+)+$/), z.maxLength(155)),
+  key: z
+    .string()
+    .check(z.trim(), z.maxLength(4096, PEM_PROBLEM), z.includes('BEGIN PRIVATE KEY', PEM_PROBLEM)),
+  keyId: z
+    .string()
+    .check(z.trim(), z.regex(/^[A-Z\d]{10}$/, 'The Key ID is 10 letters and digits.')),
+  teamId: z
+    .string()
+    .check(z.trim(), z.regex(/^[A-Z\d]{10}$/, 'The Team ID is 10 letters and digits.')),
+  topic: z
+    .string()
+    .check(
+      z.trim(),
+      z.regex(/^[A-Za-z\d-]+(?:\.[A-Za-z\d-]+)+$/, TOPIC_PROBLEM),
+      z.maxLength(155, TOPIC_PROBLEM),
+    ),
 });
 
 export type ApnsKey = z.infer<typeof ApnsKeySchema>;
