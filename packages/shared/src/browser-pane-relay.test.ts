@@ -87,3 +87,16 @@ test('a refusal names a known reason and nothing else', () => {
   expect(accepts(PaneRefusalSchema, { code: 'refused' })).toBe(false);
   expect(accepts(PaneRefusalSchema, { code: 'teapot' })).toBe(false);
 });
+
+test('a screenshot is the type it says it is, PNG or JPEG', () => {
+  const { response } = PANE_OPERATIONS.screenshot;
+  const png = { image: `iVBORw0KGgo${'A'.repeat(29)}`, mimeType: 'image/png', width: 1, height: 1 };
+  const jpeg = { ...png, image: `/9j/${'A'.repeat(36)}`, mimeType: 'image/jpeg' };
+
+  expect(accepts(response, png)).toBe(true);
+  expect(accepts(response, jpeg)).toBe(true);
+  expect(accepts(response, { ...png, mimeType: 'image/jpeg' })).toBe(false);
+  expect(accepts(response, { ...jpeg, mimeType: 'image/png' })).toBe(false);
+  expect(accepts(response, { ...png, mimeType: 'image/webp' })).toBe(false);
+  expect(accepts(response, { ...jpeg, image: `/9j/${'A'.repeat(1_280_000)}` })).toBe(false);
+});

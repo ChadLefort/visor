@@ -37,6 +37,7 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
     checkAnswer: { errorText: 'net::ERR_ABORTED' } as Record<string, unknown> | 'error',
     // What the page's own check answers to a click or a fill.
     answer: 'done',
+    screenshot: PNG,
   };
 
   const results = (view: FakeView, method: string): Record<string, unknown> =>
@@ -53,7 +54,7 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
       'DOM.resolveNode': { object: { objectId: 'object1' } },
       'Runtime.callFunctionOn': { result: { value: behaviour.answer } },
       'Runtime.evaluate': { result: { value: true } },
-      'Page.captureScreenshot': { data: PNG },
+      'Page.captureScreenshot': { data: behaviour.screenshot },
     })[method] ?? {};
 
   const navigate = (view: FakeView, url: string) => {

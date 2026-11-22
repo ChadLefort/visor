@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
+import { crc32, deflateSync } from 'node:zlib';
 
-import { LINKED_PARTITION, type PaneSeen } from '@visor/shared/browser-pane-relay';
+import { LINKED_PARTITION, PANE_OPERATIONS, type PaneSeen } from '@visor/shared/browser-pane-relay';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createPaneHost } from './host';
@@ -96,7 +97,7 @@ test("a view in the chat's own partition is admitted once, and every page operat
 
   const shot = reply(await host.screenshot(cake, page, signal()));
 
-  expect(shot).toMatchObject({ width: 1, height: 1 });
+  expect(shot).toMatchObject({ mimeType: 'image/png', width: 1, height: 1 });
   expect(shot.image.startsWith('iVBORw0KGgo')).toBe(true);
 
   // A second open reuses the admitted view without asking the host again.
@@ -311,4 +312,62 @@ test("a tab that moved to this computer's own pages shows no address or title", 
   expect(browsers['chat-a']?.tabs).toEqual([
     { id: browsers['chat-a']?.active, url: '', title: '' },
   ]);
+});
+
+const chunk = (type: string, data: Buffer) => {
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const length = Buffer.alloc(4);
+  const sum = Buffer.alloc(4);
+
+  length.writeUInt32BE(data.length);
+  sum.writeUInt32BE(crc32(body));
+
+  return Buffer.concat([length, body, sum]);
+};
+
+// A page of noise, which no PNG under the transcript's limit can hold, as a busy page's can't.
+const noisyPng = (size: number) => {
+  const header = Buffer.alloc(13);
+  let seed = 7;
+
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+
+  const rows = Buffer.alloc(size * (size * 3 + 1));
+
+  for (let index = 0; index < rows.length; index += 1) {
+    seed = (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0;
+    rows[index] = index % (size * 3 + 1) === 0 ? 0 : seed >>> 24;
+  }
+
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]).toString('base64');
+};
+
+test('a page too busy for a PNG under the limit comes back as a JPEG, and one too busy for that is refused', async () => {
+  const { host, pane, cake, signal, opened } = setup();
+  const { view } = await opened();
+
+  pane.behaviour.screenshot = noisyPng(750);
+
+  const shot = reply(
+    await host.screenshot(cake, { conversation: 'chat-a', screen: view.id }, signal()),
+  );
+
+  expect(shot.mimeType).toBe('image/jpeg');
+  expect(PANE_OPERATIONS.screenshot.response.safeParse(shot).success).toBe(true);
+
+  // Still past the link's limit once the shrinker is done with it.
+  pane.behaviour.screenshot = noisyPng(1000);
+
+  expect(
+    await host.screenshot(cake, { conversation: 'chat-a', screen: view.id }, signal()),
+  ).toEqual({
+    refusal: { code: 'refused', reason: 'too-large' },
+  });
 });

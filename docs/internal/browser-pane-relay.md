@@ -112,7 +112,7 @@ const PaneBrowser = z.object({
 | list       | `/list`       | `{ conversation }`                                                | `{ pages: { screen: Screen, url: string }[] }`, at most 200 | 1 KiB         | 256 KiB     | 10 s     |
 | navigate   | `/navigate`   | `{ conversation, screen, url: WebAddress }`                       | `{ text }`                                                  | 16 KiB        | 4 KiB       | 30 s     |
 | snapshot   | `/snapshot`   | `{ conversation, screen, interactive?, within?: Node, changes? }` | `{ text }`, at most 512 KiB                                 | 1 KiB         | 600 KiB     | 30 s     |
-| screenshot | `/screenshot` | `{ conversation, screen }`                                        | `{ image: base64 PNG, width, height }`, shrunk              | 1 KiB         | 1.3 MB      | 30 s     |
+| screenshot | `/screenshot` | `{ conversation, screen }`                                        | `{ image: base64, mimeType, width, height }`, shrunk        | 1 KiB         | 1.3 MB      | 30 s     |
 | click      | `/click`      | `{ conversation, screen, node: Node }`                            | `{ text }`                                                  | 1 KiB         | 4 KiB       | 30 s     |
 | type       | `/type`       | `{ conversation, screen, node: Node, text }`, text at most 4096   | `{ text }`                                                  | 8 KiB         | 4 KiB       | 30 s     |
 
@@ -128,7 +128,7 @@ Refusals are one shape, `{ code }` with nothing from a page in it:
 | `refused`      | 422    | The page or the address policy refused, with `reason`, one of `REFUSALS`' keys in [`page.ts`](../../apps/app/src/server/browser/page.ts) or `address`, `stale`, `too-large` | Says it in Visor's words, picked by the reason                      |
 | `failed`       | 502    | Anything else                                                                                                                                                               | A plain failure message                                             |
 
-`screen_screenshot`'s `path` isn't sent. Cake saves what it received, the shrunk image, and the tool's result says the saved file is the shown size when the pane is on another computer.
+A screenshot's `mimeType` is `image/png`, or `image/jpeg` when the shrinker could fit the page only as a JPEG; Cake shows and saves the image as that type. Only an image still past the limit after shrinking answers `refused` with `too-large`. `screen_screenshot`'s `path` isn't sent. Cake saves what it received, the shrunk image, and the tool's result says the saved file is the shown size when the pane is on another computer.
 
 ## Slices
 
@@ -289,7 +289,7 @@ Also note, for slice 0's open question about `clearBrowser`: set a cookie with `
   - `seen(report)` resolves the wait for that nonce, once. A report for a nonce nobody waits for is ignored. Wire it to `OwnerInput.paneSeen` in `apps/app/src/lib/runtime.server.ts`, where `launchTiming` is wired.
   - One method per operation, each taking `(headers, input, signal)` and answering nothing for an unknown caller, as `linkedList` and `linkedExecute` do in the extension's service. Each starts with: the caller is a member (`link.caller(headers)`), and the setting is on, else `off`.
   - The page operations call slice 2's `pages`, `withPage`, `snapshotPage`, `capture`, `mutate` and the navigate steps from `tools.ts` (move `navigateTool`'s body into an exported `navigatePage(config, pageId, url, signal)` in `page.ts` so both use it), with `config = { chromeEndpoint: endpoint, relayed: true, owned: { list: () => registry.pages(owner), open: ... } }`. `privateValues` is an empty set. `observations` and `numbering` live here, in an `LRUCache` keyed by owner, so snapshot numbers work across calls; the counter is one per process, as in `createBrowserTools`.
-  - `screenshot` shrinks with `sizedScreenshot` before answering, and answers `refused` with `too-large` past the reply limit.
+  - `screenshot` shrinks with `sizedScreenshot` before answering, sends the type the shrinker produced (PNG, or JPEG when a PNG won't fit), and answers `refused` with `too-large` only for an image still past the reply limit.
   - `state` calls `registry.refresh` then `registry.get` for each conversation, adding `partition`.
   - Errors map to the refusal table: `PaneMissing` to `pane-missing`, `Refused` to `refused` with its key (export the reason from `Refused`), `AddressRefused`, stale node and `ResponseTooLarge` to theirs, everything else to `failed`. Log with LogTape, never an address's query or a page's text.
   - When a member leaves the link, its entries are dropped (`registry.stop`).

@@ -54,6 +54,12 @@ const KIB = 1024;
 // Leaves room under the screenshot's reply limit for the rest of its JSON.
 const MAX_IMAGE_CHARS = 1_280_000;
 
+// The shrinker keeps a PNG when it fits, and falls back to a JPEG when it doesn't.
+const SCREENSHOT_TYPES = ['image/png', 'image/jpeg'] as const;
+
+// Each type's first bytes in base64, so an image is what its type says.
+const IMAGE_STARTS = { 'image/png': 'iVBORw0KGgo', 'image/jpeg': '/9j/' } as const;
+
 const operation = <S extends z.core.$ZodType<object>, R extends z.core.$ZodType>(
   suffix: string,
   request: S,
@@ -135,17 +141,19 @@ export const PANE_OPERATIONS = {
   screenshot: operation(
     '/screenshot',
     z.object({ conversation: ConversationSchema, screen: ScreenSchema }),
-    z.object({
-      image: z.string().check(
-        z.minLength(32),
-        z.maxLength(MAX_IMAGE_CHARS),
-        z.startsWith('iVBORw0KGgo'),
-        z.regex(/^[A-Za-z0-9+/]*={0,2}$/),
-        z.refine((value) => value.length % 4 === 0),
-      ),
-      width: z.int().check(z.gte(1)),
-      height: z.int().check(z.gte(1)),
-    }),
+    z
+      .object({
+        image: z.string().check(
+          z.minLength(32),
+          z.maxLength(MAX_IMAGE_CHARS),
+          z.regex(/^[A-Za-z0-9+/]*={0,2}$/),
+          z.refine((value) => value.length % 4 === 0),
+        ),
+        mimeType: z.enum(SCREENSHOT_TYPES),
+        width: z.int().check(z.gte(1)),
+        height: z.int().check(z.gte(1)),
+      })
+      .check(z.refine(({ image, mimeType }) => image.startsWith(IMAGE_STARTS[mimeType]))),
     KIB,
     1_300_000,
     30_000,

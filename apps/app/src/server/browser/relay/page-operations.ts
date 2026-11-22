@@ -76,7 +76,7 @@ export const snapshotScreen = async (
   return { text };
 };
 
-// Shrunk here to what a model takes; a page the shrinker could only fit as a JPEG is too large.
+// Shrunk here to what a model takes, as a PNG or, when that won't fit, a JPEG.
 export const screenshotScreen = async (
   scope: Scope,
   screen: string,
@@ -89,10 +89,12 @@ export const screenshotScreen = async (
   if (result.isError || image?.type !== 'image' || !size)
     throw new Error('Chrome returned an unreadable screenshot.');
 
-  if (image.mimeType !== 'image/png' || image.data.length > MAX_IMAGE_CHARS)
-    throw new ReplyTooLarge();
+  if (image.mimeType !== 'image/png' && image.mimeType !== 'image/jpeg')
+    throw new Error('Chrome returned a screenshot of an unexpected type.');
 
-  return { image: image.data, width: size.width, height: size.height };
+  if (image.data.length > MAX_IMAGE_CHARS) throw new ReplyTooLarge();
+
+  return { image: image.data, mimeType: image.mimeType, width: size.width, height: size.height };
 };
 
 export const clickScreen = async (
