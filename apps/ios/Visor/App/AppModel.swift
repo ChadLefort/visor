@@ -43,6 +43,8 @@ final class AppModel {
   var compose: NewChatRequest?
   /// Sentinel open over everything, and how it was asked to listen; nil while it's closed.
   var sentinel: SentinelRequest?
+  /// A conversation whose composer opens once it shows, as a Live Activity's Reply asks.
+  var replying: ReplyRequest?
   var failure: String?
   /// Counts the times the app came to the front or the network changed, for screens with streams of
   /// their own to reconnect.
@@ -487,4 +489,11 @@ final class AppModel {
 /// A chat to start in the new chat composer, perhaps in a project.
 struct NewChatRequest: Equatable {
   var folder: Project?
+}
+
+/// A Reply on a conversation. Each is its own, so another while the conversation shows opens its
+/// composer again.
+struct ReplyRequest: Equatable {
+  let key: String
+  let ask = UUID()
 }

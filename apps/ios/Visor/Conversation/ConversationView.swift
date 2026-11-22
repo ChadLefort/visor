@@ -14,12 +14,9 @@ struct ConversationView: View {
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
-  /// Opened to reply, so the composer opens once it shows.
-  @State private var replying: Bool
 
-  init(key: String, instance: LinkMember? = nil, replying: Bool = false) {
+  init(key: String, instance: LinkMember? = nil) {
     _model = State(initialValue: ConversationModel(key: key, instance: instance))
-    _replying = State(initialValue: replying)
   }
 
   var body: some View {
@@ -51,10 +48,10 @@ struct ConversationView: View {
           .composerFade()
         }
         // A Live Activity's Reply: an intent there can't take text, so the composer opens here.
-        .task {
-          guard replying else { return }
+        .task(id: app.replying) {
+          guard app.replying?.key == model.key else { return }
 
-          replying = false
+          app.replying = nil
           composerOpen = true
           composing = true
         }
