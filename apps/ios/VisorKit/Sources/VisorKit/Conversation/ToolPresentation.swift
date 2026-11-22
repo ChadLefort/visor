@@ -14,9 +14,7 @@ public struct ToolPresentation: Sendable, Hashable {
   public let diff: [DiffLine]
 
   public struct DiffLine: Sendable, Hashable {
-    public enum Kind: Sendable { case added, removed, context }
-
-    public let kind: Kind
+    public let kind: PatchFile.Line.Kind
     public let text: String
   }
 
