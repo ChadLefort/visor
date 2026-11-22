@@ -9,7 +9,7 @@ enum Route: Hashable {
   case terminal(String)
   /// The terminals the phone can open.
   case terminals
-  case rexTerminal(session: String, block: String, label: String)
+  case rexTerminal(session: String, block: String)
   case needsYou
   case archived
   case chats
@@ -48,7 +48,7 @@ extension DeepLink {
     case .chat(let key), .reply(let key): [.conversation(key)]
     case .terminal(let id): [.terminal(id)]
     case .terminals: [.terminals]
-    case .rex(let session, let block): [.terminals, .rexTerminal(session: session, block: block, label: "Rex")]
+    case .rex(let session, let block): [.terminals, .rexTerminal(session: session, block: block)]
     case .settings: [.settings]
     case .todos: [.todos]
     case .calendar: [.calendar]

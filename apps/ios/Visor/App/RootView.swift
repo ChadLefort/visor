@@ -596,7 +596,7 @@ struct RouteScreen: View {
     case .navigationSettings: NavigationSettingsView()
     case .terminal(let id): TerminalScreen.shell(id)
     case .terminals: TerminalsView()
-    case .rexTerminal(let session, let block, _): TerminalScreen(source: .rex(session: session, block: block))
+    case .rexTerminal(let session, let block): TerminalScreen(source: .rex(session: session, block: block))
     }
   }
 }

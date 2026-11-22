@@ -9,8 +9,7 @@ import VisorKit
 /// Return. `>_` goes back to the terminal's keys.
 struct TerminalComposer: View {
   @Environment(AppModel.self) private var app
-  let session: TerminalSession
-  @Bindable var keyboard: TerminalKeyboard
+  let host: TerminalHost
   @State private var text = ""
   @State private var images: [ImageAttachment] = []
   @State private var attaching = false
@@ -71,8 +70,8 @@ struct TerminalComposer: View {
   private func back() {
     if dictation.listening { dictation.cancel() }
 
-    keyboard.composing = false
-    keyboard.show()
+    host.keyboard.composing = false
+    host.showKeyboard()
   }
 
   private func send() {
@@ -97,6 +96,7 @@ struct TerminalComposer: View {
       }
 
       // Each path as a paste of its own, with a space typed after it, then the text and Return.
+      let session = host.session
       let terminal = session.terminal
       var pieces = paths.flatMap { [terminal.paste($0), Array(" ".utf8)] }
 

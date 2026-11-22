@@ -1,5 +1,6 @@
 import TerminalCore
 import UIKit
+import VisorKit
 
 /// Draws a terminal with Core Text and takes its typing: the software keyboard, a hardware one, the
 /// keyboard row above it, and dictation. A drag scrolls the scrollback, or selects in select mode,
@@ -15,7 +16,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
     didSet { if !selecting { selectionStart = nil } }
   }
   var selectionColor: TerminalColor?
-  var fontSize: CGFloat = 13 { didSet { if fontSize != oldValue { fontChanged() } } }
+  var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
   /// Keeps the terminal's own size, a Rex terminal's, which follows the Mac's or the phone's as Rex
   /// gives it to one, and shows the part around the cursor: the bottom rows, and sideways by
   /// dragging. `onResize` still hears the size that would fill the view, to ask for.
@@ -23,8 +24,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private var offsetX: CGFloat = 0
   private var offsetY: CGFloat = 0
 
-  private var font = UIFont.monospacedSystemFont(ofSize: 13, weight: .regular)
-  private var boldFont = UIFont.monospacedSystemFont(ofSize: 13, weight: .bold)
+  private var font = UIFont.monospacedSystemFont(ofSize: CGFloat(TerminalSettings.defaultFontSize), weight: .regular)
+  private var boldFont = UIFont.monospacedSystemFont(ofSize: CGFloat(TerminalSettings.defaultFontSize), weight: .bold)
   private(set) var cell = CGSize(width: 8, height: 16)
   private var grid = (columns: 0, rows: 0)
   private var scrollRemainder: CGFloat = 0
@@ -33,7 +34,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private var wheelPoint = CGPoint.zero
   private var ticker: CADisplayLink?
   private var dragging = false
-  private var pinchStart: CGFloat = 13
+  private var pinchStart = CGFloat(TerminalSettings.defaultFontSize)
   private var selectionStart: (column: Int, row: Int)?
   /// Takes the keyboard once it's on screen, as a terminal opened to type in should.
   var focusesOnAppear = true
@@ -102,8 +103,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private func resized(force: Bool) {
     guard bounds.width > 0, bounds.height > 0 else { return }
 
-    let columns = max(Int(bounds.width / cell.width), 2)
-    let rows = max(Int(bounds.height / cell.height), 2)
+    let fits = TerminalSize(columns: Int(bounds.width / cell.width), rows: Int(bounds.height / cell.height))
+    let (columns, rows) = (fits.cols, fits.rows)
 
     guard force || columns != grid.columns || rows != grid.rows else { return setNeedsDisplay() }
 

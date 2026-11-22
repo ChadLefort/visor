@@ -2,13 +2,11 @@ import SwiftUI
 import VisorKit
 
 /// Snippets by group as a grid over the foot of the screen, with a number row, adding and editing.
-struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
+struct TerminalSnippetsPanel: View {
   @Environment(AppModel.self) private var app
-  let session: TerminalSession
-  let keyboard: TerminalKeyboard
-  let chrome: Chrome
+  let host: TerminalHost
   @State private var snippets = TerminalSnippets.shared
-  @AppStorage(TerminalSettings.snippetGroup) private var group: TerminalSnippet.Group = .shell
+  @AppStorage(TerminalSettings.panelTab) private var tab: TerminalPanelTab = .shell
   @State private var adding: TerminalSnippet.Group?
 
   var body: some View {
@@ -16,8 +14,8 @@ struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
       HStack(spacing: 6) {
         // The groups by name, as a switch, rather than icons.
         HStack(spacing: 2) {
-          ForEach(groups) { item in
-            Button(item.title) { group = item }
+          ForEach(host.panelTabs) { item in
+            Button(item.title) { tab = item }
               .font(.subheadline.weight(.semibold))
               .foregroundStyle(shown == item ? Palette.text : Palette.muted)
               .padding(.horizontal, 12)
@@ -31,12 +29,12 @@ struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
         Spacer()
 
         HStack(spacing: 4) {
-          if shown != .rex {
+          if let group = shown.group {
             Button("Add a snippet", systemImage: "plus") { adding = group }.frame(width: 32, height: 32)
-            Button("Edit snippets", systemImage: "pencil") { keyboard.editingSnippets = true }
+            Button("Edit snippets", systemImage: "pencil") { host.keyboard.editingSnippets = true }
               .frame(width: 32, height: 32)
           }
-          Button("Close", systemImage: "xmark") { keyboard.panelOpen = false }
+          Button("Close", systemImage: "xmark") { host.keyboard.panelOpen = false }
             .labelStyle(.iconOnly)
             .frame(width: 32, height: 32)
             .background(Palette.panelLight.opacity(0.7), in: .circle)
@@ -50,17 +48,17 @@ struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
       .padding(.horizontal, 2)
 
       if shown == .agents {
-        AgentTiles(here: chrome.agentHere) { agent, place in
-          keyboard.panelOpen = false
-          chrome.startAgent(agent, in: place)
+        AgentTiles(here: host.agentHere) { agent, place in
+          host.keyboard.panelOpen = false
+          host.startAgent(agent, in: place, app)
         }
       }
 
-      if shown == .rex, let tiles = chrome.tiles {
-        tiles
-      } else {
-        PanelGrid(items: snippets.members(of: shown)) { tile($0) }
-        NumberRow { session.send(Array("\($0)".utf8)) }
+      if let group = shown.group {
+        PanelGrid(items: snippets.members(of: group)) { tile($0) }
+        NumberRow { host.session.send(Array("\($0)".utf8)) }
+      } else if case .rex(let workspace) = host.place {
+        RexTiles(workspace: workspace)
       }
     }
     .padding(14)
@@ -70,16 +68,11 @@ struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
     .task { await TerminalAgents.shared.load(app) }
   }
 
-  /// The group on show: Rex's only in a Rex terminal.
-  private var shown: TerminalSnippet.Group { group == .rex && chrome.tiles == nil ? .shell : group }
-
-  private var groups: [TerminalSnippet.Group] {
-    chrome.tiles == nil ? TerminalSnippet.Group.editable : TerminalSnippet.Group.allCases
-  }
+  private var shown: TerminalPanelTab { host.panelTabs.contains(tab) ? tab : .shell }
 
   private func tile(_ snippet: TerminalSnippet) -> some View {
     Button {
-      session.run(snippet)
+      host.session.run(snippet)
     } label: {
       PanelTile(title: snippet.name, keys: snippet.shown)
     }
@@ -102,8 +95,7 @@ struct NumberRow: View {
           .font(.mono(15, weight: .medium))
           .foregroundStyle(Palette.text)
           .frame(maxWidth: .infinity, minHeight: 34)
-          .background(Palette.panelLight, in: .rect(cornerRadius: 9))
-          .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.border, lineWidth: 1))
+          .keyCap(.rect(cornerRadius: 9))
           .contentShape(.rect)
           .buttonStyle(.plain)
       }
@@ -171,8 +163,15 @@ struct PanelTile: View {
     .padding(.horizontal, 10)
     .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .leading)
     // Solid, with an edge, so each tile stands out on the panel's glass.
-    .background(Palette.panelLight, in: .rect(cornerRadius: 12))
-    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border, lineWidth: 1))
+    .keyCap(.rect(cornerRadius: 12))
     .contentShape(.rect)
+  }
+}
+
+extension View {
+  /// The terminal's key look: solid, with an edge, and lit in the accent while it's on.
+  func keyCap(_ shape: some InsettableShape, on: Bool = false) -> some View {
+    background(on ? Palette.accentSoft : Palette.panelLight, in: shape)
+      .overlay(shape.stroke(on ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1))
   }
 }

@@ -3,73 +3,47 @@ import SwiftUI
 import VisorKit
 
 /// A Rex session on the phone as it is on the Mac: its tabs and panes, the one pane on screen, and
-/// the owner's keys acting on it through Visor. Switching panes starts that pane's stream; an action
-/// that moves Rex's focus, like a split or a new tab, takes the phone along.
+/// the owner's keys acting on it through Visor. Switching panes has the host put that pane's
+/// terminal on screen; an action that moves Rex's focus, like a split or a new tab, takes the phone
+/// along.
 @Observable
 final class RexWorkspace {
-  private(set) var rex: RexSessions?
   private(set) var session: String
   private(set) var block: String
-  private(set) var terminal: TerminalSession
-  let keyboard = TerminalKeyboard()
   /// What went wrong with the last action, shown until the next one.
   var failure: String?
   var switching = false
   /// An action on its way, so its tile shows it's working.
-  private(set) var acting: RexAction.Name?
+  private(set) var acting: RexAction?
+  /// The terminal host showing this workspace's pane.
+  @ObservationIgnored weak var host: TerminalHost?
   private let client: VisorClient
+  private let list = RexList.shared
 
-  init(client: VisorClient, session: String, block: String) throws {
+  init(client: VisorClient, session: String, block: String) {
     self.client = client
     self.session = session
     self.block = block
-    terminal = try TerminalSession(
-      transport: RexConnection(client: client, session: session, block: block), theme: ThemeStore.shared.theme)
   }
 
-  // MARK: Where the phone is
+  var rex: RexSessions? { list.sessions }
 
-  var current: (session: RexSessions.Session, window: RexSessions.Window, index: Int)? { rex?.locate(block) }
+  var current: RexSessions.Spot? { rex?.locate(block) }
 
-  /// The tab on screen, and its number from 1, as Rex numbers them.
-  var tabNumber: Int? {
-    guard let current else { return nil }
+  var title: String { current?.title ?? "Rex" }
 
-    return current.session.windows.firstIndex { $0.id == current.window.id }.map { $0 + 1 }
-  }
+  var note: String? { failure ?? list.failure }
 
-  var title: String {
-    guard let current else { return "Rex" }
-
-    let pane = current.window.panes[current.index]
-
-    return [current.session.name, tabNumber.map { "tab \($0)" }, pane.label.isEmpty ? nil : pane.label]
-      .compactMap { $0 }.joined(separator: " · ")
-  }
+  /// The room the pane strip takes over the terminal, when the tab has more than one pane.
+  var stripRoom: CGFloat { (current?.window.panes.count ?? 0) > 1 ? RexPaneStrip.room : 0 }
 
   /// The owner's key for an action, written short, like `^b,%`.
   func keys(_ action: RexAction) -> String? {
     rex?.keys[action.keyName].map(RexKeys.display)
   }
 
-  // MARK: Moving
-
-  func start() {
-    terminal.start()
-    Task { await load() }
-  }
-
-  func stop() {
-    terminal.stop()
-    keyboard.release()
-  }
-
   func load() async {
-    do {
-      rex = try await RexConnection.sessions(client)
-    } catch {
-      failure = error.localizedDescription
-    }
+    await list.load(client)
   }
 
   /// Puts a pane on screen, keeping the bar as it was.
@@ -78,22 +52,15 @@ final class RexWorkspace {
 
     guard block != self.block || session != self.session else { return }
 
-    let next: TerminalSession
-
     do {
-      next = try TerminalSession(
-        transport: RexConnection(client: client, session: session, block: block), theme: ThemeStore.shared.theme)
+      try host?.show(RexConnection(client: client, session: session, block: block))
     } catch {
       failure = error.localizedDescription
       return
     }
 
-    terminal.stop()
-    keyboard.release()
-    next.start()
     self.session = session
     self.block = block
-    terminal = next
   }
 
   /// The pane beside this one in the tab's layout order, wrapping round, for a swipe or the strip.
@@ -117,10 +84,8 @@ final class RexWorkspace {
     }
   }
 
-  // MARK: Acting
-
   func run(_ action: RexAction) {
-    acting = action.name
+    acting = action
     failure = nil
 
     Task {
@@ -135,6 +100,40 @@ final class RexWorkspace {
       } catch {
         failure = error.localizedDescription
       }
+    }
+  }
+}
+
+/// The Rex sessions on Visor's machine, read for the terminal list and every Rex pane alike, so
+/// they show the same layout.
+@Observable
+final class RexList {
+  static let shared = RexList()
+
+  private(set) var sessions: RexSessions?
+  private(set) var failure: String?
+  @ObservationIgnored private var server: URL?
+
+  func load(_ client: VisorClient) async {
+    let origin = client.server.origin
+
+    if origin != server {
+      server = origin
+      sessions = nil
+      failure = nil
+    }
+
+    do {
+      let read = try await RexConnection.sessions(client)
+
+      guard origin == server else { return }
+
+      sessions = read
+      failure = nil
+    } catch {
+      guard origin == server else { return }
+
+      failure = error.localizedDescription
     }
   }
 }

@@ -6,9 +6,8 @@ import VisorKit
 /// the arrow pad and the composer, the snippets panel, the keys a phone keyboard hides with Control
 /// and Alt held for the next key, paste, dictation, and the keyboard itself.
 struct TerminalBar: View {
-  let session: TerminalSession
-  @Bindable var keyboard: TerminalKeyboard
-  @AppStorage(TerminalSettings.pad) private var showsPad = false
+  let host: TerminalHost
+  @Binding var showsPad: Bool
 
   /// The bar's room at the foot of the screen, with the gap under it.
   static let height: CGFloat = 54
@@ -16,6 +15,9 @@ struct TerminalBar: View {
   static let overlap: CGFloat = 14
 
   var body: some View {
+    @Bindable var keyboard = host.keyboard
+    let session = host.session
+
     HStack(spacing: 6) {
       BarIcon(title: "Arrow pad", symbol: "dpad.fill", active: showsPad) {
         showsPad.toggle()
@@ -30,13 +32,13 @@ struct TerminalBar: View {
           ActionKey(title: "Snippets", symbol: "curlybraces", active: keyboard.panelOpen) {
             keyboard.panelOpen.toggle()
 
-            if keyboard.panelOpen { keyboard.hide() }
+            if keyboard.panelOpen { host.hideKeyboard() }
           }
           StickyKey(title: "ctrl", label: "Control", state: $keyboard.control)
           StickyKey(title: "alt", label: "Alt", state: $keyboard.alt)
-          KeyCap(title: "esc", label: "Escape") { keyboard.press(.escape) }
-          KeyCap(title: "tab", label: "Tab") { keyboard.press(.tab) }
-          KeyCap(title: "shift tab", label: "Shift Tab") { keyboard.press(.tab, [.shift]) }
+          KeyCap(title: "esc", label: "Escape") { host.press(.escape) }
+          KeyCap(title: "tab", label: "Tab") { host.press(.tab) }
+          KeyCap(title: "shift tab", label: "Shift Tab") { host.press(.tab, [.shift]) }
 
           if session.selecting {
             ActionKey(title: "Copy", symbol: "doc.on.doc", active: true) { session.copySelection() }
@@ -47,7 +49,7 @@ struct TerminalBar: View {
           ActionKey(
             title: keyboard.listening ? "Stop dictating" : "Dictate", symbol: keyboard.listening ? "mic.fill" : "mic",
             active: keyboard.listening
-          ) { keyboard.dictate(into: session) }
+          ) { host.dictate() }
         }
         .padding(.horizontal, 2)
       }
@@ -63,10 +65,10 @@ struct TerminalBar: View {
         symbol: keyboard.keyboardShown ? "keyboard.chevron.compact.down" : "keyboard"
       ) {
         if keyboard.keyboardShown {
-          keyboard.hide()
+          host.hideKeyboard()
         } else {
           keyboard.panelOpen = false
-          keyboard.show()
+          host.showKeyboard()
         }
       }
     }
@@ -92,14 +94,12 @@ private struct BarIcon: View {
       .font(.system(size: 15, weight: .medium))
       .foregroundStyle(active ? Palette.accent : Palette.text)
       .frame(width: 38, height: 34)
-      .background(active ? Palette.accentSoft : Palette.panelLight, in: .capsule)
-      .overlay(Capsule().stroke(active ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1))
+      .keyCap(.capsule, on: active)
       .buttonStyle(.plain)
       .sensoryFeedback(.selection, trigger: active)
   }
 }
 
-/// A key that types: Esc, Tab or Shift Tab.
 private struct KeyCap: View {
   let title: String
   let label: String
@@ -112,8 +112,7 @@ private struct KeyCap: View {
         .foregroundStyle(Palette.text)
         .padding(.horizontal, 5)
         .frame(minWidth: 36, minHeight: 32)
-        .background(Palette.panelLight, in: .rect(cornerRadius: 9))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.border, lineWidth: 1))
+        .keyCap(.rect(cornerRadius: 9))
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
@@ -165,10 +164,7 @@ private struct ActionKey: View {
       .font(.system(size: 14, weight: .medium))
       .foregroundStyle(active ? Palette.accent : Palette.text)
       .frame(width: 34, height: 32)
-      .background(active ? Palette.accentSoft : Palette.panelLight, in: .rect(cornerRadius: 9))
-      .overlay(
-        RoundedRectangle(cornerRadius: 9).stroke(active ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1)
-      )
+      .keyCap(.rect(cornerRadius: 9), on: active)
       .buttonStyle(.plain)
   }
 }

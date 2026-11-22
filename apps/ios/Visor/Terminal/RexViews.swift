@@ -57,13 +57,6 @@ struct RexLayoutPreview: View {
   }
 }
 
-extension RexSessions.Window {
-  /// Its name in a list of the session's tabs, by its number from 1.
-  func name(_ number: Int) -> String { label.isEmpty ? "Tab \(number)" : "\(number) · \(label)" }
-
-  var paneCount: String { panes.count == 1 ? "1 pane" : "\(panes.count) panes" }
-}
-
 /// The terminal's title: where it is in Rex, opening a menu of the session's tabs and their panes,
 /// the other sessions, and the switcher with every session drawn out.
 struct RexTitle: View {
@@ -92,7 +85,7 @@ struct RexTitle: View {
 
       Section {
         Button("All sessions", systemImage: "square.grid.2x2") { workspace.switching = true }
-        Button("New session", systemImage: "plus.rectangle.on.rectangle") { workspace.run(.newSession) }
+        Button("New session", systemImage: "plus.rectangle.on.rectangle") { workspace.run(.command(.newSession)) }
       }
     } label: {
       HStack(spacing: 5) {
@@ -118,7 +111,7 @@ struct RexTitle: View {
             workspace.show(session: session.id, block: pane.id)
           } label: {
             Label(
-              pane.label.isEmpty ? "Pane \(number + 1)" : pane.label,
+              pane.name(number + 1),
               systemImage: pane.id == workspace.block ? "checkmark" : pane.floating ? "macwindow" : "rectangle")
           }
         }
@@ -166,7 +159,7 @@ struct RexSwitcherSheet: View {
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button("New session", systemImage: "plus") {
-            workspace.run(.newSession)
+            workspace.run(.command(.newSession))
             dismiss()
           }
         }
@@ -202,7 +195,7 @@ struct RexSwitcherSheet: View {
     .padding(.vertical, 4)
     .contentShape(.rect)
     .onTapGesture {
-      if let block = window.focused ?? window.panes.first?.id {
+      if let block = window.shown {
         workspace.show(session: session.id, block: block)
         dismiss()
       }
@@ -264,26 +257,18 @@ struct RexTiles: View {
     let title: String
     let symbol: String
     var destructive = false
+    /// A popup opens at once, so its tile doesn't show it working.
+    var popup = false
 
     var id: String { action.keyName }
   }
 
   private var tiles: [Tile] {
-    [
-      Tile(action: .splitRight, title: "split right", symbol: "rectangle.split.2x1"),
-      Tile(action: .splitDown, title: "split down", symbol: "rectangle.split.1x2"),
-      Tile(action: .zoom, title: "zoom", symbol: "arrow.up.left.and.arrow.down.right"),
-      Tile(action: .balance, title: "balance", symbol: "equal.square"),
-      Tile(action: .previousPane, title: "prev pane", symbol: "arrow.left.square"),
-      Tile(action: .nextPane, title: "next pane", symbol: "arrow.right.square"),
-      Tile(action: .close, title: "close pane", symbol: "xmark.square", destructive: true),
-      Tile(action: .newTab, title: "new tab", symbol: "plus.square.on.square"),
-      Tile(action: .previousTab, title: "prev tab", symbol: "chevron.left.square"),
-      Tile(action: .nextTab, title: "next tab", symbol: "chevron.right.square"),
-      Tile(action: .newSession, title: "new session", symbol: "rectangle.stack.badge.plus"),
-    ]
+    RexCommand.allCases.map { command in
+      Tile(action: .command(command), title: command.title, symbol: command.symbol, destructive: command.destructive)
+    }
       + (workspace.rex?.popups ?? []).map { name in
-        Tile(action: .popup(name), title: name, symbol: Self.popupSymbol(name))
+        Tile(action: .popup(name), title: name, symbol: Self.popupSymbol(name), popup: true)
       }
   }
 
@@ -295,7 +280,7 @@ struct RexTiles: View {
 
   private func tile(_ tile: Tile) -> some View {
     let keys = workspace.keys(tile.action)
-    let acting = workspace.acting == tile.action.name && tile.action.name != .popup
+    let acting = workspace.acting == tile.action && !tile.popup
 
     return Button {
       workspace.run(tile.action)
@@ -329,31 +314,4 @@ struct RexTiles: View {
     default: "macwindow"
     }
   }
-}
-
-extension RexWorkspace: TerminalChrome {
-  var heading: some View { RexTitle(workspace: self) }
-
-  @ViewBuilder var actions: some View {
-    Button("All sessions", systemImage: "square.grid.2x2") { self.switching = true }
-    Button("Reconnect", systemImage: "arrow.clockwise") { self.terminal.reconnect() }
-  }
-
-  var above: some View { RexPaneStrip(workspace: self) }
-  var aboveRoom: CGFloat { (current?.window.panes.count ?? 0) > 1 ? RexPaneStrip.room : 0 }
-  var tiles: RexTiles? { RexTiles(workspace: self) }
-  var ended: String { "The pane closed" }
-  var note: String? { failure }
-
-  var agentHere: String? {
-    current.map { "Beside \($0.window.panes[$0.index].label.isEmpty ? "this pane" : $0.window.panes[$0.index].label)" }
-  }
-
-  var pausesInBackground: Bool { true }
-
-  func startAgent(_ agent: AgentCLI, in place: AgentPlace) {
-    run(.newAgent(agent: agent.id, place: place))
-  }
-
-  func terminalEnded() { paneEnded() }
 }

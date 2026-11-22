@@ -1,4 +1,4 @@
-/// The terminal's settings on this iPhone, by the keys they're saved under.
+/// The terminal's settings on this iPhone, by the keys they're saved under, and their defaults.
 enum TerminalSettings {
   static let fontSize = "terminalFontSize"
   static let fontSizes: ClosedRange<Double> = 9...24
@@ -8,6 +8,7 @@ enum TerminalSettings {
   static let padX = "terminalPadX"
   static let padY = "terminalPadY"
   static let padLocked = "terminalPadLocked"
-  /// The snippets panel's group on show.
-  static let snippetGroup = "terminalSnippetGroup"
+  /// The snippets panel's tab on show.
+  static let panelTab = "terminalSnippetGroup"
+  static let snippets = "terminalSnippets"
 }

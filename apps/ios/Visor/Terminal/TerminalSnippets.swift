@@ -1,82 +1,55 @@
 import Observation
 import SwiftUI
 import TerminalCore
+import VisorKit
 
-/// A saved command or key combination the snippets panel sends. `keys` is written as a phone types
-/// it, like `^c` to stop a program: `^x` holds Control, `<esc>`, `<tab>`, `<s-tab>`, `<enter>`
-/// and the arrows name keys, and anything else is typed as it is. Without keys, `text` is typed, with
-/// or without Return.
-struct TerminalSnippet: Codable, Hashable, Identifiable {
-  var id = UUID()
-  var name: String
-  var text: String
-  var enter = true
-  var group: Group? = .shell
-  var keys: String?
+extension TerminalSnippet {
+  enum Press {
+    case key(TerminalKey, TerminalModifiers)
+    case text(String)
+    case paste(String)
+  }
 
-  enum Group: String, Codable, CaseIterable, Identifiable {
-    /// Rex's group holds no snippets of the owner's own: its tiles are Rex's actions, in a Rex terminal.
-    case shell, agents, rex
-
-    var id: String { rawValue }
-
-    // A group this build doesn't know, like one an older build saved, reads as the shell's, so one
-    // snippet can't lose the rest.
-    init(from decoder: any Decoder) throws {
-      self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .shell
-    }
-
-    var title: String {
-      switch self {
-      case .shell: "Shell"
-      case .agents: "Agents"
-      case .rex: "Rex"
-      }
-    }
-
-    /// The groups the owner keeps snippets in.
-    static var editable: [Group] { allCases.filter { $0 != .rex } }
+  /// What it sends, in order: its keys, or its command pasted and Return if it presses it.
+  var presses: [Press] {
+    tokens?.map(\.press) ?? [.paste(text)] + (enter ? [.key(.enter, [])] : [])
   }
 
   /// What its tile shows on top: the keys in words, a comma between them, or the command.
   var shown: String {
-    guard let keys, !keys.isEmpty else { return text }
-
-    return keys.split(separator: " ").map { token in
-      if token.count == 2, token.hasPrefix("^"), let character = token.last { return "ctrl \(character)" }
-
-      return Self.named[token.lowercased()]?.shown ?? String(token)
-    }
-    .joined(separator: ", ")
+    tokens?.map(\.shown).joined(separator: ", ") ?? text
   }
 
-  /// The keys as presses and text, for the terminal to encode.
-  var presses: [Press] {
-    guard let keys else { return [] }
-
-    return keys.split(separator: " ").map { token in
-      let word = String(token)
-
-      if word.count == 2, word.hasPrefix("^"), let character = word.last {
-        return .key(.character(character), [.control])
-      }
-
-      return Self.named[word.lowercased()].map { .key($0.key, $0.modifiers) } ?? .text(word)
-    }
+  /// How keys are written, for the editor's help.
+  static var keysHelp: String {
+    "Keys: ^x holds Control, and \(named.map(\.name).formatted(.list(type: .and))) name keys. A command is typed as it is."
   }
 
-  /// The keys a snippet names, as it writes them, and as its tile shows them.
-  private static let named: [String: (key: TerminalKey, modifiers: TerminalModifiers, shown: String)] = [
-    "<esc>": (.escape, [], "esc"), "<tab>": (.tab, [], "tab"), "<s-tab>": (.tab, [.shift], "shift tab"),
-    "<enter>": (.enter, [], "return"), "<cr>": (.enter, [], "return"), "<up>": (.up, [], "up"),
-    "<down>": (.down, [], "down"), "<left>": (.left, [], "left"), "<right>": (.right, [], "right"),
-    "<bs>": (.backspace, [], "backspace"),
+  private var tokens: [(press: Press, shown: String)]? {
+    guard let keys, !keys.isEmpty else { return nil }
+
+    return keys.split(separator: " ").map(Self.token)
+  }
+
+  // `^x` holds Control, a name in angle brackets is a key, and anything else is typed as it is.
+  private static func token(_ word: Substring) -> (press: Press, shown: String) {
+    if word.count == 2, word.hasPrefix("^"), let character = word.last {
+      return (.key(.character(character), [.control]), "ctrl \(character)")
+    }
+
+    guard let named = named.first(where: { $0.name == word.lowercased() }) else {
+      return (.text(String(word)), String(word))
+    }
+
+    return (.key(named.key, named.modifiers), named.shown)
+  }
+
+  private static let named: [(name: String, key: TerminalKey, modifiers: TerminalModifiers, shown: String)] = [
+    ("<esc>", .escape, [], "esc"), ("<tab>", .tab, [], "tab"), ("<s-tab>", .tab, [.shift], "shift tab"),
+    ("<enter>", .enter, [], "return"), ("<cr>", .enter, [], "return"), ("<up>", .up, [], "up"),
+    ("<down>", .down, [], "down"), ("<left>", .left, [], "left"), ("<right>", .right, [], "right"),
+    ("<bs>", .backspace, [], "backspace"),
   ]
-
-  enum Press {
-    case key(TerminalKey, TerminalModifiers)
-    case text(String)
-  }
 }
 
 /// The snippets, kept on this iPhone.
@@ -84,75 +57,19 @@ struct TerminalSnippet: Codable, Hashable, Identifiable {
 final class TerminalSnippets {
   static let shared = TerminalSnippets()
 
-  var all: [TerminalSnippet] { didSet { save() } }
+  @ObservationIgnored private let store: SnippetStore
 
-  private static let key = "terminalSnippets"
-  private static let seeded = "terminalSnippetGroups"
-  private static let agentKeys = "terminalAgentKeys"
-
-  private static func combo(_ name: String, _ keys: String, _ group: TerminalSnippet.Group) -> TerminalSnippet {
-    TerminalSnippet(name: name, text: "", enter: false, group: group, keys: keys)
-  }
-
-  private static let shell = [
-    TerminalSnippet(name: "status", text: "git status"),
-    TerminalSnippet(name: "diff", text: "git diff"),
-    TerminalSnippet(name: "ls", text: "ls -la"),
-    TerminalSnippet(name: "cd ..", text: "cd .."),
-  ]
-
-  private static let grouped = [
-    combo("stop", "^c", .agents), combo("rewind", "<esc> <esc>", .agents), combo("mode", "<s-tab>", .agents),
-    TerminalSnippet(name: "clear", text: "/clear", group: .agents),
-    TerminalSnippet(name: "compact", text: "/compact", group: .agents),
-    TerminalSnippet(name: "resume", text: "/resume", group: .agents),
-  ]
+  var all: [TerminalSnippet] { didSet { store.save(all) } }
 
   init() {
-    var saved =
-      UserDefaults.standard.data(forKey: Self.key).flatMap {
-        try? JSONDecoder().decode([Saved].self, from: $0).compactMap(\.snippet)
-      } ?? Self.shell
+    let store = SnippetStore(key: TerminalSettings.snippets)
 
-    // Snippets saved before there were groups are the shell's; agents start with theirs once.
-    if !UserDefaults.standard.bool(forKey: Self.seeded) {
-      saved =
-        saved.map { snippet in
-          var snippet = snippet
-
-          snippet.group = snippet.group ?? .shell
-
-          return snippet
-        } + Self.grouped
-      UserDefaults.standard.set(true, forKey: Self.seeded)
-    }
-
-    // Once, the agents' keys come back where a group this build doesn't know cost them.
-    if !UserDefaults.standard.bool(forKey: Self.agentKeys) {
-      if !saved.contains(where: { $0.group == .agents }) { saved += Self.grouped.filter { $0.group == .agents } }
-
-      UserDefaults.standard.set(true, forKey: Self.agentKeys)
-    }
-
-    all = saved
-  }
-
-  /// One saved snippet, or none for one this build can't read, so it can't cost the rest when the
-  /// list is saved again.
-  private struct Saved: Decodable {
-    let snippet: TerminalSnippet?
-
-    init(from decoder: any Decoder) {
-      snippet = try? TerminalSnippet(from: decoder)
-    }
+    self.store = store
+    all = store.load()
   }
 
   func members(of group: TerminalSnippet.Group) -> [TerminalSnippet] {
-    all.filter { ($0.group ?? .shell) == group }
-  }
-
-  private func save() {
-    UserDefaults.standard.set(try? JSONEncoder().encode(all), forKey: Self.key)
+    all.filter { $0.group == group }
   }
 }
 
@@ -168,7 +85,7 @@ struct SnippetsSheet: View {
       List {
         Section {
           Picker("Group", selection: $group) {
-            ForEach(TerminalSnippet.Group.editable) { Text($0.title).tag($0) }
+            ForEach(TerminalSnippet.Group.allCases) { Text($0.title).tag($0) }
           }
           .pickerStyle(.segmented)
           .listRowBackground(Color.clear)
@@ -177,7 +94,7 @@ struct SnippetsSheet: View {
 
         Section {
           ForEach($snippets.all) { $snippet in
-            if (snippet.group ?? .shell) == group {
+            if snippet.group == group {
               VStack(alignment: .leading, spacing: 8) {
                 TextField("Name", text: $snippet.name).font(.body.weight(.medium))
                 TextField(
@@ -202,9 +119,7 @@ struct SnippetsSheet: View {
           .onDelete { snippets.all.remove(atOffsets: $0) }
           .onMove { snippets.all.move(fromOffsets: $0, toOffset: $1) }
         } footer: {
-          Text(
-            "Keys: ^x holds Control, and <esc>, <tab>, <s-tab>, <enter> and the arrows name keys. A command is typed as it is."
-          )
+          Text(TerminalSnippet.keysHelp)
         }
         .listRowBackground(Palette.panel)
       }

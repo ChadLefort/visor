@@ -36,6 +36,8 @@ import Testing
 
   #expect(rex.locate("block:b")?.index == 1)
   #expect(rex.locate("block:b")?.window.label == "code")
+  #expect(rex.locate("block:b")?.title == "work · tab 1 · logs")
+  #expect(rex.locate("block:c")?.title == "work · tab 2 · shell")
   #expect(rex.focused(in: "session:1") == "block:c")
   #expect(rex.keys["split-right"] == ["ctrl+b", "shift+5"])
   #expect(rex.popups == ["lazygit"])
@@ -59,14 +61,15 @@ private func sent(_ action: RexAction) throws -> [String: Any] {
 
 @Test func asksForAnActionByItsName() throws {
   #expect(try sent(.popup("yazi")) as? [String: String] == ["action": "popup", "block": "block:a", "name": "yazi"])
-  #expect(try sent(.splitRight) as? [String: String] == ["action": "split-right", "block": "block:a"])
+  #expect(
+    try sent(.command(.splitRight)) as? [String: String] == ["action": "split-right", "block": "block:a"])
   #expect(RexAction.popup("yazi").keyName == "popup:yazi")
-  #expect(RexAction.splitRight.keyName == "split-right")
+  #expect(RexAction.command(.splitRight).keyName == "split-right")
 }
 
 // The server's schema takes no pane for a tab's actions.
 @Test func movesBetweenTabsWithoutAPane() throws {
-  #expect(try sent(.nextTab) as? [String: String] == ["action": "next-tab"])
+  #expect(try sent(.command(.nextTab)) as? [String: String] == ["action": "next-tab"])
   #expect(try sent(.goToTab(3)) as? [String: AnyHashable] == ["action": "go-to-tab", "index": 3])
 }
 

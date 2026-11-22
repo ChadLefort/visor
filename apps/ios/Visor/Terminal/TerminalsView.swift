@@ -5,8 +5,7 @@ import VisorKit
 /// sessions on Visor's machine.
 struct TerminalsView: View {
   @Environment(AppModel.self) private var app
-  @State private var rex: RexSessions?
-  @State private var failure: String?
+  @State private var list = RexList.shared
 
   var body: some View {
     List {
@@ -24,12 +23,12 @@ struct TerminalsView: View {
       }
       .listRowBackground(Palette.panel)
 
-      if let rex, rex.available {
+      if let rex = list.sessions, rex.available {
         ForEach(rex.sessions) { session in
-          Section(session.label.isEmpty ? "Rex" : "Rex · \(session.label)") {
+          Section(session.heading) {
             ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
-              if let block = window.focused ?? window.panes.first?.id {
-                NavigationLink(value: Route.rexTerminal(session: session.id, block: block, label: session.name)) {
+              if let block = window.shown {
+                NavigationLink(value: Route.rexTerminal(session: session.id, block: block)) {
                   tab(window, number: index + 1)
                 }
               }
@@ -37,7 +36,7 @@ struct TerminalsView: View {
           }
           .listRowBackground(Palette.panel)
         }
-      } else if rex == nil && failure == nil {
+      } else if list.sessions == nil && list.failure == nil {
         Section("Rex") {
           ForEach(0..<3, id: \.self) { index in
             HStack(spacing: 12) {
@@ -54,7 +53,8 @@ struct TerminalsView: View {
         .listRowBackground(Palette.panel)
       } else {
         Section("Rex") {
-          Text(failure ?? "Rex isn't running on Visor's machine.").font(.subheadline).foregroundStyle(Palette.muted)
+          Text(list.failure ?? "Rex isn't running on Visor's machine.").font(.subheadline).foregroundStyle(
+            Palette.muted)
         }
         .listRowBackground(Palette.panel)
       }
@@ -69,16 +69,7 @@ struct TerminalsView: View {
   private func load() async {
     guard let client = app.client else { return }
 
-    do {
-      rex = try await RexConnection.sessions(client)
-      failure = nil
-    } catch {
-      // A Visor from before the Rex bridge doesn't know the route.
-      failure =
-        (error as? VisorError)?.status == 404
-        ? "This Visor can't reach Rex yet. Update Visor on the Mac that runs Rex to open its terminals here."
-        : error.localizedDescription
-    }
+    await list.load(client)
   }
 
   /// A Rex tab: its panes drawn small, its number and label, and how many panes it has.
