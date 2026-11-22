@@ -20,25 +20,37 @@ const relabel = (block: TextContent | ImageContent) => {
   return { ...block, mimeType: type };
 };
 
-const relabelMessage = (message: Message): Message => {
+const blank = (block: TextContent | ImageContent) => block.type === 'text' && !block.text.trim();
+
+const mendMessage = (message: Message): Message => {
   if (message.role !== 'user' && message.role !== 'toolResult') return message;
 
   if (typeof message.content === 'string') return message;
 
-  const content = message.content.map(relabel);
+  const relabelled = message.content.map(relabel);
 
-  if (content.every((block, index) => block === message.content[index])) return message;
+  // A picture sent without words came with an empty text block, which Anthropic refuses.
+  const content = relabelled.some((block) => !blank(block))
+    ? relabelled.filter((block) => !blank(block))
+    : relabelled;
+
+  if (
+    content.length === message.content.length &&
+    content.every((block, index) => block === message.content[index])
+  )
+    return message;
 
   return { ...message, content } as Message;
 };
 
 /**
- * Gives every image the type its bytes say, or the same array when all already match.
- * Anthropic refuses a request whose image is labelled as another type, and one bad image in the
- * history would then fail every later turn, so this also mends conversations saved before the fix.
+ * Gives every image the type its bytes say and drops blank text beside other blocks, or returns the
+ * same array when nothing changes. Anthropic refuses a request with a mislabelled image or an empty
+ * text block, and one bad message in the history would then fail every later turn, so this also
+ * mends conversations saved before the fixes.
  */
-export const relabelImages = (messages: readonly Message[]) => {
-  const next = messages.map(relabelMessage);
+export const mendImageMessages = (messages: readonly Message[]) => {
+  const next = messages.map(mendMessage);
 
   return next.some((message, index) => message !== messages[index]) ? next : messages;
 };
@@ -48,7 +60,7 @@ export const imageLabelsExtension = defineExtension({
   hooks: [
     hook(GenerationTask, {
       beforeRequest: (request) => {
-        const messages = relabelImages(request.messages);
+        const messages = mendImageMessages(request.messages);
 
         return messages === request.messages ? undefined : { messages };
       },

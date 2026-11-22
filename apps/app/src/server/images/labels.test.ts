@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { Message } from '@earendil-works/pi-ai';
 
-import { relabelImages } from './labels';
+import { mendImageMessages } from './labels';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]).toString(
   'base64',
@@ -21,7 +21,7 @@ const user = (mimeType: string, data: string): Message => ({
 
 test('an image labelled as WebP that holds a PNG is sent as a PNG', () => {
   const messages = [user('image/webp', PNG), user('image/jpeg', JPEG)];
-  const next = relabelImages(messages);
+  const next = mendImageMessages(messages);
 
   expect(next[0]).toEqual(user('image/png', PNG));
   expect(next[1]).toBe(messages[1]);
@@ -37,7 +37,7 @@ test('tool results are mended too', () => {
     timestamp: 1,
   };
 
-  const [next] = relabelImages([result]);
+  const [next] = mendImageMessages([result]);
 
   expect(next).toMatchObject({ content: [{ type: 'image', mimeType: 'image/png' }] });
 });
@@ -49,5 +49,23 @@ test('history whose labels already match comes back untouched', () => {
     user('image/png', Buffer.from('not a picture').toString('base64')),
   ];
 
-  expect(relabelImages(messages)).toBe(messages);
+  expect(mendImageMessages(messages)).toBe(messages);
+});
+
+test('a picture sent without words loses its empty text block', () => {
+  const pictureOnly: Message = {
+    role: 'user',
+    content: [
+      { type: 'text', text: '' },
+      { type: 'image', mimeType: 'image/png', data: PNG },
+    ],
+    timestamp: 3,
+  };
+
+  const [next] = mendImageMessages([pictureOnly]);
+
+  expect(next).toEqual({
+    ...pictureOnly,
+    content: [{ type: 'image', mimeType: 'image/png', data: PNG }],
+  });
 });

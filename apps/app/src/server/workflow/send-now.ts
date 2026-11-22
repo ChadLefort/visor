@@ -29,12 +29,17 @@ type InterruptInput = {
   entry?: { kind: string; data: SendEntryData };
 };
 
+// Anthropic refuses an empty text block, so a message with no words adds none.
 const combinedContent = (contents: UserInput[]): UserInput =>
   contents.every((value) => typeof value === 'string')
     ? contents.join('\n\n')
     : contents.flatMap((value, index) => [
         ...(index ? [{ type: 'text' as const, text: '\n\n' }] : []),
-        ...(typeof value === 'string' ? [{ type: 'text' as const, text: value }] : value),
+        ...(typeof value !== 'string'
+          ? value
+          : value.trim()
+            ? [{ type: 'text' as const, text: value }]
+            : []),
       ]);
 
 const combinedEntry = (messages: Exclude<InboxItem, { mode: 'write' }>[]) => ({

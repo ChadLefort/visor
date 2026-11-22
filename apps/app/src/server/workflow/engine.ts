@@ -204,11 +204,12 @@ const admissionInstructions = (input: Admission, splits: boolean) => {
     : {};
 };
 
-// Visor takes plain text, or text followed by image blocks.
+// Visor takes plain text, or text followed by image blocks. A picture sent without words has no
+// text block, since Anthropic refuses an empty one.
 const userContent = (text: string, images: ImageAttachment[] = []) =>
   images.length
     ? [
-        { type: 'text' as const, text },
+        ...(text.trim() ? [{ type: 'text' as const, text }] : []),
         ...images.map((image) => ({ type: 'image' as const, ...image })),
       ]
     : text;
