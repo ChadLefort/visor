@@ -24,7 +24,11 @@ extension AppModel {
   }
 
   /// Opens Sentinel listening until a pause, or listens again while it's open, as the Action button asks.
-  func summonSentinel() { sentinel = SentinelRequest(listening: .untilPause) }
+  /// It takes the mic from Ask Visor's island.
+  func summonSentinel() {
+    QuickAsk.shared.stop()
+    sentinel = SentinelRequest(listening: .untilPause)
+  }
 
   func closeSentinel() { sentinel = nil }
 

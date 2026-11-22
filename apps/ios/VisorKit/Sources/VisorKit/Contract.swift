@@ -20,20 +20,17 @@ struct Contract: Decodable, Sendable {
   let jiraAttachment: String
   let githubImages: [String: String]
   let jiraStages: JiraStages
-  let attachments: AttachmentLimits
   let limits: ServerLimits
   let heartbeat: HeartbeatLimits
   let levels: Levels
   let visorService: String
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String
-  let highlightLength: Int
-  let githubImageLength: Int
   let rail: RailContract
   let weatherWords: [String: String]
-  let search: SearchPace
+  let search: SearchRules
   let typing: TypingPace
-  let liveActivityDismissS: Int
+  let liveActivity: LiveActivityRules
   let badgeInk: BadgeInk
   let burdenTones: [String: String]
   let stageColors: [String: String]

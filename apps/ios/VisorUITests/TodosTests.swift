@@ -1,7 +1,7 @@
 import XCTest
 
 final class TodosTests: DemoTestCase {
-  func testTodos() {
+  func testTodos() throws {
     visit("visor://todos")
 
     let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Review the release notes'")).firstMatch
@@ -13,6 +13,7 @@ final class TodosTests: DemoTestCase {
     shot("todos-editor")
     app.buttons["Close"].firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Todo"].waitForNonExistence(timeout: 5))
+    try requireWritableDemo()
 
     let field = app.textFields["Add a todo"].firstMatch
 

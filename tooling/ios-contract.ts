@@ -1,6 +1,5 @@
-// Writes what the iPhone app shares with the web app, the tool catalog, the Sentinel mark, the
-// built-in themes with their terminal colors and the server's limits and patterns the app mirrors, and copies the app's JetBrains Mono and Nerd Font glyphs from the design system:
-// `bun tooling/ios-contract.ts`. `ios-contract.test.ts` checks what's written is what this makes.
+// Writes contract.json, every table, limit and pattern the iPhone app shares with the server and the
+// web, and copies the app's fonts from the design system: `bun tooling/ios-contract.ts`.
 import { join } from 'node:path';
 
 import { IDLE_MS, LETTER_MS } from '@visor/brand/intro';
@@ -45,9 +44,21 @@ import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
-import { APNS_ACTIONS, APNS_CATEGORIES, LIVE_ACTIVITY_DISMISS_S } from '@visor/shared/push';
+import {
+  APNS_ACTIONS,
+  APNS_CATEGORIES,
+  LIVE_ACTIVITY_DISMISS_S,
+  LIVE_ACTIVITY_HIDDEN_ORIGINS,
+  LIVE_ACTIVITY_LIMITS,
+} from '@visor/shared/push';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
-import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
+import {
+  EVENTS_AFTER,
+  EVENTS_BEFORE,
+  SEARCH_MIN,
+  SEARCH_WAIT,
+  SUGGESTED,
+} from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
 import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import { VOICE_MARKER } from '@visor/shared/speech';
@@ -107,33 +118,33 @@ const jiraInterval = () => {
   return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
 };
 
-// The tables and constants the app would otherwise type again, each from where the web or the
-// server keeps it.
-const tables = () => ({
-  checkStates: CHECK_STATE,
-  voiceMarker: pattern(VOICE_MARKER),
-  highlightLength: MAX_HIGHLIGHT_LENGTH,
-  githubImageLength: MAX_GITHUB_IMAGE_URL,
-  rail: {
-    views: VIEWS.map(({ id, locked, needs }) => ({ id, locked: locked ?? false, needs })),
-    defaultOrder: DEFAULT_RAIL,
-    divider: DIVIDER,
+// Every limit the server checks that the app checks first.
+const limits = () => ({
+  todoTitle: MAX_TODO_TITLE,
+  todoNotes: MAX_TODO_NOTES,
+  webLink: MAX_WEB_URL,
+  links: MAX_LINKS,
+  ticketSummary: MAX_TICKET_SUMMARY,
+  homeAssistantToken: MIN_HOME_ASSISTANT_TOKEN,
+  highlight: MAX_HIGHLIGHT_LENGTH,
+  githubImage: MAX_GITHUB_IMAGE_URL,
+  attachments: {
+    images: MAX_IMAGES,
+    imageLength: MAX_IMAGE_LENGTH,
+    files: MAX_UPLOADS,
+    fileBytes: MAX_UPLOAD_BYTES,
   },
-  weatherWords: WEATHER_WORDS,
-  search: { waitMs: SEARCH_WAIT, min: SEARCH_MIN },
-  typing: { letterMs: LETTER_MS, idleMs: IDLE_MS },
-  liveActivityDismissS: LIVE_ACTIVITY_DISMISS_S,
-  badgeInk: BADGE_INK,
-  burdenTones: BURDEN_TONES,
-  stageColors: STAGE_COLORS,
-  runs: { labels: RUN_STATE_LABELS, waiting: RUN_WAITING_WORDS },
-  serverStatuses: ServerStatusSchema.options,
-  workspaceRuntimes: WorkspaceRuntimeSchema.options,
-  workflowModes: SETTINGS.workflowDefaultMode.schema.options,
-  jiraInterval: jiraInterval(),
-  slashCommands: SLASH_COMMANDS,
-  reviewerStates: GithubReviewerSchema.shape.state.options,
-  shimmer: WORKING_SHIMMER,
+});
+
+// What Settings, Heartbeat offers and how its checks read.
+const heartbeat = () => ({
+  every: HEARTBEAT_EVERY,
+  quiet: HEARTBEAT_QUIET,
+  windows: MAX_HEARTBEAT_WINDOWS,
+  instructions: MAX_HEARTBEAT_INSTRUCTIONS,
+  sources: HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] })),
+  outcomes: HEARTBEAT_OUTCOME_LABELS,
+  defaults: HEARTBEAT_DEFAULTS,
 });
 
 export const iosContract = () =>
@@ -165,29 +176,8 @@ export const iosContract = () =>
         [...GITHUB_IMAGE_PATHS].map(([host, path]) => [host, pattern(path)]),
       ),
       jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
-      attachments: {
-        images: MAX_IMAGES,
-        imageLength: MAX_IMAGE_LENGTH,
-        files: MAX_UPLOADS,
-        fileBytes: MAX_UPLOAD_BYTES,
-      },
-      limits: {
-        todoTitle: MAX_TODO_TITLE,
-        todoNotes: MAX_TODO_NOTES,
-        webLink: MAX_WEB_URL,
-        links: MAX_LINKS,
-        ticketSummary: MAX_TICKET_SUMMARY,
-        homeAssistantToken: MIN_HOME_ASSISTANT_TOKEN,
-      },
-      heartbeat: {
-        every: HEARTBEAT_EVERY,
-        quiet: HEARTBEAT_QUIET,
-        windows: MAX_HEARTBEAT_WINDOWS,
-        instructions: MAX_HEARTBEAT_INSTRUCTIONS,
-        sources: HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] })),
-        outcomes: HEARTBEAT_OUTCOME_LABELS,
-        defaults: HEARTBEAT_DEFAULTS,
-      },
+      limits: limits(),
+      heartbeat: heartbeat(),
       // The usage and context rings' colour thresholds.
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
       visorService: VISOR_SERVICE,
@@ -198,7 +188,38 @@ export const iosContract = () =>
         palette: theme.palette,
         terminal: terminalPalette(theme, readablePalette(theme)),
       })),
-      ...tables(),
+      checkStates: CHECK_STATE,
+      voiceMarker: pattern(VOICE_MARKER),
+      rail: {
+        views: VIEWS.map(({ id, locked, needs }) => ({ id, locked: locked ?? false, needs })),
+        defaultOrder: DEFAULT_RAIL,
+        divider: DIVIDER,
+      },
+      weatherWords: WEATHER_WORDS,
+      search: {
+        waitMs: SEARCH_WAIT,
+        min: SEARCH_MIN,
+        suggested: SUGGESTED,
+        eventsBefore: EVENTS_BEFORE,
+        eventsAfter: EVENTS_AFTER,
+      },
+      typing: { letterMs: LETTER_MS, idleMs: IDLE_MS },
+      liveActivity: {
+        dismissS: LIVE_ACTIVITY_DISMISS_S,
+        limits: LIVE_ACTIVITY_LIMITS,
+        hiddenOrigins: LIVE_ACTIVITY_HIDDEN_ORIGINS,
+      },
+      badgeInk: BADGE_INK,
+      burdenTones: BURDEN_TONES,
+      stageColors: STAGE_COLORS,
+      runs: { labels: RUN_STATE_LABELS, waiting: RUN_WAITING_WORDS },
+      serverStatuses: ServerStatusSchema.options,
+      workspaceRuntimes: WorkspaceRuntimeSchema.options,
+      workflowModes: SETTINGS.workflowDefaultMode.schema.options,
+      jiraInterval: jiraInterval(),
+      slashCommands: SLASH_COMMANDS,
+      reviewerStates: GithubReviewerSchema.shape.state.options,
+      shimmer: WORKING_SHIMMER,
       // What the app reads for itself before any Visor answers: the badges a nearby one may advertise,
       // the buttons on each kind of notification the server sends, and where generate_image says it
       // saved a picture.

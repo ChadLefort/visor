@@ -43,7 +43,7 @@ final class ConversationTests: DemoTestCase {
     shot("tour-plus-menu")
   }
 
-  func testToolSheetSideChatAndSearch() {
+  func testToolSheetAndSideChat() throws {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-428"]
     app.launch()
 
@@ -68,6 +68,7 @@ final class ConversationTests: DemoTestCase {
     }
 
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 5))
+    try requireWritableDemo()
     app.buttons["composer-field"].tap()
     app.typeText("/btw does the redirect ever hang?")
     shot("tour-slash-typed")
@@ -78,10 +79,9 @@ final class ConversationTests: DemoTestCase {
 
     XCTAssertTrue(question.waitForExistence(timeout: 15), "The side chat didn't start")
     shot("tour-btw")
-    app.swipeDown(velocity: .fast)
+  }
 
-    app.terminate()
-    app.launchArguments = ["-VisorServer", Demo.server]
+  func testSearch() {
     app.launch()
 
     let goTo = app.buttons["palette"].firstMatch
@@ -99,7 +99,9 @@ final class ConversationTests: DemoTestCase {
   }
 
   // A file the owner sent shows as a chip, not the server's path.
-  func testFileChip() {
+  func testFileChip() throws {
+    try requireWritableDemo()
+
     let id = "0123456789abcdef0123456789abcdef"
 
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]

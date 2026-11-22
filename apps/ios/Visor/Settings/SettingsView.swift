@@ -6,6 +6,7 @@ import VisorKit
 struct SettingsView: View {
   @Environment(AppModel.self) private var app
   @State private var store = SettingsStore()
+  @State private var voices = Resource<[SpeechVoice]>()
 
   var body: some View {
     List {
@@ -25,7 +26,7 @@ struct SettingsView: View {
       }
       .listRowBackground(Palette.panel)
 
-      if let link = app.link, link.linked {
+      if let link = app.group.link, link.linked {
         Section("Linked instances") {
           ForEach(link.members) { instance in
             let here = instance.url == (app.viewing?.url ?? link.selfURL)
@@ -107,7 +108,12 @@ struct SettingsView: View {
     .navigationTitle("Settings")
     .paletteButton()
     .toolbarTitleDisplayMode(.large)
-    .task { await store.load(app.client) }
+    .task {
+      async let settings: Void = store.load(app.client)
+      async let speech: Void = voices.load(app.client) { try await $0.voices() }
+
+      _ = await (settings, speech)
+    }
     .alert("Couldn't save", isPresented: .constant(store.failure != nil)) {
       Button("OK") { store.failure = nil }
     } message: {
@@ -116,7 +122,7 @@ struct SettingsView: View {
   }
 
   private var voiceName: String {
-    (app.dashboard?.speech?.voice).map { $0 == "glados" ? "GLaDOS" : $0.capitalized } ?? ""
+    voices.value?.first { $0.id == app.dashboard?.speech?.voice }?.name ?? ""
   }
 
   private var defaultModel: ModelOption? {

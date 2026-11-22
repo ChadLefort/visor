@@ -161,7 +161,7 @@ struct DropStrip: View {
 
     var body: some View {
       let refuses = drag.refuses(column.name, on: board)
-      let stage = column.lanes.first.map { board.stage(status: $0.name, category: nil) } ?? "new"
+      let stage = column.stage(on: board)
 
       HStack(spacing: 6) {
         Image(systemName: refuses ? "nosign" : "circle.fill")

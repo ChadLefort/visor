@@ -25,12 +25,12 @@ struct HeartbeatStatusSection: View {
     .listRowBackground(Palette.panel)
   }
 
-  private var enabled: Bool { store.saved?.settings["enabled"]?.bool ?? false }
+  private var enabled: Bool { store.savedValue(.enabled)?.bool ?? false }
 
   private func toggle(_ on: Bool) {
     Task {
       await app.attempt("Couldn't turn \(on ? "on" : "off") heartbeat messages") {
-        try await store.save($0, now: ["enabled": .bool(on)])
+        try await store.save($0, now: [.enabled: .bool(on)])
       }
     }
   }
@@ -44,9 +44,7 @@ struct HeartbeatStatusSection: View {
 
     if !enabled { return last ?? "Off" }
 
-    let settings = saved.settings
-
-    if settings["windows"]?.array?.isEmpty != false || settings["days"]?.array?.isEmpty == true {
+    if store.savedValue(.windows)?.array?.isEmpty != false || store.savedValue(.days)?.array?.isEmpty == true {
       return "On, but it never checks without hours or days"
     }
 
@@ -84,16 +82,16 @@ struct HeartbeatWhenSection: View {
       }
 
       pace(
-        "Check every", key: "everyMinutes", options: HeartbeatLimits.server.every,
+        "Check every", key: .everyMinutes, options: HeartbeatLimits.server.every,
         fallback: HeartbeatLimits.server.defaults.every)
       pace(
-        "At most one message every", key: "quietMinutes", options: HeartbeatLimits.server.quiet,
+        "At most one message every", key: .quietMinutes, options: HeartbeatLimits.server.quiet,
         fallback: HeartbeatLimits.server.defaults.quiet)
     } header: {
       HStack {
         Text("When")
         Spacer()
-        Text((store.value("timeZone")?.string ?? "").replacing("_", with: " ")).textCase(nil)
+        Text((store.value(.timeZone)?.string ?? "").replacing("_", with: " ")).textCase(nil)
       }
     } footer: {
       Text(footer)
@@ -104,12 +102,12 @@ struct HeartbeatWhenSection: View {
   private var footer: String {
     if store.windows.isEmpty { return "With no hours, it never checks." }
 
-    if store.windows.contains(where: { $0.start >= $0.end }) { return "Each stretch has to end after it starts." }
+    if !store.windows.allSatisfy(\.ordered) { return "Each stretch has to end after it starts." }
 
     return "Swipe a stretch of hours to remove it."
   }
 
-  private func pace(_ title: String, key: String, options: [Int], fallback: Int) -> some View {
+  private func pace(_ title: String, key: HeartbeatSetting, options: [Int], fallback: Int) -> some View {
     Picker(
       title,
       selection: Binding(
@@ -165,7 +163,7 @@ struct HeartbeatWatchSection: View {
   private func set(_ id: String, _ on: Bool) {
     let chosen = HeartbeatLimits.server.sources.map(\.id).filter { $0 == id ? on : store.sources.contains($0) }
 
-    store.stage("sources", .array(chosen.map(JSONValue.string)))
+    store.stage(.sources, .array(chosen.map(JSONValue.string)))
   }
 }
 
@@ -177,8 +175,8 @@ struct HeartbeatInstructionsSection: View {
     Section {
       TextEditor(
         text: Binding(
-          get: { store.value("instructions")?.string ?? "" },
-          set: { store.stage("instructions", .string($0)) })
+          get: { store.value(.instructions)?.string ?? "" },
+          set: { store.stage(.instructions, .string($0)) })
       )
       .frame(minHeight: 220)
       .scrollContentBackground(.hidden)
@@ -191,7 +189,7 @@ struct HeartbeatInstructionsSection: View {
     .listRowBackground(Palette.panel)
   }
 
-  private var count: Int { (store.value("instructions")?.string ?? "").utf16.count }
+  private var count: Int { (store.value(.instructions)?.string ?? "").utf16.count }
 }
 
 /// The latest checks, newest first, with what each noticed.

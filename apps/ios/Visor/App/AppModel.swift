@@ -123,17 +123,7 @@ final class AppModel {
   }
 
   var dashboard: Dashboard? { live.dashboard }
-  var needs: Needs { live.needs }
-  var needRows: [NeedRow] { live.needs.rows }
-  var needsLoaded: Bool { live.needsLoaded }
-  var link: LinkView? { group.link }
-  var linkedNow: [LinkedNow] { group.now }
-  var models: [ModelOption] { catalog.models }
-  var modelsProblem: String? { catalog.problem }
-  var loadingModels: Bool { catalog.loading }
   var homeCards: [HomeCard] { homeSources.cards(dashboard) }
-
-  func loadModels() async { await catalog.load() }
 
   func conversation(_ key: String) -> Ticket? { dashboard?.conversation(key) }
 
@@ -363,7 +353,7 @@ final class AppModel {
   func switchTo(_ instance: LinkMember) async {
     sidebarOpen = false
 
-    if instance.url == link?.selfURL, ownVisor == nil { return }
+    if instance.url == group.link?.selfURL, ownVisor == nil { return }
 
     if instance.url == ownURL { return switchHome() }
 
@@ -372,8 +362,8 @@ final class AppModel {
 
       if ownVisor == nil {
         ownVisor = client
-        ownURL = link?.selfURL
-        homeName = link?.members.first { $0.url == link?.selfURL }?.name
+        ownURL = group.link?.selfURL
+        homeName = group.link?.members.first { $0.url == group.link?.selfURL }?.name
       }
 
       viewing = instance
@@ -435,7 +425,7 @@ final class AppModel {
         return
       }
 
-      let member = link?.members.first { $0.url == instance.url } ?? instance
+      let member = group.link?.members.first { $0.url == instance.url } ?? instance
 
       return path.append(.linked(key, member))
     }
@@ -463,7 +453,8 @@ final class AppModel {
   /// Opens a linked item where the web would: on the instance whose chat waits on the owner when
   /// that one is linked here too, or else on its own.
   func openLinked(_ item: LinkedItem, on instance: LinkMember) {
-    if let waiting = item.remoteWaiting, let there = link?.others.first(where: { $0.url == waiting.instance.url }) {
+    if let waiting = item.remoteWaiting, let there = group.link?.others.first(where: { $0.url == waiting.instance.url })
+    {
       path.append(.linked(waiting.chat.key, there))
     } else {
       path.append(.linked(item.key, instance))

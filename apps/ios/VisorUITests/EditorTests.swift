@@ -19,10 +19,9 @@ final class EditorTests: DemoTestCase {
   func testEditorProbe() throws {
     try openBanner()
 
-    let ready = app.staticTexts["editor-ready"].waitForExistence(timeout: 20)
-
-    print("EDITOR LOG: \(app.staticTexts["editor-log"].firstMatch.label)")
-    XCTAssertTrue(ready, "The page never said it's hosted")
+    XCTAssertTrue(
+      app.staticTexts["editor-ready"].waitForExistence(timeout: 20),
+      "The page never said it's hosted: \(app.staticTexts["editor-log"].firstMatch.label)")
     shot("editor-probe")
 
     let code = app.webViews.firstMatch
@@ -99,9 +98,9 @@ final class EditorTests: DemoTestCase {
   }
 
   /// Comments in the editor are the app's own: select lines, comment, see the marker, open the
-  /// thread from the list, answer the agent's reply, and see the agent resolve it. Writes to the demo,
-  /// so it runs against `TEST_RUNNER_VISOR_SERVER`'s own.
+  /// thread from the list, answer the agent's reply, and see the agent resolve it.
   func testEditorComments() throws {
+    try requireWritableDemo()
     try openBanner()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
     shot("comments-editor")
