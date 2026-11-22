@@ -29,14 +29,13 @@ type Capture = {
   /** Where the demo answers it. A response no route gives on its own, like a file read's colours, isn't captured. */
   path?: string;
   schema: z.ZodMiniType;
+  /** Keeps only what the schema names, for an answer the tests read a small part of. */
+  trim?: true;
 };
 
 const issues = z.array(JiraIssueSchema);
 
-/**
- * Each fixture by its file name, with the schema the server's answer keeps to. The Settings answer
- * is cut to its Jira boards, which is all the tests read of it.
- */
+/** Each fixture by its file name, with the schema the server's answer keeps to. */
 export const CAPTURES: Record<string, Capture> = {
   'dashboard.json': { path: '/api/dashboard', schema: DashboardSchema },
   'needs.json': { path: '/api/needs', schema: NeedsSchema },
@@ -51,6 +50,7 @@ export const CAPTURES: Record<string, Capture> = {
         jiraBoards: z.optional(z.array(JiraBoardSchema)),
       }),
     }),
+    trim: true,
   },
   'jira-board.json': { path: '/api/jira/issues/board', schema: issues },
   'jira-subtasks.json': { path: '/api/jira/issues/board/subtasks', schema: issues },
@@ -79,27 +79,30 @@ export const CAPTURES: Record<string, Capture> = {
   'code-highlight.json': { schema: CodeHighlightSchema },
 };
 
-/** The answer at `path` from the demo at `origin`, as the schema keeps it, or a throw naming what drifted. */
-const captured = async (origin: string, path: string, schema: z.ZodMiniType) => {
+/** The answer at `path` from the demo at `origin`, once it keeps to its schema. */
+const captured = async (origin: string, { path = '', schema, trim }: Capture) => {
   const reply = await fetch(new URL(path, origin));
 
   if (!reply.ok) throw new Error(`${path} answered ${reply.status}.`);
 
-  return z.parse(schema, await reply.json());
+  const body: unknown = await reply.json();
+  const kept = z.parse(schema, body);
+
+  return trim ? kept : body;
 };
 
-// `bun tooling/ios-fixtures.ts http://127.0.0.1:<port>` rewrites them from a demo you started.
+// `bun run ios:fixtures http://127.0.0.1:<port>` rewrites them from a demo started with `--port 0`.
 if (import.meta.main) {
   const origin = process.argv[2];
 
   if (!origin) throw new Error('Usage: bun tooling/ios-fixtures.ts <origin of a running dev:demo>');
 
-  for (const [name, { path, schema }] of Object.entries(CAPTURES)) {
-    if (!path) continue;
+  for (const [name, capture] of Object.entries(CAPTURES)) {
+    if (!capture.path) continue;
 
     await Bun.write(
       join(FIXTURES, name),
-      `${JSON.stringify(await captured(origin, path, schema), null, 2)}\n`,
+      `${JSON.stringify(await captured(origin, capture), null, 2)}\n`,
     );
   }
 }
