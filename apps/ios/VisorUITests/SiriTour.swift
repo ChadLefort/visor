@@ -1,24 +1,30 @@
-// AppIntentsTesting needs iOS 27.2, and on 27.0 it stops the whole test bundle loading, so this
-// tour builds only when asked for: SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) SIRI_TOUR'.
-#if SIRI_TOUR
-import AppIntentsTesting
+@_weakLinked import AppIntentsTesting
 import XCTest
 
 /// Runs what Siri and Spotlight reach against `bun run dev:demo` through the system's own App Intents
 /// paths, without Siri: the Spotlight index, the queries Siri resolves spoken names with, and the
-/// intents. It starts a chat and approves a stage, so point `VISOR_SERVER` at a demo of your own.
+/// intents. It runs only with `VISOR_SIRI_TOUR=1`, and since it starts a chat and approves a stage,
+/// against a demo of its own. AppIntentsTesting needs iOS 27.2, and it's weak linked so the bundle
+/// still loads on 27.0.
 final class SiriTour: XCTestCase {
-  private let server = ProcessInfo.processInfo.environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142"
-  private let visor = IntentDefinitions(
-    bundleIdentifier: String((Bundle(for: SiriTour.self).bundleIdentifier ?? "").dropLast(".uitests".count)))
+  private var visor: IntentDefinitions {
+    IntentDefinitions(
+      bundleIdentifier: String((Bundle(for: SiriTour.self).bundleIdentifier ?? "").dropLast(".uitests".count)))
+  }
 
   @MainActor
   override func setUp() async throws {
     continueAfterFailure = false
+    try XCTSkipUnless(
+      ProcessInfo.processInfo.environment["VISOR_SIRI_TOUR"] == "1",
+      "The Siri tour runs only with TEST_RUNNER_VISOR_SIRI_TOUR=1.")
+    try requireWritableDemo()
+
+    guard #available(iOS 27.2, *) else { throw XCTSkip("AppIntentsTesting needs iOS 27.2.") }
 
     let app = XCUIApplication()
 
-    app.launchArguments = ["-VisorServer", server]
+    app.launchArguments = ["-VisorServer", Demo.server]
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
   }
@@ -55,22 +61,21 @@ final class SiriTour: XCTestCase {
     try await visor.intents["ApproveConversationIntent"].makeIntent(target: blocked).run()
     try await visor.intents["StartChatIntent"].makeIntent(topic: topic).run()
 
-    let chats = try await read("/api/dashboard")
+    let chats = String(decoding: try await read("/api/dashboard"), as: UTF8.self)
 
     XCTAssertTrue(chats.contains(topic))
   }
 
   func testTheSnippetsApproveApproves() async throws {
-    let before = try await read("/api/needs")
+    let before = try await rows("TEST-436")
 
-    XCTAssertTrue(before.contains("\"conversation\":\"TEST-436\""))
+    XCTAssertFalse(before.isEmpty)
 
     try await visor.intents["ApproveIntent"].makeIntent(key: "TEST-436").run()
 
-    let needs = try await read("/api/needs")
-    let row = needs.range(of: "\"conversation\":\"TEST-436\"").map { String(needs[$0.lowerBound...].prefix(400)) }
+    let after = try await rows("TEST-436")
 
-    XCTAssertFalse(row?.contains("\"id\":\"approve\"") ?? false)
+    XCTAssertFalse(after.contains { $0.actions.contains { $0.id == "approve" } }, "TEST-436 still waits on approval")
   }
 
   @MainActor
@@ -96,24 +101,29 @@ final class SiriTour: XCTestCase {
     return []
   }
 
-  private func read(_ path: String) async throws -> String {
-    let url = try XCTUnwrap(URL(string: server + path))
+  private struct Needs: Decodable {
+    struct Row: Decodable {
+      struct Action: Decodable {
+        let id: String
+      }
 
-    return String(decoding: try await URLSession.shared.data(from: url).0, as: UTF8.self)
+      let conversation: String?
+      let actions: [Action]
+    }
+
+    let rows: [Row]
   }
 
-  @MainActor
-  private func shot(_ name: String) {
-    let image = XCUIScreen.main.screenshot()
-    let attachment = XCTAttachment(screenshot: image)
-
-    attachment.name = name
-    attachment.lifetime = .keepAlways
-    add(attachment)
-
-    if let folder = ProcessInfo.processInfo.environment["VISOR_SHOTS"] {
-      try? image.pngRepresentation.write(to: URL(fileURLWithPath: folder).appending(path: "\(name).png"))
+  /// The rows of Needs you about `conversation`.
+  private func rows(_ conversation: String) async throws -> [Needs.Row] {
+    try JSONDecoder().decode(Needs.self, from: try await read("/api/needs")).rows.filter {
+      $0.conversation == conversation
     }
   }
+
+  private func read(_ path: String) async throws -> Data {
+    let url = try XCTUnwrap(URL(string: Demo.server + path))
+
+    return try await URLSession.shared.data(from: url).0
+  }
 }
-#endif
