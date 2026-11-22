@@ -1,12 +1,9 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import { notificationUrl } from '@visor/shared/notices';
-import type { PushNotice } from '@visor/shared/push';
+import type { ApnsCategory, PushNotice } from '@visor/shared/push';
 import { needsOwnerDecision, type Ticket } from '@visor/shared/types';
 
 import type { ApnsMessage } from './apns';
-
-/** The notification categories the iPhone app defines, each with its own actions. */
-export type ApnsCategory = 'VISOR_APPROVAL' | 'VISOR_QUESTION' | 'VISOR_BLOCKED' | 'VISOR_FINISHED';
 
 /** The conversation a notice opens, found by the path its notice was given. */
 export const noticeConversation = (dashboard: Dashboard, path: string) =>

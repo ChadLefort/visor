@@ -35,26 +35,25 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 }
 
 enum Notifications {
-  static let approve = "VISOR_APPROVE"
-  static let reply = "VISOR_REPLY"
-  static let stop = "VISOR_STOP"
+  static let approve = NotificationButtons.server.actions.approve
+  static let reply = NotificationButtons.server.actions.reply
+  static let stop = NotificationButtons.server.actions.stop
 
-  /// Approve and Stop unlock the phone first; Reply takes text right on the notification.
+  /// The categories the server sends, each with its buttons. Approve and Stop unlock the phone first;
+  /// Reply takes text right on the notification.
   static var categories: Set<UNNotificationCategory> {
-    let approveAction = UNNotificationAction(identifier: approve, title: "Approve", options: [.authenticationRequired])
-    let replyAction = UNTextInputNotificationAction(
-      identifier: reply, title: "Reply", options: [], textInputButtonTitle: "Send",
-      textInputPlaceholder: "Reply to Visor")
-    let stopAction = UNNotificationAction(
-      identifier: stop, title: "Stop", options: [.authenticationRequired, .destructive])
-
-    return [
-      UNNotificationCategory(
-        identifier: "VISOR_APPROVAL", actions: [approveAction, replyAction, stopAction], intentIdentifiers: []),
-      UNNotificationCategory(identifier: "VISOR_QUESTION", actions: [replyAction], intentIdentifiers: []),
-      UNNotificationCategory(identifier: "VISOR_BLOCKED", actions: [replyAction, stopAction], intentIdentifiers: []),
-      UNNotificationCategory(identifier: "VISOR_FINISHED", actions: [replyAction], intentIdentifiers: []),
+    let actions: [String: UNNotificationAction] = [
+      "approve": UNNotificationAction(identifier: approve, title: "Approve", options: [.authenticationRequired]),
+      "reply": UNTextInputNotificationAction(
+        identifier: reply, title: "Reply", options: [], textInputButtonTitle: "Send",
+        textInputPlaceholder: "Reply to Visor"),
+      "stop": UNNotificationAction(identifier: stop, title: "Stop", options: [.authenticationRequired, .destructive]),
     ]
+
+    return Set(
+      NotificationButtons.server.categories.map { id, buttons in
+        UNNotificationCategory(identifier: id, actions: buttons.compactMap { actions[$0] }, intentIdentifiers: [])
+      })
   }
 
   /// Asks once, after sign-in, then registers with APNs.

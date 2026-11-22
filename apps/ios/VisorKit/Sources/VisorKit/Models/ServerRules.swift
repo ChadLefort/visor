@@ -48,6 +48,21 @@ struct Levels: Decodable, Sendable {
   let context: FullnessLevels
 }
 
+/// The buttons on each kind of notification the server sends, by the id the app gives each.
+public struct NotificationButtons: Decodable, Sendable {
+  public struct Actions: Decodable, Sendable {
+    public let approve: String
+    public let reply: String
+    public let stop: String
+  }
+
+  public let actions: Actions
+  /// Each category's buttons in order, by their names in `actions`.
+  public let categories: [String: [String]]
+
+  public static var server: NotificationButtons { Contract.shared.notifications }
+}
+
 /// What a Needs you row asks of the owner.
 public enum NeedKind: String, Sendable, CaseIterable {
   case approval, question, review, event, todo, blocked, other

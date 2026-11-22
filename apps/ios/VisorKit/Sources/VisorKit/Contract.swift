@@ -26,6 +26,7 @@ struct Contract: Decodable, Sendable {
   let levels: Levels
   let visorService: String
   let instanceIcons: [String]
+  let notifications: NotificationButtons
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.

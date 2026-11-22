@@ -5585,5 +5585,29 @@
     "nixos",
     "linux",
     "raspberry-pi"
-  ]
+  ],
+  "notifications": {
+    "actions": {
+      "approve": "VISOR_APPROVE",
+      "reply": "VISOR_REPLY",
+      "stop": "VISOR_STOP"
+    },
+    "categories": {
+      "VISOR_APPROVAL": [
+        "approve",
+        "reply",
+        "stop"
+      ],
+      "VISOR_QUESTION": [
+        "reply"
+      ],
+      "VISOR_BLOCKED": [
+        "reply",
+        "stop"
+      ],
+      "VISOR_FINISHED": [
+        "reply"
+      ]
+    }
+  }
 }

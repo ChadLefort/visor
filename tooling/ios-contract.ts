@@ -32,6 +32,7 @@ import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
 import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
+import { APNS_ACTIONS, APNS_CATEGORIES } from '@visor/shared/push';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todo-list';
@@ -128,8 +129,10 @@ export const iosContract = () =>
         palette: theme.palette,
         terminal: terminalPalette(theme, readablePalette(theme)),
       })),
-      // What the app reads for itself before any Visor answers: the badges a nearby one may advertise.
+      // What the app reads for itself before any Visor answers: the badges a nearby one may advertise,
+      // and the buttons on each kind of notification the server sends.
       instanceIcons: INSTANCE_ICONS,
+      notifications: { actions: APNS_ACTIONS, categories: APNS_CATEGORIES },
     },
     null,
     2,
