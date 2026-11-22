@@ -11,6 +11,7 @@
   "packages/editor/src/tree/file-tree.fixtures.json",
   "packages/shared/src/appearance/ink.fixtures.json",
   "packages/shared/src/ci/checks-by-workflow.fixtures.json",
+  "packages/shared/src/greeting.fixtures.json",
   "packages/shared/src/home-grid.fixtures.json",
   "packages/shared/src/images/github-images.fixtures.json",
   "packages/shared/src/jira-backlog.fixtures.json",
@@ -21,6 +22,7 @@
   "packages/shared/src/rex-actions.fixtures.json",
   "packages/shared/src/sharing-adverts.fixtures.json",
   "packages/shared/src/snapshot-patch.fixtures.json",
+  "packages/shared/src/snooze.fixtures.json",
   "packages/shared/src/ticket-description.fixtures.json",
   "packages/shared/src/todo-groups.fixtures.json",
   "packages/shared/src/uploads.fixtures.json"

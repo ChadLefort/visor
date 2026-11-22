@@ -134,8 +134,7 @@ struct HomeView: View {
   }
 
   private var salutation: String {
-    let hour = Calendar.current.component(.hour, from: .now)
-    let part = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"
+    let part = Greeting.dayPart(Calendar.current.component(.hour, from: .now))
 
     return app.owner.map { "\(part), \($0.firstName)" } ?? "Good \(part.lowercased())"
   }

@@ -1,0 +1,26 @@
+[
+  {
+    "hour": 0,
+    "part": "Morning"
+  },
+  {
+    "hour": 11,
+    "part": "Morning"
+  },
+  {
+    "hour": 12,
+    "part": "Afternoon"
+  },
+  {
+    "hour": 16,
+    "part": "Afternoon"
+  },
+  {
+    "hour": 17,
+    "part": "Evening"
+  },
+  {
+    "hour": 23,
+    "part": "Evening"
+  }
+]

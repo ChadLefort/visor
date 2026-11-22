@@ -1,0 +1,79 @@
+[
+  {
+    "name": "an hour is elapsed time across the change to daylight saving",
+    "timeZone": "America/New_York",
+    "now": "2026-03-08T01:30:00-05:00",
+    "preset": "hour",
+    "until": "2026-03-08T07:30:00.000Z"
+  },
+  {
+    "name": "four hours is elapsed time",
+    "timeZone": "America/New_York",
+    "now": "2026-03-08T01:30:00-05:00",
+    "preset": "four-hours",
+    "until": "2026-03-08T10:30:00.000Z"
+  },
+  {
+    "name": "an hour carries past midnight",
+    "timeZone": "America/New_York",
+    "now": "2026-01-01T23:30:00-05:00",
+    "preset": "hour",
+    "until": "2026-01-02T05:30:00.000Z"
+  },
+  {
+    "name": "next workday from a Friday is Monday morning",
+    "timeZone": "America/New_York",
+    "now": "2026-03-06T08:00:00-05:00",
+    "preset": "workday",
+    "until": "2026-03-09T13:00:00.000Z"
+  },
+  {
+    "name": "next workday from a Saturday is Monday morning",
+    "timeZone": "America/New_York",
+    "now": "2026-03-07T08:00:00-05:00",
+    "preset": "workday",
+    "until": "2026-03-09T13:00:00.000Z"
+  },
+  {
+    "name": "next workday from a Sunday is Monday morning, after the clocks change",
+    "timeZone": "America/New_York",
+    "now": "2026-03-08T08:00:00-04:00",
+    "preset": "workday",
+    "until": "2026-03-09T13:00:00.000Z"
+  },
+  {
+    "name": "next workday from a Monday morning is Tuesday",
+    "timeZone": "America/New_York",
+    "now": "2026-03-09T08:00:00-04:00",
+    "preset": "workday",
+    "until": "2026-03-10T13:00:00.000Z"
+  },
+  {
+    "name": "next week from a Monday morning is the following Monday",
+    "timeZone": "Asia/Kolkata",
+    "now": "2026-01-05T08:00:00+05:30",
+    "preset": "week",
+    "until": "2026-01-12T03:30:00.000Z"
+  },
+  {
+    "name": "next week from a Tuesday is the coming Monday",
+    "timeZone": "Asia/Kolkata",
+    "now": "2026-01-06T08:00:00+05:30",
+    "preset": "week",
+    "until": "2026-01-12T03:30:00.000Z"
+  },
+  {
+    "name": "next week from a Saturday is the coming Monday",
+    "timeZone": "Asia/Kolkata",
+    "now": "2026-01-10T08:00:00+05:30",
+    "preset": "week",
+    "until": "2026-01-12T03:30:00.000Z"
+  },
+  {
+    "name": "next week from a Sunday is the next day",
+    "timeZone": "Asia/Kolkata",
+    "now": "2026-01-11T08:00:00+05:30",
+    "preset": "week",
+    "until": "2026-01-12T03:30:00.000Z"
+  }
+]
