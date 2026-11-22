@@ -219,7 +219,16 @@ export type FrameInstance = z.infer<typeof FrameInstanceSchema>;
 
 export const FrameNeedSchema = z.object({
   id,
-  kind: z.enum(['approval', 'question', 'review', 'event', 'todo', 'blocked', 'other']),
+  kind: z.enum([
+    'approval',
+    'question',
+    'review',
+    'event',
+    'todo',
+    'blocked',
+    'completed',
+    'other',
+  ]),
   title: text,
   /** A ticket key or pull request number, drawn in mono. */
   ref: z.optional(text),

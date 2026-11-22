@@ -46,7 +46,8 @@ export const waitingWords = (item: Ticket | RemoteItem) => {
 /**
  * A conversation's one short line, under it in the lists, the Live Activity and the widgets, as
  * `Ticket.statusLine` in the iPhone app words it too. What it waits on the owner for is in the
- * same words as above, short of a question's or a blocker's own text.
+ * same words as above, short of a question's or a blocker's own text, which the Live Activity
+ * shows in its detail line.
  */
 export const statusLine = (ticket: Ticket) => {
   const stage = stageNameOf(ticket, ticket.stage);
@@ -61,10 +62,10 @@ export const statusLine = (ticket: Ticket) => {
     case 'stopped':
       return 'Stopped';
     case 'completed':
-      return 'Done';
+      return 'Finished';
     case 'waiting':
       if (ticket.question) return 'Asked a question';
 
-      return isChat(ticket) ? 'Waiting for you' : `${stage} · waiting`;
+      return isChat(ticket) ? 'Replied' : `${stage} · replied`;
   }
 };

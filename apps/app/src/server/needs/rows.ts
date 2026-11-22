@@ -207,6 +207,8 @@ const agentKind = (item: Ticket | RemoteItem): Kind => {
 
   if (item.status === 'blocked') return 'blocked';
 
+  if (item.status === 'completed') return 'completed';
+
   return item.question ? 'question' : 'other';
 };
 

@@ -20,7 +20,7 @@ import Testing
   #expect(try demoTicket(["kind": "chat", "status": "waiting", "unseenCompletion": true]).activityLine == "New reply")
   #expect(
     try demoTicket(["kind": "chat", "status": "waiting", "question": NSNull(), "unseenCompletion": NSNull()])
-      .activityLine == "Waiting for you")
+      .activityLine == "Replied")
 }
 
 @Test func aPushedStatusFromANewerServerStillDecodes() throws {

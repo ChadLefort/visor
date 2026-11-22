@@ -77,7 +77,8 @@ extension ActivityStatus {
     case .blocked: "Blocked"
     case .running: "Running"
     case .reply: "Unread"
-    case .completed, .done, .other: "Done"
+    case .completed: "Finished"
+    case .done, .other: "Done"
     }
   }
 

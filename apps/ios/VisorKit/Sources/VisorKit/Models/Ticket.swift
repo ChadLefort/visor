@@ -230,9 +230,9 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
     case .blocked: "Blocked in \(stageName)"
     case .running: isChat ? "Working" : stageName
     case .stopped: "Stopped"
-    case .completed: "Done"
+    case .completed: "Finished"
     case .waiting where question != nil: "Asked a question"
-    case .waiting: isChat ? "Waiting for you" : "\(stageName) · waiting"
+    case .waiting: isChat ? "Replied" : "\(stageName) · replied"
     case .other(let raw): raw
     }
   }

@@ -35,6 +35,7 @@ export const NEED_ROW_KINDS = [
   'event',
   'todo',
   'blocked',
+  'completed',
   'other',
 ] as const;
 

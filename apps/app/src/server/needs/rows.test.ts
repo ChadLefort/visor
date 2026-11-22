@@ -131,6 +131,21 @@ describe('Needs you on the server', () => {
     });
   });
 
+  test('marks a finished conversation completed, so every client draws it as done', () => {
+    const [row] = rows(
+      input({
+        dashboard: jiraDashboard({
+          tickets: [ticket({ key: 'PROJ-9', status: 'completed', unseenCompletion: true })],
+        }),
+        linked: [],
+        pulls: pulls([]),
+        issues: [],
+      }),
+    );
+
+    expect(row).toMatchObject({ kind: 'completed', ref: 'PROJ-9' });
+  });
+
   test('marks a todo due on an earlier day as overdue', () => {
     const due = rows(
       input({
