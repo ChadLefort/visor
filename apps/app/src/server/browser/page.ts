@@ -104,6 +104,10 @@ const MUTATION_RESULTS = {
   'new-password': 'filled new password',
 } as const;
 
+/** Why a pane on another computer turned an address down, before it was sent or once it arrived. */
+export const ADDRESS_REFUSED =
+  "The pane on the other computer opens only web addresses, never that computer's files or loopback, so nothing happened.";
+
 /** A web address that isn't this computer's own, the only kind a linked instance's pane reaches. */
 export const offThisComputer = (value: string) => {
   const url = URL.parse(value);
@@ -121,10 +125,7 @@ export const webUrl = (
   const url = new URL(value);
 
   if (relayed && !offThisComputer(url.href))
-    throw new BrowserRefusal(
-      'A pane on another computer opens only web addresses, never its files or loopback.',
-      { code: 'refused', reason: 'address' },
-    );
+    throw new BrowserRefusal(ADDRESS_REFUSED, { code: 'refused', reason: 'address' });
 
   const file = url.protocol === 'file:' && !sandboxed;
 

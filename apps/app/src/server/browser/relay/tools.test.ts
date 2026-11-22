@@ -22,6 +22,10 @@ import { MAC, paneBrowser, type PaneCall, relayedPanesFixture } from './link.fix
 const PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
 
+// What the agent hears for an address on the pane's computer, whichever side turns it down.
+const ADDRESS =
+  "The pane on the other computer opens only web addresses, never that computer's files or loopback, so nothing happened.";
+
 const cleanup: (() => Promise<unknown>)[] = [];
 
 afterEach(async () => {
@@ -126,6 +130,7 @@ test("an address on this computer is refused before it's sent", async () => {
 
     await expect(refused).rejects.toBeInstanceOf(BrowserRefusal);
     await expect(refused).rejects.toMatchObject({
+      message: ADDRESS,
       refusal: { code: 'refused', reason: 'address' },
     });
   }
@@ -166,11 +171,7 @@ test('each refusal the computer names reaches the agent in its own words', async
       'screen_snapshot',
       "The browser pane on Mac couldn't do that. Try again, or take a fresh screen_snapshot.",
     ],
-    [
-      { code: 'refused', reason: 'address' },
-      'screen_snapshot',
-      "The pane on Mac opens only web addresses, never that computer's files or loopback, so nothing happened.",
-    ],
+    [{ code: 'refused', reason: 'address' }, 'screen_snapshot', ADDRESS],
     [
       { code: 'refused', reason: 'stale' },
       'screen_snapshot',

@@ -1,17 +1,22 @@
 import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 import type { PaneOperation } from '@visor/shared/browser-pane-relay';
 
-import { REFUSALS, SCREENSHOT_TOO_LARGE, SNAPSHOT_TOO_LARGE } from '@/server/browser/page';
+import {
+  ADDRESS_REFUSED,
+  REFUSALS,
+  SCREENSHOT_TOO_LARGE,
+  SNAPSHOT_TOO_LARGE,
+} from '@/server/browser/page';
 
 type Reason = Extract<PaneRefusal, { code: 'refused' }>['reason'];
 
 export const PANE_MISSING =
   "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome endpoint.";
 
-const reasons = (host: string, operation: PaneOperation) =>
+const reasons = (operation: PaneOperation) =>
   ({
     ...REFUSALS,
-    address: `The pane on ${host} opens only web addresses, never that computer's files or loopback, so nothing happened.`,
+    address: ADDRESS_REFUSED,
     stale:
       'That element number is from an older snapshot of the page, so nothing happened. Take a fresh screen_snapshot and use its number.',
     'too-large': operation === 'screenshot' ? SCREENSHOT_TOO_LARGE : SNAPSHOT_TOO_LARGE,
@@ -27,7 +32,7 @@ export const agentMessage = (refusal: PaneRefusal, host: string, operation: Pane
     case 'not-found':
       return `That screen isn't one of this chat's pages on ${host}. List the screens again with screen_list.`;
     case 'refused':
-      return reasons(host, operation)[refusal.reason];
+      return reasons(operation)[refusal.reason];
     case 'failed':
       return `The browser pane on ${host} couldn't do that. Try again, or take a fresh screen_snapshot.`;
   }
