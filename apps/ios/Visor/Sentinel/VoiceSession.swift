@@ -1,5 +1,6 @@
 import AVFAudio
 import Foundation
+import UIKit
 import VisorKit
 
 /// One go at talking: the mic and Visor's voice for as long as it runs, when the owner's turn ends,
@@ -15,6 +16,9 @@ final class VoiceSession {
   /// The owner hasn't let Visor use the microphone.
   struct MicrophoneOff: LocalizedError {
     var errorDescription: String? { "Visor needs the microphone. Turn it on in Settings, Visor." }
+
+    /// Visor's page in iOS Settings, where the microphone is turned back on.
+    static var settings: URL? { URL(string: UIApplication.openSettingsURLString) }
   }
 
   private let engine = VoiceEngine()
@@ -57,8 +61,14 @@ final class VoiceSession {
 
   /// Says `text` in Visor's own voice, which the server reads with Piper, handing the clip's bars to
   /// `show` as they move. The answer matters more than the voice, so the phone's own says it when
-  /// the clip can't be had or played, and nothing does once the owner has cut in.
-  func speak(_ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void) async {
+  /// the clip can't be had or played, and nothing does once the owner has cut in. Says nothing, and
+  /// returns false, with Speak replies off.
+  @discardableResult
+  func speak(
+    _ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void
+  ) async -> Bool {
+    guard AppPreferences.speaksReplies else { return false }
+
     let clip: VoiceClip
     let audio: Data
 
@@ -66,9 +76,11 @@ final class VoiceSession {
       clip = try await client.speak(text)
       audio = try await client.voiceClipAudio(clip.id)
     } catch {
-      guard !Task.isCancelled else { return }
+      guard !Task.isCancelled else { return true }
 
-      return await engine.say(text)
+      await engine.say(text)
+
+      return true
     }
 
     let bars = clip.bars(VoiceLevels.count).map(Float.init)
@@ -88,6 +100,8 @@ final class VoiceSession {
     } catch {
       await engine.say(text)
     }
+
+    return true
   }
 
   /// Stops Visor's voice at once, as when the owner talks over it.

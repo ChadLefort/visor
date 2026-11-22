@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { snoozeTime } from './snooze';
+import { type SnoozePreset, snoozeTime } from './snooze';
+import cases from './snooze.fixtures.json';
 
 const originalTimezone = process.env.TZ;
 
@@ -9,49 +10,11 @@ afterEach(() => {
   else process.env.TZ = originalTimezone;
 });
 
-const localDateTime = (date: Date) => {
-  const pad = (value: number) => String(value).padStart(2, '0');
+test.each(cases)('$name', ({ timeZone, now, preset, until }) => {
+  process.env.TZ = timeZone;
 
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
+  const from = new Date(now);
 
-test('hour presets are elapsed time, including across midnight and daylight saving', () => {
-  process.env.TZ = 'America/New_York';
-
-  const now = new Date('2026-03-08T01:30:00-05:00');
-
-  expect(localDateTime(snoozeTime('hour', now))).toBe('2026-03-08T03:30');
-  expect(snoozeTime('four-hours', now).getTime() - now.getTime()).toBe(4 * 3600_000);
-  expect(localDateTime(snoozeTime('hour', new Date('2026-01-01T23:30:00-05:00')))).toBe(
-    '2026-01-02T00:30',
-  );
-});
-
-test('next workday always means a later weekday at 9am local, skipping the weekend', () => {
-  process.env.TZ = 'America/New_York';
-
-  for (const day of ['2026-03-06', '2026-03-07', '2026-03-08']) {
-    const now = new Date(`${day}T08:00:00`);
-    const next = snoozeTime('workday', now);
-
-    expect(localDateTime(next)).toBe('2026-03-09T09:00');
-    expect(next.toISOString()).toBe('2026-03-09T13:00:00.000Z');
-    expect(now.getHours()).toBe(8);
-  }
-
-  expect(localDateTime(snoozeTime('workday', new Date('2026-03-09T08:00:00')))).toBe(
-    '2026-03-10T09:00',
-  );
-});
-
-test('next week is the following Monday at 9am, never today even on Monday morning', () => {
-  process.env.TZ = 'Asia/Kolkata';
-
-  for (const day of ['2026-01-05', '2026-01-06', '2026-01-10', '2026-01-11']) {
-    expect(localDateTime(snoozeTime('week', new Date(`${day}T08:00:00`)))).toBe('2026-01-12T09:00');
-  }
-
-  expect(snoozeTime('week', new Date('2026-01-05T08:00:00')).toISOString()).toBe(
-    '2026-01-12T03:30:00.000Z',
-  );
+  expect(snoozeTime(preset as SnoozePreset, from).toISOString()).toBe(until);
+  expect(from.toISOString()).toBe(new Date(now).toISOString());
 });

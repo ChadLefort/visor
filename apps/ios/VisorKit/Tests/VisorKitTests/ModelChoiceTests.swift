@@ -3,19 +3,22 @@ import Testing
 
 @testable import VisorKit
 
-private func model(_ levels: [String]) throws -> ModelOption {
-  let json = #"{"provider":"anthropic","id":"claude","name":"Claude","thinkingLevels":"# + "\(levels)" + "}"
+private struct SettingsCase: Decodable, Sendable, CustomTestStringConvertible {
+  let name: String
+  let thinkingLevels: [String]
+  let asked: String
+  let chosen: String?
 
-  return try JSONDecoder().decode(ModelOption.self, from: Data(json.utf8))
+  var testDescription: String { name }
 }
 
-@Test func keepsTheThinkingLevelAModelOffers() throws {
-  let settings = try model(["off", "medium", "high"]).settings(thinking: .high)
+@Test(arguments: try sharedFixture("packages/shared/src/models/model-settings.fixtures.json", as: [SettingsCase].self))
+private func picksTheThinkingLevelAsTheWebDoes(_ test: SettingsCase) throws {
+  let json = try JSONSerialization.data(withJSONObject: [
+    "provider": "anthropic", "id": "claude", "name": "Claude", "thinkingLevels": test.thinkingLevels,
+  ])
+  let model = try JSONDecoder().decode(ModelOption.self, from: json)
+  let settings = model.settings(thinking: try #require(ThinkingLevel(rawValue: test.asked)))
 
-  #expect(settings == AgentSettings(provider: "anthropic", modelId: "claude", thinkingLevel: .high))
-}
-
-@Test func takesAModelsFirstThinkingLevelForOneItDoesntOffer() throws {
-  #expect(try model(["medium", "high"]).settings(thinking: .off).thinkingLevel == .medium)
-  #expect(try model([]).settings(thinking: .high).thinkingLevel == .off)
+  #expect(settings?.thinkingLevel.rawValue == test.chosen)
 }

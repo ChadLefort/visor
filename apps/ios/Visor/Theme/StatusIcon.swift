@@ -51,12 +51,12 @@ struct StatusIcon: View {
   }
 
   private var color: Color {
-    if status == .completed { return Palette.green }
+    if status == .completed { return Palette.teal }
 
     if status == .stopped { return Palette.red }
 
     if let shared { return SurfaceColors.theme(shared.role) }
 
-    return unseen ? Palette.green : Palette.dim
+    return unseen ? Palette.teal : Palette.dim
   }
 }

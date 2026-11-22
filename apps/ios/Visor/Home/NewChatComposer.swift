@@ -61,8 +61,10 @@ struct NewChatComposer: View {
     }
     .sheet(isPresented: $picking, onDismiss: { focused = true }) {
       ModelPickerSheet(current: current, thinking: thinking) { picked in
+        guard let chosen = picked.settings(thinking: thinking) else { return }
+
         model = picked
-        thinking = picked.settings(thinking: thinking).thinkingLevel
+        thinking = chosen.thinkingLevel
       } pickThinking: {
         thinking = $0
       }

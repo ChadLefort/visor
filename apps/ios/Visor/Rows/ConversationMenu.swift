@@ -80,26 +80,9 @@ struct SnoozeOptions: View {
   let key: String
 
   var body: some View {
-    Button("In 1 hour") { app.snooze(key, until: .now.addingTimeInterval(3600)) }
-    Button("In 4 hours") { app.snooze(key, until: .now.addingTimeInterval(4 * 3600)) }
-    Button("Next workday") {
-      app.snooze(key, until: Self.morning(after: { ![1, 7].contains(Calendar.current.component(.weekday, from: $0)) }))
+    ForEach(SnoozePreset.all) { preset in
+      Button(preset.label) { app.snooze(key, until: preset.until()) }
     }
-    Button("Next week") {
-      app.snooze(key, until: Self.morning(after: { Calendar.current.component(.weekday, from: $0) == 2 }))
-    }
-  }
-
-  /// 09:00 on the first day after today that `fits`.
-  private static func morning(after fits: (Date) -> Bool) -> Date {
-    let calendar = Calendar.current
-    var day = calendar.startOfDay(for: .now)
-
-    repeat {
-      day = calendar.date(byAdding: .day, value: 1, to: day) ?? day
-    } while !fits(day)
-
-    return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
   }
 }
 

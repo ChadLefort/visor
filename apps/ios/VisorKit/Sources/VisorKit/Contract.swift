@@ -29,6 +29,8 @@ struct Contract: Decodable, Sendable {
   let rail: RailContract
   let weatherWords: [String: String]
   let search: SearchRules
+  let snooze: SnoozeRules
+  let greetingHours: GreetingHours
   let typing: TypingPace
   let liveActivity: LiveActivityRules
   let badgeInk: BadgeInk

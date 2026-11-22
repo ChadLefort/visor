@@ -107,6 +107,7 @@ private struct TerminalContent: View {
         .padding(.top, 6)
       }
       .sheet(isPresented: $keyboard.editingSnippets) { SnippetsSheet() }
+      .dictationFailureAlert(keyboard.dictation)
       .onChange(of: session.status) { _, status in
         if status == .ended { host.programEnded() }
       }

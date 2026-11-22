@@ -39,7 +39,7 @@ final class MentionSearch {
   }
 
   func search(_ query: String, app: AppModel, client: VisorClient?, ticket: Ticket?) async {
-    try? await Task.sleep(for: .milliseconds(150))
+    try? await Task.sleep(for: SearchRules.mentionPause)
 
     guard !Task.isCancelled else { return }
 

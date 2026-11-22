@@ -8,6 +8,8 @@ import VisorKit
 @Observable
 final class Dictation {
   private(set) var listening = false
+  /// Why the last go didn't start, until the owner's seen it.
+  var failure: Error?
   @ObservationIgnored private var run: Task<Void, Never>?
   @ObservationIgnored private var done: ((String) -> Void)?
 
@@ -40,6 +42,8 @@ final class Dictation {
       do {
         try await session.start { if !$0.text.isEmpty { heard($0.text) } }
       } catch {
+        if !Task.isCancelled { failure = error }
+
         return
       }
 
@@ -57,5 +61,32 @@ final class Dictation {
   func cancel() {
     done = nil
     run?.cancel()
+  }
+}
+
+/// Says why dictation didn't start, with the way to iOS Settings when the microphone is off.
+private struct DictationFailureAlert: ViewModifier {
+  let dictation: Dictation
+  @Environment(\.openURL) private var openURL
+
+  func body(content: Content) -> some View {
+    content.alert("Couldn't dictate", isPresented: .constant(dictation.failure != nil)) {
+      if dictation.failure is VoiceSession.MicrophoneOff, let settings = VoiceSession.MicrophoneOff.settings {
+        Button("Open Settings") {
+          dictation.failure = nil
+          openURL(settings)
+        }
+      }
+
+      Button("OK", role: .cancel) { dictation.failure = nil }
+    } message: {
+      Text(dictation.failure?.localizedDescription ?? "")
+    }
+  }
+}
+
+extension View {
+  func dictationFailureAlert(_ dictation: Dictation) -> some View {
+    modifier(DictationFailureAlert(dictation: dictation))
   }
 }

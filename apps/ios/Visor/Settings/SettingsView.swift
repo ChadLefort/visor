@@ -3,66 +3,65 @@ import UserNotifications
 import VisorKit
 
 /// Settings as a native grouped list, in the web app's order: the account, this iPhone, AI and work.
+/// Search narrows it to the rows and sections whose titles hold what's typed, as the web's does.
 struct SettingsView: View {
   @Environment(AppModel.self) private var app
   @State private var store = SettingsStore()
   @State private var voices = Resource<[SpeechVoice]>()
+  @State private var query = ""
 
   var body: some View {
     List {
-      Section {
-        NavigationLink {
-          AccountView()
-        } label: {
-          HStack(spacing: 14) {
-            AccountAvatar(owner: app.owner, size: 48)
+      if shows("Account") {
+        Section {
+          NavigationLink {
+            AccountView()
+          } label: {
+            HStack(spacing: 14) {
+              AccountAvatar(owner: app.owner, size: 48)
 
-            VStack(alignment: .leading, spacing: 2) {
-              Text(app.owner?.name ?? "Owner").font(.headline)
-              Text("Account · this iPhone is signed in").font(.footnote).foregroundStyle(Palette.muted)
-            }
-          }
-        }
-      }
-      .listRowBackground(Palette.panel)
-
-      if let link = app.group.link, link.linked {
-        Section("Linked instances") {
-          ForEach(link.members) { instance in
-            let here = instance.url == (app.viewing?.url ?? link.selfURL)
-
-            Button {
-              Task { await app.switchTo(instance) }
-            } label: {
-              HStack(spacing: 12) {
-                InstanceBadge(instance: instance, size: 30)
-
-                VStack(alignment: .leading, spacing: 1) {
-                  Text(instance.name).foregroundStyle(Palette.text)
-                  Text(URL(string: instance.url)?.host() ?? instance.url).font(.caption).foregroundStyle(Palette.dim)
-                }
-
-                Spacer()
-
-                if here { Text("Showing").font(.footnote).foregroundStyle(Palette.accent) }
+              VStack(alignment: .leading, spacing: 2) {
+                Text(app.owner?.name ?? "Owner").font(.headline)
+                Text("Account · this iPhone is signed in").font(.footnote).foregroundStyle(Palette.muted)
               }
             }
-            .disabled(here)
           }
         }
         .listRowBackground(Palette.panel)
       }
 
-      Section("This iPhone") {
-        row("Action button", "iphone.gen3", tint: Palette.orange, value: "Talk to Visor") { ActionButtonView() }
-        row("Notifications", "bell", tint: Palette.red, value: "Approvals, blockers") { NotificationsView() }
-        row("Voice", "mic", tint: Palette.accent, value: voiceName) { VoiceView() }
-        row("Appearance", "paintpalette", tint: Palette.purple, value: ThemeStore.shared.theme.name) {
-          AppearanceView()
+      if let link = app.group.link, link.linked {
+        let members = link.members.filter { shows("Linked instances", $0.name) }
+
+        if !members.isEmpty {
+          Section("Linked instances") {
+            ForEach(members) { instance in
+              let here = instance.url == (app.viewing?.url ?? link.selfURL)
+
+              Button {
+                Task { await app.switchTo(instance) }
+              } label: {
+                HStack(spacing: 12) {
+                  InstanceBadge(instance: instance, size: 30)
+
+                  VStack(alignment: .leading, spacing: 1) {
+                    Text(instance.name).foregroundStyle(Palette.text)
+                    Text(URL(string: instance.url)?.host() ?? instance.url).font(.caption).foregroundStyle(Palette.dim)
+                  }
+
+                  Spacer()
+
+                  if here { Text("Showing").font(.footnote).foregroundStyle(Palette.accent) }
+                }
+              }
+              .disabled(here)
+            }
+          }
+          .listRowBackground(Palette.panel)
         }
-        row("Terminal", "apple.terminal", tint: Palette.green, value: "") { TerminalSettingsView() }
       }
-      .listRowBackground(Palette.panel)
+
+      section("This iPhone", thisIPhone)
 
       if let problem = store.read.problem, store.read.value == nil {
         Section("Can't read Visor's settings") {
@@ -71,41 +70,15 @@ struct SettingsView: View {
         .listRowBackground(Palette.panel)
       }
 
-      Section("AI") {
-        row("Models", "brain", tint: Palette.string, value: defaultModel?.shortName ?? "") {
-          ModelsView(store: store)
-        }
-      }
-      .listRowBackground(Palette.panel)
-
-      Section("Work") {
-        row(
-          "Workflow", "point.topleft.down.to.point.bottomright.curvepath", tint: Palette.blue,
-          value: store.value(.workflowDefaultMode)?.string?.capitalized ?? ""
-        ) {
-          WorkflowView(store: store)
-        }
-        row("Projects", "folder", tint: Palette.yellow, value: "\(app.dashboard?.projects?.count ?? 0)") {
-          ProjectsView()
-        }
-      }
-      .listRowBackground(Palette.panel)
-
-      Section("Visor") {
-        row("Home", "house", tint: Palette.accent, value: "\(app.homeCards.count) cards") { CustomizeHomeView() }
-        row("Navigation", "dock.rectangle", tint: Palette.purple, value: "") { NavigationSettingsView() }
-        row("Persona", "person.text.rectangle", tint: Palette.cyan, value: "") { PersonaView() }
-        row("Heartbeat", "waveform.path.ecg", tint: Palette.red, value: "") { HeartbeatSettingsView() }
-        row("Crons", "clock.arrow.circlepath", tint: Palette.green, value: "\(app.dashboard?.crons?.count ?? 0)") {
-          CronsView()
-        }
-        row("Connectors", "powerplug", tint: Palette.orange, value: "") { ConnectorsView() }
-      }
-      .listRowBackground(Palette.panel)
+      section("AI", ai)
+      section("Work", work)
+      section("Visor", visor)
     }
     .navigationLinkIndicatorVisibility(.visible)
     .listScreen()
     .navigationTitle("Settings")
+    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search settings")
+    .overlay { if nothingFound { ContentUnavailableView.search(text: query) } }
     .paletteButton()
     .toolbarTitleDisplayMode(.large)
     .task {
@@ -132,20 +105,140 @@ struct SettingsView: View {
     return app.catalog.models.first { $0.provider == provider && $0.id == id } ?? app.catalog.defaultModel
   }
 
-  private func row<Destination: View>(
-    _ title: String, _ icon: String, tint: Color, value: String, @ViewBuilder destination: @escaping () -> Destination
-  ) -> some View {
-    NavigationLink(destination: destination) {
-      HStack {
-        Label {
-          Text(title)
-        } icon: {
-          TintedIcon(symbol: icon, tint: tint)
-        }
-        Spacer()
-        Text(value).foregroundStyle(Palette.muted)
+  private var thisIPhone: [SettingsRow] {
+    [
+      SettingsRow(
+        "Action button", "iphone.gen3", tint: Palette.orange, value: "Talk to Visor",
+        terms: ["Speak replies", "Sentinel listens", "Siri"]
+      ) {
+        ActionButtonView()
+      },
+      SettingsRow("Notifications", "bell", tint: Palette.red, value: "Approvals, blockers") { NotificationsView() },
+      SettingsRow("Voice", "mic", tint: Palette.accent, value: voiceName) { VoiceView() },
+      SettingsRow(
+        "Appearance", "paintpalette", tint: Palette.purple, value: ThemeStore.shared.theme.name,
+        terms: ["Themes", "App icon matches the theme"]
+      ) {
+        AppearanceView()
+      },
+      SettingsRow("Terminal", "apple.terminal", tint: Palette.green) { TerminalSettingsView() },
+    ]
+  }
+
+  private var ai: [SettingsRow] {
+    [
+      SettingsRow(
+        "Models", "brain", tint: Palette.string, value: defaultModel?.shortName ?? "", terms: ["New chats start on"]
+      ) {
+        ModelsView(store: store)
       }
+    ]
+  }
+
+  private var work: [SettingsRow] {
+    [
+      SettingsRow(
+        "Workflow", "point.topleft.down.to.point.bottomright.curvepath", tint: Palette.blue,
+        value: store.value(.workflowDefaultMode)?.string?.capitalized ?? "", terms: ["Stages", "Jira"]
+      ) {
+        WorkflowView(store: store)
+      },
+      SettingsRow("Projects", "folder", tint: Palette.yellow, value: "\(app.dashboard?.projects?.count ?? 0)") {
+        ProjectsView()
+      },
+    ]
+  }
+
+  private var visor: [SettingsRow] {
+    [
+      SettingsRow(
+        "Home", "house", tint: Palette.accent, value: "\(app.homeCards.count) cards",
+        terms: ["Customize Home", "cards"]
+      ) {
+        CustomizeHomeView()
+      },
+      SettingsRow("Navigation", "dock.rectangle", tint: Palette.purple) { NavigationSettingsView() },
+      SettingsRow("Persona", "person.text.rectangle", tint: Palette.cyan) { PersonaView() },
+      SettingsRow("Heartbeat", "waveform.path.ecg", tint: Palette.red, terms: ["Watch", "Recent checks"]) {
+        HeartbeatSettingsView()
+      },
+      SettingsRow("Crons", "clock.arrow.circlepath", tint: Palette.green, value: "\(app.dashboard?.crons?.count ?? 0)")
+      {
+        CronsView()
+      },
+      SettingsRow(
+        "Connectors", "powerplug", tint: Palette.orange, terms: ["Home Assistant", "Home channel"]
+      ) {
+        ConnectorsView()
+      },
+    ]
+  }
+
+  private var nothingFound: Bool {
+    let instances = app.group.link.map { $0.linked ? $0.members.map(\.name) : [] } ?? []
+    let sections = [("This iPhone", thisIPhone), ("AI", ai), ("Work", work), ("Visor", visor)]
+
+    return !shows("Account") && !instances.contains { shows("Linked instances", $0) }
+      && !sections.contains { title, rows in shows(title) || rows.contains { shows([$0.title] + $0.terms) } }
+  }
+
+  /// Whether search leaves something titled any of `titles`, as everything is with nothing typed.
+  private func shows(_ titles: String...) -> Bool { shows(titles) }
+
+  private func shows(_ titles: [String]) -> Bool {
+    let term = query.trimmingCharacters(in: .whitespaces)
+
+    return term.isEmpty || titles.contains { $0.localizedCaseInsensitiveContains(term) }
+  }
+
+  /// A section with the rows search leaves: all of them when its own title matches.
+  @ViewBuilder
+  private func section(_ title: String, _ rows: [SettingsRow]) -> some View {
+    let shown = shows(title) ? rows : rows.filter { shows([$0.title] + $0.terms) }
+
+    if !shown.isEmpty {
+      Section(title) {
+        ForEach(shown) { row in
+          NavigationLink(destination: row.destination) {
+            HStack {
+              Label {
+                Text(row.title)
+              } icon: {
+                TintedIcon(symbol: row.icon, tint: row.tint)
+              }
+              Spacer()
+              Text(row.value).foregroundStyle(Palette.muted)
+            }
+          }
+        }
+      }
+      .listRowBackground(Palette.panel)
     }
+  }
+}
+
+/// A row that opens one of Settings' pages, by the title search finds it by.
+private struct SettingsRow: Identifiable {
+  let title: String
+  let icon: String
+  let tint: Color
+  let value: String
+  /// Other words it's found by, like the settings on its page.
+  let terms: [String]
+  let destination: () -> AnyView
+
+  var id: String { title }
+
+  init<Destination: View>(
+    _ title: String, _ icon: String, tint: Color, value: String = "", terms: [String] = [],
+    @ViewBuilder destination: @escaping () -> Destination
+  ) {
+    self.title = title
+    self.icon = icon
+    self.tint = tint
+    self.value = value
+    self.terms = terms
+    self.destination = { AnyView(destination()) }
   }
 }
 
@@ -174,7 +267,7 @@ struct AccountView: View {
 
 /// The controls Visor adds, and how to put one on the Action button.
 struct ActionButtonView: View {
-  @AppStorage(AppPreferences.speakReplies) private var speakReplies = true
+  @AppStorage(AppPreferences.speakReplies) private var speakReplies = AppPreferences.speaksRepliesByDefault
   @AppStorage(AppPreferences.handsFree) private var handsFree = false
 
   var body: some View {

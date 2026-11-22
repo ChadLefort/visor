@@ -1,3 +1,5 @@
+import Foundation
+
 /// The keys this iPhone keeps its own choices under in UserDefaults, each named once for every
 /// screen that reads or writes it.
 enum AppPreferences {
@@ -15,7 +17,12 @@ enum AppPreferences {
   static let pushDevice = "apnsDevice"
   /// Where builds before the app group kept the server, read once to move it.
   static let server = "server"
+  /// Whether Sentinel and Ask Visor say their replies out loud, or only show them.
   static let speakReplies = "speakReplies"
+  static let speaksRepliesByDefault = true
+  static var speaksReplies: Bool {
+    UserDefaults.standard.object(forKey: speakReplies) as? Bool ?? speaksRepliesByDefault
+  }
   static let handsFree = "sentinelHandsFree"
   /// The folders left open in each Code folder's file tree.
   static let openFolders = "codeOpenFolders"

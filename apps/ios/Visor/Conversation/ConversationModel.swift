@@ -265,8 +265,11 @@ final class ConversationModel {
     guard let agent else { return }
 
     let model = model ?? agent.model
-    let body = model.settings(
-      thinking: thinking ?? agent.thinkingLevel, fast: fast ?? (model.fast == true ? agent.fast : nil))
+
+    guard
+      let body = model.settings(
+        thinking: thinking ?? agent.thinkingLevel, fast: fast ?? (model.fast == true ? agent.fast : nil))
+    else { return }
 
     perform("Couldn't change the model") { [key] in
       try await $0.choose(body, for: key)
