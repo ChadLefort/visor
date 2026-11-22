@@ -8,7 +8,6 @@ import { useDesktopBrowser } from '@/web/browser/hooks';
 import { useBrowserVisibility } from '@/web/browser/visibility';
 import { CONVERSATION_ROOM } from '@/web/dashboard/resize/divider';
 import { useDeviceVisibility } from '@/web/devices/state';
-import { switchInstance } from '@/web/instances/useInstances';
 import { desktopBridge, onAnotherInstance } from '@/web/shared/desktop-bridge';
 
 import {
@@ -114,17 +113,19 @@ const LEND_PANE: SidePaneVisibility = {
   shown: false,
   label: 'Open browser',
   toggle: () => {
-    const home = desktopBridge()?.instances[0];
+    const desktop = desktopBridge();
+    const home = desktop?.instances[0];
     const computer = isMac() ? 'this Mac' : 'this computer';
 
     toast.info(
       `Turn on Let linked instances use ${computer}'s browser pane in ${computer}'s Settings`,
-      home && {
-        action: {
-          label: 'Open Settings',
-          onPress: () => void switchInstance(home.url, '/settings/browser', home.name),
+      desktop &&
+        home && {
+          action: {
+            label: 'Open Settings',
+            onPress: () => desktop.switchInstance(home.url, '/settings/browser'),
+          },
         },
-      },
     );
   },
 };
