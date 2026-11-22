@@ -87,7 +87,7 @@ The service runs a plain HTTP server on the LAN address, port 3140, while it sha
 | `/phone/ca.der`             | The authority's certificate, DER, saved as `visor-<name>.crt`     |
 | `/phone/ca.pem`             | The same certificate as PEM                                       |
 
-The iPhone page also offers `visor://pair?origin=<HTTPS origin>&ca=<SHA-256 of the DER, hex>&code=<code>&caUrl=<the /phone/ca.der address>` for the native app, which downloads the certificate from `caUrl` and keeps it only when its hash matches `ca`. The page checks trust by loading the app icon from the HTTPS address, which the LAN proxy already allows across sites. Phones still sign in with the owner password. The code unlocks only public material.
+The iPhone page also offers `visor://pair?origin=<HTTPS origin>&ca=<SHA-256 of the DER, hex>&code=<code>&caUrl=<the /phone/ca.der address>` for the native app. The app downloads the certificate from `caUrl` and keeps it only when its hash matches `ca`. The page checks trust by loading the app icon from the HTTPS address, which the LAN proxy already allows across sites. Phones still sign in with the owner password. The code unlocks only public material.
 
 ## Known gaps
 
