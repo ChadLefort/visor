@@ -79,8 +79,10 @@ const inEarlier = (element: HTMLElement, target: Element) => {
   );
 };
 
-const atEnd = (element: HTMLElement) =>
-  element.scrollHeight - element.scrollTop - element.clientHeight < 1;
+const fromEnd = (element: HTMLElement) =>
+  element.scrollHeight - element.scrollTop - element.clientHeight;
+
+const atEnd = (element: HTMLElement) => fromEnd(element) < 1;
 
 // Whether moving up from `target` scrolls the transcript, rather than something inside it that can
 // still go up or keeps its scrolling to itself, or a transcript already at its top.
@@ -126,13 +128,20 @@ const synchronize = (
   );
 };
 
-// Pinning is our own move, which the tap guard knows as that.
+// Pinning is our own move, which the tap guard knows as that. WebKit can leave the view past the
+// end when its box grows, as when a question's options go and the composer comes back, and keeps it
+// there, blank below the latest output, until the next scroll; the end is the most it can be.
 const pin = (
   element: HTMLDivElement,
   follow: RefObject<Follow>,
   setLocation: Dispatch<SetStateAction<Location>>,
 ) => {
-  if (follow.current.on && !atEnd(element)) {
+  const { last } = follow.current;
+
+  const resized =
+    element.scrollHeight !== last.height || element.clientHeight !== last.clientHeight;
+
+  if ((follow.current.on && !atEnd(element)) || (resized && fromEnd(element) <= -1)) {
     markAppScroll(element);
     element.scrollTop = element.scrollHeight;
   }
