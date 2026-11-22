@@ -25,16 +25,10 @@ final class TerminalAgents {
 
   /// Starts an agent in a new Visor shell and opens it.
   func start(_ agent: AgentCLI, in place: AgentPlace, from shell: String?, _ app: AppModel) {
-    guard let client = app.client else { return }
+    app.perform("Couldn't start \(agent.name)") { client in
+      let started = try await agent.start(client, in: place, from: shell)
 
-    Task {
-      do {
-        let started = try await agent.start(client, in: place, from: shell)
-
-        app.path.append(.terminal(started.id))
-      } catch {
-        app.failure = error.localizedDescription
-      }
+      app.path.append(.terminal(started.id))
     }
   }
 }

@@ -499,18 +499,7 @@ struct FileTypeIcon: View {
     return "default"
   }
 
-  static func color(_ token: String) -> Color {
-    switch table?.colors[token] {
-    case "blue": Palette.blue
-    case "orange": Palette.orange
-    case "yellow": Palette.yellow
-    case "green": Palette.green
-    case "cyan": Palette.cyan
-    case "purple": Palette.purple
-    case "red": Palette.red
-    default: Palette.muted
-    }
-  }
+  static func color(_ token: String) -> Color { table?.colors[token].map(Palette.named) ?? Palette.muted }
 }
 
 /// Colours and letters for a file's git state, as the web's tree shows them.

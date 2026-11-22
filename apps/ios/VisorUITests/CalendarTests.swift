@@ -1,7 +1,7 @@
 import XCTest
 
 final class CalendarTests: DemoTestCase {
-  func testCalendar() {
+  func testCalendar() throws {
     visit("visor://calendar")
 
     let event = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Chamber review'")).firstMatch
@@ -13,6 +13,7 @@ final class CalendarTests: DemoTestCase {
     shot("calendar-event")
     app.buttons["Close"].firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Event"].waitForNonExistence(timeout: 5))
+    try requireWritableDemo()
 
     let add = app.buttons["New event"].firstMatch
 

@@ -140,7 +140,7 @@ struct CommandPalette: View {
   }
 
   private var linked: [Entry] {
-    app.linkedNow.flatMap { now in
+    app.group.now.flatMap { now in
       now.items.map { item in
         Entry(
           id: "linked:\(now.instance.url):\(item.key)", label: item.summary, detail: now.instance.name,
@@ -204,7 +204,7 @@ struct CommandPalette: View {
       Entry(id: "settings", label: "Settings", symbol: "gearshape") { app.show([.settings]) },
     ]
 
-    for instance in app.link?.others ?? [] {
+    for instance in app.group.link?.others ?? [] {
       entries.append(
         Entry(
           id: "instance:\(instance.url)", label: instance.name, detail: "Linked", symbol: "desktopcomputer",
@@ -219,7 +219,7 @@ struct CommandPalette: View {
 
   private func detail(_ place: Place) -> String? {
     switch place {
-    case .needs: app.needRows.isEmpty ? nil : "\(app.needRows.count)"
+    case .needs: app.live.needs.rows.isEmpty ? nil : "\(app.live.needs.rows.count)"
     default: place.caption
     }
   }

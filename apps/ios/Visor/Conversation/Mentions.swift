@@ -39,7 +39,7 @@ final class MentionSearch {
   }
 
   func search(_ query: String, app: AppModel, client: VisorClient?, ticket: Ticket?) async {
-    try? await Task.sleep(for: .milliseconds(200))
+    try? await Task.sleep(for: .milliseconds(150))
 
     guard !Task.isCancelled else { return }
 
@@ -66,7 +66,7 @@ final class MentionSearch {
       .prefix(3)
       .map { Option(kind: .conversation, token: $0.key, label: $0.shownKey ?? "", detail: $0.summary) }
 
-    found += app.models.filter { matches($0.name) }.prefix(3).map {
+    found += app.catalog.models.filter { matches($0.name) }.prefix(3).map {
       Option(kind: .model, token: $0.reference, label: "@" + $0.shortName, detail: "Ask \($0.shortName) this once")
     }
 

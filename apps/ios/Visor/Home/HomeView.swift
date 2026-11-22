@@ -119,9 +119,9 @@ struct HomeView: View {
           .foregroundStyle(Palette.muted)
       }
 
-      if !app.needRows.isEmpty {
+      if !app.live.needs.rows.isEmpty {
         Label(
-          app.needRows.count == 1 ? "1 thing needs you." : "\(app.needRows.count) things need you.",
+          app.live.needs.rows.count == 1 ? "1 thing needs you." : "\(app.live.needs.rows.count) things need you.",
           systemImage: "checkmark.shield"
         )
         .font(.subheadline)
@@ -135,9 +135,9 @@ struct HomeView: View {
 
   private var salutation: String {
     let hour = Calendar.current.component(.hour, from: .now)
-    let part = hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening"
+    let part = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"
 
-    return app.owner.map { "\(part), \($0.firstName)" } ?? part
+    return app.owner.map { "\(part), \($0.firstName)" } ?? "Good \(part.lowercased())"
   }
 }
 

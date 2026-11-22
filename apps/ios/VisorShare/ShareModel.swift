@@ -59,15 +59,14 @@ final class ShareModel {
 
     self.client = client
 
-    nonisolated struct Projects: Decodable { let projects: [Project]? }
-    async let projects = client.get("/api/dashboard", as: Projects.self)
+    async let dashboard = client.dashboard()
     async let choice = try? ModelChoice.load(client)
 
     items = await SharedItems.load(inputs, into: folder)
     problem = items.skipped.first
 
     do {
-      self.projects = try await projects.projects ?? []
+      self.projects = try await dashboard.projects ?? []
     } catch let error as VisorError where error.signedOut {
       phase = .signedOut
 

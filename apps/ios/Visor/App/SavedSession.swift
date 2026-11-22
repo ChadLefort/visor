@@ -32,7 +32,7 @@ enum SavedSession {
       cookie = try await probe.signIn(username: username, password: password)
       // Without a passcode the Keychain won't keep it behind Face ID; signing in still works, and
       // the owner signs in by hand when the session ends.
-      try? Keychain.write(Data(password.utf8), for: passwordAccount, protected: true)
+      try? Keychain.write(Data(password.utf8), for: passwordAccount)
     }
 
     try keep(server, cookie: cookie)

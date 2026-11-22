@@ -15,7 +15,7 @@ struct WorkView: View {
   }
 
   var body: some View {
-    let waiting = Set(app.needRows.compactMap(\.conversation))
+    let waiting = Set(app.live.needs.rows.compactMap(\.conversation))
     let tickets = (app.dashboard?.tickets ?? []).filter { !$0.isArchived && matches($0, waiting) }
     let stages = Dictionary(grouping: tickets, by: \.stageName)
     let order = stageOrder(tickets)
