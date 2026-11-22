@@ -21,7 +21,7 @@ enum OnBlack {
 
   static func color(_ status: ActivityStatus) -> Color {
     switch status {
-    case .running: accent
+    case .running, .reply: accent
     case .approval, .question: yellow
     case .blocked: red
     case .done, .other: muted
@@ -37,6 +37,7 @@ extension ActivityStatus {
     case .question: "Reply"
     case .blocked: "Blocked"
     case .running: "Running"
+    case .reply: "Unread"
     case .done, .other: "Done"
     }
   }

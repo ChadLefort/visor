@@ -1,10 +1,11 @@
 import Foundation
 
 /// What a run in the Live Activity is doing, as the server's pushes name it in `activityContent`
-/// (`apps/app/src/server/push/activities.ts`). `done` only shows once the activity ends. It's
+/// (`apps/app/src/server/push/activities.ts`). `reply` is a chat whose finished reply the owner
+/// hasn't read, and `done` only shows once the activity ends. It's
 /// Encodable too, since ActivityKit needs the activity's content state Codable.
 public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
-  case running, approval, blocked, question, done
+  case running, approval, blocked, question, reply, done
   case other(String)
 
   public init(_ ticket: Ticket) {
@@ -22,6 +23,7 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
     case "approval": self = .approval
     case "blocked": self = .blocked
     case "question": self = .question
+    case "reply": self = .reply
     case "done": self = .done
     default: return nil
     }
@@ -35,6 +37,7 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
     case .approval: "approval"
     case .blocked: "blocked"
     case .question: "question"
+    case .reply: "reply"
     case .done: "done"
     case .other(let raw): raw
     }
@@ -103,8 +106,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   static let titleMax = 80
   static let stageMax = 40
   static let detailMax = 200
-  /// What an ended chat's row says in place of its stage.
-  static let chatEnded = "Turn ended"
 
   /// The runs it has no row for: `running` and `needs` count every run, `runs` only those that fit.
   public var more: Int { max(running + needs - runs.count, 0) }
@@ -129,9 +130,13 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       a.run.startedAt != b.run.startedAt ? a.run.startedAt < b.run.startedAt : a.run.key < b.run.key
     }
     let running = rows.filter { $0.run.status == .running }.sorted(by: byStart)
-    let waiting = rows.filter { before[$0.run.key] != nil && $0.run.status.needsOwner }.sorted(by: byStart)
+    // An unread reply waits for the owner to open it, though quietly, so it never leads.
+    let waiting = rows.filter { before[$0.run.key] != nil && ($0.run.status.needsOwner || $0.run.status == .reply) }
+      .sorted(by: byStart)
 
-    guard let lead = waiting.first ?? running.first else { return nil }
+    guard let lead = waiting.first(where: { $0.run.status.needsOwner }) ?? running.first ?? waiting.first else {
+      return nil
+    }
 
     let room = maxRuns - min(waiting.count, maxRuns)
 
@@ -142,19 +147,22 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       detail: lead.ticket.activityDetail)
   }
 
-  /// The last content of an activity that ends: the runs it showed, each as it ended.
+  /// The last content of an activity that ends: the runs it showed, each as it ended. A chat whose
+  /// reply was read has nothing left to show, so it goes, and one with only those goes at once.
   public static func ended(_ previous: RunsActivity?, _ conversations: [Ticket]) -> RunsActivity {
     let byKey = Dictionary(conversations.map { ($0.key, $0) }) { first, _ in first }
-    let runs = (previous?.runs ?? []).map { run in
+    let runs = (previous?.runs ?? []).compactMap { run -> Run? in
       var ended = run
       let ticket = byKey[run.key]
 
       ended.status = ticket.map(ActivityStatus.init) ?? .done
 
-      // A chat's stage is what it was doing, which would still say "Working".
-      if run.isChat {
-        ended.stage = ended.status != .done ? ticket.map { clip($0.statusLine, stageMax) } ?? chatEnded : chatEnded
-      }
+      guard run.isChat else { return ended }
+
+      guard let ticket, ended.status != .done else { return nil }
+
+      // Its stage is what it was doing, which would still say "Working".
+      ended.stage = clip(ticket.statusLine, stageMax)
 
       return ended
     }
@@ -178,8 +186,9 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   private static func run(_ ticket: Ticket, startedAt: TimeInterval) -> Run {
     if ticket.isChat {
       return Run(
-        key: ticket.key, title: clip(ticket.summary, titleMax), stage: clip(ticket.statusLine, stageMax),
-        stageIndex: 0, stageCount: 1, status: ActivityStatus(ticket), startedAt: startedAt, chat: true)
+        key: ticket.key, title: clip(ticket.summary, titleMax), stage: clip(ticket.activityLine, stageMax),
+        stageIndex: 0, stageCount: 1, status: ticket.unreadReply ? .reply : ActivityStatus(ticket),
+        startedAt: startedAt, chat: true)
     }
 
     return Run(
@@ -202,8 +211,14 @@ extension Ticket {
   /// What the Live Activity says under its lead run: what it needs from the owner, or what it's
   /// doing. An approval says what its last stage found.
   public var activityDetail: String {
-    let detail = blocker ?? question ?? (status == .approval ? results.last?.summary : nil) ?? statusLine
+    let detail = blocker ?? question ?? (status == .approval ? results.last?.summary : nil) ?? activityLine
 
     return RunsActivity.clip(detail, RunsActivity.detailMax)
   }
+
+  /// A chat whose reply the owner hasn't opened yet, which the Live Activity keeps until they do.
+  var unreadReply: Bool { isChat && ActivityStatus(self) == .done && unseenCompletion == true }
+
+  /// Its line in the Live Activity, where an unread reply says so rather than that it waits.
+  var activityLine: String { unreadReply ? "New reply" : statusLine }
 }

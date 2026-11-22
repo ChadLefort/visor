@@ -650,7 +650,7 @@
     }
   },
   {
-    "name": "a chat that ended says its turn ended, not that it's working",
+    "name": "a chat whose reply was read leaves the ended activity, and a ticket stays as it ended",
     "now": "2026-11-20T12:00:00.000Z",
     "tickets": [
       {
@@ -749,28 +749,218 @@
           "stageCount": 4,
           "status": "done",
           "startedAt": 100
+        }
+      ],
+      "running": 0,
+      "needs": 0,
+      "detail": "Done"
+    }
+  },
+  {
+    "name": "an unread reply keeps its chat as a new reply, quietly behind what runs",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "chat-new",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-new",
+        "description": "",
+        "conversationId": "c-chat-new",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "unseenCompletion": true
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 100
         },
         {
-          "key": "chat-done",
-          "title": "Chat chat-done",
-          "stage": "Turn ended",
+          "key": "chat-new",
+          "title": "Chat chat-new",
+          "stage": "Working",
           "stageIndex": 0,
           "stageCount": 1,
-          "status": "done",
+          "status": "running",
           "startedAt": 200,
-          "chat": true
-        },
-        {
-          "key": "chat-gone",
-          "title": "Chat chat-gone",
-          "stage": "Turn ended",
-          "stageIndex": 0,
-          "stageCount": 1,
-          "status": "done",
-          "startedAt": 300,
           "chat": true
         }
       ],
+      "running": 2,
+      "needs": 0,
+      "detail": "Implement"
+    },
+    "startedAt": {},
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 100
+        },
+        {
+          "key": "chat-new",
+          "title": "Chat chat-new",
+          "stage": "New reply",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "reply",
+          "startedAt": 200,
+          "chat": true
+        }
+      ],
+      "running": 1,
+      "needs": 1,
+      "detail": "Implement"
+    }
+  },
+  {
+    "name": "an unread reply alone keeps the activity, saying so",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "chat-new",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-new",
+        "description": "",
+        "conversationId": "c-chat-new",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "unseenCompletion": true
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "chat-new",
+          "title": "Chat chat-new",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 200,
+          "chat": true
+        }
+      ],
+      "running": 1,
+      "needs": 0,
+      "detail": "Working"
+    },
+    "startedAt": {},
+    "expected": {
+      "runs": [
+        {
+          "key": "chat-new",
+          "title": "Chat chat-new",
+          "stage": "New reply",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "reply",
+          "startedAt": 200,
+          "chat": true
+        }
+      ],
+      "running": 0,
+      "needs": 1,
+      "detail": "New reply"
+    }
+  },
+  {
+    "name": "opening the reply ends it with nothing left to show",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "chat-new",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-new",
+        "description": "",
+        "conversationId": "c-chat-new",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "chat-new",
+          "title": "Chat chat-new",
+          "stage": "New reply",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "reply",
+          "startedAt": 200,
+          "chat": true
+        }
+      ],
+      "running": 0,
+      "needs": 1,
+      "detail": "New reply"
+    },
+    "startedAt": {},
+    "expected": null,
+    "ended": {
+      "runs": [],
       "running": 0,
       "needs": 0,
       "detail": "Done"

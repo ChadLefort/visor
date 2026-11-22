@@ -1026,7 +1026,14 @@ it("starts no Live Activity for the heartbeat's chat, or while the owner has the
   expect(liveEvents(apns)).toEqual(['start']);
 });
 
-it("starts a Live Activity for a chat's turn, and ends it when the turn does", async () => {
+const liveAps = (apns: ReturnType<typeof fakeApns>) =>
+  apns.requests.flatMap((request) =>
+    request.headers['apns-push-type'] === 'liveactivity'
+      ? [(request.payload as { aps: Record<string, unknown> }).aps]
+      : [],
+  );
+
+it("starts a Live Activity for a chat's turn, and ends it at once when the reply was read", async () => {
   const { push, apns, show } = await phones([], [chat('waiting')]);
 
   await push.registerPhone({ token: phoneToken, environment: 'development' });
@@ -1040,6 +1047,41 @@ it("starts a Live Activity for a chat's turn, and ends it when the turn does", a
   await push.fire();
 
   expect(liveEvents(apns)).toEqual(['start', 'end']);
+
+  const end = liveAps(apns).at(-1);
+
+  expect(end?.['dismissal-date']).toBe(end?.timestamp);
+  expect(end?.['content-state']).toMatchObject({ runs: [] });
+});
+
+it('keeps a chat with an unread reply until the owner opens it, then ends at once', async () => {
+  const { push, apns, show } = await phones([], [chat('waiting')]);
+
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await push.fire();
+
+  show({ chats: [chat('running')] });
+  await push.fire();
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  show({ chats: [{ ...chat('waiting'), unseenCompletion: true }] });
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['start', 'update']);
+  expect(liveAps(apns).at(-1)?.['content-state']).toMatchObject({
+    runs: [{ key: 'chat-1', status: 'reply', stage: 'New reply' }],
+    detail: 'New reply',
+  });
+
+  // Opening it clears the unread mark, as the completion view does.
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['start', 'update', 'end']);
+
+  const end = liveAps(apns).at(-1);
+
+  expect(end?.['dismissal-date']).toBe(end?.timestamp);
 });
 
 it("keeps each phone's Live Activity for a conversation, and starts one only on a phone without", async () => {

@@ -11,6 +11,17 @@ import Testing
   #expect(ActivityStatus(try demoTicket(["status": "completed", "question": NSNull()])) == .done)
 }
 
+@Test func anUnreadReplyDecodesAndReadsSo() throws {
+  let decoded = try JSONDecoder().decode([ActivityStatus].self, from: Data(#"["reply"]"#.utf8))
+
+  #expect(decoded == [.reply])
+  #expect(!ActivityStatus.reply.needsOwner)
+  #expect(try demoTicket(["kind": "chat", "status": "waiting", "unseenCompletion": true]).activityLine == "New reply")
+  #expect(
+    try demoTicket(["kind": "chat", "status": "waiting", "question": NSNull(), "unseenCompletion": NSNull()])
+      .activityLine == "Waiting for you")
+}
+
 @Test func aPushedStatusFromANewerServerStillDecodes() throws {
   let decoded = try JSONDecoder().decode([ActivityStatus].self, from: Data(#"["question","paused"]"#.utf8))
 

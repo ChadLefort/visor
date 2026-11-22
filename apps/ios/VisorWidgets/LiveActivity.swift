@@ -309,7 +309,7 @@ struct ActivityLockScreen: View {
 
   private func color(_ status: ActivityStatus) -> Color {
     switch status {
-    case .running: Palette.accent
+    case .running, .reply: Palette.accent
     case .approval, .question: Palette.yellow
     case .blocked: Palette.red
     case .done, .other: Palette.muted

@@ -8,7 +8,7 @@ import type { ApnsMessage } from './apns';
 import type { ApnsDevice, ApnsStartToken } from './config';
 import type { PushResult } from './web-push';
 
-type RunStatus = 'running' | 'approval' | 'blocked' | 'question' | 'done';
+type RunStatus = 'running' | 'approval' | 'blocked' | 'question' | 'reply' | 'done';
 
 /** One run in the Live Activity, as `RunsActivity.Run` in the iPhone app names it. */
 export type ActivityRun = {
@@ -18,7 +18,7 @@ export type ActivityRun = {
   stage: string;
   stageIndex: number;
   stageCount: number;
-  /** `done` only once the activity ends. */
+  /** `reply` for a chat whose finished reply the owner hasn't read, `done` only once the activity ends. */
   status: RunStatus;
   /** Seconds since 1970. */
   startedAt: number;
@@ -45,9 +45,6 @@ export const MAX_RUNS = 3;
 const TITLE_MAX = 80;
 const STAGE_MAX = 40;
 const DETAIL_MAX = 200;
-
-// What an ended chat's row says in place of its stage.
-const CHAT_ENDED = 'Turn ended';
 
 // How long an ended activity stays on the Lock Screen.
 const DISMISS_AFTER_S = 15 * 60;
@@ -85,6 +82,13 @@ const statusLine = (ticket: Ticket) => {
   }
 };
 
+// A chat whose reply the owner hasn't opened yet, which stays until they do.
+const unreadReply = (ticket: Ticket) =>
+  isChat(ticket) && statusOf(ticket) === 'done' && ticket.unseenCompletion === true;
+
+// A chat's line in the activity, where an unread reply says so rather than that it waits.
+const activityLine = (ticket: Ticket) => (unreadReply(ticket) ? 'New reply' : statusLine(ticket));
+
 // What it needs from the owner, or what it's doing, as `Ticket.activityDetail` in the iPhone app:
 // an approval says what its last stage found.
 const detailOf = (ticket: Ticket) =>
@@ -92,7 +96,7 @@ const detailOf = (ticket: Ticket) =>
     ticket.blocker ??
       ticket.question ??
       (ticket.status === 'approval' ? ticket.results.at(-1)?.summary : undefined) ??
-      statusLine(ticket),
+      activityLine(ticket),
     DETAIL_MAX,
   );
 
@@ -111,14 +115,14 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
   const run = {
     key: ticket.key,
     title: clip(ticket.summary, TITLE_MAX),
-    status: statusOf(ticket),
+    status: unreadReply(ticket) ? ('reply' as const) : statusOf(ticket),
     startedAt,
   };
 
   if (isChat(ticket))
     return {
       ...run,
-      stage: clip(statusLine(ticket), STAGE_MAX),
+      stage: clip(activityLine(ticket), STAGE_MAX),
       stageIndex: 0,
       stageCount: 1,
       chat: true,
@@ -171,11 +175,12 @@ export const activityContent = ({
 
   const running = rows.filter(({ run }) => run.status === 'running').toSorted(byStart);
 
+  // An unread reply waits for the owner to open it, though quietly, so it never leads.
   const waiting = rows
-    .filter(({ run }) => before.has(run.key) && needsOwner(run.status))
+    .filter(({ run }) => before.has(run.key) && (needsOwner(run.status) || run.status === 'reply'))
     .toSorted(byStart);
 
-  const lead = waiting[0] ?? running[0];
+  const lead = waiting.find(({ run }) => needsOwner(run.status)) ?? running[0] ?? waiting[0];
 
   if (!lead) return undefined;
 
@@ -189,25 +194,26 @@ export const activityContent = ({
   };
 };
 
-/** The last content of an activity that ends: the runs it showed, each as it ended. */
+/**
+ * The last content of an activity that ends: the runs it showed, each as it ended. A chat whose
+ * reply was read has nothing left to show, so it goes, and one with only those goes at once.
+ */
 export const endedContent = (
   previous: ActivityContent | undefined,
   conversations: Ticket[],
 ): ActivityContent => {
   const byKey = new Map(conversations.map((ticket) => [ticket.key, ticket]));
 
-  const runs = (previous?.runs ?? []).map((run) => {
+  const runs = (previous?.runs ?? []).flatMap((run) => {
     const ticket = byKey.get(run.key);
     const status = ticket ? statusOf(ticket) : 'done';
 
-    // A chat's stage is what it was doing, which would still say "Working".
-    if (!run.chat) return { ...run, status };
+    if (!run.chat) return [{ ...run, status }];
 
-    return {
-      ...run,
-      status,
-      stage: ticket && status !== 'done' ? clip(statusLine(ticket), STAGE_MAX) : CHAT_ENDED,
-    };
+    // Its stage is what it was doing, which would still say "Working".
+    return ticket && status !== 'done'
+      ? [{ ...run, status, stage: clip(statusLine(ticket), STAGE_MAX) }]
+      : [];
   });
 
   const first = byKey.get(runs[0]?.key ?? '');
@@ -240,7 +246,7 @@ const endMessage = (content: ActivityContent, now: number) =>
     timestamp: seconds(now),
     event: 'end',
     'content-state': content,
-    // One that showed nothing goes at once.
+    // One with nothing left to show goes at once.
     'dismissal-date': seconds(now) + (content.runs.length ? DISMISS_AFTER_S : 0),
   });
 

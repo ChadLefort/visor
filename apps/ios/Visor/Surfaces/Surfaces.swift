@@ -76,9 +76,12 @@ enum LiveActivities {
     if let next = content(conversations, previous: previous) {
       if next != previous { await activity.update(.init(state: next, staleDate: nil)) }
     } else {
+      let ended = RunsActivity.ended(previous, conversations)
+
+      // One with nothing left to show, like only chats whose replies were read, goes at once.
       await activity.end(
-        .init(state: RunsActivity.ended(previous, conversations), staleDate: nil),
-        dismissalPolicy: .after(.now.addingTimeInterval(15 * 60)))
+        .init(state: ended, staleDate: nil),
+        dismissalPolicy: ended.runs.isEmpty ? .immediate : .after(.now.addingTimeInterval(15 * 60)))
     }
   }
 
