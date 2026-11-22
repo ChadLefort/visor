@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { useLinkedItems } from '@/web/tickets/linked-items';
+import { itemNeed } from '@/web/tickets/needs-you';
 import { PriorityList } from '@/web/tickets/PriorityList';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
 
@@ -20,8 +21,8 @@ const LinkedLists = ({ selected }: { selected: string }) => {
   return (
     <>
       <PriorityList
-        items={{ waiting: [], working: [] }}
-        remote={remote}
+        needs={remote.waiting.map(itemNeed)}
+        working={remote.working.map(itemNeed)}
         selected={selected}
         onSelect={() => {}}
       />

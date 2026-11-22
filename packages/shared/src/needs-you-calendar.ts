@@ -5,7 +5,7 @@ import * as z from 'zod/mini';
 import { DEFAULT_REMINDER, type Reminder, REMINDER_LABELS, REMINDER_MINUTES } from './calendar';
 import { calendarKey, type CalendarSources } from './calendar-sources';
 import type { Todo } from './todo-list';
-import { type ViewId, viewOn } from './views';
+import { sidebarLayout, type ViewId, viewOn } from './views';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -57,6 +57,27 @@ export type CalendarNeedsInput = {
   /** Views turned off in Settings, Sidebar; Calendar or Todos off takes its rows and reminders. */
   off?: readonly ViewId[];
 };
+
+/** Whether a row is about an event or a todo, which come and go with the clock and lead Needs you. */
+export const isTimely = ({ kind }: { kind: string }) => kind === 'event' || kind === 'todo';
+
+type CalendarParts = {
+  upcoming?: CalendarNeedsInput['sources'];
+  todos?: Todo[];
+  sidebar?: Parameters<typeof sidebarLayout>[0];
+};
+
+/** What starting events and due todos are read from: the dashboard's parts, in the owner's time zone. */
+export const calendarInput = (
+  { upcoming, todos, sidebar }: CalendarParts,
+  { now, timeZone }: { now: number; timeZone: string },
+): CalendarNeedsInput => ({
+  sources: upcoming,
+  todos,
+  now,
+  timeZone,
+  off: sidebarLayout(sidebar).off,
+});
 
 const switchedOn = ({ sources, todos, off, ...rest }: CalendarNeedsInput) => ({
   ...rest,

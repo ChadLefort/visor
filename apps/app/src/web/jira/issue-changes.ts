@@ -8,6 +8,7 @@ import {
 } from '@visor/shared/jira-panel';
 import * as z from 'zod/mini';
 
+import { NEEDS_KEY } from '@/web/data/query-keys';
 import { confirmInto, usePendingChanges } from '@/web/shared/useOptimisticChanges';
 
 import { BOARD_ISSUES_KEY, issueOptions } from './queries';
@@ -97,7 +98,7 @@ export const rereadIssue = (client: QueryClient, key: string) =>
   Promise.all([
     client.invalidateQueries({ queryKey: BOARD_ISSUES_KEY }),
     client.invalidateQueries({ queryKey: issueOptions(key).queryKey }),
-    client.invalidateQueries({ queryKey: ['needs'] }),
+    client.invalidateQueries({ queryKey: NEEDS_KEY }),
   ]);
 
 /** Lays the status moves and assignees still on their way to Jira over a list of its issues. */

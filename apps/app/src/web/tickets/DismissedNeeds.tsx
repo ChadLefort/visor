@@ -1,4 +1,5 @@
 import type { NeedsYouItem } from '@visor/shared/needs-you';
+import { isTimely } from '@visor/shared/needs-you-calendar';
 import { dismissKey, muteKey, type NeedDismissal } from '@visor/shared/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from '@visor/ui/controls';
@@ -14,10 +15,9 @@ import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 import { dismissalText, useWriteDismissals } from './need-dismissals';
 import { NeedKindIcon } from './NeedIcon';
 
-const isTimely = (kind: string) => kind === 'event' || kind === 'todo';
-
 // A calendar row's action, like In 10 min, was only true when it was dismissed.
-const lead = ({ kind, label, action }: NeedDismissal) => (isTimely(kind) ? label : action);
+const lead = (dismissal: NeedDismissal) =>
+  isTimely(dismissal) ? dismissal.label : dismissal.action;
 
 /** `waiting` once focus went to the heading while the restored row was still on its way. */
 type Restoring = { key: string; index: number; waiting?: boolean };
@@ -113,7 +113,7 @@ const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onResto
       <ConversationRowContent
         header={
           <>
-            {!isTimely(kind) && <span className="mono">{label}</span>}
+            {!isTimely({ kind }) && <span className="mono">{label}</span>}
             <span className="ticket-item-marks">
               <NeedKindIcon
                 kind={kind}

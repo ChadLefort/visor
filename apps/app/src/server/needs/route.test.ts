@@ -16,7 +16,7 @@ test("passes the client's time zone on, and none for one that can't be a zone", 
       read: async (timeZone) => {
         asked.push(timeZone);
 
-        return { rows: [], dismissed: [], stale: [], loading: false };
+        return { rows: [], dismissed: [], stale: [], loading: false, revision: '0' };
       },
       shared: async () => [],
       forget: () => {},

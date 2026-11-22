@@ -22,7 +22,7 @@ import {
 import type { ReactElement } from 'react';
 
 import type { DesktopBrowserBridge } from '@/desktop/interactions';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { DASHBOARD_KEY, NEEDS_KEY } from '@/web/data/query-keys';
 import { dashboard as dashboardFixture } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { forgetRememberedSearch } from '@/web/router/remembered-search';
@@ -129,7 +129,7 @@ export const renderWebComponent = async (
 /** Waits for Needs you's first answer to land and render, as it does after a page load. */
 export const needsLanded = async (client: QueryClient) => {
   await waitFor(() =>
-    expect(client.getQueriesData({ queryKey: ['needs'] }).some(([, data]) => data)).toBe(true),
+    expect(client.getQueriesData({ queryKey: NEEDS_KEY }).some(([, data]) => data)).toBe(true),
   );
   await act(async () => {});
 };

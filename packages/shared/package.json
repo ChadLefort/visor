@@ -136,6 +136,7 @@
     "./push": "./src/push.ts",
     "./responses": "./src/responses.ts",
     "./send-notes": "./src/send-notes.ts",
+    "./signature": "./src/signature.ts",
     "./settings": "./src/settings.ts",
     "./setup": "./src/setup.ts",
     "./shell-command": "./src/shell-command.ts",

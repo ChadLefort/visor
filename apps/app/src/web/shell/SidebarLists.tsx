@@ -22,7 +22,7 @@ import { SidebarSearchSlot } from '@/web/shared/sidebar-search-slot';
 import { sidebarItems } from '@/web/tickets/filters';
 import { useLinkedItems, useLinkedSplits } from '@/web/tickets/linked-items';
 import { usePruneDismissals } from '@/web/tickets/need-dismissals';
-import { useNeeds } from '@/web/tickets/needs-you';
+import { itemNeed, useNeeds } from '@/web/tickets/needs-you';
 import { PriorityList } from '@/web/tickets/PriorityList';
 import { TicketsPanel } from '@/web/tickets/SidebarTickets';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
@@ -100,7 +100,8 @@ const SidebarTopRow = ({ slot }: { slot: (element: HTMLElement | null) => void }
 
 export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) => {
   const needs = useNeeds();
-  const { priority, remote, attentionKeys, handoffs, dismissed, stale, dismiss } = needs;
+  const remote = useLinkedItems();
+  const { attentionKeys, handoffs, dismissed, stale, dismiss } = needs;
   const last = useNeedsShape();
   const settled = Boolean(props.dashboard) && !needs.loading;
 
@@ -126,16 +127,13 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
       {/* Needs you and the lists below read as one pane, so j and k run through them all. */}
       <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }} {...jump}>
         <PriorityList
-          items={priority}
-          remote={remote}
-          handoffs={handoffs}
+          needs={needs.all}
           dismissed={dismissed}
           onDismiss={dismiss}
           selected={props.selected}
           onSelect={props.onSelect}
           onNavigate={props.onNavigate}
           pending={settled ? undefined : last}
-          working={false}
         />
       </div>
       <div className="sidebar-route-content" {...{ [VIM.pane]: 'sidebar-lists' }} {...jump}>
@@ -201,11 +199,9 @@ const SidebarLists = ({
   return (
     <>
       <PriorityList
-        items={priority}
-        remote={remote}
+        working={[...priority.working, ...remote.working].map(itemNeed)}
         selected={selected}
         onSelect={onSelect}
-        waiting={false}
       />
       <PinnedList dashboard={{ ...dashboard, pins }} selected={selected} onSelect={onSelect} />
       {(view === 'chat' || view === 'projects') && (

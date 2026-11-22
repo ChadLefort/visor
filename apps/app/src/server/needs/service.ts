@@ -3,7 +3,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPulls } from '@visor/shared/github';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
-import type { LinkedNeedsNow, Needs } from '@visor/shared/needs-you-rows';
+import { type LinkedNeedsNow, type Needs, needsRevision } from '@visor/shared/needs-you-rows';
 import type { Todo } from '@visor/shared/todo-list';
 import type { Message } from '@visor/shared/types';
 import { sidebarLayout, viewById, viewShown } from '@visor/shared/views';
@@ -259,6 +259,7 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
         ...needDismissals({ ...input, loaded, ...(todos ? { todos } : {}) }),
         loading:
           peers.loading || prs.loading || tickets.loading || dashboard.upcoming?.reading === true,
+        revision: needsRevision(dashboard, input.linked, clock.now),
       };
     },
     /** This instance's own rows for its linked instances: none it has from them, after its own dismissals. */

@@ -1,10 +1,12 @@
 // Needs you as the server lists it, for the web app and simple clients like the iPhone app alike.
 import * as z from 'zod/mini';
 
+import type { Dashboard } from './dashboard';
 import { type LinkedNow, LinkMemberSchema } from './link';
 import { type NeedsYouItem, NeedsYouItemSchema } from './needs-you';
 import { NeedDismissalInputSchema, NeedDismissalSchema } from './needs-you-dismissals';
-import { RemoteItemSchema } from './priority';
+import { priorityItems, remoteItems, RemoteItemSchema } from './priority';
+import { signature } from './signature';
 import { TicketSchema } from './types';
 
 /** What `GET /api/needs` takes: the client's IANA zone; anything else means the server's. */
@@ -88,6 +90,34 @@ export const NeedsSchema = z.object({
   stale: z.array(z.string()),
   /** Whether a source the rows come from hasn't answered yet, so no rows isn't yet all clear. */
   loading: z.boolean(),
+  /** `needsRevision` of what the rows were made from. */
+  revision: z.string(),
 });
 
 export type Needs = z.infer<typeof NeedsSchema>;
+
+/**
+ * What Needs you reads from the dashboard and the linked instances, as one key: it changes when a
+ * conversation starts or stops waiting on the owner, or a dismissal, event, todo, view, model or
+ * server does, and not for every token of a reply. A client holding the same dashboard asks for the
+ * rows again when its own key moves past the one they were made from.
+ */
+export const needsRevision = (dashboard: Dashboard, linked: LinkedNow, now: number) =>
+  signature(
+    JSON.stringify({
+      // Only which conversations wait: a handoff their rows already show leaves it to them.
+      waiting: [
+        ...priorityItems(dashboard, now).waiting.map(({ key }) => key),
+        ...priorityItems({ tickets: remoteItems(linked) }, now).waiting.map(
+          ({ instance, key }) => `${instance.url}:${key}`,
+        ),
+      ].sort(),
+      dismissals: dashboard.needDismissals,
+      upcoming: dashboard.upcoming,
+      todos: dashboard.todos,
+      off: dashboard.sidebar?.off,
+      fallbacks: dashboard.modelAvailability?.fallbacks,
+      servers: dashboard.servers,
+      jira: Boolean(dashboard.jira.panel),
+    }),
+  );

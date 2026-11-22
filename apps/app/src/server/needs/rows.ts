@@ -5,6 +5,7 @@ import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNow } from '@visor/shared/link';
 import { modelNeeds } from '@visor/shared/models/model-availability';
 import { byUrgency, needPage, type NeedsYouItem, needsYouItems } from '@visor/shared/needs-you';
+import { calendarInput, isTimely } from '@visor/shared/needs-you-calendar';
 import {
   activeDismissals,
   dismissKey,
@@ -18,7 +19,6 @@ import type { NeedAction, NeedRow } from '@visor/shared/needs-you-rows';
 import { priorityItems, type RemoteItem, remoteItems } from '@visor/shared/priority';
 import type { Todo } from '@visor/shared/todo-list';
 import { isChat, remoteWaitingLabel, stageNameOf, type Ticket } from '@visor/shared/types';
-import { sidebarLayout } from '@visor/shared/views';
 
 import { clip } from '@/server/chats/text';
 
@@ -46,15 +46,6 @@ export type NeedsInput = {
   shared?: NeedsYouItem[];
 };
 
-/** What starting events and due todos are read from, in the owner's time zone. */
-export const calendarInput = (dashboard: Dashboard, { now, timeZone }: Clock) => ({
-  sources: dashboard.upcoming,
-  todos: dashboard.todos,
-  now,
-  timeZone,
-  off: sidebarLayout(dashboard.sidebar).off,
-});
-
 // Without Jira there's no board to wait for; with it, an unread board isn't an empty one.
 const needSources = ({ dashboard, clock, pulls, jira, issues, board }: NeedsInput) => ({
   pulls,
@@ -62,8 +53,6 @@ const needSources = ({ dashboard, clock, pulls, jira, issues, board }: NeedsInpu
   board,
   calendar: calendarInput(dashboard, clock),
 });
-
-const timely = (need: NeedsYouItem) => need.kind === 'event' || need.kind === 'todo';
 
 const fromNeed = (need: NeedsYouItem): NeedEntry => ({ kind: 'need', need });
 
@@ -115,10 +104,10 @@ export const needRows = (input: NeedsInput): NeedEntry[] => {
   );
 
   return [
-    ...handoffs.filter(timely).map(fromNeed),
+    ...handoffs.filter(isTimely).map(fromNeed),
     ...here.map((item): NeedEntry => ({ kind: 'item', item })),
     ...there.map((item): NeedEntry => ({ kind: 'linked', item })),
-    ...handoffs.filter((need) => !timely(need)).map(fromNeed),
+    ...handoffs.filter((need) => !isTimely(need)).map(fromNeed),
   ];
 };
 

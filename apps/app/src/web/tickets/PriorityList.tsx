@@ -1,6 +1,5 @@
 import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
 import type { NeedDismissal, NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
-import type { priorityItems, RemoteItem } from '@visor/shared/priority';
 import { isChat, type Project, type Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { reflow } from '@visor/ui/disclosure-motion';
@@ -18,18 +17,18 @@ import { SectionToggle } from '@/web/shared/SectionToggle';
 import type { NeedsShape } from '@/web/shell/sidebar-shape';
 import { SkeletonMore, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
 
-import { linkedRowKey, openRemoteWaiting } from './attention';
+import { isRemote, openRemoteWaiting } from './attention';
 import { DismissedNeeds } from './DismissedNeeds';
-import type { useLinkedItems } from './linked-items';
 import { LinkedRow } from './LinkedRow';
+import type { Need } from './needs-you';
 import { NeedsYouRow } from './NeedsYouRow';
 import { TicketItem } from './TicketItem';
 
 type PriorityListProps = {
-  items: Pick<ReturnType<typeof priorityItems<Ticket>>, 'waiting' | 'working'>;
-  remote: ReturnType<typeof useLinkedItems>;
-  /** Events starting soon and due todos before the agents' rows, then Jira handoffs and reviews. */
-  handoffs?: NeedsYouItem[];
+  /** Needs you in its order, or undefined to leave it out. */
+  needs?: Need[];
+  /** What's working here and on linked instances, or undefined to leave it out. */
+  working?: Need[];
   /** What the owner put aside, for Show dismissed. */
   dismissed?: NeedDismissal[];
   onDismiss?: (item: NeedsYouItem, mode: NeedDismissalMode) => void;
@@ -41,15 +40,11 @@ type PriorityListProps = {
    * and buttons that haven't landed yet, so reads answering in any order move nothing below it.
    */
   pending?: NeedsShape;
-  waiting?: boolean;
-  working?: boolean;
 };
 
 type GroupProps = {
   title: string;
-  items: Ticket[];
-  remote: RemoteItem[];
-  handoffs?: NeedsYouItem[];
+  rows: Need[];
   limit?: number;
   fold: Extract<LayoutFold, 'priorityCollapsed' | 'workingCollapsed'>;
   /** Marks each chat with its project, where chats from every project mix. */
@@ -77,31 +72,33 @@ const Pending: FC<PendingProps> = ({ pending, shown, more, dismissed }) => {
   );
 };
 
-type Rows = Pick<GroupProps, 'items' | 'remote'> & { handoffs: NeedsYouItem[] };
-
-// The rows that fit in `room`, in their order. An event about to start or a due todo can't wait
-// behind Show more.
-const fitting = ({ handoffs, items, remote }: Rows, room: number) => {
-  const timely = handoffs.filter((item) => item.kind === 'event' || item.kind === 'todo');
-  const soon = timely.slice(0, room);
-  const local = items.slice(0, room - soon.length);
-  const linked = remote.slice(0, room - soon.length - local.length);
-
-  const others = handoffs
-    .filter((item) => item.kind !== 'event' && item.kind !== 'todo')
-    .slice(0, room - soon.length - local.length - linked.length);
-
-  return { soon, local, linked, others };
-};
-
 const holds = (pending?: NeedsShape) =>
   Boolean(pending && (pending.rows || pending.more || pending.dismissed));
 
+// Only this instance's own conversations can be picked; the rest open where they live.
+const isLocal = (row: Need) => row.kind === 'item' && !isRemote(row.item);
+
+type RowProps = { row: Need; project?: Project } & Pick<
+  GroupProps,
+  'onDismiss' | 'selected' | 'onSelect' | 'onNavigate'
+>;
+
+const Row: FC<RowProps> = ({ row, project, onDismiss, selected, onSelect, onNavigate }) => {
+  if (row.kind === 'need')
+    return <NeedsYouRow item={row.need} onNavigate={onNavigate} onDismiss={onDismiss} />;
+
+  const { item } = row;
+
+  return isRemote(item) ? (
+    <LinkedRow item={item} onSelect={onSelect} />
+  ) : (
+    <PriorityRow item={item} selected={selected} onSelect={onSelect} project={project} />
+  );
+};
+
 const Group: FC<GroupProps> = ({
   title,
-  items,
-  remote,
-  handoffs = [],
+  rows,
   dismissed = [],
   onDismiss,
   limit,
@@ -115,12 +112,11 @@ const Group: FC<GroupProps> = ({
   const { collapsed, listId, onToggle } = useSectionFold(fold);
   const projectOf = useProjectOf();
   const [more, setMore] = useState(false);
-  const total = items.length + remote.length + handoffs.length;
+  const total = rows.length;
 
   if (!total && !dismissed.length && !holds(pending)) return null;
 
   const room = more || !limit ? total : limit;
-  const { soon, local, linked, others } = fitting({ handoffs, items, remote }, room);
 
   return (
     <>
@@ -139,25 +135,22 @@ const Group: FC<GroupProps> = ({
         aria-label={title}
         hidden={collapsed}
         selected={selected}
-        unselectable={[...remote.map(linkedRowKey), ...handoffs.map((item) => item.id)]}
+        unselectable={rows.filter((row) => !isLocal(row)).map(({ id }) => id)}
       >
-        {soon.map((item) => (
-          <NeedsYouRow key={item.id} item={item} onNavigate={onNavigate} onDismiss={onDismiss} />
-        ))}
-        {local.map((item) => (
-          <PriorityRow
-            key={item.key}
-            item={item}
+        {rows.slice(0, room).map((row) => (
+          <Row
+            key={row.id}
+            row={row}
+            project={
+              showProjects && row.kind === 'item' && !isRemote(row.item)
+                ? projectOf(row.item.repository)
+                : undefined
+            }
+            onDismiss={onDismiss}
             selected={selected}
             onSelect={onSelect}
-            project={showProjects ? projectOf(item.repository) : undefined}
+            onNavigate={onNavigate}
           />
-        ))}
-        {linked.map((item) => (
-          <LinkedRow key={linkedRowKey(item)} item={item} onSelect={onSelect} />
-        ))}
-        {others.map((item) => (
-          <NeedsYouRow key={item.id} item={item} onNavigate={onNavigate} onDismiss={onDismiss} />
         ))}
       </ConversationList>
       {pending && !collapsed && (
@@ -176,7 +169,13 @@ const Group: FC<GroupProps> = ({
           onToggle={() => reflow(document.getElementById(listId), () => setMore(!more))}
         />
       )}
-      {!collapsed && <DismissedNeeds dismissed={dismissed} handoffs={handoffs} grid={listId} />}
+      {!collapsed && (
+        <DismissedNeeds
+          dismissed={dismissed}
+          handoffs={rows.flatMap((row) => (row.kind === 'need' ? [row.need] : []))}
+          grid={listId}
+        />
+      )}
     </>
   );
 };
@@ -256,25 +255,20 @@ const MoreToggle: FC<MoreToggleProps> = ({ list, hidden, more, onToggle }) => (
 );
 
 export const PriorityList: FC<PriorityListProps> = ({
-  items,
-  remote,
-  handoffs,
+  needs,
+  working,
   dismissed,
   onDismiss,
   selected,
   onSelect,
   onNavigate,
   pending,
-  waiting = true,
-  working = true,
 }) => (
   <>
-    {waiting && (
+    {needs && (
       <Group
         title="Needs you"
-        items={items.waiting}
-        remote={remote.waiting}
-        handoffs={handoffs}
+        rows={needs}
         dismissed={dismissed}
         onDismiss={onDismiss}
         limit={NEEDS_YOU_SHOWN}
@@ -288,8 +282,7 @@ export const PriorityList: FC<PriorityListProps> = ({
     {working && (
       <Group
         title="Working"
-        items={items.working}
-        remote={remote.working}
+        rows={working}
         fold="workingCollapsed"
         showProjects
         selected={selected}
