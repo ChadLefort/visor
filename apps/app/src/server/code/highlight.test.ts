@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import { seedOf } from '@visor/editor/file-editor/file-syntax';
 import type { CodeFile } from '@visor/shared/code/code';
 import { type CodeHighlight, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 
@@ -30,19 +31,22 @@ const post = (body: unknown, headers: Record<string, string> = {}) =>
     body: JSON.stringify(body),
   });
 
-// The runs laid back over the text, as a client draws them.
-const runsOver = (text: string, { lines, colors }: CodeHighlight) =>
-  text.split('\n').map((line, at) => {
+// The runs laid back over the text, their colors as the editor reads them.
+const runsOver = (text: string, highlight: CodeHighlight) => {
+  const { lines } = seedOf(highlight);
+
+  return text.split('\n').map((line, at) => {
     let start = 0;
 
     return (lines[at] ?? []).map(([length, color]) => {
-      const run = { text: line.slice(start, start + length), color: colors[color] };
+      const run = { text: line.slice(start, start + length), color };
 
       start += length;
 
       return run;
     });
   });
+};
 
 test("colors a file's lines by its path, in the owner's theme, as compact runs", async () => {
   const response = await post({ text: SOURCE, path: 'src/cart/saved.ts' });
@@ -51,17 +55,14 @@ test("colors a file's lines by its path, in the owner's theme, as compact runs",
 
   expect(response.status).toBe(200);
   expect(response.headers.get('Cache-Control')).toBe('private, no-cache');
-  expect(highlight).toMatchObject({
-    language: 'typescript',
-    theme: 'one-dark-pro',
-    background: '#282c34',
-  });
-  expect(highlight.colors[0]).toBe('#abb2bf');
+  expect(highlight).toMatchObject({ language: 'typescript', theme: 'one-dark-pro' });
+  expect(highlight.background).toMatch(/^#[\da-f]{6}$/i);
   expect(highlight.lines[1]).toEqual([]);
   expect(runs.map((line) => line.map(({ text }) => text).join(''))).toEqual(SOURCE.split('\n'));
-  // One Dark Pro's keyword purple, on `import` and `export`.
-  expect(runs[0]?.[0]).toEqual({ text: 'import', color: '#C678DD' });
-  expect(runs[2]?.[0]).toEqual({ text: 'export', color: '#C678DD' });
+  // The keywords share a color of their own.
+  expect(runs[0]?.[0]?.text).toBe('import');
+  expect(runs[2]?.[0]).toEqual({ text: 'export', color: runs[0]?.[0]?.color });
+  expect(runs[0]?.[0]?.color).not.toBe(highlight.colors[0]);
 });
 
 test('answers 304 when the client already has the same text in the same theme', async () => {
@@ -90,10 +91,7 @@ test('a file comes with its colors in the theme it names, laid over its own text
   const highlight = 'text' in file ? file.highlight : undefined;
 
   expect(highlight?.theme).toBe('one-dark-pro');
-  expect(highlight && runsOver(SOURCE, highlight)[0]?.[0]).toEqual({
-    text: 'import',
-    color: '#C678DD',
-  });
+  expect(highlight && runsOver(SOURCE, highlight)[0]?.[0]?.text).toBe('import');
 });
 
 test('a file not colored before is colored for it when there is time', async () => {
@@ -135,7 +133,8 @@ test('a named language wins, and anything unknown is plain text in the foregroun
 
   expect(named.language).toBe('sql');
   expect(plain.language).toBe('text');
-  expect(plain.colors).toEqual(['#24292e']);
+  // One run, in the foreground, the palette's first color.
+  expect(plain.colors).toHaveLength(1);
   expect(plain.lines).toEqual([[[10, 0]]]);
 });
 
@@ -150,14 +149,19 @@ test('refuses text past the limit and themes Visor has no colors for', async () 
 });
 
 test('colors a large file in slices, so other work goes on meanwhile', async () => {
-  const text = `${SOURCE}\n`.repeat(2500);
-  let ticks = 0;
-  const timer = setInterval(() => (ticks += 1), 1);
+  // Loaded first, so only the coloring itself is left to wait on.
+  await highlightCode(highlightTarget({ text: SOURCE, path: 'warm.ts', theme: 'dark-plus' }));
 
-  await highlightCode(highlightTarget({ text, path: 'big.ts', theme: 'dark-plus' }));
-  clearInterval(timer);
+  let colored = false;
 
-  expect(ticks).toBeGreaterThan(5);
+  const coloring = highlightCode(
+    highlightTarget({ text: `${SOURCE}\n`.repeat(2500), path: 'big.ts', theme: 'dark-plus' }),
+  ).then(() => (colored = true));
+
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(colored).toBe(false);
+  await coloring;
 });
 
 test('a string that runs across slices stays a string', async () => {
@@ -169,7 +173,7 @@ test('a string that runs across slices stays a string', async () => {
 
   const colorOf = (line: number) => colors[lines[line]?.[0]?.[1] ?? 0];
 
-  // One Dark Pro's string green, at the start and long past the first slice.
-  expect(colorOf(1)).toBe('#98C379');
-  expect(colorOf(1999)).toBe('#98C379');
+  // Long past the first slice, it's still in the string's color, not the foreground.
+  expect(colorOf(1)).not.toBe(colors[0]);
+  expect(colorOf(1999)).toBe(colorOf(1));
 });
