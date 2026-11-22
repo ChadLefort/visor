@@ -129,6 +129,16 @@ func aSpokenNameFindsItsConversation(_ said: String, _ key: String?) throws {
   #expect(all.approval(for: "TEST-428")?.label == "Start Branch")
   #expect(all.approval(for: "TEST-431") == nil)
   #expect(all.approval(for: "TEST-999") == nil)
+
+  let second = try needs([
+    ["kind": "blocked", "title": "Banner", "ref": "TEST-431", "conversation": "TEST-431"],
+    [
+      "kind": "approval", "title": "Banner", "ref": "TEST-431", "conversation": "TEST-431",
+      "actions": [["id": "approve", "label": "Start Review", "primary": true]],
+    ],
+  ])
+
+  #expect(second.approval(for: "TEST-431")?.label == "Start Review")
 }
 
 @Test func aConversationSaysHowItsDoing() throws {

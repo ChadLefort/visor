@@ -224,7 +224,7 @@ Researched on 2026-11-21 against the iOS 27.2 SDK in Xcode 27.2, Apple's documen
 | "Talk to Visor", "Open Visor Needs you" | Unchanged                                                                      |
 
 - **The server decides.** "What needs me" reads `GET /api/needs`, the list Home's Needs you shows, in its order. The snippet gives each row its own approve label, which runs `ApproveIntent` behind Face ID and redraws without the row, and Open. Approving by voice approves only what Needs you offers to approve, and says the conversation's state otherwise.
-- **Names.** Siri matches a ticket by its key, said as "TEST 428" or just "428", or by words from its title (`SearchItems.matching`). It offers the 30 most recent conversations, which the phrases are refreshed with as they change.
+- **Names.** In a phrase, Siri matches the 30 most recent conversations by title or by key, said as "TEST 428". The app refreshes the phrases as they change. When Siri asks which one, or a picker searches, `SearchItems.matching` also takes just "428" or words from a title. Whether Siri hears keys well is for the phone to show.
 - **They run in the app.** The new intents and entities sit in the app target, not `Shared`, with `allowedExecutionTargets` set to `.main`, since they need the session. They read Visor afresh, because Siri can start the app in the background before the stream has anything. The Live Activity and control intents in `Shared` keep `VisorIntents.handler`.
 - **Wording.** What Siri says is built in `VisorKit/Models/Siri.swift` and tested in `SiriTests.swift`.
 - **No free text in phrases.** An App Shortcut phrase takes only an entity or an enum, so "Start a Visor chat about …" can't be said in one breath. Siri asks what the chat is about.

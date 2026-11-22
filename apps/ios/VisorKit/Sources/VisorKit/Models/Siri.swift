@@ -169,7 +169,7 @@ extension Needs {
   /// The approve action Needs you offers for a conversation, which says the stage it starts; nil when
   /// the server doesn't offer one.
   public func approval(for key: String) -> NeedRow.Action? {
-    rows.first { $0.conversation == key }?.actions.first { $0.id == "approve" }
+    rows.filter { $0.conversation == key }.flatMap(\.actions).first { $0.id == "approve" }
   }
 
   /// Needs you said out loud, as Siri answers "What needs me?": how many, and the first few by
