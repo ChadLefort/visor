@@ -61,7 +61,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   // back to the Nerd Font glyphs for prompt icons and powerline symbols, as the web's terminal does.
   private func fontChanged() {
     let glyphs = UIFontDescriptor(fontAttributes: [.family: Fonts.glyphs])
-    let face = UIFont(name: "JetBrainsMono-Regular", size: fontSize).map {
+    let face = UIFont(name: Fonts.monoFace, size: fontSize).map {
       UIFont(descriptor: $0.fontDescriptor.addingAttributes([.cascadeList: [glyphs]]), size: fontSize)
     }
 

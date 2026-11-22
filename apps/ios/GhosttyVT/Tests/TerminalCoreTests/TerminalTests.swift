@@ -106,12 +106,12 @@ private let escape: UInt8 = 0x1B
 
 @MainActor @Test func drawsWithThePaletteItWasGiven() throws {
   let terminal = try Terminal(columns: 10, rows: 2)
-  let red = try #require(TerminalColor(hex: "#ff0000"))
+  let red = TerminalColor(red: 255, green: 0, blue: 0)
   let ansi = (0..<16).map { _ in TerminalColor(red: 1, green: 2, blue: 3) }
 
   terminal.setPalette(
     TerminalPalette(
-      foreground: try #require(TerminalColor(hex: "ececec")), background: red, cursor: red, ansi: ansi))
+      foreground: TerminalColor(red: 236, green: 236, blue: 236), background: red, cursor: red, ansi: ansi))
   terminal.write("\u{1B}[31mx")
 
   let frame = terminal.frame()

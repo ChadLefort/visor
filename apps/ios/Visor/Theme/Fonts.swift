@@ -6,6 +6,8 @@ import UIKit
 /// with the app as the web's woff2 files.
 enum Fonts {
   static let mono = "JetBrains Mono"
+  /// The regular face by its PostScript name, which UIKit fonts are made from.
+  static let monoFace = "JetBrainsMono-Regular"
   /// Prompt icons and powerline symbols, which the terminal falls back to.
   static let glyphs = "JetBrainsMono NFM"
 
@@ -21,11 +23,11 @@ enum Fonts {
   static func styleTitles() {
     let bar = UINavigationBar.appearance()
 
-    if let large = UIFont(name: "JetBrainsMono-Regular", size: 32)?.withWeight(.semibold) {
+    if let large = UIFont(name: monoFace, size: 32)?.withWeight(.semibold) {
       bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large)]
     }
 
-    if let inline = UIFont(name: "JetBrainsMono-Regular", size: 17)?.withWeight(.semibold) {
+    if let inline = UIFont(name: monoFace, size: 17)?.withWeight(.semibold) {
       bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: inline)]
     }
   }
