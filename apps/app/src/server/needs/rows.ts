@@ -358,7 +358,9 @@ export const needRow = (source: NeedEntry, answers: string[], clock: Clock): Nee
     id: rowId(source),
     ...view,
     ...(source.kind === 'item' ? { conversation: source.item.key } : {}),
-    ...(source.kind === 'linked' ? { instance: source.item.instance } : {}),
+    ...(source.kind === 'linked'
+      ? { instance: source.item.instance, linkedKey: source.item.key }
+      : {}),
     ...(source.kind === 'need' ? { page: needPage(source.need.target) } : {}),
     ...(source.kind === 'need' && source.need.instance ? { instance: source.need.instance } : {}),
     actions: actions.map((action): NeedAction => {

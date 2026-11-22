@@ -87,6 +87,8 @@ export const NeedRowSchema = z.object({
   page: z.optional(z.string()),
   /** The linked instance it waits on, or that listed it. */
   instance: z.optional(LinkMemberSchema),
+  /** A linked instance's conversation it's about, by its key there. */
+  linkedKey: z.optional(z.string()),
   actions: z.array(NeedActionSchema),
   source: NeedSourceSchema,
 });

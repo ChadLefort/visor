@@ -35,6 +35,8 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public let page: String?
   /// The linked instance it waits on, or that listed it.
   public let instance: LinkMember?
+  /// A linked instance's conversation it's about, by its key there.
+  public let linkedKey: String?
   public let actions: [Action]
 
   public var primary: Action? { actions.first { $0.primary == true } }
@@ -46,18 +48,11 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public var approval: Action? { actions.first { $0.id == Action.approve } }
 
   /// Where the row opens on the Visor that listed it: its conversation, or the page it names, like
-  /// a pull request or a Jira issue; nil for a page the app doesn't have. A server older than pages
-  /// still opens the calendar or todos for a meeting or a todo.
+  /// a pull request or a Jira issue; nil for a page the app doesn't have.
   public var link: DeepLink? {
     if let conversation { return .chat(conversation) }
 
-    if let page { return URL(string: "visor:/" + page).flatMap(DeepLink.init) }
-
-    return switch need {
-    case .event: .calendar
-    case .todo: .todos
-    default: nil
-    }
+    return page.flatMap { URL(string: "visor:/" + $0) }.flatMap(DeepLink.init)
   }
 }
 

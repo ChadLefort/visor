@@ -64,12 +64,3 @@ public struct LinkedNow: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { instance.url }
 }
-
-extension NeedRow {
-  /// A linked instance's row's conversation key there, from its id, `<instance url>:<key>`.
-  public var linkedKey: String? {
-    guard let instance, id.hasPrefix(instance.url + ":") else { return nil }
-
-    return String(id.dropFirst(instance.url.count + 1))
-  }
-}
