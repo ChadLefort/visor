@@ -283,6 +283,12 @@ struct Sidebar: View {
       }
       .padding(.horizontal, 14)
 
+      Rectangle()
+        .fill(Palette.borderSubtle)
+        .frame(height: 1)
+        .padding(.horizontal, 20)
+        .accessibilityHidden(true)
+
       // One section with dividers and Pinned's heading as rows, as the web's rail splits its groups: a
       // plain list's headers stick to the top, and the scroll edge's blur would smear the rows under it.
       List {

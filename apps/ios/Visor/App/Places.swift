@@ -167,16 +167,11 @@ final class PlaceStore {
   func bar(off: [String]) -> [Place] { [.home] + tabs.filter { !$0.isOff(off) } }
 
   /// The slide-out: the web rail's views in the owner's order, split where they put dividers, without
-  /// the tabs. Needs you and Terminal, which the web has no views for, go before Work and after Code.
+  /// the tabs. Terminal, which the web has no view for, goes after Code. Needs you isn't listed: the
+  /// count above the list opens it.
   func slideOut(_ rail: Dashboard.Sidebar?, gh: Bool, jira: Bool) -> [[Place]] {
     var groups = Rail.groups(rail?.order) { Rail.shown($0, off: rail?.off ?? [], gh: gh, jira: jira) }
       .map { $0.compactMap(Place.init(view:)) }
-
-    if let at = groups.firstIndex(where: { $0.contains(.work) }) {
-      groups[at].insert(.needs, at: groups[at].firstIndex(of: .work) ?? 0)
-    } else if !groups.isEmpty {
-      groups[0].insert(.needs, at: 0)
-    }
 
     if let at = groups.firstIndex(where: { $0.contains(.code) }) {
       groups[at].insert(.terminal, at: (groups[at].firstIndex(of: .code) ?? 0) + 1)
