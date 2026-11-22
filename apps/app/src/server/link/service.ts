@@ -3,6 +3,7 @@ import type {
   ExtensionLinkedOperation,
   ExtensionLinkedRequest,
 } from '@visor/shared/browser-extension-linked';
+import type { PaneOperation, PaneRequest } from '@visor/shared/browser-pane-relay';
 import {
   isSafeNext,
   LINK_ACCEPT_PATH,
@@ -51,6 +52,7 @@ import {
   takeInvite,
 } from './config';
 import { createLinkedFrameChats } from './frame-chats';
+import { paneRequest } from './pane';
 import { BRIEF_CALL_MS } from './peer-call';
 import { createRecordSync, linkSync } from './records';
 import {
@@ -578,6 +580,12 @@ export const createLinkService = (options: LinkOptions) => {
       body: ExtensionLinkedRequest<NoInfer<O>>,
       signal?: AbortSignal,
     ) => extensionRequest(state, url, path, body, signal),
+    paneRequest: <O extends PaneOperation>(
+      url: string,
+      operation: O,
+      body: PaneRequest<NoInfer<O>>,
+      signal?: AbortSignal,
+    ) => paneRequest(state, url, operation, body, signal),
     restartBackend: backends.restart,
     peerStatus: backends.status,
     backendFor: backends.receive,

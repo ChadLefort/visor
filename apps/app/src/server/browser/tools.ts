@@ -52,6 +52,8 @@ import {
   webUrl,
   withPage,
 } from './page';
+import { type PaneRelay } from './relay/client';
+import { relayedTool } from './relay/tools';
 import { credentialTool, fillLoginTool, saveLoginTool, vaultLoginsTool } from './vault-tools';
 
 /**
@@ -321,10 +323,13 @@ const createScopedBrowserTools = (settings: BrowserConfig, state: ScopeState) =>
   }));
 };
 
+/** A conversation's browser, or the pane on another computer its pages go to. */
+export type BrowserScope = BrowserConfig & { relay?: PaneRelay };
+
 export type BrowserScopeResolver = (
   api: ToolExecutionApi,
   context: Context,
-) => Promise<BrowserConfig>;
+) => Promise<BrowserScope>;
 
 export const createBrowserTools = (
   config: BrowserConfig,
@@ -358,7 +363,12 @@ export const createBrowserTools = (
     execute: async (args, api, context) => {
       const scoped = await resolveScope(api, context);
 
-      const key = JSON.stringify([scoped.chromeEndpoint, scoped.workspace, Boolean(scoped.vault)]);
+      const key = JSON.stringify([
+        scoped.chromeEndpoint,
+        scoped.relay?.host.url,
+        scoped.workspace,
+        Boolean(scoped.vault),
+      ]);
 
       let memory = scopes.get(key);
 
@@ -367,20 +377,19 @@ export const createBrowserTools = (
         scopes.set(key, memory);
       }
 
-      const scopedTools: ToolRegistration[] = createScopedBrowserTools(scoped, {
-        privateValues,
-        counter,
-        rules,
-        devices,
-        shown,
-        ...memory,
-      });
+      const { relay, ...config } = scoped;
+      const state = { privateValues, counter, rules, devices, shown, ...memory };
+      const scopedTools: ToolRegistration[] = createScopedBrowserTools(config, state);
 
       const selected = scopedTools.find((candidate) => candidate.name === tool.name);
 
       if (!selected) throw new Error('Browser tool unavailable.');
 
-      return selected.execute(args, api, context);
+      const local = () => selected.execute(args, api, context);
+
+      return relay
+        ? relayedTool(tool.name, args, { scope: { ...state, config }, relay, api, context }, local)
+        : local();
     },
   }));
 };

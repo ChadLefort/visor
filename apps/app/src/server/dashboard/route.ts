@@ -9,7 +9,12 @@ import type { Application } from '@/server/runtime/application.ts';
 export const createDashboardRoutes = (dashboard: Application['dashboard'], events: Events) =>
   new Hono<ApiEnv>()
     .get('/dashboard', async (c) => c.json(await dashboard()))
-    .get('/events', (c) => events.dashboard(c.req.raw, c.req.query('desktop') === '1'))
+    .get('/events', (c) =>
+      events.dashboard(c.req.raw, {
+        desktop: c.req.query('desktop') === '1',
+        paneHost: c.req.query('paneHost'),
+      }),
+    )
     .get('/local-image', (c) => localImage(c.req.query('path') ?? ''));
 
 export type DashboardApp = ReturnType<typeof createDashboardRoutes>;

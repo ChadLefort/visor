@@ -1,0 +1,163 @@
+import { afterEach, expect, test } from 'bun:test';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
+import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
+
+import { AddressRefused } from '@/server/browser/page';
+import { createBrowserTools } from '@/server/browser/tools';
+import type { DeviceScreens } from '@/server/devices/screens';
+import { PaneRefusedError } from '@/server/link/pane';
+
+import { MAC, type PaneCall, relayedPanesFixture } from './link.fixture';
+
+const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+
+const cleanup: (() => Promise<unknown>)[] = [];
+
+afterEach(async () => {
+  for (const clean of cleanup.splice(0)) await clean();
+});
+
+const fakeDevices = () => {
+  const asked: unknown[] = [];
+
+  const devices = {
+    list: async () => [
+      {
+        screen: 'device:SIM-1',
+        kind: 'device' as const,
+        name: 'iPhone',
+        platform: 'ios' as const,
+        version: 'iOS 27.0',
+        booted: true,
+      },
+    ],
+    screenshot: async () => Buffer.from(PNG, 'base64'),
+    type: async (screen: string, text: string) => void asked.push({ type: screen, text }),
+  } as unknown as DeviceScreens;
+
+  return { asked, devices: () => devices };
+};
+
+// A chat with no window of its own, whose pane is on the Mac.
+const relayedTools = (answer: (call: PaneCall) => unknown) => {
+  const { panes, calls } = relayedPanesFixture(answer);
+  const { asked, devices } = fakeDevices();
+
+  panes.connect(MAC);
+
+  const relay = {
+    host: { url: MAC, name: 'Mac' },
+    conversation: '7',
+    run: panes.run,
+    open: async (url: string) => (await panes.open('7', url, AbortSignal.timeout(5000))) ?? '',
+  };
+
+  const tools = createBrowserTools({}, async () => ({ relay }), [], devices);
+
+  return { tools, calls, asked };
+};
+
+const invoke = (tools: ToolRegistration[], name: string, args: object, api = {}) => {
+  const tool = tools.find((item) => item.name === name);
+
+  if (!tool) throw new Error('Missing test tool.');
+
+  return tool.execute(args, api as ToolExecutionApi, BACKGROUND_CONTEXT);
+};
+
+const textOf = (result: { output?: readonly { type: string; text?: string }[] }) =>
+  result.output?.flatMap((item) => (item.type === 'text' ? [item.text ?? ''] : [])).join('\n') ??
+  '';
+
+test('credentials are never filled in a pane on another computer, and nothing is sent', async () => {
+  const { tools, calls } = relayedTools(() => ({}));
+
+  for (const name of ['screen_fill_credential', 'screen_fill_login'])
+    await expect(
+      invoke(tools, name, { screen: 'page:T1', node: 'e1', key: 'PASSWORD' }),
+    ).rejects.toThrow("This chat's browser is the pane on Mac");
+
+  expect(calls).toEqual([]);
+});
+
+test("this machine's devices stay here, and pages go to the pane's computer", async () => {
+  const { tools, calls, asked } = relayedTools((call) =>
+    call.operation === 'list'
+      ? { pages: [{ screen: 'T1', url: 'https://example.com/a?token=secret' }] }
+      : { text: 'clicked accessible node' },
+  );
+
+  await invoke(tools, 'screen_type', { screen: 'device:SIM-1', text: 'hello' });
+  expect(textOf(await invoke(tools, 'screen_screenshot', { screen: 'device:SIM-1' }))).toContain(
+    '1 by 1 pixels',
+  );
+  expect(asked).toEqual([{ type: 'device:SIM-1', text: 'hello' }]);
+  expect(calls).toEqual([]);
+
+  const listed = JSON.parse(textOf(await invoke(tools, 'screen_list', {}))) as {
+    screen: string;
+    url?: string;
+  }[];
+
+  expect(listed.map((item) => item.screen)).toEqual(['page:T1', 'device:SIM-1']);
+  expect(listed[0]?.url).not.toContain('secret');
+
+  expect(textOf(await invoke(tools, 'screen_click', { screen: 'page:T1', node: 'e4' }))).toBe(
+    'clicked accessible node',
+  );
+  expect(calls.at(-1)).toEqual({
+    url: MAC,
+    operation: 'click',
+    body: { conversation: '7', screen: 'T1', node: 'e4' },
+  });
+});
+
+test("an address on this computer is refused before it's sent", async () => {
+  const { tools, calls } = relayedTools(() => ({ text: 'navigated' }));
+
+  for (const url of ['file:///etc/hosts', 'http://127.0.0.1:3141/'])
+    await expect(
+      invoke(tools, 'screen_navigate', { screen: 'page:T1', url }),
+    ).rejects.toBeInstanceOf(AddressRefused);
+
+  expect(calls).toEqual([]);
+});
+
+test("the agent hears the pane's refusal in Visor's words", async () => {
+  const { tools } = relayedTools(() => {
+    throw new PaneRefusedError({ code: 'off' });
+  });
+
+  await expect(invoke(tools, 'screen_snapshot', { screen: 'page:T1' })).rejects.toThrow(
+    "Let linked instances use this Mac's browser pane in that computer's Settings",
+  );
+});
+
+test('a screenshot from the other computer is saved here, at the size it came', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'visor-relay-shots-'));
+
+  cleanup.push(() => rm(home, { recursive: true, force: true }));
+
+  const { tools } = relayedTools(() => ({ image: PNG, width: 1, height: 1 }));
+
+  const api = {
+    env: new NodeExecutionEnv({ cwd: home }),
+    snapshot: async () => ({ item: {} }),
+  };
+
+  const result = await invoke(
+    tools,
+    'screen_screenshot',
+    { screen: 'page:T1', path: 'mac.png' },
+    api,
+  );
+
+  expect(textOf(result)).toContain('at the size shown, since the pane is on Mac');
+  expect((await readFile(join(home, 'mac.png'))).toString('base64')).toBe(PNG);
+});

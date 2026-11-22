@@ -109,9 +109,19 @@ export const createEvents = (context: EventsContext) => {
 
   const readDashboard = () => dashboardReads.read(app.commits.settled, () => app.dashboard());
 
-  const dashboard = (request: Request, desktop: boolean) => {
+  const dashboard = (
+    request: Request,
+    { desktop, paneHost }: { desktop: boolean; paneHost?: string },
+  ) => {
     // A desktop window's stream doubles as its signal that the inline browser pane is available.
-    const release = desktop ? app.browser.connectDesktop() : undefined;
+    // Another computer's window names that computer instead, and its pane is never this one's.
+    const release =
+      paneHost !== undefined
+        ? app.browser.connectPaneHost(paneHost)
+        : desktop
+          ? app.browser.connectDesktop()
+          : undefined;
+
     const finished = finish(request);
 
     return viewStream(context, request, {

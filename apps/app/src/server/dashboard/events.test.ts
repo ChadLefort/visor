@@ -225,7 +225,7 @@ const openStreams = async (keys: string[] = []) => {
 test("the dashboard's stream doesn't reread while nothing is committed, and does once something is", async () => {
   const { app, events, request, reader, tick, poll } = await openStreams();
   const readDashboard = spyOn(app, 'dashboard');
-  const stream = reader(events.dashboard(request(), false));
+  const stream = reader(events.dashboard(request(), { desktop: false }));
 
   expect(await stream.next()).toStartWith('event: dashboard\n');
 
@@ -284,7 +284,7 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
   }));
 
   // Nothing reads it, so its first value stays queued.
-  const response = events.dashboard(request(), false);
+  const response = events.dashboard(request(), { desktop: false });
 
   if (!response.body) throw new Error('Missing event stream.');
 
@@ -307,4 +307,44 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
   await poll();
   await tick(31_000);
   expect(await closed).toContain('Stream consumer is too slow');
+});
+
+test("another computer's window names that computer, and never counts as this instance's own", async () => {
+  const connected: string[] = [];
+  const abort = new AbortController();
+
+  const app = {
+    commits: { settled: 0 },
+    dashboard: async () => ({}),
+    browserExtension: { pairings: { subscribe: () => () => {} } },
+    browser: {
+      connectDesktop: () => {
+        connected.push('this window');
+
+        return () => {};
+      },
+      connectPaneHost: (address: string) => {
+        connected.push(address);
+
+        return () => {};
+      },
+    },
+  } as unknown as Application;
+
+  const events = createEvents({
+    app,
+    streams: new Set(),
+    reads: new Set(),
+    authenticated: async () => true,
+    finish: () => undefined,
+  });
+
+  const request = () => new Request('http://localhost/events', { signal: abort.signal });
+
+  cleanups.push(async () => abort.abort());
+  events.dashboard(request(), { desktop: true, paneHost: 'https://mac.example' });
+  events.dashboard(request(), { desktop: true, paneHost: 'https://unlinked.example' });
+  events.dashboard(request(), { desktop: true });
+
+  expect(connected).toEqual(['https://mac.example', 'https://unlinked.example', 'this window']);
 });

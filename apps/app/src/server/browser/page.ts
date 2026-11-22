@@ -197,7 +197,7 @@ const MUTATE = `function(action, value, expectedUrl, sites) {
 }`;
 
 // Why the page side refused, in Visor's words: the page only picks which, never what is said.
-const REFUSALS = {
+export const REFUSALS = {
   detached:
     'That element is no longer on the page, so nothing happened. Take a fresh screen_snapshot and use its number.',
   frame:

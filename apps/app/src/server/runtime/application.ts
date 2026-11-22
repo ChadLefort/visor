@@ -17,6 +17,7 @@ import { openBeszel } from '@/server/beszel/service';
 import { createBrowserExtension } from '@/server/browser-extension/service';
 import { type ConnectedTabControl } from '@/server/browser-extension/tools';
 import { createBrowserActions } from '@/server/browser/actions';
+import { createRelayedPanes } from '@/server/browser/relay/client';
 import { createPaneHost } from '@/server/browser/relay/host';
 import { createCalendarActions } from '@/server/calendar/actions';
 import {
@@ -522,6 +523,7 @@ const prepareServices = async (
         home: { client: local.homeClient },
         ownerPlanning: ownerPlanning(late, options, piEvents, calendars.calendarSources),
         discordConnected: () => late.discord().status()?.connected === true,
+        relayedPanes: createRelayedPanes({ link: late.link }),
       },
       options.desktopBrowsers,
       options.codeFinders,

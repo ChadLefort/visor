@@ -12,6 +12,7 @@ import { readAppearance } from '@/server/appearance/appearance';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { type Beszel } from '@/server/beszel/service';
 import { type DesktopBrowsers } from '@/server/browser/desktop';
+import { type RelayedPanes } from '@/server/browser/relay/client';
 import { memoPromise } from '@/server/cache/promises';
 import { aroundToday, type CalendarSourcesReader } from '@/server/calendar/sources';
 import { type ProjectActions } from '@/server/chats/projects';
@@ -55,7 +56,7 @@ type DashboardSources = {
   late: FeatureContext;
   readSettings: ReadSettings;
   options: { owner?: OwnerPrincipal };
-  tools: { desktopBrowsers: DesktopBrowsers };
+  tools: { desktopBrowsers: DesktopBrowsers; relayedPanes: RelayedPanes };
   crons: Pick<CronActions, 'listCrons'>;
   scripts: Pick<Scripts, 'list' | 'folder'>;
   speech: Speech;
@@ -208,29 +209,31 @@ type DashboardReads = {
 // The board's rows, an archived one kept while the desktop app has a browser open for it.
 const readBoardRows = async (core: DashboardSources, reuse: DashboardReuse) => {
   const workflowOf = workflowLookup(await core.readSettings());
-  const { desktopBrowsers } = core.tools;
+  const { desktopBrowsers, relayedPanes } = core.tools;
 
   return readDashboardBoard(core.harness, core.root, workflowOf, {
     reuse,
-    browsing: (id) => desktopBrowsers.get(id) !== undefined,
+    browsing: (id) => desktopBrowsers.get(id) !== undefined || relayedPanes.get(id) !== undefined,
   });
 };
 
 type RowViews = {
   completionViews: Parameters<typeof withCompletionView>[1];
   surfaceReplies: Awaited<ReturnType<typeof readSurfaceReplies>>;
-  desktopBrowsers: DesktopBrowsers;
+  browsers: DashboardSources['tools'];
 };
 
 // Each row as the owner sees it: its answer seen or unread, where it was heard, its browser.
 const shownRows = (
   tickets: readonly Ticket[],
-  { completionViews, surfaceReplies, desktopBrowsers }: RowViews,
+  { completionViews, surfaceReplies, browsers }: RowViews,
 ) =>
   tickets
     .map((ticket) => withSurfaceReply(withCompletionView(ticket, completionViews), surfaceReplies))
     .map((ticket) => {
-      const browser = desktopBrowsers.get(ticket.conversationId);
+      const browser =
+        browsers.desktopBrowsers.get(ticket.conversationId) ??
+        browsers.relayedPanes.get(ticket.conversationId);
 
       return browser ? { ...ticket, browser } : ticket;
     })
@@ -242,7 +245,7 @@ const readDashboard = async (
   { reuse, follows = false, held, refreshBrowsers }: DashboardReads,
 ): Promise<Dashboard> => {
   const { harness, root } = core;
-  const { desktopBrowsers } = core.tools;
+  const { desktopBrowsers, relayedPanes } = core.tools;
 
   const [
     { board, items: tickets, archived },
@@ -273,7 +276,7 @@ const readDashboard = async (
     refreshBrowsers(),
   ]);
 
-  const items = shownRows(tickets, { completionViews, surfaceReplies, desktopBrowsers });
+  const items = shownRows(tickets, { completionViews, surfaceReplies, browsers: core.tools });
 
   // Pins and Jira's candidates go by every conversation on the board, archived ones included.
   const keys = new Set(Object.keys(board?.tickets ?? {}));
@@ -307,7 +310,8 @@ const readDashboard = async (
     ...(core.discord.status() ? { discord: core.discord.status() } : {}),
     ...(core.homeAssistant.status() ? { homeAssistant: core.homeAssistant.status() } : {}),
     capabilities: {
-      chrome: Boolean(settings.chromeEndpoint) || desktopBrowsers.available(),
+      chrome:
+        Boolean(settings.chromeEndpoint) || desktopBrowsers.available() || relayedPanes.available(),
     },
   };
 };
@@ -333,7 +337,14 @@ export const createDashboardReader = (
   const checkedArchived = conversationCache<Ticket>(commits, Number.POSITIVE_INFINITY);
 
   const refreshBrowsers = memoPromise(
-    () => core.tools.desktopBrowsers.refresh(AbortSignal.timeout(2000)),
+    async () => {
+      const signal = AbortSignal.timeout(2000);
+
+      await Promise.all([
+        core.tools.desktopBrowsers.refresh(signal),
+        core.tools.relayedPanes.refresh(signal),
+      ]);
+    },
     { ttlMs: BROWSER_REFRESH_MS },
   );
 

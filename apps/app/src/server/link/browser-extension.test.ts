@@ -12,16 +12,8 @@ import {
 } from '@visor/shared/browser-extension-control';
 import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { createSerial } from '@/server/runtime/serialize';
-
 import { extensionRequest } from './browser-extension';
-import { newKey } from './config';
-import type { LinkState } from './trade';
-
-const LOCAL = 'https://local.example';
-const REMOTE = 'https://remote.example';
+import { linkedState as fixture, LOCAL, REMOTE } from './link-state.fixture';
 
 const captureRequest = {
   authorization: crypto.randomUUID(),
@@ -37,56 +29,6 @@ const captureRequest = {
       size: { width: 800, height: 600 },
     },
   },
-};
-
-const fixture = () => {
-  const key = newKey();
-  const remoteKey = newKey();
-  const requests: { url: string; init?: RequestInit }[] = [];
-
-  const response = {
-    value: () => Response.json({ conversations: [], receivers: [] }),
-    before: () => {},
-  };
-
-  const fakeFetch: typeof fetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      requests.push({ url: String(input), init });
-      response.before();
-
-      return response.value();
-    },
-    { preconnect: fetch.preconnect },
-  );
-
-  const state: LinkState = {
-    now: Date.now,
-    rejected: new Map(),
-    serial: createSerial(),
-    options: {
-      row: createMemorySecretRows()('link'),
-      fields: {},
-      own: async () => ({ name: 'Local' }),
-      setInstances: async () => {},
-      fetch: fakeFetch,
-    },
-    config: {
-      self: LOCAL,
-      key,
-      shared: {},
-      invites: [],
-      group: {
-        master: LOCAL,
-        at: 1,
-        members: [
-          { name: 'Local', url: LOCAL, keyHash: hashKey(key) },
-          { name: 'Remote', url: REMOTE, keyHash: hashKey(remoteKey) },
-        ],
-      },
-    },
-  };
-
-  return { state, requests, response, key };
 };
 
 test('only current linked members receive requests, with link credentials and redirects disabled', async () => {

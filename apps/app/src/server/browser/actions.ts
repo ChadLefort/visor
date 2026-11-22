@@ -5,9 +5,11 @@ import type { BrowserFrameInput, BrowserTabInput } from '@visor/shared/conversat
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { disposeChromeContext } from '@/server/browser/context';
-import { type DesktopBrowsers } from '@/server/browser/desktop';
+import { type DesktopBrowsers, PaneMissing } from '@/server/browser/desktop';
 import { captureView, pickElement } from '@/server/browser/pick';
+import { type RelayedPanes } from '@/server/browser/relay/client';
 import { abortable, memoPromise } from '@/server/cache/promises';
+import { PaneRefusedError } from '@/server/link/pane';
 import { type Engine } from '@/server/workflow/engine';
 
 import { listDevServers } from './dev-servers';
@@ -24,7 +26,21 @@ const DEV_SERVERS_TIMEOUT_MS = 10_000;
 type BrowserActionsOptions = {
   harness: Harness;
   engine: Engine;
-  tools: { desktopBrowsers: DesktopBrowsers };
+  tools: { desktopBrowsers: DesktopBrowsers; relayedPanes: RelayedPanes };
+};
+
+// The owner hears why a pane on another computer didn't do what they asked, in Visor's words.
+const paneRefused = (error: unknown): never => {
+  if (error instanceof PaneMissing) throw new WorkflowControlError('unavailable', error.message);
+
+  if (!(error instanceof PaneRefusedError)) throw error;
+
+  throw new WorkflowControlError(
+    'unavailable',
+    error.refusal.code === 'off'
+      ? "Turn on Let linked instances use this Mac's browser pane in that computer's Settings."
+      : "The browser pane on the other computer couldn't do that. Try again.",
+  );
 };
 
 /**
@@ -41,17 +57,49 @@ export const sharedDevServers = (list = listDevServers) => {
   return (signal: AbortSignal) => abortable(look(), signal);
 };
 
+type Browsers = BrowserActionsOptions['tools'];
+
+// The globe opens the chat's pane where its tools would find it: here, or on another computer.
+const openPane = async ({ desktopBrowsers, relayedPanes }: Browsers, id: string) => {
+  if (relayedPanes.placement(id, desktopBrowsers.available())) {
+    await relayedPanes.open(id, undefined, AbortSignal.timeout(20000)).catch(paneRefused);
+
+    return;
+  }
+
+  if (!desktopBrowsers.available())
+    throw new WorkflowControlError('unavailable', 'The browser pane needs the desktop app.');
+
+  await desktopBrowsers.open(id, undefined, AbortSignal.timeout(20000));
+};
+
+const changePaneTab = async (
+  { desktopBrowsers, relayedPanes }: Browsers,
+  id: string,
+  input: BrowserTabInput,
+  signal: AbortSignal,
+) => {
+  if (relayedPanes.holds(id)) {
+    await relayedPanes.changeTab(id, input, signal).catch(paneRefused);
+
+    return;
+  }
+
+  await desktopBrowsers.changeTab(id, input, signal);
+};
+
 export const createBrowserActions = (options: BrowserActionsOptions) => {
   const {
     harness,
     engine,
-    tools: { desktopBrowsers },
+    tools: { desktopBrowsers, relayedPanes },
   } = options;
 
   const stopBrowser = async (key: string) => {
     const conversation = await engine.conversationFor(key);
 
     desktopBrowsers.stop(String(conversation.id));
+    await relayedPanes.stop(String(conversation.id));
     await disposeChromeContext(harness, conversation.id, context).catch(() => {
       logger.warning('The chat browser context could not close.');
     });
@@ -61,30 +109,32 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
     devServers: sharedDevServers(),
     favicon: desktopBrowsers.favicon,
     connectDesktop: desktopBrowsers.connect,
-    openBrowser: async (key: string) => {
-      if (!desktopBrowsers.available())
-        throw new WorkflowControlError('unavailable', 'The browser pane needs the desktop app.');
-
-      const conversation = await engine.conversationFor(key);
-
-      await desktopBrowsers.open(String(conversation.id), undefined, AbortSignal.timeout(20000));
-    },
+    connectPaneHost: relayedPanes.connect,
+    openBrowser: async (key: string) =>
+      openPane(options.tools, String((await engine.conversationFor(key)).id)),
     stopBrowser,
-    browserTab: async (key: string, input: BrowserTabInput, signal: AbortSignal) => {
-      const conversation = await engine.conversationFor(key);
-
-      await desktopBrowsers.changeTab(String(conversation.id), input, signal);
-    },
+    browserTab: async (key: string, input: BrowserTabInput, signal: AbortSignal) =>
+      changePaneTab(options.tools, String((await engine.conversationFor(key)).id), input, signal),
     /** Delivers a popup's message inside a frame of its opener, with the frame's reply. */
     frameMessage: async (key: string, input: BrowserFrameInput, signal: AbortSignal) => {
-      const conversation = await engine.conversationFor(key);
+      const id = String((await engine.conversationFor(key)).id);
 
-      return desktopBrowsers.frameMessage(String(conversation.id), input, signal);
+      // Popups' messages aren't relayed to a pane on another computer.
+      if (relayedPanes.holds(id)) return;
+
+      return desktopBrowsers.frameMessage(id, input, signal);
     },
     /** An element the owner picks in the pane, or the whole view; nothing when they cancel. */
     pickInBrowser: async (key: string, mode: 'element' | 'view', signal: AbortSignal) => {
-      const conversation = await engine.conversationFor(key);
-      const url = await desktopBrowsers.debuggerUrl(String(conversation.id), signal);
+      const id = String((await engine.conversationFor(key)).id);
+
+      if (relayedPanes.holds(id))
+        throw new WorkflowControlError(
+          'unavailable',
+          "Picking doesn't work in a pane on another computer yet.",
+        );
+
+      const url = await desktopBrowsers.debuggerUrl(id, signal);
 
       if (!url) throw new WorkflowControlError('unavailable', 'Open the browser pane first.');
 

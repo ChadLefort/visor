@@ -19,6 +19,7 @@ import {
   createConnectedTabExtension,
 } from '@/server/browser-extension/tools';
 import { createDesktopBrowsers, type DesktopBrowsers } from '@/server/browser/desktop';
+import { type RelayedPanes } from '@/server/browser/relay/client';
 import { resolveBrowserScope } from '@/server/browser/scope';
 import {
   browserSection,
@@ -140,6 +141,8 @@ type ExtensionDependencies = {
   speech: Speech;
   readSettings: ReadSettings;
   desktopBrowsers: DesktopBrowsers;
+  /** Panes on other linked computers whose windows show this instance. */
+  relayedPanes: RelayedPanes;
   jiraWatcher: JiraWatcher;
   cronTask: CronTask;
   crons: CronActions;
@@ -287,7 +290,12 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
       sections: [browserSection, vaultSection],
       tools: createBrowserTools(
         config,
-        resolveBrowserScope(desktopBrowsers, readSettings, dependencies.vault),
+        resolveBrowserScope(
+          desktopBrowsers,
+          dependencies.relayedPanes,
+          readSettings,
+          dependencies.vault,
+        ),
         rules,
         dependencies.deviceScreens,
       ),
@@ -381,6 +389,7 @@ export const createToolRegistry = async (
 
   return {
     ...services,
+    relayedPanes: dependencies.relayedPanes,
     registry,
     extensions,
     applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {
