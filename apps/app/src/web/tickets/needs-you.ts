@@ -1,17 +1,19 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { activeDismissals, undismissedNeeds } from '@visor/shared/needs-you-dismissals';
-import { type NeedRow, type Needs, needsRevision } from '@visor/shared/needs-you-rows';
+import { type NeedRow, type Needs, NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
 import { priorityItems } from '@visor/shared/priority';
 import type { Todo } from '@visor/shared/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import type { NeedsApp } from '@/server/needs/route';
 import { useDashboardPart } from '@/web/data/dashboard';
+import { fallbackPolling, openEventStream } from '@/web/data/event-stream';
 import { NEEDS_KEY } from '@/web/data/query-keys';
+import { useHostPaused } from '@/web/instances/useHostPaused';
 import { useLinkedNow } from '@/web/instances/useInstances';
 import { browserTimeZone } from '@/web/shared/time-zone';
 import { useNow } from '@/web/shared/useNow';
@@ -46,69 +48,66 @@ type Cached = ReturnType<typeof cachedParts>;
 
 const NO_CACHE: Cached = { waiting: [], dismissals: undefined, todos: undefined };
 
-// Time-based rows, like an event starting, come and go with the clock.
-const REFRESH_MS = 30_000;
-// While the server still waits on a source, as just after it starts, it's asked again soon.
+// While the stream is down and the server still waits on a source, as just after it starts, it's
+// asked again soon.
 const LOADING_REFRESH_MS = 2_000;
 
-/**
- * Asks again when this page's dashboard moves past the revision the last answer was made from, as
- * soon as there is an answer to compare. A read already on its way is joined, so the sidebar, Home
- * and the top bar ask once between them, and asked once more if it still answers for what came
- * before. A revision the server never reaches, as when it reads a linked instance this page can't,
- * isn't chased further.
- */
-const useAskOnChange = (
-  timeZone: string,
-  revision: string | undefined,
-  answered: { revision?: string; at: number },
-) => {
-  const client = useQueryClient();
-  const last = useRef(revision);
-  const owed = useRef<{ revision: string; asks: number }>(undefined);
+type Followed = { count: number; close: () => void };
 
-  useEffect(() => {
-    // The first revision is what the query's own first read is for.
-    if (revision !== last.current && last.current !== undefined && revision !== undefined)
-      owed.current = { revision, asks: 0 };
+const following = new WeakMap<QueryClient, Map<string, Followed>>();
 
-    last.current = revision;
+// Every list showing Needs you shares one stream, so a page holds one connection for it.
+const follow = (client: QueryClient, timeZone: string) => {
+  const path = `/api/needs/events?${new URLSearchParams({ timeZone })}`;
+  const streams = following.get(client) ?? new Map<string, Followed>();
 
-    const debt = owed.current;
+  const stream = streams.get(path) ?? {
+    count: 0,
+    close: openEventStream({
+      path,
+      event: NEEDS_EVENT,
+      key: [...NEEDS_KEY, timeZone],
+      schema: NeedsSchema,
+      client,
+      // The dashboard's stream already tells the page when the server is away.
+      setState: () => {},
+    }),
+  };
 
-    if (!debt || debt.revision !== revision || answered.revision === undefined) return;
+  stream.count += 1;
+  streams.set(path, stream);
+  following.set(client, streams);
 
-    if (answered.revision === revision || debt.asks >= 2) return;
+  return () => {
+    stream.count -= 1;
 
-    debt.asks += 1;
-    void client.refetchQueries(
-      { queryKey: [...NEEDS_KEY, timeZone], exact: true },
-      { cancelRefetch: false },
-    );
-  }, [client, timeZone, revision, answered.revision, answered.at]);
+    if (stream.count > 0) return;
+
+    stream.close();
+    streams.delete(path);
+  };
 };
 
-const useNeedsRead = (now: number) => {
-  const linked = useLinkedNow();
+const useNeedsRead = () => {
+  const client = useQueryClient();
+  const paused = useHostPaused();
   const timeZone = browserTimeZone();
 
-  const revision = useDashboardPart((dashboard) =>
-    needsRevision(dashboard, linked.isError ? [] : (linked.data ?? []), now),
-  ).data;
+  useEffect(() => (paused ? undefined : follow(client, timeZone)), [client, timeZone, paused]);
 
-  const read = useQuery({
+  return useQuery({
     queryKey: [...NEEDS_KEY, timeZone],
     queryFn: ({ signal }): Promise<Needs> =>
       call(api.needs.$get({ query: { timeZone } }, { init: { signal } })),
     // The server reads the default board for Jira handoffs.
     meta: { settings: ['jiraBoard'] },
-    enabled: revision !== undefined,
-    refetchInterval: (query) => (query.state.data?.loading ? LOADING_REFRESH_MS : REFRESH_MS),
+    refetchInterval: (query) => {
+      const fallback = fallbackPolling.refetchInterval(query);
+
+      return fallback && query.state.data?.loading ? LOADING_REFRESH_MS : fallback;
+    },
+    refetchOnWindowFocus: fallbackPolling.refetchOnWindowFocus,
   });
-
-  useAskOnChange(timeZone, revision, { revision: read.data?.revision, at: read.dataUpdatedAt });
-
-  return read;
 };
 
 // A todo done or deleted here leaves its row before the server says so. One on a linked instance
@@ -169,29 +168,32 @@ const dismissalsOf = (cached: Cached, needs: Needs | undefined, now: number) => 
 
 /**
  * Everything Needs you shows, for the sidebar and Home alike, in the order `GET /api/needs` lists
- * it. It's read again when what it's made from changes in the dashboard, and every half minute for
- * what comes with the clock. Until then each row is checked against the cached dashboard, so a
- * snooze, archive or dismissal shows at once. The sidebar, Home and the top bar all count `all`, so
+ * it, then as its stream sends each change, or every half minute while the stream is down. Until
+ * the next answer each row is checked against the cached dashboard, so a snooze, archive or
+ * dismissal shows at once. The sidebar, Home and the top bar all count `all`, so
  * they always agree. Rows the owner dismissed are left out of all of them and listed in `dismissed`.
  */
 export const useNeeds = () => {
   const now = useNow();
-  const cached = useDashboardPart((dashboard) => cachedParts(dashboard, now)).data ?? NO_CACHE;
+  const parts = useDashboardPart((dashboard) => cachedParts(dashboard, now)).data;
+  const cached = parts ?? NO_CACHE;
   const remote = useLinkedItems();
   const linkedRead = useLinkedNow();
-  const read = useNeedsRead(now);
-  const all = (read.data?.rows ?? []).flatMap((row) => listedNeed(row, cached, remote, now) ?? []);
+  const read = useNeedsRead();
+  // The rows wait for this page's dashboard, which they're checked against, so they land together.
+  const answer = parts && read.data;
+  const all = (answer?.rows ?? []).flatMap((row) => listedNeed(row, cached, remote, now) ?? []);
   const { dismiss } = useDismissNeed();
 
   return {
     // Needs you lists nothing until its first answer, so until then every list keeps its chats.
-    attentionKeys: new Set(read.data ? cached.waiting.map((item) => item.key) : []),
+    attentionKeys: new Set(answer ? cached.waiting.map((item) => item.key) : []),
     handoffs: handoffsOf(all),
     all,
     // Until an answer comes, and while the server or linked instances are still read, no rows isn't
     // all clear. A read that failed has nothing coming, so it's settled with what there is.
-    loading: linkedRead.isLoading || (read.isError ? false : !read.data || read.data.loading),
-    ...dismissalsOf(cached, read.data, now),
+    loading: linkedRead.isLoading || (read.isError ? !parts : !answer || answer.loading),
+    ...dismissalsOf(cached, answer, now),
     dismiss,
   };
 };

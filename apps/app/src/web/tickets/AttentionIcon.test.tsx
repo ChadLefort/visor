@@ -20,7 +20,7 @@ const asking: Ticket = {
   question: 'Force push now?',
 };
 
-it('marks a chat that asked the owner as Asked you, not Finished, wherever it shows', async () => {
+it('marks a chat that asked the owner as Asked you, not Finished, wherever it shows, and Home says the question', async () => {
   await renderWebComponent(
     <>
       <NeedsYouCard
@@ -36,7 +36,7 @@ it('marks a chat that asked the owner as Asked you, not Finished, wherever it sh
   );
 
   expect(screen.getAllByRole('img', { name: 'Asked you' })).toHaveLength(2);
-  expect(screen.getByText('Asked you')).toBeTruthy();
+  expect(screen.getByText('Force push now?')).toBeTruthy();
   expect(screen.queryByRole('img', { name: /Finished|Completed/ })).toBeNull();
   expect(screen.queryByText('Finished')).toBeNull();
 });

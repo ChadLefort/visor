@@ -296,7 +296,8 @@ it('holds Today on bones while the other calendars are first read, then shows th
   page.finishReading();
   await page.queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY });
   await waitFor(() => expect(within(region('Today')).queryByText('Design review')).not.toBeNull());
-  expect(document.querySelector('[aria-busy], .bone')).toBeNull();
+  // Needs you settles once its stream says the calendars are read too.
+  await waitFor(() => expect(document.querySelector('[aria-busy], .bone')).toBeNull());
 });
 
 it("shows Visor's own events at once while the other calendars are still read", async () => {

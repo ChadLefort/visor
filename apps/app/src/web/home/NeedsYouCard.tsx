@@ -8,7 +8,7 @@ import { InstanceMark } from '@visor/ui/InstanceMark';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ShieldCheck } from 'lucide-react';
-import { type FC, Fragment, type ReactNode, useEffect, useRef } from 'react';
+import { type FC, type ReactNode, useEffect, useRef } from 'react';
 
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { chatView } from '@/web/router/workspace-state';
@@ -33,8 +33,8 @@ import { NeedsYouBones } from './HomeSkeleton';
 
 type RowBodyProps = { title: ReactNode; detail: (string | false | undefined)[] };
 
-// A row's title, then its detail, like "Needs approval · TEST-428", kept whole: beside the title
-// when both fit, else on a second line under the title.
+// A row's title, then its detail, like "Waiting for approval · TEST-428": beside the title when
+// both fit, else on a second line under the title.
 const RowBody: FC<RowBodyProps> = ({ title, detail }) => {
   const parts = detail.filter((part): part is string => !!part);
 
@@ -43,12 +43,8 @@ const RowBody: FC<RowBodyProps> = ({ title, detail }) => {
       <span className="home-row-text">{title}</span>
       {parts.length > 0 && (
         <span className="home-row-meta needs-you-detail mono">
-          {/* Spaces between the parts, so a detail wider than the row breaks only between them. */}
-          {parts.map((part, index) => (
-            <Fragment key={part}>
-              {index > 0 && ' '}
-              <span>{part}</span>
-            </Fragment>
+          {parts.map((part) => (
+            <span key={part}>{part}</span>
           ))}
         </span>
       )}

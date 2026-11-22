@@ -1,0 +1,41 @@
+import { runsWaitingReason } from './orchestration';
+import type { RemoteItem } from './priority';
+import { remoteWaitingLabel, stageNameOf, type Ticket } from './types';
+
+// A blocker a tool's failure made carries the harness's block for the model, like
+// "<harness>\n[error] Tool screen_open is not available\n</harness>"; people read just the words.
+const plainBlocker = (blocker: string) =>
+  blocker
+    .replaceAll(/<\/?harness>/g, '')
+    .replaceAll(/^\s*\[\w+\]\s*/gm, '')
+    .trim() || 'Blocked';
+
+const lastResult = (ticket: Ticket) => {
+  const result = ticket.results.at(-1);
+
+  return result && `${stageNameOf(ticket, result.stage)} ${result.outcome}`;
+};
+
+/**
+ * What a conversation waiting on the owner waits for, in the words Needs you rows, the web's lists
+ * and push notifications all use: who it waits on elsewhere, its runs, the blocker, the question,
+ * the last result or the approval it waits for, or that it finished or replied. A linked
+ * instance's item carries no blocker or results.
+ */
+export const waitingWords = (item: Ticket | RemoteItem) => {
+  const ticket = 'results' in item ? item : undefined;
+
+  if (item.remoteWaiting) return remoteWaitingLabel(item.remoteWaiting);
+
+  const runs = runsWaitingReason(item);
+
+  if (runs) return runs;
+
+  if (item.status === 'blocked') return ticket?.blocker ? plainBlocker(ticket.blocker) : 'Blocked';
+
+  if (item.question) return item.question;
+
+  if (item.status === 'approval') return (ticket && lastResult(ticket)) || 'Waiting for approval';
+
+  return item.status === 'completed' || item.unseenCompletion ? 'Finished' : 'Replied';
+};

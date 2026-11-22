@@ -133,6 +133,7 @@
     "./needs-you-calendar": "./src/needs-you-calendar.ts",
     "./needs-you-dismissals": "./src/needs-you-dismissals.ts",
     "./needs-you-rows": "./src/needs-you-rows.ts",
+    "./needs-you-words": "./src/needs-you-words.ts",
     "./network": "./src/network.ts",
     "./notices": "./src/notices.ts",
     "./orchestration": "./src/orchestration.ts",

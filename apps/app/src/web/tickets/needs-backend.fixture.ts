@@ -3,7 +3,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPulls } from '@visor/shared/github';
 import { DEFAULT_JIRA_BOARD, type JiraBoard, type JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNow } from '@visor/shared/link';
-import type { LinkedNeedsNow } from '@visor/shared/needs-you-rows';
+import { type LinkedNeedsNow, NEEDS_EVENT } from '@visor/shared/needs-you-rows';
 import type { Todo } from '@visor/shared/todo-list';
 
 import { needsDependencies } from '@/server/needs/needs.fixture';
@@ -44,19 +44,77 @@ const readNeeds = (
   return needs.read(timeZone ?? undefined);
 };
 
+type Sources = () => NeedsSources | Promise<NeedsSources>;
+
+// How often the stream reads its sources again, as the server does after each commit.
+const STREAM_TICK_MS = 100;
+
+const encoder = new TextEncoder();
+
+// happy-dom in a parallel test worker takes only its own realm's ReadableStream as a body, reading
+// any other as text, so the stream is made from the class one of its own bodies has.
+const bodyStream = (): typeof ReadableStream => {
+  const made: unknown = new Response('-').body?.constructor;
+
+  return typeof made === 'function' ? (made as typeof ReadableStream) : ReadableStream;
+};
+
+// Needs you's stream over `sources`: the answer at once, and again whenever it changes.
+const streamNeeds = (sources: Sources, timeZone: string | null) => {
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  return new Response(
+    new (bodyStream())<Uint8Array>({
+      start(controller) {
+        let sent = '';
+        let reading = false;
+
+        const send = async () => {
+          if (reading) return;
+
+          reading = true;
+
+          try {
+            const data = JSON.stringify(await readNeeds(await sources(), timeZone));
+
+            if (data !== sent)
+              controller.enqueue(encoder.encode(`event: ${NEEDS_EVENT}\ndata: ${data}\n\n`));
+
+            sent = data;
+          } catch (error) {
+            clearInterval(timer);
+            controller.error(error);
+          } finally {
+            reading = false;
+          }
+        };
+
+        void send();
+        timer = setInterval(send, STREAM_TICK_MS);
+      },
+      cancel() {
+        clearInterval(timer);
+      },
+    }),
+    { headers: { 'content-type': 'text/event-stream' } },
+  );
+};
+
 /**
- * Answers `GET /api/needs` with the server's own rules over `sources`, read when it's asked, and
- * leaves any other request alone.
+ * Answers `GET /api/needs` and its stream with the server's own rules over `sources`, read when
+ * they're asked, and leaves any other request alone.
  */
-export const answerNeeds = async (
-  request: Request,
-  sources: () => NeedsSources | Promise<NeedsSources>,
-) => {
+export const answerNeeds = async (request: Request, sources: Sources) => {
   const url = new URL(request.url);
+  const timeZone = url.searchParams.get('timeZone');
 
-  if (request.method !== 'GET' || url.pathname !== '/api/needs') return undefined;
+  if (request.method !== 'GET') return undefined;
 
-  return Response.json(await readNeeds(await sources(), url.searchParams.get('timeZone')));
+  if (url.pathname === '/api/needs/events') return streamNeeds(sources, timeZone);
+
+  if (url.pathname !== '/api/needs') return undefined;
+
+  return Response.json(await readNeeds(await sources(), timeZone));
 };
 
 /**

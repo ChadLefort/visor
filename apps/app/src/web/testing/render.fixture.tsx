@@ -27,6 +27,7 @@ import { dashboard as dashboardFixture } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { forgetRememberedSearch } from '@/web/router/remembered-search';
 import { forgetClocks } from '@/web/shared/useNow';
+import { fetchedEventSource } from '@/web/testing/event-source.fixture';
 import { answerNeeds, cachedNeedsSources } from '@/web/tickets/needs-backend.fixture';
 
 type RootOptions = NonNullable<Parameters<typeof createRootRoute>[0]>;
@@ -109,13 +110,16 @@ export const renderWebComponent = async (
 
   if (dashboard) queryClient.setQueryData(DASHBOARD_KEY, dashboard);
 
+  fetchedEventSource();
+
   const router = fixtureRouter(ui, route, { validateSearch, routes, queryClient });
 
   await router.load();
 
   const view = renderComponent(<RouterProvider router={router} />, {
     ...options,
-    // Needs you as the server lists it from what the cache holds, unless the test answers it.
+    // Needs you as the server lists and streams it from what the cache holds, unless the test
+    // answers it.
     handleRequest: async (request) =>
       (await options.handleRequest?.(request)) ??
       answerNeeds(request, () => cachedNeedsSources(queryClient)),

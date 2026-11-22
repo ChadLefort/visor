@@ -1,7 +1,9 @@
 import {
   canCombine,
+  onInstance,
   type Run,
   RUN_STATE_LABELS,
+  runsWaitingReason,
   runWaitingWords,
 } from '@visor/shared/orchestration';
 import { isChat, type Ticket, type TicketStatus } from '@visor/shared/types';
@@ -103,26 +105,9 @@ export const runRowStatus = (run: Ticket): { status: TicketStatus; label?: strin
 export const runOfLabel = ({ runOf }: Pick<Ticket, 'runOf'>) =>
   runOf && `a run of ${runOf.summary}${runOf.instance ? ` on ${runOf.instance.name}` : ''}`;
 
-/** Where a run is when it's on another instance, after its title, like "on Studio". */
-const onInstance = (instance?: { name: string }) => (instance ? ` on ${instance.name}` : '');
-
 /** Whether the owner can still stop it, or move it to another instance. */
 export const canStopRun = ({ state }: Pick<Run, 'state'>) =>
   state === 'working' || state === 'waiting';
-
-/**
- * Why an orchestrator needs the owner for its runs, after the first that waits, like "Update the
- * loader tests asks a question and 1 more".
- */
-const runsWaitingReason = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) => {
-  const [first, ...rest] = runsWaiting ?? [];
-
-  if (!first) return undefined;
-
-  const reason = `${first.summary}${onInstance(first.instance)} ${runWaitingWords(first.kind)}`;
-
-  return rest.length ? `${reason} and ${rest.length} more` : reason;
-};
 
 /**
  * Why an orchestrator is in Needs you, in its row: a run that waits, or the split it proposed, a

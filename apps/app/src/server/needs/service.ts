@@ -46,6 +46,8 @@ export type NeedsDependencies = {
 // As often as the web's own reads of them refresh, since each is a gh process or a Jira search.
 const PULLS_FRESH = 30_000;
 const ISSUES_FRESH = 60_000;
+// As often as the web asks what linked instances have on, so a stream left open asks them no more.
+const LINKED_FRESH = 15_000;
 const WAIT_MS = 2_000;
 // The time a linked instance gives this one to say what it has on now, less room for the trip.
 const SHARE_MS = BRIEF_CALL_MS - 1_500;
@@ -65,8 +67,8 @@ const sharedRead = <T>(
   load: () => Promise<T>,
   ttlMs: number,
   { now, waitMs }: { now: () => number; waitMs: number },
-  // A read whose source keeps its own short cache waits for it every time, rather than answering
-  // with the last one, which with no cache of its own here could be hours old.
+  // A read whose source keeps its own short cache waits for it once this one has expired, rather
+  // than answering with the last, which after a quiet spell could be hours old.
   { alwaysWait = false } = {},
 ) => {
   const cache = createPromiseCache<undefined, T>({ ttlMs, lastGood: true, cacheErrors: true, now });
@@ -200,7 +202,7 @@ const sharedRows = (dependencies: NeedsDependencies, reads: OwnReads, now: numbe
 export const createNeeds = (dependencies: NeedsDependencies) => {
   const now = dependencies.now ?? Date.now;
   const timing = { now, waitMs: dependencies.waitMs ?? WAIT_MS };
-  const linked = sharedRead(dependencies.linked, 0, timing, { alwaysWait: true });
+  const linked = sharedRead(dependencies.linked, LINKED_FRESH, timing, { alwaysWait: true });
   const pulls = sharedRead(dependencies.pulls, PULLS_FRESH, timing);
   const issues = sharedRead(dependencies.issues, ISSUES_FRESH, timing);
 

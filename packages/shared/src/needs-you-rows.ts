@@ -9,7 +9,7 @@ import { priorityItems, remoteItems, RemoteItemSchema } from './priority';
 import { signature } from './signature';
 import { TicketSchema } from './types';
 
-/** What `GET /api/needs` takes: the client's IANA zone; anything else means the server's. */
+/** What `GET /api/needs` and its stream take: the client's IANA zone; anything else means the server's. */
 export const NeedsQuerySchema = z.object({
   timeZone: z.catch(z.optional(z.string().check(z.maxLength(100))), undefined),
 });
@@ -46,6 +46,9 @@ export const NEED_ACTIONS = {
   done: 'done',
   dismiss: 'dismiss',
 } as const;
+
+/** The event `GET /api/needs/events` sends the whole of Needs you in, each time it changes. */
+export const NEEDS_EVENT = 'needs';
 
 /** How long a row's Snooze puts its conversation aside. */
 export const NEED_SNOOZE_SECONDS = 60 * 60;
@@ -115,8 +118,7 @@ export type Needs = z.infer<typeof NeedsSchema>;
 /**
  * What Needs you reads from the dashboard and the linked instances, as one key: it changes when a
  * conversation starts or stops waiting on the owner, or a dismissal, event, todo, view, model or
- * server does, and not for every token of a reply. A client holding the same dashboard asks for the
- * rows again when its own key moves past the one they were made from.
+ * server does, and not for every token of a reply.
  */
 export const needsRevision = (dashboard: Dashboard, linked: LinkedNow, now: number) =>
   signature(

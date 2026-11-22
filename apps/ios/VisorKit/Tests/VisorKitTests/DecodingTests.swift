@@ -75,6 +75,16 @@ import Testing
   #expect(needs.rows.flatMap(\.actions).allSatisfy { ids.contains($0.id) || $0.isReply })
 }
 
+@Test func readsNeedsYouFromItsStream() throws {
+  var parser = ServerSentEventParser()
+  let events = parser.feed(try fixture("needs.sse"))
+  let streamed = try #require(try events.compactMap { try Needs($0) }.first)
+
+  #expect(streamed == (try JSONDecoder().decode(Needs.self, from: fixture("needs.json"))))
+  #expect(try Needs(ServerSentEvent(event: "dashboard", data: "{}")) == nil)
+  #expect(throws: DecodingError.self) { try Needs(ServerSentEvent(event: "needs", data: #"{"rows":[{}]}"#)) }
+}
+
 @Test func readsTheDemoCronsInWords() throws {
   let dashboard = try JSONDecoder().decode(Dashboard.self, from: fixture("dashboard.json"))
   let crons = try #require(dashboard.crons)

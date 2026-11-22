@@ -42,7 +42,12 @@ import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira-boards';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
 import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
-import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
+import {
+  NEED_ACTIONS,
+  NEED_ROW_KINDS,
+  NEED_SNOOZE_SECONDS,
+  NEEDS_EVENT,
+} from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
 import {
@@ -173,7 +178,9 @@ export const iosContract = () =>
       sentinel: sentinel(),
       providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
       media: MEDIA_EXTENSIONS,
-      events: [...new Set([...Object.values(SSE_EVENTS), ...Object.values(REX_EVENTS)])],
+      events: [
+        ...new Set([...Object.values(SSE_EVENTS), ...Object.values(REX_EVENTS), NEEDS_EVENT]),
+      ],
       terminal: {
         limits: TERMINAL_LIMITS,
         rexActions: rexActions(),

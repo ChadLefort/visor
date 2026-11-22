@@ -9,7 +9,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { Harness, MemoryStorage } from '@earendil-works/pi-durable';
-import { NeedsSchema } from '@visor/shared/needs-you-rows';
+import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
@@ -209,12 +209,22 @@ it("keeps Needs you behind the owner's session, read from the app's own sources"
   });
 
   expect((await request('/api/needs')).status).toBe(401);
+  expect((await request('/api/needs/events')).status).toBe(401);
   expect(reads).not.toHaveBeenCalled();
 
-  const response = await request('/api/needs?timeZone=America%2FNew_York', await login());
+  const cookie = await login();
+  const response = await request('/api/needs?timeZone=America%2FNew_York', cookie);
 
   expect(response.status).toBe(200);
   expect(NeedsSchema.safeParse(await response.json())).toMatchObject({ success: true });
+
+  const stream = await request('/api/needs/events?timeZone=America%2FNew_York', cookie);
+  const reader = stream.body?.getReader();
+
+  expect(new TextDecoder().decode((await reader?.read())?.value)).toStartWith(
+    `event: ${NEEDS_EVENT}\n`,
+  );
+  await reader?.cancel();
 });
 
 it('reads GitHub and Jira again for Needs you after a write through Visor', async () => {

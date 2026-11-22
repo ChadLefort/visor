@@ -105,5 +105,5 @@ test('an item names its place by a ticket key only, never a local task or chat i
   expect(attentionPlace(jira)).toBe('TEST-428');
   expect(attentionPlace(staged)).toBeUndefined();
   expect(attentionPlace(task)).toBeUndefined();
-  expect(attentionDetail({ ...task, status: 'approval' })).toBe('Needs approval');
+  expect(attentionDetail({ ...task, status: 'approval' })).toBe('Waiting for approval');
 });

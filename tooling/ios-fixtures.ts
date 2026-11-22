@@ -18,7 +18,7 @@ import {
   JiraTransitionSchema,
 } from '@visor/shared/jira-panel';
 import { MemorySettingsSchema } from '@visor/shared/memory';
-import { NeedsSchema } from '@visor/shared/needs-you-rows';
+import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
 import { SettingsSnapshotSchema } from '@visor/shared/settings';
 import { SnapshotPatchSchema, StreamSnapshotSchema } from '@visor/shared/snapshot-patch';
 import * as z from 'zod/mini';
@@ -92,6 +92,7 @@ export const STREAMS: Record<string, Record<string, z.ZodMiniType>> = {
     }),
     patch: SnapshotPatchSchema,
   },
+  'needs.sse': { [NEEDS_EVENT]: NeedsSchema },
 };
 
 /** The answer at `path` from the demo at `origin`, once it keeps to its schema. */

@@ -159,6 +159,11 @@ extension VisorClient {
     try await get(Self.path("/api/needs", ["timeZone": TimeZone.current.identifier]))
   }
 
+  /// Needs you as it changes, its times in this phone's zone; read each event with `Needs(_:)`.
+  public func needsStream() -> LiveStream {
+    LiveStream(client: self, path: Self.path("/api/needs/events", ["timeZone": TimeZone.current.identifier]))
+  }
+
   /// Whether the GitHub CLI is installed where Visor runs.
   public func githubInstalled() async throws -> Bool {
     nonisolated struct Tools: Decodable { let gh: Bool }

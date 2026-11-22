@@ -4843,7 +4843,8 @@
     "unavailable",
     "data",
     "exit",
-    "resize"
+    "resize",
+    "needs"
   ],
   "terminal": {
     "limits": {

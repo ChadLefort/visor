@@ -89,9 +89,11 @@ type RowLayout = {
   aligned: boolean;
   /** A row's Start button, if it has one, is centred on the row. */
   centred: boolean;
+  /** The detail's last part, like a ticket key, shows whole however long the words before it. */
+  endWhole: boolean;
 };
 
-// Where each Needs you row puts its detail, like "Needs approval · TEST-428", against its title.
+// Where each Needs you row puts its detail, like "Waiting for approval · TEST-428", against its title.
 const needsYouRows = async (page: Page): Promise<RowLayout[]> => {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
@@ -117,6 +119,9 @@ const needsYouRows = async (page: Page): Promise<RowLayout[]> => {
       return {
         title: title.textContent ?? '',
         detail: [...detail.children].map((part) => part.textContent).join(' · '),
+        endWhole: [...detail.children]
+          .slice(1)
+          .every((part) => part.scrollWidth <= part.clientWidth),
         truncated: title.scrollWidth > title.clientWidth,
         tooWide: title.scrollWidth + gap + meta.width > line + 1,
         titleTooWide: title.scrollWidth > line + 1,
@@ -150,7 +155,7 @@ for (const width of [1280, 390]) {
     // GLaDOS's long titles leave no room beside them, so each detail takes a line of its own, keys
     // and all. GLaDOS itself is each row's mark, at its end on the title's line.
     expect(rows.map(({ detail }) => detail).sort()).toEqual([
-      'Needs approval · TEST-412',
+      'Waiting for approval · TEST-412',
       'Wheatley asks a question',
     ]);
     expect(rows.every((row) => row.whole && row.wrapped && row.aligned && row.centred)).toBe(true);
@@ -186,12 +191,14 @@ for (const width of [1280, 390]) {
       dueAt: new Date(Date.now() - 10 * MINUTE).toISOString(),
     };
 
-    await open(page, openFixture, { width, extra: [passport] });
+    await open(page, openFixture, { width, extra: [passport], wordy: true });
 
     const rows = await needsYouRows(page);
 
     expect(rows.length).toBeGreaterThan(2);
-    expect(rows.filter((row) => !(row.whole && row.aligned && row.centred))).toEqual([]);
+    expect(
+      rows.filter((row) => !(row.whole && row.aligned && row.centred && row.endWhole)),
+    ).toEqual([]);
 
     // One rule for every row: the detail wraps exactly when the whole title and the detail don't
     // fit together, and a title is cut short only when it's wider than its line on its own.
@@ -201,7 +208,7 @@ for (const width of [1280, 390]) {
 
     // A short ticket keeps its detail beside it, and the long todo's goes underneath; on a wide
     // screen its title then fits whole.
-    expect(rows.find((row) => row.title === 'Fix PROJ-1')).toMatchObject({ wrapped: false });
+    expect(rows.find((row) => row.title === 'Fix PROJ-4')).toMatchObject({ wrapped: false });
     expect(
       rows.find((row) => row.title.endsWith('Renew the passport before the summer trip')),
     ).toMatchObject(width === 1280 ? { wrapped: true, truncated: false } : { wrapped: true });

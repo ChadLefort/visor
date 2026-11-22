@@ -53,6 +53,41 @@ test('reads GitHub and Jira once for many requests, and keeps every answer to th
   expect(first.loading).toBe(false);
 });
 
+test('a stream reading every few seconds asks GitHub, Jira and linked instances no more than their caches allow', async () => {
+  const asked = { pulls: 0, issues: 0, linked: 0 };
+  let now = NOW;
+
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () => jiraDashboard(),
+      linked: async () => {
+        asked.linked += 1;
+
+        return [];
+      },
+      pulls: async () => {
+        asked.pulls += 1;
+
+        return pulls([pull()]);
+      },
+      issues: async () => {
+        asked.issues += 1;
+
+        return [issue()];
+      },
+      now: () => now,
+    }),
+  );
+
+  // A minute of the stream's five-second rereads.
+  for (let tick = 0; tick < 12; tick += 1) {
+    await needs.read();
+    now += 5_000;
+  }
+
+  expect(asked).toEqual({ pulls: 2, issues: 1, linked: 4 });
+});
+
 test('asks GitHub only where the rail offers it, and Jira only with a token', async () => {
   const asked: string[] = [];
 
