@@ -116,9 +116,7 @@ enum Notifications {
       }
     default:
       if let key {
-        // Its conversation is on this phone's own Visor, so a linked one shown steps aside.
-        app.switchHome()
-        app.open(.chat(key))
+        app.openFound(.chat(key))
       } else if let link = (info["url"] as? String).flatMap(URL.init(string:)), link.scheme == "https" {
         // A notice another linked instance relayed opens its conversation here when it's in the group,
         // and that instance's page in the browser otherwise.

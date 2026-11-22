@@ -715,6 +715,37 @@ final class Tour: XCTestCase {
     shot("linked-conversation")
   }
 
+  /// A widget's or the Live Activity's link opens on this phone's own Visor, whose rows they show,
+  /// even while a linked instance is shown.
+  func testOutsideLinksOpenOnYourOwnVisor() {
+    app.launchArguments += ["-VisorFakeLinked", "YES"]
+    launchPastIconNote()
+    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 30))
+    app.buttons["Sidebar"].firstMatch.tap()
+
+    let linked = app.buttons.matching(identifier: "linked-instance").firstMatch
+
+    for _ in 0..<3 where !linked.exists { app.collectionViews.firstMatch.swipeUp() }
+
+    XCTAssertTrue(linked.waitForExistence(timeout: 10))
+    linked.tap()
+
+    let showing = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Showing '")).firstMatch
+
+    XCTAssertTrue(showing.waitForExistence(timeout: 10))
+    guard let home = URL(string: "visor://home") else { return XCTFail("visor://home isn't a URL.") }
+
+    XCUIDevice.shared.system.open(home)
+
+    let open = springboard.buttons["Open"].firstMatch
+
+    if open.waitForExistence(timeout: 3) { open.tap() }
+
+    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 10))
+    sleep(2)
+    XCTAssertFalse(showing.exists)
+  }
+
   func testWeatherCards() {
     app.launchArguments += ["-VisorFakeForecast", "YES"]
     app.launch()

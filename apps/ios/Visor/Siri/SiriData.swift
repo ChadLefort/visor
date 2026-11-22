@@ -30,7 +30,8 @@ enum SiriData {
 }
 
 extension AppModel {
-  /// Opens something Siri or Spotlight found, on this phone's own Visor, where it lives.
+  /// Opens something Siri, Spotlight, a widget, the Live Activity or a notification links to, on this
+  /// phone's own Visor, where it lives.
   func openFound(_ link: DeepLink) {
     switchHome()
     open(link)

@@ -66,10 +66,14 @@ extension DeepLink {
 
 extension AppModel {
   /// Opens what a `visor://` link names. Widgets, notifications, intents and the Action button open
-  /// the app through these.
+  /// the app through these. What they show is this phone's own Visor's, so a screen they name opens
+  /// there; Sentinel, Go to and the editor stay with the Visor shown.
   func open(_ url: URL) {
     if let pairing = PairingLink(url) { return pair(pairing) }
-    if let link = DeepLink(url) { open(link) }
+
+    guard let link = DeepLink(url) else { return }
+
+    if link.routes == nil { open(link) } else { openFound(link) }
   }
 
   func open(_ link: DeepLink) {
