@@ -37,13 +37,14 @@ final class EditorTests: DemoTestCase {
 
   private var bannerLine: XCUIElement { line("export const banner = (name: string) =>") }
 
-  /// Line 3's "banner", a double tap on which selects it.
+  /// Line 3's "banner", selected by holding it, as text the owner can't edit selects on an iPhone; the
+  /// demo's files open read-only.
   private func selectBanner() {
     XCTAssertTrue(bannerLine.waitForExistence(timeout: 30), "The page never showed src/banner.ts")
-    bannerLine.coordinate(withNormalizedOffset: CGVector(dx: 0.41, dy: 0.5)).doubleTap()
+    bannerLine.coordinate(withNormalizedOffset: CGVector(dx: 0.41, dy: 0.5)).press(forDuration: 1)
     XCTAssertTrue(
       app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Fix'")).firstMatch.waitForExistence(timeout: 5),
-      "The double tap selected nothing")
+      "Holding the word selected nothing")
   }
 
   /// Where the page draws a line's number, or past it, its comment marker. It hides its gutter from
