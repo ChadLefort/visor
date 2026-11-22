@@ -112,8 +112,8 @@ struct ConversationView: View {
     }
     .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.immediately)
-    .safeAreaInset(edge: .top) { ConnectionBanner(trouble: model.trouble) { model.reconnect() } }
-    .animation(.snappy, value: model.trouble == nil)
+    .safeAreaInset(edge: .top) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
+    .animation(.snappy, value: model.status.trouble == nil)
     .onChange(of: app.wakes) { model.reconnect() }
     .simultaneousGesture(TapGesture().onEnded { composing = false })
     .screenBackground()

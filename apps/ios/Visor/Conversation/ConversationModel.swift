@@ -88,13 +88,6 @@ final class ConversationModel {
   /// Retries the stream now, as for Try now or when the network comes back.
   func reconnect() { stream?.reconnect() }
 
-  /// Why the stream can't connect, while it can't.
-  var trouble: StreamTrouble? {
-    guard case .failing(let trouble) = status else { return nil }
-
-    return trouble
-  }
-
   /// Runs a write against the conversation's own Visor, showing what went wrong instead of throwing.
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     guard let client, let app else { return }

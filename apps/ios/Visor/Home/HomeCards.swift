@@ -185,7 +185,9 @@ struct NeedsYouCard: View {
     HomeCardFrame(
       kind: .needs, link: app.needRows.isEmpty ? nil : ("All \(app.needRows.count)", Route.needsYou)
     ) {
-      if !app.needsLoaded {
+      if let problem = app.live.needsProblem {
+        HomeEmpty(symbol: "exclamationmark.triangle", title: "Can't read what needs you", detail: problem)
+      } else if !app.needsLoaded {
         ForEach(Array(GhostSamples.needs.prefix(3).enumerated()), id: \.offset) { index, row in
           Divider().overlay(Palette.borderSubtle)
           NeedRowView(row: row).ghost(index, label: index == 0 ? "Loading what needs you" : nil)

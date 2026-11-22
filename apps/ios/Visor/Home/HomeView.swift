@@ -39,8 +39,8 @@ struct HomeView: View {
       .padding(.bottom, 24)
     }
     .scrollDismissesKeyboard(.immediately)
-    .safeAreaInset(edge: .top) { ConnectionBanner(trouble: app.live.trouble) { app.live.reconnect() } }
-    .animation(.snappy, value: app.live.trouble == nil)
+    .safeAreaInset(edge: .top) { ConnectionBanner(trouble: app.live.status.trouble) { app.live.reconnect() } }
+    .animation(.snappy, value: app.live.status.trouble == nil)
     .refreshable {
       async let shown: Void = app.refresh()
       async let cards: Void = app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)

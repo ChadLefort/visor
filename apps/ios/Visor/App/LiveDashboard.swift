@@ -9,8 +9,9 @@ final class LiveDashboard {
   private(set) var dashboard: Dashboard?
   /// Needs you as the server lists it, with its wording and actions.
   private(set) var needs = Needs()
-  /// Whether Needs you has been read from this Visor yet.
   private(set) var needsLoaded = false
+  /// Why Needs you couldn't be read, until it has been once.
+  private(set) var needsProblem: String?
   /// What this version couldn't read from the server, shown rather than leaving Home blank.
   private(set) var problem: String?
   private(set) var status: StreamStatus = .connecting
@@ -32,6 +33,7 @@ final class LiveDashboard {
     dashboard = nil
     needs = Needs()
     needsLoaded = false
+    needsProblem = nil
     problem = nil
     status = .connecting
 
@@ -63,13 +65,6 @@ final class LiveDashboard {
         }
       })
     self.stream = stream
-  }
-
-  /// Why the stream can't connect, while it can't.
-  var trouble: StreamTrouble? {
-    guard case .failing(let trouble) = status else { return nil }
-
-    return trouble
   }
 
   /// Back in front, or the network changed: a stream waiting to retry, or one Visor refused, tries
@@ -105,16 +100,23 @@ final class LiveDashboard {
 
     let path = VisorClient.path("/api/needs", ["timeZone": TimeZone.current.identifier])
 
-    let read = try? await client.get(path, as: Needs.self)
+    do {
+      let read = try await client.get(path, as: Needs.self)
 
-    guard client === self.client else { return }
+      guard client === self.client else { return }
 
-    needsLoaded = true
+      needs = read
+      needsLoaded = true
+      needsProblem = nil
+      Surfaces.update(needs: needs, dashboard: dashboard)
+    } catch {
+      // A read cancelled for a newer one says nothing, and one failing after a good read keeps its rows.
+      guard client === self.client, !needsLoaded, let problem = VisorError.reaching(client.host, failed: error) else {
+        return
+      }
 
-    guard let read else { return }
-
-    needs = read
-    Surfaces.update(needs: needs, dashboard: dashboard)
+      needsProblem = problem.message
+    }
   }
 
   private func show(_ dashboard: Dashboard) {

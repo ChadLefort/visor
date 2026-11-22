@@ -7,7 +7,7 @@ struct NeedsYouView: View {
 
   var body: some View {
     List {
-      if !app.needsLoaded {
+      if !app.needsLoaded, app.live.needsProblem == nil {
         Section {
           ForEach(Array(GhostSamples.needs.enumerated()), id: \.offset) { index, row in
             NeedRowView(row: row)
@@ -44,7 +44,10 @@ struct NeedsYouView: View {
     .toolbarTitleDisplayMode(.large)
     .refreshable { await app.refresh() }
     .overlay {
-      if app.needsLoaded && app.needRows.isEmpty && !app.needs.loading {
+      if let problem = app.live.needsProblem {
+        ContentUnavailableView(
+          "Can't read what needs you", systemImage: "exclamationmark.triangle", description: Text(problem))
+      } else if app.needsLoaded && app.needRows.isEmpty && !app.needs.loading {
         ContentUnavailableView(
           "Nothing needs you", systemImage: "checkmark.circle",
           description: Text("Approvals, blockers and questions land here."))

@@ -7,6 +7,12 @@ public enum StreamStatus: Sendable, Equatable {
   /// The last try got nowhere, which is worth showing. A stream that drops and opens again at once
   /// only says it's connecting.
   case failing(StreamTrouble)
+
+  public var trouble: StreamTrouble? {
+    guard case .failing(let trouble) = self else { return nil }
+
+    return trouble
+  }
 }
 
 /// Why a stream can't connect, and when it tries again.
