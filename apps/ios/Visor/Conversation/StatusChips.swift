@@ -299,7 +299,8 @@ struct ContextSheet: View {
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .task {
         do {
-          burden = try await model.client?.get(AppModel.path(model.key, "context-burden"), as: ContextBurden.self)
+          burden = try await model.client?.get(
+            VisorClient.conversationPath(model.key, "context-burden"), as: ContextBurden.self)
         } catch {
           unmeasured = error.localizedDescription
         }

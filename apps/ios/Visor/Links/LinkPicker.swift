@@ -69,7 +69,6 @@ struct LinkPicker: View {
     .failureAlert()
   }
 
-  /// What's linked as it shows: the place's, with what a tap changed on its way.
   private var shown: LinkRules {
     var rules = rules
 
@@ -103,7 +102,7 @@ struct LinkRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      TintedIcon(symbol: Self.symbol(choice.kind), tint: Self.tint(choice.kind))
+      TintedIcon(symbol: choice.kind.symbol, tint: Self.tint(choice.kind))
 
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
@@ -159,19 +158,9 @@ struct LinkRow: View {
     case .todo(let todo):
       if let due = todo.due { detail(due.formatted(date: .abbreviated, time: .shortened)) }
     case .event(let event):
-      if let start = event.starts {
-        detail(
-          event.allDay
-            ? start.formatted(.dateTime.weekday(.abbreviated).month().day()) + ", all day"
-            : start.formatted(.dateTime.weekday(.abbreviated).month().day().hour().minute()))
-      }
+      if let start = event.starts { detail(EventWhen.text(start: start, end: nil, allDay: event.allDay)) }
     case .chat(let chat):
-      detail(
-        [
-          chat.repository.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "General chat",
-          ISO8601.date(chat.updatedAt)?.ago,
-        ]
-        .compactMap { $0 }.joined(separator: " · "))
+      detail([chat.place, ISO8601.date(chat.updatedAt)?.ago].compactMap { $0 }.joined(separator: " · "))
     case .project(let project): detail(project.path)
     case .url: EmptyView()
     }
@@ -179,18 +168,6 @@ struct LinkRow: View {
 
   private func detail(_ text: String) -> some View {
     Text(text).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
-  }
-
-  static func symbol(_ kind: LinkKind) -> String {
-    switch kind {
-    case .todo: "checklist"
-    case .event: "calendar"
-    case .chat: "bubble.left"
-    case .ticket: "square.stack.3d.up"
-    case .pull: "arrow.triangle.pull"
-    case .project: "folder"
-    case .url: "link"
-    }
   }
 
   static func tint(_ kind: LinkKind) -> Color {

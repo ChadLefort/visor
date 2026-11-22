@@ -62,8 +62,8 @@ extension VisorEvent {
       let last = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: max(end, start))) ?? first
 
       return .object([
-        "kind": .string("all-day"), "startDate": .string(CalendarSources.day(first)),
-        "endDate": .string(CalendarSources.day(last)),
+        "kind": .string("all-day"), "startDate": .string(ISO8601.day(first)),
+        "endDate": .string(ISO8601.day(last)),
       ])
     }
 
@@ -72,5 +72,32 @@ extension VisorEvent {
       "end": .string(ISO8601.string(max(end, start.addingTimeInterval(shortest)))),
       "timeZone": .string(zone.identifier),
     ])
+  }
+}
+
+extension VisorClient {
+  private static func eventPath(_ id: String, _ rest: String = "") -> String { "/api/calendar/\(escape(id))\(rest)" }
+
+  /// Saves a body from `VisorEvent.edit`: a new event, or a change to `event`.
+  public func save(_ event: VisorEvent?, _ body: [String: JSONValue]) async throws {
+    try await send(event.map { Self.eventPath($0.id, "/edit") } ?? "/api/calendar", body)
+  }
+
+  public func delete(_ event: VisorEvent) async throws {
+    try await send(Self.eventPath(event.id, "/delete"), ["revision": event.revision])
+  }
+
+  /// Links a chat or todo to an event, or takes it off, writing the event back whole as the web does.
+  public func relink(_ id: String, field: String, value: String, set: Bool) async throws {
+    let stored = try await get(Self.eventPath(id), as: JSONValue.self)
+
+    if let body = VisorEvent.relinked(stored, field: field, value: value, set: set) {
+      try await send(Self.eventPath(id, "/edit"), body)
+    }
+  }
+
+  /// The events a todo is linked to.
+  public func events(linkedTo todo: OwnerTodo) async throws -> [VisorEvent] {
+    try await get("/api/calendar/todos/\(Self.escape(todo.id))")
   }
 }

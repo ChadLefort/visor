@@ -268,10 +268,8 @@ struct PullView: View {
   private var detail: GithubPullDetail? { pull.value }
 
   private func load() async {
-    await pull.load(app.client) { try await $0.get(Self.path(repository, number), as: GithubPullDetail.self) }
+    await pull.load(app.client) { try await $0.pull(repository, number) }
   }
-
-  static func path(_ repository: String, _ number: Int) -> String { "/api/github/pulls/\(repository)/\(number)" }
 }
 
 /// A pull request's diff, file by file, with its review threads under the lines they're on.
@@ -399,12 +397,10 @@ struct PullFilesView: View {
   private var threads: [GithubThread] { diff.value?.threads ?? [] }
 
   private func load() async {
-    nonisolated struct Patch: Decodable { let patch: String }
-
     await diff.load(app.client) { client in
-      async let patch = client.get("\(PullView.path(repository, number))/diff", as: Patch.self)
-      async let detail = client.get(PullView.path(repository, number), as: GithubPullDetail.self)
-      let files = PatchFile.parse(try await patch.patch)
+      async let patch = client.pullDiff(repository, number)
+      async let detail = client.pull(repository, number)
+      let files = try await patch
 
       // The diff shows without its review threads when those don't read.
       return Diff(files: files, threads: (try? await detail)?.threads ?? [])

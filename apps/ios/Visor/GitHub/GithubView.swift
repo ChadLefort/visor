@@ -154,13 +154,13 @@ struct GithubView: View {
   }
 
   private func load() async {
-    await pullsRead.load(app.client) { try await $0.get("/api/github/pulls", as: GithubPulls.self) }
+    await pullsRead.load(app.client) { try await $0.githubPulls() }
 
     if tab == .actions { await loadRuns() }
   }
 
   private func loadRuns() async {
-    await runsRead.load(app.client) { try await $0.get("/api/github/runs", as: [GithubRun].self) }
+    await runsRead.load(app.client) { try await $0.githubRuns() }
   }
 }
 

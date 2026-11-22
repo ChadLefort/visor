@@ -45,7 +45,8 @@ struct CalendarView: View {
               }
             }
           } header: {
-            Text(heading(day)).foregroundStyle(Calendar.current.isDateInToday(day) ? Palette.accent : Palette.muted)
+            Text(DayHeading.of(day)).foregroundStyle(
+              Calendar.current.isDateInToday(day) ? Palette.accent : Palette.muted)
           }
           .id(day)
           .listRowBackground(Palette.panel)
@@ -100,16 +101,6 @@ struct CalendarView: View {
       }
       .padding(.horizontal, 16)
     }
-  }
-
-  private func heading(_ day: Date) -> String {
-    let calendar = Calendar.current
-
-    if calendar.isDateInToday(day) { return "Today" }
-
-    if calendar.isDateInTomorrow(day) { return "Tomorrow" }
-
-    return day.formatted(.dateTime.weekday(.wide).month().day())
   }
 
   private func load() async {

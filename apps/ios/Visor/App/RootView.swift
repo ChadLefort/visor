@@ -66,7 +66,6 @@ struct AppStack: View {
           .padding(.bottom, Self.windowInsets.bottom)
           .frame(width: width)
           .offset(x: (shown - width) * 0.25)
-          // Shut, it's out of reach: neither taps nor VoiceOver land on it under the tabs.
           .allowsHitTesting(shown > 0)
           .accessibilityHidden(shown == 0)
 
@@ -303,7 +302,6 @@ struct Sidebar: View {
       }
       .padding(.horizontal, 14)
 
-      // The list's first row sits right under the divider.
       VStack(spacing: 0) {
         Rectangle()
           .fill(Palette.borderSubtle)
@@ -384,8 +382,7 @@ struct Sidebar: View {
   }
 
   private var slideOut: [Place] {
-    PlaceStore.shared.slideOut(
-      app.dashboard?.sidebar, gh: app.githubInstalled == true, jira: app.dashboard?.jira?.panel == true)
+    PlaceStore.shared.slideOut(app.dashboard?.sidebar, reachable: app.reachable)
   }
 
   // In the order they were pinned, as the web's sidebar keeps them.

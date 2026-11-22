@@ -17,16 +17,6 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-public struct Todo: Decodable, Sendable, Hashable, Identifiable {
-  public let id: String
-  public let title: String?
-  public let subject: String?
-  public let due: String?
-  public let completedAt: String?
-
-  public var text: String { title ?? subject ?? "" }
-}
-
 /// Open work and what the app needs around it, from `GET /api/events`.
 public struct Dashboard: Decodable, Sendable, Hashable {
   public struct Speech: Decodable, Sendable, Hashable {
@@ -132,6 +122,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
 
   /// What's working now, newest first.
   public var running: [Ticket] {
-    conversations.filter { $0.status == .running && !$0.isArchived }.sorted { $0.updated > $1.updated }
+    conversations.filter { $0.status == .running && !$0.isArchived }.newestFirst
   }
 }

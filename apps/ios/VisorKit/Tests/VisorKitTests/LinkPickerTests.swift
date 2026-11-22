@@ -59,6 +59,32 @@ private let site = LinkChoice.project(
   #expect(rules.isDisabled(project))
 }
 
+@Test func aKindIsFullOnceItHoldsWhatTheServerKeeps() {
+  let limit = ServerLimits.server.links
+
+  #expect(LinkRules.full([.todo: limit, .chat: limit - 1, .url: limit + 1]) == [.todo, .url])
+}
+
+@Test func aChatSaysWhereItWorks() throws {
+  let decode = { (json: String) in try JSONDecoder().decode(LinkChat.self, from: Data(json.utf8)) }
+
+  #expect(try decode(#"{"key":"a","summary":"A","repository":"/repos/visor","updatedAt":""}"#).place == "visor")
+  #expect(try decode(#"{"key":"b","summary":"B","updatedAt":""}"#).place == "General chat")
+}
+
+@Test func onlyTheRunJiraStartedStaysLinkedToItsIssue() throws {
+  #expect(try demoTicket(["source": "jira", "key": "TEST-7"]).isRun(of: "TEST-7"))
+  #expect(try !demoTicket(["source": "jira", "key": "TEST-7"]).isRun(of: "TEST-8"))
+  #expect(try !demoTicket(["source": "local", "key": "TEST-7"]).isRun(of: "TEST-7"))
+}
+
+@Test func conversationsListNewestFirst() throws {
+  let old = try demoTicket(["key": "old", "updatedAt": "2030-04-14T12:00:00.000Z"])
+  let new = try demoTicket(["key": "new", "updatedAt": "2030-04-15T12:00:00.000Z"])
+
+  #expect([old, new].newestFirst.map(\.key) == ["new", "old"])
+}
+
 @Test func searchesOnlyOnceAFewLettersAreTyped() {
   #expect(LinkSearch.term(" a ").isEmpty)
   #expect(LinkSearch.term(" cart ") == "cart")

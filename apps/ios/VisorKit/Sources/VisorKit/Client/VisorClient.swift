@@ -220,7 +220,7 @@ public final class VisorClient: Sendable {
   /// instance in the group asked it for. It answers 303 with the session cookie, which this keeps
   /// rather than following the redirect. The link is a secret, so it never goes in an error.
   public func redeem(_ claim: URL) async throws -> SessionCookie {
-    guard Self.sameOrigin(claim, server.origin) else {
+    guard claim.sameOrigin(as: server.origin) else {
       throw VisorError(status: 400, message: "That sign-in is for another Visor.")
     }
 
@@ -232,13 +232,6 @@ public final class VisorClient: Sendable {
     }
 
     return try sessionCookie(http)
-  }
-
-  // Linked instances can share a host on different ports, so the port counts too.
-  private static func sameOrigin(_ a: URL, _ b: URL) -> Bool {
-    let port = { (url: URL) in url.port ?? (url.scheme == "https" ? 443 : 80) }
-
-    return a.scheme == b.scheme && a.host() == b.host() && port(a) == port(b)
   }
 
   private func sessionCookie(_ response: HTTPURLResponse) throws -> SessionCookie {

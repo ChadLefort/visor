@@ -77,7 +77,7 @@ struct ChatLinkPicker: View {
     guard let client = model.client else { return false }
 
     let what = set ? "Couldn't link \(choice.name)" : "Couldn't remove the link to \(choice.name)"
-    let links = AppModel.path(key, "links")
+    let links = VisorClient.conversationPath(key, "links")
 
     let done: Void? = await app.attempt(what) { _ in
       switch choice {

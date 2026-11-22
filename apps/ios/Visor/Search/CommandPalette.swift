@@ -9,7 +9,7 @@ struct CommandPalette: View {
   @Environment(\.dismiss) private var dismiss
   @State private var query = ""
   @State private var scope = Scope.all
-  @State private var archived: [Ticket] = []
+  @State private var archived = Resource<[Ticket]>()
 
   enum Scope: String, CaseIterable {
     case all = "All"
@@ -65,24 +65,12 @@ struct CommandPalette: View {
     }
     .presentationDetents([.large])
     .presentationDragIndicator(.visible)
-    // Archived conversations come from the server once something is typed, a moment after typing stops.
     .task(id: query) {
       let typed = query.trimmingCharacters(in: .whitespaces)
 
-      guard typed.count > 1 else {
-        archived = []
-        return
-      }
+      guard typed.count > 1 else { return archived.set([]) }
 
-      try? await Task.sleep(for: .milliseconds(250))
-
-      guard !Task.isCancelled, let client = app.client else { return }
-
-      nonisolated struct Page: Decodable { let items: [Ticket] }
-
-      archived =
-        (try? await client.get(VisorClient.path("/api/conversations/archived", ["q": typed]), as: Page.self))?.items
-        ?? []
+      await archived.load(after: LinkSearch.pause, app.client) { try await $0.archived(matching: typed) }
     }
   }
 
@@ -130,7 +118,7 @@ struct CommandPalette: View {
   }
 
   private var open: [Ticket] {
-    (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.sorted { $0.updated > $1.updated }
+    (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
   }
 
   private var chats: [Entry] {
@@ -166,7 +154,7 @@ struct CommandPalette: View {
   }
 
   private var archivedEntries: [Entry] {
-    archived.map { item in
+    (archived.problem == nil ? archived.value ?? [] : []).map { item in
       Entry(
         id: "archived:\(item.key)", label: item.summary, detail: item.shownKey ?? "Archived", symbol: "archivebox",
         matched: true
@@ -200,9 +188,7 @@ struct CommandPalette: View {
   // Every place, then the ones the app keeps elsewhere. A place turned off on the web or not set up
   // isn't there to go to.
   private var places: [Entry] {
-    let off = app.dashboard?.sidebar?.off ?? []
-    let reachable = Place.allCases.filter { !$0.isOff(off) && app.available($0) }
-    var entries = reachable.map { place in
+    var entries = Place.allCases.filter(app.reachable).map { place in
       Entry(
         id: place.rawValue, label: place.title, detail: detail(place), symbol: place.symbol,
         mark: place.mark
@@ -234,10 +220,7 @@ struct CommandPalette: View {
   private func detail(_ place: Place) -> String? {
     switch place {
     case .needs: app.needRows.isEmpty ? nil : "\(app.needRows.count)"
-    case .terminal: "Shells and Rex"
-    case .github: "Pull requests and checks"
-    case .jira: "The team board"
-    default: nil
+    default: place.caption
     }
   }
 
@@ -261,30 +244,5 @@ struct CommandPalette: View {
     }
 
     return shown
-  }
-}
-
-/// A chat to start in the new chat composer, perhaps in a project.
-struct NewChatRequest: Equatable {
-  var folder: Project?
-}
-
-extension View {
-  /// The palette's button in a screen's toolbar, so it's a tap away everywhere.
-  func paletteButton() -> some View { modifier(PaletteButton()) }
-}
-
-private struct PaletteButton: ViewModifier {
-  @Environment(AppModel.self) private var app
-
-  func body(content: Content) -> some View {
-    content.toolbar {
-      // Its own glass, apart from a screen's own buttons, so neither crowds the other.
-      ToolbarSpacer(.fixed, placement: .topBarTrailing)
-      ToolbarItem(placement: .topBarTrailing) {
-        Button("Go to", systemImage: "magnifyingglass") { app.paletteOpen = true }
-          .accessibilityIdentifier("palette")
-      }
-    }
   }
 }

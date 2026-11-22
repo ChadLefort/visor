@@ -8,7 +8,7 @@ struct JiraMoveSheet: View {
   @Environment(\.dismiss) private var dismiss
   let key: String
   let status: String
-  let board: JiraBoard?
+  let board: JiraBoardModel
   let onMoved: () async -> Void
   @State private var transitions = Resource<[JiraTransition]>()
   @State private var moving: String?
@@ -22,7 +22,7 @@ struct JiraMoveSheet: View {
               Task { await take(move) }
             } label: {
               HStack {
-                StagePill(label: move.status, stage: stage(move.status, move.statusCategory))
+                StagePill(label: move.status, stage: board.stage(move.status, move.statusCategory))
                 if move.name != move.status && move.name != "Move to \(move.status)" {
                   Text(move.name).font(.caption).foregroundStyle(Palette.dim)
                 }
@@ -35,7 +35,7 @@ struct JiraMoveSheet: View {
         } header: {
           HStack(spacing: 6) {
             Text("From")
-            StagePill(label: status, stage: stage(status, nil))
+            StagePill(label: status, stage: board.stage(status, nil))
           }
         }
         .listRowBackground(Palette.panel)
@@ -62,10 +62,6 @@ struct JiraMoveSheet: View {
   }
 
   private var moves: [JiraTransition]? { transitions.value }
-
-  private func stage(_ status: String, _ category: String?) -> String {
-    board?.stage(status: status, category: category) ?? "new"
-  }
 
   private func take(_ move: JiraTransition) async {
     moving = move.id

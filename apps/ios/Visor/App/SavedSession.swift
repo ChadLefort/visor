@@ -1,62 +1,49 @@
 import Foundation
 import VisorKit
 
-/// The server this phone signs in to and its sign-in, kept across launches: the server in the app's
-/// defaults, and in the Keychain the session cookie and, behind Face ID, the password that signs in
-/// again when the session ends. It also hands the share extension its copy, and takes it back.
+/// The server this phone signs in to and its sign-in, kept across launches in the app group the share
+/// extension reads too, and behind Face ID the password that signs in again when the session ends.
 enum SavedSession {
-  struct SignedIn {
-    /// Nil where the server trusts this device.
-    let cookie: SessionCookie?
-    /// Why the share extension couldn't have the sign-in, which leaves the app signed in.
-    let shareProblem: String?
-  }
-
-  private static let cookieAccount = "session"
   private static let passwordAccount = "password"
 
-  static var server: Server? {
-    UserDefaults.standard.data(forKey: AppPreferences.server).flatMap {
-      try? JSONDecoder().decode(Server.self, from: $0)
-    }
-  }
+  static var saved: (server: Server, cookie: SessionCookie?)? {
+    if let old = beforeAppGroup() {
+      guard (try? keep(old.server, cookie: old.cookie)) != nil else { return old }
 
-  static var cookie: SessionCookie? {
-    Keychain.read(cookieAccount).flatMap { try? JSONDecoder().decode(SessionCookie.self, from: $0) }
+      Keychain.delete(oldCookieAccount)
+      UserDefaults.standard.removeObject(forKey: AppPreferences.server)
+    }
+
+    return AppGroup.session?.load()
   }
 
   /// Checks the server, signing in with a password unless it trusts this device already, like the
-  /// demo on loopback, and keeps the server and what signs in to it again.
-  static func signIn(server: Server, username: String, password: String) async throws -> SignedIn {
+  /// demo on loopback, and keeps the server and what signs in to it again. Nil where the server trusts
+  /// this device.
+  static func signIn(server: Server, username: String, password: String) async throws -> SessionCookie? {
     let probe = VisorClient(server: server, cookie: nil)
     let state: SessionState = try await probe.get("/api/session")
     var cookie: SessionCookie?
 
     if state.authenticated {
       // Another server's password mustn't sign in here later.
-      forget()
+      Keychain.delete(passwordAccount)
     } else {
       cookie = try await probe.signIn(username: username, password: password)
-      try Keychain.write(try JSONEncoder().encode(cookie), for: cookieAccount)
       // Without a passcode the Keychain won't keep it behind Face ID; signing in still works, and
       // the owner signs in by hand when the session ends.
       try? Keychain.write(Data(password.utf8), for: passwordAccount, protected: true)
     }
 
-    UserDefaults.standard.set(try JSONEncoder().encode(server), forKey: AppPreferences.server)
+    try keep(server, cookie: cookie)
 
-    return SignedIn(cookie: cookie, shareProblem: share(server, cookie: cookie))
+    return cookie
   }
 
-  /// Hands the share extension what signs in to this phone's own Visor; why it couldn't, or nil.
-  static func share(_ server: Server, cookie: SessionCookie?) -> String? {
-    do {
-      try AppGroup.session?.save(server: server, cookie: cookie)
+  static func keep(_ server: Server, cookie: SessionCookie?) throws {
+    guard let session = AppGroup.session else { throw VisorError(status: 0, message: "This build has no app group.") }
 
-      return nil
-    } catch {
-      return "Share to Visor isn't signed in: \(error.localizedDescription)"
-    }
+    try session.save(server: server, cookie: cookie)
   }
 
   /// The saved password, once Face ID allows it.
@@ -65,8 +52,20 @@ enum SavedSession {
   }
 
   static func forget() {
-    Keychain.delete(cookieAccount)
     Keychain.delete(passwordAccount)
     AppGroup.session?.clear()
+  }
+
+  // Builds before the app group kept the sign-in kept the server in the app's defaults and the cookie
+  // in its own Keychain item. They move on the first launch that can write the app group.
+  private static let oldCookieAccount = "session"
+
+  private static func beforeAppGroup() -> (server: Server, cookie: SessionCookie?)? {
+    guard
+      let data = UserDefaults.standard.data(forKey: AppPreferences.server),
+      let server = try? JSONDecoder().decode(Server.self, from: data)
+    else { return nil }
+
+    return (server, Keychain.read(oldCookieAccount).flatMap { try? JSONDecoder().decode(SessionCookie.self, from: $0) })
   }
 }

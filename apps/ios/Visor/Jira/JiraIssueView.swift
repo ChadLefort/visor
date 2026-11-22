@@ -9,14 +9,13 @@ struct JiraIssueView: View {
   @Environment(\.openURL) private var openURL
   let key: String
   @State private var issue = Resource<JiraIssueDetail>()
-  @State private var board: JiraBoard?
+  @State private var board = JiraBoardModel()
   @State private var moving = false
   @State private var assigning = false
   @State private var comment = ""
   @State private var sending = false
   @State private var starting = false
   @State private var runtime = WorkspaceRuntime.host
-  @AppStorage(AppPreferences.jiraBoard) private var chosenBoard = 0
   @FocusState private var typing: Bool
 
   var body: some View {
@@ -60,10 +59,6 @@ struct JiraIssueView: View {
     }
   }
 
-  private func stage(_ status: String, _ category: String?) -> String {
-    board?.stage(status: status, category: category) ?? "new"
-  }
-
   private func header(_ detail: JiraIssueDetail) -> some View {
     let issue = detail.issue
 
@@ -71,7 +66,7 @@ struct JiraIssueView: View {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 8) {
           Text(issue.key).font(.mono(14, weight: .medium)).foregroundStyle(
-            Palette.stage(stage(issue.status, issue.statusCategory)))
+            Palette.stage(board.stage(issue.status, issue.statusCategory)))
           Text(issue.type).font(.subheadline).foregroundStyle(Palette.dim)
           Spacer()
           Text("Updated \(issue.updatedDate.ago)").font(.caption).foregroundStyle(Palette.dim)
@@ -82,7 +77,7 @@ struct JiraIssueView: View {
         Button {
           moving = true
         } label: {
-          StagePill(label: issue.status, stage: stage(issue.status, issue.statusCategory), chevron: true)
+          StagePill(label: issue.status, stage: board.stage(issue.status, issue.statusCategory), chevron: true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Status: \(issue.status). Change status")
@@ -184,7 +179,7 @@ struct JiraIssueView: View {
             HStack {
               Text(subtask.key).font(.mono(13)).foregroundStyle(Palette.dim)
               Spacer()
-              StagePill(label: subtask.status, stage: stage(subtask.status, subtask.statusCategory))
+              StagePill(label: subtask.status, stage: board.stage(subtask.status, subtask.statusCategory))
             }
             Text(subtask.summary).foregroundStyle(Palette.text).lineLimit(2)
           }
@@ -267,24 +262,16 @@ struct JiraIssueView: View {
   private var detail: JiraIssueDetail? { issue.value }
 
   private func load() async {
-    await issue.load(app.client) { try await $0.get("/api/jira/issues/\(key)", as: JiraIssueDetail.self) }
+    await issue.load(app.client) { try await $0.jiraIssue(key) }
 
     // The stage colours come from the board's lanes; without them the issue shows in the default ones.
-    if board == nil, let client = app.client {
-      board = (try? await client.get("/api/settings", as: JiraBoards.self))?.board(chosen: chosenBoard)
-    }
+    if board.boards == nil, let client = app.client { try? await board.loadBoards(client) }
   }
 
   /// Starts Visor's staged workflow on the ticket, as the web's Start does, and answers the ticket's
   /// key to open.
   private func startWork() async -> String? {
-    nonisolated struct Started: Decodable { let key: String }
-
-    let started = await app.attempt("Couldn't start \(key)") {
-      try await $0.post("/api/jira/\(key)/start", ["workspaceRuntime": runtime.rawValue], as: Started.self)
-    }
-
-    return started?.key
+    await app.attempt("Couldn't start \(key)") { try await $0.startWork(on: key, runtime: runtime) }
   }
 
   private func send() async {
@@ -293,7 +280,7 @@ struct JiraIssueView: View {
     defer { sending = false }
 
     let sent: Void? = await app.attempt("Couldn't comment on \(key)") {
-      try await $0.send("/api/jira/issues/\(key)/comments", ["body": comment])
+      try await $0.comment(on: key, comment)
     }
 
     guard sent != nil else { return }
@@ -363,13 +350,9 @@ struct JiraAssigneeSheet: View {
         }
       }
       .task(id: query) {
-        if !query.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
-
-        guard !Task.isCancelled else { return }
-
-        let path = VisorClient.path("/api/jira/issues/\(VisorClient.escape(key))/users", ["q": query])
-
-        await search.load(app.client) { try await $0.get(path, as: [JiraPerson].self) }
+        await search.load(after: query.isEmpty ? .zero : LinkSearch.pause, app.client) {
+          try await $0.assignees(of: key, matching: query)
+        }
       }
     }
     .presentationDetents([.medium, .large])
@@ -382,7 +365,7 @@ struct JiraAssigneeSheet: View {
     defer { saving = false }
 
     let assigned: Void? = await app.attempt("Couldn't assign \(key)") {
-      try await $0.send("/api/jira/issues/\(key)/assignee", ["accountId": account.map(JSONValue.string) ?? .null])
+      try await $0.assign(key, to: account)
     }
 
     guard assigned != nil else { return }
