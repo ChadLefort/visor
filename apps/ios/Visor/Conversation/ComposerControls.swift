@@ -52,8 +52,9 @@ struct ComposerInput: View {
   }
 }
 
-/// The open card every composer shares: the field over attach and shell on the left, and the mic
-/// with Send, or Stop while Visor works and there's nothing to send, on the right.
+/// The open card every composer shares: the field over attach, a shell button where one has a use,
+/// and the composer's chips, like its model, on the left, and the mic with Send, or Stop while Visor
+/// works and there's nothing to send, on the right.
 struct ComposerCard: View {
   @Binding var text: String
   var focused: FocusState<Bool>.Binding
@@ -67,6 +68,8 @@ struct ComposerCard: View {
   var shellLabel: String?
   let attach: () -> Void
   var shell: (() -> Void)?
+  /// The model, rings and the like, in the card's bottom row as the web's composer has them.
+  var chips: AnyView?
   let send: () -> Void
   var stop: () -> Void = {}
 
@@ -88,7 +91,11 @@ struct ComposerCard: View {
             tint: shellOn ? Palette.accent : Palette.text, shell)
         }
 
-        Spacer(minLength: 8)
+        if let chips {
+          chips.frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+          Spacer(minLength: 8)
+        }
 
         icon(
           dictation.listening ? "mic.fill" : "mic", dictation.listening ? "Stop dictating" : "Dictate",

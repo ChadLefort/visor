@@ -2,11 +2,12 @@ import PhotosUI
 import SwiftUI
 import VisorKit
 
-/// The conversation's composer. At rest it's a slim dock: attach, shell, dictate and write, with a
-/// circle beside it back to the latest message once the transcript is scrolled up. Writing opens a
-/// card: the field on top, attach and shell mode at its bottom left, the mic and Send at its right,
-/// with the model and rings as chips above it, and `/` commands and `@` mentions above those. It
-/// folds back once the field is empty and put away.
+/// The conversation's composer. At rest it's a slim dock: attach, dictate and write, with a circle
+/// beside it back to the latest message once the transcript is scrolled up. Writing opens a card: the
+/// field on top, then attach and the model and rings as chips along its bottom, the mic and Send at
+/// its right, and `/` commands and `@` mentions above it. A `!` typed first runs what follows as a
+/// shell command, as on the web, until its chip is tapped. It folds back once the field is empty and
+/// put away.
 struct Composer: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
@@ -94,8 +95,13 @@ struct Composer: View {
         shell = false
       }
     }
-    .onChange(of: text) { _, typed in
+    .onChange(of: text) { before, typed in
       if !typed.isEmpty { open = true }
+
+      if !shell, before.isEmpty, typed.hasPrefix("!") {
+        shell = true
+        text = String(typed.dropFirst())
+      }
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .fileImporter(isPresented: $choosingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
@@ -155,7 +161,6 @@ struct Composer: View {
       }
     }
 
-    if !shell, let agent = model.agent { StatusChips(agent: agent) }
   }
 
   private var card: some View {
@@ -163,11 +168,23 @@ struct Composer: View {
 
     return ComposerCard(
       text: $text, focused: focused, placeholder: placeholder, mono: shell, dictation: dictation, canSend: canSend,
-      working: model.working, shellOn: shell, attach: { attaching = true },
-      shell: {
-        shell.toggle()
-        focused.wrappedValue = true
-      }, send: submit, stop: model.stopTurn)
+      working: model.working, shellOn: shell, attach: { attaching = true }, chips: chips, send: submit,
+      stop: model.stopTurn)
+  }
+
+  private var chips: AnyView? {
+    if shell {
+      return AnyView(
+        Button {
+          shell = false
+          focused.wrappedValue = true
+        } label: {
+          ChipLabel("shell", systemImage: "xmark", mono: true, active: true)
+        }
+        .accessibilityLabel("Back to a message"))
+    }
+
+    return model.agent.map { AnyView(StatusChips(agent: $0)) }
   }
 
   private func openChosen() {

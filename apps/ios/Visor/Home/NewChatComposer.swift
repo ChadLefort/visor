@@ -2,8 +2,8 @@ import SwiftUI
 import VisorKit
 
 /// Home's composer, the same as a conversation's: a slim field at rest that opens into the glass card.
-/// A new chat's folder, links and model ride as chips above the card, since it needs its folder before
-/// it starts.
+/// A new chat's folder, links and model ride as chips along the card's bottom, since it needs its
+/// folder before it starts.
 struct NewChatComposer: View {
   @Environment(AppModel.self) private var app
   var focused: FocusState<Bool>.Binding
@@ -23,12 +23,10 @@ struct NewChatComposer: View {
   var body: some View {
     VStack(spacing: 8) {
       if open || !text.isEmpty {
-        chips
-
         ComposerCard(
           text: $text, focused: focused, placeholder: "Ask Visor anything", dictation: dictation,
           canSend: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, attach: { linking = true },
-          send: send)
+          chips: AnyView(chips), send: send)
       } else {
         ComposerInput(placeholder: "Ask Visor anything", asks: false) {
           compose()
