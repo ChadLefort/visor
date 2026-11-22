@@ -60,6 +60,7 @@ struct SettingsView: View {
         row("Appearance", "paintpalette", tint: Palette.purple, value: ThemeStore.shared.theme.name) {
           AppearanceView()
         }
+        row("Terminal", "apple.terminal", tint: Palette.green, value: "") { TerminalSettingsView() }
       }
       .listRowBackground(Palette.panel)
 

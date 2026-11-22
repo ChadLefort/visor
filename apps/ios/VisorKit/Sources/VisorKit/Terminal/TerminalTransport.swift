@@ -92,13 +92,9 @@ public enum TerminalLinkEvent: Sendable, Equatable {
   case failed(String)
 }
 
-/// Keeps a terminal connected. A dropped connection is opened again, a second later and then twice
-/// as long each time up to half a minute, starting over once one works. It stops when the program
-/// exits or Visor refuses the terminal.
+/// Keeps a terminal connected. A dropped connection is opened again after its `Backoff`. It stops
+/// when the program exits or Visor refuses the terminal.
 public enum TerminalLink {
-  static let firstWait: Duration = .seconds(1)
-  static let longestWait: Duration = .seconds(30)
-
   public static func follow(
     _ transport: some TerminalTransport,
     size: () -> TerminalSize,
@@ -106,7 +102,7 @@ public enum TerminalLink {
     receive: (TerminalLinkEvent) -> Void,
     isolation: isolated (any Actor)? = #isolation
   ) async {
-    var backoff = firstWait
+    var backoff = Backoff()
 
     while !Task.isCancelled {
       var problem: VisorError?
@@ -117,7 +113,7 @@ public enum TerminalLink {
 
           // A shell says it opened before its stream has said anything, so only what the stream says
           // shows the connection works.
-          if output.fromStream { backoff = firstWait }
+          if output.fromStream { backoff.reset() }
 
           receive(.output(output))
 
@@ -136,12 +132,10 @@ public enum TerminalLink {
       receive(.reconnecting(problem))
 
       do {
-        try await wait(backoff)
+        try await wait(backoff.next())
       } catch {
         return
       }
-
-      backoff = min(backoff * 2, longestWait)
     }
   }
 

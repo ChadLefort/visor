@@ -30,7 +30,11 @@ import Testing
 }
 
 @Test func theRexActionsAreTheServers() {
-  #expect(Set(RexAction.Name.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.rexActions))
+  let carrying: [RexAction] = [.goToTab(1), .popup("lazygit"), .newAgent(agent: "pi", place: .home)]
+  let names = RexCommand.allCases.map { RexAction.command($0).name } + carrying.map(\.name)
+
+  #expect(names.count == Contract.shared.terminal.rexActions.count)
+  #expect(Set(names) == Set(Contract.shared.terminal.rexActions))
 }
 
 @Test func aBuiltInThemeKeepsItsOwnTerminalColors() throws {

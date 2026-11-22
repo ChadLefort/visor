@@ -11,6 +11,8 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let windows: [Window]
 
     public var name: String { label.isEmpty ? "Session" : label }
+    /// Its heading in the list of terminals.
+    public var heading: String { label.isEmpty ? "Rex" : "Rex · \(label)" }
   }
 
   /// A window, which Rex shows as a tab, with its panes in layout order.
@@ -18,8 +20,14 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let id: String
     public let label: String
     public let focused: String?
-    public let zoomed: String?
     public let panes: [Pane]
+
+    /// The pane it shows: the focused one, or its first.
+    public var shown: String? { focused ?? panes.first?.id }
+
+    public func name(_ number: Int) -> String { label.isEmpty ? "Tab \(number)" : "\(number) · \(label)" }
+
+    public var paneCount: String { panes.count == 1 ? "1 pane" : "\(panes.count) panes" }
   }
 
   /// A terminal in a window, and where it sits as fractions of the window.
@@ -30,6 +38,26 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let rect: [Double]
     /// Over the layout, like a popup.
     public let floating: Bool
+
+    public func name(_ number: Int) -> String { label.isEmpty ? "Pane \(number)" : label }
+  }
+
+  /// Where a pane is: its session, its tab, and its place among the tab's panes.
+  public struct Spot: Sendable, Equatable {
+    public let session: Session
+    public let window: Window
+    public let index: Int
+
+    public var pane: Pane { window.panes[index] }
+
+    /// The tab's number from 1, as Rex numbers them.
+    public var tabNumber: Int? { session.windows.firstIndex { $0.id == window.id }.map { $0 + 1 } }
+
+    /// Where it is, in words: the session, the tab and the pane's label.
+    public var title: String {
+      [session.name, tabNumber.map { "tab \($0)" }, pane.label.isEmpty ? nil : pane.label]
+        .compactMap { $0 }.joined(separator: " · ")
+    }
   }
 
   /// Whether a Rex server answered at all.
@@ -40,11 +68,12 @@ public struct RexSessions: Decodable, Sendable, Equatable {
   /// The popups the owner's config binds, in its order.
   public let popups: [String]
 
-  /// Where a pane is: its session, its tab, and its place among the tab's panes.
-  public func locate(_ block: String) -> (session: Session, window: Window, index: Int)? {
+  public func locate(_ block: String) -> Spot? {
     for session in sessions {
       for window in session.windows {
-        if let index = window.panes.firstIndex(where: { $0.id == block }) { return (session, window, index) }
+        if let index = window.panes.firstIndex(where: { $0.id == block }) {
+          return Spot(session: session, window: window, index: index)
+        }
       }
     }
 
@@ -57,7 +86,7 @@ public struct RexSessions: Decodable, Sendable, Equatable {
 
     let window = found.windows.first { $0.id == found.active } ?? found.windows.first
 
-    return window?.focused ?? window?.panes.first?.id
+    return window?.shown
   }
 }
 
@@ -103,8 +132,7 @@ public enum RexKeys {
 
 /// What the phone asks Rex to do, as one of the owner's keys does on the Mac.
 public enum RexAction: Sendable, Equatable {
-  case splitRight, splitDown, close, zoom, balance, nextPane, previousPane, newTab, newSession
-  case nextTab, previousTab
+  case command(RexCommand)
   /// The tab to go to, from 1.
   case goToTab(Int)
   /// The popup to open or close, by its name in the owner's config.
@@ -112,37 +140,13 @@ public enum RexAction: Sendable, Equatable {
   /// The agent a new tab runs, and where it starts.
   case newAgent(agent: String, place: AgentPlace)
 
-  public enum Name: String, Encodable, Sendable, CaseIterable {
-    case splitRight = "split-right"
-    case splitDown = "split-down"
-    case close, zoom, balance
-    case nextPane = "next-pane"
-    case previousPane = "previous-pane"
-    case newTab = "new-tab"
-    case nextTab = "next-tab"
-    case previousTab = "previous-tab"
-    case goToTab = "go-to-tab"
-    case newSession = "new-session"
-    case popup
-    case newAgent = "new-agent"
-  }
-
-  public var name: Name {
+  /// Its name on the wire.
+  public var name: String {
     switch self {
-    case .splitRight: .splitRight
-    case .splitDown: .splitDown
-    case .close: .close
-    case .zoom: .zoom
-    case .balance: .balance
-    case .nextPane: .nextPane
-    case .previousPane: .previousPane
-    case .newTab: .newTab
-    case .newSession: .newSession
-    case .nextTab: .nextTab
-    case .previousTab: .previousTab
-    case .goToTab: .goToTab
-    case .popup: .popup
-    case .newAgent: .newAgent
+    case .command(let command): command.rawValue
+    case .goToTab: "go-to-tab"
+    case .popup: "popup"
+    case .newAgent: "new-agent"
     }
   }
 
@@ -150,14 +154,14 @@ public enum RexAction: Sendable, Equatable {
   public var keyName: String {
     if case .popup(let name) = self { return "popup:\(name)" }
 
-    return name.rawValue
+    return name
   }
 
   /// The request for it. A pane's action acts on `block`, the pane the phone shows; a tab's
   /// doesn't take one.
   func request(block: String) -> some Encodable {
     nonisolated struct Request: Encodable {
-      let action: Name
+      let action: String
       var block: String?
       var index: Int?
       var name: String?
@@ -166,11 +170,61 @@ public enum RexAction: Sendable, Equatable {
     }
 
     switch self {
-    case .nextTab, .previousTab: return Request(action: name)
+    case .command(let command): return Request(action: name, block: command.onTab ? nil : block)
     case .goToTab(let index): return Request(action: name, index: index)
     case .popup(let popup): return Request(action: name, block: block, name: popup)
     case .newAgent(let agent, let place): return Request(action: name, block: block, agent: agent, place: place)
-    default: return Request(action: name, block: block)
+    }
+  }
+}
+
+/// The actions that take nothing but the pane on screen, in the order the snippets panel shows them.
+public enum RexCommand: String, Sendable, CaseIterable {
+  case splitRight = "split-right"
+  case splitDown = "split-down"
+  case zoom, balance
+  case previousPane = "previous-pane"
+  case nextPane = "next-pane"
+  case close
+  case newTab = "new-tab"
+  case previousTab = "previous-tab"
+  case nextTab = "next-tab"
+  case newSession = "new-session"
+
+  /// A tab's action, which acts on the session's tab rather than a pane.
+  var onTab: Bool { self == .nextTab || self == .previousTab }
+
+  public var destructive: Bool { self == .close }
+
+  public var title: String {
+    switch self {
+    case .splitRight: "split right"
+    case .splitDown: "split down"
+    case .zoom: "zoom"
+    case .balance: "balance"
+    case .previousPane: "prev pane"
+    case .nextPane: "next pane"
+    case .close: "close pane"
+    case .newTab: "new tab"
+    case .previousTab: "prev tab"
+    case .nextTab: "next tab"
+    case .newSession: "new session"
+    }
+  }
+
+  public var symbol: String {
+    switch self {
+    case .splitRight: "rectangle.split.2x1"
+    case .splitDown: "rectangle.split.1x2"
+    case .zoom: "arrow.up.left.and.arrow.down.right"
+    case .balance: "equal.square"
+    case .previousPane: "arrow.left.square"
+    case .nextPane: "arrow.right.square"
+    case .close: "xmark.square"
+    case .newTab: "plus.square.on.square"
+    case .previousTab: "chevron.left.square"
+    case .nextTab: "chevron.right.square"
+    case .newSession: "rectangle.stack.badge.plus"
     }
   }
 }

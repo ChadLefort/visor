@@ -30,7 +30,7 @@ public struct StreamTrouble: Sendable, Equatable {
   }
 }
 
-/// Keeps a server-sent event stream open: reconnecting with backoff up to 30 seconds, and calling
+/// Keeps a server-sent event stream open: reconnecting after its `Backoff`, and calling
 /// it dead after 15 seconds without a word, not even a ping, as the web app's streams do. It stops
 /// for good when Visor refuses the stream, as when the owner signed out.
 public final class LiveStream: Sendable {
@@ -44,9 +44,6 @@ public final class LiveStream: Sendable {
     let refused: RefusalHandler
     let handle: Handler
   }
-
-  static let firstWait: Duration = .seconds(1)
-  static let longestWait: Duration = .seconds(30)
 
   private let events: @Sendable () -> AsyncThrowingStream<ServerSentEvent, any Error>
   private let host: String
@@ -138,7 +135,7 @@ public final class LiveStream: Sendable {
 
     task.withLock {
       $0 = Task {
-        var backoff = Self.firstWait
+        var backoff = Backoff()
         var trouble: StreamTrouble?
         var heard: Date?
 
@@ -167,19 +164,19 @@ public final class LiveStream: Sendable {
           case .heard:
             heard = .now
             trouble = nil
-            backoff = Self.firstWait
+            backoff.reset()
           case .failed(let problem):
-            // A try cut short to start again goes again at once.
             if hurry.value { continue }
 
-            backoff = min(backoff * 2, Self.longestWait)
-            trouble = StreamTrouble(
-              problem: problem ?? .unreachable(host), retry: .now + backoff.timeInterval, heard: heard)
+            trouble = StreamTrouble(problem: problem ?? .unreachable(host), retry: nil, heard: heard)
           }
 
+          let delay = backoff.next()
+
+          trouble = trouble.map { StreamTrouble(problem: $0.problem, retry: .now + delay.timeInterval, heard: heard) }
           await handlers.status(trouble.map { .failing($0) } ?? .connecting)
 
-          let pause = Task { [backoff] in await wait(backoff) }
+          let pause = Task { await wait(delay) }
 
           nap.value = pause
 

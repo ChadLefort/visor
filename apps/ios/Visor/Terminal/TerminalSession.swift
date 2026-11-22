@@ -27,7 +27,13 @@ final class TerminalSession {
   var problem: String?
   /// Why the last connection dropped or didn't open, while it reconnects.
   private(set) var dropped: String?
-  var selecting = false
+  var selecting = false {
+    didSet {
+      if !selecting { terminal.clearSelection() }
+
+      canvas?.setNeedsDisplay()
+    }
+  }
 
   /// The canvas drawing this terminal, once it's on screen.
   @ObservationIgnored weak var canvas: TerminalCanvas? {
@@ -75,8 +81,6 @@ final class TerminalSession {
     terminal.setPalette(palette)
     canvas?.setNeedsDisplay()
   }
-
-  // MARK: The connection
 
   func start() {
     guard task == nil else { return }
@@ -160,8 +164,6 @@ final class TerminalSession {
     askForSize()
   }
 
-  // MARK: Typing
-
   func send(_ bytes: [UInt8]) {
     let text = String(decoding: bytes, as: UTF8.self)
 
@@ -220,27 +222,18 @@ final class TerminalSession {
   }
 
   func run(_ snippet: TerminalSnippet) {
-    guard snippet.keys == nil else {
-      for press in snippet.presses {
-        switch press {
-        case .key(let key, let modifiers): send(terminal.encode(key, modifiers: modifiers))
-        case .text(let text): send(Array(text.utf8))
-        }
+    for press in snippet.presses {
+      switch press {
+      case .key(let key, let modifiers): send(terminal.encode(key, modifiers: modifiers))
+      case .text(let text): send(Array(text.utf8))
+      case .paste(let text): send(terminal.paste(text))
       }
-
-      return
     }
-
-    send(terminal.paste(snippet.text))
-
-    if snippet.enter { send(terminal.encode(.enter)) }
   }
 
   func copySelection() {
     if let text = terminal.selectedText(), !text.isEmpty { UIPasteboard.general.string = text }
 
-    terminal.clearSelection()
     selecting = false
-    canvas?.setNeedsDisplay()
   }
 }

@@ -5,11 +5,11 @@ import TerminalCore
 /// repeating while held. Its grip
 /// drags it anywhere on the screen, and the lock pins it there.
 struct TerminalNavPad: View {
-  let keyboard: TerminalKeyboard
+  let host: TerminalHost
+  @Binding var showsPad: Bool
   @AppStorage(TerminalSettings.padX) private var x = 0.0
   @AppStorage(TerminalSettings.padY) private var y = 0.0
   @AppStorage(TerminalSettings.padLocked) private var locked = false
-  @AppStorage(TerminalSettings.pad) private var showsPad = false
   @GestureState private var drag = CGSize.zero
 
   /// One arm of the d-pad, and a third of its width.
@@ -53,13 +53,13 @@ struct TerminalNavPad: View {
       }
 
       HStack(spacing: 10) {
-        DPad(keyboard: keyboard)
+        DPad(host: host)
 
         VStack(spacing: Self.gap) {
-          PadKey(title: "Backspace", symbol: "delete.left") { keyboard.press(.backspace) }
-          PadKey(title: "Return", symbol: "return", repeats: false) { keyboard.press(.enter) }
+          PadKey(title: "Backspace", symbol: "delete.left") { host.press(.backspace) }
+          PadKey(title: "Return", symbol: "return", repeats: false) { host.press(.enter) }
           PadKey(title: "Clear the screen", symbol: "eraser", repeats: false) {
-            keyboard.press(.character("l"), [.control])
+            host.press(.character("l"), [.control])
           }
         }
       }
@@ -75,7 +75,7 @@ struct TerminalNavPad: View {
 
 /// The arrows as one cross, like a gamepad's: each arm its own key, lit while it's held.
 private struct DPad: View {
-  let keyboard: TerminalKeyboard
+  let host: TerminalHost
 
   var body: some View {
     let arm = TerminalNavPad.arm
@@ -87,15 +87,15 @@ private struct DPad: View {
       Circle().fill(Palette.bg.opacity(0.35)).frame(width: arm * 0.5, height: arm * 0.5)
 
       VStack(spacing: 0) {
-        Arm(title: "Up", degrees: 0) { keyboard.press(.up) }
+        Arm(title: "Up", degrees: 0) { host.press(.up) }
 
         HStack(spacing: 0) {
-          Arm(title: "Left", degrees: -90) { keyboard.press(.left) }
+          Arm(title: "Left", degrees: -90) { host.press(.left) }
           Color.clear.frame(width: arm, height: arm)
-          Arm(title: "Right", degrees: 90) { keyboard.press(.right) }
+          Arm(title: "Right", degrees: 90) { host.press(.right) }
         }
 
-        Arm(title: "Down", degrees: 180) { keyboard.press(.down) }
+        Arm(title: "Down", degrees: 180) { host.press(.down) }
       }
     }
     .frame(width: arm * 3, height: arm * 3)
@@ -142,7 +142,6 @@ private nonisolated struct Cross: Shape {
   }
 }
 
-/// A filled triangle pointing up.
 private nonisolated struct Triangle: Shape {
   func path(in rect: CGRect) -> Path {
     var path = Path()
@@ -156,7 +155,6 @@ private nonisolated struct Triangle: Shape {
   }
 }
 
-/// A round key beside the d-pad.
 private struct PadKey: View {
   let title: String
   let symbol: String
@@ -169,8 +167,7 @@ private struct PadKey: View {
         .font(.system(size: 15, weight: .semibold))
         .foregroundStyle(held ? Palette.accent : Palette.text)
         .frame(width: TerminalNavPad.key, height: TerminalNavPad.key)
-        .background(held ? Palette.accentSoft : Palette.panelLight, in: .circle)
-        .overlay(Circle().stroke(held ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1))
+        .keyCap(.circle, on: held)
     }
   }
 }
