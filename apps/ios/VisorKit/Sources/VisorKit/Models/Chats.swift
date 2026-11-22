@@ -140,3 +140,9 @@ public struct StartedChat: Decodable, Sendable {
   public let key: String
   public let summary: String
 }
+
+extension VisorClient {
+  public func startChat(_ chat: NewChat) async throws -> StartedChat {
+    try await post("/api/chats", chat)
+  }
+}

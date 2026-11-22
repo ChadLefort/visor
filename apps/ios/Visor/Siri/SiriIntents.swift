@@ -49,7 +49,7 @@ struct StartChatIntent: AppIntent {
 
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    let started: StartedChat = try await SiriData.client().post("/api/chats", NewChat(content: topic))
+    let started = try await SiriData.client().startChat(NewChat(content: topic))
 
     AppModel.shared.live.refreshNeeds()
 

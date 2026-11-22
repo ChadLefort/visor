@@ -50,7 +50,7 @@ struct NewChatComposer: View {
     .sheet(isPresented: $picking) {
       ModelPickerSheet(current: current, thinking: thinking) { picked in
         model = picked
-        if !picked.thinkingLevels.contains(thinking) { thinking = picked.thinkingLevels.first ?? .off }
+        thinking = picked.settings(thinking: thinking).thinkingLevel
       } pickThinking: {
         thinking = $0
       }
@@ -120,7 +120,7 @@ struct NewChatComposer: View {
     Task {
       defer { sending = false }
 
-      let agent = current.map { AgentSettings(provider: $0.provider, modelId: $0.id, thinkingLevel: thinking) }
+      let agent = current?.settings(thinking: thinking)
       let chat = NewChat(
         content: content, links: links.request, planningSource: links.source, folder: folder?.path, agent: agent)
 

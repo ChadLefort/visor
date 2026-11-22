@@ -97,7 +97,7 @@ extension EditorBridge {
         return to
       }
 
-      let started: StartedChat = try await client.post("/api/chats", NewChat(content: written.content, folder: folder))
+      let started = try await client.startChat(NewChat(content: written.content, folder: folder))
 
       return CodeConversation(key: started.key, summary: started.summary)
     }

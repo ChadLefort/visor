@@ -60,19 +60,8 @@ final class ShareModel {
     self.client = client
 
     nonisolated struct Projects: Decodable { let projects: [Project]? }
-    nonisolated struct Catalog: Decodable { let models: [ModelOption] }
-    nonisolated struct Saved: Decodable {
-      struct Values: Decodable {
-        let provider: String?
-        let model: String?
-      }
-
-      let settings: Values
-    }
-
     async let projects = client.get("/api/dashboard", as: Projects.self)
-    async let catalog = try? client.get("/api/models/available", as: Catalog.self)
-    async let saved = try? client.get("/api/settings", as: Saved.self)
+    async let choice = try? ModelChoice.load(client)
 
     items = await SharedItems.load(inputs, into: folder)
     problem = items.skipped.first
@@ -87,11 +76,10 @@ final class ShareModel {
       problem = error.localizedDescription
     }
 
-    models = await catalog?.models ?? []
+    let offered = await choice
 
-    let settings = await saved?.settings
-
-    defaultModel = models.first { $0.provider == settings?.provider && $0.id == settings?.model } ?? models.first
+    models = offered?.models ?? []
+    defaultModel = offered?.defaultModel
     phase = .ready
   }
 
@@ -106,16 +94,12 @@ final class ShareModel {
 
       for file in items.files { uploaded.append(try await client.upload(file.url, name: file.name)) }
 
-      let agent = model.map { picked in
-        AgentSettings(
-          provider: picked.provider, modelId: picked.id,
-          thinkingLevel: picked.thinkingLevels.contains(.off) ? .off : picked.thinkingLevels.first ?? .off)
-      }
+      let agent = model?.settings(thinking: .off)
       let pictures = items.pictures.map(\.attachment)
       let chat = NewChat(
         content: items.content.message(task: task, files: uploaded), links: items.content.chatLinks,
         images: pictures.isEmpty ? nil : pictures, folder: project?.path, agent: agent)
-      let started: StartedChat = try await client.post("/api/chats", chat)
+      let started = try await client.startChat(chat)
 
       phase = .started(summary: started.summary)
     } catch {

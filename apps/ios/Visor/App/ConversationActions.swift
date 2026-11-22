@@ -79,8 +79,6 @@ extension AppModel {
   func newChat(_ input: NewChat) async throws -> String {
     guard let client else { throw VisorError(status: 0, message: "Not connected.") }
 
-    let started: StartedChat = try await client.post("/api/chats", input)
-
-    return started.key
+    return try await client.startChat(input).key
   }
 }

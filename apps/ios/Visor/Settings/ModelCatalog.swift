@@ -31,24 +31,14 @@ final class ModelCatalog {
   func load() async {
     guard let client, !loading else { return }
 
-    nonisolated struct Catalog: Decodable { let models: [ModelOption] }
-    nonisolated struct Saved: Decodable {
-      struct Values: Decodable {
-        let provider: String?
-        let model: String?
-      }
-
-      let settings: Values
-    }
-
     loading = true
 
     defer { loading = false }
 
-    let catalog: Catalog
+    let choice: ModelChoice
 
     do {
-      catalog = try await client.get("/api/models/available", as: Catalog.self)
+      choice = try await ModelChoice.load(client)
       problem = nil
     } catch let error as DecodingError {
       problem = "This version of the app can't read Visor's models (\(error.summary))."
@@ -60,13 +50,8 @@ final class ModelCatalog {
       return
     }
 
-    models = catalog.models
-
-    let saved = try? await client.get("/api/settings", as: Saved.self)
-
-    defaultModel =
-      catalog.models.first { $0.provider == saved?.settings.provider && $0.id == saved?.settings.model }
-      ?? catalog.models.first
+    models = choice.models
+    defaultModel = choice.defaultModel
   }
 
   func loadUsage() async {
