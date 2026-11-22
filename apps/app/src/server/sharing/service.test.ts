@@ -56,6 +56,7 @@ const fixture = ({
   const tools: MdnsTools = {
     platform: 'darwin',
     which: () => undefined,
+    stopMatching: () => {},
     run: async (command) => {
       asked.push(command);
 
@@ -169,7 +170,7 @@ test("a frame trusts Visor's own authority even while the owner's own files serv
     hostname: 'visor-m3.local',
   };
 
-  await createCertificates(rows('sharing-tls')).adopt({
+  await createCertificates(rows('sharing-tls'), { restart: async () => {} }).adopt({
     authority: group.certificate,
     holder: 'https://visor-studio.local:3141',
     leaf,
@@ -350,7 +351,12 @@ test('a new LAN address shares again there', async () => {
     members: () => [],
     linkedAddress: () => undefined,
     groupAuthority: () => undefined,
-    tools: { platform: 'linux', which: () => undefined, run: async () => '' },
+    tools: {
+      platform: 'linux',
+      which: () => undefined,
+      run: async () => '',
+      stopMatching: () => {},
+    },
     discoverAddress: async () => address,
     exists: async () => false,
     listenBootstrap: () => ({ stop: () => undefined }),

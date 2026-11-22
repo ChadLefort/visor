@@ -10,7 +10,7 @@ test('an authority that no longer reads is never written over', async () => {
 
   await row.write(damaged);
 
-  const certificates = createCertificates(row);
+  const certificates = createCertificates(row, { restart: async () => {} });
 
   await expect(certificates.authority('Mac M3')).rejects.toBeInstanceOf(
     UnreadableCertificatesError,
@@ -23,7 +23,10 @@ test('an authority that no longer reads is never written over', async () => {
 });
 
 test('a profile with no certificates yet makes its authority once', async () => {
-  const certificates = createCertificates(createMemorySecretRows()('sharing-tls'));
+  const certificates = createCertificates(createMemorySecretRows()('sharing-tls'), {
+    restart: async () => {},
+  });
+
   const first = await certificates.authority('Mac M3');
 
   expect((await certificates.authority('Mac M3')).fingerprint).toBe(first.fingerprint);

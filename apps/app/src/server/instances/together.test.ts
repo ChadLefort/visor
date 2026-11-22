@@ -209,7 +209,12 @@ const sharingFor = (node: Node) =>
     root: node.root,
     own: async () => ({ name: node.name }),
     ...linkForSharing(node.link),
-    tools: { platform: 'linux', which: () => undefined, run: async () => '' },
+    tools: {
+      platform: 'linux',
+      which: () => undefined,
+      run: async () => '',
+      stopMatching: () => {},
+    },
     spawn: () => ({ kill: () => undefined }),
     listenBootstrap: () => ({ stop: () => undefined }),
     discoverAddress: async () => '10.0.1.20',

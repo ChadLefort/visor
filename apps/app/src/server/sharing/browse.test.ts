@@ -13,6 +13,7 @@ test("Bonjour browsing reads each name's TXT pairs, spaces escaped, asking each 
   const mdns = mdnsFor({
     platform: 'darwin',
     which: () => undefined,
+    stopMatching: () => {},
     run: async (command) => {
       asked.push(command);
 
@@ -47,6 +48,7 @@ test('Avahi browsing reads resolved rows', async () => {
   const mdns = mdnsFor({
     platform: 'linux',
     which: (name) => `/usr/bin/${name}`,
+    stopMatching: () => {},
     run: async () => `+;eth0;IPv4;Cake;_visor._tcp;local
 =;eth0;IPv4;Cake;_visor._tcp;local;visor-cake.local;10.0.1.30;3141;"ca=${CA}" "url=https://visor-cake.local:3141" "v=1" "id=${CAKE}"`,
   });
@@ -55,5 +57,3 @@ test('Avahi browsing reads resolved rows', async () => {
     { id: CAKE, name: 'Cake', url: 'https://visor-cake.local:3141', ca: CA },
   ]);
 });
-
-// The iPhone app reads the same cases, since it browses for itself.

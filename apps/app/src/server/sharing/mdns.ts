@@ -30,13 +30,13 @@ const runForOutput: Run = async (command, timeoutMs) =>
     })
   ).stdout;
 
-export type MdnsTools = { platform: string; run: Run; which: (name: string) => string | undefined };
-
-const systemTools = (): MdnsTools => ({
-  platform: process.platform,
-  run: runForOutput,
-  which: (name) => Bun.which(name, { PATH: searchPath() }) ?? undefined,
-});
+export type MdnsTools = {
+  platform: string;
+  run: Run;
+  which: (name: string) => string | undefined;
+  /** Stops this user's processes whose command line matches `pattern`. */
+  stopMatching: (pattern: string) => void;
+};
 
 const DNS_SD = '/usr/bin/dns-sd';
 
@@ -108,7 +108,14 @@ export const bonjourPublisher = (hostname: string, port: number, address: string
   stopStale: () => stopStale(`^${DNS_SD} -P Visor `),
 });
 
-const bonjour = (run: Run) => ({
+const systemTools = (): MdnsTools => ({
+  platform: process.platform,
+  run: runForOutput,
+  which: (name) => Bun.which(name, { PATH: searchPath() }) ?? undefined,
+  stopMatching: stopStale,
+});
+
+const bonjour = ({ run, stopMatching }: MdnsTools) => ({
   publishing: () => 'bonjour' as const,
   resolve: async (hostname: string) =>
     dnsSdAddresses(await run([DNS_SD, '-G', 'v4', hostname], ASK_MS), hostname),
@@ -132,7 +139,7 @@ const bonjour = (run: Run) => ({
     [DNS_SD, '-R', advert.name, VISOR_SERVICE, 'local.', String(advert.port), ...advertTxt(advert)],
   ],
   stopStaleAdverts: () =>
-    stopStale(`^${DNS_SD} -R .+ ${VISOR_SERVICE.replaceAll('.', '\\.')} local\\. `),
+    stopMatching(`^${DNS_SD} -R .+ ${VISOR_SERVICE.replaceAll('.', '\\.')} local\\. `),
 });
 
 // Linux publishes with Avahi when it's installed, the services pointing at the network name.
@@ -189,6 +196,6 @@ const avahi = ({ platform, run, which }: MdnsTools) => {
  * advertises itself.
  */
 export const mdnsFor = (tools: MdnsTools = systemTools()) =>
-  tools.platform === 'darwin' ? bonjour(tools.run) : avahi(tools);
+  tools.platform === 'darwin' ? bonjour(tools) : avahi(tools);
 
 export type Mdns = ReturnType<typeof mdnsFor>;

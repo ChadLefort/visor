@@ -4,7 +4,7 @@ import { createAdvertiser } from './advertise';
 import { mdnsFor } from './mdns';
 
 const linux = (which: (name: string) => string | undefined) =>
-  mdnsFor({ platform: 'linux', which, run: async () => '' });
+  mdnsFor({ platform: 'linux', which, run: async () => '', stopMatching: () => {} });
 
 const advert = {
   id: '0123456789abcdef',
@@ -35,11 +35,17 @@ test('Linux advertises the name, HTTPS and Visor itself with Avahi, when it has 
   expect(linux(() => undefined).advertCommands(advert)).toEqual([]);
 });
 
-test('the advertiser replaces publishers only when what it says changes', () => {
+test('the advertiser clears stale publishers once, then replaces its own only when what it says changes', () => {
   const spawned: string[][] = [];
   const killed: string[][] = [];
+  const stale: string[] = [];
 
-  const mac = mdnsFor({ platform: 'darwin', which: () => undefined, run: async () => '' });
+  const mac = mdnsFor({
+    platform: 'darwin',
+    which: () => undefined,
+    run: async () => '',
+    stopMatching: (pattern) => stale.push(pattern),
+  });
 
   const advertiser = createAdvertiser(mac, (command) => {
     spawned.push(command);
@@ -57,4 +63,5 @@ test('the advertiser replaces publishers only when what it says changes', () => 
 
   advertiser.update(undefined);
   expect(killed).toHaveLength(2);
+  expect(stale).toHaveLength(1);
 });

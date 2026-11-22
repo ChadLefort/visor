@@ -33,15 +33,17 @@ const instance = async ({
   ask?: (holder: string, body: unknown) => Promise<unknown>;
   now?: () => number;
 }): Promise<Instance> => {
-  const certificates = createCertificates(createMemorySecretRows()('sharing-tls'));
   const restarts: string[] = [];
+
+  const certificates = createCertificates(createMemorySecretRows()('sharing-tls'), {
+    restart: async () => {
+      restarts.push(hostname);
+    },
+  });
 
   const listener = {
     current: () => ({ address: '10.0.1.20', hostname }),
     ownFiles: async () => ownFiles,
-    restart: async () => {
-      restarts.push(hostname);
-    },
   } as never;
 
   await certificates.server(hostname, label);

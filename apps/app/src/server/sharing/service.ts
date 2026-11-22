@@ -78,7 +78,12 @@ const createParts = (options: SharingServiceOptions) => {
   const mdns = mdnsFor(tools);
   const listener = createListener(options);
   const prefs = createPrefs(options.row);
-  const certificates = createCertificates(options.certificates, options.now);
+
+  const certificates = createCertificates(options.certificates, {
+    restart: listener.restart,
+    now: options.now,
+  });
+
   const serial = createSerial();
 
   const shortName = async (saved: Prefs) =>
@@ -258,7 +263,6 @@ const keepGroupCertificate = async (parts: Parts) => {
 
   if (held && (!parts.linked() || parts.groupAuthority()?.holder === parts.linkedAddress())) {
     await parts.certificates.leave();
-    await parts.listener.restart();
 
     return;
   }

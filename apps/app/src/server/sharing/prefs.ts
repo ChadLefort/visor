@@ -21,18 +21,29 @@ export type Prefs = z.infer<typeof PrefsSchema>;
 
 /** How the owner set up sharing, kept in the profile's secrets beside Visor's certificates. */
 export const createPrefs = (row: SecretRow) => {
-  const read = async (): Promise<Prefs> => {
-    const saved = await row.read();
-    const parsed = PrefsSchema.safeParse(saved);
+  // Reads that find nothing at once share one new id, rather than each saving its own.
+  let making: Promise<Prefs> | undefined;
 
-    if (parsed.success) return parsed.data;
-
+  const make = async (saved: unknown) => {
     const kept = typeof saved === 'object' && saved !== null ? saved : {};
     const made = PrefsSchema.parse({ phones: 0, ...kept, id: randomBytes(8).toString('hex') });
 
     await row.write(made);
 
     return made;
+  };
+
+  const read = async (): Promise<Prefs> => {
+    const saved = await row.read();
+    const parsed = PrefsSchema.safeParse(saved);
+
+    if (parsed.success) return parsed.data;
+
+    making ??= make(saved).finally(() => {
+      making = undefined;
+    });
+
+    return making;
   };
 
   return {
