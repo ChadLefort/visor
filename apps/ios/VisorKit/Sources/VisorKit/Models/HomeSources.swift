@@ -50,13 +50,7 @@ public struct Forecast: Decodable, Sendable, Hashable {
 
     public var id: String { date }
 
-    public var day: Date? {
-      let parts = date.split(separator: "-").compactMap { Int($0) }
-
-      guard parts.count == 3 else { return nil }
-
-      return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-    }
+    public var day: Date? { ISO8601.day(date) }
   }
 
   public let now: Now?

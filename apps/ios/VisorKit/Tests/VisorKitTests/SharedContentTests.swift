@@ -27,10 +27,15 @@ import UniformTypeIdentifiers
   content.add(text: "Look at https://example.com later")
   content.add(text: "   ")
   content.add(text: "mailto:owner@example.com")
+  content.add(text: "https://owner:secret@example.com")
   content.add(link: URL(string: "file:///tmp/notes.txt")!)
 
   #expect(content.links.isEmpty)
-  #expect(content.texts == ["Look at https://example.com later", "mailto:owner@example.com", "file:///tmp/notes.txt"])
+  #expect(
+    content.texts == [
+      "Look at https://example.com later", "mailto:owner@example.com", "https://owner:secret@example.com",
+      "file:///tmp/notes.txt",
+    ])
 }
 
 @Test func theMessageSaysWhatToDoThenWhatWasShared() {

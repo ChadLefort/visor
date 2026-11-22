@@ -62,7 +62,7 @@
       }
       let daily = ["cloudy", "sunny", "sunny", "cloudy", "sunny", "sunny", "cloudy"].enumerated().map {
         index, condition in
-        let date = CalendarSources.day(calendar.date(byAdding: .day, value: index, to: today) ?? today)
+        let date = ISO8601.day(calendar.date(byAdding: .day, value: index, to: today) ?? today)
 
         return
           #"{"date":"\#(date)","high":\#(64 + index),"low":\#(48 + index),"condition":"\#(condition)","precipitation":\#(index * 10)}"#

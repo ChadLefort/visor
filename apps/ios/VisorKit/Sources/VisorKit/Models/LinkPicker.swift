@@ -79,7 +79,7 @@ public struct PlanningEvent: Decodable, Sendable, Hashable {
 
   /// When it starts: an all-day one at the start of its day here.
   public var starts: Date? {
-    allDay ? CalendarTime.day(start) : ISO8601.date(start)
+    allDay ? ISO8601.day(start) : ISO8601.date(start)
   }
 }
 

@@ -62,8 +62,8 @@ extension VisorEvent {
       let last = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: max(end, start))) ?? first
 
       return .object([
-        "kind": .string("all-day"), "startDate": .string(CalendarSources.day(first)),
-        "endDate": .string(CalendarSources.day(last)),
+        "kind": .string("all-day"), "startDate": .string(ISO8601.day(first)),
+        "endDate": .string(ISO8601.day(last)),
       ])
     }
 

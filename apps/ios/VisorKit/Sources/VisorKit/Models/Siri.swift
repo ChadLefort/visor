@@ -48,14 +48,13 @@ public enum SearchItems {
     var seen = Set<String>()
 
     return dashboard.conversations.filter { !$0.isArchived }.sorted { $0.updated > $1.updated }.flatMap { ticket in
-      (ticket.pullRequests ?? ticket.pullRequest.map { [$0] } ?? []).compactMap { pull -> SearchItem? in
-        guard let repository = repository(pull.url) else { return nil }
+      ticket.pulls.compactMap { pull -> SearchItem? in
+        guard let (owner, name, _) = PullRequestURL.parts(pull.url) else { return nil }
 
+        let repository = "\(owner)/\(name)"
         let id = "\(repository)#\(pull.number)"
 
         guard seen.insert(id).inserted else { return nil }
-
-        let name = repository.split(separator: "/").last.map(String.init) ?? repository
 
         return SearchItem(
           kind: .pullRequest, id: id, title: ticket.summary,
@@ -65,17 +64,6 @@ public enum SearchItems {
           link: .pull(repository: repository, number: pull.number), due: nil)
       }
     }
-  }
-
-  /// The `<owner>/<repo>` of a GitHub pull request's address.
-  static func repository(_ address: String) -> String? {
-    guard let url = URL(string: address), url.host() == "github.com" else { return nil }
-
-    let parts = url.pathComponents.filter { $0 != "/" }
-
-    guard parts.count >= 4, parts[2] == "pull" else { return nil }
-
-    return "\(parts[0])/\(parts[1])"
   }
 
   /// The owner's open todos, in list order.
@@ -233,7 +221,7 @@ extension Ticket {
       return isChat ? "\(name) is waiting for your reply." : "\(name) waits for you in \(stageName)."
     case .stopped: return isChat ? "\(name) is stopped." : "\(name) is stopped in \(stageName)."
     case .completed:
-      let pull = (pullRequests?.last ?? pullRequest).map { " Its pull request is number \($0.number)." } ?? ""
+      let pull = pulls.last.map { " Its pull request is number \($0.number)." } ?? ""
 
       return "\(name) is done.\(pull)"
     case .other(let raw): return "\(name) is \(raw)."
