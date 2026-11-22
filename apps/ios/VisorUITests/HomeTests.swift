@@ -20,14 +20,7 @@ final class HomeTests: DemoTestCase {
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
     shot("home-cards-default")
-
-    let customize = app.buttons["Customize Home"].firstMatch
-
-    for _ in 0..<4 where !customize.isHittable { app.swipeUp() }
-
-    XCTAssertTrue(customize.waitForExistence(timeout: 5))
-    customize.tap()
-    XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
+    customizeHome()
     shot("home-customize")
     try requireWritableDemo()
 
@@ -63,9 +56,7 @@ final class HomeTests: DemoTestCase {
     XCTAssertEqual(seen, ["Clock", "Working", "Weather", "Busiest containers"], "Home doesn't show the added cards")
 
     // Put Home back as the demo had it, for the other tests.
-    for _ in 0..<4 where !customize.isHittable { app.swipeUp() }
-
-    customize.tap()
+    customizeHome()
 
     let reset = app.buttons["Put back the default cards"].firstMatch
 
@@ -79,13 +70,7 @@ final class HomeTests: DemoTestCase {
     app.launchArguments += ["-VisorFakeForecast", "YES"]
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
-
-    let customize = app.buttons["Customize Home"].firstMatch
-
-    for _ in 0..<4 where !customize.isHittable { app.swipeUp() }
-
-    customize.tap()
-    XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
+    customizeHome()
 
     // Three weather cards: the weather now, the hours and the days.
     for shows in ["Now", "Hours", "Days"] {
@@ -116,15 +101,25 @@ final class HomeTests: DemoTestCase {
       shot("weather-\(index)")
     }
 
-    for _ in 0..<4 where !customize.isHittable { app.swipeUp() }
-
-    customize.tap()
+    customizeHome()
 
     let reset = app.buttons["Put back the default cards"].firstMatch
 
     for _ in 0..<5 where !reset.isHittable { app.swipeUp() }
 
     reset.tap()
+  }
+
+  /// Customize Home, from Home's menu.
+  private func customizeHome() {
+    let more = app.buttons["home-more"].firstMatch
+    let customize = app.buttons["Customize Home"].firstMatch
+
+    XCTAssertTrue(hittable(more))
+    more.tap()
+    XCTAssertTrue(waitUntil(customize, "isEnabled == true"), "Home's menu can't customize Home")
+    customize.tap()
+    XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
   }
 
   /// The running bar above Home's tab bar: one run opens its conversation, several open the list of
@@ -139,7 +134,10 @@ final class HomeTests: DemoTestCase {
     if !bar.waitForExistence(timeout: 5) {
       try requireWritableDemo()
 
-      for ask in ["Draft this week's changelog", "Look over the chamber board"] {
+      // "Take your time" keeps the demo's chat working for a minute.
+      for ask in [
+        "Look over the chamber board and take your time.", "Look over the sign-in page and take your time.",
+      ] {
         app.buttons["sentinel-button"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         app.typeText(ask)
@@ -165,7 +163,11 @@ final class HomeTests: DemoTestCase {
       XCTAssertTrue(
         app.buttons.matching(NSPredicate(format: "label == 'Stop'")).firstMatch.waitForExistence(timeout: 3))
       shot("running-sheet")
-      app.cells.firstMatch.tap()
+
+      // The slide-out keeps its own rows off screen, so the sheet's is the one that can be tapped.
+      let run = try XCTUnwrap(app.cells.allElementsBoundByIndex.first { $0.isHittable }, "The list has no runs")
+
+      run.tap()
     }
 
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 10))

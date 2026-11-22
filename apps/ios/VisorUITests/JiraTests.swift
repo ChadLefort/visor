@@ -89,16 +89,22 @@ final class JiraTests: DemoTestCase {
   // a column off screen goes by the strip of columns a lift shows, and QA's two statuses ask which.
   private func dragBetweenColumns() {
     let cake = card("TEST-426")
+    let moved = column("In Progress").buttons.matching(NSPredicate(format: "label BEGINSWITH 'TEST-426'")).firstMatch
 
     XCTAssertTrue(cake.waitForExistence(timeout: 5))
-    // Dropped at once: held at the edge, the board scrolls on under the card.
+    // Dropped at once: held at the edge, the board scrolls on under the card, by how far depends on
+    // how busy the machine is. So the card is looked for in its column, not where the board left it.
     cake.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
       .press(
         forDuration: 1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)),
         withVelocity: .slow, thenHoldForDuration: 0.1)
-    XCTAssertTrue(
-      waitUntil { cake.exists && cake.frame.minX > self.app.frame.midX }, "The card didn't move to the next column")
+    XCTAssertTrue(moved.waitForExistence(timeout: 10), "The card didn't move to the next column")
     shot("jira-dropped")
+
+    // The drop may have settled the board on the next column, past the card dragged below.
+    for _ in 0..<2 where !column("To Do").isHittable { app.scrollViews.firstMatch.swipeRight() }
+
+    XCTAssertTrue(hittable(column("To Do")), "The board doesn't go back to To Do")
 
     // The strip lays its five columns out three to a row just above the tab bar, so QA starts the second
     // and lowest row.
