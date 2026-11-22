@@ -349,25 +349,19 @@ const noisyPng = (size: number) => {
   ]).toString('base64');
 };
 
-test('a page too busy for a PNG under the limit comes back as a JPEG, and one too busy for that is refused', async () => {
+test('a page too busy for a PNG the link carries comes back as a JPEG that fits', async () => {
   const { host, pane, cake, signal, opened } = setup();
   const { view } = await opened();
 
-  pane.behaviour.screenshot = noisyPng(750);
+  // 700px fits the transcript's cap as a PNG but not the link's; 1000px fits neither until shrunk.
+  for (const size of [700, 1000]) {
+    pane.behaviour.screenshot = noisyPng(size);
 
-  const shot = reply(
-    await host.screenshot(cake, { conversation: 'chat-a', screen: view.id }, signal()),
-  );
+    const shot = reply(
+      await host.screenshot(cake, { conversation: 'chat-a', screen: view.id }, signal()),
+    );
 
-  expect(shot.mimeType).toBe('image/jpeg');
-  expect(PANE_OPERATIONS.screenshot.response.safeParse(shot).success).toBe(true);
-
-  // Still past the link's limit once the shrinker is done with it.
-  pane.behaviour.screenshot = noisyPng(1000);
-
-  expect(
-    await host.screenshot(cake, { conversation: 'chat-a', screen: view.id }, signal()),
-  ).toEqual({
-    refusal: { code: 'refused', reason: 'too-large' },
-  });
+    expect(shot.mimeType).toBe('image/jpeg');
+    expect(PANE_OPERATIONS.screenshot.response.safeParse(shot).success).toBe(true);
+  }
 });

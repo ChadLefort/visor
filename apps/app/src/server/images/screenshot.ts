@@ -9,14 +9,18 @@ import { sniffImageType } from './sniff';
 const CHAT_IMAGE_SIZE = 2000;
 
 /** An image shrunk to what a chat transcript carries, or undefined when photon can't read it. */
-export const chatSizedImage = async (bytes: Uint8Array, mimeType: string) => {
+export const chatSizedImage = async (
+  bytes: Uint8Array,
+  mimeType: string,
+  maxBytes = MAX_IMAGE_LENGTH,
+) => {
   const { createNodePhotonImages } = await import('@earendil-works/pi-durable/images/node');
   const images = await createNodePhotonImages();
 
   return images.prepare(bytes, mimeType, {
     maxWidth: CHAT_IMAGE_SIZE,
     maxHeight: CHAT_IMAGE_SIZE,
-    maxBytes: MAX_IMAGE_LENGTH,
+    maxBytes,
   });
 };
 
@@ -35,6 +39,7 @@ export type ShownSize = { width: number; height: number };
 export const sizedScreenshot = async (
   data: string,
   source: string,
+  maxBytes?: number,
 ): Promise<{ result: ToolExecutionResult; size?: ShownSize }> => {
   const bytes = Buffer.from(data, 'base64');
 
@@ -53,7 +58,7 @@ export const sizedScreenshot = async (
   if (!width || !height || width > 16384 || height > 16384 || width * height > 16_777_216)
     return { result: failure(`${source} returned unsupported image dimensions.`) };
 
-  const prepared = await chatSizedImage(bytes, 'image/png');
+  const prepared = await chatSizedImage(bytes, 'image/png', maxBytes);
 
   if (!prepared)
     return { result: failure(`${source} returned a PNG that is invalid or too large to show.`) };

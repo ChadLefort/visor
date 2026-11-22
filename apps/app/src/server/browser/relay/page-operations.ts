@@ -76,14 +76,14 @@ export const snapshotScreen = async (
   return { text };
 };
 
-// Shrunk here to what a model takes, as a PNG or, when that won't fit, a JPEG.
+// Shrunk here to what a model takes and the link carries, as a PNG or, when that won't fit, a JPEG.
 export const screenshotScreen = async (
   scope: Scope,
   screen: string,
   signal: AbortSignal,
 ): Promise<PaneResponse<'screenshot'>> => {
   const data = await withPage(scope.config, screen, signal, capture, SCREENSHOT_BYTES);
-  const { result, size } = await sizedScreenshot(data, 'Chrome');
+  const { result, size } = await sizedScreenshot(data, 'Chrome', MAX_IMAGE_CHARS);
   const image = result.output?.[0];
 
   if (result.isError || image?.type !== 'image' || !size)
