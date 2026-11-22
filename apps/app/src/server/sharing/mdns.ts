@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
 import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
 
@@ -5,6 +6,8 @@ import { capture } from '@/server/processes/capture';
 import { searchPath } from '@/server/setup/search-path';
 
 import { avahiFound, browsedNames, lookedUpPairs } from './browse';
+
+const logger = getLogger(['visor', 'sharing', 'mdns']);
 
 /** What this instance tells the network about itself, besides its name's address. */
 export type Advert = {
@@ -77,16 +80,26 @@ const txtPairs = (txt: Record<string, string>) =>
 
 const advertTxt = (advert: Advert) => txtPairs({ id: advert.id, ...advert.txt });
 
+// Text matched as itself in the POSIX extended regex pgrep takes.
+const literal = (text: string) => text.replaceAll(/[.[\]()*+?{}|^$\\]/g, '\\$&');
+
 /**
- * Stops this user's dns-sd processes whose command line matches: a backend that dies without
+ * Stops this user's publishers whose command line matches: a backend that dies without
  * closing leaves its publishers running, still announcing it with nothing behind it. Only one
  * backend shares at a time, so any other Visor publisher of ours is stale.
  */
 const stopStale = (pattern: string) => {
-  const found = Bun.spawnSync(
-    ['/usr/bin/pgrep', '-u', String(process.getuid?.() ?? ''), '-f', pattern],
-    { env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' } },
-  );
+  const pgrep = Bun.which('pgrep', { PATH: '/usr/bin:/bin' });
+
+  if (!pgrep) {
+    logger.warning("pgrep isn't installed, so publishers a stopped backend left keep advertising.");
+
+    return;
+  }
+
+  const found = Bun.spawnSync([pgrep, '-u', String(process.getuid?.() ?? ''), '-f', pattern], {
+    env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' },
+  });
 
   for (const pid of found.stdout.toString().split('\n').map(Number)) {
     if (!Number.isSafeInteger(pid) || pid <= 0) continue;
@@ -138,12 +151,11 @@ const bonjour = ({ run, stopMatching }: MdnsTools) => ({
   advertCommands: (advert: Advert) => [
     [DNS_SD, '-R', advert.name, VISOR_SERVICE, 'local.', String(advert.port), ...advertTxt(advert)],
   ],
-  stopStaleAdverts: () =>
-    stopMatching(`^${DNS_SD} -R .+ ${VISOR_SERVICE.replaceAll('.', '\\.')} local\\. `),
+  stopStaleAdverts: () => stopMatching(`^${DNS_SD} -R .+ ${literal(VISOR_SERVICE)} local\\. `),
 });
 
 // Linux publishes with Avahi when it's installed, the services pointing at the network name.
-const avahi = ({ platform, run, which }: MdnsTools) => {
+const avahi = ({ platform, run, which, stopMatching }: MdnsTools) => {
   // Looked up each time, so Avahi installed while Visor runs is used from then on.
   const publisher = () => (platform === 'linux' ? which('avahi-publish') : undefined);
 
@@ -185,8 +197,12 @@ const avahi = ({ platform, run, which }: MdnsTools) => {
         ],
       ];
     },
-    // Avahi drops a service whose publisher's D-Bus connection closed with it.
-    stopStaleAdverts: () => {},
+    // The services by what they publish, whatever host they named, and the address record by
+    // this advert's host, which a stale one would hold against the new.
+    stopStaleAdverts: (advert: Advert) =>
+      stopMatching(
+        `^[^ ]*avahi-publish (-a -R ${literal(advert.hostname)} |-s -H [^ ]+ (Visor ${literal(HTTPS_SERVICE)} |.* ${literal(VISOR_SERVICE)} ))`,
+      ),
   };
 };
 

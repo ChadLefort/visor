@@ -259,7 +259,7 @@ describe('read-only usage JSON', () => {
     expect(result.account?.banked).toEqual({ count: 2, expiresLabel: null });
   });
 
-  it("puts the work account's extra usage spend beside its plan windows", async () => {
+  it("puts extra usage's spend beside the plan windows", async () => {
     answers.anthropicToken = async () => ({ token: 'secret-access' });
 
     const fetch = mock().mockResolvedValue(

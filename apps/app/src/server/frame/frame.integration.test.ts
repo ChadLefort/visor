@@ -11,7 +11,11 @@ import {
   FRAME_APP_HEADER,
   FRAME_CA_HEADER,
   FRAME_COOKIE,
+  FRAME_PAGE_CARDS_MAX,
+  FRAME_PAGES_MAX,
   FRAME_ROUTES,
+  FRAME_TABS_MAX,
+  FRAME_TITLE_MAX,
   FrameAuthoritiesSchema,
   FrameEventNames,
   FrameSettingsViewSchema,
@@ -19,6 +23,7 @@ import {
   FrameSetupSchema,
   type FrameToday,
 } from '@visor/shared/frame';
+import { FRAME_ICON_NAMES } from '@visor/shared/frame-icon-names';
 import {
   FRAME_APK_MAX_BYTES,
   FRAME_BUILD_HEADER,
@@ -905,6 +910,58 @@ describe('the frame API', () => {
       expect((await save({ layout })).status).toBe(400);
 
     expect((await save({ pinned: ['light.a'] })).status).toBe(400);
+  });
+
+  test('saves the largest layout the schema allows, every field at its longest', async () => {
+    const f = await start();
+    const owner = await f.signIn();
+    const icon = FRAME_ICON_NAMES.reduce((a, b) => (b.length > a.length ? b : a));
+    const title = '界'.repeat(FRAME_TITLE_MAX);
+    const long = (prefix: string, length: number) => prefix.padEnd(length, 'x');
+
+    const tabs = Array.from({ length: FRAME_TABS_MAX }, (_, tab) => ({
+      id: `tab-${tab}`,
+      title,
+      icon,
+      areaChips: true,
+      center: true,
+      pages: Array.from({ length: FRAME_PAGES_MAX }, (_, page) => ({
+        cards: Array.from({ length: FRAME_PAGE_CARDS_MAX }, (_, index) => {
+          const card = `${page}-${index}-`;
+
+          return {
+            id: long(card, 64),
+            kind: 'camera',
+            entity: long(`camera.${card}`, 200),
+            system: long(card, 64),
+            x: index % 16,
+            y: 1 + Math.floor(index / 16),
+            w: 1,
+            h: 1,
+            title,
+            icon,
+            ring: true,
+            steps: [10, 30, 50, 75, 100],
+            controls: true,
+          };
+        }),
+      })),
+    }));
+
+    const saved = await f.request('/api/frame-settings', {
+      ...json({ layout: { ...DEFAULT_FRAME_LAYOUT, tabs } }),
+      headers: { cookie: owner },
+    });
+
+    expect(saved.status).toBe(200);
+
+    const { layout } = (await saved.json()) as {
+      layout: { tabs: { pages: { cards: unknown[] }[] }[] };
+    };
+
+    expect(layout.tabs.flatMap((tab) => tab.pages.flatMap((page) => page.cards))).toHaveLength(
+      FRAME_TABS_MAX * FRAME_PAGES_MAX * FRAME_PAGE_CARDS_MAX,
+    );
   });
 
   test("keeps a light's own brightness steps and drops them from other cards", async () => {

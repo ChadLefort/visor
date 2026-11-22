@@ -3,8 +3,12 @@ import {
   FRAME_APP_HEADER,
   FRAME_AUTHORITIES_MAX,
   FRAME_CA_HEADER,
+  FRAME_CARD_BYTES,
   FRAME_COOKIE,
+  FRAME_PAGE_CARDS_MAX,
+  FRAME_PAGES_MAX,
   FRAME_ROUTES,
+  FRAME_TABS_MAX,
   FrameBrightnessSchema,
   FrameHomeCallSchema,
   FrameNeedDoSchema,
@@ -66,6 +70,10 @@ const COOKIE_SECONDS = 400 * 24 * 60 * 60;
 // Bytes a frame may leave unread before its stream ends and it reconnects.
 const STREAM_BACKLOG = 1024 * 1024;
 const MAX_IN_FLIGHT = 32;
+
+// The largest layout the schema allows, with room for the idle cards and the other settings.
+const SETTINGS_BYTES =
+  FRAME_TABS_MAX * FRAME_PAGES_MAX * FRAME_PAGE_CARDS_MAX * FRAME_CARD_BYTES + 65_536;
 
 /**
  * A comment keeps the connection open each heartbeat without waking the page; every sixth, about
@@ -447,8 +455,7 @@ export const createFrameOwnerRoutes = (frame: Frame) =>
     .get('/', async (c) => c.json(await frame.owner.view()))
     .post(
       '/',
-      // Six tabs of up to five pages of 32 cards each.
-      jsonBody(FrameSettingsUpdateSchema, { limit: 65_536 }),
+      jsonBody(FrameSettingsUpdateSchema, { limit: SETTINGS_BYTES }),
       stillSignedIn(signedOut),
       async (c) => c.json(await frame.owner.save(c.req.valid('json'))),
     )

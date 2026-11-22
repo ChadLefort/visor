@@ -98,8 +98,8 @@ export const ContextRing = ({ ticketKey, context, ...open }: ContextRingProps) =
 type UsageRingProps = { usage?: ProviderUsageSnapshot };
 
 /**
- * The account's fullest usage window, like the week, as the status line's meters show it, or a
- * work Anthropic account's extra usage spend against its monthly limit.
+ * The account's fullest usage window, like the week, as the status line's meters show it, or an
+ * Anthropic account's extra usage spend against its monthly limit.
  */
 export const UsageRing = ({ usage }: UsageRingProps) => {
   const primary = usage?.primary;

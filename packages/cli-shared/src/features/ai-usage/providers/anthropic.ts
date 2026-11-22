@@ -122,10 +122,10 @@ const utilizationOf = (bucket: Record<string, unknown>) =>
     : null;
 
 /**
- * The plan's windows, and extra usage while it's switched on. Its spend comes along when it's
- * asked for, and gives its share when Anthropic leaves that out.
+ * The plan's windows, and extra usage while it's switched on, with what it has cost, which gives
+ * its share when Anthropic leaves that out.
  */
-const extractAnthropicBuckets = (data: Record<string, unknown>, spend: boolean) => {
+const extractAnthropicBuckets = (data: Record<string, unknown>) => {
   const buckets: AnthropicBucket[] = [];
 
   for (const [order, { key, label, windowMinutes }] of BUCKETS.entries()) {
@@ -138,7 +138,7 @@ const extractAnthropicBuckets = (data: Record<string, unknown>, spend: boolean) 
     // Extra usage is monthly paid credits, reported even while it is switched off.
     if (extra && bucket.is_enabled !== true) continue;
 
-    const amount = extra && spend ? extraUsageAmount(bucket) : undefined;
+    const amount = extra ? extraUsageAmount(bucket) : undefined;
     const pct = utilizationOf(bucket) ?? amountShare(amount);
 
     if (pct === null && !amount) continue;
@@ -232,11 +232,10 @@ const anthropicGet = (token: string, path: string, options: UsageRequestOptions)
     headers: { Authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20' },
   });
 
-/** An account's windows, with what its extra usage has cost when `spend` asks for it. */
+/** An account's windows, with what its extra usage has cost. */
 export const fetchAnthropicUsage = async (
   token: string,
   options: UsageRequestOptions = {},
-  spend = false,
 ): Promise<ProviderResult> => {
   try {
     const response = await anthropicGet(token, 'usage', options);
@@ -250,7 +249,7 @@ export const fetchAnthropicUsage = async (
       return createAnthropicError(apiError);
     }
 
-    const buckets = [...extractAnthropicBuckets(data, spend), ...extractScopedBuckets(data)];
+    const buckets = [...extractAnthropicBuckets(data), ...extractScopedBuckets(data)];
 
     if (buckets.length === 0) {
       return {
@@ -315,8 +314,7 @@ const piSignInRequired = (): ProviderResult => ({
   signInRequired: true,
 });
 
-// Pi's Anthropic sign-in, which Pi refreshes and saves itself when it's about to expire. It's the
-// work account, billed by its extra usage, so that comes with what it has cost.
+// Pi's Anthropic sign-in, which Pi refreshes and saves itself when it's about to expire.
 const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<ProviderResult | null> => {
   const host = await (options.host ?? usageHost)();
   const pi = await host.anthropicToken();
@@ -337,7 +335,7 @@ const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<Provider
   options.onSource?.('pi-oauth');
 
   const [result, accountName] = await Promise.all([
-    fetchAnthropicUsage(pi.token, options, true),
+    fetchAnthropicUsage(pi.token, options),
     anthropicAccountName(pi.token, options),
   ]);
 

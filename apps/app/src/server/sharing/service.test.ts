@@ -218,13 +218,22 @@ test('a linked instance the group knows by its proxy address can rename, and its
     linkedAddress: 'https://lab.home.example',
   });
 
-  await service.setEnabled(true);
+  // Settings shows the address the advert sends: the group's, then the owner's own.
+  const advertised = () =>
+    spawned
+      .at(-1)
+      ?.find((arg) => arg.startsWith('url='))
+      ?.slice(4);
+
+  expect((await service.setEnabled(true)).url).toBe('https://lab.home.example');
+  expect(advertised()).toBe('https://lab.home.example');
   expect((await service.setName('tower')).hostname).toBe('visor-tower.local');
   expect(shared.at(-1)).toEqual({ address: '10.0.1.20', hostname: 'visor-tower.local' });
-  expect((await service.setOwnAddress('https://tower.home.example')).ownAddress).toBe(
-    'https://tower.home.example',
-  );
-  expect(spawned.at(-1)).toContain('url=https://tower.home.example');
+
+  const own = await service.setOwnAddress('https://tower.home.example');
+
+  expect(own.url).toBe('https://tower.home.example');
+  expect(advertised()).toBe(own.url);
   service.close();
 });
 
