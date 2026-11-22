@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { PaneSeen } from '@visor/shared/browser-pane-relay';
+import type { PaneSeen } from '@visor/shared/browser-pane-check';
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
 import type { DesktopApplication } from '../src/desktop/host';

@@ -1,7 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
 import { crc32, deflateSync } from 'node:zlib';
 
-import { LINKED_PARTITION, PANE_OPERATIONS, type PaneSeen } from '@visor/shared/browser-pane-relay';
+import type { PaneSeen } from '@visor/shared/browser-pane-check';
+import { PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
+import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createPaneHost } from './host';

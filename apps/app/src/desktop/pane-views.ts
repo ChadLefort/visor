@@ -3,7 +3,7 @@ import {
   PANE_SEEN_KEEP_MS,
   PaneNonceSchema,
   type PaneSeen,
-} from '@visor/shared/browser-pane-relay';
+} from '@visor/shared/browser-pane-check';
 
 const MAX_BURNED = 256;
 const MAX_REPORTING = 16;

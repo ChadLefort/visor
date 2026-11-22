@@ -1,9 +1,9 @@
 import { readBoundedJson } from '@visor/shared/bounded-body';
+import { PaneRefusalSchema } from '@visor/shared/browser-pane-refusal';
 import {
   PANE_LINK_PATH,
   PANE_OPERATIONS,
   type PaneOperation,
-  PaneRefusalSchema,
   type PaneRequest,
   type PaneResponse,
 } from '@visor/shared/browser-pane-relay';

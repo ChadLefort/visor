@@ -4,7 +4,7 @@ import {
   PANE_CHECK_PATH,
   PANE_CHECK_WAIT_MS,
   type PaneSeen,
-} from '@visor/shared/browser-pane-relay';
+} from '@visor/shared/browser-pane-check';
 
 import { connect } from '@/server/browser/cdp';
 import type { Target } from '@/server/browser/desktop';

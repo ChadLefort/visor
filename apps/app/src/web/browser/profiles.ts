@@ -1,4 +1,4 @@
-import { LINKED_PARTITION } from '@visor/shared/browser-pane-relay';
+import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import { isGeneralChat, type Ticket } from '@visor/shared/types';
 import { hasFields, isStringList, latest, persistedStore } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';

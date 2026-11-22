@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { LINKED_PARTITION } from '@visor/shared/browser-pane-relay';
+import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import type { Ticket } from '@visor/shared/types';
 
 import { browserProfile, projectProfile } from './profiles';

@@ -3,7 +3,7 @@ import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import type { Context } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import type { PaneSeen } from '@visor/shared/browser-pane-relay';
+import type { PaneSeen } from '@visor/shared/browser-pane-check';
 import type { SettingsValues } from '@visor/shared/settings';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { eventually } from '@visor/testing/eventually.fixture';

@@ -4,7 +4,7 @@ import {
   PANE_CHECK_PATH,
   PANE_SEEN_KEEP_MS,
   type PaneSeen,
-} from '@visor/shared/browser-pane-relay';
+} from '@visor/shared/browser-pane-check';
 
 import { createPaneViews } from './pane-views';
 

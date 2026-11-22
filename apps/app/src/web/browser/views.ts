@@ -1,4 +1,4 @@
-import { LINKED_PARTITION } from '@visor/shared/browser-pane-relay';
+import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import type { Ticket } from '@visor/shared/types';
 

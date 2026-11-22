@@ -2,7 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
-import type { PanePageRefusal } from '@visor/shared/browser-pane-relay';
+import type { PanePageRefusal } from '@visor/shared/browser-pane-refusal';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import escapeStringRegexp from 'escape-string-regexp';
 import type { LRUCache } from 'lru-cache';

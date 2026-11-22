@@ -1,4 +1,4 @@
-import { PANE_CHECK_PATH, type PaneSeen } from '@visor/shared/browser-pane-relay';
+import { PANE_CHECK_PATH, type PaneSeen } from '@visor/shared/browser-pane-check';
 import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 
 import { desktopBrowserMarker } from '@/server/browser/desktop';

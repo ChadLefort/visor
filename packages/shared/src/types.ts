@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { BrowserPartitionSchema } from './browser-pane-relay';
+import { BrowserPartitionSchema } from './browser-partition';
 import { ImageAttachmentsSchema } from './images/attachments';
 import { ServiceIdSchema } from './managed-protocol';
 import { ProjectColorSchema, ProjectIconSchema } from './projects';

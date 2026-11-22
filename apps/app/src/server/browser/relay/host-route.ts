@@ -1,8 +1,5 @@
-import {
-  PANE_OPERATIONS,
-  PANE_REFUSAL_STATUS,
-  type PaneOperation,
-} from '@visor/shared/browser-pane-relay';
+import { PANE_REFUSAL_STATUS } from '@visor/shared/browser-pane-refusal';
+import { PANE_OPERATIONS, type PaneOperation } from '@visor/shared/browser-pane-relay';
 import { Hono } from 'hono';
 import type * as z from 'zod/mini';
 

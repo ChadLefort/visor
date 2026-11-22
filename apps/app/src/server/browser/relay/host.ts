@@ -1,8 +1,8 @@
 import { getLogger } from '@logtape/logtape';
+import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 import {
   PANE_OPERATIONS,
   type PaneOperation,
-  type PaneRefusal,
   type PaneResponse,
 } from '@visor/shared/browser-pane-relay';
 import type { SettingsValues } from '@visor/shared/settings';
