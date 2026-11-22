@@ -3,6 +3,7 @@ import {
   FRAME_APP_HEADER,
   FRAME_AUTHORITIES_MAX,
   FRAME_CA_HEADER,
+  FRAME_CARD_BYTES,
   FRAME_COOKIE,
   FRAME_PAGE_CARDS_MAX,
   FRAME_PAGES_MAX,
@@ -70,12 +71,9 @@ const COOKIE_SECONDS = 400 * 24 * 60 * 60;
 const STREAM_BACKLOG = 1024 * 1024;
 const MAX_IN_FLIGHT = 32;
 
-// A card with every field at its longest, its title in three-byte characters, is under this.
-const CARD_BYTES = 1024;
-
 // The largest layout the schema allows, with room for the idle cards and the other settings.
 const SETTINGS_BYTES =
-  FRAME_TABS_MAX * FRAME_PAGES_MAX * FRAME_PAGE_CARDS_MAX * CARD_BYTES + 65_536;
+  FRAME_TABS_MAX * FRAME_PAGES_MAX * FRAME_PAGE_CARDS_MAX * FRAME_CARD_BYTES + 65_536;
 
 /**
  * A comment keeps the connection open each heartbeat without waking the page; every sixth, about

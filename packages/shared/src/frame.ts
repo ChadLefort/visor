@@ -828,6 +828,9 @@ export const FrameCardSchema = z.object({
 
 export type FrameCard = z.infer<typeof FrameCardSchema>;
 
+/** A card with every field at its longest, its title in three-byte characters, is under this as JSON. */
+export const FRAME_CARD_BYTES = 1024;
+
 /** A tab has at most this many pages. */
 export const FRAME_PAGES_MAX = 5;
 
