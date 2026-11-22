@@ -3,30 +3,19 @@ import type { Instance } from '@visor/shared/instances';
 
 import { createAwayWatch } from '@/server/cache/away';
 import { createPromiseCache } from '@/server/cache/promises';
+import { BRIEF_CALL_MS, knock, type PeerFetch } from '@/server/link/peer-call';
 
 const logger = getLogger(['visor', 'instances', 'status']);
 
 /** Whether each listed instance answers right now, by its URL. */
 type InstanceStatus = Record<string, boolean>;
 
-const TIMEOUT_MS = 2500;
 const FRESH_MS = 15_000;
-/** How long one that didn't answer waits before it's checked again, whether anyone polls or not. */
-export const AWAY_MS = 30_000;
-
-/** Fetches one address; the caller may add what it trusts. */
-type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 // Any answer below 500 is the instance itself; a proxy in front of one that's down says 502 or 504.
-const answers = async (url: string, fetcher: Fetcher) => {
+const answers = async (url: string, fetcher: PeerFetch) => {
   try {
-    const response = await fetcher(`${url}/`, {
-      method: 'HEAD',
-      redirect: 'manual',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-
-    return response.status < 500;
+    return (await knock(fetcher, url, BRIEF_CALL_MS)).status < 500;
   } catch {
     // A failed probe marks the instance offline without trusting the address.
 
@@ -42,7 +31,7 @@ const answers = async (url: string, fetcher: Fetcher) => {
  */
 export const createInstanceStatus = (
   instances: () => Promise<readonly Instance[]>,
-  fetcher: Fetcher = fetch,
+  fetcher: PeerFetch = fetch,
 ) => {
   const cache = createPromiseCache<undefined, InstanceStatus>({
     ttlMs: FRESH_MS,
@@ -70,7 +59,6 @@ export const createInstanceStatus = (
   };
 
   const away = createAwayWatch({
-    retryMs: AWAY_MS,
     ask: recheck,
     changed: (url, gone) => {
       logger.info('Instance {position} is {state}.', {

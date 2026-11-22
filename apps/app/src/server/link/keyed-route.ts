@@ -21,6 +21,7 @@ import { type Context, Hono } from 'hono';
 import type { PublicEnv } from '@/lib/http/middleware.server';
 import { readBody } from '@/lib/http/response.server';
 import { linked, UNKNOWN_INSTANCE } from '@/server/link/middleware';
+import { PAIRING_BODY_BYTES } from '@/server/link/pairing';
 import { RECORDS_BODY_BYTES } from '@/server/link/records';
 import { LINK_BODY_BYTES } from '@/server/link/trade';
 import type { Application } from '@/server/runtime/application.ts';
@@ -41,7 +42,9 @@ export const createLinkedServerRoutes = (
     // Linking with a matching code, before there's a key: limited, and nothing secret until both
     // owners confirm.
     .post(LINK_PAIR_PATH, async (c) => {
-      const { status, body } = await app.pairing.receive(await readBody(c.req.raw, 32_768));
+      const { status, body } = await app.pairing.receive(
+        await readBody(c.req.raw, PAIRING_BODY_BYTES),
+      );
 
       return c.json(body, status);
     })

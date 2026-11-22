@@ -24,6 +24,8 @@ const wired = (wire: Wire): typeof fetch =>
   }) as typeof fetch;
 
 const side = (url: string, ca: string, name: string, wire: Wire, linked = false) => {
+  const members: { url: string }[] = [];
+
   const calls = {
     joined: [] as unknown[][],
     pinned: [] as string[],
@@ -37,7 +39,7 @@ const side = (url: string, ca: string, name: string, wire: Wire, linked = false)
     holder: async () => undefined,
     found: async () => ({ url: CAKE }),
     link: {
-      view: () => ({ linked, members: [] }),
+      view: () => ({ linked, members }),
       invite: async ({ origin }) => ({ code: inviteCode(origin, TOKEN) }),
       joinPinned: async (...args) => {
         calls.joined.push(args);
@@ -53,7 +55,7 @@ const side = (url: string, ca: string, name: string, wire: Wire, linked = false)
     fetch: wired(wire),
   };
 
-  return { pairing: createPairing(options), calls };
+  return { pairing: createPairing(options), calls, members };
 };
 
 const pair = () => {
@@ -85,6 +87,10 @@ test('both sides show the same code, and Cake joins Mac M3 once both owners conf
   expect(cake.calls.joined).toEqual([[inviteCode(M3, TOKEN), CAKE, m3Ca]]);
   expect(cake.calls.adopted).toEqual([M3]);
   expect(cake.pairing.view().incoming?.state).toBe('linked');
+
+  // Mac M3's side reads linked once Cake shows up in its group.
+  m3.members.push({ url: CAKE });
+  expect(m3.pairing.view().outgoing?.state).toBe('linked');
 });
 
 test("a device in between can't make the codes match", async () => {

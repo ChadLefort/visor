@@ -180,6 +180,9 @@ const signCertificate = (parts: CertificateParts) => {
   return pem('CERTIFICATE', sequence(tbs, ECDSA_SHA256, bitString(signature)));
 };
 
+/** A certificate's SHA-256 as Node writes it, which link codes hash, so it must never change. */
+export const certificateFingerprint = (pem: string) => new X509Certificate(pem).fingerprint256;
+
 const newKeys = () => generateKeyPairSync('ec', { namedCurve: 'P-256' });
 
 /**

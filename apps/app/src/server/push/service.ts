@@ -17,6 +17,7 @@ import {
 import { parseRequest } from '@visor/shared/responses';
 
 import type { SecretRow } from '@/server/database/secret-rows';
+import { PEER_CALL_MS } from '@/server/link/peer-call';
 import { certificateError } from '@/server/link/tls-errors';
 
 import { createActivitySync } from './activities';
@@ -206,7 +207,7 @@ const forward = async ({ options }: PushState, notice: PushNotice) => {
     body: JSON.stringify(notice),
     // Signed with the link key, so it goes only where it was meant to.
     redirect: 'error',
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(PEER_CALL_MS),
   })
     .then(async (response) => {
       await response.body?.cancel().catch(() => {

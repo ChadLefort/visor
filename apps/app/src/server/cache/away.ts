@@ -1,6 +1,7 @@
+/** How long one that didn't answer waits before it's asked again, whether anyone polls or not. */
+export const AWAY_RETRY_MS = 30_000;
+
 type AwayOptions = {
-  /** How long one that didn't answer waits before it's asked again. */
-  retryMs: number;
   /** Asks one again: whether it answered, or undefined once it's no longer one to ask about. */
   ask: (key: string) => Promise<boolean | undefined>;
   /** It went away, or came back. */
@@ -14,7 +15,7 @@ type Away = { reason: string; timer: ReturnType<typeof setTimeout> };
  * from what's known, so they never wait on it, and the timer keeps what's known fresh whether
  * anyone polls or not, so the first poll after a quiet spell finds one that's back.
  */
-export const createAwayWatch = ({ retryMs, ask, changed }: AwayOptions) => {
+export const createAwayWatch = ({ ask, changed }: AwayOptions) => {
   const away = new Map<string, Away>();
 
   const answered = (key: string) => {
@@ -38,7 +39,7 @@ export const createAwayWatch = ({ retryMs, ask, changed }: AwayOptions) => {
       if (answer === undefined) away.delete(key);
       else if (answer) answered(key);
       else entry.timer = later(key);
-    }, retryMs);
+    }, AWAY_RETRY_MS);
 
     timer.unref?.();
 

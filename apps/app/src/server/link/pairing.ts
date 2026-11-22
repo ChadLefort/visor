@@ -1,30 +1,36 @@
-import { createHash, randomBytes, timingSafeEqual, X509Certificate } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { readBoundedJson } from '@visor/shared/bounded-body';
 import { plainFingerprint } from '@visor/shared/certificates';
 import {
   InstanceColorSchema,
   InstanceIconSchema,
   InstanceNameSchema,
 } from '@visor/shared/instances';
-import { LINK_PAIR_PATH, type PairingSide, type PairingView } from '@visor/shared/link';
+import {
+  LINK_PAIR_PATH,
+  PairingIdSchema,
+  type PairingSide,
+  type PairingView,
+} from '@visor/shared/link';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { isOwnAddress } from '@visor/shared/sharing';
 import * as z from 'zod';
 
 import { createRateLimit } from '@/server/runtime/rate-limit';
+import { certificateFingerprint } from '@/server/sharing/authority';
 
 import { AuthoritySchema, parseInviteCode } from './config';
-import { unreachable } from './trade';
+import { peerRefusal, postToPeer } from './peer-call';
 
 const logger = getLogger(['visor', 'link', 'pairing']);
 
 const INCOMING_MS = 3 * 60_000;
 const OUTGOING_MS = 5 * 60_000;
-const CALL_MS = 10_000;
-const BODY_BYTES = 32_768;
 const REQUESTS_PER_MINUTE = 20;
+
+/** The largest pairing step either side sends or answers. */
+export const PAIRING_BODY_BYTES = 32_768;
 
 type Own = { name: string; color?: string; icon?: string };
 
@@ -48,8 +54,6 @@ export type PairingOptions = {
   now?: () => number;
 };
 
-const fingerprint = (pem: string) => new X509Certificate(pem).fingerprint256;
-
 const sha256 = (text: string) => createHash('sha256').update(text).digest();
 
 /**
@@ -67,8 +71,8 @@ export const matchingCode = (
     sha256(
       [
         'visor-link-1',
-        fingerprint(responderCa),
-        fingerprint(initiatorCa),
+        certificateFingerprint(responderCa),
+        certificateFingerprint(initiatorCa),
         initiatorNonce,
         responderNonce,
       ].join('|'),
@@ -91,18 +95,18 @@ const StepSchema = z.discriminatedUnion('step', [
     ca: AuthoritySchema,
     commit: z.string().regex(/^[0-9a-f]{64}$/),
   }),
-  z.object({ step: z.literal('reveal'), id: NonceSchema, nonce: NonceSchema }),
+  z.object({ step: z.literal('reveal'), id: PairingIdSchema, nonce: NonceSchema }),
   z.object({
     step: z.literal('confirm'),
-    id: NonceSchema,
+    id: PairingIdSchema,
     invite: z.string().max(4096),
     holder: z.string().max(2048).refine(isOwnAddress),
   }),
-  z.object({ step: z.literal('cancel'), id: NonceSchema }),
+  z.object({ step: z.literal('cancel'), id: PairingIdSchema }),
 ]);
 
 const RequestAnswerSchema = z.object({
-  id: NonceSchema,
+  id: PairingIdSchema,
   ca: AuthoritySchema,
   nonce: NonceSchema,
   name: InstanceNameSchema,
@@ -157,25 +161,19 @@ const live = <T extends { until: number; state: PairingSide['state'] }>(
 // The first step goes out before either side trusts the other, so it carries nothing secret, and
 // what comes back counts only once both owners see the same code. Every later step is pinned.
 const send = async (state: PairingState, url: string, body: unknown, ca?: string) => {
-  const response = await (state.options.fetch ?? fetch)(`${url}${LINK_PAIR_PATH}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    redirect: 'error',
-    tls: ca ? { ca: [ca] } : { rejectUnauthorized: false },
-    signal: AbortSignal.timeout(CALL_MS),
-  }).catch((error: unknown) => {
-    throw unreachable(url, error);
-  });
+  const { response, value } = await postToPeer(
+    state.options.fetch ?? fetch,
+    url,
+    LINK_PAIR_PATH,
+    body,
+    {
+      redirect: 'error',
+      tls: ca ? { ca: [ca] } : { rejectUnauthorized: false },
+      limit: PAIRING_BODY_BYTES,
+    },
+  );
 
-  const value = await readBoundedJson(response.body, { limit: BODY_BYTES }).catch(() => undefined);
-  const error = z.object({ error: z.string().max(300) }).safeParse(value);
-
-  if (!response.ok)
-    throw new WorkflowControlError(
-      'invalid-request',
-      error.success ? error.data.error : `${new URL(url).host} didn't take the link request.`,
-    );
+  if (!response.ok) throw refuse(peerRefusal(url, value));
 
   return value;
 };
@@ -203,7 +201,7 @@ const start = async (state: PairingState, id: string) => {
     }),
   );
 
-  if (found.ca && plainFingerprint(fingerprint(answer.ca)) !== found.ca)
+  if (found.ca && plainFingerprint(certificateFingerprint(answer.ca)) !== found.ca)
     throw refuse("That Visor's certificate isn't the one it advertised.");
 
   await send(state, found.url, { step: 'reveal', id: answer.id, nonce: mine }, answer.ca);
@@ -265,18 +263,21 @@ const joinIfBoth = async (state: PairingState, incoming: Incoming) => {
   }
 };
 
+// Linked once the other instance is in the group, which joining it puts it in.
+const outgoingState = (state: PairingState, outgoing: Outgoing) =>
+  outgoing.state === 'waiting' &&
+  state.options.link.view().members?.some((member) => member.url === outgoing.url)
+    ? 'linked'
+    : outgoing.state;
+
 const view = (state: PairingState): PairingView => {
   const outgoing = live(state, state.outgoing);
   const incoming = live(state, state.incoming);
 
-  if (
-    outgoing?.state === 'waiting' &&
-    state.options.link.view().members?.some((member) => member.url === outgoing.url)
-  )
-    outgoing.state = 'linked';
-
   return {
-    ...(outgoing ? { outgoing: sideOf(outgoing) } : {}),
+    ...(outgoing
+      ? { outgoing: sideOf({ ...outgoing, state: outgoingState(state, outgoing) }) }
+      : {}),
     // Its code shows only once the other side revealed its nonce.
     ...(incoming?.code ? { incoming: sideOf(incoming) } : {}),
   };

@@ -6,6 +6,7 @@ import type { SecretRow } from '@/server/database/secret-rows';
 import { createSerial } from '@/server/runtime/serialize';
 
 import {
+  certificateFingerprint,
   createAuthority,
   issueLeaf,
   issueOwnLeaf,
@@ -47,7 +48,7 @@ export class UnreadableCertificatesError extends Error {
 /** The authority's certificate as phones and keychains take it, with its SHA-256 to show and pin. */
 export const publicAuthority = (certificate: string) => ({
   certificate,
-  fingerprint: new X509Certificate(certificate).fingerprint256,
+  fingerprint: certificateFingerprint(certificate),
   der: new Uint8Array(new X509Certificate(certificate).raw),
 });
 
