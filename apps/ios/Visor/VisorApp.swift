@@ -10,6 +10,7 @@ struct VisorApp: App {
   init() {
     Fonts.register()
     Fonts.styleTitles()
+    Chrome.styleSegments()
     VisorIntents.handler = IntentHandler()
   }
 

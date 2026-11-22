@@ -47,6 +47,18 @@ struct TintedIcon: View {
   }
 }
 
+enum Chrome {
+  /// Segmented pickers mark the chosen segment as the tab bar marks its tab: a dark pill with the
+  /// accent, instead of the system's light grey. The colors read the theme each time they draw.
+  static func styleSegments() {
+    let control = UISegmentedControl.appearance()
+
+    control.selectedSegmentTintColor = UIColor { _ in UIColor(Palette.bg) }
+    control.setTitleTextAttributes([.foregroundColor: UIColor { _ in UIColor(Palette.accent) }], for: .selected)
+    control.setTitleTextAttributes([.foregroundColor: UIColor { _ in UIColor(Palette.text) }], for: .normal)
+  }
+}
+
 /// Visor's name as the brand sets it: capitals in a light JetBrains Mono, tracked wide.
 struct Wordmark: View {
   var size: CGFloat = 22
