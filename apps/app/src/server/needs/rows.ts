@@ -16,7 +16,7 @@ import {
   undismissedNeeds,
 } from '@visor/shared/needs-you-dismissals';
 import type { NeedAction, NeedRow } from '@visor/shared/needs-you-rows';
-import { priorityItems, type RemoteItem, remoteItems } from '@visor/shared/priority';
+import { linkedPlace, priorityItems, type RemoteItem, remoteItems } from '@visor/shared/priority';
 import type { Todo } from '@visor/shared/todo-list';
 import { isChat, remoteWaitingLabel, stageNameOf, type Ticket } from '@visor/shared/types';
 
@@ -46,13 +46,37 @@ export type NeedsInput = {
   shared?: NeedsYouItem[];
 };
 
+type OwnInput = Omit<NeedsInput, 'linked' | 'shared'>;
+
 // Without Jira there's no board to wait for; with it, an unread board isn't an empty one.
-const needSources = ({ dashboard, clock, pulls, jira, issues, board }: NeedsInput) => ({
+const needSources = ({ dashboard, clock, pulls, jira, issues, board }: OwnInput) => ({
   pulls,
   issues: jira ? issues : [],
   board,
   calendar: calendarInput(dashboard, clock),
 });
+
+// This instance's own handoffs, reminders and alerts, less those an agent's row already stands for.
+const ownNeeds = (input: OwnInput, shown: ReadonlySet<string>) => [
+  ...modelNeeds(input.dashboard.modelAvailability?.fallbacks),
+  ...serverNeeds(input.dashboard.servers),
+  ...needsYouItems({ ...needSources(input), shown }),
+];
+
+/**
+ * This instance's own rows for its linked instances, without its conversations, which they already
+ * hear about, and without those dismissed here.
+ */
+export const sharedNeeds = (input: OwnInput) => {
+  const { dashboard, clock } = input;
+  const shown = new Set(priorityItems(dashboard, clock.now).waiting.map(({ key }) => key));
+
+  return undismissedNeeds(
+    ownNeeds(input, shown).toSorted(byUrgency),
+    dashboard.needDismissals,
+    clock.now,
+  );
+};
 
 const fromNeed = (need: NeedsYouItem): NeedEntry => ({ kind: 'need', need });
 
@@ -91,11 +115,7 @@ export const needRows = (input: NeedsInput): NeedEntry[] => {
   const there = priorityItems({ tickets: remoteItems(input.linked) }, clock.now).waiting;
   const shown = new Set([...here, ...there].map(({ key }) => key));
 
-  const own = [
-    ...modelNeeds(dashboard.modelAvailability?.fallbacks),
-    ...serverNeeds(dashboard.servers),
-    ...needsYouItems({ ...needSources(input), shown }),
-  ];
+  const own = ownNeeds(input, shown);
 
   const handoffs = undismissedNeeds(
     [...own, ...fromPeers(input.shared ?? [], own, shown)].toSorted(byUrgency),
@@ -233,9 +253,6 @@ const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] 
   return [SNOOZE];
 };
 
-/** The linked instance a linked conversation waits on the owner on: its own, or the one it asked. */
-export const linkedPlace = (item: RemoteItem) => item.remoteWaiting?.instance ?? item.instance;
-
 const linkedDetail = (item: RemoteItem) => {
   const on = linkedPlace(item).name;
 
@@ -251,13 +268,13 @@ const linkedDetail = (item: RemoteItem) => {
 };
 
 /** The answers a conversation's question offers; none when it doesn't ask one. */
-export const offeredBy = (ticket: Ticket, answers: string[]) => (ticket.question ? answers : []);
+const offeredBy = (ticket: Ticket, answers: string[]) => (ticket.question ? answers : []);
 
 /**
  * A row in words, each clipped to `max`: an agent's by what it waits on, with what a tap may do
  * here; a linked instance's, answered there, by where it waits; anything else by what to do and why.
  */
-export const needView = (source: NeedEntry, answers: string[], max: number): NeedView => {
+const needView = (source: NeedEntry, answers: string[], max: number): NeedView => {
   if (source.kind === 'item') {
     const ticket = source.item;
 
@@ -299,6 +316,17 @@ export const needView = (source: NeedEntry, answers: string[], max: number): Nee
         : [DISMISS],
   };
 };
+
+/**
+ * Needs you as `needRows` lists it, each row worded within `max` with the answers its question
+ * offers, for a client that draws its own rows from Visor's words, like the frame.
+ */
+export const needViews = (input: NeedsInput, answers: (ticket: Ticket) => string[], max: number) =>
+  needRows(input).map((entry) => {
+    const offered = entry.kind === 'item' ? offeredBy(entry.item, answers(entry.item)) : [];
+
+    return { entry, offered, view: needView(entry, offered, max) };
+  });
 
 // Long enough for a sentence, short enough for a row on a phone.
 const TEXT_MAX = 200;

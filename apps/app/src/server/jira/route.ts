@@ -9,7 +9,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
+import { afterWrites, type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
 import { ok, panelFailure, type Panels, search, ticket } from '@/server/integrations/panel-http';
 
 import { JIRA_READ_FAILED } from './panel';
@@ -59,11 +59,13 @@ export const createJiraImageRoutes = ({ jira }: Panels) =>
       image(() => jira().attachment(c.req.valid('param').id, c.req.raw.signal)),
     );
 
-export const createJiraRoutes = (panels: Panels) => {
+/** `wrote` hears each write, which can change the issues Needs you reads. */
+export const createJiraRoutes = (panels: Panels, wrote: () => void) => {
   const { jira, jiraBoards: boards } = panels;
 
   return new Hono<ApiEnv>()
     .onError(panelFailure(JIRA_READ_FAILED))
+    .use('/jira/*', afterWrites(wrote))
     .get('/jira/connection', async (c) => c.json(await connection(panels, c.req.raw.signal)))
     .get('/jira/boards', async (c) => c.json(await boards.list(c.req.raw.signal)))
     .get('/jira/boards/search', search, async (c) => {

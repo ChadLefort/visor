@@ -41,9 +41,9 @@ import type { Message, Ticket } from '@visor/shared/types';
 import { createPromiseCache } from '@/server/cache/promises';
 import { clip } from '@/server/chats/text';
 import type { SecretRows } from '@/server/database/secret-rows';
+import { createAnswerCache, offeredAnswers } from '@/server/needs/answers';
 
 import { createFrameActions, type FrameOperations } from './actions';
-import { createAnswerCache } from './answers';
 import { createFrameAppFile } from './app-file';
 import { createFrameAppUpdates, type FrameAppUpdates } from './app-update';
 import { authorityFingerprint, type FrameAuthoritiesSource, frameTrust } from './authorities';
@@ -789,7 +789,7 @@ export const createFrame = (dependencies: FrameDependencies) => {
     operations: dependencies.operations,
     dashboard: dependencies.dashboard,
     needs: (dashboard, offered) => frameNeeds(dashboard, clockOf(parts), offered),
-    answers: (ticket) => answers(ticket, true),
+    answers: (ticket) => dependencies.messages(ticket.key).then(offeredAnswers, () => []),
     now,
     timeZone: dependencies.timeZone,
   });

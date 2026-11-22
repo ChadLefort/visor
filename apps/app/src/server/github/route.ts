@@ -12,7 +12,7 @@ import {
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
+import { afterWrites, type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
 import { fetchImage } from '@/server/images/remote-image';
 import { ok, panelFailure, type Panels, search, ticket } from '@/server/integrations/panel-http';
 
@@ -255,9 +255,11 @@ const createGithubCiRoutes = ({ github }: Panels) =>
       return c.json(ok);
     });
 
-export const createGithubRoutes = (panels: Panels) =>
+/** `wrote` hears each write, which can change what Needs you reads of a pull request. */
+export const createGithubRoutes = (panels: Panels, wrote: () => void) =>
   new Hono<ApiEnv>()
     .onError(panelFailure(GITHUB_READ_FAILED))
+    .use('/github/*', afterWrites(wrote))
     .route('/', createGithubReadRoutes(panels))
     .route('/', createGithubWriteRoutes(panels))
     .route('/', createGithubCiRoutes(panels));

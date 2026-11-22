@@ -9,9 +9,16 @@ import type { Message } from '@visor/shared/types';
 import { sidebarLayout, viewById, viewShown } from '@visor/shared/views';
 
 import { createPromiseCache, within } from '@/server/cache/promises';
-import { createAnswerCache } from '@/server/frame/answers';
 
-import { needDismissals, type NeedEntry, needRow, needRows, unlistedDismissedTodos } from './rows';
+import { createAnswerCache } from './answers';
+import {
+  needDismissals,
+  type NeedEntry,
+  needRow,
+  needRows,
+  sharedNeeds,
+  unlistedDismissedTodos,
+} from './rows';
 
 /** What Needs you reads, each the app's own. */
 export type NeedsDependencies = {
@@ -112,7 +119,6 @@ const lookUp = (todos: NeedsDependencies['todos'], ids: string[]) =>
   ids.length ? todos(ids).catch(() => undefined) : Promise.resolve([]);
 
 type Reads = {
-  linked: () => Promise<Read<LinkedNeedsNow>>;
   pulls: () => Promise<Read<GithubPulls>>;
   issues: () => Promise<Read<JiraIssue[]>>;
 };
@@ -121,9 +127,9 @@ type Reads = {
 const peersAnswered = (peers: Read<LinkedNeedsNow>) =>
   peers.value !== undefined && peers.value.every((entry) => !entry.error);
 
-// What Needs you is made from: the dashboard's own parts, then linked instances, and GitHub and
+// What Needs you reads beside the dashboard and linked instances: the default board, and GitHub and
 // Jira only where the rail offers their views.
-const readInput = async (dependencies: NeedsDependencies, reads: Reads, dashboard: Dashboard) => {
+const readSources = async (dependencies: NeedsDependencies, reads: Reads, dashboard: Dashboard) => {
   const views = {
     off: sidebarLayout(dashboard.sidebar).off,
     gh: dependencies.gh(),
@@ -133,24 +139,18 @@ const readInput = async (dependencies: NeedsDependencies, reads: Reads, dashboar
   const gh = viewShown(viewById('github'), views);
   const jira = viewShown(viewById('jira'), views);
 
-  const [peers, prs, tickets, board] = await Promise.all([
-    reads.linked(),
+  const [prs, tickets, board] = await Promise.all([
     gh ? reads.pulls() : NOT_OFFERED,
     jira ? reads.issues() : NOT_OFFERED,
     dependencies.board(),
   ]);
 
   return {
-    peers,
     prs,
     tickets,
     jira,
     board,
-    // Linked instances too, so a row one of them lists isn't taken as gone while it's away.
-    loaded:
-      (!gh || prs.value !== undefined) &&
-      (!jira || tickets.value !== undefined) &&
-      peersAnswered(peers),
+    loaded: (!gh || prs.value !== undefined) && (!jira || tickets.value !== undefined),
   };
 };
 
@@ -172,23 +172,20 @@ const ownRows = async (
 ): Promise<NeedsYouItem[]> => {
   const dashboard = await dependencies.dashboard();
 
-  const { prs, tickets, jira, board } = await readInput(
+  const { prs, tickets, jira, board } = await readSources(
     dependencies,
-    { linked: async () => NOT_OFFERED, pulls: () => pulls.read(0), issues: () => issues.read(0) },
+    { pulls: () => pulls.read(0), issues: () => issues.read(0) },
     dashboard,
   );
 
-  const sources = needRows({
+  return sharedNeeds({
     dashboard,
     clock: { now, timeZone: dependencies.timeZone() },
-    linked: [],
     pulls: prs.value,
     jira,
     issues: tickets.value,
     board,
   });
-
-  return sources.flatMap((source) => (source.kind === 'need' ? [source.need] : []));
 };
 
 // Undefined when they can't be read in time, so the instance asking still hears what this one has
@@ -208,7 +205,7 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
   const pulls = sharedRead(dependencies.pulls, PULLS_FRESH, timing);
   const issues = sharedRead(dependencies.issues, ISSUES_FRESH, timing);
 
-  const reads = { linked: linked.read, pulls: pulls.read, issues: issues.read };
+  const reads = { pulls: pulls.read, issues: issues.read };
 
   const answers = createAnswerCache(dependencies.messages);
 
@@ -228,11 +225,13 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
       const dashboard = await dependencies.dashboard();
       const clock = { now: now(), timeZone: zoneOr(timeZone, dependencies.timeZone) };
 
-      const { peers, prs, tickets, jira, board, loaded } = await readInput(
-        dependencies,
-        reads,
-        dashboard,
-      );
+      const [peers, { prs, tickets, jira, board, ...read }] = await Promise.all([
+        linked.read(),
+        readSources(dependencies, reads, dashboard),
+      ]);
+
+      // Linked instances too, so a row one of them lists isn't taken as gone while it's away.
+      const loaded = read.loaded && peersAnswered(peers);
 
       const input = {
         dashboard,

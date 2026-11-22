@@ -93,6 +93,17 @@ export const parsedBody = <T extends object>(
   });
 
 /** A body that's read, and bounded, like any other, for an action that takes no input. */
+/** Calls `wrote` once a POST is answered, whether it worked or not, before the response goes. */
+export const afterWrites =
+  (wrote: () => void): MiddlewareHandler<ApiEnv> =>
+  async (c, next) => {
+    try {
+      await next();
+    } finally {
+      if (c.req.method === 'POST') wrote();
+    }
+  };
+
 export const anyBody = createMiddleware(async (c, next) => {
   await readBody(c.req.raw);
   await next();

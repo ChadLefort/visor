@@ -5,7 +5,6 @@ import { FRAME_LIMITS, FrameTodaySchema } from '@visor/shared/frame';
 import type { LinkedNow } from '@visor/shared/link';
 import * as z from 'zod/mini';
 
-import { offeredAnswers } from './answers';
 import {
   buildToday,
   frameChat,
@@ -714,35 +713,5 @@ describe("the frame's Needs you", () => {
     );
 
     expect(before?.need.id).not.toBe(after?.need.id);
-  });
-});
-
-describe('offered answers', () => {
-  const message = (overrides: Record<string, unknown>) => ({
-    id: String(Math.random()),
-    role: 'tool' as const,
-    text: '',
-    ...overrides,
-  });
-
-  test('reads suggested replies and question options until the owner writes', () => {
-    const suggest = message({
-      toolName: 'suggest_replies',
-      toolArguments: JSON.stringify({ replies: ['Ship it', ' Wait '] }),
-    });
-
-    const ask = message({
-      toolName: 'ask_question',
-      toolArguments: JSON.stringify({
-        question: 'Which?',
-        options: [{ label: 'A' }, { label: 'B' }],
-      }),
-    });
-
-    expect(offeredAnswers([suggest])).toEqual(['Ship it', 'Wait']);
-    expect(offeredAnswers([suggest, ask])).toEqual(['A', 'B']);
-    expect(offeredAnswers([ask, message({ role: 'user', text: 'A' })])).toEqual([]);
-    expect(offeredAnswers([message({ toolName: 'ask_question', toolArguments: '{' })])).toEqual([]);
-    expect(offeredAnswers([{ ...suggest, error: true }])).toEqual([]);
   });
 });

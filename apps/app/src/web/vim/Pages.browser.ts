@@ -29,21 +29,27 @@ const api = new Hono<ApiEnv>()
   .basePath('/api')
   .route(
     '/',
-    createJiraRoutes({
-      github,
-      jira: () => jira,
-      jiraBoards,
-      pullReview: createPullReview(github, async () => []),
-    }),
+    createJiraRoutes(
+      {
+        github,
+        jira: () => jira,
+        jiraBoards,
+        pullReview: createPullReview(github, async () => []),
+      },
+      () => {},
+    ),
   )
   .route(
     '/',
-    createGithubRoutes({
-      github,
-      jira: () => jira,
-      jiraBoards,
-      pullReview: createPullReview(github, async () => []),
-    }),
+    createGithubRoutes(
+      {
+        github,
+        jira: () => jira,
+        jiraBoards,
+        pullReview: createPullReview(github, async () => []),
+      },
+      () => {},
+    ),
   );
 
 const openPage = async (
