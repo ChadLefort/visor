@@ -135,6 +135,7 @@ final class AppModel {
     homeName = nil
     group.forget()
     show(nil)
+    SpotlightIndex.clear()
     signedOut = true
   }
 
@@ -169,7 +170,7 @@ final class AppModel {
     server = client?.server
     githubInstalled = nil
     live.follow(
-      client, arrived: { [weak self] _ in self?.dashboardArrived() },
+      client, arrived: { [weak self] in self?.dashboardArrived($0) },
       signedOut: { [weak self] in await self?.streamSignedOut() })
     homeSources.attach(client)
     catalog.attach(client)
@@ -196,8 +197,12 @@ final class AppModel {
     }
   }
 
-  private func dashboardArrived() {
+  private func dashboardArrived(_ dashboard: Dashboard) {
     connecting = false
+
+    // Spotlight and Siri find what's on this phone's own Visor, not a linked one being looked at.
+    if viewing == nil { SpotlightIndex.update(dashboard) }
+
     homeSources.dashboardArrived()
 
     // A list that failed to load, while the server restarted say, is read again once it answers.
