@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type ConversationId, type Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
+import { dashboardEventsPath } from '@visor/shared/transport';
 
 import { createBrowserActions } from '@/server/browser/actions';
 import { createChatPanes } from '@/server/browser/panes';
@@ -359,12 +360,16 @@ const windowOf = async (query: string) => {
   return { own: desktopBrowsers.available(), linked: relayedPanes.available() };
 };
 
+// The query the page's stream asks with.
+const queryOf = (window: Parameters<typeof dashboardEventsPath>[0]) =>
+  dashboardEventsPath(window).slice(dashboardEventsPath().length);
+
 test("another computer's window names that computer, and never counts as this instance's own", async () => {
   const cases: [string, { own: boolean; linked: boolean }][] = [
     ['', { own: false, linked: false }],
     ['?desktop=0', { own: false, linked: false }],
-    ['?desktop=1', { own: true, linked: false }],
-    [`?${new URLSearchParams({ desktop: '1', paneHost: MAC })}`, { own: false, linked: true }],
+    [queryOf('own'), { own: true, linked: false }],
+    [queryOf({ paneHost: MAC }), { own: false, linked: true }],
     [`?${new URLSearchParams({ paneHost: MAC })}`, { own: false, linked: true }],
     // A window that names a computer badly is still not this instance's own.
     ['?desktop=1&paneHost=not%20an%20address', { own: false, linked: false }],

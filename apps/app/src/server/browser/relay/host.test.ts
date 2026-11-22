@@ -5,6 +5,7 @@ import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { SCREENSHOT_BYTES } from '@/server/browser/page';
+import { noisyPng } from '@/server/images/noisy-png.fixture';
 
 import { createLentPanes } from './host';
 import { CAKE, MAC, STUDIO } from './link.fixture';
@@ -398,4 +399,17 @@ test('a navigate turned down for its address still makes the earlier numbers sta
   expect(await host.serve('click', cake, { ...page, node: 'e1' }, signal())).toEqual({
     refusal: { code: 'refused', reason: 'stale' },
   });
+});
+
+test('a page whose PNG fits a transcript but not the link comes back as a JPEG that does', async () => {
+  const { host, pane, cake, signal, opened } = setup();
+  const { view } = await opened();
+
+  pane.behaviour.screenshot = noisyPng(700);
+
+  const shot = reply(
+    await host.serve('screenshot', cake, { conversation: 'chat-a', screen: view.id }, signal()),
+  );
+
+  expect(shot.mimeType).toBe('image/jpeg');
 });
