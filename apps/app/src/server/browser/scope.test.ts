@@ -74,7 +74,7 @@ test('a conversation whose pane never appears tries the pane again while configu
   const first = await resolver(api, BACKGROUND_CONTEXT);
 
   expect(first.chromeEndpoint).toBe('http://127.0.0.1:9333');
-  await expect(first.owned?.open(api, 'https://example.com/', BACKGROUND_CONTEXT)).rejects.toThrow(
+  await expect(first.owned?.open('https://example.com/')).rejects.toThrow(
     "The browser pane didn't appear, and the Chrome at http://127.0.0.1:1 set in Settings isn't answering.",
   );
   expect((await resolver(api, BACKGROUND_CONTEXT)).chromeEndpoint).toBe('http://127.0.0.1:9333');
@@ -83,8 +83,6 @@ test('a conversation whose pane never appears tries the pane again while configu
   const desktopOnly = resolveBrowserScope(desktopBrowsers, async () => ({}), vault);
   const scope = await desktopOnly(api, BACKGROUND_CONTEXT);
 
-  await expect(scope.owned?.open(api, 'https://example.com/', BACKGROUND_CONTEXT)).rejects.toBe(
-    missing,
-  );
+  await expect(scope.owned?.open('https://example.com/')).rejects.toBe(missing);
   expect((await desktopOnly(api, BACKGROUND_CONTEXT)).chromeEndpoint).toBe('http://127.0.0.1:9333');
 });

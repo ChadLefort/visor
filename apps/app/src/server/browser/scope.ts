@@ -1,5 +1,3 @@
-import type { Context } from '@earendil-works/chord/context';
-import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { SettingsValues } from '@visor/shared/settings';
 import { isGeneralChat } from '@visor/shared/types';
 
@@ -46,10 +44,8 @@ export const resolveBrowserScope = (
           ...scope,
           chromeEndpoint: endpoint,
           owned: {
-            list: (listApi: ToolExecutionApi, listContext: Context) =>
-              chromePages(listApi, listContext, general),
-            open: (openApi: ToolExecutionApi, url: string, openContext: Context) =>
-              openChromePage(openApi, endpoint, url, openContext, general),
+            list: async () => chromePages(api, toolContext, general),
+            open: async (url: string) => openChromePage(api, endpoint, url, toolContext, general),
           },
         }
       : undefined;
@@ -62,28 +58,26 @@ export const resolveBrowserScope = (
         chromeEndpoint: desktopBrowsers.endpoint,
         owned: {
           list: async () => desktopBrowsers.pages(ownerKey),
-          open: async (openApi, url, openContext) => {
+          open: async (url, signal) => {
             try {
               return await desktopBrowsers.open(
                 ownerKey,
                 url,
-                openContext.abortSignal ?? AbortSignal.timeout(30000),
+                signal ?? AbortSignal.timeout(30000),
               );
             } catch (error) {
               if (!chrome || !(error instanceof PaneMissing)) throw error;
 
               // A Chrome that isn't running leaves the next call to try the pane again, and the
               // agent hears that neither browser was there, not only the one it never asked for.
-              const page = await chrome.owned
-                .open(openApi, url, openContext)
-                .catch((failure: unknown) => {
-                  if (!(failure instanceof BrowserUnreachable)) throw failure;
+              const page = await chrome.owned.open(url).catch((failure: unknown) => {
+                if (!(failure instanceof BrowserUnreachable)) throw failure;
 
-                  throw new Error(
-                    `The browser pane didn't appear, and the Chrome at ${endpoint} set in Settings isn't answering. Ask the owner to open this chat in the Visor window, or to start that Chrome with remote debugging, then try again.`,
-                    { cause: failure },
-                  );
-                });
+                throw new Error(
+                  `The browser pane didn't appear, and the Chrome at ${endpoint} set in Settings isn't answering. Ask the owner to open this chat in the Visor window, or to start that Chrome with remote debugging, then try again.`,
+                  { cause: failure },
+                );
+              });
 
               inChrome.add(ownerKey);
 

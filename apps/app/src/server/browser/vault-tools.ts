@@ -93,7 +93,7 @@ export const credentialTool = (scope: Scope) =>
       const pageId = pageOf(args.screen);
       const value = await credential(scope, args.key);
 
-      return mutate(scope, pageId, args.node, 'credential', value, _api, context);
+      return mutate(scope, pageId, args.node, 'credential', value, context.abortSignal);
     },
   });
 
@@ -156,7 +156,7 @@ export const fillLoginTool = (scope: Scope) =>
       field: StringEnum(['username', 'password', 'code'] as const),
     }),
     executionMode: 'sequential',
-    execute: async (args, api, context) => {
+    execute: async (args, _api, context) => {
       const vault = vaultOf(scope);
       const login = (await vault.logins()).find((item) => item.id === args.login);
 
@@ -174,8 +174,7 @@ export const fillLoginTool = (scope: Scope) =>
           args.node,
           `login-${field}`,
           value,
-          api,
-          context,
+          context.abortSignal,
           login.sites,
         );
       } catch (error) {
@@ -201,15 +200,14 @@ export const saveLoginTool = (scope: Scope) =>
       name: str({ minLength: 1, maxLength: 200 }),
       username: opt(str({ minLength: 1, maxLength: 320 })),
     }),
-    execute: async (args, api, context) => {
+    execute: async (args, _api, context) => {
       const vault = vaultOf(scope);
 
       const url = new URL(
         await withPage(
           scope.config,
           pageOf(args.screen),
-          api,
-          context,
+          context.abortSignal,
           async (_cdp, page) => page.url,
         ),
       );
@@ -232,8 +230,7 @@ export const saveLoginTool = (scope: Scope) =>
           args.node,
           'new-password',
           saved.password,
-          api,
-          context,
+          context.abortSignal,
           [url.hostname.replace(/^www\./, '')],
         );
       } catch (error) {

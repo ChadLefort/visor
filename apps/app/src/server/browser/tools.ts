@@ -108,7 +108,7 @@ const listTool = (scope: Scope) =>
 
       // Without a browser there are still devices to show; with neither, the tools are off.
       const listed =
-        config.chromeEndpoint || !scope.devices ? await pages(config, api, context) : [];
+        config.chromeEndpoint || !scope.devices ? await pages(config, context.abortSignal) : [];
 
       return output(privateValues, [
         ...listed.map((page) => ({
@@ -148,27 +148,16 @@ const snapshotTool = (scope: Scope) =>
       withPage(
         scope.config,
         pageOf(args.screen),
-        _api,
-        context,
+        context.abortSignal,
         async (cdp, current) => snapshotPage(scope, pageOf(args.screen), cdp, current, args),
         SNAPSHOT_BYTES,
       ).catch(tooLarge(SNAPSHOT_TOO_LARGE)),
   });
 
-const pageScreenshot = async (
-  { config }: Scope,
-  screen: string,
-  api: ToolExecutionApi,
-  context: Context,
-) => {
-  const data = await withPage(
-    config,
-    pageOf(screen),
-    api,
-    context,
-    capture,
-    SCREENSHOT_BYTES,
-  ).catch(tooLarge(SCREENSHOT_TOO_LARGE));
+const pageScreenshot = async ({ config }: Scope, screen: string, signal?: AbortSignal) => {
+  const data = await withPage(config, pageOf(screen), signal, capture, SCREENSHOT_BYTES).catch(
+    tooLarge(SCREENSHOT_TOO_LARGE),
+  );
 
   return { data, result: (await sizedScreenshot(data, 'Chrome')).result };
 };
@@ -191,7 +180,7 @@ const screenshotTool = (scope: Scope) =>
     execute: async (args, api, context) => {
       const { data, result } = isDeviceScreen(args.screen)
         ? await deviceScreenshot(scope, args.screen)
-        : await pageScreenshot(scope, args.screen, api, context);
+        : await pageScreenshot(scope, args.screen, context.abortSignal);
 
       if (!args.path || result.isError) return result;
 
@@ -213,7 +202,7 @@ const openTool = ({ config, privateValues }: Scope) =>
     description:
       'Open a web address, or a local file as a file:// URL, in this conversation’s own browser: the browser pane in the Visor desktop app, or its page in configured Chrome (a private context, or Chrome’s own profile in chats without a project). In the desktop app this navigates the browser pane’s open tab; screen_list lists every tab. Never changes human or other tabs. Not replay-safe.',
     parameters: obj({ url: str({ minLength: 1, maxLength: 8192 }) }),
-    execute: async (args, api, context) => {
+    execute: async (args, _api, context) => {
       const { href: url } = webUrl(args.url, config);
 
       browserEndpoint(config);
@@ -221,7 +210,12 @@ const openTool = ({ config, privateValues }: Scope) =>
       if (!config.owned) throw new Error('No browser is available to open the page.');
 
       const { owned } = config;
-      const pageId = await timedStep('screen_open', () => owned.open(api, url, context), url);
+
+      const pageId = await timedStep(
+        'screen_open',
+        () => owned.open(url, context.abortSignal),
+        url,
+      );
 
       return output(privateValues, {
         screen: pageScreen(pageId),
@@ -247,7 +241,7 @@ const navigateTool = ({ config, privateValues, observations }: Scope) =>
       browserEndpoint(config);
       observations.delete(pageOf(args.screen));
 
-      return withPage(config, pageOf(args.screen), _api, context, async (cdp) => {
+      return withPage(config, pageOf(args.screen), context.abortSignal, async (cdp) => {
         const latest = await frame(cdp);
 
         webUrl(latest.url, config);
@@ -286,7 +280,7 @@ const clickTool = (scope: Scope) =>
       y: pixel('On a device: pixels from the top of its latest screenshot.'),
     }),
     executionMode: 'sequential',
-    execute: async (args, api, context) => {
+    execute: async (args, _api, context) => {
       if (isDeviceScreen(args.screen)) {
         await devicesOf(scope).tap(args.screen, shownPoint(scope, args.screen, args.x, args.y));
 
@@ -295,7 +289,7 @@ const clickTool = (scope: Scope) =>
 
       if (!args.node) throw new Error('A browser page takes a node from screen_snapshot.');
 
-      return mutate(scope, pageOf(args.screen), args.node, 'click', '', api, context);
+      return mutate(scope, pageOf(args.screen), args.node, 'click', '', context.abortSignal);
     },
   });
 
@@ -310,7 +304,7 @@ const typeTool = (scope: Scope) =>
       text: str({ maxLength: 4096 }),
     }),
     executionMode: 'sequential',
-    execute: async (args, api, context) => {
+    execute: async (args, _api, context) => {
       if (isDeviceScreen(args.screen)) {
         await devicesOf(scope).type(args.screen, args.text);
 
@@ -319,7 +313,7 @@ const typeTool = (scope: Scope) =>
 
       if (!args.node) throw new Error('A browser page takes a node from screen_snapshot.');
 
-      return mutate(scope, pageOf(args.screen), args.node, 'fill', args.text, api, context);
+      return mutate(scope, pageOf(args.screen), args.node, 'fill', args.text, context.abortSignal);
     },
   });
 

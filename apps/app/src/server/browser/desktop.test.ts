@@ -248,8 +248,7 @@ const desktopTools = (browsers: ReturnType<typeof createDesktopBrowsers>, owner:
     workspace: '/tmp/workspace',
     owned: {
       list: async () => browsers.pages(owner),
-      open: (_api, url, context) =>
-        browsers.open(owner, url, context.abortSignal ?? AbortSignal.timeout(5000)),
+      open: (url, signal) => browsers.open(owner, url, signal ?? AbortSignal.timeout(5000)),
     },
   });
 

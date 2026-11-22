@@ -29,8 +29,8 @@ import { changedLines, formatTree, MAX_LINES, type Numbering } from './snapshot'
 
 // The pages an item owns: its desktop browser pane, or its private context in configured Chrome.
 export type OwnedPages = {
-  list: (api: ToolExecutionApi, context: Context) => Promise<Set<string>>;
-  open: (api: ToolExecutionApi, url: string, context: Context) => Promise<string>;
+  list: (signal?: AbortSignal) => Promise<Set<string>>;
+  open: (url: string, signal?: AbortSignal) => Promise<string>;
 };
 
 export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
@@ -38,6 +38,8 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   /** A sandboxed conversation's browser stays on the web, since Chrome could read hidden files. */
   sandboxed?: boolean;
   owned?: OwnedPages;
+  /** A linked instance drives this pane, so it stays off this computer's files and loopback. */
+  relayed?: true;
   /** The agent's Vaultwarden logins, in chats without a project. */
   vault?: Vault;
 };
@@ -94,9 +96,27 @@ const MUTATION_RESULTS = {
   'new-password': 'filled new password',
 } as const;
 
+/** A relayed pane was asked for an address on this computer; the message holds nothing from the page. */
+export class AddressRefused extends Error {}
+
+const refuseLocal = (url: URL) => {
+  const loopback = LOOPBACK_HOSTS.includes(url.hostname) || url.hostname.endsWith('.localhost');
+
+  if (!['http:', 'https:'].includes(url.protocol) || loopback)
+    throw new AddressRefused(
+      'A pane on another computer opens only web addresses, never its files or loopback.',
+    );
+};
+
 // Chrome runs outside the sandbox, so only a conversation outside it opens local files.
-export const webUrl = (value: string, { sandboxed }: Pick<BrowserConfig, 'sandboxed'>) => {
+export const webUrl = (
+  value: string,
+  { sandboxed, relayed }: Pick<BrowserConfig, 'sandboxed' | 'relayed'>,
+) => {
   const url = new URL(value);
+
+  if (relayed) refuseLocal(url);
+
   const file = url.protocol === 'file:' && !sandboxed;
 
   if (!file && !['http:', 'https:'].includes(url.protocol))
@@ -272,17 +292,13 @@ export const browserEndpoint = (config: BrowserConfig) => {
   return endpointUrl(config.chromeEndpoint);
 };
 
-export const pages = async (
-  config: BrowserConfig,
-  api: ToolExecutionApi,
-  context: Context,
-): Promise<Page[]> => {
+export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promise<Page[]> => {
   const endpoint = browserEndpoint(config);
-  const owned = await config.owned?.list(api, context);
+  const owned = await config.owned?.list(signal);
 
   if (owned?.size === 0) return [];
 
-  const data = await metadata(endpoint, context.abortSignal ?? AbortSignal.timeout(10000));
+  const data = await metadata(endpoint, signal ?? AbortSignal.timeout(10000));
 
   if (!Array.isArray(data)) throw new Error('Invalid Chrome page list.');
 
@@ -325,17 +341,16 @@ export const pages = async (
 export const withPage = async <T>(
   config: BrowserConfig,
   pageId: string,
-  api: ToolExecutionApi,
-  context: Context,
+  signal: AbortSignal | undefined,
   work: (cdp: Cdp, current: Frame) => Promise<T>,
   maxBytes?: number,
 ) => {
-  const page = (await pages(config, api, context)).find((item) => item.id === pageId);
+  const page = (await pages(config, signal)).find((item) => item.id === pageId);
 
   if (!page)
     throw new Error('Browser page not found. List this conversation’s screens with screen_list.');
 
-  const cdp = await connect(page.debuggerUrl, context.abortSignal ?? AbortSignal.timeout(10000), {
+  const cdp = await connect(page.debuggerUrl, signal ?? AbortSignal.timeout(10000), {
     ...(maxBytes ? { maxBytes } : {}),
   });
 
@@ -431,11 +446,10 @@ export const mutate = async (
   node: string,
   action: Action,
   value: string,
-  api: ToolExecutionApi,
-  context: Context,
+  signal: AbortSignal | undefined,
   sites: string[] = [],
 ) =>
-  withPage(config, pageId, api, context, async (cdp, current) => {
+  withPage(config, pageId, signal, async (cdp, current) => {
     const observed = observations.get(pageId);
     const backendNodeId = observed?.nodes.get(node);
 
