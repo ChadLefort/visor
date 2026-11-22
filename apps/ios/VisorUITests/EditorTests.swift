@@ -15,6 +15,26 @@ final class EditorTests: DemoTestCase {
     app.launch()
   }
 
+  /// A line of the open file as the page lays it out, which it does a while after it says it's hosted.
+  private func line(_ text: String) -> XCUIElement { app.webViews.firstMatch.staticTexts[text].firstMatch }
+
+  private var bannerLine: XCUIElement { line("export const banner = (name: string) =>") }
+
+  /// Line 3's "banner", a double tap on which selects it.
+  private func selectBanner() {
+    XCTAssertTrue(bannerLine.waitForExistence(timeout: 30), "The page never showed src/banner.ts")
+    bannerLine.coordinate(withNormalizedOffset: CGVector(dx: 0.41, dy: 0.5)).doubleTap()
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Fix'")).firstMatch.waitForExistence(timeout: 5),
+      "The double tap selected nothing")
+  }
+
+  /// Where the page draws a line's number, or past it, its comment marker. It hides its gutter from
+  /// accessibility, so it's found beside the line's text.
+  private func gutter(_ line: XCUIElement, dx: CGFloat) -> XCUICoordinate {
+    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: dx, dy: line.frame.midY))
+  }
+
   /// Selecting a word brings up the page's own actions over the code.
   func testEditorProbe() throws {
     try openBanner()
@@ -22,16 +42,7 @@ final class EditorTests: DemoTestCase {
     XCTAssertTrue(
       app.staticTexts["editor-ready"].waitForExistence(timeout: 20),
       "The page never said it's hosted: \(app.staticTexts["editor-log"].firstMatch.label)")
-    shot("editor-probe")
-
-    let code = app.webViews.firstMatch
-
-    XCTAssertTrue(code.waitForExistence(timeout: 5))
-    // Line 3's "banner".
-    code.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.143)).doubleTap()
-    XCTAssertTrue(
-      app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Fix'")).firstMatch.waitForExistence(timeout: 5),
-      "The double tap selected nothing")
+    selectBanner()
     shot("editor-selected")
 
     app.buttons["More"].firstMatch.tap()
@@ -112,17 +123,12 @@ final class EditorTests: DemoTestCase {
       return XCTWaiter().wait(for: [found], timeout: timeout) == .completed
     }
 
-    // The page lays its lines out after it says it's ready, and nothing it shows to accessibility says
-    // when, so the numbers below get a fixed while to land where they're looked for.
-    sleep(3)
+    let first = line("import { greeting } from './greeting';")
 
     // A finger down the line numbers opens the composer on those lines, as the web's drag opens its box.
-    // The page hides its gutter from accessibility, so the numbers are found where they're drawn.
-    func number(_ line: Int) -> XCUICoordinate {
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0.057, dy: 0.202 + Double(line - 1) * 0.0264))
-    }
-
-    number(1).press(forDuration: 0.05, thenDragTo: number(3), withVelocity: .slow, thenHoldForDuration: 0.3)
+    XCTAssertTrue(first.waitForExistence(timeout: 30), "The page never showed src/banner.ts")
+    gutter(first, dx: 23).press(
+      forDuration: 0.05, thenDragTo: gutter(bannerLine, dx: 23), withVelocity: .slow, thenHoldForDuration: 0.3)
 
     let dragged = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'src/banner.ts:1-3'")).firstMatch
 
@@ -131,11 +137,7 @@ final class EditorTests: DemoTestCase {
     app.buttons["Cancel"].firstMatch.tap()
     XCTAssertTrue(dragged.waitForNonExistence(timeout: 5))
 
-    // Line 3's "banner".
-    app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.143)).doubleTap()
-    XCTAssertTrue(
-      app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Fix'")).firstMatch.waitForExistence(timeout: 5),
-      "The double tap selected nothing")
+    selectBanner()
     app.buttons["More"].firstMatch.tap()
     app.buttons["Comment"].firstMatch.tap()
 
@@ -143,8 +145,7 @@ final class EditorTests: DemoTestCase {
 
     XCTAssertTrue(note.waitForExistence(timeout: 10), "The composer didn't open")
 
-    let place = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'src/banner.ts:'")).firstMatch.label
-    let line = Int(place.split(separator: ":").last ?? "") ?? 1
+    XCTAssertTrue(app.staticTexts["src/banner.ts:3"].exists, "The comment isn't on the selected line")
     note.typeText("Why is the banner here?")
 
     // The keyboard's first-run tip covers the sheet.
@@ -158,7 +159,7 @@ final class EditorTests: DemoTestCase {
     shot("comments-markers")
 
     // The marker beside the line, just past its number.
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.099, dy: 0.202 + Double(line - 1) * 0.0264)).tap()
+    gutter(bannerLine, dx: 40).tap()
     XCTAssertTrue(app.buttons["Done"].firstMatch.waitForExistence(timeout: 5), "The marker opened no thread")
     shot("comments-thread-marker")
     app.buttons["Done"].firstMatch.tap()
