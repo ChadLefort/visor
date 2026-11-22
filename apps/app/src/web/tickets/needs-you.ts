@@ -52,10 +52,11 @@ const REFRESH_MS = 30_000;
 const LOADING_REFRESH_MS = 2_000;
 
 /**
- * Asks again when this page's dashboard moves past the revision the last answer was made from. A
- * read already on its way is joined, so the sidebar, Home and the top bar ask once between them,
- * and asked once more if it still answers for what came before. A revision the server never
- * reaches, as when it reads a linked instance this page can't, isn't chased further.
+ * Asks again when this page's dashboard moves past the revision the last answer was made from, as
+ * soon as there is an answer to compare. A read already on its way is joined, so the sidebar, Home
+ * and the top bar ask once between them, and asked once more if it still answers for what came
+ * before. A revision the server never reaches, as when it reads a linked instance this page can't,
+ * isn't chased further.
  */
 const useAskOnChange = (
   timeZone: string,
@@ -64,21 +65,22 @@ const useAskOnChange = (
 ) => {
   const client = useQueryClient();
   const last = useRef(revision);
-  const retry = useRef<string>(undefined);
+  const owed = useRef<{ revision: string; asks: number }>(undefined);
 
   useEffect(() => {
-    const changed = revision !== last.current;
+    // The first revision is what the query's own first read is for.
+    if (revision !== last.current && last.current !== undefined && revision !== undefined)
+      owed.current = { revision, asks: 0 };
 
     last.current = revision;
 
-    if (revision === undefined || answered.revision === undefined) return;
+    const debt = owed.current;
 
-    if (answered.revision === revision) return;
+    if (!debt || debt.revision !== revision || answered.revision === undefined) return;
 
-    if (changed) retry.current = revision;
-    else if (retry.current === revision) retry.current = undefined;
-    else return;
+    if (answered.revision === revision || debt.asks >= 2) return;
 
+    debt.asks += 1;
     void client.refetchQueries(
       { queryKey: [...NEEDS_KEY, timeZone], exact: true },
       { cancelRefetch: false },

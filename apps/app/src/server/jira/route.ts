@@ -65,7 +65,7 @@ export const createJiraRoutes = (panels: Panels, wrote: () => void) => {
 
   return new Hono<ApiEnv>()
     .onError(panelFailure(JIRA_READ_FAILED))
-    .use('/jira/*', afterWrites(wrote))
+    .use(`${ISSUE}/*`, afterWrites(wrote))
     .get('/jira/connection', async (c) => c.json(await connection(panels, c.req.raw.signal)))
     .get('/jira/boards', async (c) => c.json(await boards.list(c.req.raw.signal)))
     .get('/jira/boards/search', search, async (c) => {

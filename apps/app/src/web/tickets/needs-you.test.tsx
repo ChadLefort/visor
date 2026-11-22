@@ -92,6 +92,8 @@ type Backend = {
   loading: boolean;
   /** What the linked instances have on now, and the Needs you rows they share. */
   linked: LinkedNeedsNow;
+  /** Holds each answer, made from what the dashboard held when it was asked, until this settles. */
+  gate?: Promise<void>;
 };
 
 // Answers Needs you from whatever the dashboard holds when it's asked, as `state` says, and keeps
@@ -137,6 +139,8 @@ const renderNeeds = async (start: Partial<Backend> = {}) => {
       board: deliverySettingsFixture.settings.jiraBoard,
     }));
 
+    await state.gate;
+
     return state.loading && answer
       ? Response.json({ ...(await answer.json()), loading: true })
       : answer;
@@ -149,7 +153,7 @@ const renderNeeds = async (start: Partial<Backend> = {}) => {
     handleRequest,
   });
 
-  if (!state.loading) await waitFor(() => expect(shown().loading).toBe(false));
+  if (!state.loading && !state.gate) await waitFor(() => expect(shown().loading).toBe(false));
 
   return { ...view, requests, state };
 };
@@ -244,6 +248,25 @@ it('asks again when a conversation stops waiting on the owner', async () => {
 
   await waitFor(() => expect(requests.length).toBe(asked + 1));
   await waitFor(() => expect(shown().waiting).not.toContain('local-waiting'));
+});
+
+it('asks again when the dashboard moves while the first read is on its way', async () => {
+  let open = () => {};
+
+  const gate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+
+  const { queryClient, requests } = await renderNeeds({ gate });
+
+  await waitFor(() => expect(requests).toHaveLength(1));
+  snooze(queryClient, 'local-waiting');
+  await waitFor(() => expect(shown().attention).not.toContain('local-waiting'));
+  act(open);
+
+  await waitFor(() => expect(requests).toHaveLength(2));
+  await waitFor(() => expect(shown().loading).toBe(false));
+  expect(shown().waiting).not.toContain('local-waiting');
 });
 
 it("keeps the last answer when a read fails, and isn't loading once one has", async () => {
