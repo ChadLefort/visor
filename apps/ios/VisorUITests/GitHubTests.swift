@@ -22,15 +22,14 @@ final class GitHubTests: DemoTestCase {
 
     visit("visor://github/aperture/test-chambers/pull/121")
 
+    // The title gains the pull request's own once it has loaded.
+    let pull = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH '#121 '")).firstMatch
     let files = app.buttons["pull-files"].firstMatch
 
-    XCTAssertTrue(files.waitForExistence(timeout: 15))
+    XCTAssertTrue(pull.waitForExistence(timeout: 15), "The pull request never loaded")
     shot("github-pull")
-    app.swipeUp()
+    XCTAssertTrue(reveal(files), "The pull request has no Files changed")
     shot("github-pull-checks")
-
-    if !files.isHittable { app.swipeDown() }
-
     files.tap()
     XCTAssertTrue(app.navigationBars["Files"].waitForExistence(timeout: 10))
     shot("github-files")

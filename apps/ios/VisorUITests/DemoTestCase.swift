@@ -88,6 +88,13 @@ class DemoTestCase: XCTestCase {
     if changed.waitForExistence(timeout: 3) { changed.tap() }
   }
 
+  /// Swipes up until `element` can be tapped, for a row a lazy list draws only once it's near.
+  func reveal(_ element: XCUIElement, swipes: Int = 5) -> Bool {
+    for _ in 0..<swipes where !(element.exists && element.isHittable) { app.swipeUp() }
+
+    return hittable(element, timeout: 2)
+  }
+
   /// The first element whose label starts with `prefix`, like a screen's "Loading" ghost.
   func labelled(_ prefix: String) -> XCUIElement {
     app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
