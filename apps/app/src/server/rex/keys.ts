@@ -1,5 +1,6 @@
-import type { RexActionName } from '@visor/shared/rex';
 import * as z from 'zod/mini';
+
+import { type KeyMatch, REX_ACTIONS } from './actions';
 
 const PREFIX = 'ctrl+b';
 
@@ -20,26 +21,7 @@ export const KeymapSchema = z.object({
 
 type Binding = NonNullable<z.infer<typeof KeymapSchema>['bindings']>[number];
 
-// Which of Rex's own actions each phone action stands for, and the arguments that tell them apart.
-const MATCHES: Record<
-  Exclude<RexActionName, 'popup' | 'new-agent'>,
-  { action: string; args?: object }
-> = {
-  'split-right': { action: 'pane.split', args: { direction: 'right' } },
-  'split-down': { action: 'pane.split', args: { direction: 'down' } },
-  close: { action: 'pane.close' },
-  zoom: { action: 'pane.zoom' },
-  balance: { action: 'pane.balance' },
-  'next-pane': { action: 'pane.focus_next' },
-  'previous-pane': { action: 'pane.focus_previous' },
-  'new-tab': { action: 'client.tab.new' },
-  'next-tab': { action: 'client.tab.next' },
-  'previous-tab': { action: 'client.tab.previous' },
-  'go-to-tab': { action: 'client.tab.goto', args: { index: 1 } },
-  'new-session': { action: 'session_new_numbered' },
-};
-
-const matches = (binding: Binding, { action, args }: { action: string; args?: object }) =>
+const matches = (binding: Binding, { action, args }: KeyMatch) =>
   binding.action === action &&
   Object.entries(args ?? {}).every(
     ([key, value]) => (binding.args as Record<string, unknown> | undefined)?.[key] === value,
@@ -72,8 +54,8 @@ export const ownerKeys = (keymap: z.infer<typeof KeymapSchema>) => {
   const bindings = (keymap.bindings ?? []).filter((binding) => !binding.mode);
   const keys: Record<string, string[]> = {};
 
-  for (const [name, match] of Object.entries(MATCHES)) {
-    const found = shown(bindings.filter((binding) => matches(binding, match)));
+  for (const [name, { keys: match }] of Object.entries(REX_ACTIONS)) {
+    const found = match && shown(bindings.filter((binding) => matches(binding, match)));
 
     if (found) keys[name] = found;
   }

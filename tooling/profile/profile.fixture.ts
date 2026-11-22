@@ -2,7 +2,8 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Platform } from '../../apps/app/src/server/files/entries';
+import type { Platform } from '@visor/shared/profile-files.node';
+
 import { PRACTICE_VISOR, type Profile, type Stopped } from './files';
 
 const HOST: Platform = process.platform === 'darwin' ? 'darwin' : 'linux';

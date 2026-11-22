@@ -10,9 +10,8 @@ import { type Context, Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
 import { ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
-import type { AgentLauncher } from '@/server/terminals/agents';
+import type { AgentLaunch, AgentLauncher } from '@/server/terminals/agents';
 
-import type { Launch } from './actions';
 import type { RexBridge } from './bridge';
 import { rexFailure } from './control';
 import type { RexPart } from './stream';
@@ -76,7 +75,7 @@ const act = async (
   session: string,
   action: RexAction,
 ) => {
-  let launch: Launch | undefined;
+  let launch: AgentLaunch | undefined;
 
   if (action.action === 'new-agent') {
     const read = await agents.launch(action.agent, action.place);

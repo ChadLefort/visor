@@ -3,7 +3,6 @@ import {
   chmod,
   copyFile,
   mkdir,
-  readdir,
   readFile,
   rename,
   rmdir,
@@ -12,14 +11,26 @@ import {
 } from 'node:fs/promises';
 import { delimiter, isAbsolute, join, normalize } from 'node:path';
 
-import { PI_AGENT, PI_FOLDER, VISOR_PROFILE } from '../../apps/app/src/server/backups/place';
-import { currentStash, freshFolder, stashName } from '../../apps/app/src/server/backups/trial';
-import { exists, type Platform, stamp } from '../../apps/app/src/server/files/entries';
-import { contains } from '../../apps/app/src/server/files/paths';
+import { BUNDLE_ID } from '@visor/shared/desktop-runtime';
+import { contains } from '@visor/shared/paths.node';
+import { exists, type Platform } from '@visor/shared/profile-files.node';
+import {
+  currentStash,
+  freshFolder,
+  keptTrials,
+  stashFolder,
+  trialFolder,
+} from '@visor/shared/profile-folders.node';
+import { PI_AGENT, PI_FOLDER, VISOR_PROFILE } from '@visor/shared/profile-layout';
+
 import { makePrivate, move, type Profile } from './files';
-import { MAC_APP_FOLDERS } from './layout';
 
 export type Scenario = 'no-pi' | 'with-pi';
+
+/** The Mac app's own folders, named after its bundle id. */
+const MAC_APP_FOLDERS = ['Application Support', 'WebKit', 'Caches'].map(
+  (folder) => `Library/${folder}/${BUNDLE_ID}`,
+);
 
 /** What a fresh user doesn't have. The Pi command is added for `no-pi`. */
 const statePaths = (home: string, platform: Platform) =>
@@ -104,11 +115,7 @@ export const status = async (profile: Profile) => {
     profile.say('== nothing is stashed; this is your own setup.');
   }
 
-  const kept = (await readdir(freshFolder(profile.home)).catch((): string[] => [])).filter((name) =>
-    name.startsWith('trial-'),
-  );
-
-  for (const name of kept.sort())
+  for (const name of await keptTrials(profile.home))
     profile.say(`   kept trial: ${join(freshFolder(profile.home), name)}`);
 };
 
@@ -144,7 +151,7 @@ export const stash = async (profile: Profile, scenario: Scenario) => {
 
   await profile.visor.stop();
 
-  const folder = join(freshFolder(profile.home), stashName(profile.now()));
+  const folder = stashFolder(profile.home, profile.now());
 
   await makePrivate(profile, folder);
   await writeFile(join(folder, 'scenario'), `${scenario}\n`);
@@ -248,7 +255,7 @@ export const restore = async (profile: Profile) => {
 
   const stopped = await profile.visor.stop();
 
-  const trial = join(freshFolder(profile.home), `trial-${stamp(profile.now())}`);
+  const trial = trialFolder(profile.home, profile.now());
 
   try {
     await makePrivate(profile, trial);

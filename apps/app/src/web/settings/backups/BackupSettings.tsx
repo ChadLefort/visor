@@ -1,6 +1,7 @@
 import type { Backup, BackupResult, BackupsView } from '@visor/shared/backups';
 import { BACKUP_KEEP } from '@visor/shared/backups';
 import { formatBytes } from '@visor/shared/bytes';
+import { BACKUPS_FOLDER, REPLACED } from '@visor/shared/profile-layout';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
@@ -127,7 +128,7 @@ const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, ask, onClose, onRestart }
         </p>
         <p>
           Visor restarts to restore it, which stops replies that are running. What&apos;s there now
-          is kept in ~/.visor-backups/replaced-&lt;time&gt;.
+          is kept in ~/{BACKUPS_FOLDER}/{REPLACED}&lt;time&gt;.
         </p>
       </ConfirmDialog>
     );
@@ -272,8 +273,8 @@ export const BackupSettings: FC = () => {
     <fieldset className="settings-section">
       <legend>Backups</legend>
       <p className="settings-section-description">
-        A backup holds Visor&apos;s profile and your model sign-ins, models and Pi settings, in
-        ~/.visor-backups on this computer.
+        A backup holds Visor&apos;s profile and your model sign-ins, models and Pi settings, in ~/
+        {BACKUPS_FOLDER} on this computer.
       </p>
       {backups.error && (
         <ErrorNotice retry={() => void backups.refetch()}>{errorText(backups.error)}</ErrorNotice>

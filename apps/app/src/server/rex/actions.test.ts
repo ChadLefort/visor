@@ -62,8 +62,11 @@ test('moves to the next pane from the one the phone shows', async () => {
 
   await createRexBridge(rex.socket).act(rex.session, { action: 'next-pane', block: rex.beside });
 
-  expect(rex.calls.map((call) => call.method)).toEqual(
-    expect.arrayContaining(['session.focus_block', 'session.focus_next_pane']),
+  const methods = rex.calls.map((call) => call.method);
+
+  // Rex moves on from its own focus, so the phone's pane has to take it first.
+  expect(methods.indexOf('session.focus_block')).toBeLessThan(
+    methods.indexOf('session.focus_next_pane'),
   );
   expect(rex.called('session.focus_block')).toEqual([
     { session_id: rex.session, block_id: rex.beside },

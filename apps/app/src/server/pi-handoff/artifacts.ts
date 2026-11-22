@@ -2,6 +2,7 @@ import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
+import { contains } from '@visor/shared/paths.node';
 import {
   type PiFork,
   type PiForkCommand,
@@ -14,8 +15,6 @@ import {
 import { singleQuote } from '@visor/shared/shell-quote';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import * as z from 'zod';
-
-import { contains } from '@/server/files/paths';
 
 import { buildPiForkJsonl, PI_FORK_MAX_BYTES, type PiForkSource, sha256 } from './context';
 

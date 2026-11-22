@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { exists, moveEntry } from '@/server/files/entries';
+import { exists, moveEntry } from '@visor/shared/profile-files.node';
+import { backupsFolder } from '@visor/shared/profile-folders.node';
 
 import { createBackup } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
-import { backupsFolder } from './place';
 import { restoreFromBackup } from './restore';
 
 const replacedFolder = async (home: string) =>

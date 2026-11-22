@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { advertCommands, createAdvertiser } from './advertise';
+import { createAdvertiser } from './advertise';
+import { mdnsFor } from './mdns';
+
+const linux = (which: (name: string) => string | undefined) =>
+  mdnsFor({ platform: 'linux', which, run: async () => '' });
 
 const advert = {
   id: '0123456789abcdef',
@@ -12,9 +16,7 @@ const advert = {
 };
 
 test('Linux advertises the name, HTTPS and Visor itself with Avahi, when it has Avahi', () => {
-  const avahi = { platform: 'linux', which: () => '/usr/bin/avahi-publish' };
-
-  expect(advertCommands(advert, avahi)).toEqual([
+  expect(linux(() => '/usr/bin/avahi-publish').advertCommands(advert)).toEqual([
     ['/usr/bin/avahi-publish', '-a', '-R', 'visor-cake.local', '10.0.1.30'],
     ['/usr/bin/avahi-publish', '-s', '-H', 'visor-cake.local', 'Visor', '_https._tcp', '3141'],
     [
@@ -30,14 +32,16 @@ test('Linux advertises the name, HTTPS and Visor itself with Avahi, when it has 
       'url=https://visor-cake.local:3141',
     ],
   ]);
-  expect(advertCommands(advert, { platform: 'linux', which: () => undefined })).toEqual([]);
+  expect(linux(() => undefined).advertCommands(advert)).toEqual([]);
 });
 
 test('the advertiser replaces publishers only when what it says changes', () => {
   const spawned: string[][] = [];
   const killed: string[][] = [];
 
-  const advertiser = createAdvertiser({ platform: 'darwin', which: () => undefined }, (command) => {
+  const mac = mdnsFor({ platform: 'darwin', which: () => undefined, run: async () => '' });
+
+  const advertiser = createAdvertiser(mac, (command) => {
     spawned.push(command);
 
     return { kill: () => killed.push(command) };

@@ -2,8 +2,9 @@
 import { realpath, stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 
-import { PI_AGENT, VISOR_PROFILE } from '../../apps/app/src/server/backups/place';
-import type { Platform } from '../../apps/app/src/server/files/entries';
+import type { Platform } from '@visor/shared/profile-files.node';
+import { BACKUPS_FOLDER, PI_AGENT, REPLACED, VISOR_PROFILE } from '@visor/shared/profile-layout';
+
 import { ROOT } from '../repo';
 import { backup, listBackups, prune, restoreBackup } from './backups';
 import { PRACTICE_VISOR, type Profile } from './files';
@@ -19,9 +20,9 @@ const HELP = `Usage: bun run profile <command> [--practice]
   fresh restore          Put everything back. What the trial made is kept, never deleted.
   fresh status           Say what is stashed.
   backup                 Copy ~/${VISOR_PROFILE} and what Visor uses of ~/${PI_AGENT}
-                         into ~/.visor-backups.
+                         into ~/${BACKUPS_FOLDER}.
   backups                List backups with their sizes.
-  restore <name>         Put a backup in place. What it replaces is kept in replaced-<time>.
+  restore <name>         Put a backup in place. What it replaces is kept in ${REPLACED}<time>.
   prune --keep <count>   Delete all but the newest <count> backups.
 
   --practice             Work on a pretend HOME: Visor isn't stopped and nothing outside

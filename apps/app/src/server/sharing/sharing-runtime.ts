@@ -120,7 +120,7 @@ const runtimeStatus = (state: RuntimeState): SharingStatus =>
 const startSharing = async (
   input: RuntimeInput,
   state: RuntimeState,
-  validated: SharingOptions,
+  validated: SharingOptions & { hostname: string },
 ) => {
   if (state.stopping) throw new Error('Backend is shutting down.');
 
@@ -137,11 +137,10 @@ const startSharing = async (
     throw new Error('Configure an owner password before enabling LAN sharing.');
 
   const files = validated.certificateFile !== undefined;
-  const hostname = validated.hostname ?? DEFAULT_HOSTNAME;
 
   if (!files && !input.issue) throw new Error('Supply TLS certificate and key files.');
 
-  const tls = files ? undefined : await input.issue?.(hostname);
+  const tls = files ? undefined : await input.issue?.(validated.hostname);
 
   try {
     state.resource = await (input.start ?? startLanSharing)({
@@ -177,7 +176,7 @@ export const createSharingRuntime = (input: RuntimeInput) => {
   const state: RuntimeState = { stopping: false, serial: createSerial() };
   const status = () => runtimeStatus(state);
 
-  // The control socket validated the options; only the default name is filled in here.
+  // The control socket validated the options and filled in the default name; a restart's may not have.
   const share = (options: SharingOptions) => {
     const validated = { ...options, hostname: options.hostname ?? DEFAULT_HOSTNAME };
 

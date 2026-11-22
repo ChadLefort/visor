@@ -4,7 +4,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import type { BackendRestart } from '@/server/local-backend/restart';
 
-import { backupFolder, backupSize, deleteBackup, readBackups } from './backups';
+import { backupFolder, backupSize, deleteBackup, readBackups, refuseDuringTrial } from './backups';
 import { isSharedProfile } from './place';
 import {
   clearPending,
@@ -15,7 +15,6 @@ import {
   writePending,
   writeSettings,
 } from './state';
-import { currentStash } from './trial';
 
 type BackupServiceOptions = {
   /** The home the daemon backs up from, as it resolved it. */
@@ -30,11 +29,12 @@ type BackupServiceOptions = {
 
 // A trial has the real files set aside, one request at a time, and only for the page's backend.
 const refuseRestart = async (home: string, status: BackendStatus, bootId: string, now: Date) => {
-  if (await currentStash(home))
+  await refuseDuringTrial(home).catch((error: unknown) => {
     throw new RequestError(
       'invalid-request',
-      'A fresh-user trial is set aside. Put it back with bun run profile fresh restore first.',
+      error instanceof Error ? error.message : String(error),
     );
+  });
 
   if (readPending(home, now) || status.restarting)
     throw new RequestError(

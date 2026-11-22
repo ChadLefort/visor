@@ -4,14 +4,8 @@ import {
   InstanceIconSchema,
   InstanceNameSchema,
 } from '@visor/shared/instances';
-import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { isOwnAddress } from '@visor/shared/sharing';
 import * as z from 'zod';
-
-import type { MdnsTools } from './mdns';
-
-const BROWSE_MS = 1500;
-const MOST = 20;
 
 /** Another Visor sharing on this network, as its advertisement describes it. Nothing here is trusted. */
 export type Found = {
@@ -85,23 +79,6 @@ export const lookedUpPairs = (output: string) => {
   return (txt.match(/(?:\\.|[^\s\\])+/g) ?? []).map((pair) => pair.replace(/\\(.)/g, '$1'));
 };
 
-const browseBonjour = async (tools: MdnsTools) => {
-  const names = browsedNames(
-    await tools.run(['/usr/bin/dns-sd', '-B', VISOR_SERVICE, 'local.'], BROWSE_MS),
-  ).slice(0, MOST);
-
-  return Promise.all(
-    names.map(async (name) =>
-      foundFrom(
-        name,
-        lookedUpPairs(
-          await tools.run(['/usr/bin/dns-sd', '-L', name, VISOR_SERVICE, 'local.'], BROWSE_MS),
-        ),
-      ),
-    ),
-  );
-};
-
 // avahi-browse -p prints "=;eth0;IPv4;Mac M3;_visor._tcp;local;host.local;10.0.1.20;3141;"id=…" "v=1"".
 export const avahiFound = (output: string) =>
   output.split('\n').flatMap((line) => {
@@ -127,19 +104,13 @@ export const avahiFound = (output: string) =>
   });
 
 /** Visors advertising on this network now, asked for a moment, this one left out. */
-export const browseVisors = async (tools: MdnsTools, self: string) => {
-  let found: (Found | undefined)[] = [];
-
-  if (tools.platform === 'darwin') found = await browseBonjour(tools);
-  else {
-    const avahi = tools.which('avahi-browse');
-
-    if (avahi) found = avahiFound(await tools.run([avahi, '-rpt', VISOR_SERVICE], BROWSE_MS * 2));
-  }
-
+export const browseVisors = async (
+  mdns: { browse: () => Promise<(Found | undefined)[]> },
+  self: string,
+) => {
   const byId = new Map<string, Found>();
 
-  for (const item of found) if (item && item.id !== self) byId.set(item.id, item);
+  for (const item of await mdns.browse()) if (item && item.id !== self) byId.set(item.id, item);
 
   return [...byId.values()];
 };

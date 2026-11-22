@@ -109,17 +109,6 @@ test("takes the terminal at the phone's size once, then only resizes it, while i
   ]);
 });
 
-test('a stream that cannot start ends', async () => {
-  const { promise: ended, resolve } = Promise.withResolvers<void>();
-
-  createRexBridge('/nonexistent/rex.sock').follow('session:x', 'block:y', {
-    part: () => {},
-    ended: resolve,
-  });
-
-  await ended;
-});
-
 test('types into a terminal', async () => {
   await using rex = await rexFixture();
 

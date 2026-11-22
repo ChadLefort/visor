@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 import { isAbsolute } from 'node:path';
 
-import { contains } from '@/server/files/paths';
+import { contains } from '@visor/shared/paths.node';
 
 import {
   dynamic,

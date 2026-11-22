@@ -3,13 +3,37 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { builtFrom, checkoutCommit, FROM_SOURCE, UNRECORDED } from './build-version';
+import { builtFrom } from './build-version';
 
 const roots: string[] = [];
 
 afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
+
+const git = (folder: string, ...args: string[]) =>
+  Bun.spawnSync(
+    [
+      'git',
+      '-C',
+      folder,
+      '-c',
+      'user.name=Visor',
+      '-c',
+      'user.email=visor@example.com',
+      '-c',
+      'commit.gpgsign=false',
+      ...args,
+    ],
+    {
+      stdout: 'pipe',
+      stderr: 'ignore',
+      // The owner's own git config and hooks stay out of it.
+      env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
+    },
+  )
+    .stdout.toString()
+    .trim();
 
 // The app's resources, with Electrobun's build.json beside them as the app lays it out.
 const resources = async (build?: unknown) => {
@@ -25,7 +49,7 @@ const resources = async (build?: unknown) => {
   return app;
 };
 
-test('the backend says which build it runs, from source when there is no app around it', async () => {
+test('the backend says which build it runs, as the app around it records it', async () => {
   expect(
     await builtFrom(
       await resources({
@@ -37,14 +61,19 @@ test('the backend says which build it runs, from source when there is no app aro
   expect(
     await builtFrom(await resources({ visorBuild: { version: '0.1.0', commit: 'no-commit' } })),
   ).toBe('0.1.0 (no-commit)');
-  expect(await builtFrom(await resources())).toBe(FROM_SOURCE);
-  expect(await builtFrom(await resources({ mainProcess: 'bun' }))).toBe(UNRECORDED);
+  expect(await builtFrom(await resources({ mainProcess: 'bun' }))).toBe('unrecorded');
   expect(
     await builtFrom(await resources({ visorBuild: { version: '0.1.0', commit: '$(evil)' } })),
-  ).toBe(UNRECORDED);
+  ).toBe('unrecorded');
 });
 
-test("a checkout's commit is its short HEAD, and a folder outside git has none", async () => {
-  expect(await checkoutCommit(import.meta.dir)).toMatch(/^[0-9a-f]{9}$/);
-  expect(await checkoutCommit(tmpdir())).toBeUndefined();
+test("run from a checkout, its short HEAD names the build, and outside git it's from source", async () => {
+  const app = await resources();
+
+  expect(await builtFrom(app)).toBe('from source');
+
+  git(app, 'init', '-q');
+  git(app, 'commit', '-q', '--allow-empty', '-m', 'start');
+
+  expect(await builtFrom(app)).toBe(git(app, 'rev-parse', '--short=9', 'HEAD'));
 });

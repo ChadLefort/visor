@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { contains as within } from './paths';
+import { contains as within } from './paths.node';
 
 test.each([
   ['/work', '/work', true],

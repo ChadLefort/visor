@@ -8,11 +8,12 @@ import {
   isFolder,
   makePrivateFolder,
   moveEntry,
-  stamp,
-} from '../files/entries';
+} from '@visor/shared/profile-files.node';
+import { backupsFolder } from '@visor/shared/profile-folders.node';
+import { REPLACED, stamp } from '@visor/shared/profile-layout';
+
 import { backupFolder, type BackupPlace, refuseDuringTrial } from './backups';
 import { type BackupPart, backupParts, copySize, entriesOf, piLeftOut } from './contents';
-import { backupsFolder } from './place';
 
 type Move = { from: string; to: string };
 
@@ -115,7 +116,7 @@ export const restoreFromBackup = async (
 
   if (!parts.length) throw new Error(`${name} holds nothing to restore.`);
 
-  const aside = join(backupsFolder(place.home), `replaced-${stamp(place.now())}`);
+  const aside = join(backupsFolder(place.home), `${REPLACED}${stamp(place.now())}`);
 
   checkInside(place.home, aside);
   await makePrivateFolder(aside);

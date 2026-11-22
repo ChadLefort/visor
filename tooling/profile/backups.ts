@@ -1,5 +1,9 @@
 import { join } from 'node:path';
 
+import { formatBytes } from '@visor/shared/bytes';
+import { backupsFolder } from '@visor/shared/profile-folders.node';
+import { PI_AGENT } from '@visor/shared/profile-layout';
+
 import {
   backupFolder,
   backupSize,
@@ -9,9 +13,8 @@ import {
   refuseDuringTrial,
 } from '../../apps/app/src/server/backups/backups';
 import { piLeftOutNote } from '../../apps/app/src/server/backups/contents';
-import { backupsFolder, PI_AGENT, piAgentFolder } from '../../apps/app/src/server/backups/place';
+import { piAgentFolder } from '../../apps/app/src/server/backups/place';
 import { restoreFromBackup } from '../../apps/app/src/server/backups/restore';
-import { formatBytes } from '../../packages/shared/src/bytes';
 import type { Profile } from './files';
 
 // A practice run keeps Pi's folder inside the pretend home, wherever the real Pi keeps it.

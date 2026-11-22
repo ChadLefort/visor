@@ -2,9 +2,10 @@ import * as z from 'zod/mini';
 
 import { BUILD_COMMIT_PATTERN } from './build-version';
 import { BackendStatusSchema } from './link';
+import { STAMP_PATTERN } from './profile-layout';
 
 /** A backup's name: when it was made, then the build that made it when there is one. */
-export const BACKUP_NAME = new RegExp(`^\\d{8}-\\d{6}(?:-${BUILD_COMMIT_PATTERN})?$`);
+export const BACKUP_NAME = new RegExp(`^${STAMP_PATTERN}(?:-${BUILD_COMMIT_PATTERN})?$`);
 
 /** Whether the owner asked for a backup, or Visor made one before an update. */
 export const BackupMadeSchema = z.enum(['manual', 'update']);

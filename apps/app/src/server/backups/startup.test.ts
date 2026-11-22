@@ -2,14 +2,12 @@ import { expect, test } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { exists } from '@visor/shared/profile-files.node';
+import { backupsFolder } from '@visor/shared/profile-folders.node';
 import lockfile from 'proper-lockfile';
-
-import { exists } from '@/server/files/entries';
-import { FROM_SOURCE, UNRECORDED } from '@/server/runtime/build-version';
 
 import { backupNames, createBackup, readBackups } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
-import { backupsFolder } from './place';
 import { backUpAtStart, type StartupBackups } from './startup';
 import { readPending, readState, writePending, writeSettings, writeState } from './state';
 
@@ -161,8 +159,8 @@ test('a new known build backs up first and keeps only the newest automatic backu
   for (const [last, build] of [
     [undefined, '0.1.0 (aaaaaaa)'],
     ['0.1.0 (aaaaaaa)', '0.1.0 (aaaaaaa)'],
-    [FROM_SOURCE, '0.1.0 (aaaaaaa)'],
-    ['0.1.0 (aaaaaaa)', UNRECORDED],
+    ['from source', '0.1.0 (aaaaaaa)'],
+    ['0.1.0 (aaaaaaa)', 'unrecorded'],
     // The same commit, described another way, is the same build.
     ['0.1.0 (aaaaaaa)', 'aaaaaaa'],
   ]) {

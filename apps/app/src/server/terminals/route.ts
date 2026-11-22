@@ -1,13 +1,18 @@
 import { CODE_TERMINAL } from '@visor/shared/code/code';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
-import { StartAgentSchema, TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
+import {
+  AGENT_TERMINAL,
+  StartAgentSchema,
+  TerminalInputSchema,
+  TerminalSizeSchema,
+} from '@visor/shared/terminals';
 import { SSE_EVENTS } from '@visor/shared/transport';
 import { type Context, Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
 import { json, ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
 import { homeDirectory } from '@/server/runtime/home';
-import { AGENT_TERMINAL, type AgentLauncher } from '@/server/terminals/agents';
+import type { AgentLauncher } from '@/server/terminals/agents';
 import type { Terminals } from '@/server/terminals/sessions';
 
 /** Output a slow client hasn't read yet; past this the stream ends and the client reconnects. */
@@ -17,21 +22,38 @@ const MAX_BACKLOG_BYTES = 1024 * 1024;
 type TerminalFolders = {
   code: { terminalFolder: (terminal: string) => Promise<string | undefined> };
   conversations: { workingDirectory: (key: string) => Promise<string> };
-  agents: AgentLauncher;
+  agents: Pick<AgentLauncher, 'installed' | 'start'>;
 };
 
-// The home terminal starts in the home folder.
+/** Which kind of terminal an id names, which decides where it starts; none for one that isn't. */
+const kindOf = (id: string) => {
+  if (id === 'home') return 'home';
+
+  if (AGENT_TERMINAL.test(id)) return 'agent';
+
+  if (CODE_TERMINAL.test(id)) return 'code';
+
+  return isTaskKey(id) ? 'conversation' : undefined;
+};
+
 const directory = async (
   { code, conversations }: TerminalFolders,
   id: string,
   terminals: Terminals,
 ) => {
-  if (id === 'home') return homeDirectory();
-
-  // An agent's terminal starts where it was asked to, and only while it runs.
-  if (AGENT_TERMINAL.test(id)) return terminals.folder(id);
-
-  return CODE_TERMINAL.test(id) ? code.terminalFolder(id) : conversations.workingDirectory(id);
+  switch (kindOf(id)) {
+    case 'home':
+      return homeDirectory();
+    // An agent's terminal starts where it was asked to, and only while it runs.
+    case 'agent':
+      return terminals.folder(id);
+    case 'code':
+      return code.terminalFolder(id);
+    case 'conversation':
+      return conversations.workingDirectory(id);
+    default:
+      return undefined;
+  }
 };
 
 /** A terminal's output as it comes, until it exits, the page stops reading or falls behind. */
@@ -76,10 +98,7 @@ export const createTerminalRoutes = (
       },
     )
     .use(TERMINAL, async (c, next) => {
-      const id = c.req.param('id');
-
-      if (id !== 'home' && !isTaskKey(id) && !CODE_TERMINAL.test(id) && !AGENT_TERMINAL.test(id))
-        return json(400, unknownTerminal);
+      if (!kindOf(c.req.param('id'))) return json(400, unknownTerminal);
 
       await next();
     })

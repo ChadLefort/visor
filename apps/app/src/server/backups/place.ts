@@ -1,16 +1,6 @@
-import { join, relative, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 import { sharedProfilePaths } from '../database/profile-paths';
-
-/** Visor's profile, as a path from home, as a backup keeps it too. */
-export const VISOR_PROFILE = relative('/', sharedProfilePaths('/').root);
-
-export const PI_FOLDER = '.pi';
-
-/** Where a backup keeps Pi's agent folder, wherever Pi keeps it. */
-export const PI_AGENT = `${PI_FOLDER}/agent`;
-
-export const backupsFolder = (home: string) => join(home, '.visor-backups');
 
 /** Whether `profile` is the one every Visor on this machine shares, the only one backed up. */
 export const isSharedProfile = (profile: string, home: string) =>

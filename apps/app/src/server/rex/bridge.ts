@@ -5,10 +5,20 @@ import type { RexAction, RexActionResult, RexSessions } from '@visor/shared/rex'
 import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
 
-import { type Launch, runAction } from './actions';
-import { AnySchema, openControl, type RexControl, RexError, rexFailure } from './control';
+import type { AgentLaunch } from '@/server/terminals/agents';
+
+import { runAction, typeInto } from './actions';
+import {
+  AnySchema,
+  callTerminal,
+  openControl,
+  type RexControl,
+  RexError,
+  rexFailure,
+} from './control';
 import { openData } from './data';
 import { KeymapSchema, ownerKeys } from './keys';
+import { DATA, TERMINAL } from './protocol';
 import { reachableSocket } from './socket';
 import { type RexPart, rexStreamParser } from './stream';
 import { ViewSchema, windowsOf } from './view';
@@ -43,7 +53,7 @@ const listSessions = async (control: RexControl) => {
 
   const read = await Promise.all(
     (sessions ?? []).map(async ({ session_id, label }) => {
-      await control.call('session.attach', { session_id }, AnySchema);
+      await control.attach(session_id);
 
       const view = await control.call('session.view', { session_id }, ViewSchema);
 
@@ -81,9 +91,11 @@ const phoneSize = (session: string, block: string) => {
       );
     }
 
-    await control.call(
-      'com.superlogical.terminal.resize',
-      { session_id: session, block_id: block, args: { columns: wanted.cols, rows: wanted.rows } },
+    await callTerminal(
+      control,
+      TERMINAL.resize,
+      { session, block },
+      { columns: wanted.cols, rows: wanted.rows },
       AnySchema,
     );
   };
@@ -96,7 +108,7 @@ const phoneSize = (session: string, block: string) => {
     });
 
   return {
-    /** The stream's connection is open; a size asked for before it applies now. */
+    /** The stream's connection is open and attached; a size asked for before it applies now. */
     connected: (opened: RexControl) => {
       control = opened;
       void fitting();
@@ -133,10 +145,9 @@ const followTerminal = (
 
   const start = async () => {
     const socketPath = await path();
-    const opened = await openControl(socketPath);
+    const opened = await openControl(socketPath, session);
 
     stops.push(opened.close);
-    await opened.call('session.attach', { session_id: session }, AnySchema);
     size.connected(opened);
 
     const { ticket } = await opened.call(
@@ -144,8 +155,8 @@ const followTerminal = (
       {
         session_id: session,
         block_id: block,
-        data_ref_id: 'terminal',
-        subprotocol: 'rex.data.terminal.v1',
+        data_ref_id: DATA.ref,
+        subprotocol: DATA.subprotocol,
       },
       TicketSchema,
     );
@@ -192,11 +203,18 @@ export const createRexBridge = (socket: string | undefined) => {
   const path = () => {
     if (!socket) throw new RexError('unavailable', "Rex isn't set up on this machine.");
 
-    return (reachable ??= reachableSocket(socket));
+    // One that failed, like a link that couldn't be made, is tried again next time.
+    reachable ??= reachableSocket(socket).catch((error: unknown) => {
+      reachable = undefined;
+
+      throw error;
+    });
+
+    return reachable;
   };
 
-  const withControl = async <T>(use: (control: RexControl) => Promise<T>) => {
-    const control = await openControl(await path());
+  const withControl = async <T>(use: (control: RexControl) => Promise<T>, session?: string) => {
+    const control = await openControl(await path(), session);
 
     try {
       return await use(control);
@@ -236,18 +254,11 @@ export const createRexBridge = (socket: string | undefined) => {
     fit: (session: string, block: string, size: TerminalSize) =>
       following.get(`${session} ${block}`)?.at(-1)?.fit(size),
     /** Does what one of the owner's Rex keys does, and says which pane to show after. */
-    act: (session: string, action: RexAction, launch?: Launch): Promise<RexActionResult> =>
-      withControl((control) => runAction(control, session, action, launch)),
+    act: (session: string, action: RexAction, launch?: AgentLaunch): Promise<RexActionResult> =>
+      withControl((control) => runAction(control, session, action, launch), session),
     /** Types into a terminal as if on its keyboard. */
     write: (session: string, block: string, data: string) =>
-      withControl(async (control) => {
-        await control.call('session.attach', { session_id: session }, AnySchema);
-        await control.call(
-          'com.superlogical.terminal.write',
-          { session_id: session, block_id: block, args: { data } },
-          AnySchema,
-        );
-      }),
+      withControl((control) => typeInto({ control, session }, block, data), session),
   };
 };
 

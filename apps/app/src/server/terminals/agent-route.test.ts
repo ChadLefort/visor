@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 
+import { AGENT_TERMINAL } from '@visor/shared/terminals';
+
 import { mountRoutes } from '@/lib/http/routes.fixture';
 
 import { createAgentLauncher } from './agents';
@@ -66,7 +68,7 @@ test('starts a shell in the chosen place and types the agent’s command into it
   const response = await start(routes, { agent: 'pi', place: { kind: 'here' }, from: 'home' });
   const { id, folder } = (await response.json()) as { id: string; folder: string };
 
-  expect(id).toMatch(/^agent-[0-9a-f]{16}$/);
+  expect(id).toMatch(AGENT_TERMINAL);
   expect(folder).toBe('/Users/owner/notes');
   expect(opened).toEqual([{ id, folder }]);
   expect(typed).toEqual(['pi\r']);
