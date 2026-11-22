@@ -4,6 +4,7 @@ import { waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { RenderOptions } from '@visor/testing/render.fixture';
 
+import type { DesktopBrowserBridge } from '@/desktop/interactions';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import {
@@ -16,12 +17,13 @@ import {
 
 /**
  * Renders Settings at `at` as its fixture page does, under the app's root with the workspace beside
- * it, in a Mac window whose menus it records.
+ * it, in a Mac window whose menus it records. `desktop` adds to that window's bridge.
  */
 export const renderSettings = async (
   at: string,
   handleRequest: RenderOptions['handleRequest'],
   dashboard: Dashboard = settingsDashboard,
+  desktop: Partial<DesktopBrowserBridge> = {},
 ) => {
   const { menu, bridge } = settingsDesktop();
 
@@ -30,7 +32,7 @@ export const renderSettings = async (
     routes: settingsRoutes,
     queryClient: settingsQueryClient(),
     dashboard,
-    desktop: bridge,
+    desktop: { ...bridge, ...desktop },
     handleRequest,
   });
 

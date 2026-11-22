@@ -350,7 +350,10 @@ const SECTION_LIST = [
     id: 'browser',
     group: 'Connections',
     title: 'Browser',
-    settings: [{ id: 'chromeEndpoint', label: 'Chrome debugging address (optional)' }],
+    settings: [
+      { id: 'chromeEndpoint', label: 'Chrome debugging address (optional)' },
+      { id: 'linkedBrowserPane', label: 'Let linked instances use the browser pane' },
+    ],
     terms: ['chrome', 'cdp'],
   },
   {

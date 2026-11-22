@@ -1,10 +1,51 @@
 import { Input } from '@visor/ui/controls';
+import { isMac } from '@visor/ui/keys/keymap';
 import type { FC } from 'react';
-import { FieldError, Label, TextField } from 'react-aria-components';
+import { FieldError, Label, Switch, TextField } from 'react-aria-components';
 
+import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { HelpTip } from '@/web/shared/HelpTip';
 
 import { optionalText, type SettingsGroupProps } from './draft';
+import { turnFailure, useSettingChanges } from './setting-changes';
+
+type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;
+
+const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
+  const changes = useSettingChanges();
+  const computer = isMac() ? 'this Mac' : 'this computer';
+
+  return (
+    <Switch
+      className="switch"
+      name="linkedBrowserPane"
+      data-setting-id="linkedBrowserPane"
+      isSelected={value.linkedBrowserPane === true}
+      onChange={(on) =>
+        changes.set(
+          'linkedBrowserPane',
+          on || undefined,
+          turnFailure(on, 'the browser pane for linked instances'),
+        )
+      }
+      isDisabled={disabled}
+      data-setting-field
+    >
+      <span className="settings-switch-label" data-setting-label>
+        <strong>Let linked instances use {computer}'s browser pane</strong>
+        <span>
+          A chat on a linked instance, open in this window, can show and drive a pane here. Each
+          instance and chat gets its own sign-ins.
+        </span>
+      </span>
+      <span className="switch-track" aria-hidden="true" />
+    </Switch>
+  );
+};
+
+// The pane is in the desktop window, so only this computer's own page there offers it.
+const LinkedPane: FC<SwitchProps> = (props) =>
+  useDesktopRestart() ? <LinkedPaneSwitch {...props} /> : null;
 
 export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <fieldset className="settings-section">
@@ -32,5 +73,6 @@ export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
       <Input />
       <FieldError />
     </TextField>
+    <LinkedPane value={value} disabled={disabled} />
   </fieldset>
 );
