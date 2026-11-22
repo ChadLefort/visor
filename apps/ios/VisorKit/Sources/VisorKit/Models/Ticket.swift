@@ -211,6 +211,9 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   /// The pull requests of its finished stacked parts, which are its history and can't be unlinked.
   public var partPulls: [String] { results.compactMap { $0.part?.pullRequest?.url } }
 
+  /// Whether it's the run Jira started for this issue, which stays linked to it.
+  public func isRun(of jiraKey: String) -> Bool { source == "jira" && key == jiraKey }
+
   public var snoozed: Date? {
     guard let snoozedUntil, let date = ISO8601.date(snoozedUntil), date > .now else { return nil }
 
@@ -232,4 +235,9 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
     case .other(let raw): raw
     }
   }
+}
+
+extension Sequence<Ticket> {
+  /// The most recently updated first, as every list of conversations orders them.
+  public var newestFirst: [Ticket] { sorted { $0.updated > $1.updated } }
 }

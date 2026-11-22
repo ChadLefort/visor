@@ -65,3 +65,36 @@ public struct TodoGroups: Sendable {
     completed.sort { ($0.completedAt ?? "") > ($1.completedAt ?? "") }
   }
 }
+
+extension VisorClient {
+  private static func todoPath(_ todo: OwnerTodo, _ action: String) -> String {
+    "/api/todos/\(escape(todo.id))/\(action)"
+  }
+
+  public func addTodo(_ title: String) async throws { try await send("/api/todos", ["title": title, "notes": ""]) }
+
+  /// Completes an open todo or reopens a done one, at the revision the list shows.
+  public func toggle(_ todo: OwnerTodo) async throws {
+    try await send(Self.todoPath(todo, todo.done ? "reopen" : "complete"), ["revision": todo.revision])
+  }
+
+  public func delete(_ todo: OwnerTodo) async throws {
+    try await send(Self.todoPath(todo, "delete"), ["revision": todo.revision])
+  }
+
+  /// Saves a body from `OwnerTodo.edit`.
+  public func edit(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws {
+    try await send(Self.todoPath(todo, "edit"), body)
+  }
+
+  /// Starts Visor on a todo and answers the conversation its work is in.
+  public func start(_ todo: OwnerTodo) async throws -> String? {
+    nonisolated struct Started: Decodable { let key: String? }
+
+    let started = try await post(
+      Self.todoPath(todo, "start"), ["revision": JSONValue.number(Double(todo.revision)), "action": .string("run")],
+      as: Started?.self)
+
+    return started?.key
+  }
+}

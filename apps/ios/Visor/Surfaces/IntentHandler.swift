@@ -11,7 +11,7 @@ struct IntentHandler: VisorIntentHandler {
 
   func ask() async throws { try await QuickAsk.shared.toggle() }
 
-  func stop(_ key: String) async throws { try await AppModel.shared.ownClient().send(AppModel.path(key, "stop")) }
+  func stop(_ key: String) async throws { try await AppModel.shared.ownClient().stop(key) }
 
   func approve(_ key: String) async throws {
     let app = AppModel.shared

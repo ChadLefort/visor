@@ -42,10 +42,9 @@ struct ServersView: View {
       }
     }
     .task {
-      while !Task.isCancelled {
+      repeat {
         await app.homeSources.loadServers()
-        try? await Task.sleep(for: .seconds(30))
-      }
+      } while (try? await Task.sleep(for: .seconds(30))) != nil
     }
     .refreshable { await app.homeSources.loadServers() }
     .paletteButton()

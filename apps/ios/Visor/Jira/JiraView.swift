@@ -8,21 +8,22 @@ import VisorKit
 /// across the board's projects.
 struct JiraView: View {
   @Environment(AppModel.self) private var app
-  @AppStorage(AppPreferences.jiraBoard) private var chosen = 0
   @AppStorage(AppPreferences.jiraBacklog) private var showsBacklog = false
-  @State private var reading = Resource<Board>()
+  @State private var model = JiraBoardModel()
+  @State private var reading = Resource<(issues: [JiraIssue], subtasks: [JiraIssue])>()
   @State private var filter = ""
   @State private var column: String?
   @State private var mine = false
   @State private var results: [JiraIssue]?
   @State private var searching = false
   @State private var moving: JiraIssue?
-  @State private var drag = BoardDrag()
   @State private var place = ScrollPosition()
   /// How far the board is scrolled and how far apart its columns start, to snap back to one.
   @State private var scrolled = BoardScroll()
 
-  private var board: JiraBoard? { boards?.board(chosen: chosen) }
+  private var board: JiraBoard? { model.board }
+  private var boards: JiraBoards? { model.boards }
+  private var drag: BoardDrag { model.drag }
 
   var body: some View {
     content
@@ -40,9 +41,9 @@ struct JiraView: View {
       .toolbar { ToolbarItem(placement: .topBarTrailing) { filters } }
       .paletteButton()
       .overlay { overlay }
-      .task(id: chosen) { await load() }
+      .task(id: model.choice) { await load() }
       .sheet(item: $moving) { issue in
-        JiraMoveSheet(key: issue.key, status: issue.status, board: board) { await load() }
+        JiraMoveSheet(key: issue.key, status: issue.status, board: model) { await load() }
       }
       .confirmationDialog(
         drag.choice.map { "Move \($0.issue.key) to" } ?? "", isPresented: drag.choosing, titleVisibility: .visible,
@@ -170,9 +171,16 @@ struct JiraView: View {
       }
 
       if let boards, boards.boards.count > 1 {
-        Picker("Board", selection: $chosen) {
+        Picker(
+          "Board",
+          selection: Binding {
+            board
+          } set: {
+            $0.map(model.choose)
+          }
+        ) {
           ForEach(boards.boards, id: \.id) { item in
-            Text(item.name).tag(boards.choice(of: item))
+            Text(item.name).tag(Optional(item))
           }
         }
         .pickerStyle(.menu)
@@ -219,7 +227,7 @@ struct JiraView: View {
     defer { searching = false }
 
     let found = await app.attempt("Couldn't search Jira") {
-      try await $0.get(VisorClient.path("/api/jira/issues/search", ["q": typed]), as: [JiraIssue].self)
+      try await $0.searchJira(typed)
     }
 
     if let found { results = found }
@@ -240,10 +248,8 @@ struct JiraView: View {
   }
 
   /// A card lifted: reads where it can go while it's carried, so the columns can say before it lands.
-  private func lift(_ issue: JiraIssue?) {
-    drag.lifted = issue
-
-    guard let issue, drag.transitions(of: issue) == nil, let client = app.client else { return }
+  private func lift(_ issue: JiraIssue) {
+    guard drag.transitions(of: issue) == nil, let client = app.client else { return }
 
     Task { _ = try? await drag.read(issue, client) }
   }
@@ -267,12 +273,10 @@ struct JiraView: View {
       return at.map { names[$0] } ?? column
     }
 
-    drag.landing = true
-    // The card's own view may leave its column before its drag says it ended.
-    drag.lifted = nil
+    drag.land()
 
     Task {
-      defer { drag.landing = false }
+      defer { drag.landed() }
 
       let transitions: [JiraTransition]
 
@@ -317,32 +321,11 @@ struct JiraView: View {
     drag.moves[issue.key] = nil
   }
 
-  /// The saved boards, and the chosen one's issues and the sub-tasks that left their parents' columns.
-  private struct Board {
-    let boards: JiraBoards
-    let issues: [JiraIssue]
-    let subtasks: [JiraIssue]
-  }
-
-  private var boards: JiraBoards? { reading.value?.boards }
   private var issues: [JiraIssue]? { reading.value?.issues }
   private var subtasks: [JiraIssue] { reading.value?.subtasks ?? [] }
 
   private func load() async {
-    await reading.load(app.client) { client in
-      let saved = try await client.get("/api/settings", as: JiraBoards.self)
-      let choice = saved.board(chosen: chosen).map(saved.choice(of:)) ?? 0
-      let query = { (base: String) in choice == 0 ? base : VisorClient.path(base, ["board": String(choice)]) }
-      let issuesPath = query("/api/jira/issues/board")
-      let subtasksPath = query("/api/jira/issues/board/subtasks")
-
-      async let read = client.get(issuesPath, as: [JiraIssue].self)
-      async let parts = client.get(subtasksPath, as: [JiraIssue].self)
-      let issues = try await read
-
-      // The board shows without its loose sub-tasks when those don't read.
-      return Board(boards: saved, issues: issues, subtasks: (try? await parts) ?? [])
-    }
+    await reading.load(app.client) { try await model.loadIssues($0) }
   }
 }
 

@@ -46,7 +46,7 @@ struct LinkedChats: View {
 
       return item.pulls.contains { $0.url == url } ? .link : nil
     case .ticket(let key, _):
-      if item.source == "jira" && item.key == key { return .fixed }
+      if item.isRun(of: key) { return .fixed }
 
       return item.chatTickets.contains { $0.key == key } ? .link : nil
     }
@@ -56,7 +56,7 @@ struct LinkedChats: View {
 
   // A chat holds several tickets and pull requests, so any chat is offered.
   private var offer: LinkOffer {
-    LinkOffer(chats: (app.dashboard?.chats ?? []).sorted { $0.updated > $1.updated }.map(LinkChat.init))
+    LinkOffer(chats: (app.dashboard?.chats ?? []).newestFirst.map(LinkChat.init))
   }
 
   private var rules: LinkRules {
@@ -73,6 +73,6 @@ struct LinkedChats: View {
       }
     let what = set ? "Couldn't link \(chat.summary)" : "Couldn't remove the link to \(chat.summary)"
 
-    return await app.attempt(what) { try await $0.send(AppModel.path(chat.key, "links"), body) } != nil
+    return await app.attempt(what) { try await $0.link(chat.key, body) } != nil
   }
 }

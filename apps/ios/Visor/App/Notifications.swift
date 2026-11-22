@@ -106,12 +106,10 @@ enum Notifications {
     case approve:
       if let key { await act("Couldn't approve") { try await app.approve(key, on: $0) } }
     case stop:
-      if let key { await act("Couldn't stop") { try await $0.send(AppModel.path(key, "stop")) } }
+      if let key { await act("Couldn't stop") { try await $0.stop(key) } }
     case reply:
       if let key, let text = (response as? UNTextInputNotificationResponse)?.userText, !text.isEmpty {
-        let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
-
-        await act("Couldn't reply") { try await $0.send(AppModel.path(key, "messages"), body) }
+        await act("Couldn't reply") { try await $0.sendMessage(text, to: key) }
       }
     default:
       if let key {

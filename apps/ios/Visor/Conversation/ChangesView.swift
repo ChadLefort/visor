@@ -84,7 +84,8 @@ struct ChangesView: View {
     guard let client = model.client else { return }
 
     do {
-      let read = try await client.get(AppModel.path(model.key, "diff") + "?scope=\(scope)", as: WorkspaceDiff.self)
+      let read = try await client.get(
+        VisorClient.conversationPath(model.key, "diff") + "?scope=\(scope)", as: WorkspaceDiff.self)
 
       diff = read
       files = PatchFile.parse(read.patch ?? "")

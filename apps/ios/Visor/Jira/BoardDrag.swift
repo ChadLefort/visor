@@ -11,11 +11,10 @@ final class BoardDrag {
     let moves: [JiraTransition]
   }
 
-  var lifted: JiraIssue?
-  /// A drop is being worked out, so the board stays where it puts it.
-  var landing = false
+  private(set) var lifted: JiraIssue?
+  private(set) var landing = false
   /// The system's drag session is still going, settling a drop included.
-  var carrying = false
+  private(set) var carrying = false
   var choice: Choice?
   /// The moves sent to Jira and not yet read back, by issue key.
   var moves: [String: JiraTransition] = [:]
@@ -59,6 +58,33 @@ final class BoardDrag {
   func forget(_ issue: JiraIssue) {
     reads = reads.filter { !$0.key.hasPrefix("\(issue.key) ") }
   }
+
+  /// The system's drag of a card began or goes on; true the first time it lifts this card.
+  func carry(_ issue: JiraIssue) -> Bool {
+    carrying = true
+
+    guard lifted?.key != issue.key else { return false }
+
+    lifted = issue
+
+    return true
+  }
+
+  /// The system's drag ended. Not while it's ending: the drop lands after that, where the board still is.
+  func letGo(_ issue: JiraIssue) {
+    carrying = false
+
+    if lifted?.key == issue.key { lifted = nil }
+  }
+
+  /// A drop is being worked out until `landed`, so the board stays where the drop puts it. The card's
+  /// own view may leave its column before its drag says it ended.
+  func land() {
+    landing = true
+    lifted = nil
+  }
+
+  func landed() { landing = false }
 
   func refuse(_ column: String, _ notice: String) {
     notices[column] = notice

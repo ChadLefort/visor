@@ -18,10 +18,9 @@ final class LinkedGroup {
     self.client = client
     now = []
     poll = Task { [weak self] in
-      while !Task.isCancelled {
+      repeat {
         await self?.load()
-        try? await Task.sleep(for: .seconds(15))
-      }
+      } while (try? await Task.sleep(for: .seconds(15))) != nil
     }
   }
 

@@ -148,7 +148,7 @@ struct TodoEditor: View {
   private var rules: LinkRules {
     LinkRules(
       linked: Set(linked.map(\.id)), single: [.ticket, .project],
-      full: links.conversationKeys.count >= ServerLimits.server.links ? [.chat] : [])
+      full: LinkRules.full([.chat: links.conversationKeys.count]))
   }
 
   private func change(_ choice: LinkChoice, set: Bool) {
@@ -164,13 +164,8 @@ struct TodoEditor: View {
     case .url(let url): links.urls = TodoLinks.with(links.urls, url, set: set)
     case .event(let event):
       let what = set ? "Couldn't link \(event.title)" : "Couldn't remove the link to \(event.title)"
-      let path = "/api/calendar/\(VisorClient.escape(event.id))"
-      let done: Void? = await app.attempt(what) { client in
-        let stored = try await client.get(path, as: JSONValue.self)
-
-        if let body = VisorEvent.relinked(stored, field: "todoIds", value: todo.seriesID, set: set) {
-          try await client.send(path + "/edit", body)
-        }
+      let done: Void? = await app.attempt(what) {
+        try await $0.relink(event.id, field: "todoIds", value: todo.seriesID, set: set)
       }
 
       await loadEvents()
@@ -183,8 +178,6 @@ struct TodoEditor: View {
   }
 
   private func loadEvents() async {
-    let path = "/api/calendar/todos/\(VisorClient.escape(todo.id))"
-
-    if let read = try? await app.client?.get(path, as: [VisorEvent].self) { events = read }
+    if let read = try? await app.client?.events(linkedTo: todo) { events = read }
   }
 }

@@ -4,6 +4,19 @@ import Foundation
 public enum LinkKind: String, CaseIterable, Sendable {
   case todo, event, chat, ticket, pull, project, url
 
+  /// The SF Symbol a row of this kind shows.
+  public var symbol: String {
+    switch self {
+    case .todo: "checklist"
+    case .event: "calendar"
+    case .chat: "bubble.left"
+    case .ticket: "square.stack.3d.up"
+    case .pull: "arrow.triangle.pull"
+    case .project: "folder"
+    case .url: "link"
+    }
+  }
+
   /// What one is called, as the web picker's title names it.
   public var one: String {
     switch self {
@@ -55,6 +68,9 @@ public struct LinkChat: Decodable, Sendable, Hashable {
     repository = nil
     updatedAt = ""
   }
+
+  /// Where it works: its repository's folder, or a general chat.
+  public var place: String { repository.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "General chat" }
 }
 
 /// An event as a conversation's linked context lists it, `PlanningEventSchema`: an all-day one's
@@ -360,6 +376,11 @@ public struct LinkRules: Sendable {
     self.single = single
     self.locked = locked
     self.full = full
+  }
+
+  /// The kinds whose links have reached what the server keeps of one kind.
+  public static func full(_ counts: [LinkKind: Int]) -> Set<LinkKind> {
+    Set(counts.filter { $0.value >= ServerLimits.server.links }.keys)
   }
 
   public func isLinked(_ choice: LinkChoice) -> Bool { linked.contains(choice.id) }

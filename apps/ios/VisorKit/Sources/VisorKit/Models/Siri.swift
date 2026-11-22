@@ -29,7 +29,7 @@ public enum SearchItems {
 
   /// Open conversations, the most recently active first.
   public static func conversations(_ dashboard: Dashboard) -> [SearchItem] {
-    dashboard.conversations.filter { !$0.isArchived }.sorted { $0.updated > $1.updated }.map(item)
+    dashboard.conversations.filter { !$0.isArchived }.newestFirst.map(item)
   }
 
   public static func item(_ ticket: Ticket) -> SearchItem {
@@ -47,7 +47,7 @@ public enum SearchItems {
   public static func pullRequests(_ dashboard: Dashboard) -> [SearchItem] {
     var seen = Set<String>()
 
-    return dashboard.conversations.filter { !$0.isArchived }.sorted { $0.updated > $1.updated }.flatMap { ticket in
+    return dashboard.conversations.filter { !$0.isArchived }.newestFirst.flatMap { ticket in
       ticket.pulls.compactMap { pull -> SearchItem? in
         guard let (owner, name, _) = PullRequestURL.parts(pull.url) else { return nil }
 

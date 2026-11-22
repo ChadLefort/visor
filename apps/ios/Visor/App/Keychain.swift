@@ -3,7 +3,7 @@ import LocalAuthentication
 import Security
 import VisorKit
 
-/// The session cookie and, behind Face ID, the password that signs in again when it expires.
+/// The app's own Keychain items: behind Face ID, the password that signs in again when a session expires.
 enum Keychain {
   private static let service = "visor"
 

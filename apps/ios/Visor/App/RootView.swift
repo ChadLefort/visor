@@ -384,8 +384,7 @@ struct Sidebar: View {
   }
 
   private var slideOut: [Place] {
-    PlaceStore.shared.slideOut(
-      app.dashboard?.sidebar, gh: app.githubInstalled == true, jira: app.dashboard?.jira?.panel == true)
+    PlaceStore.shared.slideOut(app.dashboard?.sidebar, reachable: app.reachable)
   }
 
   // In the order they were pinned, as the web's sidebar keeps them.

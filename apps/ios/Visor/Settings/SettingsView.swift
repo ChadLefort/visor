@@ -6,7 +6,6 @@ import VisorKit
 struct SettingsView: View {
   @Environment(AppModel.self) private var app
   @State private var store = SettingsStore()
-  @State private var query = ""
 
   var body: some View {
     List {
@@ -101,7 +100,6 @@ struct SettingsView: View {
     .navigationTitle("Settings")
     .paletteButton()
     .toolbarTitleDisplayMode(.large)
-    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search settings")
     .task { await store.load(app.client) }
     .alert("Couldn't save", isPresented: .constant(store.failure != nil)) {
       Button("OK") { store.failure = nil }

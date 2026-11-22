@@ -38,6 +38,21 @@ private func stubbed(_ origin: String) -> VisorClient {
 /// Every test that answers through `StubProtocol`, one at a time, since they share its answer.
 @Suite(.serialized) struct StubbedNetworkTests {
 
+  @Test func writesEscapeEachPartOfTheirRoute() async throws {
+    let client = stubbed("https://glados.aperture.example")
+
+    StubProtocol.answer = (204, [:], "")
+
+    try await client.rerun("aperture/test chambers", job: 7)
+    #expect(StubProtocol.seen?.url?.path(percentEncoded: true) == "/api/github/jobs/aperture/test%20chambers/7/rerun")
+
+    try await client.assign("TEST/1", to: nil)
+    #expect(StubProtocol.seen?.url?.path(percentEncoded: true) == "/api/jira/issues/TEST%2F1/assignee")
+
+    try await client.stop("chat/1")
+    #expect(StubProtocol.seen?.url?.path(percentEncoded: true) == "/api/tickets/chat%2F1/stop")
+  }
+
   @Test func redeemsALinkedSignInForItsCookieWithoutFollowingIt() async throws {
     StubProtocol.answer = (
       303, ["Location": "/chat/abc", "Set-Cookie": "__Secure-visor.session_token=linked; Path=/; Secure; HttpOnly"], ""

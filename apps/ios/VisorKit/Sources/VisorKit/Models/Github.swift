@@ -254,3 +254,43 @@ public struct GithubJobLog: Decodable, Sendable, Hashable {
   public let truncated: Bool
   public let sections: [Section]
 }
+
+extension VisorClient {
+  // A repository is `owner/name`, two parts of the route.
+  private static func repositoryPath(_ base: String, _ repository: String, _ rest: String) -> String {
+    "/api/github/\(base)/" + repository.split(separator: "/").map { escape(String($0)) }.joined(separator: "/") + rest
+  }
+
+  public func githubPulls() async throws -> GithubPulls { try await get("/api/github/pulls") }
+
+  public func githubRuns() async throws -> [GithubRun] { try await get("/api/github/runs") }
+
+  public func pull(_ repository: String, _ number: Int) async throws -> GithubPullDetail {
+    try await get(Self.repositoryPath("pulls", repository, "/\(number)"))
+  }
+
+  /// A pull request's diff, file by file.
+  public func pullDiff(_ repository: String, _ number: Int) async throws -> [PatchFile] {
+    nonisolated struct Diff: Decodable { let patch: String }
+
+    return PatchFile.parse(
+      try await get(Self.repositoryPath("pulls", repository, "/\(number)/diff"), as: Diff.self).patch)
+  }
+
+  public func run(_ repository: String, _ id: Int) async throws -> GithubRunDetail {
+    try await get(Self.repositoryPath("runs", repository, "/\(id)"))
+  }
+
+  public func jobLog(_ repository: String, _ job: Int) async throws -> GithubJobLog {
+    try await get(Self.repositoryPath("jobs", repository, "/\(job)/log"))
+  }
+
+  /// Starts a run again: only its failed jobs, or all of them.
+  public func rerun(_ repository: String, run id: Int, failedOnly: Bool) async throws {
+    try await send(Self.repositoryPath("runs", repository, "/\(id)/rerun"), ["mode": failedOnly ? "failed" : "all"])
+  }
+
+  public func rerun(_ repository: String, job: Int) async throws {
+    try await send(Self.repositoryPath("jobs", repository, "/\(job)/rerun"))
+  }
+}

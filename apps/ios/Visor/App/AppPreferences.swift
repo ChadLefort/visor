@@ -5,7 +5,7 @@ enum AppPreferences {
   static let themeOverride = "themeOverride"
   /// Whether the icon on the Home Screen changes with the theme.
   static let iconFollowsTheme = "iconFollowsTheme"
-  /// The Jira board this phone follows, by Jira's id; 0 for the default one.
+  /// The Jira board this phone follows, which `JiraBoardModel` keeps.
   static let jiraBoard = "jiraBoard"
   static let jiraBacklog = "jiraBacklog"
   /// The places beside Home in the tab bar, in order.
@@ -13,6 +13,7 @@ enum AppPreferences {
   static let slideOutOrder = "slideOutOrder"
   /// This phone's APNs device token, kept across launches.
   static let pushDevice = "apnsDevice"
+  /// Where builds before the app group kept the server, read once to move it.
   static let server = "server"
   static let speakReplies = "speakReplies"
   static let handsFree = "sentinelHandsFree"

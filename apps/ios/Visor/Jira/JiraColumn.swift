@@ -14,7 +14,7 @@ struct JiraColumn: View {
   let board: JiraBoard
   let drag: BoardDrag
   let onMove: (JiraIssue) -> Void
-  let onLift: (JiraIssue?) -> Void
+  let onLift: (JiraIssue) -> Void
   let onDrop: ([String]) -> Void
   let onRefresh: () async -> Void
   @State private var targeted = false
@@ -99,15 +99,8 @@ struct JiraColumn: View {
     .draggable(issue.key)
     .onDragSessionUpdated { session in
       switch session.phase {
-      case .initial, .active:
-        drag.carrying = true
-
-        if drag.lifted?.key != issue.key { onLift(issue) }
-      // Not while it's ending: the drop lands after that, where the board still is.
-      case .ended, .dataTransferCompleted:
-        drag.carrying = false
-
-        if drag.lifted?.key == issue.key { onLift(nil) }
+      case .initial, .active: if drag.carry(issue) { onLift(issue) }
+      case .ended, .dataTransferCompleted: drag.letGo(issue)
       default: break
       }
     }
