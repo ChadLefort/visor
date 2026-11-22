@@ -52,6 +52,20 @@ struct GhostSections: View {
   }
 }
 
+/// Each line of text as the web's bone: a pill about the height of its lowercase letters, in the
+/// middle of the line, as wide as the line would be.
+private struct Bones: TextRenderer {
+  func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+    for line in layout {
+      let bounds = line.typographicBounds.rect
+      let height = (bounds.height * 0.55).rounded()
+      let bone = CGRect(x: bounds.minX, y: bounds.midY - height / 2, width: bounds.width, height: height)
+
+      context.fill(Capsule().path(in: bone), with: .color(Palette.border))
+    }
+  }
+}
+
 private struct Ghost: ViewModifier {
   let wave: Int
   let label: String?
@@ -61,7 +75,7 @@ private struct Ghost: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .redacted(reason: .placeholder)
+      .textRenderer(Bones())
       .saturation(0)
       .opacity(still || bright ? 1 : 0.45)
       .opacity(shown ? 1 : 0)
