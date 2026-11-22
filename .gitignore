@@ -14,6 +14,7 @@ node_modules/
 /apps/ios/Local.xcconfig
 /apps/ios/GhosttyVT/ghostty-vt.xcframework/
 /apps/ios/GhosttyVT/.build/
+/.build/
 xcuserdata/
 /apps/site/dist/
 /apps/site/.wrangler/
