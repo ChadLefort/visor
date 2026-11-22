@@ -100,3 +100,56 @@ test('stage results name their stages, and where the work went back to', async (
   expect(html).toContain('Accessibility review → Plan it');
   expect(html).not.toContain('stage-k3x9q2ab');
 });
+
+const renderPanel = async (ticket: object) => {
+  const snapshot = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
+
+  Object.assign(snapshot.ticket, ticket);
+
+  const root = createRootRoute({ component: () => <EvidencePanel snapshot={snapshot} /> });
+
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+
+  await router.load();
+
+  return renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+};
+
+// A chat's linked tickets open their pages in Visor, which link on to Jira.
+test("a chat's linked tickets open in the app", async () => {
+  const html = await renderPanel({
+    kind: 'chat',
+    linkedTicket: { key: 'TEST-1', summary: 'First' },
+    linkedTickets: [{ key: 'TEST-2', summary: 'Second' }],
+  });
+
+  expect(html).toContain('href="/jira/TEST-1"');
+  expect(html).toContain('href="/jira/TEST-2"');
+});
+
+test("a finished part's pull request opens in the app", async () => {
+  const html = await renderPanel({
+    kind: 'coding',
+    stage: 'plan',
+    stages: [{ id: 'plan', name: 'Plan it' }],
+    results: [
+      {
+        stage: 'plan',
+        outcome: 'returned',
+        summary: 'Next part.',
+        recordedAt: '2026-01-01T00:00:00Z',
+        part: { pullRequest: { number: 7, url: 'https://github.com/example/site/pull/7' } },
+      },
+    ],
+  });
+
+  expect(html).toContain('href="/github/example/site/pull/7"');
+  expect(html).not.toContain('href="https://github.com/example/site/pull/7"');
+});

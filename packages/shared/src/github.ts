@@ -214,6 +214,8 @@ export const GithubCommentSchema = z.object({
   review: z.optional(z.enum(['approved', 'changes', 'commented'])),
   /** Whether GitHub says the author owns, belongs to or collaborates on the repository. */
   collaborator: z.optional(z.boolean()),
+  /** A workflow's report, like coverage or a preview, which pages show folded until it's opened. */
+  collapsed: z.optional(z.boolean()),
 });
 
 export type GithubComment = z.infer<typeof GithubCommentSchema>;

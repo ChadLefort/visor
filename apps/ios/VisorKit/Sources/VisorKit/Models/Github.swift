@@ -140,6 +140,8 @@ public struct GithubComment: Decodable, Sendable, Hashable {
   public let createdAt: String
   /// What the review said, when the comment is a review's.
   public let review: ReviewerState?
+  /// A workflow's report, which starts folded as the web shows it.
+  public let collapsed: Bool?
 }
 
 /// An inline review thread on the diff.

@@ -556,6 +556,16 @@ const pullDetail = () => ({
               body: 'Later',
               createdAt: '2026-10-20T12:00:00Z',
             },
+            {
+              author: { login: 'github-actions[bot]' },
+              body: 'Coverage report',
+              createdAt: '2026-10-20T13:00:00Z',
+            },
+            {
+              author: { login: 'github-actions' },
+              body: ' ',
+              createdAt: '2026-10-20T14:00:00Z',
+            },
           ],
         },
         reviewThreads: {
@@ -783,17 +793,21 @@ test('a pull request detail orders the conversation and leaves out empty reviews
   ]);
   expect(detail.editable).toBe(true);
   expect(detail.authorAvatar).toBe('https://avatars.githubusercontent.com/u/9?v=4');
-  // Photos only from GitHub's avatar host, and only the repository's own people are collaborators.
+  // Photos only from GitHub's avatar host, only the repository's own people are collaborators,
+  // and a workflow's report starts folded unless there's nothing in it to fold.
   expect(
     detail.comments.map((comment) => [
       comment.author,
       comment.review,
       comment.avatar,
       comment.collaborator,
+      comment.collapsed,
     ]),
   ).toEqual([
-    ['ana', 'approved', undefined, true],
-    ['sam', undefined, 'https://avatars.githubusercontent.com/u/1?v=4', undefined],
+    ['ana', 'approved', undefined, true, undefined],
+    ['sam', undefined, 'https://avatars.githubusercontent.com/u/1?v=4', undefined, undefined],
+    ['github-actions[bot]', undefined, undefined, undefined, true],
+    ['github-actions', undefined, undefined, undefined, undefined],
   ]);
   // Sam was asked again after commenting, so the open request wins; avatars only from GitHub's host.
   expect(detail.reviewers).toEqual([

@@ -42,7 +42,7 @@ struct JiraIssueView: View {
       }
     }
     .listScreen()
-    .navigationTitle(key)
+    .navigationTitle(detail.map { "\(key) \($0.issue.summary)" } ?? key)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
     .overlay { ResourceStatus(resource: issue, failure: "Can't read \(key)") }
@@ -245,10 +245,14 @@ struct JiraIssueView: View {
 
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
-    ToolbarItem(placement: .topBarTrailing) {
+    ToolbarItemGroup(placement: .topBarTrailing) {
+      let link = detail?.issue.url.flatMap(URL.init(string:))
+
+      // Handed to the system, so the Jira app takes it when it's installed.
+      if let link { Button("Open in Jira", systemImage: "arrow.up.forward.app") { openURL(link) } }
+
       Menu {
-        if let link = detail?.issue.url.flatMap(URL.init(string:)) {
-          Button("Open in Jira", systemImage: "safari") { openURL(link) }
+        if let link {
           ShareLink(item: link)
           Button("Copy link", systemImage: "link") { UIPasteboard.general.url = link }
         }

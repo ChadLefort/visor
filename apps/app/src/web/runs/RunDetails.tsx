@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
@@ -6,6 +7,7 @@ import {
   hasPlanningStep,
   hasStages,
   isChat,
+  type PullRequest,
   stageNameOf,
   supportsRepository,
   type Ticket,
@@ -27,8 +29,10 @@ import {
   TriangleAlert,
   Undo2,
 } from 'lucide-react';
+import { Fragment } from 'react';
 
 import { ArtifactCard } from '@/web/artifacts/ArtifactsContext';
+import { pullOf } from '@/web/ci/link-targets';
 import { usePhone } from '@/web/ci/phone';
 import { ticketLinksOptions } from '@/web/ci/queries';
 import { resourceContainers, resourceLinks } from '@/web/ci/resources';
@@ -275,11 +279,7 @@ const ResultCard = ({ result, stages, open }: ResultCardProps) => {
         <p>{conciseResult(result.summary)}</p>
         {result.part?.pullRequest && (
           <p>
-            Finished part:{' '}
-            <a href={result.part.pullRequest.url} target="_blank" rel="noreferrer">
-              {isGithubUrl(result.part.pullRequest.url) && <GithubIcon size={14} />} pull request #
-              {result.part.pullRequest.number}
-            </a>
+            Finished part: <PartPull pull={result.part.pullRequest} />
           </p>
         )}
         {result.blockers?.map((blocker) => (
@@ -292,6 +292,26 @@ const ResultCard = ({ result, stages, open }: ResultCardProps) => {
         <time dateTime={result.recordedAt}>{displayTime(result.recordedAt)}</time>
       </div>
     </details>
+  );
+};
+
+type PartPullProps = { pull: PullRequest };
+
+// Its pull request's page in Visor, or GitHub's when the address isn't one Visor reads.
+const PartPull = ({ pull }: PartPullProps) => {
+  const target = pullOf(pull.url);
+
+  if (target)
+    return (
+      <Link to="/github/$owner/$repo/pull/$number" params={target}>
+        pull request #{pull.number}
+      </Link>
+    );
+
+  return (
+    <a href={pull.url} target="_blank" rel="noreferrer">
+      {isGithubUrl(pull.url) && <GithubIcon size={14} />} pull request #{pull.number}
+    </a>
   );
 };
 
@@ -336,7 +356,18 @@ const ChatProperties = ({ ticket }: { ticket: Ticket }) => {
       </div>
       <div className="context-property">
         <span>{tickets.length > 1 ? 'Linked tickets' : 'Linked ticket'}</span>
-        <span className="mono">{tickets.map(({ key }) => key).join(', ') || 'None yet'}</span>
+        <span className="mono">
+          {tickets.length
+            ? tickets.map(({ key }, index) => (
+                <Fragment key={key}>
+                  {index > 0 && ', '}
+                  <Link to="/jira/$key" params={{ key }}>
+                    {key}
+                  </Link>
+                </Fragment>
+              ))
+            : 'None yet'}
+        </span>
       </div>
       {tickets.map(
         ({ key, summary }) =>
