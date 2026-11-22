@@ -143,7 +143,7 @@ test("the owner hears to turn the setting on when that computer's pane is off", 
 
   await expect(failure).rejects.toBeInstanceOf(WorkflowControlError);
   await expect(failure).rejects.toThrow(
-    "Turn on Let linked instances use this Mac's browser pane in that computer's Settings.",
+    "Turn on Let linked instances use this computer's browser pane in that computer's Settings.",
   );
 });
 

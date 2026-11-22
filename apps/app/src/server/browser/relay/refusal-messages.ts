@@ -26,7 +26,7 @@ const reasons = (operation: PaneOperation) =>
 export const agentMessage = (refusal: PaneRefusal, host: string, operation: PaneOperation) => {
   switch (refusal.code) {
     case 'off':
-      return `Visor on ${host} doesn't let linked instances use its browser pane. Ask the owner to turn on Let linked instances use this Mac's browser pane in that computer's Settings.`;
+      return `Visor on ${host} doesn't let linked instances use its browser pane. Ask the owner to turn on Let linked instances use this computer's browser pane in that computer's Settings.`;
     case 'pane-missing':
       return `The browser pane on ${host} didn't appear. Ask the owner to open this chat in that computer's Visor window.`;
     case 'not-found':
@@ -41,7 +41,7 @@ export const agentMessage = (refusal: PaneRefusal, host: string, operation: Pane
 /** What the owner hears when the pane didn't do what they asked from this instance's page. */
 export const ownerMessage = (refusal: PaneRefusal) => {
   if (refusal.code === 'off')
-    return "Turn on Let linked instances use this Mac's browser pane in that computer's Settings.";
+    return "Turn on Let linked instances use this computer's browser pane in that computer's Settings.";
 
   if (refusal.code === 'pane-missing') return PANE_MISSING;
 

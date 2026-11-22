@@ -359,7 +359,7 @@ test("with the Mac's setting off, the agent hears to turn it on there", async ()
       tool: 'screen_open',
       error: true,
       text: expect.stringContaining(
-        "turn on Let linked instances use this Mac's browser pane in that computer's Settings",
+        "turn on Let linked instances use this computer's browser pane in that computer's Settings",
       ),
     },
   ]);

@@ -144,7 +144,7 @@ test("the agent hears the pane's refusal in Visor's words", async () => {
   });
 
   await expect(invoke(tools, 'screen_snapshot', { screen: 'page:T1' })).rejects.toThrow(
-    "Let linked instances use this Mac's browser pane in that computer's Settings",
+    "Let linked instances use this computer's browser pane in that computer's Settings",
   );
 });
 

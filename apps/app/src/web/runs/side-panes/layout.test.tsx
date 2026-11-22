@@ -109,7 +109,7 @@ test("another instance's globe says this computer doesn't lend it the pane, and 
 
 test("another instance's globe opens the pane once this computer lends it, and shows a refusal's reason", async () => {
   const refusal =
-    "Turn on Let linked instances use this Mac's browser pane in that computer's Settings.";
+    "Turn on Let linked instances use this computer's browser pane in that computer's Settings.";
 
   const opened: string[] = [];
 
