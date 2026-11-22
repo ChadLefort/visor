@@ -17,9 +17,10 @@ import {
   undismissedNeeds,
 } from '@visor/shared/needs-you-dismissals';
 import { NEED_ACTIONS, type NeedAction, type NeedRow } from '@visor/shared/needs-you-rows';
+import { waitingWords } from '@visor/shared/needs-you-words';
 import { linkedPlace, priorityItems, type RemoteItem, remoteItems } from '@visor/shared/priority';
 import type { Todo } from '@visor/shared/todo-list';
-import { isChat, remoteWaitingLabel, stageNameOf, type Ticket } from '@visor/shared/types';
+import { isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 
 import { clip } from '@/server/chats/text';
 
@@ -209,32 +210,6 @@ const agentKind = (item: Ticket | RemoteItem): Kind => {
   return item.question ? 'question' : 'other';
 };
 
-const lastResult = (ticket: Ticket) => {
-  const result = ticket.results.at(-1);
-
-  return result && `${stageNameOf(ticket, result.stage)} ${result.outcome}`;
-};
-
-// A blocker a tool's failure made carries the harness's block for the model, like
-// "<harness>\n[error] Tool screen_open is not available\n</harness>"; people read just the words.
-const plainBlocker = (blocker: string) =>
-  blocker
-    .replaceAll(/<\/?harness>/g, '')
-    .replaceAll(/^\s*\[\w+\]\s*/gm, '')
-    .trim() || 'Blocked';
-
-const agentDetail = (ticket: Ticket) => {
-  if (ticket.remoteWaiting) return remoteWaitingLabel(ticket.remoteWaiting);
-
-  if (ticket.status === 'blocked') return ticket.blocker ? plainBlocker(ticket.blocker) : 'Blocked';
-
-  if (ticket.question) return ticket.question;
-
-  if (ticket.status === 'approval') return lastResult(ticket) ?? 'Waiting for approval';
-
-  return ticket.unseenCompletion ? 'Finished' : 'Replied';
-};
-
 const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] => {
   const kind = agentKind(ticket);
 
@@ -260,19 +235,9 @@ const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] 
   return [SNOOZE];
 };
 
-const linkedDetail = (item: RemoteItem) => {
-  const on = linkedPlace(item).name;
-
-  if (item.remoteWaiting) return remoteWaitingLabel(item.remoteWaiting);
-
-  if (item.status === 'blocked') return `${on} · Blocked`;
-
-  if (item.question) return `${on} · ${item.question}`;
-
-  if (item.status === 'approval') return `${on} · Waiting for approval`;
-
-  return `${on} · ${item.unseenCompletion ? 'Finished' : 'Replied'}`;
-};
+// One waiting on another instance already names it.
+const linkedDetail = (item: RemoteItem) =>
+  item.remoteWaiting ? waitingWords(item) : `${linkedPlace(item).name} · ${waitingWords(item)}`;
 
 const offeredBy = (ticket: Ticket, answers: string[]) => (ticket.question ? answers : []);
 
@@ -288,7 +253,7 @@ const needView = (source: NeedEntry, answers: string[], max: number): NeedView =
       kind: agentKind(ticket),
       title: clip(ticket.summary, max),
       ...(isChat(ticket) ? {} : { ref: clip(ticket.key, max) }),
-      detail: clip(agentDetail(ticket), max),
+      detail: clip(waitingWords(ticket), max),
       at: ticket.updatedAt,
       actions: agentActions(ticket, offeredBy(ticket, answers), max),
     };

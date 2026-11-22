@@ -1,17 +1,12 @@
 import type { Dashboard } from '@visor/shared/dashboard';
+import { waitingWords } from '@visor/shared/needs-you-words';
 import { priorityItems, type RemoteItem } from '@visor/shared/priority';
-import {
-  type RemoteWaiting,
-  remoteWaitingLabel,
-  type Ticket,
-  TICKET_KINDS,
-} from '@visor/shared/types';
+import { needsOwner, type RemoteWaiting, type Ticket, TICKET_KINDS } from '@visor/shared/types';
 import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
 import { rowKey } from '@/web/conversation-list/row-key';
 import { switchInstance } from '@/web/instances/useInstances';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
-import { orchestratorReason } from '@/web/orchestration/runs';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 import { useIsLinked } from '@/web/settings/instances/link-hooks';
 
@@ -87,17 +82,9 @@ export const useOpenAttention = () => {
   return { ...instance, open };
 };
 
-/** What it's doing, or who or what it's waiting on the owner for. */
+/** What it waits on the owner for, in Needs you's words, or what it's doing. */
 export const attentionState = (item: AttentionItem) => {
-  if (item.remoteWaiting) return remoteWaitingLabel(item.remoteWaiting);
-
-  const reason = orchestratorReason(item);
-
-  if (reason) return reason;
-
-  if (item.question) return 'Asked you';
-
-  if (item.unseenCompletion) return 'Finished';
+  if (needsOwner(item)) return waitingWords(item);
 
   return item.status !== 'completed' && TICKET_STATUS[item.status].label;
 };

@@ -8,6 +8,7 @@ import {
   createReminderQueue,
   nextCalendarNeed,
 } from '@visor/shared/needs-you-calendar';
+import { waitingWords } from '@visor/shared/needs-you-words';
 import { newNotices, notificationUrl, taskNotices } from '@visor/shared/notices';
 import type { PushNotice } from '@visor/shared/push';
 import { repliedWhereAsked, type Ticket, type TicketStatus } from '@visor/shared/types';
@@ -15,20 +16,9 @@ import { repliedWhereAsked, type Ticket, type TicketStatus } from '@visor/shared
 import { machineTimeZone } from '@/server/chats/day-chats';
 import { clip } from '@/server/chats/text';
 
-const CHAT_BODY: Partial<Record<TicketStatus, string>> = {
-  waiting: 'Replied',
-  approval: 'Waiting for your approval',
-  completed: 'Finished',
-};
-
 const chatNotice = (chat: Ticket): PushNotice => ({
   title: clip(chat.summary, 120),
-  body: clip(
-    chat.status === 'blocked'
-      ? (chat.blocker ?? 'Needs you')
-      : (chat.question ?? CHAT_BODY[chat.status] ?? 'Replied'),
-    300,
-  ),
+  body: clip(waitingWords(chat), 300),
   path: `/chat/${encodeURIComponent(chat.key)}`,
   tag: chat.key,
 });

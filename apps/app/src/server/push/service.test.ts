@@ -721,7 +721,7 @@ it('sends each notice to iPhones with its actions and conversation, and forgets 
   });
   expect(apns.requests[0]?.payload).toEqual({
     aps: {
-      alert: { title: 'Morning briefing', body: 'Waiting for your approval' },
+      alert: { title: 'Morning briefing', body: 'Waiting for approval' },
       sound: 'default',
       'thread-id': 'chat-1',
       category: 'VISOR_APPROVAL',

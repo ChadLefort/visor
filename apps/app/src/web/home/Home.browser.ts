@@ -91,7 +91,7 @@ type RowLayout = {
   centred: boolean;
 };
 
-// Where each Needs you row puts its detail, like "Needs approval · TEST-428", against its title.
+// Where each Needs you row puts its detail, like "Waiting for approval · TEST-428", against its title.
 const needsYouRows = async (page: Page): Promise<RowLayout[]> => {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
@@ -150,7 +150,7 @@ for (const width of [1280, 390]) {
     // GLaDOS's long titles leave no room beside them, so each detail takes a line of its own, keys
     // and all. GLaDOS itself is each row's mark, at its end on the title's line.
     expect(rows.map(({ detail }) => detail).sort()).toEqual([
-      'Needs approval · TEST-412',
+      'Waiting for approval · TEST-412',
       'Wheatley asks a question',
     ]);
     expect(rows.every((row) => row.whole && row.wrapped && row.aligned && row.centred)).toBe(true);
