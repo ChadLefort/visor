@@ -566,8 +566,11 @@ final class Tour: XCTestCase {
     shot("rex-switcher")
     app.buttons["Done"].firstMatch.tap()
 
-    // The session to try things on has two panes, so the strip moves between them.
+    // The session to try things on has two panes, so the floating switcher moves between them. The
+    // bar's Panes key brings it out if an earlier run closed it.
     let next = app.buttons["Next pane"].firstMatch
+
+    if !next.waitForExistence(timeout: 5) { app.buttons["Panes"].firstMatch.tap() }
 
     XCTAssertTrue(next.waitForExistence(timeout: 5))
     next.tap()

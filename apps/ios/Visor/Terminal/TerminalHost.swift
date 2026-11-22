@@ -98,9 +98,9 @@ final class TerminalHost {
     }
   }
 
-  /// The room over the top of the terminal that what's drawn there takes.
-  var aboveRoom: CGFloat {
-    if case .rex(let workspace) = place { return workspace.stripRoom }
+  /// How many panes the tab on screen has, for the pane switcher: none outside Rex.
+  var paneCount: Int {
+    if case .rex(let workspace) = place { return workspace.current?.window.panes.count ?? 0 }
 
     return 0
   }

@@ -34,9 +34,6 @@ final class RexWorkspace {
 
   var note: String? { failure ?? list.failure }
 
-  /// The room the pane strip takes over the terminal, when the tab has more than one pane.
-  var stripRoom: CGFloat { (current?.window.panes.count ?? 0) > 1 ? RexPaneStrip.room : 0 }
-
   /// The owner's key for an action, written short, like `^b,%`.
   func keys(_ action: RexAction) -> String? {
     rex?.keys[action.keyName].map(RexKeys.display)

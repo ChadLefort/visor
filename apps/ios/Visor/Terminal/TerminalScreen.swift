@@ -55,6 +55,7 @@ private struct TerminalContent: View {
   let host: TerminalHost
   @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
   @AppStorage(TerminalSettings.pad) private var showsPad = false
+  @AppStorage(TerminalSettings.panes) private var showsPanes = true
 
   var body: some View {
     @Bindable var keyboard = host.keyboard
@@ -63,9 +64,6 @@ private struct TerminalContent: View {
     // The canvas's own color fills the inset, so the grid doesn't touch the screen's edge.
     TerminalSurface(host: host, fontSize: $fontSize)
       .padding(.horizontal, 6)
-      // What sits above the terminal sits there, not over it, even while the panel hides it, so the
-      // grid keeps its size.
-      .padding(.top, host.aboveRoom)
       // The bar floats over the terminal's foot, which stays the terminal's own colour under its glass,
       // and rides up with the keyboard. The colour runs on under the keyboard, whose rounded corners
       // show what's behind them.
@@ -82,7 +80,7 @@ private struct TerminalContent: View {
             TerminalComposer(host: host)
               .transition(.move(edge: .bottom).combined(with: .opacity))
           } else {
-            TerminalBar(host: host, showsPad: $showsPad)
+            TerminalBar(host: host, showsPad: $showsPad, showsPanes: $showsPanes)
           }
         }
       }
@@ -101,7 +99,9 @@ private struct TerminalContent: View {
       }
       .overlay(alignment: .top) {
         VStack(spacing: 8) {
-          if !keyboard.panelOpen, case .rex(let workspace) = host.place { RexPaneStrip(workspace: workspace) }
+          if showsPanes, case .rex(let workspace) = host.place {
+            RexPaneSwitcher(workspace: workspace, shown: $showsPanes)
+          }
 
           status
         }

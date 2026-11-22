@@ -203,16 +203,35 @@ struct RexSwitcherSheet: View {
   }
 }
 
-/// The tab's panes as a strip under the title: tap a pane, or swipe the strip, to move between them.
-struct RexPaneStrip: View {
+/// The tab's panes as a floating pill: tap a pane, or swipe it, to move between them. Like the arrow
+/// pad, its grip drags it anywhere on the screen, and the lock pins it there.
+struct RexPaneSwitcher: View {
   let workspace: RexWorkspace
-
-  /// The strip's height and the gap above it, which the terminal leaves clear.
-  static let room: CGFloat = 48
+  @Binding var shown: Bool
+  @AppStorage(TerminalSettings.panesX) private var x = 0.0
+  @AppStorage(TerminalSettings.panesY) private var y = 0.0
+  @AppStorage(TerminalSettings.panesLocked) private var locked = false
+  @GestureState private var drag = CGSize.zero
 
   var body: some View {
     if let current = workspace.current, current.window.panes.count > 1 {
       HStack(spacing: 8) {
+        if !locked {
+          Capsule().fill(Palette.muted.opacity(0.6)).frame(width: 5, height: 22)
+            .frame(width: 22, height: 32)
+            .contentShape(.rect)
+            .gesture(
+              // Measured on the screen, not the switcher, which moves under the finger as it drags.
+              DragGesture(coordinateSpace: .global)
+                .updating($drag) { value, state, _ in state = value.translation }
+                .onEnded { value in
+                  x += value.translation.width
+                  y += value.translation.height
+                }
+            )
+            .accessibilityLabel("Move the pane switcher")
+        }
+
         Button("Previous pane", systemImage: "chevron.left") { workspace.step(-1) }
 
         RexLayoutPreview(window: current.window, current: workspace.block) { pane in
@@ -226,6 +245,17 @@ struct RexPaneStrip: View {
           .contentTransition(.numericText())
 
         Button("Next pane", systemImage: "chevron.right") { workspace.step(1) }
+
+        Button(
+          locked ? "Unlock the pane switcher" : "Lock the pane switcher",
+          systemImage: locked ? "lock.fill" : "lock.open"
+        ) {
+          locked.toggle()
+        }
+        .foregroundStyle(locked ? Palette.accent : Palette.muted)
+
+        Button("Close the pane switcher", systemImage: "xmark") { shown = false }
+          .foregroundStyle(Palette.muted)
       }
       .labelStyle(.iconOnly)
       .font(.footnote.weight(.bold))
@@ -244,6 +274,8 @@ struct RexPaneStrip: View {
       .animation(.snappy, value: workspace.block)
       .accessibilityElement(children: .contain)
       .accessibilityLabel("Pane \(current.index + 1) of \(current.window.panes.count)")
+      .offset(x: x + drag.width, y: y + drag.height)
+      .transaction { $0.animation = nil }
     }
   }
 }

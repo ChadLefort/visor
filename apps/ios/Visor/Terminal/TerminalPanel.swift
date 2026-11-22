@@ -170,7 +170,7 @@ struct PanelTile: View {
 
 extension View {
   /// The terminal's key look: solid, with an edge, and lit in the accent while it's on.
-  func keyCap(_ shape: some InsettableShape, on: Bool = false) -> some View {
+  func keyCap(_ shape: some Shape, on: Bool = false) -> some View {
     background(on ? Palette.accentSoft : Palette.panelLight, in: shape)
       .overlay(shape.stroke(on ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1))
   }
