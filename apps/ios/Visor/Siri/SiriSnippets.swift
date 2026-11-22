@@ -20,7 +20,7 @@ struct NeedsSnippet: View {
 
           VStack(alignment: .leading, spacing: 2) {
             Text(row.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-            Text([row.ref, row.detail].compactMap { $0 }.joined(separator: " · "))
+            Text(row.subtitle)
               .font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
           }
 

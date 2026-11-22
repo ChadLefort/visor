@@ -38,8 +38,20 @@ export const NEED_ROW_KINDS = [
   'other',
 ] as const;
 
+/** What each Needs you action's id says to do; a reply's is `reply:` and the answer's place. */
+export const NEED_ACTIONS = {
+  approve: 'approve',
+  reply: 'reply:',
+  snooze: 'snooze',
+  done: 'done',
+  dismiss: 'dismiss',
+} as const;
+
+/** How long a row's Snooze puts its conversation aside. */
+export const NEED_SNOOZE_SECONDS = 60 * 60;
+
 export const NeedActionSchema = z.object({
-  /** `approve`, `reply:<n>`, `snooze`, `done` or `dismiss`. */
+  /** One of `NEED_ACTIONS`. */
   id: z.string(),
   label: z.string(),
   primary: z.optional(z.boolean()),

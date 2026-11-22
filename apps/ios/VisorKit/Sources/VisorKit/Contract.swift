@@ -13,6 +13,7 @@ struct Contract: Decodable, Sendable {
   let events: [String]
   let terminal: TerminalContract
   let needKinds: [String]
+  let needActions: NeedActions
   let serverRanges: [String]
   let jiraKey: String
   let pullRequestUrl: String

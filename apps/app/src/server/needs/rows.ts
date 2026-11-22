@@ -15,7 +15,7 @@ import {
   staleDismissals,
   undismissedNeeds,
 } from '@visor/shared/needs-you-dismissals';
-import type { NeedAction, NeedRow } from '@visor/shared/needs-you-rows';
+import { NEED_ACTIONS, type NeedAction, type NeedRow } from '@visor/shared/needs-you-rows';
 import { linkedPlace, priorityItems, type RemoteItem, remoteItems } from '@visor/shared/priority';
 import type { Todo } from '@visor/shared/todo-list';
 import { isChat, remoteWaitingLabel, stageNameOf, type Ticket } from '@visor/shared/types';
@@ -187,8 +187,9 @@ export const needDismissals = (input: DismissalsInput) => {
 
 type Action = Pick<NeedAction, 'id' | 'label' | 'primary'>;
 
-const SNOOZE: Action = { id: 'snooze', label: 'Snooze 1 hr' };
-const DISMISS: Action = { id: 'dismiss', label: 'Dismiss' };
+// The client snoozes for NEED_SNOOZE_SECONDS, which the label names.
+const SNOOZE: Action = { id: NEED_ACTIONS.snooze, label: 'Snooze 1 hr' };
+const DISMISS: Action = { id: NEED_ACTIONS.dismiss, label: 'Dismiss' };
 // Room for a snooze beside the answers, within the four actions a need may offer.
 const MAX_ANSWERS = 3;
 
@@ -238,15 +239,20 @@ const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] 
 
   if (kind === 'approval')
     return [
-      { id: 'approve', label: `Start ${stageNameOf(ticket, ticket.stage)}`, primary: true },
+      {
+        id: NEED_ACTIONS.approve,
+        label: `Start ${stageNameOf(ticket, ticket.stage)}`,
+        primary: true,
+      },
       SNOOZE,
     ];
 
   if (kind === 'question')
     return [
-      ...answers
-        .slice(0, MAX_ANSWERS)
-        .map((answer, index) => ({ id: `reply:${index}`, label: clip(answer, max) })),
+      ...answers.slice(0, MAX_ANSWERS).map((answer, index) => ({
+        id: `${NEED_ACTIONS.reply}${index}`,
+        label: clip(answer, max),
+      })),
       SNOOZE,
     ];
 
@@ -312,7 +318,7 @@ const needView = (source: NeedEntry, answers: string[], max: number): NeedView =
     // A todo on another instance is done there; dismissing hides it here.
     actions:
       need.target.kind === 'todo' && !need.instance
-        ? [{ id: 'done', label: 'Done', primary: true }, DISMISS]
+        ? [{ id: NEED_ACTIONS.done, label: 'Done', primary: true }, DISMISS]
         : [DISMISS],
   };
 };
@@ -356,10 +362,10 @@ export const needRow = (source: NeedEntry, answers: string[], clock: Clock): Nee
     ...(source.kind === 'need' ? { page: needPage(source.need.target) } : {}),
     ...(source.kind === 'need' && source.need.instance ? { instance: source.need.instance } : {}),
     actions: actions.map((action): NeedAction => {
-      if (action.id.startsWith('reply:'))
-        return { ...action, answer: offered[Number(action.id.slice('reply:'.length))] };
+      if (action.id.startsWith(NEED_ACTIONS.reply))
+        return { ...action, answer: offered[Number(action.id.slice(NEED_ACTIONS.reply.length))] };
 
-      if (action.id === 'dismiss' && source.kind === 'need')
+      if (action.id === NEED_ACTIONS.dismiss && source.kind === 'need')
         return { ...action, dismissal: needDismissal(source.need, 'dismiss', clock) };
 
       return action;

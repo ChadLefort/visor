@@ -4,9 +4,14 @@ import Foundation
 /// the app carries none of the rules that make it.
 public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public struct Action: Decodable, Sendable, Hashable {
-    public static let approve = "approve"
+    public static var approve: String { Contract.shared.needActions.ids.approve }
+    public static var snooze: String { Contract.shared.needActions.ids.snooze }
+    public static var done: String { Contract.shared.needActions.ids.done }
+    public static var dismiss: String { Contract.shared.needActions.ids.dismiss }
+    /// How long Snooze puts a conversation aside.
+    public static var snoozeLength: TimeInterval { TimeInterval(Contract.shared.needActions.snoozeSeconds) }
 
-    /// `approve`, `reply:<n>`, `snooze`, `done` or `dismiss`.
+    /// One of the ids above, or a reply's.
     public let id: String
     public let label: String
     public let primary: Bool?
@@ -14,6 +19,8 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
     public let answer: String?
     /// What a dismiss stores, passed back as the server made it.
     public let dismissal: JSONValue?
+
+    public var isReply: Bool { id.hasPrefix(Contract.shared.needActions.ids.reply) }
   }
 
   public let id: String
@@ -32,6 +39,9 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
 
   public var primary: Action? { actions.first { $0.primary == true } }
 
+  /// The ticket or label it leads with, then what it needs.
+  public var subtitle: String { [ref, detail].compactMap { $0 }.joined(separator: " · ") }
+
   /// The action that starts the stage its conversation waits on, which says the stage.
   public var approval: Action? { actions.first { $0.id == Action.approve } }
 
@@ -49,6 +59,20 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
     default: nil
     }
   }
+}
+
+/// The ids of a Needs you row's actions and how long its Snooze lasts, as the server has them.
+struct NeedActions: Decodable, Sendable {
+  struct Ids: Decodable, Sendable {
+    let approve: String
+    let reply: String
+    let snooze: String
+    let done: String
+    let dismiss: String
+  }
+
+  let ids: Ids
+  let snoozeSeconds: Int
 }
 
 public struct Needs: Decodable, Sendable, Hashable {

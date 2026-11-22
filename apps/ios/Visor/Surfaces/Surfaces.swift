@@ -15,9 +15,7 @@ enum Surfaces {
     WidgetSnapshot(
       needs: needs.rows.prefix(6).map {
         WidgetSnapshot.Item(
-          key: $0.conversation ?? "", title: $0.title,
-          detail: [$0.ref, $0.detail].compactMap { $0 }.joined(separator: " · "),
-          kind: $0.kind)
+          key: $0.conversation ?? "", title: $0.title, detail: $0.subtitle, kind: $0.kind)
       },
       needCount: needs.rows.count,
       running: (dashboard?.running ?? []).prefix(3).map(item)

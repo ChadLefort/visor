@@ -169,7 +169,7 @@ struct NeedRowView: View {
 
           VStack(alignment: .leading, spacing: 2) {
             Text(row.title).font(.body).foregroundStyle(Palette.text).lineLimit(2)
-            Text([row.ref, row.detail].compactMap { $0 }.joined(separator: " · "))
+            Text(row.subtitle)
               .font(.footnote).foregroundStyle(Palette.dim).lineLimit(2)
           }
 
@@ -183,7 +183,7 @@ struct NeedRowView: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier("need-row")
 
-      if let action = row.primary, action.id != "done" {
+      if let action = row.primary, action.id != NeedRow.Action.done {
         Button(action.label) { app.act(action, on: row) }
           .font(.subheadline.weight(.semibold))
           .buttonStyle(.glass)
@@ -194,7 +194,7 @@ struct NeedRowView: View {
     .padding(.horizontal, 16)
     .padding(.vertical, 11)
     .contextMenu {
-      ForEach(row.actions.filter { $0.id != "done" }, id: \.id) { action in
+      ForEach(row.actions.filter { $0.id != NeedRow.Action.done }, id: \.id) { action in
         Button(action.label) { app.act(action, on: row) }
       }
     }

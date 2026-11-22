@@ -65,9 +65,11 @@ struct NeedsYouView: View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Palette.panel)
             .swipeActions {
-              ForEach(row.actions.filter { $0.id == "snooze" || $0.id == "dismiss" }, id: \.id) { action in
+              ForEach(
+                row.actions.filter { $0.id == NeedRow.Action.snooze || $0.id == NeedRow.Action.dismiss }, id: \.id
+              ) { action in
                 Button(action.label) { app.act(action, on: row) }.tint(
-                  action.id == "dismiss" ? Palette.blue : Palette.active)
+                  action.id == NeedRow.Action.dismiss ? Palette.blue : Palette.active)
               }
             }
         }

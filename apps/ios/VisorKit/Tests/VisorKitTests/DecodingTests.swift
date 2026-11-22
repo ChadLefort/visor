@@ -69,6 +69,10 @@ import Testing
   #expect(!needs.rows.isEmpty)
   #expect(needs.rows.contains { $0.kind == "approval" && $0.primary?.id == "approve" })
   #expect(needs.rows.allSatisfy { !$0.detail.contains("<harness>") })
+
+  let ids = [NeedRow.Action.approve, NeedRow.Action.snooze, NeedRow.Action.done, NeedRow.Action.dismiss]
+
+  #expect(needs.rows.flatMap(\.actions).allSatisfy { ids.contains($0.id) || $0.isReply })
 }
 
 @Test func readsTheDemoCronsInWords() throws {
