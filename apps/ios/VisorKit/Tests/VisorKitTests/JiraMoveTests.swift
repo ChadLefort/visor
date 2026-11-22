@@ -14,18 +14,11 @@ private struct ReachableCase: Decodable, Sendable, CustomTestStringConvertible {
   var testDescription: String { name }
 }
 
-private let cases: [ReachableCase] =
-  (try? sharedFixture("apps/app/src/web/jira/reachable.fixtures.json")) ?? []
-
 private func transition(_ id: String, _ status: String) -> JiraTransition {
   JiraTransition(id: id, name: "Move to \(status)", status: status, statusCategory: nil)
 }
 
-@Test func reachableFixturesLoad() {
-  #expect(cases.count >= 5)
-}
-
-@Test(arguments: cases)
+@Test(arguments: try sharedFixture("apps/app/src/web/jira/reachable.fixtures.json", as: [ReachableCase].self))
 private func reachesLikeTypeScript(_ item: ReachableCase) {
   #expect(
     JiraBoard.reachableStatuses(item.statuses, from: item.current, transitions: item.transitions) == item.expected)

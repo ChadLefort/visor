@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import * as z from 'zod';
 
@@ -138,6 +139,21 @@ export const kotlinLane = (files: readonly string[]): Lane[] =>
     ? [{ name: 'kotlin', args: [], script: 'frame:test:kotlin' }]
     : [];
 
+/** The fixtures the Swift tests share with the TypeScript tests, as their `sharedFixture` calls name them. */
+export const swiftFixtures = (root = ROOT) => {
+  const paths = new Set<string>();
+
+  for (const file of new Bun.Glob(`${IOS}/VisorKit/Tests/**/*.swift`).scanSync({ cwd: root })) {
+    for (const [, path] of readFileSync(join(root, file), 'utf8').matchAll(
+      /sharedFixture\(\s*"([^"]+)"/g,
+    )) {
+      if (path) paths.add(path);
+    }
+  }
+
+  return paths;
+};
+
 /**
  * The iPhone app's Swift tests, which Swift runs rather than Bun. They read the app, its tooling and
  * the fixtures it shares with the TypeScript tests, so other changes don't run them.
@@ -146,18 +162,7 @@ const SWIFT_SOURCES = new Set([
   'tooling/swift.ts',
   'tooling/xcode.ts',
   'tooling/ios-contract.ts',
-  'packages/shared/src/snapshot-patch.fixtures.json',
-  'packages/shared/src/cron-schedule.fixtures.json',
-  'packages/shared/src/uploads.fixtures.json',
-  'packages/shared/src/home-grid.fixtures.json',
-  'packages/editor/src/tree/file-tree.fixtures.json',
-  'apps/app/src/web/todos/todo-groups.fixtures.json',
-  'apps/app/src/web/conversation/tools/tool-batches.fixtures.json',
-  'apps/app/src/web/conversation/presentation.fixtures.json',
-  'apps/app/src/web/jira/reachable.fixtures.json',
-  'apps/app/src/web/link-picker/link-picker.fixtures.json',
-  'apps/app/src/web/code/phone-comments.fixtures.json',
-  'apps/app/src/server/push/activities.fixtures.json',
+  ...swiftFixtures(),
 ]);
 
 export const swiftLane = (files: readonly string[]): Lane[] =>

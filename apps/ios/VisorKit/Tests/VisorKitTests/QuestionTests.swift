@@ -13,20 +13,7 @@ private struct QuestionCase: Decodable, Sendable, CustomTestStringConvertible {
   var testDescription: String { name }
 }
 
-private let cases: [QuestionCase] = {
-  let url = URL(fileURLWithPath: #filePath)
-    .deletingLastPathComponent()
-    .appending(path: "../../../../../apps/app/src/web/conversation/presentation.fixtures.json")
-    .standardized
-
-  return (try? JSONDecoder().decode([QuestionCase].self, from: Data(contentsOf: url))) ?? []
-}()
-
-@Test func questionFixturesLoad() {
-  #expect(cases.count >= 10)
-}
-
-@Test(arguments: cases)
+@Test(arguments: try sharedFixture("apps/app/src/web/conversation/presentation.fixtures.json", as: [QuestionCase].self))
 private func readsLikeTheWeb(_ item: QuestionCase) {
   #expect(Message.openQuestion(item.messages) == item.question)
   #expect(Message.suggestedReplies(item.messages) == item.replies)

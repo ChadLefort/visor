@@ -15,6 +15,7 @@ import {
   runsEverything,
   shardLanes,
   startedTests,
+  swiftFixtures,
   swiftLane,
   testLanes,
   testsNamingPaths,
@@ -172,8 +173,6 @@ it("runs the iPhone app's Swift tests only when the app or what it shares change
   expect(swiftLane(['apps/ios/Visor.xcodeproj/project.pbxproj'])).toHaveLength(1);
   expect(swiftLane(['packages/shared/src/snapshot-patch.fixtures.json'])).toHaveLength(1);
   expect(swiftLane(['apps/app/src/web/conversation/presentation.fixtures.json'])).toHaveLength(1);
-  expect(swiftLane(['apps/app/src/web/jira/reachable.fixtures.json'])).toHaveLength(1);
-  expect(swiftLane(['apps/app/src/web/link-picker/link-picker.fixtures.json'])).toHaveLength(1);
   expect(swiftLane(['tooling/ios-contract.ts'])).toHaveLength(1);
   expect(swiftLane(['tooling/swift.ts'])).toHaveLength(1);
   expect(swiftLane(['tooling/xcode.ts'])).toHaveLength(1);
@@ -185,6 +184,25 @@ it("runs the iPhone app's Swift tests only when the app or what it shares change
       'apps/iosx/readme.md',
     ]),
   ).toEqual([]);
+});
+
+it('runs the Swift tests for every fixture a Swift test reads with sharedFixture', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'swift-fixtures-'));
+  const tests = join(root, 'apps/ios/VisorKit/Tests/VisorKitTests');
+
+  try {
+    await mkdir(tests, { recursive: true });
+    await writeFile(
+      join(tests, 'Rules.swift'),
+      'let cases = try sharedFixture(\n  "packages/shared/src/new-rule.fixtures.json", as: [Case].self)\nlet other = fixture("dashboard.json")\n',
+    );
+
+    expect([...swiftFixtures(root)]).toEqual(['packages/shared/src/new-rule.fixtures.json']);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+
+  for (const path of swiftFixtures()) expect(swiftLane([path])).toHaveLength(1);
 });
 
 it("reads --shard for one job's share, with or without --changed", () => {
