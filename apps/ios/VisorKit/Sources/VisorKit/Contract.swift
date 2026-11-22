@@ -22,6 +22,7 @@ struct Contract: Decodable, Sendable {
   let attachments: AttachmentLimits
   let limits: ServerLimits
   let heartbeat: HeartbeatLimits
+  let levels: Levels
   let instanceColors: [String]
   let visorService: String
 

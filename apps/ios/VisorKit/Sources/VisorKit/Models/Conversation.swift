@@ -252,41 +252,32 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
 
   public struct Limit: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
+    /// What it counts: `window`, `model` for one model's own, `extra` or `credits`.
+    public let kind: String
     public let percentage: Double?
     public let resetLabel: String?
 
     public var id: String { label }
   }
 
+  /// A window a status line shows, as the server picks them.
+  public struct Meter: Decodable, Sendable, Hashable {
+    public let label: String
+    public let kind: String
+    public let percentage: Double
+  }
+
   public let state: String
   public let providerId: String?
   public let account: Account?
+  /// The windows a status line shows, a model's own left for the details.
+  public let meters: [Meter]
+  /// The one the ring shows: the fullest meter, or extra usage on an account billed by it.
+  public let primary: Meter?
 
   /// Whether Visor can read this provider's usage at all.
   public var available: Bool { state != "unavailable" }
 
   /// Whether the account answered with its limits.
   public var answered: Bool { account?.status == "success" }
-
-  // A window for one model family, like "Fable Weekly limit", shows only in the details.
-  private static func modelWindow(_ label: String) -> Bool {
-    ["fable", "opus", "sonnet", "haiku"].contains { label.lowercased().hasPrefix($0 + " ") }
-  }
-
-  /// The windows the ring weighs, as the web's `usageMeters` picks them.
-  public var meters: [Limit] {
-    guard answered else { return [] }
-
-    return (account?.limits ?? [])
-      .filter { $0.percentage != nil && !Self.modelWindow($0.label) }
-      .prefix(3)
-      .map { $0 }
-  }
-
-  /// The fullest window, the one the ring shows, or extra usage for an account billed by it.
-  public var primary: Limit? {
-    if let extra = account?.limits?.first(where: { $0.label == "Extra usage" && $0.percentage != nil }) { return extra }
-
-    return meters.max { ($0.percentage ?? 0) < ($1.percentage ?? 0) }
-  }
 }

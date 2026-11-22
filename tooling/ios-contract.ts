@@ -12,6 +12,7 @@ import {
   terminalPalette,
 } from '@visor/shared/appearance/themes';
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats';
+import { CONTEXT_LEVELS } from '@visor/shared/conversation';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 import {
   HEARTBEAT_EVERY,
@@ -28,6 +29,7 @@ import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira-boards';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
+import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { NEED_ROW_KINDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
@@ -115,6 +117,8 @@ export const iosContract = () =>
         windows: MAX_HEARTBEAT_WINDOWS,
         instructions: MAX_HEARTBEAT_INSTRUCTIONS,
       },
+      // The usage and context rings' colour thresholds.
+      levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
       instanceColors: INSTANCE_COLORS,
       visorService: VISOR_SERVICE,
       themes: BUILT_IN_THEMES.map((theme) => ({
