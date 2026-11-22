@@ -1,6 +1,5 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { QueryClient } from '@tanstack/react-query';
-import { sentComments } from '@visor/editor/comments/snippets';
 import type { DiffScope } from '@visor/shared/types';
 
 import { diffComposing, phoneCommentMethods, phoneThreads } from '@/web/code/phone-comments';
@@ -96,7 +95,7 @@ export const phoneDiff = (
     /** The comparison and the files it changed, each time they change. */
     show: (scope: DiffScope, files: readonly FileDiffMetadata[]) =>
       showChanges({ scope, files: files.map(changedFile) }),
-    /** The threads on the diff's lines, each time they change, and every sent comment in its folder. */
+    /** The threads on the diff's lines, each time they change. */
     showComments: (folder: string, { sent, agent }: DiffComments) =>
       host.report({
         type: 'comments',
@@ -105,7 +104,6 @@ export const phoneDiff = (
           sent: sent.map(({ card }) => card),
           agent: agent.map(({ card }) => card),
         }),
-        kept: sentComments(folder),
       }),
     handle: view.handle,
     serve: () => host.serve(served),

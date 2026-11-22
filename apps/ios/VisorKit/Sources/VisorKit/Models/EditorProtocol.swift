@@ -46,7 +46,7 @@ public enum EditorMessage: Decodable, Sendable {
 /// What the app calls on the page's `window.visorPhone`, each with an input the page checks. The editor
 /// serves the tabs', a diff `showFile` and `scope`.
 public enum EditorMethod: String, CaseIterable, Sendable {
-  case message, sent, dismiss, seed, refresh, reveal, openTab, closeTab, closeOtherTabs, showFile, scope, run
+  case message, sent, dismiss, refresh, reveal, openTab, closeTab, closeOtherTabs, showFile, scope, run
 }
 
 /// The page's commands the app offers in its bar and edit menu, by their ids in

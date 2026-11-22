@@ -4,7 +4,6 @@ import { snippetLocation, snippetMessage } from './review';
 import {
   addSnippet,
   dismissSent,
-  keepSent,
   markSent,
   moveComments,
   pendingSnippets,
@@ -248,24 +247,4 @@ test('sent diff comments keep their explicit range and follow edits on the new s
   });
   moveComments(FOLDER, new Map([['diff-range', 4]]));
   expect(sentComments(FOLDER)[0]).toMatchObject({ line: 4, endLine: 7 });
-});
-
-test('sent comments kept elsewhere come back without doubling those still here', () => {
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 2, text: 'b', note: 'here' });
-  markSent(FOLDER, pendingSnippets(FOLDER), { key: 'DEMO-1', summary: 'Fix it' });
-
-  const [here] = sentComments(FOLDER);
-
-  const kept = {
-    id: 'kept',
-    path: 'src/app.ts',
-    line: 1,
-    text: 'a',
-    note: 'kept',
-    sentTo: 'Fix it',
-  };
-
-  keepSent(FOLDER, [kept, ...(here ? [here] : [])]);
-
-  expect(sentComments(FOLDER).map(({ id }) => id)).toEqual(['kept', here?.id]);
 });

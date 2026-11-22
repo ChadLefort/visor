@@ -161,6 +161,7 @@ final class AppModel {
     group.forget()
     show(nil)
     SpotlightIndex.clear()
+    Task { await EditorWebView.forgetStorage() }
     signedOut = true
   }
 

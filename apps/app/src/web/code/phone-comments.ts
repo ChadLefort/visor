@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { snippetLocation } from '@visor/editor/comments/review';
-import { dismissSent, keepSent, markSent } from '@visor/editor/comments/snippets';
+import { dismissSent, markSent } from '@visor/editor/comments/snippets';
 import type { AgentCard, NativeComments, SentCard } from '@visor/editor/host';
 import { type CodeComment, commentEndLine, commentLine } from '@visor/shared/code/comments';
 
@@ -53,17 +53,13 @@ export const phoneThreads = ({ sent, agent }: { sent: SentCard[]; agent: AgentCa
   })),
 ];
 
-/**
- * The editor's comments, handed to the iPhone app to draw and write in its own sheets. Each report
- * carries the folder's sent comments too, which the app keeps: the page's storage goes with its
- * screen.
- */
+/** The editor's comments, handed to the iPhone app to draw and write in its own sheets. */
 export const phoneComments = (
   client: QueryClient,
   { tell, report }: Pick<PhoneHost, 'tell' | 'report'>,
 ): NativeComments => ({
-  show: (folder, path, cards, kept) =>
-    report({ type: 'comments', folder, path, threads: phoneThreads(cards), kept }),
+  show: (folder, path, cards) =>
+    report({ type: 'comments', folder, path, threads: phoneThreads(cards) }),
   compose: (draft) =>
     tell({
       type: 'compose',
@@ -144,7 +140,7 @@ const commentMessage = (input: unknown) => {
 
 /**
  * What the iPhone app asks of the page about comments: the message one goes as, and the changes to
- * the sent comments this page keeps, one it sent, one it dismissed, and those it kept from before.
+ * the sent comments this page keeps, one it sent and one it dismissed.
  */
 export const phoneCommentMethods = (
   client: QueryClient,
@@ -161,11 +157,6 @@ export const phoneCommentMethods = (
     const { folder, id } = PhoneInputs.dismiss.parse(input);
 
     dismissSent(folder, id);
-  },
-  seed: (input: unknown) => {
-    const { folder, sent } = PhoneInputs.seed.parse(input);
-
-    keepSent(folder, sent);
   },
   refresh: () => refreshDashboard(client),
   reveal: (input: unknown) => reveal(PhoneInputs.reveal.parse(input)),

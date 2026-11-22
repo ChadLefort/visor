@@ -16,7 +16,7 @@ import {
   startChatFromComment,
 } from './file-comments';
 import { snippetLocation } from './review';
-import { type SentComment, sentComments, usePendingSnippets } from './snippets';
+import { type SentComment, usePendingSnippets } from './snippets';
 import { markThreads } from './thread-markers';
 
 type CommentsProps = { session: FileSession; editing: FileEditorStatus['commenting'] };
@@ -144,7 +144,7 @@ const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent })
       agent: agent.filter(({ comment }) => comment.path === session.path),
     };
 
-    native.show(session.folder, session.path, here, sentComments(session.folder));
+    native.show(session.folder, session.path, here);
     session.view?.dispatch({
       effects: markThreads([
         ...here.sent.map(({ comment, thread }) => ({
