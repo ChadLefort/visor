@@ -256,7 +256,12 @@ export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
 
       return url && name !== undefined ? { url, name } : undefined;
     },
-    get: (conversation: string) => shownPane(panes, conversation),
+    get: (conversation: string) => {
+      const shown = shownPane(panes, conversation);
+      const at = driven.get(conversation);
+
+      return shown && { ...shown, ...(at !== undefined && { driven: at }) };
+    },
     open: async (conversation: string, url: string | undefined, signal: AbortSignal) => {
       const host = hostFor(conversation);
 

@@ -1,13 +1,15 @@
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { Ticket } from '@visor/shared/types';
+import { isMac } from '@visor/ui/keys/keymap';
 import { toast } from '@visor/ui/toast';
 import { createContext, type CSSProperties, useContext, useEffect, useState } from 'react';
 
-import { desktopBrowserSupport } from '@/web/browser/views';
+import { useDesktopBrowser } from '@/web/browser/hooks';
 import { useBrowserVisibility } from '@/web/browser/visibility';
 import { CONVERSATION_ROOM } from '@/web/dashboard/resize/divider';
 import { useDeviceVisibility } from '@/web/devices/state';
-import { onAnotherInstance } from '@/web/shared/desktop-bridge';
+import { switchInstance } from '@/web/instances/useInstances';
+import { desktopBridge, onAnotherInstance } from '@/web/shared/desktop-bridge';
 
 import {
   fitPaneWidth,
@@ -107,14 +109,24 @@ const arrange = ({ width, browser, device }: Arrangement) => {
   };
 };
 
-// The pane is this computer's, and only its own Visor can reach it.
-const BROWSER_ELSEWHERE: SidePaneVisibility = {
+// The pane is this computer's, and another instance's chats reach it only once its Settings allow.
+const LEND_PANE: SidePaneVisibility = {
   shown: false,
   label: 'Open browser',
-  toggle: () =>
-    toast.info("The browser pane works only on this computer's own Visor", {
-      detail: "Another instance's chats can't reach it from here.",
-    }),
+  toggle: () => {
+    const home = desktopBridge()?.instances[0];
+    const computer = isMac() ? 'this Mac' : 'this computer';
+
+    toast.info(
+      `Turn on Let linked instances use ${computer}'s browser pane in ${computer}'s Settings`,
+      home && {
+        action: {
+          label: 'Open Settings',
+          onPress: () => void switchInstance(home.url, '/settings/browser', home.name),
+        },
+      },
+    );
+  },
 };
 
 /** Which of a conversation's side panes show, at what widths, and the workspace's columns. */
@@ -126,9 +138,11 @@ export const useSidePanes = ({
   width,
 }: SidePanesOptions) => {
   const [expanded, setExpanded] = useState(false);
-  const desktop = desktopBrowserSupport();
+  const { desktop } = useDesktopBrowser();
   const elsewhere = onAnotherInstance();
-  const browserVisibility = useBrowserVisibility(ticketKey, desktop ? browser : undefined);
+  // Another instance's page draws only a pane this computer made a partition for.
+  const drawn = desktop && (!elsewhere || browser?.partition !== undefined) ? browser : undefined;
+  const browserVisibility = useBrowserVisibility(ticketKey, drawn);
   const deviceToggle = useDeviceVisibility(ticketKey);
   // Phones don't offer it: a phone's screen inside a phone's screen leaves no room for either.
   const deviceVisibility = isMobile ? undefined : deviceToggle;
@@ -147,8 +161,8 @@ export const useSidePanes = ({
   return {
     /** The toolbar offers the browser in the desktop app, where another instance's page explains it. */
     offersBrowser: desktop || elsewhere,
-    browser: desktop ? browser : undefined,
-    browserVisibility: elsewhere ? BROWSER_ELSEWHERE : browserVisibility,
+    browser: drawn,
+    browserVisibility: elsewhere && !desktop ? LEND_PANE : browserVisibility,
     deviceVisibility,
     showBrowser,
     showDevice,

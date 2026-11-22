@@ -52,11 +52,36 @@ const SignOut: FC<{ ticketKey: string }> = ({ ticketKey }) => {
   );
 };
 
+type PickerToolsProps = { picker: ReturnType<typeof usePicker> };
+
+const PickerTools: FC<PickerToolsProps> = ({ picker }) => (
+  <>
+    <IconButton
+      placement="top"
+      label={picker.mode === 'element' ? 'Stop picking' : 'Pick an element for Visor'}
+      aria-pressed={picker.mode === 'element'}
+      isDisabled={picker.mode === 'view'}
+      onPress={() => picker.run('element')}
+    >
+      <SquareMousePointer size={17} />
+    </IconButton>
+    <IconButton
+      placement="top"
+      label="Capture the page for Visor"
+      isDisabled={picker.mode !== undefined}
+      onPress={() => picker.run('view')}
+    >
+      <Camera size={17} />
+    </IconButton>
+  </>
+);
+
 type BrowserToolsProps = {
   ticketKey: string;
   tab: string;
   url: string;
-  picker: ReturnType<typeof usePicker>;
+  /** None for a pane on another computer, where picking doesn't work yet. */
+  picker?: ReturnType<typeof usePicker>;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
 };
@@ -79,23 +104,7 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
   // hole for them, so their rounded corners would show the app behind it.
   return (
     <>
-      <IconButton
-        placement="top"
-        label={picker.mode === 'element' ? 'Stop picking' : 'Pick an element for Visor'}
-        aria-pressed={picker.mode === 'element'}
-        isDisabled={picker.mode === 'view'}
-        onPress={() => picker.run('element')}
-      >
-        <SquareMousePointer size={17} />
-      </IconButton>
-      <IconButton
-        placement="top"
-        label="Capture the page for Visor"
-        isDisabled={picker.mode !== undefined}
-        onPress={() => picker.run('view')}
-      >
-        <Camera size={17} />
-      </IconButton>
+      {picker && <PickerTools picker={picker} />}
       <IconButton
         placement="top"
         label="Open in your browser"

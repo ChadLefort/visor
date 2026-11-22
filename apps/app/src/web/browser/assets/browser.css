@@ -136,6 +136,13 @@
   background: var(--panel);
 }
 
+.browser-host {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .browser-pick-status {
   margin: 0;
   padding: 6px 12px;

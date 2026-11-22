@@ -1,3 +1,4 @@
+import { LINKED_PARTITION } from '@visor/shared/browser-pane-relay';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import type { Ticket } from '@visor/shared/types';
 
@@ -188,12 +189,16 @@ const watchLoads = (element: WebviewElement) => {
   });
 };
 
-// Only the Electrobun desktop window defines the tag; a normal browser has no inline pane. Nor does
-// another instance's page in it: that backend drives the pane over its own loopback, not this one's.
-export const desktopBrowserSupport = () =>
-  typeof customElements !== 'undefined' &&
-  Boolean(customElements.get('electrobun-webview')) &&
-  !onAnotherInstance();
+// Only the Electrobun desktop window defines the tag; a normal browser has no inline pane.
+const desktopBrowserTag = () =>
+  typeof customElements !== 'undefined' && Boolean(customElements.get('electrobun-webview'));
+
+/**
+ * Whether this page draws the pane: this computer's own page always, and another instance's only
+ * once the host says where this computer is, so that instance's backend can reach it over the link.
+ */
+export const desktopBrowserSupport = (paneHost: string | undefined) =>
+  desktopBrowserTag() && (!onAnotherInstance() || paneHost !== undefined);
 
 /**
  * What a view's page can ask of the pane: a link that wants a new window opens a new tab, a
@@ -610,6 +615,19 @@ const free = (key: string, ticket: TicketViews, browser: BrowserTabs | undefined
 };
 
 /**
+ * The profile a ticket's views use. On another instance's page it's the partition this computer
+ * made for that instance's chat, and a ticket without one gets no view. At home a board can't name
+ * one, and no ticket's own profile may pass for a linked one.
+ */
+const viewProfile = (ticket: Ticket, folders: ReadonlySet<string>, elsewhere: boolean) => {
+  const profile = elsewhere ? ticket.browser?.partition : browserProfile(ticket, folders);
+
+  return profile !== undefined && LINKED_PARTITION.test(profile) === elsewhere
+    ? profile
+    : undefined;
+};
+
+/**
  * Gives each ticket's tabs a view, frees the ones closed tabs left, clears a removed ticket's or
  * project's profile, and refreshes start pages when the local servers they list or the theme
  * change. `projects` are the folders of the owner's projects. `gone` is what the backend's board
@@ -625,18 +643,16 @@ export const syncDesktopBrowsers = (
   latestServers = servers;
 
   const folders = new Set(projects);
+  const elsewhere = onAnotherInstance();
 
   const wanted = new Map(
-    tickets.flatMap((ticket) =>
-      ticket.browser
-        ? [
-            [
-              ticket.key,
-              { ...browserTabs(ticket.browser), profile: browserProfile(ticket, folders) },
-            ] as const,
-          ]
-        : [],
-    ),
+    tickets.flatMap((ticket) => {
+      const profile = viewProfile(ticket, folders, elsewhere);
+
+      return ticket.browser && profile
+        ? [[ticket.key, { ...browserTabs(ticket.browser), profile }] as const]
+        : [];
+    }),
   );
 
   for (const [key, { id, tabs, active, profile }] of wanted) {
@@ -661,7 +677,8 @@ export const syncDesktopBrowsers = (
 
   for (const [key, ticket] of views) free(key, ticket, wanted.get(key));
 
-  dropBrowserProfiles(gone, new Set(wanted.keys()), folders);
+  // That instance's keys and projects aren't this computer's, so nothing here is its to clear.
+  if (!elsewhere) dropBrowserProfiles(gone, new Set(wanted.keys()), folders);
 };
 
 /**

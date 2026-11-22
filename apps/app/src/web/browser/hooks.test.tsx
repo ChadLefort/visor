@@ -3,16 +3,23 @@ import { expect, it } from 'bun:test';
 
 import { act, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/dashboard';
+import { dashboardEventsPath } from '@visor/shared/transport';
 import type { Ticket } from '@visor/shared/types';
 import { restoreAfterTest, testQueryClient } from '@visor/testing/render.fixture';
 
+import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
 import { useDashboard } from '@/web/data/dashboard';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
-import { useDesktopBrowserSync } from './hooks';
+import { useDesktopBrowser, useDesktopBrowserSync } from './hooks';
 import { keepBrowserProfile } from './profiles';
+import { desktopBrowserView } from './views';
+import { defineFakeWebview } from './webview.fixture';
+
+// The desktop window's tag, whose views' pages never load here.
+defineFakeWebview();
 
 // A chat in a folder outside any project, so its browser has a profile of its own.
 const KEY = 'chat-11111111-1111-4111-8111-111111111111';
@@ -44,7 +51,9 @@ const renderSync = async (answer: Answer) => {
   const queryClient = testQueryClient();
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+  Object.assign(window, {
+    visorDesktop: { clearBrowser: (name: string) => cleared.push(name), restartBackend: () => {} },
+  });
   keepBrowserProfile(KEY, PROFILE);
 
   await renderWebComponent(<Sync />, {
@@ -120,4 +129,60 @@ it('clears nothing while the board has not answered, or when asking fails', asyn
     await act(async () => {});
     expect(cleared).not.toContain(PROFILE);
   }
+});
+
+// The pane and the dashboard's stream, as the workspace reads them.
+const Stream = () => {
+  const { desktop, paneHost } = useDesktopBrowser();
+
+  return <output>{`${desktop} ${dashboardEventsPath(desktop, paneHost)}`}</output>;
+};
+
+it("names this computer on another instance's stream once the host says where it is, and not before", async () => {
+  const lends = Promise.withResolvers<string | undefined>();
+
+  await renderWebComponent(<Stream />, {
+    desktop: fakeDesktopBridge({ paneHost: () => lends.promise }),
+  });
+
+  const shown = () => document.querySelector('output')?.textContent;
+
+  expect(shown()).toBe('false /api/events');
+
+  lends.resolve('https://mac.example.test:3443');
+  await waitFor(() =>
+    expect(shown()).toBe(
+      'true /api/events?desktop=1&paneHost=https%3A%2F%2Fmac.example.test%3A3443',
+    ),
+  );
+});
+
+it("sends neither on another instance's stream when this computer doesn't lend its pane", async () => {
+  await renderWebComponent(<Stream />, {
+    desktop: fakeDesktopBridge({ paneHost: async () => undefined }),
+  });
+
+  await act(async () => {});
+  expect(document.querySelector('output')?.textContent).toBe('false /api/events');
+});
+
+const PaneSync = () => {
+  useDesktopBrowserSync(useDesktopBrowser().desktop, useDashboard().data);
+
+  return null;
+};
+
+it("draws a pane on another instance's page, in the partition its board names, once this computer lends it", async () => {
+  const partition = 'persist:visor-linked-0123456789abcdef-fedcba9876543210';
+  const key = 'chat-22222222-2222-4222-8222-222222222222';
+  const browser = { id: 'tab', url: 'https://example.test/', partition, host: { name: 'Mac' } };
+
+  await renderWebComponent(<PaneSync />, {
+    dashboard: { ...dashboard, chats: [{ ...chat, key, browser }] },
+    desktop: fakeDesktopBridge({ paneHost: async () => 'https://mac.example.test' }),
+  });
+
+  await waitFor(() =>
+    expect(desktopBrowserView(key, 'tab')?.getAttribute('partition')).toBe(partition),
+  );
 });

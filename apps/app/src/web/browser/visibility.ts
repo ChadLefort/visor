@@ -22,7 +22,8 @@ export const useBrowserVisibility = (
   ticketKey: string,
   browser?: { id: string },
 ): SidePaneVisibility => {
-  const action = useTicketAction(ticketKey);
+  // A pane on another computer can be refused there, and the server says why.
+  const action = useTicketAction(ticketKey, { toastFailures: true });
   const open = useSidePaneOpen('browser', ticketKey) !== false;
   const shown = Boolean(browser) && open;
 

@@ -21,6 +21,55 @@ export const onAnotherInstance = () => {
 
 const unchanging = () => () => {};
 
+/** Each page's one ask for where this Mac is in the link, and its answer once it lands. */
+type PaneHostAsk = { address?: string; listeners: Set<() => void> };
+
+const paneHostAsks = new WeakMap<object, PaneHostAsk>();
+
+// Keyed by the bridge, which the preload makes once per page.
+const paneHostAsk = () => {
+  const bridge = desktopBridge();
+
+  if (!bridge?.paneHost || !onAnotherInstance()) return undefined;
+
+  const known = paneHostAsks.get(bridge);
+
+  if (known) return known;
+
+  const ask: PaneHostAsk = { listeners: new Set() };
+
+  paneHostAsks.set(bridge, ask);
+  void bridge
+    .paneHost()
+    .catch(() => undefined)
+    .then((address) => {
+      ask.address = address;
+
+      for (const listener of ask.listeners) listener();
+    });
+
+  return ask;
+};
+
+const subscribePaneHost = (listener: () => void) => {
+  const ask = paneHostAsk();
+
+  ask?.listeners.add(listener);
+
+  return () => ask?.listeners.delete(listener);
+};
+
+/**
+ * Where this Mac is in the link, on another instance's page in its window, once the host says it
+ * lends that instance its browser pane; nothing otherwise, or until it answers.
+ */
+export const usePaneHost = () =>
+  useSyncExternalStore(
+    subscribePaneHost,
+    () => paneHostAsk()?.address,
+    () => undefined,
+  );
+
 /**
  * The bridge for rendering. The server render and hydration have none, so the page renders the
  * same until it has taken over.

@@ -40,6 +40,12 @@ const { FakeWebview } = defineFakeWebview({
 
 let tickets = 0;
 
+// This computer's own page, which alone can restart its backend.
+const homeBridge = (cleared: string[]) => ({
+  clearBrowser: (name: string) => cleared.push(name),
+  restartBackend: () => {},
+});
+
 // What the backend's board says is gone, asked just now, after every view these tests made.
 const gone = (...keys: string[]) => ({
   asked: Date.now() + 1,
@@ -93,7 +99,7 @@ it("keeps a ticket's profile when its browser closes, and clears it once the tic
   const cleared: string[] = [];
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+  Object.assign(window, { visorDesktop: homeBridge(cleared) });
 
   const key = `${generalTicket.key}-${++tickets}`;
   const { handlers } = open();
@@ -124,7 +130,7 @@ it("clears a chat's own profile only once the board says it's gone, never on the
   const cleared: string[] = [];
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+  Object.assign(window, { visorDesktop: homeBridge(cleared) });
 
   const key = `${generalTicket.key}-${++tickets}`;
   const { handlers } = open();
@@ -155,7 +161,7 @@ it("keeps every sign-in when one answer says too many of this device's conversat
   const cleared: string[] = [];
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+  Object.assign(window, { visorDesktop: homeBridge(cleared) });
 
   const { handlers } = open();
   const keys = Array.from({ length: 10 }, (_, index) => `chat-folder-${++tickets}-${index}`);
@@ -177,7 +183,7 @@ it("keeps every project's sign-ins when the projects list comes back empty, and 
   const cleared: string[] = [];
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+  Object.assign(window, { visorDesktop: homeBridge(cleared) });
 
   const { handlers } = open();
   const folders = ['a', 'b', 'c'].map((name) => `/work/${name}-${++tickets}`);
@@ -197,7 +203,7 @@ it('gives general chats one profile between them, which outlasts every chat', ()
   const cleared: string[] = [];
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+  Object.assign(window, { visorDesktop: homeBridge(cleared) });
 
   const { handlers } = open();
 
@@ -222,7 +228,7 @@ it("shares one profile across a project's tickets and chats, cleared once the pr
   const cleared: string[] = [];
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+  Object.assign(window, { visorDesktop: homeBridge(cleared) });
 
   const { handlers } = open();
   const project = `/work/site-${++tickets}`;
@@ -260,7 +266,7 @@ it("signs out of a browser by clearing its profile and reloading the project's p
   const cleared: string[] = [];
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
-  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+  Object.assign(window, { visorDesktop: homeBridge(cleared) });
 
   const { handlers } = open();
   const project = `/work/app-${++tickets}`;
@@ -572,12 +578,77 @@ it("lets Firebase's retry through when an answer is late, counting from the prel
   expect(frames).toHaveLength(2);
 });
 
-it("offers the pane on this computer's own page only, not on another instance's in its window", () => {
+it("offers the pane on another instance's page only once this computer says where it is", () => {
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
   Object.assign(window, { visorDesktop: { restartBackend: () => {} } });
-  expect(desktopBrowserSupport()).toBe(true);
+  expect(desktopBrowserSupport(undefined)).toBe(true);
 
-  // Another instance's backend would drive the pane over its own loopback, where there's none.
+  // That instance's backend reaches the pane over the link, so it needs this computer's address.
   Object.assign(window, { visorDesktop: {} });
-  expect(desktopBrowserSupport()).toBe(false);
+  expect(desktopBrowserSupport(undefined)).toBe(false);
+  expect(desktopBrowserSupport('https://mac.example.test')).toBe(true);
+});
+
+const LINKED = 'persist:visor-linked-0123456789abcdef-fedcba9876543210';
+
+it("draws another instance's pane in the partition its board names, and nothing without one", () => {
+  const cleared: string[] = [];
+
+  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
+  Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
+
+  const { handlers } = open();
+  const browser = { id: 'tab', url: 'https://example.test/' };
+
+  const linked = {
+    ...generalTicket,
+    key: `PROJ-${++tickets}`,
+    browser: { ...browser, partition: LINKED },
+  };
+
+  const plain = { ...generalTicket, key: `PROJ-${++tickets}`, browser };
+
+  // A board can't point a view at one of this computer's own profiles.
+  const own = {
+    ...plain,
+    key: `PROJ-${++tickets}`,
+    browser: { ...browser, partition: 'persist:visor-_general' },
+  };
+
+  syncDesktopBrowsers([linked, plain, own], [], handlers, [], gone());
+
+  expect(viewOf(linked.key, 'tab').getAttribute('partition')).toBe(LINKED);
+  expect(desktopBrowserView(plain.key, 'tab')).toBeUndefined();
+  expect(desktopBrowserView(own.key, 'tab')).toBeUndefined();
+
+  // Nothing of this computer's is cleared from that instance's page, whatever its board says.
+  keepBrowserProfile(plain.key, `persist:visor-${plain.key.toLowerCase()}`);
+  syncDesktopBrowsers([], [], handlers, [], gone(plain.key, linked.key));
+  expect(cleared).toEqual([]);
+});
+
+it("ignores a board's partition on this computer's own page", () => {
+  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
+  Object.assign(window, { visorDesktop: homeBridge([]) });
+
+  const { handlers } = open();
+  const key = `PROJ-${++tickets}`;
+  const ticket = { ...generalTicket, key, browser: { id: 'tab', url: '', partition: LINKED } };
+
+  syncDesktopBrowsers([ticket], [], handlers, [], gone());
+
+  expect(viewOf(key, 'tab').getAttribute('partition')).toBe(`persist:visor-${key.toLowerCase()}`);
+});
+
+it('gives no view at home to a key whose own profile would pass for a linked one', () => {
+  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
+  Object.assign(window, { visorDesktop: homeBridge([]) });
+
+  const { handlers } = open();
+  const key = 'linked-0123456789abcdef-fedcba9876543210';
+  const ticket = { ...generalTicket, key, browser: { id: 'tab', url: '' } };
+
+  syncDesktopBrowsers([ticket], [], handlers, [], gone());
+
+  expect(desktopBrowserView(key, 'tab')).toBeUndefined();
 });

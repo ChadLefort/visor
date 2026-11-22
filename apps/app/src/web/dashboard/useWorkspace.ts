@@ -1,4 +1,4 @@
-import { DashboardSchema } from '@visor/shared/dashboard';
+import { type Dashboard, DashboardSchema } from '@visor/shared/dashboard';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { dashboardEventsPath, VIEW_STREAMS } from '@visor/shared/transport';
 import { viewById } from '@visor/shared/views';
@@ -9,8 +9,7 @@ import { useState } from 'react';
 
 import { useArchivedLookup, useArchivedRefresh } from '@/web/archive/archive';
 import { useSignOut } from '@/web/auth/useSignOut';
-import { useDesktopBrowserSync } from '@/web/browser/hooks';
-import { desktopBrowserSupport } from '@/web/browser/views';
+import { useDesktopBrowser, useDesktopBrowserSync } from '@/web/browser/hooks';
 import { useCodeEverywhere, useCodeTerminal } from '@/web/code/hooks';
 import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { useDashboard } from '@/web/data/dashboard';
@@ -87,15 +86,22 @@ const useWorkspaceCommands = ({
   ]);
 };
 
-const useDashboardStream = (desktop: boolean, paused: boolean) =>
-  useEventStream(
-    paused ? null : dashboardEventsPath(desktop),
+// A desktop window's stream says the pane is open, another computer's names that computer, and the
+// pane's views follow the board it brings.
+const useDashboardStream = (paused: boolean, dashboard: Dashboard | undefined) => {
+  const { desktop, paneHost } = useDesktopBrowser();
+
+  useDesktopBrowserSync(desktop, dashboard);
+
+  return useEventStream(
+    paused ? null : dashboardEventsPath(desktop, paneHost),
     VIEW_STREAMS.dashboard.event,
     DASHBOARD_KEY,
     DashboardSchema,
     undefined,
     { event: VIEW_STREAMS.dashboard.notice, key: EXTENSION_PAIRINGS_KEY },
   );
+};
 
 export const useWorkspace = () => {
   const dashboard = useDashboard();
@@ -135,10 +141,8 @@ export const useWorkspace = () => {
   const panel = Boolean(viewById(view).panel);
   const zen = focus && !panel;
 
-  const desktop = desktopBrowserSupport();
-
   const paused = useHostPaused();
-  const connection = useDashboardStream(desktop, paused);
+  const connection = useDashboardStream(paused, dashboard.data);
   const logout = useSignOut();
 
   useCodeEverywhere();
@@ -149,8 +153,6 @@ export const useWorkspace = () => {
   const running = selected && !panel ? selected : undefined;
 
   useWorkspaceCommands({ zen, ticketsOpen, setTicketsOpen, terminal, setTerminal });
-
-  useDesktopBrowserSync(desktop, dashboard.data);
 
   const onLocalTaskDeleted = (id: string) => {
     if (requestedKey === id) setView(view);

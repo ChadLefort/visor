@@ -271,6 +271,8 @@ export const TicketSchema = z.object({
       partition: z.optional(BrowserPartitionSchema),
       /** The computer the pane is on, when it isn't this one. */
       host: z.optional(z.object({ name: z.string() })),
+      /** When the chat's agent last drove a pane on another computer, by this instance's clock. */
+      driven: z.optional(z.number()),
     }),
   ),
   /** Code comments the agent, or the owner for one of the agent's, marked as dealt with. */

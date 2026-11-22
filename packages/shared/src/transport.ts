@@ -20,6 +20,14 @@ export const VIEW_STREAMS = {
   snapshot: { event: SSE_EVENTS.snapshot, notice: SSE_EVENTS.controlChanged },
 } as const;
 
-/** The dashboard's stream; a desktop window's also tells the server its inline browser pane is open. */
-export const dashboardEventsPath = (desktop: boolean) =>
-  desktop ? '/api/events?desktop=1' : '/api/events';
+/**
+ * The dashboard's stream; a desktop window's also tells the server its inline browser pane is open,
+ * and another computer's window names that computer as `paneHost`.
+ */
+export const dashboardEventsPath = (desktop: boolean, paneHost?: string) => {
+  if (!desktop) return '/api/events';
+
+  return paneHost === undefined
+    ? '/api/events?desktop=1'
+    : `/api/events?${new URLSearchParams({ desktop: '1', paneHost })}`;
+};

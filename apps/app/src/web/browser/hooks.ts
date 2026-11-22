@@ -8,11 +8,12 @@ import { useEffect } from 'react';
 
 import type { BrowserApp } from '@/server/browser/route';
 import { useGoneConversations } from '@/web/archive/archive';
+import { usePaneHost } from '@/web/shared/desktop-bridge';
 
 import { useOwnProfileKeys } from './profiles';
 import type { StartServer } from './start-page';
 import { viewHandlers } from './tabs';
-import { syncDesktopBrowsers } from './views';
+import { desktopBrowserSupport, syncDesktopBrowsers } from './views';
 
 const browser = hc<BrowserApp>('/api');
 
@@ -37,6 +38,13 @@ const withOwners = (servers: DevServer[], items: Ticket[]): StartServer[] =>
 
     return { ...server, ...(owner ? { owner: `${owner.key} · ${owner.summary}` } : {}) };
   });
+
+/** Whether this page draws the browser pane, and where this computer is on another instance's page. */
+export const useDesktopBrowser = () => {
+  const paneHost = usePaneHost();
+
+  return { desktop: desktopBrowserSupport(paneHost), paneHost };
+};
 
 /** Keeps the desktop app's browser views in step with the tickets' tabs and the local servers. */
 export const useDesktopBrowserSync = (desktop: boolean, dashboard?: Dashboard) => {

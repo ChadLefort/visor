@@ -164,3 +164,16 @@ test('a refresh while another is still out shares it, so a slow computer gets on
   expect(calls.filter((call) => call.operation === 'state')).toHaveLength(1);
   expect(panes.get('7')?.id).toBe('tab-2');
 });
+
+test("the board says when a chat's tools last drove its pane on another computer", async () => {
+  const { panes } = relayedPanesFixture((call) =>
+    call.operation === 'snapshot' ? { text: 'page' } : opened(call),
+  );
+
+  panes.connect(MAC);
+  await panes.open('7', undefined, signal());
+  expect(panes.get('7')?.driven).toBeUndefined();
+
+  await panes.run(MAC, 'snapshot', { conversation: '7', screen: 'T1' }, signal());
+  expect(panes.get('7')?.driven).toEqual(expect.any(Number));
+});
