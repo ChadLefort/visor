@@ -1,0 +1,52 @@
+{
+  "onAccent": [
+    {
+      "name": "One Dark: its background on teal",
+      "palette": {
+        "bg": "#1b1f24",
+        "text": "#eceef2",
+        "accent": "#4ec9b0"
+      },
+      "ink": "#1b1f24"
+    },
+    {
+      "name": "GitHub Dark: its background on blue",
+      "palette": {
+        "bg": "#010409",
+        "text": "#e6edf3",
+        "accent": "#2f81f7"
+      },
+      "ink": "#010409"
+    },
+    {
+      "name": "GitHub Light: white on a dark blue",
+      "palette": {
+        "bg": "#eaeef2",
+        "text": "#1f2328",
+        "accent": "#0969da"
+      },
+      "ink": "#ffffff"
+    },
+    {
+      "name": "a light theme: its dark text on a pale accent",
+      "palette": {
+        "bg": "#eaeef2",
+        "text": "#1f2328",
+        "accent": "#dcdcaa"
+      },
+      "ink": "#1f2328"
+    }
+  ],
+  "badgeInk": [
+    {
+      "name": "dark ink on a light badge",
+      "badge": "#dcdcaa",
+      "ink": "#1b1f24"
+    },
+    {
+      "name": "white on a dark badge",
+      "badge": "#264f78",
+      "ink": "#ffffff"
+    }
+  ]
+}

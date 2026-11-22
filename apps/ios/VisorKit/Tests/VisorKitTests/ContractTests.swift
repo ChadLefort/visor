@@ -25,9 +25,35 @@ import Testing
   #expect(ReviewerState.allCases.map(\.rawValue) == Contract.shared.reviewerStates)
 }
 
-@Test func aBadgeTakesDarkInkWhenLightAndWhiteWhenDark() {
-  #expect(BadgeInk.on("#dcdcaa") == VisorTheme.oneDark.palette["bg"])
-  #expect(BadgeInk.on("#264f78") == "#ffffff")
+private struct InkCases: Decodable {
+  struct Accent: Decodable {
+    let name: String
+    let palette: [String: String]
+    let ink: String
+  }
+
+  struct Badge: Decodable {
+    let name: String
+    let badge: String
+    let ink: String
+  }
+
+  let onAccent: [Accent]
+  let badgeInk: [Badge]
+}
+
+private func inkCases() throws -> InkCases {
+  try sharedFixture("packages/shared/src/appearance/ink.fixtures.json")
+}
+
+@Test func aBadgeTakesItsInkAsOnTheWeb() throws {
+  let cases = try inkCases().badgeInk
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    #expect(BadgeInk.on(item.badge) == item.ink, "\(item.name)")
+  }
 }
 
 @Test func everyRunStateTheServerNamesIsOneTheAppKnows() {
@@ -44,12 +70,16 @@ import Testing
   #expect(RGB(hex: "+ff800") == nil)
 }
 
-@Test func textOnTheAccentIsWhicheverReadsBestAsOnTheWeb() {
-  let onAccent = { (id: String) in VisorTheme.builtIn.first { $0.id == id }?.onAccent }
+@Test func textOnTheAccentIsWhicheverReadsBestAsOnTheWeb() throws {
+  let cases = try inkCases().onAccent
 
-  #expect(onAccent("one-dark") == "#1b1f24")
-  #expect(onAccent("github-dark") == "#010409")
-  #expect(onAccent("github-light") == "#ffffff")
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    let theme = VisorTheme(id: "case", name: item.name, scheme: "dark", palette: item.palette)
+
+    #expect(theme.onAccent == item.ink, "\(item.name)")
+  }
 }
 
 @Test func aWaitingRunSaysWhyItWaits() throws {
