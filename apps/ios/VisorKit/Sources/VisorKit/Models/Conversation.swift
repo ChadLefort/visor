@@ -252,27 +252,23 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
 
   public struct Limit: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
-    /// What it counts: `window`, `model` for one model's own, `extra` or `credits`.
-    public let kind: String
     public let percentage: Double?
     public let resetLabel: String?
 
     public var id: String { label }
   }
 
-  /// A window a status line shows, as the server picks them.
+  /// A window as the ring shows it.
   public struct Meter: Decodable, Sendable, Hashable {
     public let label: String
-    public let kind: String
     public let percentage: Double
   }
 
   public let state: String
   public let providerId: String?
   public let account: Account?
-  /// The windows a status line shows, a model's own left for the details.
-  public let meters: [Meter]
-  /// The one the ring shows: the fullest meter, or extra usage on an account billed by it.
+  /// The window the ring shows, as the server picks it: the fullest one, or extra usage on an
+  /// account billed by it. None from a Visor too old to say.
   public let primary: Meter?
 
   /// Whether Visor can read this provider's usage at all.
