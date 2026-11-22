@@ -1,6 +1,5 @@
-import { appIconPng, sentinelPng } from '@visor/brand/image.node';
+import { appIconPng, sentinelPng, touchIconPng } from '@visor/brand/image.node';
 import { sentinelIconSvg } from '@visor/brand/svg';
-import { ONE_DARK } from '@visor/shared/appearance/themes';
 import { APP_ICON, NOTIFICATION_ICON, pwaIconPath } from '@visor/shared/web-shell';
 
 import { securityHeaders } from '@/lib/http/response.server';
@@ -17,17 +16,15 @@ const assets = new Map<string, Asset>([
   ['/sw.js', { body: serviceWorker, type: 'text/javascript; charset=utf-8' }],
   ['/offline.html', { body: offlineHtml, type: 'text/html; charset=utf-8' }],
   ['/pwa/favicon.svg', { body: sentinelIconSvg(), type: 'image/svg+xml' }],
-  // Full-bleed panel squares: iOS rounds the corners, and the mark stays in the maskable safe zone.
-  // The iPhone's is a shade lighter than a dark wallpaper, so its edge shows as other icons' do.
+  // Full-bleed panel squares: the launcher rounds the corners, and the mark stays in the maskable
+  // safe zone.
   ...Object.entries(ICON_MARKS).map(([size, mark]): [string, Asset] => [
     pwaIconPath(Number(size)),
     {
-      body: sentinelPng({
-        width: Number(size),
-        height: Number(size),
-        mark,
-        ...(size === '180' ? { background: ONE_DARK.border } : {}),
-      }),
+      body:
+        size === '180'
+          ? touchIconPng()
+          : sentinelPng({ width: Number(size), height: Number(size), mark }),
       type: 'image/png',
     },
   ]),

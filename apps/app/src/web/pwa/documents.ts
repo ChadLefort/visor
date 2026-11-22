@@ -1,3 +1,4 @@
+import { TOUCH_ICON_MARK } from '@visor/brand/image.node';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import {
   INSTANCE_QUERY,
@@ -14,7 +15,7 @@ import { offlineCsp, offlineHtml } from './offline-page';
  * the iPhone's home screen icon, which iOS only rounds, so its sphere fills about four fifths of it.
  * The others are maskable, so the sphere stays inside the central circle those keep.
  */
-export const ICON_MARKS = { 180: 192, 192: 128, 512: 448 } as const;
+export const ICON_MARKS = { 180: TOUCH_ICON_MARK, 192: 128, 512: 448 } as const;
 
 export const manifest = {
   id: '/',
