@@ -5707,31 +5707,6 @@
     ],
     "divider": "divider"
   },
-  "pulls": {
-    "openStages": {
-      "none": "review",
-      "required": "review",
-      "changes": "changes",
-      "approved": "approved"
-    },
-    "closedStages": {
-      "draft": "new",
-      "merged": "merged",
-      "closed": "stopped"
-    },
-    "openLabels": {
-      "none": "Open",
-      "required": "Review required",
-      "changes": "Changes requested",
-      "approved": "Approved"
-    },
-    "stateLabels": {
-      "open": "Open",
-      "draft": "Draft",
-      "merged": "Merged",
-      "closed": "Closed"
-    }
-  },
   "weatherWords": {
     "sunny": "sunny",
     "clear-night": "clear",

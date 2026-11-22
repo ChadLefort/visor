@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { BUILT_IN_THEMES, PALETTE_KEYS, type Theme } from '@visor/shared/appearance/themes';
-import { STAGE_COLORS } from '@visor/shared/work-stage';
+import { STAGE_COLORS } from '@visor/shared/stage-colors';
 
 import { themeCss } from './css';
 

@@ -44,17 +44,12 @@ import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
-import {
-  CLOSED_PULL_STAGES,
-  OPEN_PULL_LABELS,
-  OPEN_PULL_STAGES,
-  PULL_STATE_LABELS,
-} from '@visor/shared/pull-stage';
 import { PRESENCE_EVERY_MS } from '@visor/shared/push';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
 import { VOICE_MARKER } from '@visor/shared/speech';
+import { STAGE_COLORS } from '@visor/shared/stage-colors';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
@@ -62,7 +57,6 @@ import { SSE_EVENTS } from '@visor/shared/transport';
 import { WorkspaceRuntimeSchema } from '@visor/shared/types';
 import { MAX_UPLOAD_BYTES, MAX_UPLOADS } from '@visor/shared/uploads';
 import { DEFAULT_RAIL, DIVIDER, VIEWS } from '@visor/shared/views';
-import { STAGE_COLORS } from '@visor/shared/work-stage';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
 import * as z from 'zod/mini';
 
@@ -120,12 +114,6 @@ const tables = () => ({
     views: VIEWS.map(({ id, locked, needs }) => ({ id, locked: locked ?? false, needs })),
     defaultOrder: DEFAULT_RAIL,
     divider: DIVIDER,
-  },
-  pulls: {
-    openStages: OPEN_PULL_STAGES,
-    closedStages: CLOSED_PULL_STAGES,
-    openLabels: OPEN_PULL_LABELS,
-    stateLabels: PULL_STATE_LABELS,
   },
   weatherWords: WEATHER_WORDS,
   search: { waitMs: SEARCH_WAIT, min: SEARCH_MIN },

@@ -1,12 +1,4 @@
 import type { GithubLabel, GithubPull, GithubStackPlace } from '@visor/shared/github';
-import {
-  pullConflicts,
-  pullIconStage,
-  type PullLike,
-  pullStage,
-  pullState,
-  pullStatusLabel,
-} from '@visor/shared/pull-stage';
 import { Layers } from 'lucide-react';
 import type { CSSProperties, FC } from 'react';
 
@@ -14,7 +6,15 @@ import '@/web/shared/assets/stage.css';
 import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 import { StatusMark } from '@/web/shared/StatusMark';
 
-import { PULL_STATES } from './stage';
+import {
+  PULL_STATES,
+  pullConflicts,
+  pullIconStage,
+  type PullLike,
+  pullStage,
+  pullState,
+  pullStatusLabel,
+} from './stage';
 
 export const PullStateIcon: FC<{ pull: PullLike; size?: number }> = ({ pull, size = 18 }) => {
   const state = pullState(pull);

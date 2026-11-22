@@ -1,5 +1,4 @@
 import type { GithubPull, GithubPullDetail } from '@visor/shared/github';
-import { pullStage, pullState } from '@visor/shared/pull-stage';
 import { Button } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import {
@@ -13,7 +12,7 @@ import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { PullStatePill } from './parts';
-import { PULL_STATES } from './stage';
+import { PULL_STATES, pullStage, pullState } from './stage';
 import type { PullStatusAction, usePullStatus } from './usePullStatus';
 import '@/web/runs/assets/toolbar.css';
 

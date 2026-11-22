@@ -31,7 +31,6 @@ struct Contract: Decodable, Sendable {
   let highlightLength: Int
   let githubImageLength: Int
   let rail: RailContract
-  let pulls: PullTables
   let weatherWords: [String: String]
   let search: SearchPace
   let typing: TypingPace

@@ -84,31 +84,34 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   /// What its stage says in words.
   public var statusLabel: String { Self.statusLabel(state: state, draft: draft, review: review) }
 
-  // Open and not a draft reads as its review; otherwise as its state, a draft counting as one.
-  private static func closed(_ state: PullState, draft: Bool) -> String? {
-    state == .open ? (draft ? "draft" : nil) : state.rawValue
-  }
-
   static func stage(state: PullState, draft: Bool, review: PullReview) -> String {
-    let pulls = Contract.shared.pulls
-
-    return (closed(state, draft: draft).map { pulls.closedStages[$0] } ?? pulls.openStages[review.rawValue]) ?? "new"
+    switch state {
+    case .merged: return "merged"
+    case .closed: return "stopped"
+    case .open where draft: return "new"
+    case .open:
+      switch review {
+      case .approved: return "approved"
+      case .changes: return "changes"
+      case .required, .none: return "review"
+      }
+    }
   }
 
   static func statusLabel(state: PullState, draft: Bool, review: PullReview) -> String {
-    let pulls = Contract.shared.pulls
-
-    return (closed(state, draft: draft).map { pulls.stateLabels[$0] } ?? pulls.openLabels[review.rawValue]) ?? ""
+    switch state {
+    case .merged: return "Merged"
+    case .closed: return "Closed"
+    case .open where draft: return "Draft"
+    case .open:
+      switch review {
+      case .approved: return "Approved"
+      case .changes: return "Changes requested"
+      case .required: return "Review required"
+      case .none: return "Open"
+      }
+    }
   }
-}
-
-/// How a pull request's stage and its words follow from its state and review, as the web's
-/// `packages/shared/src/pull-stage.ts` has them.
-struct PullTables: Decodable, Sendable {
-  let openStages: [String: String]
-  let closedStages: [String: String]
-  let openLabels: [String: String]
-  let stateLabels: [String: String]
 }
 
 /// The owner's open pull requests and the ones waiting on their review.
