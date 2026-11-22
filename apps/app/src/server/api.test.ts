@@ -262,6 +262,14 @@ it('reads GitHub and Jira again for Needs you after a write through Visor', asyn
   expect(pulls).toHaveBeenCalledTimes(pullReads + 1);
   expect(issues).toHaveBeenCalledTimes(issueReads);
 
+  // Reading GitHub isn't a write, so Needs you keeps what it has.
+  await request('/api/github/pulls', cookie);
+
+  const afterRead = pulls.mock.calls.length;
+
+  await needs();
+  expect(pulls).toHaveBeenCalledTimes(afterRead);
+
   // The move fails, and Needs you still reads Jira again, in case some of it landed.
   await request('/api/jira/issues/PROJ-1/transitions', cookie, 'POST', { id: '31' });
   await needs();
