@@ -7,7 +7,6 @@ import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_INSTANCE_HEADER, LINKED_SIGN_IN_PATH } from '@visor/shared/link';
-import { HTTPS_SERVICE } from '@visor/shared/network-names';
 
 import { compressResponse } from '@/lib/compression.server';
 import { killWithGrace } from '@/lib/process-termination.server';
@@ -16,6 +15,7 @@ import { privateStat, readPrivateFile } from '@/server/files/private-files';
 import { isFramePagePath } from '@/server/frame/page';
 import { KEYED_PATHS } from '@/server/keyed-paths';
 
+import { bonjourPublisher } from './mdns';
 import { DEFAULT_HOSTNAME, isLanAddress, LOCAL_HOSTNAME } from './rules';
 
 const logger = getLogger(['visor', 'sharing', 'lan']);
@@ -322,25 +322,6 @@ const proxy = (
   };
 };
 
-// A backend that dies without closing leaves its publisher running, still announcing the name with
-// nothing behind it. Only one backend shares at a time, so any other Visor publisher of ours is stale.
-const stopStalePublishers = () => {
-  const found = Bun.spawnSync(
-    ['/usr/bin/pgrep', '-u', String(process.getuid?.() ?? ''), '-f', '^/usr/bin/dns-sd -P Visor '],
-    { env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' } },
-  );
-
-  for (const pid of found.stdout.toString().split('\n').map(Number)) {
-    if (!Number.isSafeInteger(pid) || pid <= 0) continue;
-
-    try {
-      process.kill(pid, 'SIGTERM');
-    } catch {
-      // Already gone.
-    }
-  }
-};
-
 const stopPublisher = async (publisher: Publisher) => {
   const escalation = killWithGrace((signal) => publisher.kill(signal), 1000);
 
@@ -486,18 +467,9 @@ const spawnPublisher = (
   port: number,
   deps: SharingDependencies,
 ) => {
-  const command = [
-    '/usr/bin/dns-sd',
-    '-P',
-    'Visor',
-    HTTPS_SERVICE,
-    'local.',
-    String(port),
-    hostname,
-    input.address,
-  ];
+  const { command, stopStale } = bonjourPublisher(hostname, port, input.address);
 
-  if (!deps.spawn) stopStalePublishers();
+  if (!deps.spawn) stopStale();
 
   return (
     deps.spawn ??

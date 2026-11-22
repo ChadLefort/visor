@@ -22,7 +22,7 @@ import { createCertificates, publicAuthority } from './certificates';
 import { createGroupCertificates, type GroupAuthority } from './group';
 import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain';
 import { createListener, type ListenerOptions } from './listener';
-import { type MdnsTools, publishing, systemTools } from './mdns';
+import { mdnsFor, type MdnsTools } from './mdns';
 import { createNameCheck, defaultShortName } from './names';
 import { createPrefs, type Prefs } from './prefs';
 import type { SharingOptions } from './sharing-runtime';
@@ -72,7 +72,8 @@ const refuse = (message: string) => new WorkflowControlError('invalid-request', 
 
 /** The service's parts, for the actions beside it. */
 const createParts = (options: SharingServiceOptions) => {
-  const tools = options.tools ?? systemTools();
+  const tools = options.tools;
+  const mdns = mdnsFor(tools);
   const listener = createListener(options);
   const prefs = createPrefs(options.row);
   const certificates = createCertificates(options.certificates, options.now);
@@ -81,9 +82,10 @@ const createParts = (options: SharingServiceOptions) => {
     saved.name ?? defaultShortName((await options.own()).name);
 
   return {
-    tools,
+    platform: tools?.platform ?? process.platform,
+    mdns,
     own: options.own,
-    advertiser: createAdvertiser(tools, options.spawn),
+    advertiser: createAdvertiser(mdns, options.spawn),
     bootstrap: createBootstrap({
       listen: options.listenBootstrap,
       now: options.now,
@@ -112,7 +114,7 @@ const createParts = (options: SharingServiceOptions) => {
     linked: options.linked,
     linkedAddress: options.linkedAddress,
     groupAuthority: options.groupAuthority,
-    checkName: createNameCheck(tools, () => listener.current()?.address),
+    checkName: createNameCheck(mdns, () => listener.current()?.address),
     start: async (saved: Prefs, at?: string) =>
       listener.share(await listener.optionsFor(networkHostname(await shortName(saved)), at)),
   };
@@ -140,7 +142,7 @@ const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<Sha
   const authority = await trustedAuthority(parts);
 
   const macTrust =
-    parts.tools.platform !== 'darwin' || own
+    parts.platform !== 'darwin' || own
       ? 'unavailable'
       : authority && saved.macTrusted === authority.fingerprint
         ? 'trusted'
@@ -156,7 +158,7 @@ const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<Sha
     ...(saved.ownAddress ? { ownAddress: saved.ownAddress } : {}),
     certificate: own ? 'own' : 'visor',
     phones: saved.phones,
-    publishing: publishing(parts.tools),
+    publishing: parts.mdns.publishing,
     macTrust,
     ...(problem ? { problem } : {}),
   };
@@ -231,7 +233,7 @@ const phoneMaterial = async (
   if (!issuing) return undefined;
 
   return {
-    name: (await parts.own()).name || advert.hostname,
+    name: advert.name,
     label: await parts.label(),
     url: advert.txt.url,
     hostname: advert.hostname,
@@ -288,7 +290,7 @@ const createNearby = (parts: Parts, members: () => string[]) => {
   const browse = () => {
     found ??= parts.prefs
       .read()
-      .then((saved) => browseVisors(parts.tools, saved.id))
+      .then((saved) => browseVisors(parts.mdns, saved.id))
       .finally(() => setTimeout(() => (found = undefined), NEARBY_MS).unref?.());
 
     return found;
@@ -311,7 +313,7 @@ const createNearby = (parts: Parts, members: () => string[]) => {
 /** This Mac's login keychain, trusting Visor's authority as the owner allows. */
 const createMacTrust = (parts: Parts, security: Security) => ({
   trust: async () => {
-    if (parts.tools.platform !== 'darwin')
+    if (parts.platform !== 'darwin')
       throw refuse('Only a Mac can add Visor to its keychain from here.');
 
     const authority =

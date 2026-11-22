@@ -10,7 +10,7 @@ import {
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type NameCheck } from '@visor/shared/sharing';
 
-import { type MdnsTools, resolveName } from './mdns';
+import type { Mdns } from './mdns';
 
 const SUGGESTIONS = 5;
 
@@ -22,10 +22,13 @@ export const defaultShortName = (instanceName: string | undefined) =>
  * Whether a network name is free, asking the network who answers for it. This machine's own
  * answer, from its own advertisement, doesn't count.
  */
-export const createNameCheck = (tools: MdnsTools, ownAddress: () => string | undefined) => {
+export const createNameCheck = (
+  mdns: Pick<Mdns, 'resolve'>,
+  ownAddress: () => string | undefined,
+) => {
   const taken = async (short: string) => {
     const mine = ownAddress();
-    const answers = await resolveName(networkHostname(short), tools);
+    const answers = await mdns.resolve(networkHostname(short));
 
     return answers.some((address) => address !== mine);
   };

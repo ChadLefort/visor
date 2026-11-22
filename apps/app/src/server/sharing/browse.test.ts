@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { avahiFound, browsedNames, browseVisors, foundFrom, lookedUpPairs } from './browse';
+import { mdnsFor } from './mdns';
 
 const CAKE = 'aaaaaaaaaaaaaaaa';
 const SELF = 'bbbbbbbbbbbbbbbb';
@@ -45,7 +46,7 @@ test('browsing leaves this instance out and asks each name once', async () => {
   const asked: string[][] = [];
 
   const found = await browseVisors(
-    {
+    mdnsFor({
       platform: 'darwin',
       which: () => undefined,
       run: async (command) => {
@@ -61,7 +62,7 @@ test('browsing leaves this instance out and asks each name once', async () => {
 
         return `x can be reached at y:3141\n id=${id} v=1 url=https://visor-${id}.local:3141`;
       },
-    },
+    }),
     SELF,
   );
 
