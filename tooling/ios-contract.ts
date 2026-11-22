@@ -118,6 +118,35 @@ const jiraInterval = () => {
   return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
 };
 
+// Every limit the server checks that the app checks first.
+const limits = () => ({
+  todoTitle: MAX_TODO_TITLE,
+  todoNotes: MAX_TODO_NOTES,
+  webLink: MAX_WEB_URL,
+  links: MAX_LINKS,
+  ticketSummary: MAX_TICKET_SUMMARY,
+  homeAssistantToken: MIN_HOME_ASSISTANT_TOKEN,
+  highlight: MAX_HIGHLIGHT_LENGTH,
+  githubImage: MAX_GITHUB_IMAGE_URL,
+  attachments: {
+    images: MAX_IMAGES,
+    imageLength: MAX_IMAGE_LENGTH,
+    files: MAX_UPLOADS,
+    fileBytes: MAX_UPLOAD_BYTES,
+  },
+});
+
+// What Settings, Heartbeat offers and how its checks read.
+const heartbeat = () => ({
+  every: HEARTBEAT_EVERY,
+  quiet: HEARTBEAT_QUIET,
+  windows: MAX_HEARTBEAT_WINDOWS,
+  instructions: MAX_HEARTBEAT_INSTRUCTIONS,
+  sources: HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] })),
+  outcomes: HEARTBEAT_OUTCOME_LABELS,
+  defaults: HEARTBEAT_DEFAULTS,
+});
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -147,31 +176,8 @@ export const iosContract = () =>
         [...GITHUB_IMAGE_PATHS].map(([host, path]) => [host, pattern(path)]),
       ),
       jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
-      limits: {
-        todoTitle: MAX_TODO_TITLE,
-        todoNotes: MAX_TODO_NOTES,
-        webLink: MAX_WEB_URL,
-        links: MAX_LINKS,
-        ticketSummary: MAX_TICKET_SUMMARY,
-        homeAssistantToken: MIN_HOME_ASSISTANT_TOKEN,
-        highlight: MAX_HIGHLIGHT_LENGTH,
-        githubImage: MAX_GITHUB_IMAGE_URL,
-        attachments: {
-          images: MAX_IMAGES,
-          imageLength: MAX_IMAGE_LENGTH,
-          files: MAX_UPLOADS,
-          fileBytes: MAX_UPLOAD_BYTES,
-        },
-      },
-      heartbeat: {
-        every: HEARTBEAT_EVERY,
-        quiet: HEARTBEAT_QUIET,
-        windows: MAX_HEARTBEAT_WINDOWS,
-        instructions: MAX_HEARTBEAT_INSTRUCTIONS,
-        sources: HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] })),
-        outcomes: HEARTBEAT_OUTCOME_LABELS,
-        defaults: HEARTBEAT_DEFAULTS,
-      },
+      limits: limits(),
+      heartbeat: heartbeat(),
       // The usage and context rings' colour thresholds.
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
       visorService: VISOR_SERVICE,
