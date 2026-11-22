@@ -104,22 +104,21 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
         Response.json(params.has('empty') ? [] : sidebarLinkedNow),
       );
 
-    // Needs you waits on the linked instances as the page's own read of them does.
-    const needs = await answerNeeds(request, async () => {
-      await linkedHeld;
-
-      return {
-        dashboard: {
-          ...(titles.size ? renamedDashboard(titles) : sidebarRoutesData(params)),
-          needDismissals: dismissals as NeedDismissal[],
-        },
-        linked: params.has('empty') ? [] : sidebarLinkedNow,
-        issues: sidebarRouteIssues(params),
-        ...(params.has('handoffs')
-          ? { pulls: sidebarHandoffPulls, board: deliverySettingsFixture.settings.jiraBoard }
-          : { board: DEFAULT_JIRA_BOARD }),
-      };
-    });
+    // Needs you's read of the linked instances lands with the page's own; until then it answers as
+    // loading, as the server does.
+    const needs = await answerNeeds(request, () => ({
+      dashboard: {
+        ...(titles.size ? renamedDashboard(titles) : sidebarRoutesData(params)),
+        needDismissals: dismissals as NeedDismissal[],
+      },
+      linked: (linkedHeld ?? Promise.resolve()).then(() =>
+        params.has('empty') ? [] : sidebarLinkedNow,
+      ),
+      issues: sidebarRouteIssues(params),
+      ...(params.has('handoffs')
+        ? { pulls: sidebarHandoffPulls, board: deliverySettingsFixture.settings.jiraBoard }
+        : { board: DEFAULT_JIRA_BOARD }),
+    }));
 
     if (needs) return needs;
 
