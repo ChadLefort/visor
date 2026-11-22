@@ -535,7 +535,8 @@
   min-height: 0;
   overflow: visible;
 }
-.side-sheet-overlay .sidebar-heading {
+/* A sheet can't collapse, so only its toggle goes; the mark stays to take you home. */
+.side-sheet-overlay .sidebar-heading > :not(.brand) {
   display: none;
 }
 .side-sheet-overlay .sidebar .search-field {

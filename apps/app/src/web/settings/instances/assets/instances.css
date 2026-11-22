@@ -21,8 +21,10 @@
   justify-content: flex-start;
 }
 
+/* No top margin of its own, so it keeps the section's gap below what comes before it. */
 .settings-members {
-  margin: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--border-subtle);

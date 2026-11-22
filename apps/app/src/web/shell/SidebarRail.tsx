@@ -110,11 +110,11 @@ const SidebarRailContent = ({ contentId, layout, onNavigate }: SidebarRailProps)
   return (
     <div className="sidebar-rail" {...{ [VIM.pane]: true, [VIM.controls]: true }} {...jump}>
       <div className="sidebar-heading">
-        <a className="brand" href="/" aria-label="Visor home">
+        <Link to="/" className="brand" aria-label="Visor home" onClick={onNavigate}>
           <span className="brand-icon">
             <SentinelMark />
           </span>
-        </a>
+        </Link>
         {view === 'code' ? (
           <FilesToggle />
         ) : (

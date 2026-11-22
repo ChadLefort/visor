@@ -209,7 +209,7 @@ struct ContextSheet: View {
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .task {
         await burden.load(model.client) {
-          try await $0.get(AppModel.path(model.key, "context-burden"), as: ContextBurden.self)
+          try await $0.get(VisorClient.conversationPath(model.key, "context-burden"), as: ContextBurden.self)
         }
       }
     }

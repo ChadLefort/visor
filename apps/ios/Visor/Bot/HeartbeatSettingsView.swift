@@ -31,13 +31,7 @@ struct HeartbeatSettingsView: View {
       }
     }
     .refreshable { await store.load(app.client) }
-    // Checks run in the background, so the screen looks again now and then for the latest, as the web does.
-    .task {
-      while !Task.isCancelled {
-        await store.load(app.client)
-        try? await Task.sleep(for: .seconds(15))
-      }
-    }
+    .task { await store.poll(app.client) }
   }
 
   private var valid: Bool {

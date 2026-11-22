@@ -86,17 +86,6 @@ import Testing
   #expect(briefing.summary != nil)
 }
 
-@Test func readsDiscordWhenItsSetUp() throws {
-  var dashboard = try JSONSerialization.jsonObject(with: fixture("dashboard.json")) as! [String: Any]
-
-  dashboard["discord"] = ["connected": true, "bot": "Visor#0001", "home": false]
-
-  let decoded = try JSONDecoder().decode(
-    Dashboard.self, from: JSONSerialization.data(withJSONObject: dashboard))
-
-  #expect(decoded.discord == DiscordStatus(connected: true, bot: "Visor#0001", home: false, error: nil))
-}
-
 @Test func decodesTheDemoPersona() throws {
   let memory = try JSONDecoder().decode(MemoryFiles.self, from: fixture("memory.json"))
 

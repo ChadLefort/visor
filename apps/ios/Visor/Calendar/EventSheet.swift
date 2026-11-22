@@ -85,7 +85,7 @@ struct EventSheet: View {
         Button("Delete", role: .destructive) {
           if case .visor(let visor) = event.source {
             app.perform("Couldn't delete the event") {
-              try await $0.send("/api/calendar/\(visor.id)/delete", ["revision": visor.revision])
+              try await $0.delete(visor)
               changed()
             }
           }
@@ -97,18 +97,7 @@ struct EventSheet: View {
     .presentationDetents([.medium, .large])
   }
 
-  private var when: String {
-    if event.allDay {
-      let last = Calendar.current.date(byAdding: .day, value: -1, to: event.end) ?? event.end
-
-      return Calendar.current.isDate(event.start, inSameDayAs: last)
-        ? event.start.formatted(.dateTime.weekday(.wide).month().day()) + ", all day"
-        : "\(event.start.formatted(.dateTime.month().day())) to \(last.formatted(.dateTime.month().day()))"
-    }
-
-    return
-      "\(event.start.formatted(.dateTime.weekday(.abbreviated).month().day().hour().minute())) to \(event.end.formatted(date: .omitted, time: .shortened))"
-  }
+  private var when: String { EventWhen.text(start: event.start, end: event.end, allDay: event.allDay) }
 }
 
 /// A new event in Visor's calendar, or a change to one: title, when, where, notes and the todos and
@@ -216,11 +205,7 @@ struct EventEditor: View {
   private var rules: LinkRules {
     LinkRules(
       linked: Set(linked.map(\.id)),
-      full: Set(
-        [
-          (links.todoIds ?? []).count >= ServerLimits.server.links ? LinkKind.todo : nil,
-          (links.conversationKeys ?? []).count >= ServerLimits.server.links ? LinkKind.chat : nil,
-        ].compactMap { $0 }))
+      full: LinkRules.full([.todo: (links.todoIds ?? []).count, .chat: (links.conversationKeys ?? []).count]))
   }
 
   private func change(_ choice: LinkChoice, set: Bool) {
@@ -239,10 +224,8 @@ struct EventEditor: View {
   private func save() {
     let body = VisorEvent.edit(
       event, title: title, notes: notes, location: location, allDay: allDay, start: start, end: end, links: links)
-    let path = event.map { "/api/calendar/\($0.id)/edit" } ?? "/api/calendar"
-
     app.perform("Couldn't save the event") {
-      try await $0.send(path, body)
+      try await $0.save(event, body)
       saved()
     }
 

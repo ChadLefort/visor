@@ -47,7 +47,7 @@ public struct SharedContent: Sendable, Hashable {
 
     guard !trimmed.isEmpty, !texts.contains(trimmed) else { return }
 
-    if let url = Self.webAddress(trimmed) { add(link: url) } else { texts.append(trimmed) }
+    if WebLink.valid(trimmed), let url = URL(string: trimmed) { add(link: url) } else { texts.append(trimmed) }
   }
 
   /// The chat's first message: what to do, then each page, the text and the uploaded files, which
@@ -66,9 +66,9 @@ public struct SharedContent: Sendable, Hashable {
       let parts = link.url.pathComponents
 
       // The server takes a pull request's own address, so a tab of it, like /files, links the pull request.
-      if link.url.host() == "github.com", parts.count >= 5, parts[3] == "pull", Int(parts[4]) != nil {
-        return NewChatLinks(tickets: [], pulls: ["https://github.com/\(parts[1])/\(parts[2])/pull/\(parts[4])"])
-      }
+      let pull = parts.count >= 5 ? "https://\(link.url.host() ?? "")/\(parts[1...4].joined(separator: "/"))" : ""
+
+      if PullRequestURL.parts(pull) != nil { return NewChatLinks(tickets: [], pulls: [pull]) }
 
       if let browse = parts.firstIndex(of: "browse"), browse + 1 < parts.count, JiraKey.matches(parts[browse + 1]) {
         return NewChatLinks(tickets: [(key: parts[browse + 1], summary: nil)], pulls: [])
@@ -94,14 +94,6 @@ public struct SharedContent: Sendable, Hashable {
       title: String(title.prefix(limits.todoTitle)),
       notes: String(texts.joined(separator: "\n\n").prefix(limits.todoNotes)),
       urls: urls.isEmpty ? nil : Array(urls.prefix(limits.links)), project: project)
-  }
-
-  private static func webAddress(_ text: String) -> URL? {
-    guard !text.contains(where: \.isWhitespace), let url = URL(string: text),
-      ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host()?.isEmpty == false
-    else { return nil }
-
-    return url
   }
 }
 

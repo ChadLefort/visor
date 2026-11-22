@@ -15,16 +15,6 @@ public struct SessionState: Decodable, Sendable {
   public let owner: Owner?
 }
 
-public struct ArchiveRequest: Encodable, Sendable {
-  let key: String
-  let archived: Bool
-
-  public init(key: String, archived: Bool) {
-    self.key = key
-    self.archived = archived
-  }
-}
-
 /// A change to a chat's Jira tickets or pull requests, as `POST /api/tickets/:key/links` takes it
 /// (the web's `chatLinkBody`): a ticket joins beside the ones linked, and each comes off on its own.
 public enum ChatLinkChange: Encodable, Sendable, Hashable {
@@ -143,7 +133,71 @@ public struct StartedChat: Decodable, Sendable {
 }
 
 extension VisorClient {
+  /// `/api/tickets/<key>/<action>`, where a conversation is read and changed.
+  public static func conversationPath(_ key: String, _ action: String) -> String {
+    "/api/tickets/\(escape(key))/\(action)"
+  }
+
   public func startChat(_ chat: NewChat) async throws -> StartedChat {
     try await post("/api/chats", chat)
+  }
+
+  /// Sends the owner's message, or answers the question it waits on.
+  public func sendMessage(_ text: String, images: [ImageAttachment]? = nil, to key: String) async throws {
+    nonisolated struct Message: Encodable {
+      let content: String
+      let images: [ImageAttachment]?
+      let requestId: String
+    }
+
+    try await send(
+      Self.conversationPath(key, "messages"), Message(content: text, images: images, requestId: UUID().uuidString))
+  }
+
+  /// Starts the stage a conversation waits on.
+  public func approve(_ key: String) async throws { try await send(Self.conversationPath(key, "approve")) }
+
+  public func stop(_ key: String) async throws { try await send(Self.conversationPath(key, "stop")) }
+
+  public func rename(_ key: String, to title: String) async throws {
+    try await send(Self.conversationPath(key, "title"), ["title": title])
+  }
+
+  /// Stops a conversation and takes it out of the lists, as the web's Remove chat does.
+  public func remove(_ key: String) async throws { try await send(Self.conversationPath(key, "remove")) }
+
+  public func link(_ key: String, _ change: ChatLinkChange) async throws {
+    try await send(Self.conversationPath(key, "links"), change)
+  }
+
+  /// Snoozes a conversation until a time, or wakes it now with nil.
+  public func snooze(_ key: String, until: Date?) async throws {
+    try await send(
+      "/api/conversations/snooze",
+      until.map { ["key": .string(key), "until": .string(ISO8601.string($0))] }
+        ?? ["key": JSONValue.string(key), "seconds": .null])
+  }
+
+  public func archive(_ key: String, _ archived: Bool) async throws {
+    try await send("/api/conversations/archive", ["key": JSONValue.string(key), "archived": .bool(archived)])
+  }
+
+  public func pin(_ key: String, _ pinned: Bool) async throws {
+    try await send(
+      "/api/pins", ["pin": JSONValue.object(["kind": .string("item"), "key": .string(key)]), "pinned": .bool(pinned)])
+  }
+
+  /// Archived conversations, the ones matching `query` once something's typed.
+  public func archived(matching query: String? = nil) async throws -> [Ticket] {
+    nonisolated struct Page: Decodable { let items: [Ticket] }
+
+    let path = query.map { Self.path("/api/conversations/archived", ["q": $0]) } ?? "/api/conversations/archived"
+
+    return try await get(path, as: Page.self).items
+  }
+
+  /// Takes a row out of Needs you, as its dismiss action describes it.
+  public func dismissNeed(_ dismissal: JSONValue) async throws {
+    try await send("/api/needs/dismissals", ["add": JSONValue.array([dismissal])])
   }
 }

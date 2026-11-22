@@ -10,17 +10,21 @@ final class HeartbeatStore {
   /// Typed changes not saved yet, by setting.
   private(set) var pending: [String: JSONValue] = [:]
   private(set) var busy = false
-  /// A check started from here, until the next read shows how it went.
-  private(set) var checking = false
+  /// The latest check when one started from here, until a read shows a newer one.
+  private var checkedAfter: String??
 
   var saved: Heartbeat? { read.value }
 
-  func load(_ client: VisorClient?) async {
-    let last = saved?.beats?.first?.at
+  /// A check started from here, until a read shows how it went.
+  var checking: Bool { checkedAfter.map { $0 == saved?.beats?.first?.at } ?? false }
 
-    await read.load(client) { try await $0.get("/api/heartbeat", as: Heartbeat.self) }
+  func load(_ client: VisorClient?) async { await read.load(client, Self.fetch) }
 
-    if saved?.beats?.first?.at != last { checking = false }
+  /// Checks run in the background, so the screen looks again now and then for the latest, as the web does.
+  func poll(_ client: VisorClient?) async { await read.poll(client, every: .seconds(15), Self.fetch) }
+
+  private static func fetch(_ client: VisorClient) async throws -> Heartbeat {
+    try await client.get("/api/heartbeat", as: Heartbeat.self)
   }
 
   func value(_ key: String) -> JSONValue? { pending[key] ?? saved?.settings[key] }
@@ -57,6 +61,6 @@ final class HeartbeatStore {
     defer { busy = false }
 
     read.set(try await client.post("/api/heartbeat/check", as: Heartbeat.self))
-    checking = true
+    checkedAfter = .some(saved?.beats?.first?.at)
   }
 }

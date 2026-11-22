@@ -312,12 +312,62 @@ public struct JiraBoards: Decodable, Sendable, Hashable {
 }
 
 extension VisorClient {
+  private static func issuePath(_ key: String, _ rest: String = "") -> String {
+    "/api/jira/issues/\(escape(key))\(rest)"
+  }
+
+  /// The boards saved in Settings.
+  public func jiraBoards() async throws -> JiraBoards { try await get("/api/settings") }
+
+  /// A board's issues and the sub-tasks that left their parents' columns; the default board reads
+  /// without naming it, as the web asks for it.
+  public func boardIssues(
+    _ board: JiraBoard, of boards: JiraBoards, subtasks: Bool = false
+  ) async throws
+    -> [JiraIssue]
+  {
+    let base = subtasks ? "/api/jira/issues/board/subtasks" : "/api/jira/issues/board"
+    let choice = boards.choice(of: board)
+
+    return try await get(choice == 0 ? base : Self.path(base, ["board": String(choice)]))
+  }
+
+  public func searchJira(_ query: String) async throws -> [JiraIssue] {
+    try await get(Self.path("/api/jira/issues/search", ["q": query]))
+  }
+
+  public func jiraIssue(_ key: String) async throws -> JiraIssueDetail { try await get(Self.issuePath(key)) }
+
   /// Where Jira's workflow lets an issue move from its status now.
   public func transitions(of key: String) async throws -> [JiraTransition] {
-    try await get("/api/jira/issues/\(Self.escape(key))/transitions", as: [JiraTransition].self)
+    try await get(Self.issuePath(key, "/transitions"), as: [JiraTransition].self)
   }
 
   public func move(_ key: String, by transition: JiraTransition) async throws {
-    try await send("/api/jira/issues/\(Self.escape(key))/transitions", ["id": transition.id])
+    try await send(Self.issuePath(key, "/transitions"), ["id": transition.id])
+  }
+
+  public func comment(on key: String, _ body: String) async throws {
+    try await send(Self.issuePath(key, "/comments"), ["body": body])
+  }
+
+  /// Who an issue can be assigned to, by what's typed.
+  public func assignees(of key: String, matching query: String) async throws -> [JiraPerson] {
+    try await get(Self.path(Self.issuePath(key, "/users"), ["q": query]))
+  }
+
+  /// Assigns an issue to someone, or nobody with nil.
+  public func assign(_ key: String, to account: String?) async throws {
+    try await send(Self.issuePath(key, "/assignee"), ["accountId": account.map(JSONValue.string) ?? .null])
+  }
+
+  /// Starts Visor's staged workflow on an issue, and answers the run's key.
+  public func startWork(on key: String, runtime: WorkspaceRuntime) async throws -> String {
+    nonisolated struct Started: Decodable { let key: String }
+
+    return try await post(
+      "/api/jira/\(Self.escape(key))/start", ["workspaceRuntime": runtime.rawValue], as: Started.self
+    )
+    .key
   }
 }

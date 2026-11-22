@@ -50,11 +50,8 @@ struct RunView: View {
     .refreshable { await load() }
     // A run in progress keeps changing, so it's read again every ten seconds until it finishes.
     .task(id: detail?.run.state) {
-      if detail == nil { await load() }
-
-      while detail?.run.state == .running, !Task.isCancelled {
-        try? await Task.sleep(for: .seconds(10))
-        await load()
+      await run.poll(app.client, every: .seconds(10), while: detail?.run.state == .running) {
+        try await $0.run(repository, id)
       }
     }
     .confirmationDialog(
@@ -192,9 +189,9 @@ struct RunView: View {
 
     let started: Void? = await app.attempt("Couldn't re-run") { client in
       switch choice {
-      case .job(let job): try await client.send("/api/github/jobs/\(repository)/\(job.id)/rerun")
-      case .failed: try await client.send("/api/github/runs/\(repository)/\(id)/rerun", ["mode": "failed"])
-      case .all: try await client.send("/api/github/runs/\(repository)/\(id)/rerun", ["mode": "all"])
+      case .job(let job): try await client.rerun(repository, job: job.id)
+      case .failed: try await client.rerun(repository, run: id, failedOnly: true)
+      case .all: try await client.rerun(repository, run: id, failedOnly: false)
       }
     }
 
@@ -202,7 +199,7 @@ struct RunView: View {
   }
 
   private func load() async {
-    await run.load(app.client) { try await $0.get("/api/github/runs/\(repository)/\(id)", as: GithubRunDetail.self) }
+    await run.load(app.client) { try await $0.run(repository, id) }
   }
 }
 
@@ -272,9 +269,7 @@ private struct JobLogSheet: View {
   }
 
   private func load() async {
-    await reading.load(app.client) {
-      try await $0.get("/api/github/jobs/\(repository)/\(job.id)/log", as: GithubJobLog.self)
-    }
+    await reading.load(app.client) { try await $0.jobLog(repository, job.id) }
 
     guard let log else { return }
 

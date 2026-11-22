@@ -56,16 +56,18 @@ struct TodosView: View {
         ForEach(todos) { todo in
           TodoRow(todo: todo) {
             completed += 1
-            app.toggle(todo)
+            TodoRow.toggle(todo, in: app)
           } open: {
             editing = todo
           }
           .swipeActions {
-            Button("Delete", systemImage: "trash", role: .destructive) { app.delete(todo) }
+            Button("Delete", systemImage: "trash", role: .destructive) {
+              app.perform("Couldn't delete the todo") { try await $0.delete(todo) }
+            }
           }
           .swipeActions(edge: .leading) {
             Button(todo.done ? "Reopen" : "Done", systemImage: todo.done ? "arrow.uturn.backward" : "checkmark") {
-              app.toggle(todo)
+              TodoRow.toggle(todo, in: app)
             }
             .tint(Palette.green)
           }
@@ -99,7 +101,7 @@ struct TodosView: View {
 
     guard !title.isEmpty else { return }
 
-    app.addTodo(title)
+    app.perform("Couldn't add the todo") { try await $0.addTodo(title) }
     capture = ""
   }
 }
@@ -109,6 +111,11 @@ struct TodoRow: View {
   let todo: OwnerTodo
   let toggle: () -> Void
   let open: () -> Void
+
+  /// Completes an open todo or reopens a done one, at the revision the list shows.
+  static func toggle(_ todo: OwnerTodo, in app: AppModel) {
+    app.perform(todo.done ? "Couldn't reopen the todo" : "Couldn't complete the todo") { try await $0.toggle(todo) }
+  }
 
   var body: some View {
     HStack(alignment: .top, spacing: 12) {

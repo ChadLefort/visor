@@ -76,7 +76,7 @@ final class ConversationModel {
 
     guard let client else { return }
 
-    let stream = LiveStream(client: client, path: AppModel.path(key, "events"))
+    let stream = LiveStream(client: client, path: VisorClient.conversationPath(key, "events"))
 
     stream.start(
       onOpen: { [weak self] in await MainActor.run { self?.feed.reset() } },
@@ -187,7 +187,7 @@ final class ConversationModel {
     earlierPages += 1
     loadingEarlier = true
 
-    let path = AppModel.path(key, "earlier") + "?pages=\(earlierPages)"
+    let path = VisorClient.conversationPath(key, "earlier") + "?pages=\(earlierPages)"
 
     Task {
       defer { loadingEarlier = false }
@@ -234,22 +234,21 @@ final class ConversationModel {
 
   func send(_ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = []) {
     let content = UploadedFile.withFiles(text, files)
-    let body = OutgoingMessage(content: content, images: images.isEmpty ? nil : images, requestId: UUID().uuidString)
 
-    perform("Couldn't send") { [key] in try await $0.send(AppModel.path(key, "messages"), body) }
+    perform("Couldn't send") { [key] in
+      try await $0.sendMessage(content, images: images.isEmpty ? nil : images, to: key)
+    }
   }
 
   /// Answers the open question or picks a suggested reply, which come back only if it fails to send.
   func answer(_ text: String, to id: String) {
     guard answering != id, let client, let app else { return }
 
-    let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
-
     answering = id
 
     Task {
       let sent: Void? = await app.attempt("Couldn't send", on: client) { [key] in
-        try await $0.send(AppModel.path(key, "messages"), body)
+        try await $0.sendMessage(text, to: key)
       }
 
       if sent == nil && answering == id { answering = nil }
@@ -257,11 +256,11 @@ final class ConversationModel {
   }
 
   func approve() { perform("Couldn't approve") { [key, app] in try await app?.approve(key, on: $0) } }
-  func stopTurn() { perform("Couldn't stop") { [key] in try await $0.send(AppModel.path(key, "stop")) } }
+  func stopTurn() { perform("Couldn't stop") { [key] in try await $0.stop(key) } }
 
   func setMode(_ mode: WorkflowMode) {
     perform("Couldn't change the mode") { [key] in
-      try await $0.send(AppModel.path(key, "mode"), ["mode": mode.rawValue])
+      try await $0.send(VisorClient.conversationPath(key, "mode"), ["mode": mode.rawValue])
     }
   }
 
@@ -272,18 +271,23 @@ final class ConversationModel {
     let body = model.settings(
       thinking: thinking ?? agent.thinkingLevel, fast: fast ?? (model.fast == true ? agent.fast : nil))
 
-    perform("Couldn't change the model") { [key] in try await $0.send(AppModel.path(key, "settings"), body) }
+    perform("Couldn't change the model") { [key] in
+      try await $0.send(VisorClient.conversationPath(key, "settings"), body)
+    }
   }
 
   func compact(_ instructions: String) {
     perform("Couldn't compact") { [key] in
-      try await $0.send(AppModel.path(key, "compact"), instructions.isEmpty ? [:] : ["instructions": instructions])
+      try await $0.send(
+        VisorClient.conversationPath(key, "compact"), instructions.isEmpty ? [:] : ["instructions": instructions])
     }
   }
 
   /// Sends a queued message to the agent now instead of after its turn.
   func sendNow(_ pending: PendingMessage) {
-    perform("Couldn't send it now") { [key] in try await $0.send(AppModel.path(key, "send-now"), ["id": pending.id]) }
+    perform("Couldn't send it now") { [key] in
+      try await $0.send(VisorClient.conversationPath(key, "send-now"), ["id": pending.id])
+    }
   }
 
   nonisolated struct Restored: Decodable {
@@ -294,14 +298,16 @@ final class ConversationModel {
   /// Takes back a message the agent hasn't read yet, handing its text and images back to the composer.
   func withdraw(_ pending: PendingMessage, restore: @escaping (Restored) -> Void) {
     perform("Couldn't take it back") { [key] client in
-      let restored: Restored = try await client.post(AppModel.path(key, "withdraw"), ["id": pending.id])
+      let restored: Restored = try await client.post(VisorClient.conversationPath(key, "withdraw"), ["id": pending.id])
 
       restore(restored)
     }
   }
 
   func addTodo(_ subject: String) {
-    perform("Couldn't add the todo") { [key] in try await $0.send(AppModel.path(key, "todos"), ["subject": subject]) }
+    perform("Couldn't add the todo") { [key] in
+      try await $0.send(VisorClient.conversationPath(key, "todos"), ["subject": subject])
+    }
   }
 
   /// Runs a command in the conversation's folder, which the agent sees with its output.
@@ -310,14 +316,14 @@ final class ConversationModel {
 
     let body = ShellInput(command: command, shared: true, requestId: UUID().uuidString.lowercased())
 
-    perform("Couldn't run the command") { [key] in try await $0.send(AppModel.path(key, "shell"), body) }
+    perform("Couldn't run the command") { [key] in try await $0.send(VisorClient.conversationPath(key, "shell"), body) }
   }
 
   func messageAgent(_ id: String, _ text: String) {
     let body = OutgoingMessage(content: text, images: nil, requestId: UUID().uuidString)
 
     perform("Couldn't message the agent") { [key] in
-      try await $0.send(AppModel.path(key, "agents/\(id)/messages"), body)
+      try await $0.send(VisorClient.conversationPath(key, "agents/\(id)/messages"), body)
     }
   }
 }

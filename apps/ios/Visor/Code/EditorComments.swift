@@ -63,7 +63,7 @@ extension EditorBridge {
     guard let key = thread.conversation?.key else { return }
 
     let changed: Void? = await app.attempt(action == "resolve" ? "Couldn't resolve" : "Couldn't dismiss") {
-      try await $0.send(AppModel.path(key, "code-comment"), Change(action: action, id: thread.id))
+      try await $0.send(VisorClient.conversationPath(key, "code-comment"), Change(action: action, id: thread.id))
     }
 
     if changed != nil { _ = try? await call(.refresh) }
@@ -94,7 +94,7 @@ extension EditorBridge {
     let went: CodeConversation? = await app.attempt("Couldn't send the comment") { client in
       if let to {
         try await client.send(
-          AppModel.path(to.key, "messages"),
+          VisorClient.conversationPath(to.key, "messages"),
           OutgoingMessage(content: written.content, images: nil, requestId: UUID().uuidString))
 
         return to

@@ -15,8 +15,7 @@ struct ChatsView: View {
         let waiting = app.needRows.compactMap(\.conversation)
         let needs = waiting.compactMap { key in open.first { $0.key == key } }
         let snoozed = open.filter { $0.snoozed != nil }
-        let recent = open.filter { !waiting.contains($0.key) && $0.snoozed == nil }
-          .sorted { $0.updated > $1.updated }
+        let recent = open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst
 
         if !needs.isEmpty {
           Section {
@@ -155,8 +154,6 @@ struct ArchivedView: View {
   @Environment(AppModel.self) private var app
   @State private var archived = Resource<[Ticket]>()
 
-  nonisolated struct Page: Decodable { let items: [Ticket] }
-
   var body: some View {
     List(archived.value ?? []) { item in
       NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
@@ -173,6 +170,6 @@ struct ArchivedView: View {
     .listScreen()
     .navigationTitle("Archived")
     .overlay { ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true) }
-    .task { await archived.load(app.client) { try await $0.get("/api/conversations/archived", as: Page.self).items } }
+    .task { await archived.load(app.client) { try await $0.archived() } }
   }
 }

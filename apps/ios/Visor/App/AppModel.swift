@@ -24,7 +24,7 @@ final class AppModel {
   private(set) var ownerPhoto: UIImage?
   /// Whether the GitHub CLI is installed where Visor runs, which GitHub's pages read through. The
   /// dashboard doesn't carry it, so it's read from `/api/tools`; nil until it answers.
-  private(set) var githubInstalled: Bool?
+  private var githubInstalled: Bool?
   /// Set while the app first reaches Visor, at launch or after signing in, until its session answers.
   private(set) var connecting = false
   /// Set when the session ended and the owner needs to sign in again.
@@ -36,7 +36,6 @@ final class AppModel {
 
   /// The tab picked; Home stands in for one that left the tab bar.
   var tab: Place = .home
-  /// Each tab's own stack.
   var paths: [Place: [Route]] = [:]
   var sidebarOpen = false
   var paletteOpen = false
@@ -64,7 +63,12 @@ final class AppModel {
 
     #if DEBUG
       if let server = DemoMode.server {
-        failure = SavedSession.share(server, cookie: nil)
+        do {
+          try SavedSession.keep(server, cookie: nil)
+        } catch {
+          failure = error.localizedDescription
+        }
+
         connect(VisorClient(server: server, cookie: nil, configuration: DemoMode.configuration))
 
         if let link = DemoMode.link { open(link) }
@@ -76,15 +80,15 @@ final class AppModel {
       }
     #endif
 
-    if let server = SavedSession.server {
-      connect(VisorClient(server: server, cookie: SavedSession.cookie))
+    if let saved = SavedSession.saved {
+      connect(VisorClient(server: saved.server, cookie: saved.cookie))
     } else {
       signedOut = true
     }
   }
 
   /// The tab bar's places: Home, then the owner's picks that are on and set up on the Visor shown.
-  var tabs: [Place] { PlaceStore.shared.bar(off: dashboard?.sidebar?.off ?? []).filter(available) }
+  var tabs: [Place] { PlaceStore.shared.bar(reachable) }
 
   var shownTab: Place { tabs.contains(tab) ? tab : .home }
 
@@ -143,28 +147,13 @@ final class AppModel {
   /// The dashboard of this phone's own Visor, for Siri and Spotlight; nil while a linked one is shown.
   var ownDashboard: Dashboard? { viewing == nil ? dashboard : nil }
 
-  /// Jira shows once its API token is set, as the web's rail has it, unless Settings turned it off.
-  var jiraShown: Bool { dashboard?.jira?.panel == true && !(dashboard?.sidebar?.off ?? []).contains("jira") }
-
-  /// GitHub shows where gh is installed, unless Settings turned it off.
-  var githubShown: Bool { githubInstalled == true && !(dashboard?.sidebar?.off ?? []).contains("github") }
-
-  /// Whether a place has what it reads here: Jira its API token, GitHub the GitHub CLI.
-  func available(_ place: Place) -> Bool {
-    switch place {
-    case .jira: jiraShown
-    case .github: githubShown
-    default: true
-    }
-  }
+  func reachable(_ place: Place) -> Bool { place.reachable(dashboard, gh: githubInstalled == true) }
 
   func signIn(server: Server, username: String, password: String) async throws {
-    let session = try await SavedSession.signIn(server: server, username: username, password: password)
+    let cookie = try await SavedSession.signIn(server: server, username: username, password: password)
 
     signedOutReason = nil
-    connect(VisorClient(server: server, cookie: session.cookie))
-
-    if let problem = session.shareProblem { failure = problem }
+    connect(VisorClient(server: server, cookie: cookie))
   }
 
   func signOut(reason: String? = nil) {
@@ -493,4 +482,9 @@ final class AppModel {
 
     return true
   }
+}
+
+/// A chat to start in the new chat composer, perhaps in a project.
+struct NewChatRequest: Equatable {
+  var folder: Project?
 }

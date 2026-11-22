@@ -14,7 +14,7 @@ public struct CalendarTime: Decodable, Sendable, Hashable {
   /// When it starts and ends, an all-day event's in the phone's own day.
   public var interval: (start: Date, end: Date)? {
     if allDay {
-      guard let start = startDate.flatMap(Self.day), let end = endDate.flatMap(Self.day) else { return nil }
+      guard let start = startDate.flatMap(ISO8601.day), let end = endDate.flatMap(ISO8601.day) else { return nil }
 
       return (start, end)
     }
@@ -22,14 +22,6 @@ public struct CalendarTime: Decodable, Sendable, Hashable {
     guard let start = start.flatMap(ISO8601.date), let end = end.flatMap(ISO8601.date) else { return nil }
 
     return (start, end)
-  }
-
-  static func day(_ text: String) -> Date? {
-    let parts = text.split(separator: "-").compactMap { Int($0) }
-
-    guard parts.count == 3 else { return nil }
-
-    return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
   }
 }
 
@@ -81,14 +73,7 @@ public struct CalendarSources: Decodable, Sendable, Hashable {
   public static func path(from start: Date, to end: Date) -> String {
     VisorClient.path(
       "/api/calendar/sources",
-      ["start": day(start), "end": day(end), "timeZone": TimeZone.current.identifier])
-  }
-
-  /// A day as the server writes one, like 2026-11-21.
-  public static func day(_ date: Date) -> String {
-    let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
-
-    return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+      ["start": ISO8601.day(start), "end": ISO8601.day(end), "timeZone": TimeZone.current.identifier])
   }
 
   public let events: [VisorEvent]

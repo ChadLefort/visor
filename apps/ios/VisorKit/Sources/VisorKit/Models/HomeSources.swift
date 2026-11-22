@@ -50,13 +50,7 @@ public struct Forecast: Decodable, Sendable, Hashable {
 
     public var id: String { date }
 
-    public var day: Date? {
-      let parts = date.split(separator: "-").compactMap { Int($0) }
-
-      guard parts.count == 3 else { return nil }
-
-      return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-    }
+    public var day: Date? { ISO8601.day(date) }
   }
 
   public let now: Now?
@@ -130,4 +124,11 @@ public struct ServerDetail: Decodable, Sendable, Hashable {
   public let system: ServersOverview.System
   public let series: Series
   public let containers: [Container]
+}
+
+extension VisorClient {
+  /// One of Beszel's systems over a range, like `1h`.
+  public func server(_ id: String, range: String) async throws -> ServerDetail {
+    try await get(Self.path("/api/servers/\(Self.escape(id))", ["range": range]))
+  }
 }
