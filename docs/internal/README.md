@@ -9,7 +9,6 @@ The user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site/src/c
 | [Product contract](north-star.md)           | The workflow, its safety rules and what's out of scope                |
 | [Monorepo](monorepo.md)                     | Workspace boundaries and server conventions                           |
 | [Testing](testing.md)                       | What and how to test, browser tests, migrations and performance       |
-| [Server test audit](test-audit-server.md)   | Findings from the server and CLI unit test audit                      |
 | [Performance bench](bench.md)               | The bench's commands, history and metrics                             |
 | [Managed protocol](managed-protocol.md)     | The `visor managed` contract Visor uses to prepare worktrees          |
 | [Dev containers](dev-containers.md)         | How container workspaces are prepared, run and removed                |
@@ -24,9 +23,9 @@ The user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site/src/c
 | [Browser pane relay](browser-pane-relay.md) | Plan: a linked instance's chat using this Mac's browser pane          |
 | [Sharing](sharing.md)                       | Sharing on the network, Visor's certificates, Nearby and code linking |
 | [Backups and trials](profile.md)            | Backing up before a build and trying Visor as a fresh user            |
-| [iOS app plan](ios-app.md)                  | The native iPhone app's first release, backend changes and order      |
+| [iOS app](ios-app.md)                       | What the iPhone app does, its backend, voice and Siri                 |
 | [iPhone terminal](ios-terminal.md)          | The iPhone app's terminal: libghostty-vt, Visor's shells and Rex      |
 | [Improvements](improvements.md)             | Planned improvements                                                  |
-| [Experiments](experiments/)                 | Notes from past experiments                                           |
+| [Agent VMs](experiments/boxery.md)          | Research on Boxery for agent work that needs a VM                     |
 
 UI rules are in [`DESIGN.md`](../../DESIGN.md), and release notes in [`CHANGELOG.md`](../../CHANGELOG.md).

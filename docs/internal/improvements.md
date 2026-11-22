@@ -10,6 +10,10 @@ What's still open. Done work has been removed; Git history has the earlier versi
 ## Small fixes
 
 - **PR comment identity.** A comment the owner left once showed no username or avatar. The posting path renders GitHub's returned author, and tests cover it, but the original live symptom was never reproduced. Recheck it on a real PR.
+- **Usage's Refresh stands alone on a phone.** Phones hide the page's heading, which leaves Refresh by itself above the cards. Move it into the top card's heading there.
+- **Bot's crons filter clips its placeholder at 360 wide** ("Filter cro"). The row holds the filter, Show crons and New cron, so it needs a shorter placeholder or an icon-only Show crons.
+- **Usage has no phone baseline.** The demo's usage percentages drift with the server's clock and reorder the limits (`apps/app/src/demo/models.ts`), so a capture would be nearly all mask. Pin them first.
+- **A Needs you mask paints over Home's composer** in `phone-home.png` and `phone-360-home.png`, hiding its Link chip, because a row's meta sits behind the composer.
 
 ## Performance
 
@@ -59,7 +63,7 @@ Todos don't start themselves: that would break the [product contract](north-star
 
 ## Explorations
 
-Research notes, not plans: [Agent VMs with Boxery](experiments/boxery.md), [HeroUI instead of Visor's own controls](experiments/heroui.md) and [rebuilding the app in Rust with GPUI](experiments/rust-gpui.md).
+Research notes, not plans: [Agent VMs with Boxery](experiments/boxery.md).
 
 **Bun AOT.** Announced in October 2026 and not in Bun 1.4.5: `bun build --compile --aot` compiles TypeScript to machine code. Typed objects become fixed structs, references take 4 bytes instead of 8, and closures keep only what they use; the TypeScript compiler's peak memory fell 21%. Code without types gets no faster, and most of the backend's heap is untyped library code. It also builds a standalone executable with its own runtime, so it only helps the download if that executable becomes the app's one Bun: the Electrobun host and `bin/visor` would run on it with `BUN_BE_BUN=1`, which needs Electrobun to accept a custom runtime. Revisit once AOT is stable.
 
@@ -69,4 +73,4 @@ Drawn on the [Visor iOS canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgaw
 
 - **Interactive widgets.** Needs you with Approve and Answer buttons (Face ID before Approve), a run with its stage ring, and Ask Visor. Built on WidgetKit with App Intent buttons, beside the Needs you and Working widgets the app already has.
 - **More controls.** A Needs you count and New chat, beside Ask Visor and Talk to Visor.
-- **Shortcuts.** The Siri intents (what needs me, start a chat, approve, check a run) already show in the Shortcuts app. What's left is chaining them: results Shortcuts can pass on, and parameter summaries.
+- **Shortcuts.** Results the Siri intents hand on to the next action, and parameter summaries.
