@@ -9,9 +9,9 @@ const sharing: SharingView = {
   available: true,
   enabled: true,
   state: 'advertising',
-  url: 'https://visor-m3.local:3141',
-  name: 'm3',
-  hostname: 'visor-m3.local',
+  url: 'https://visor-loft.local:3141',
+  name: 'loft',
+  hostname: 'visor-loft.local',
   certificate: 'visor',
   phones: 3,
   publishing: 'bonjour',
@@ -21,8 +21,8 @@ const sharing: SharingView = {
 const nearby = [
   {
     id: 'aaaaaaaaaaaaaaaa',
-    name: 'Cake',
-    url: 'https://visor-cake.local:3141',
+    name: 'Annex',
+    url: 'https://visor-annex.local:3141',
     icon: 'server',
     linked: false,
   },
@@ -31,8 +31,8 @@ const nearby = [
 
 const outgoing = {
   id: 'c'.repeat(32),
-  name: 'Cake',
-  url: 'https://visor-cake.local:3141',
+  name: 'Annex',
+  url: 'https://visor-annex.local:3141',
   icon: 'server',
   code: '482913',
   state: 'confirm',
@@ -45,7 +45,9 @@ const openInstances = async (page: Page, openFixture: OpenFixture, sent: [string
 
   await fakeBackend(page, async (request) => {
     const { pathname, searchParams } = new URL(request.url);
-    const body = request.method === 'POST' ? await request.json() : undefined;
+    // Some posts, like Add a phone's, have no body.
+    const text = request.method === 'POST' ? await request.text() : '';
+    const body = text ? JSON.parse(text) : undefined;
 
     if (body !== undefined) sent.push([pathname, body]);
 
@@ -71,7 +73,7 @@ const openInstances = async (page: Page, openFixture: OpenFixture, sent: [string
 
     if (pathname === '/api/sharing/phone')
       return Response.json({
-        url: 'http://visor-m3.local:3140/phone?code=abcdefghijklmnop',
+        url: 'http://visor-loft.local:3140/phone?code=abcdefghijklmnop',
         until: Date.now() + 600_000,
         svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="5" height="5"/></svg>',
       });
@@ -104,10 +106,10 @@ test('sharing shows its network name, checks a new one and offers the next free 
   const share = page.locator('#sharing');
 
   await expect(share.getByRole('switch', { name: 'Share on this network' })).toBeChecked();
-  await expect(share.getByRole('textbox', { name: 'Network name' })).toHaveValue('m3');
+  await expect(share.getByRole('textbox', { name: 'Network name' })).toHaveValue('loft');
   // Whether a name is free only shows while it's being changed.
   await expect(share.getByText('Available')).toHaveCount(0);
-  await expect(share.getByRole('link', { name: 'https://visor-m3.local:3141' })).toBeVisible();
+  await expect(share.getByRole('link', { name: 'https://visor-loft.local:3141' })).toBeVisible();
   await expect(share.getByText('3 trusted devices')).toBeVisible();
 
   await share.getByRole('textbox', { name: 'Network name' }).fill('tower');
@@ -127,17 +129,17 @@ test('Nearby links a Visor with a code both sides compare', async ({ page, openF
 
   const list = page.locator('#nearby');
 
-  await expect(list.getByText('visor-cake.local')).toBeVisible();
+  await expect(list.getByText('visor-annex.local')).toBeVisible();
   // Studio is linked already, so its row is in Linked instances instead.
   await expect(list.getByText('Studio')).toHaveCount(0);
-  await list.getByRole('button', { name: 'Link Cake' }).click();
+  await list.getByRole('button', { name: 'Link Annex' }).click();
 
-  const dialog = page.getByRole('dialog', { name: 'Link Cake?' });
+  const dialog = page.getByRole('dialog', { name: 'Link Annex?' });
 
   await expect(dialog.getByText('482 913')).toBeVisible();
-  await expect(dialog.getByText('Check this code matches on Cake:')).toBeVisible();
+  await expect(dialog.getByText('Check this code matches on Annex:')).toBeVisible();
   await dialog.getByRole('button', { name: 'Confirm' }).click();
-  await expect(dialog.getByText('Waiting for Cake to confirm…')).toBeVisible();
+  await expect(dialog.getByText('Waiting for Annex to confirm…')).toBeVisible();
   expect(sent).toContainEqual(['/api/link/pairing', { id: 'aaaaaaaaaaaaaaaa' }]);
   expect(sent).toContainEqual(['/api/link/pairing/confirm', { id: outgoing.id }]);
 });
@@ -152,7 +154,7 @@ test('Add a phone shows a QR code, and the hint follows the phone', async ({
   const dialog = page.getByRole('dialog', { name: 'Add a phone' });
 
   await expect(
-    dialog.getByRole('img', { name: /QR code for http:\/\/visor-m3\.local:3140/ }),
+    dialog.getByRole('img', { name: /QR code for http:\/\/visor-loft\.local:3140/ }),
   ).toBeVisible();
   await expect(
     dialog.getByText("Open it in Safari: other browsers can't install profiles."),
