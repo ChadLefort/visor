@@ -1,7 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
-import type { NeedRow, Needs } from '@visor/shared/needs-you-rows';
+import { type NeedRow, type Needs, needsRevision } from '@visor/shared/needs-you-rows';
 import { priorityItems } from '@visor/shared/priority';
+
+import { NEEDS_KEY } from '@/web/data/query-keys';
 
 // Only what the page reads back from a row: what it's about. The words are the server's to test.
 const agentRow = (item: Dashboard['tickets'][number]): NeedRow => ({
@@ -23,8 +25,9 @@ export const seedAgentNeeds = (client: QueryClient, dashboard: Dashboard) => {
     dismissed: [],
     stale: [],
     loading: false,
+    revision: needsRevision(dashboard, [], Date.now()),
   };
 
   // Kept, so the page never asks a backend it doesn't have.
-  client.setQueryDefaults(['needs'], { initialData: answer, staleTime: Infinity });
+  client.setQueryDefaults(NEEDS_KEY, { initialData: answer, staleTime: Infinity });
 };

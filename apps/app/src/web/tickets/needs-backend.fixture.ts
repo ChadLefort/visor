@@ -8,7 +8,7 @@ import type { Todo } from '@visor/shared/todo-list';
 
 import { needsDependencies } from '@/server/needs/needs.fixture';
 import { createNeeds } from '@/server/needs/service';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { DASHBOARD_KEY, NEEDS_KEY } from '@/web/data/query-keys';
 import { pullsOptions } from '@/web/github/queries';
 import { boardIssuesOptions } from '@/web/jira/queries';
 import { SETTINGS_KEY } from '@/web/settings/data';
@@ -63,7 +63,7 @@ export const answerNeeds = async (
  * can't wait for a request, like a static one.
  */
 export const seedNeeds = async (client: QueryClient, sources: NeedsSources) =>
-  client.setQueryDefaults(['needs'], {
+  client.setQueryDefaults(NEEDS_KEY, {
     initialData: await readNeeds(sources, browserTimeZone()),
     staleTime: Infinity,
   });

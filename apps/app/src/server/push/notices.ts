@@ -2,6 +2,7 @@ import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { fallbackNotice } from '@visor/shared/models/model-availability';
 import {
+  calendarInput,
   type CalendarNeed,
   calendarNeedPath,
   createReminderQueue,
@@ -10,7 +11,6 @@ import {
 import { newNotices, notificationUrl, taskNotices } from '@visor/shared/notices';
 import type { PushNotice } from '@visor/shared/push';
 import { repliedWhereAsked, type Ticket, type TicketStatus } from '@visor/shared/types';
-import { sidebarLayout } from '@visor/shared/views';
 
 import { machineTimeZone } from '@/server/chats/day-chats';
 import { clip } from '@/server/chats/text';
@@ -48,17 +48,12 @@ const needNotice = (need: CalendarNeed): PushNotice => ({
   tag: need.id,
 });
 
-const calendarInput = (dashboard: Dashboard, now: number) => ({
-  sources: dashboard.upcoming,
-  todos: dashboard.todos,
-  now,
-  timeZone: machineTimeZone(),
-  off: sidebarLayout(dashboard.sidebar).off,
-});
+const calendarNow = (dashboard: Dashboard, now: number) =>
+  calendarInput(dashboard, { now, timeZone: machineTimeZone() });
 
 /** When the next event or todo comes due for a notice, so a poll with nothing new reads again then. */
 export const nextNotice = (dashboard: Dashboard, now: number) =>
-  nextCalendarNeed(calendarInput(dashboard, now));
+  nextCalendarNeed(calendarNow(dashboard, now));
 
 // Events and todos already notified, so one that leaves and comes back, as when Home Assistant
 // can't be read for a moment, isn't news again. Synced ones a linked instance holds for the leader
@@ -68,7 +63,7 @@ const createReminderWatch = () => {
   const queue = createReminderQueue();
 
   return (dashboard: Dashboard, now: number) => {
-    const due = queue(calendarInput(dashboard, now), dashboard.reminderNotices);
+    const due = queue(calendarNow(dashboard, now), dashboard.reminderNotices);
 
     const fresh = due.filter((need) => !reminded.has(need.id)).map(needNotice);
 

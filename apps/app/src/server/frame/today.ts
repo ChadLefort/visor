@@ -10,24 +10,17 @@ import {
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import type { LinkedNow, LinkMember } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { dayOf, dayStart, todayEvents } from '@visor/shared/needs-you-calendar';
+import { calendarInput, dayOf, dayStart, todayEvents } from '@visor/shared/needs-you-calendar';
 import { isSnoozed } from '@visor/shared/notices';
-import { type RemoteItem, remoteItems } from '@visor/shared/priority';
+import { linkedPlace, type RemoteItem, remoteItems } from '@visor/shared/priority';
+import { signature } from '@visor/shared/signature';
 import { isChat, needsOwner, stageNameOf, type Ticket } from '@visor/shared/types';
 import { sidebarLayout, viewOn } from '@visor/shared/views';
 
 import { clip } from '@/server/chats/text';
 import { badgeOf } from '@/server/frame/badge';
 import { frameReadable } from '@/server/frame/readable';
-import {
-  calendarInput,
-  type Clock,
-  linkedPlace,
-  type NeedEntry,
-  needRows,
-  needView,
-  offeredBy,
-} from '@/server/needs/rows';
+import { type Clock, needViews } from '@/server/needs/rows';
 
 /** Where a frame's need came from, so its actions map to the real operation. */
 export type NeedSource =
@@ -41,15 +34,6 @@ export type TodayNeed = { need: FrameNeed; source: NeedSource };
 export type Answers = (ticket: Ticket) => string[];
 
 const TITLE = FRAME_LIMITS.title;
-
-// FNV-1a, so a need's id changes when what it asks does without spelling out its contents.
-const signature = (text: string) =>
-  (
-    [...text].reduce(
-      (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 0x01000193),
-      0x811c9dc5,
-    ) >>> 0
-  ).toString(36);
 
 const LINKED_CHAT = /^linked~([\da-z]+)~(.+)$/;
 
@@ -93,19 +77,16 @@ const linkedOf = (linked: LinkedNow, now: number): Linked[] => {
     .map((item) => linkedAs(item, members));
 };
 
-const frameNeed = (
-  source: NeedEntry,
-  answers: Answers,
-  members: readonly LinkMember[],
-): TodayNeed => {
-  if (source.kind === 'item') {
-    const ticket = source.item;
-    const offered = offeredBy(ticket, answers(ticket));
+type View = ReturnType<typeof needViews>[number];
+
+const frameNeed = ({ entry, offered, view }: View, members: readonly LinkMember[]): TodayNeed => {
+  if (entry.kind === 'item') {
+    const ticket = entry.item;
 
     return {
       need: {
         id: `agent:${ticket.key}:${signature(`${ticket.updatedAt}\n${ticket.status}\n${offered.join('\n')}`)}`,
-        ...needView(source, offered, TITLE),
+        ...view,
         ...(frameReadable(ticket) ? { chat: ticket.key } : {}),
       },
       source: { kind: 'agent', ticket, answers: offered },
@@ -113,13 +94,13 @@ const frameNeed = (
   }
 
   // The frame answers a linked instance's conversation there, so it offers nothing to tap here.
-  if (source.kind === 'linked') {
-    const linked = linkedAs(source.item, members);
+  if (entry.kind === 'linked') {
+    const linked = linkedAs(entry.item, members);
 
     return {
       need: {
         id: `linked:${signature(`${linked.on}\n${linked.item.key}\n${linked.item.updatedAt}`)}`,
-        ...needView(source, [], TITLE),
+        ...view,
         ...(linked.chat ? { chat: linked.chat } : {}),
         instance: linked.badge,
       },
@@ -128,8 +109,8 @@ const frameNeed = (
   }
 
   return {
-    need: { id: `need:${signature(source.need.id)}`, ...needView(source, [], TITLE) },
-    source: { kind: 'item', item: source.need },
+    need: { id: `need:${signature(entry.need.id)}`, ...view },
+    source: { kind: 'item', item: entry.need },
   };
 };
 
@@ -145,9 +126,11 @@ export const frameNeeds = (
 ): TodayNeed[] => {
   const members = linked.map(({ instance }) => instance);
 
-  return needRows({ dashboard, clock, linked, jira: false, board: DEFAULT_JIRA_BOARD }).map(
-    (source) => frameNeed(source, answers, members),
-  );
+  return needViews(
+    { dashboard, clock, linked, jira: false, board: DEFAULT_JIRA_BOARD },
+    answers,
+    TITLE,
+  ).map((view) => frameNeed(view, members));
 };
 
 type Occurrence = { key: string; title: string; start: string; end: string };

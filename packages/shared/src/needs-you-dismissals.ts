@@ -7,7 +7,8 @@ import * as z from 'zod/mini';
 import { type GithubPull, type GithubPulls, pullId, pullTicket } from './github';
 import type { JiraBoard, JiraIssue } from './jira-panel';
 import { type NeedsYouInput, type NeedsYouItem, needsYouItems } from './needs-you';
-import { dayOf, dayStart } from './needs-you-calendar';
+import { dayOf, dayStart, isTimely } from './needs-you-calendar';
+import { signature } from './signature';
 import type { Todo } from './todo-list';
 import { isIsoInstant } from './wire';
 
@@ -77,17 +78,6 @@ export const needSubject = ({ kind, id, key, target }: Row) => {
   return `${kind}:${id}`;
 };
 
-const timely = ({ target }: Row) => target.kind === 'event' || target.kind === 'todo';
-
-// FNV-1a, so what a row says keys its dismissal without the store keeping it.
-const signature = (text: string) =>
-  (
-    [...text].reduce(
-      (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 0x01000193),
-      0x811c9dc5,
-    ) >>> 0
-  ).toString(36);
-
 /** An event's occurrence, a todo at its due time, or any other row as it stands now. */
 export const dismissKey = (row: Row) => {
   const { target } = row;
@@ -101,7 +91,7 @@ export const dismissKey = (row: Row) => {
 
 /** A whole event series or todo, or an item's one action, whatever its reason says. */
 export const muteKey = (row: Row) =>
-  timely(row) ? `mute:${needSubject(row)}` : `mute:${needSubject(row)}:${row.action}`;
+  isTimely(row) ? `mute:${needSubject(row)}` : `mute:${needSubject(row)}:${row.action}`;
 
 // An event comes back after its day and a todo the next day; the rest wait for a change.
 const dismissUntil = ({ target }: Row, now: number, timeZone: string) => {

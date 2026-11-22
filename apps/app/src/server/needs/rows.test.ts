@@ -119,6 +119,7 @@ describe('Needs you on the server', () => {
     expect(byId.get('https://cake.example.test:chat-cake')).toMatchObject({
       detail: 'Cake · Which ones?',
       instance: CAKE,
+      linkedKey: 'chat-cake',
       actions: [],
     });
     expect(byId.get('https://cake.example.test:chat-cake')?.conversation).toBeUndefined();

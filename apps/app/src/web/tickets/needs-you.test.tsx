@@ -24,8 +24,15 @@ import {
 } from '@/web/shell/sidebar-routes-data.fixture';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
+import { isRemote } from './attention';
 import { answerNeeds } from './needs-backend.fixture';
-import { useNeeds } from './needs-you';
+import { type Need, useNeeds } from './needs-you';
+
+// The conversations among the rows, here or on a linked instance.
+const keysOf = (all: Need[], remote: boolean) =>
+  all.flatMap((need) =>
+    need.kind === 'item' && isRemote(need.item) === remote ? [need.item.key] : [],
+  );
 
 const Probe = () => {
   const needs = useNeeds();
@@ -39,8 +46,8 @@ const Probe = () => {
       <output>
         {JSON.stringify({
           all: needs.all.map(({ id }) => id),
-          waiting: needs.priority.waiting.map(({ key }) => key),
-          remote: needs.remote.waiting.map(({ key }) => key),
+          waiting: keysOf(needs.all, false),
+          remote: keysOf(needs.all, true),
           handoffs: needs.handoffs.map(({ id }) => id),
           attention: [...needs.attentionKeys],
           dismissed: needs.dismissed.map(({ key }) => key),
@@ -85,6 +92,8 @@ type Backend = {
   loading: boolean;
   /** What the linked instances have on now, and the Needs you rows they share. */
   linked: LinkedNeedsNow;
+  /** Holds each answer, made from what the dashboard held when it was asked, until this settles. */
+  gate?: Promise<void>;
 };
 
 // Answers Needs you from whatever the dashboard holds when it's asked, as `state` says, and keeps
@@ -130,6 +139,8 @@ const renderNeeds = async (start: Partial<Backend> = {}) => {
       board: deliverySettingsFixture.settings.jiraBoard,
     }));
 
+    await state.gate;
+
     return state.loading && answer
       ? Response.json({ ...(await answer.json()), loading: true })
       : answer;
@@ -142,7 +153,7 @@ const renderNeeds = async (start: Partial<Backend> = {}) => {
     handleRequest,
   });
 
-  if (!state.loading) await waitFor(() => expect(shown().loading).toBe(false));
+  if (!state.loading && !state.gate) await waitFor(() => expect(shown().loading).toBe(false));
 
   return { ...view, requests, state };
 };
@@ -165,12 +176,11 @@ it("lists the server's rows as the lists read them, asked in this browser's time
   expect(rows.waiting).toEqual(expect.arrayContaining(['local-approval', 'chat-project']));
   expect(rows.waiting).not.toContain('chat-snoozed');
   expect(rows.waiting).not.toContain('local-running');
-  expect(rows.attention).toEqual(rows.waiting);
   expect(rows.remote).toEqual(['remote-approval']);
   expect(rows.handoffs).toContain(jiraHandoff);
   // The agents' rows here, then the linked instance's, then the handoffs.
   expect(rows.all).toEqual([
-    ...rows.waiting,
+    ...rows.attention,
     'https://fixture.invalid:remote-approval',
     ...rows.handoffs,
   ]);
@@ -205,8 +215,8 @@ it('takes a snoozed, archived or dismissed row away before the server answers ag
   expect(shown().dismissed).toHaveLength(1);
 });
 
-it('brings an unsnoozed conversation back before the server answers again', async () => {
-  const { queryClient, requests, state } = await renderNeeds();
+it('brings an unsnoozed conversation back once the server answers again', async () => {
+  const { queryClient, requests } = await renderNeeds();
   const asked = requests.length;
 
   const snooze = (snoozedUntil?: string) =>
@@ -223,45 +233,40 @@ it('brings an unsnoozed conversation back before the server answers again', asyn
   await waitFor(() => expect(requests.length).toBe(asked + 1));
   await waitFor(() => expect(shown().waiting).not.toContain('local-approval'));
 
-  state.hold = true;
   snooze(undefined);
 
+  await waitFor(() => expect(requests.length).toBe(asked + 2));
   await waitFor(() => expect(shown().waiting).toContain('local-approval'));
   expect(shown().attention).toContain('local-approval');
 });
 
-it('asks again when a waiting row changes, not for each token a running reply streams', async () => {
+it('asks again when a conversation stops waiting on the owner', async () => {
   const { queryClient, requests } = await renderNeeds();
   const asked = requests.length;
 
-  act(() => {
-    updateDashboard(queryClient, (current) => ({
-      ...current,
-      // A token moves a conversation's time, whether it's working or waits on the owner too.
-      tickets: current.tickets.map((ticket) =>
-        ticket.key === running.key || ticket.key === 'local-approval'
-          ? { ...ticket, updatedAt: new Date().toISOString() }
-          : ticket,
-      ),
-    }));
-  });
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-
-  expect(requests).toHaveLength(asked);
-
-  act(() => {
-    updateDashboard(queryClient, (current) => ({
-      ...current,
-      tickets: current.tickets.map((ticket) =>
-        ticket.key === 'local-waiting'
-          ? { ...ticket, snoozedUntil: '2099-01-01T00:00:00.000Z' }
-          : ticket,
-      ),
-    }));
-  });
+  snooze(queryClient, 'local-waiting');
 
   await waitFor(() => expect(requests.length).toBe(asked + 1));
   await waitFor(() => expect(shown().waiting).not.toContain('local-waiting'));
+});
+
+it('asks again when the dashboard moves while the first read is on its way', async () => {
+  let open = () => {};
+
+  const gate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+
+  const { queryClient, requests } = await renderNeeds({ gate });
+
+  await waitFor(() => expect(requests).toHaveLength(1));
+  snooze(queryClient, 'local-waiting');
+  await waitFor(() => expect(shown().attention).not.toContain('local-waiting'));
+  act(open);
+
+  await waitFor(() => expect(requests).toHaveLength(2));
+  await waitFor(() => expect(shown().loading).toBe(false));
+  expect(shown().waiting).not.toContain('local-waiting');
 });
 
 it("keeps the last answer when a read fails, and isn't loading once one has", async () => {
@@ -282,11 +287,10 @@ it("keeps the last answer when a read fails, and isn't loading once one has", as
   expect(after.loading).toBe(false);
 });
 
-it('settles with the agents and linked rows when the first read fails', async () => {
+it('settles with no rows when the first read fails', async () => {
   await renderNeeds({ fail: true });
 
-  expect(shown()).toMatchObject({ remote: ['remote-approval'], handoffs: [], loading: false });
-  expect(shown().waiting).toContain('local-approval');
+  expect(shown()).toMatchObject({ all: [], loading: false });
 });
 
 it('asks again soon while the server says a source is still loading', async () => {
@@ -303,26 +307,25 @@ it('asks again soon while the server says a source is still loading', async () =
   expect(shown().handoffs).toContain(jiraHandoff);
 });
 
-it("follows a linked instance's waiting rows before the server answers again", async () => {
+it("follows a linked instance's waiting rows", async () => {
   const { queryClient, state } = await renderNeeds();
-  const [linked] = sidebarLinkedItems;
+  const [linked] = sidebarLinkedNow;
 
   if (!linked) throw new Error('The fixture has a linked instance.');
 
-  state.hold = true;
-  act(() => {
-    queryClient.setQueryData(
-      ['instances', 'now'],
-      [
-        {
-          ...linked,
-          items: [
-            { ...linked.items[0], status: 'running' },
-            { ...linked.items[0], key: 'remote-question', status: 'waiting', question: 'Ship it?' },
-          ],
-        },
+  const next = [
+    {
+      ...linked,
+      items: [
+        { ...linked.items[0], status: 'running' },
+        { ...linked.items[0], key: 'remote-question', status: 'waiting', question: 'Ship it?' },
       ],
-    );
+    },
+  ];
+
+  state.linked = next as LinkedNeedsNow;
+  act(() => {
+    queryClient.setQueryData(['instances', 'now'], next);
   });
 
   await waitFor(() => expect(shown().remote).toEqual(['remote-question']));

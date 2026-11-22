@@ -2,12 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { needDismissal, type NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
+import { NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Ticket } from '@visor/shared/types';
 
 import type { Answers, NeedSource, TodayNeed } from './today';
-
-const SNOOZE_MS = 60 * 60_000;
 
 /** The real operations behind a frame's actions, each the same one the app uses. */
 export type FrameOperations = {
@@ -72,7 +71,7 @@ const runAction = async (
     if (action === 'snooze')
       return operations.snooze(
         source.ticket.key,
-        new Date(context.now() + SNOOZE_MS).toISOString(),
+        new Date(context.now() + NEED_SNOOZE_SECONDS * 1000).toISOString(),
       );
   }
 

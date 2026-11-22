@@ -1,6 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { calendarNeedPath, createReminderQueue } from '@visor/shared/needs-you-calendar';
+import {
+  calendarInput,
+  calendarNeedPath,
+  createReminderQueue,
+} from '@visor/shared/needs-you-calendar';
 import { newNotices, type NoticeTarget, taskNotices } from '@visor/shared/notices';
 import { call, errorText } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
@@ -12,8 +16,8 @@ import type { NoticesApp } from '@/server/notices/route';
 import { updateDashboard } from '@/web/data/update-dashboard';
 import { preferences } from '@/web/preferences/store';
 import { desktopBridge, useDesktopBridge } from '@/web/shared/desktop-bridge';
+import { browserTimeZone } from '@/web/shared/time-zone';
 import { useNow } from '@/web/shared/useNow';
-import { calendarNeedsInput } from '@/web/tickets/needs-you';
 
 import {
   deliverBrowserNotification,
@@ -201,7 +205,10 @@ type ReminderQueue = ReturnType<typeof createReminderQueue>;
 // Events about to start and todos that came due, as the owner's switches allow, less what this
 // instance leaves to the linked leader.
 const reminderNotices = (dashboard: Dashboard, now: number, queue: ReminderQueue): SystemNotice[] =>
-  queue(calendarNeedsInput(dashboard, now), dashboard.reminderNotices).map((need) => ({
+  queue(
+    calendarInput(dashboard, { now, timeZone: browserTimeZone() }),
+    dashboard.reminderNotices,
+  ).map((need) => ({
     id: need.id,
     title: need.target.kind === 'todo' ? `${need.title} is due` : `${need.title} · ${need.action}`,
     body: `${need.label} · ${need.reason}`,

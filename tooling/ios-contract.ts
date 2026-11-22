@@ -30,7 +30,7 @@ import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira-boards';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
 import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
-import { NEED_ROW_KINDS } from '@visor/shared/needs-you-rows';
+import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
@@ -90,6 +90,7 @@ export const iosContract = () =>
         fromPalette: terminalFromPalette(),
       },
       needKinds: NEED_ROW_KINDS,
+      needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
       serverRanges: SERVER_RANGES,
       jiraKey: JIRA_KEY.source,
       pullRequestUrl: PULL_REQUEST_URL.source,

@@ -70,7 +70,7 @@ import { forgetEnvironmentOnSignOut } from '@/server/local-backend/environment-c
 import { createLocalTaskRoutes } from '@/server/local-tasks/route';
 import { createMemoryRoutes } from '@/server/memory/route';
 import { createAgentDefinitionRoutes, createModelRoutes } from '@/server/models/route';
-import { createNeedsRoutes, forgetAfterWrites } from '@/server/needs/route';
+import { createNeedsRoutes } from '@/server/needs/route';
 import { createNoticeRoutes } from '@/server/notices/route';
 import { createPiForkRoutes } from '@/server/pi-handoff/route';
 import { createPinRoutes } from '@/server/pins/route';
@@ -264,13 +264,14 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createDeployRoutes(app))
     .route('/', createGithubImageRoutes(app.panels))
     .route('/', createJiraImageRoutes(app.panels))
-    .use('/github/pulls/*', forgetAfterWrites(app.needs, 'pulls'))
-    // A CI rerun changes a pull request's checks, which Needs you reads with the pulls.
-    .use('/github/jobs/*', forgetAfterWrites(app.needs, 'pulls'))
-    .use('/github/runs/*', forgetAfterWrites(app.needs, 'pulls'))
-    .use('/jira/issues/*', forgetAfterWrites(app.needs, 'issues'))
-    .route('/', createGithubRoutes(app.panels))
-    .route('/', createJiraRoutes(app.panels));
+    .route(
+      '/',
+      createGithubRoutes(app.panels, () => app.needs.forget('pulls')),
+    )
+    .route(
+      '/',
+      createJiraRoutes(app.panels, () => app.needs.forget('issues')),
+    );
 
 // Code's editor routes live under their shared root, which its client builds paths from.
 const codeRoutes = (app: Application, hooks: Hooks) =>

@@ -8,28 +8,36 @@ extension AppModel {
     "/api/tickets/\(VisorClient.escape(key))/\(action)"
   }
 
-  /// Does what a Needs you row's action says.
   func act(_ action: NeedRow.Action, on row: NeedRow) {
     switch action.id {
     case NeedRow.Action.approve:
       if let key = row.conversation { approve(key) }
-    case "snooze":
-      if let key = row.conversation { snooze(key, until: .now.addingTimeInterval(3600)) }
-    case "dismiss":
+    case NeedRow.Action.snooze:
+      if let key = row.conversation {
+        actOnNeed("Couldn't snooze") {
+          try await self.snooze(key, until: .now.addingTimeInterval(NeedRow.Action.snoozeLength), on: $0)
+        }
+      }
+    case NeedRow.Action.dismiss:
       if let dismissal = action.dismissal {
-        perform("Couldn't dismiss") {
+        actOnNeed("Couldn't dismiss") {
           try await $0.send("/api/needs/dismissals", ["add": JSONValue.array([dismissal])])
         }
       }
     default:
-      if action.id.hasPrefix("reply:"), let key = row.conversation, let answer = action.answer {
+      if action.isReply, let key = row.conversation, let answer = action.answer {
         let body = OutgoingMessage(content: answer, images: nil, requestId: UUID().uuidString)
 
-        perform("Couldn't reply") { try await $0.send(Self.path(key, "messages"), body) }
+        actOnNeed("Couldn't reply") { try await $0.send(Self.path(key, "messages"), body) }
       }
     }
+  }
 
-    live.refreshNeeds(after: .milliseconds(600))
+  private func actOnNeed(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
+    Task {
+      await attempt(what, action)
+      live.refreshNeeds(after: .zero)
+    }
   }
 
   func approve(_ key: String) {
@@ -50,9 +58,11 @@ extension AppModel {
   }
 
   func snooze(_ key: String, until: Date) {
-    perform("Couldn't snooze") {
-      try await $0.send("/api/conversations/snooze", ["key": key, "until": ISO8601.string(until)])
-    }
+    perform("Couldn't snooze") { try await self.snooze(key, until: until, on: $0) }
+  }
+
+  private func snooze(_ key: String, until: Date, on client: VisorClient) async throws {
+    try await client.send("/api/conversations/snooze", ["key": key, "until": ISO8601.string(until)])
   }
 
   /// Wakes a snoozed conversation now.

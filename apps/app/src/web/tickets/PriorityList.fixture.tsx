@@ -21,6 +21,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@/web/shell/assets/sidebar.css';
 
+import { itemNeed } from './needs-you';
 import { PriorityList } from './PriorityList';
 
 const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
@@ -177,8 +178,10 @@ const Fixture = () => {
         <div style={{ width: 60, flexShrink: 0 }} />
         <div className="sidebar-content">
           <PriorityList
-            items={{ waiting: withLocal ? [localTask, ...waiting] : waiting, working: [] }}
-            remote={remote}
+            needs={[...(withLocal ? [localTask, ...waiting] : waiting), ...remote.waiting].map(
+              itemNeed,
+            )}
+            working={remote.working.map(itemNeed)}
             selected={selected}
             onSelect={setSelected}
           />

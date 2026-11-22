@@ -15,7 +15,8 @@ struct WorkView: View {
   }
 
   var body: some View {
-    let tickets = (app.dashboard?.tickets ?? []).filter { !$0.isArchived && matches($0) }
+    let waiting = Set(app.needRows.compactMap(\.conversation))
+    let tickets = (app.dashboard?.tickets ?? []).filter { !$0.isArchived && matches($0, waiting) }
     let stages = Dictionary(grouping: tickets, by: \.stageName)
     let order = stageOrder(tickets)
 
@@ -44,7 +45,7 @@ struct WorkView: View {
 
       ForEach(order, id: \.self) { stage in
         Section {
-          ForEach((stages[stage] ?? []).sorted(by: Self.first)) { ticket in
+          ForEach((stages[stage] ?? []).sorted { Self.first($0, $1, waiting) }) { ticket in
             NavigationLink(value: Route.conversation(ticket.key)) {
               row(ticket)
             }
@@ -80,10 +81,11 @@ struct WorkView: View {
     }
   }
 
-  private func matches(_ ticket: Ticket) -> Bool {
+  // What needs the owner is what Needs you lists.
+  private func matches(_ ticket: Ticket, _ waiting: Set<String>) -> Bool {
     switch filter {
     case .open: ticket.status != .completed
-    case .needsYou: ticket.status == .approval || ticket.status == .blocked || ticket.question != nil
+    case .needsYou: waiting.contains(ticket.key)
     case .working: ticket.status == .running
     case .done: ticket.status == .completed
     }
@@ -102,13 +104,11 @@ struct WorkView: View {
   }
 
   // What needs the owner first, then what's working, then the most recent.
-  private static func first(_ a: Ticket, _ b: Ticket) -> Bool {
+  private static func first(_ a: Ticket, _ b: Ticket, _ waiting: Set<String>) -> Bool {
     let rank = { (ticket: Ticket) -> Int in
-      switch ticket.status {
-      case .approval, .blocked: 0
-      case .running: 1
-      default: ticket.question != nil ? 0 : 2
-      }
+      if waiting.contains(ticket.key) { return 0 }
+
+      return ticket.status == .running ? 1 : 2
     }
 
     return rank(a) == rank(b) ? a.updated > b.updated : rank(a) < rank(b)

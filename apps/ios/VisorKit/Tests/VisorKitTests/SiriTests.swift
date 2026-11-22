@@ -142,8 +142,8 @@ func aSpokenNameFindsItsConversation(_ said: String, _ key: String?) throws {
 @Test func aNeedsYouRowOpensWhatItsAbout() throws {
   let rows = try needs([
     ["kind": "approval", "title": "Banner", "conversation": "TEST-431"],
-    ["kind": "event", "title": "Standup"],
-    ["kind": "todo", "title": "Release notes"],
+    ["kind": "event", "title": "Standup", "page": "/calendar"],
+    ["kind": "todo", "title": "Release notes", "page": "/todos"],
     ["kind": "review", "title": "Footer"],
     ["kind": "approval", "title": "Footer", "instance": ["url": "https://other.test", "name": "Other"]],
   ]).rows

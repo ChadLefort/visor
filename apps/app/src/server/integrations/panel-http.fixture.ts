@@ -14,5 +14,11 @@ export const createPanelRoutes = ({ panels }: { panels: Panels }) =>
   new Hono<ApiEnv>()
     .route('/', createGithubImageRoutes(panels))
     .route('/', createJiraImageRoutes(panels))
-    .route('/', createGithubRoutes(panels))
-    .route('/', createJiraRoutes(panels));
+    .route(
+      '/',
+      createGithubRoutes(panels, () => {}),
+    )
+    .route(
+      '/',
+      createJiraRoutes(panels, () => {}),
+    );

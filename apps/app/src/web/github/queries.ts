@@ -3,6 +3,7 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
 import type { GithubApp } from '@/server/github/route';
+import { NEEDS_KEY } from '@/web/data/query-keys';
 
 export const github = hc<GithubApp>('/api').github;
 
@@ -98,7 +99,7 @@ export const invalidatePull = (client: QueryClient, repository: string, number: 
     client.invalidateQueries({ queryKey: pullsOptions.queryKey }),
     client.invalidateQueries({ queryKey: ['github', 'search'] }),
     client.invalidateQueries({ queryKey: ['github', 'ticket'] }),
-    client.invalidateQueries({ queryKey: ['needs'] }),
+    client.invalidateQueries({ queryKey: NEEDS_KEY }),
   ]);
 
 // The repository's labels change rarely, so the picker reads them once a session.

@@ -1,26 +1,21 @@
-import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
-import {
-  activeDismissals,
-  dismissKey,
-  muteKey,
-  undismissedNeeds,
-} from '@visor/shared/needs-you-dismissals';
-import type { NeedRow, Needs } from '@visor/shared/needs-you-rows';
+import { activeDismissals, undismissedNeeds } from '@visor/shared/needs-you-dismissals';
+import { type NeedRow, type Needs, needsRevision } from '@visor/shared/needs-you-rows';
 import { priorityItems } from '@visor/shared/priority';
 import type { Todo } from '@visor/shared/todo-list';
-import { sidebarLayout } from '@visor/shared/views';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import type { NeedsApp } from '@/server/needs/route';
 import { useDashboardPart } from '@/web/data/dashboard';
+import { NEEDS_KEY } from '@/web/data/query-keys';
 import { useLinkedNow } from '@/web/instances/useInstances';
 import { browserTimeZone } from '@/web/shared/time-zone';
 import { useNow } from '@/web/shared/useNow';
-import { type AttentionItem, linkedRowKey } from '@/web/tickets/attention';
+import { type AttentionItem, isRemote, linkedRowKey } from '@/web/tickets/attention';
 
 import { useLinkedItems } from './linked-items';
 import { useDismissNeed } from './need-dismissals';
@@ -32,108 +27,88 @@ export type Need =
   | { kind: 'need'; id: string; need: NeedsYouItem }
   | { kind: 'item'; id: string; item: AttentionItem };
 
-type CalendarParts = Pick<Dashboard, 'upcoming' | 'todos' | 'sidebar'>;
-
-/** What starting events and due todos are read from, for reminders. */
-export const calendarNeedsInput = ({ upcoming, todos, sidebar }: CalendarParts, now: number) => ({
-  sources: upcoming,
-  todos,
-  now,
-  timeZone: browserTimeZone(),
-  off: sidebarLayout(sidebar).off,
-});
-
-/**
- * What Needs you on the server reads from the dashboard, so the rows are read again when any of it
- * changes and not for every token of a reply.
- */
-const needsRevision = (dashboard: Dashboard, now: number) => ({
-  // Only which conversations wait: a handoff their rows already show leaves it to them.
-  waiting: priorityItems(dashboard, now)
-    .waiting.map(({ key }) => key)
-    .sort(),
-  dismissals: dashboard.needDismissals,
-  upcoming: dashboard.upcoming,
-  todos: dashboard.todos,
-  off: dashboard.sidebar?.off,
-  fallbacks: dashboard.modelAvailability?.fallbacks,
-  servers: dashboard.servers,
-  jira: Boolean(dashboard.jira.panel),
+/** A conversation here or on a linked instance as a row, keyed as Needs you keys it. */
+export const itemNeed = (item: AttentionItem): Need => ({
+  kind: 'item',
+  id: isRemote(item) ? linkedRowKey(item) : item.key,
+  item,
 });
 
 // What the rows are checked against until the server's next answer, so a snooze, archive or
 // dismissal shows at once.
 const cachedParts = (dashboard: Dashboard, now: number) => {
-  const { waiting, working } = priorityItems(dashboard, now);
+  const { waiting } = priorityItems(dashboard, now);
 
-  return { waiting, working, dismissals: dashboard.needDismissals, todos: dashboard.todos };
+  return { waiting, dismissals: dashboard.needDismissals, todos: dashboard.todos };
 };
 
 type Cached = ReturnType<typeof cachedParts>;
 
-const NO_CACHE: Cached = { waiting: [], working: [], dismissals: undefined, todos: undefined };
+const NO_CACHE: Cached = { waiting: [], dismissals: undefined, todos: undefined };
 
 // Time-based rows, like an event starting, come and go with the clock.
 const REFRESH_MS = 30_000;
 // While the server still waits on a source, as just after it starts, it's asked again soon.
 const LOADING_REFRESH_MS = 2_000;
 
-// The rows answers have listed, by each dismissal that would hide one, so a dismissal undone here
-// brings its row back before the server's next answer. Only the newest are kept.
-const seen = new Map<string, NeedsYouItem>();
-const SEEN_MAX = 500;
-
-const remember = (needs: Needs) => {
-  for (const { source } of needs.rows) {
-    if (source.kind !== 'need') continue;
-
-    for (const key of [dismissKey(source.need), muteKey(source.need)]) {
-      seen.delete(key);
-      seen.set(key, source.need);
-    }
-  }
-
-  for (const key of [...seen.keys()].slice(0, Math.max(0, seen.size - SEEN_MAX))) seen.delete(key);
-
-  return needs;
-};
-
-// The revision each client last asked for, so the sidebar, Home and the top bar ask once between
-// them when it changes.
-const askedFor = new WeakMap<QueryClient, string>();
-
-// Asks again when what the rows are made from changes. The key stays the same, so the last answer
-// stays up meanwhile, and after a read that failed.
-const useAskOnChange = (client: QueryClient, timeZone: string, revision?: string) => {
-  useEffect(() => {
-    if (revision === undefined || askedFor.get(client) === revision) return;
-
-    const first = !askedFor.has(client);
-
-    askedFor.set(client, revision);
-
-    // The first answer is the query's own first read.
-    if (!first) void client.refetchQueries({ queryKey: ['needs', timeZone], exact: true });
-  }, [client, timeZone, revision]);
-};
-
-const useNeedsRead = (now: number, linked: readonly string[]) => {
+/**
+ * Asks again when this page's dashboard moves past the revision the last answer was made from, as
+ * soon as there is an answer to compare. A read already on its way is joined, so the sidebar, Home
+ * and the top bar ask once between them, and asked once more if it still answers for what came
+ * before. A revision the server never reaches, as when it reads a linked instance this page can't,
+ * isn't chased further.
+ */
+const useAskOnChange = (
+  timeZone: string,
+  revision: string | undefined,
+  answered: { revision?: string; at: number },
+) => {
   const client = useQueryClient();
-  const part = useDashboardPart((dashboard) => needsRevision(dashboard, now)).data;
-  const revision = part && JSON.stringify({ ...part, linked });
+  const last = useRef(revision);
+  const owed = useRef<{ revision: string; asks: number }>(undefined);
+
+  useEffect(() => {
+    // The first revision is what the query's own first read is for.
+    if (revision !== last.current && last.current !== undefined && revision !== undefined)
+      owed.current = { revision, asks: 0 };
+
+    last.current = revision;
+
+    const debt = owed.current;
+
+    if (!debt || debt.revision !== revision || answered.revision === undefined) return;
+
+    if (answered.revision === revision || debt.asks >= 2) return;
+
+    debt.asks += 1;
+    void client.refetchQueries(
+      { queryKey: [...NEEDS_KEY, timeZone], exact: true },
+      { cancelRefetch: false },
+    );
+  }, [client, timeZone, revision, answered.revision, answered.at]);
+};
+
+const useNeedsRead = (now: number) => {
+  const linked = useLinkedNow();
   const timeZone = browserTimeZone();
 
-  useAskOnChange(client, timeZone, revision);
+  const revision = useDashboardPart((dashboard) =>
+    needsRevision(dashboard, linked.isError ? [] : (linked.data ?? []), now),
+  ).data;
 
-  return useQuery({
-    queryKey: ['needs', timeZone],
-    queryFn: async ({ signal }): Promise<Needs> =>
-      remember(await call(api.needs.$get({ query: { timeZone } }, { init: { signal } }))),
+  const read = useQuery({
+    queryKey: [...NEEDS_KEY, timeZone],
+    queryFn: ({ signal }): Promise<Needs> =>
+      call(api.needs.$get({ query: { timeZone } }, { init: { signal } })),
     // The server reads the default board for Jira handoffs.
     meta: { settings: ['jiraBoard'] },
     enabled: revision !== undefined,
     refetchInterval: (query) => (query.state.data?.loading ? LOADING_REFRESH_MS : REFRESH_MS),
   });
+
+  useAskOnChange(timeZone, revision, { revision: read.data?.revision, at: read.dataUpdatedAt });
+
+  return read;
 };
 
 // A todo done or deleted here leaves its row before the server says so. One on a linked instance
@@ -149,57 +124,33 @@ const openTodo = (todos: Todo[] | undefined) => (need: NeedsYouItem) => {
 type Remote = ReturnType<typeof useLinkedItems>;
 
 /**
- * A need as this page has it now, or undefined once it's gone: dismissed or a todo done here,
- * before the server's next answer says so. Conversations here and on linked instances come from
- * this page's own reads of them, so they follow every change at once.
+ * A row as this page has it now, or undefined once it's gone before the server's next answer says
+ * so: a conversation snoozed, archived or answered, here or on a linked instance, a dismissal, or a
+ * todo done here. A conversation shows as this page last read it.
  */
-const listedNeed = ({ source, id }: NeedRow, cached: Cached, now: number): Need | undefined => {
-  if (source.kind !== 'need') return undefined;
+const listedNeed = (
+  { source, id }: NeedRow,
+  cached: Cached,
+  remote: Remote,
+  now: number,
+): Need | undefined => {
+  if (source.kind === 'item') {
+    const item = cached.waiting.find(({ key }) => key === source.item.key);
+
+    return item && { kind: 'item', id, item };
+  }
+
+  if (source.kind === 'linked') {
+    const item = remote.waiting.find((each) => linkedRowKey(each) === id);
+
+    return item && { kind: 'item', id, item };
+  }
 
   const [need] = undismissedNeeds([source.need], cached.dismissals, now).filter(
     openTodo(cached.todos),
   );
 
   return need && { kind: 'need', id, need };
-};
-
-const timely = ({ kind }: NeedsYouItem) => kind === 'event' || kind === 'todo';
-
-// What the server's answer left out for a dismissal this page has since undone, where it's seen it.
-const restoredNeeds = (needs: Needs | undefined, cached: Cached, now: number) => {
-  const kept = new Set((cached.dismissals ?? []).map(({ key }) => key));
-
-  const items = (needs?.dismissed ?? []).flatMap(({ key }) => {
-    const need = kept.has(key) ? undefined : seen.get(key);
-
-    return need ? [need] : [];
-  });
-
-  return undismissedNeeds(items, cached.dismissals, now)
-    .filter(openTodo(cached.todos))
-    .map((need): Need => ({ kind: 'need', id: need.id, need }));
-};
-
-const isTimely = (need: Need) => need.kind === 'need' && timely(need.need);
-
-/**
- * Needs you as this page has it now, in the sidebar's order: what's starting or due, this
- * instance's agents, linked instances' agents, then the rest. The agents are the cached dashboard's
- * and the linked instances' latest, by the server's own rule, so a snooze, archive, new question or
- * change on a linked instance shows at once.
- */
-const listedNeeds = (needs: Needs | undefined, cached: Cached, remote: Remote, now: number) => {
-  const handoffs = [
-    ...restoredNeeds(needs, cached, now),
-    ...(needs?.rows ?? []).flatMap((row) => listedNeed(row, cached, now) ?? []),
-  ];
-
-  return [
-    ...handoffs.filter(isTimely),
-    ...cached.waiting.map((item): Need => ({ kind: 'item', id: item.key, item })),
-    ...remote.waiting.map((item): Need => ({ kind: 'item', id: linkedRowKey(item), item })),
-    ...handoffs.filter((need) => !isTimely(need)),
-  ];
 };
 
 const handoffsOf = (all: Need[]) =>
@@ -218,27 +169,23 @@ const dismissalsOf = (cached: Cached, needs: Needs | undefined, now: number) => 
 };
 
 /**
- * Everything Needs you shows, for the sidebar and Home alike, as `GET /api/needs` lists it: what's
- * starting or due, this backend's and linked instances' agents by what they need, then the rest.
- * It's read again when what it's made from changes in the dashboard, and every minute for what comes
- * with the clock. Until then each row is checked against the cached dashboard, so a snooze, archive
- * or dismissal shows at once. The sidebar, Home and the top bar all count `all`, so they always
- * agree. Rows the owner dismissed are left out of all of them and listed in `dismissed`.
+ * Everything Needs you shows, for the sidebar and Home alike, in the order `GET /api/needs` lists
+ * it. It's read again when what it's made from changes in the dashboard, and every half minute for
+ * what comes with the clock. Until then each row is checked against the cached dashboard, so a
+ * snooze, archive or dismissal shows at once. The sidebar, Home and the top bar all count `all`, so
+ * they always agree. Rows the owner dismissed are left out of all of them and listed in `dismissed`.
  */
 export const useNeeds = () => {
   const now = useNow();
   const cached = useDashboardPart((dashboard) => cachedParts(dashboard, now)).data ?? NO_CACHE;
   const remote = useLinkedItems();
   const linkedRead = useLinkedNow();
-  const read = useNeedsRead(now, remote.waiting.map(linkedRowKey));
-  const all = listedNeeds(read.data, cached, remote, now);
-  const priority = { waiting: cached.waiting, working: cached.working };
+  const read = useNeedsRead(now);
+  const all = (read.data?.rows ?? []).flatMap((row) => listedNeed(row, cached, remote, now) ?? []);
   const { dismiss } = useDismissNeed();
 
   return {
-    priority,
-    remote,
-    attentionKeys: new Set(priority.waiting.map((item) => item.key)),
+    attentionKeys: new Set(cached.waiting.map((item) => item.key)),
     handoffs: handoffsOf(all),
     all,
     // Until an answer comes, and while the server or linked instances are still read, no rows isn't

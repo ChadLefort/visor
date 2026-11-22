@@ -48,10 +48,10 @@ export const offeredAnswers = (messages: readonly Message[]): string[] => {
 export const createAnswerCache = (messages: (key: string) => Promise<readonly Message[]>) => {
   const held = new Map<string, { at: string; answers: Promise<string[]> }>();
 
-  const read = (ticket: Ticket, fresh = false) => {
+  const read = (ticket: Ticket) => {
     const found = held.get(ticket.key);
 
-    if (!fresh && found?.at === ticket.updatedAt) return found.answers;
+    if (found?.at === ticket.updatedAt) return found.answers;
 
     const answers = messages(ticket.key).then(offeredAnswers, () => []);
 
