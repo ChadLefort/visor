@@ -84,6 +84,7 @@
     "./images/attachments": "./src/images/attachments.ts",
     "./images/github-images": "./src/images/github-images.ts",
     "./images/local-images": "./src/images/local-images.ts",
+    "./images/saved-image": "./src/images/saved-image.ts",
     "./instance-refusal": "./src/instance-refusal.ts",
     "./instances": "./src/instances.ts",
     "./instructions": "./src/instructions.ts",

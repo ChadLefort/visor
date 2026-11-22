@@ -1,4 +1,5 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
+import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { isRecord, MAX_PARSE_LENGTH } from '@visor/shared/json-shape';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { ticketDescription } from '@visor/shared/ticket-description';
@@ -346,7 +347,6 @@ const resultFields = ({ text, error, images, toolEdit }: Message): Partial<Messa
   ...(toolEdit ? { toolEdit } : {}),
 });
 
-const SAVED_IMAGE = /Saved the image to (.+?\.(?:png|jpg|webp))\./;
 const MARKDOWN_IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
 
 // A generated image already shows on its call, so a reply that embeds the same file would show it

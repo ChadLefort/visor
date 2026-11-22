@@ -5609,5 +5609,6 @@
         "reply"
       ]
     }
-  }
+  },
+  "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\."
 }

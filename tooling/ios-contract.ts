@@ -23,6 +23,7 @@ import {
 import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import { GITHUB_IMAGE_PATHS } from '@visor/shared/images/github-images';
 import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
+import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { INSTANCE_ICONS } from '@visor/shared/instances';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira-attachments';
@@ -130,9 +131,11 @@ export const iosContract = () =>
         terminal: terminalPalette(theme, readablePalette(theme)),
       })),
       // What the app reads for itself before any Visor answers: the badges a nearby one may advertise,
-      // and the buttons on each kind of notification the server sends.
+      // the buttons on each kind of notification the server sends, and where generate_image says it
+      // saved a picture.
       instanceIcons: INSTANCE_ICONS,
       notifications: { actions: APNS_ACTIONS, categories: APNS_CATEGORIES },
+      savedImage: pattern(SAVED_IMAGE),
     },
     null,
     2,
