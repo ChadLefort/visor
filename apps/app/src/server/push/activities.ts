@@ -1,5 +1,6 @@
 import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
+import { LIVE_ACTIVITY_DISMISS_S } from '@visor/shared/push';
 import { type ChatOrigin, isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 
 import { clip } from '@/server/chats/text';
@@ -45,9 +46,6 @@ export const MAX_RUNS = 3;
 const TITLE_MAX = 80;
 const STAGE_MAX = 40;
 const DETAIL_MAX = 200;
-
-// How long an ended activity stays on the Lock Screen.
-const DISMISS_AFTER_S = 15 * 60;
 
 const statusOf = (ticket: Ticket): RunStatus => {
   if (ticket.status === 'running' || ticket.status === 'approval' || ticket.status === 'blocked')
@@ -247,7 +245,7 @@ const endMessage = (content: ActivityContent, now: number) =>
     event: 'end',
     'content-state': content,
     // One with nothing left to show goes at once.
-    'dismissal-date': seconds(now) + (content.runs.length ? DISMISS_AFTER_S : 0),
+    'dismissal-date': seconds(now) + (content.runs.length ? LIVE_ACTIVITY_DISMISS_S : 0),
   });
 
 /** The push that starts a phone's activity, whose attributes `VisorActivityAttributes` decodes. */

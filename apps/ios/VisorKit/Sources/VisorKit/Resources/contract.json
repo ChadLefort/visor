@@ -5733,6 +5733,7 @@
     "idleMs": 1000
   },
   "presenceMs": 20000,
+  "liveActivityDismissS": 900,
   "badgeInk": {
     "lightest": 0.18,
     "dark": "#1b1f24",

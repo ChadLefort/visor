@@ -48,6 +48,9 @@ export const PushPresenceSchema = z.strictObject({
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
+/** How long an ended Live Activity stays on the Lock Screen, in seconds. */
+export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;
+
 /** How often an open page says again what it shows. */
 export const PRESENCE_EVERY_MS = 20_000;
 

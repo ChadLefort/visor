@@ -44,7 +44,7 @@ import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { NEED_ACTIONS, NEED_ROW_KINDS, NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
-import { PRESENCE_EVERY_MS } from '@visor/shared/push';
+import { LIVE_ACTIVITY_DISMISS_S, PRESENCE_EVERY_MS } from '@visor/shared/push';
 import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
@@ -71,6 +71,8 @@ export const IOS_MONO_FONT = 'apps/ios/Visor/Fonts/jetbrains-mono.woff2';
 /** The web terminal's Nerd Font glyphs, prompt icons and powerline, and the copy the terminal falls back to. */
 export const GLYPH_FONT = 'packages/ui/src/assets/fonts/nerd-glyphs.woff2';
 export const IOS_GLYPH_FONT = 'apps/ios/Visor/Fonts/nerd-glyphs.woff2';
+export const GLYPH_LICENSE = 'packages/ui/src/assets/fonts/NerdFonts-LICENSE.txt';
+export const IOS_GLYPH_LICENSE = 'apps/ios/Visor/Fonts/NerdFonts-LICENSE.txt';
 
 // The mark's runs as [x, y, width] in its 64 pixel grid; the glow tones follow the accent.
 const sentinel = () =>
@@ -119,6 +121,7 @@ const tables = () => ({
   search: { waitMs: SEARCH_WAIT, min: SEARCH_MIN },
   typing: { letterMs: LETTER_MS, idleMs: IDLE_MS },
   presenceMs: PRESENCE_EVERY_MS,
+  liveActivityDismissS: LIVE_ACTIVITY_DISMISS_S,
   badgeInk: BADGE_INK,
   burdenTones: BURDEN_TONES,
   stageColors: STAGE_COLORS,
@@ -202,8 +205,5 @@ if (import.meta.main) {
   await Bun.write(join(ROOT, IOS_CONTRACT), iosContract());
   await Bun.write(join(ROOT, IOS_MONO_FONT), Bun.file(join(ROOT, MONO_FONT)));
   await Bun.write(join(ROOT, IOS_GLYPH_FONT), Bun.file(join(ROOT, GLYPH_FONT)));
-  await Bun.write(
-    join(ROOT, 'apps/ios/Visor/Fonts/NerdFonts-LICENSE.txt'),
-    Bun.file(join(ROOT, 'packages/ui/src/assets/fonts/NerdFonts-LICENSE.txt')),
-  );
+  await Bun.write(join(ROOT, IOS_GLYPH_LICENSE), Bun.file(join(ROOT, GLYPH_LICENSE)));
 }

@@ -79,7 +79,7 @@ enum LiveActivities {
       // One with nothing left to show, like only chats whose replies were read, goes at once.
       await activity.end(
         .init(state: ended, staleDate: nil),
-        dismissalPolicy: ended.runs.isEmpty ? .immediate : .after(.now.addingTimeInterval(15 * 60)))
+        dismissalPolicy: ended.runs.isEmpty ? .immediate : .after(.now.addingTimeInterval(RunsActivity.dismissAfter)))
     }
   }
 

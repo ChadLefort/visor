@@ -101,6 +101,9 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     self.detail = detail
   }
 
+  /// How long an ended one stays on the Lock Screen, as the server ends it.
+  public static var dismissAfter: TimeInterval { TimeInterval(Contract.shared.liveActivityDismissS) }
+
   /// The rows the island and the Lock Screen have room for.
   public static let maxRuns = 3
   static let titleMax = 80

@@ -35,6 +35,7 @@ struct Contract: Decodable, Sendable {
   let search: SearchPace
   let typing: TypingPace
   let presenceMs: Int
+  let liveActivityDismissS: Int
   let badgeInk: BadgeInk
   let burdenTones: [String: String]
   let stageColors: [String: String]
