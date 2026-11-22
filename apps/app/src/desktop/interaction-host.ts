@@ -8,6 +8,7 @@ import * as z from 'zod';
 
 import {
   type DesktopBridgeTokens,
+  desktopInstanceDelivery,
   desktopInteractionDelivery,
   desktopLookDelivery,
 } from './interaction-preload';
@@ -19,6 +20,7 @@ import {
   DesktopNotificationSchema,
   FolderRequestSchema,
   FrameButtonsSchema,
+  PaneHostRequestSchema,
 } from './interactions';
 import { type MacPermissionAction, MacPermissionRequestSchema } from './mac-permissions';
 import { type MenuKeys, MenuKeysSchema, MenuViewsSchema } from './menu';
@@ -51,6 +53,8 @@ type NativeInteractionAdapter = {
   clearBrowser?: (partition: string) => void;
   /** The system's folder dialog: the folder the owner picked, or nothing. */
   chooseFolder?: () => Promise<string | undefined>;
+  /** Where this Mac is in the link while it lends its browser pane. */
+  paneHost?: () => Promise<string | undefined>;
 };
 
 type InteractionOptions = {
@@ -67,6 +71,8 @@ type InteractionContext = {
   /** What each notification still on screen opens. */
   tickets: Map<string, DesktopNavigationTarget>;
   deliver: (message: unknown) => void;
+  /** Answers another instance's page, if the window still shows that origin. */
+  deliverTo: (origin: string, message: unknown) => void;
   /** Tells the page the window shows, whichever instance it is, how see-through to draw. */
   deliverLook: (look: WindowLook) => void;
   instances: readonly DesktopInstance[];
@@ -180,11 +186,26 @@ const chooseFolder = (
     .then((path) => deliver({ kind: 'choose-folder', id: payload.id, ...(path ? { path } : {}) }));
 };
 
-const handleInteraction = (
-  { adapter, tickets, deliver, deliverLook, instances, view }: InteractionContext,
-  kind: unknown,
+const answerPaneHost = (
+  { adapter, deliverTo, instances, view }: InteractionContext,
   payload: unknown,
 ) => {
+  if (!z.validate(PaneHostRequestSchema, payload)) return;
+
+  const { id, origin } = payload;
+
+  if (origin === view.home || !instances.some((instance) => instance.url === origin)) return;
+
+  void (adapter.paneHost?.() ?? Promise.resolve(undefined))
+    .catch(() => undefined)
+    .then((address) =>
+      deliverTo(origin, { kind: 'pane-host', id, ...(address ? { address } : {}) }),
+    );
+};
+
+const handleInteraction = (context: InteractionContext, kind: unknown, payload: unknown) => {
+  const { adapter, tickets, deliver, deliverLook, instances, view } = context;
+
   switch (kind) {
     case 'switch':
       switchInstance({ adapter, instances, view }, payload);
@@ -242,6 +263,10 @@ const handleInteraction = (
       chooseFolder(adapter, deliver, payload);
 
       return;
+    case 'pane-host':
+      answerPaneHost(context, payload);
+
+      return;
     case 'external':
       // Only plain http(s) links to other sites, whatever the page sends.
       if (classifyNavigation(payload, view.home) === 'external')
@@ -266,6 +291,7 @@ const allowedRequest = (detail: unknown, tokens: DesktopBridgeTokens) => {
       'look-request',
       'external',
       'clear-browser',
+      'pane-host',
     ].includes(String(detail.kind));
 
   if (!home && !switching) return undefined;
@@ -277,6 +303,10 @@ const homePage = (home: string, target: DesktopNavigationTarget) =>
   'ticket' in target
     ? `${home}/?open=${encodeURIComponent(target.ticket)}`
     : `${home}${target.path}`;
+
+const instanceDelivery = (options: InteractionOptions) => (origin: string, message: unknown) => {
+  if (options.isOwnedView()) options.execute(desktopInstanceDelivery(origin, message));
+};
 
 export const createDesktopInteractions = (options: InteractionOptions) => {
   const { adapter } = options;
@@ -295,6 +325,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
     adapter,
     tickets,
     deliver,
+    deliverTo: instanceDelivery(options),
     deliverLook,
     instances: options.instances ?? [],
     view,

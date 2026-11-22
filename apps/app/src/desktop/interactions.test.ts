@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { runInNewContext } from 'node:vm';
+import { createContext, runInContext, runInNewContext } from 'node:vm';
 
 import { createDesktopInteractions } from './interaction-host';
 import { desktopInteractionPreload } from './interaction-preload';
@@ -784,4 +784,97 @@ test("the system's folder dialog answers only this Mac's page, each request with
     '"path":"/Users/owner/homelab"',
   );
   expect(scripts.find((script) => script.includes('"id":2'))).not.toContain('"path"');
+});
+
+test("this Mac's place in the link reaches only the instance page that asked for it", async () => {
+  const tower = 'https://tower.example.com:3443';
+  const asked: string[] = [];
+  const answers: (string | undefined)[] = ['https://mac.example.com:3443', undefined];
+  const window: Record<string, unknown> & { visorDesktop?: DesktopBrowserBridge } = {};
+  const location = { origin: tower };
+  // The page's 5 second fallback, fired by hand.
+  const fallbacks: (() => void)[] = [];
+
+  const page = createContext({
+    window,
+    location,
+    setTimeout: (fallback: () => void) => fallbacks.push(fallback),
+    clearTimeout: () => {},
+  });
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: (script) => runInContext(script, page),
+    instances: [{ name: 'Tower', url: tower }],
+    adapter: {
+      activate: () => {},
+      paneHost: async () => {
+        asked.push('asked');
+
+        return answers.shift();
+      },
+    },
+  });
+
+  window.top = window;
+  window.__electrobunSendToHost = (message: unknown) => host.receive(message);
+  runInContext(
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      { notifications: false, windowLook: false, frame: true },
+      [{ name: 'Tower', url: tower }],
+    ),
+    page,
+  );
+
+  const bridge = window.visorDesktop;
+
+  expect(await bridge?.paneHost?.()).toBe('https://mac.example.com:3443');
+  expect(await bridge?.paneHost?.()).toBeUndefined();
+
+  // A page that names another origin, or this Mac's, is never asked about.
+  host.receive({ token: tokens.switching, kind: 'pane-host', payload: { id: 9, origin } });
+  host.receive({
+    token: tokens.switching,
+    kind: 'pane-host',
+    payload: { id: 9, origin: 'https://evil.invalid' },
+  });
+  await Bun.sleep(0);
+  expect(asked).toHaveLength(2);
+
+  // Gone to another page before the answer, the page hears nothing.
+  answers.push('https://mac.example.com:3443');
+
+  const pending = bridge?.paneHost?.();
+
+  location.origin = 'https://evil.invalid';
+  await Bun.sleep(0);
+  location.origin = tower;
+  fallbacks.at(-1)?.();
+  expect(asked).toHaveLength(3);
+  expect(await pending).toBeUndefined();
+});
+
+test("this Mac's own page has no pane host to ask for", () => {
+  const window: {
+    top?: unknown;
+    visorDesktop?: DesktopBrowserBridge;
+    __electrobunSendToHost: () => void;
+  } = {
+    __electrobunSendToHost: () => {},
+  };
+
+  window.top = window;
+  runInNewContext(
+    desktopInteractionPreload(origin, tokens, {
+      notifications: true,
+      windowLook: true,
+      frame: true,
+    }),
+    { window, location: { origin } },
+  );
+  expect(window.visorDesktop?.paneHost).toBeUndefined();
 });

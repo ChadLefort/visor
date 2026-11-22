@@ -27,6 +27,8 @@ const backend = () => async () => ({
     throw new Error('No instances check here.');
   },
   reportLaunch: async () => {},
+  paneHost: async () => undefined,
+  paneSeen: async () => {},
   shutdown: async () => {},
 });
 
@@ -108,6 +110,8 @@ const fixture = async () => {
         throw new Error('No instances check here.');
       },
       reportLaunch: async () => {},
+      paneHost: async () => undefined,
+      paneSeen: async () => {},
       shutdown: async () => {
         stops += 1;
 

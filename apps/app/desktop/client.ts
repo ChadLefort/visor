@@ -4,9 +4,11 @@ import { join } from 'node:path';
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
 import type { DesktopApplication } from '../src/desktop/host';
+import type { PaneSeen } from '../src/desktop/pane-views';
 import { shareBackend } from '../src/server/local-backend/cli';
 import { type BackendClient, connectBackend } from '../src/server/local-backend/control';
 import { type BackendLaunchOptions, ensureBackend } from '../src/server/local-backend/launch';
+import type { LaunchTiming } from '../src/server/runtime/launch-timing';
 
 export type DesktopBackendClient = DesktopApplication & { stopBackend: () => Promise<void> };
 
@@ -18,6 +20,13 @@ const claimBackend = (backend: BackendClient, current: () => Promise<BackendClie
 
     return answering.claimSession();
   });
+
+// What the window's host reports to the backend, or asks it, beside the session.
+const hostCalls = (backend: BackendClient) => ({
+  reportLaunch: (timing: LaunchTiming) => backend.reportLaunch(timing),
+  paneHost: () => backend.paneHost(),
+  paneSeen: (seen: PaneSeen) => backend.paneSeen(seen),
+});
 
 export const startDesktopClient = async (
   options: BackendLaunchOptions,
@@ -48,7 +57,7 @@ export const startDesktopClient = async (
 
   return {
     origin: backend.origin,
-    reportLaunch: (timing) => backend.reportLaunch(timing),
+    ...hostCalls(backend),
     claimSession: async () => {
       if (!attached) throw new Error('Desktop is detached.');
 

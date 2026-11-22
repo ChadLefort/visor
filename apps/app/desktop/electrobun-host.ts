@@ -5,7 +5,13 @@ import { dirname, join } from 'node:path';
 
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { ViewId } from '@visor/shared/views';
-import Electrobun, { ApplicationMenu, BrowserWindow, Session, Utils } from 'electrobun/main';
+import Electrobun, {
+  ApplicationMenu,
+  BrowserView,
+  BrowserWindow,
+  Session,
+  Utils,
+} from 'electrobun/main';
 
 import { createEditorHost } from '../src/desktop/editor-host';
 import { installedEditors, launchEditor } from '../src/desktop/editor-launch';
@@ -31,6 +37,7 @@ import {
   launchNavigationRules,
   nativeNavigationRules,
 } from '../src/desktop/navigation';
+import { createPaneViews } from '../src/desktop/pane-views';
 import {
   createDesktopSessionDelivery,
   desktopSessionPreload,
@@ -423,6 +430,27 @@ const newWindowUrl = (event: unknown) => {
   return detail && typeof detail === 'object' && 'url' in detail ? detail.url : undefined;
 };
 
+// Every view the window makes, and the main view, report the check addresses they try.
+const watchPaneChecks = (
+  window: HostWindow,
+  view: HostView,
+  { origin, paneSeen }: WindowOptions,
+) => {
+  const panes = createPaneViews({ home: origin, report: paneSeen, now: Date.now });
+
+  const watch = (target: HostView) =>
+    target.on('will-navigate', (event) => panes.navigating(target.id, eventData(event)?.detail));
+
+  watch(view);
+
+  const stop = BrowserView.on('created', (created) => {
+    panes.created({ id: created.id, partition: created.partition });
+    watch(created);
+  });
+
+  window.on('close', stop);
+};
+
 const createHostWindow = (state: HostState, options: WindowOptions) => {
   const { origin } = options;
   const tokens = bridgeTokens();
@@ -484,6 +512,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
       windowLook: look.current,
       setWindowLook: look.set,
       setLaunchColors: options.saveLaunchColors,
+      paneHost: options.paneHost,
     },
   });
 
@@ -533,6 +562,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   Electrobun.events.on(hostMessageEvent, receiveMessage);
   Electrobun.events.on(newWindowEvent, openNewWindow);
+  watchPaneChecks(window, view, options);
   window.on('close', () => {
     notifications?.stop();
     interactions.clear();

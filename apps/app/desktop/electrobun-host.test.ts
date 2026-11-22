@@ -14,7 +14,14 @@ type FakeView = {
 };
 
 const events = new Map<string, ((event: unknown) => void)[]>();
-const windows: { options: Record<string, unknown>; webview: FakeView }[] = [];
+
+const windows: {
+  options: Record<string, unknown>;
+  webview: FakeView;
+  handlers: Map<string, ((event: unknown) => void)[]>;
+}[] = [];
+
+const createdHandlers = new Set<(view: unknown) => void>();
 
 const emit = (
   handlers: Map<string, ((event: unknown) => void)[]>,
@@ -33,6 +40,8 @@ const listen =
 class BrowserWindow {
   ptr = null;
   webview: FakeView & Record<string, unknown>;
+  handlers = new Map<string, ((event: unknown) => void)[]>();
+  on = listen(this.handlers);
 
   constructor(options: Record<string, unknown>) {
     const view: FakeView = {
@@ -51,11 +60,10 @@ class BrowserWindow {
       setNavigationRules: (rules: string[]) => view.rules.push(rules),
       executeJavascript: () => {},
     });
-    windows.push({ options, webview: view });
+    windows.push({ options, webview: view, handlers: this.handlers });
   }
 
   setWindowButtonPosition() {}
-  on() {}
   unminimize() {}
   show() {}
   activate() {}
@@ -70,6 +78,13 @@ mock.module('electrobun/main', () => ({
   default: { events: { on: listen(events), off: () => {} } },
   ApplicationMenu: { setApplicationMenu: () => {}, on: () => {} },
   BrowserWindow,
+  BrowserView: {
+    on: (_name: 'created', handler: (view: unknown) => void) => {
+      createdHandlers.add(handler);
+
+      return () => createdHandlers.delete(handler);
+    },
+  },
   Session: { fromPartition: () => ({ clearStorageData: () => {} }) },
   Utils: { quit: () => true, openExternal: () => true, showMessageBox: async () => ({}) },
 }));
@@ -159,3 +174,49 @@ test.each(Object.entries(launches))(
     ]);
   },
 );
+
+const checkDetail = (nonce: string) =>
+  JSON.stringify({ url: `${origin}/api/pane-check/${nonce}`, allowed: true });
+
+test('a view that tries a check address reaches the backend with the partition it was made with', async () => {
+  const seen: unknown[] = [];
+
+  const ready = Promise.resolve({
+    ...application(),
+    paneSeen: async (report: unknown) => {
+      seen.push(report);
+    },
+  });
+
+  attachDesktopHost({ setup: { origin }, application: ready }, createElectrobunHost());
+
+  const opened = windows.at(-1);
+
+  if (!opened) throw new Error('No window opened.');
+
+  const pane = { id: 40, partition: 'persist:visor-_general', handlers: new Map() };
+
+  for (const handler of createdHandlers) handler({ ...pane, on: listen(pane.handlers) });
+
+  emit(pane.handlers, 'will-navigate', { data: { detail: checkDetail('b'.repeat(32)) } });
+  emit(opened.webview.handlers, 'will-navigate', {
+    data: { detail: checkDetail('c'.repeat(32)) },
+  });
+  await ready;
+  await Bun.sleep(0);
+
+  expect(seen).toEqual([
+    { nonce: 'b'.repeat(32), view: 40, partition: 'persist:visor-_general' },
+    { nonce: 'c'.repeat(32), view: opened.webview.id, partition: null },
+  ]);
+
+  emit(opened.handlers, 'close', {});
+
+  const later = { id: 41, partition: 'persist:visor-_general', handlers: new Map() };
+
+  for (const handler of createdHandlers) handler({ ...later, on: listen(later.handlers) });
+
+  emit(later.handlers, 'will-navigate', { data: { detail: checkDetail('d'.repeat(32)) } });
+  await Bun.sleep(0);
+  expect(seen).toHaveLength(2);
+});

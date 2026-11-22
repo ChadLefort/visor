@@ -7,6 +7,19 @@ import { ownedOrigin } from './navigation';
 /** This Mac's pages send with `home`; other instances' pages only ever hold `switching`. */
 export type DesktopBridgeTokens = { home: string; switching: string };
 
+// Asks with the page's own origin, which the host answers only while the window still shows it.
+const PANE_HOST_REQUEST = `() => new Promise(resolve => {
+  const id = ++nextPaneHost;
+  const finish = address => {
+    clearTimeout(timer);
+    paneHosts.delete(id);
+    resolve(typeof address === 'string' ? address : undefined);
+  };
+  const timer = setTimeout(() => finish(undefined), 5000);
+  paneHosts.set(id, finish);
+  if (!send('pane-host', {id, origin: location.origin})) finish(undefined);
+})`;
+
 // The token keeps frames that can reach the Electrobun host bridge from forging requests. Other
 // instances get the bridge too, so they can switch back, but only with a token the host accepts
 // for switching, so notifications stay with this Mac even if a page reads what it sends.
@@ -48,6 +61,8 @@ export const desktopInteractionPreload = (
     const macActions = new Map();
     let nextFolder = 0;
     const folders = new Map();
+    let nextPaneHost = 0;
+    const paneHosts = new Map();
     const send = (kind, payload) => {
       try { sendToHost({token, kind, payload}); return true; }
       catch { return false; }
@@ -134,12 +149,14 @@ export const desktopInteractionPreload = (
           if (!send('choose-folder', {id})) folders.get(id)(undefined);
         }),
       } : {}),
+      ...(home ? {} : { paneHost: ${PANE_HOST_REQUEST} }),
       ...(windowLook ? { setWindowLook: look => { send('look', look); } } : {})
     }) });
     Object.defineProperty(window, '__durableDesktopReceive', { value: message => {
       if (message.kind === 'permission') finishPermission?.(message.permission);
       if (message.kind === 'permission-status') finishStatus?.(message.permission);
       if (message.kind === 'mac-permission') macActions.get(message.id)?.(message);
+      if (message.kind === 'pane-host') paneHosts.get(message.id)?.(message.address);
       if (message.kind === 'choose-folder') folders.get(message.id)?.(typeof message.path === 'string' ? message.path : undefined);
       if (message.kind === 'navigate') for (const listener of listeners) listener(message.target);
       if (message.kind === 'menu') for (const listener of menuListeners) listener(message.action);
@@ -155,6 +172,10 @@ export const desktopMenuDelivery = (action: DesktopMenuAction) =>
 // The window's look reaches whichever instance it shows, since its background is the window's.
 export const desktopLookDelivery = (look: WindowLook) =>
   `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify({ kind: 'look', look })}); })();`;
+
+// For another instance's page, by the origin it asked from.
+export const desktopInstanceDelivery = (origin: string, message: unknown) =>
+  `(() => { if (window === window.top && location.origin === ${JSON.stringify(origin)}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;
 
 export const desktopInteractionDelivery = (origin: string, message: unknown) =>
   `(() => { if (window === window.top && location.origin === ${JSON.stringify(ownedOrigin(`${origin}/`))}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;

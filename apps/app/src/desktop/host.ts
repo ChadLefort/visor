@@ -10,6 +10,7 @@ import type { DesktopInstance } from './interactions';
 import { launchPage } from './launch-page';
 import { createDesktopLifecycle, type DesktopLifetime } from './lifecycle';
 import { classifyNavigation, ownedOrigin } from './navigation';
+import type { PaneSeen } from './pane-views';
 import { createTrustedClaim } from './protocol';
 
 export type DesktopApplication = DesktopLifetime & {
@@ -18,6 +19,10 @@ export type DesktopApplication = DesktopLifetime & {
   stopBackend?: () => Promise<void>;
   /** Hands the launcher's times to the backend's log, since the launcher has none of its own. */
   reportLaunch?: (timing: LaunchTiming) => Promise<void>;
+  /** This instance's address in the link while linked instances may use its browser pane. */
+  paneHost?: () => Promise<string | undefined>;
+  /** Tells the backend which view tried a check address. */
+  paneSeen?: (seen: PaneSeen) => Promise<void>;
 };
 
 /** What the window needs to open, read from the profile's own files before the backend answers. */
@@ -78,6 +83,10 @@ export type DesktopHost = {
     saveEditorPreferences: (preferences: EditorPreferences) => Promise<void>;
     onLaunchShown?: () => void;
     onPageLoaded?: () => void;
+    /** Where this Mac is in the link, for an instance's page to use its browser pane; nothing when it can't. */
+    paneHost: () => Promise<string | undefined>;
+    /** Reports the first view that tried a check address. */
+    paneSeen: (seen: PaneSeen) => Promise<void>;
   }) => DesktopWindow;
   onBeforeQuit: (callback: (event: { response?: { allow: boolean } }) => void) => void;
   onQuit: (callback: () => void) => void;
@@ -188,6 +197,14 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
   };
 };
 
+// The window asks before the backend has answered, so each call waits for it.
+const paneBridge = (application: Promise<DesktopApplication>) => ({
+  paneHost: async () => (await application).paneHost?.(),
+  paneSeen: async (seen: PaneSeen) => {
+    await (await application).paneSeen?.(seen);
+  },
+});
+
 export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
   const { setup } = launch;
   const origin = ownedOrigin(`${setup.origin}/`);
@@ -219,6 +236,7 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
       });
     },
     onLaunchShown: launch.shown,
+    ...paneBridge(launch.application),
     onPageLoaded: () => {
       void launch.application.then((application) => launch.loaded?.(application));
     },

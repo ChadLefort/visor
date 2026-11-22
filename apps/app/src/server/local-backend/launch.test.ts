@@ -39,6 +39,8 @@ const client: BackendClient = {
     throw new Error('No instances check here.');
   },
   reportLaunch: async () => {},
+  paneHost: async () => undefined,
+  paneSeen: async () => {},
 };
 
 const fixture = async () => {

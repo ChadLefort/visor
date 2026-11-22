@@ -521,6 +521,15 @@ export const openRuntimeBrowserAfterListen = (options?: {
   }));
 };
 
+const paneHostOf = (runtime: Runtime) => ({
+  self: () => {
+    const link = runtime.app.link.view();
+
+    return link.linked ? link.self : undefined;
+  },
+  enabled: async () => (await runtime.app.settings.read()).linkedBrowserPane === true,
+});
+
 const startControl = async (runtime: Runtime, root: string) => {
   state.sharing ??= timeStartup('sharing', () =>
     createSharingRuntime({
@@ -563,6 +572,7 @@ const startControl = async (runtime: Runtime, root: string) => {
 
       if (timing.environment) noteLaunchEnvironment(timing.environment);
     },
+    paneHost: paneHostOf(runtime),
     // The control transport drains itself after its shutdown response has flushed.
     shutdown: drainRuntime,
     closed: endIfNotRestarting,

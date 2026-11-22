@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { type Appearance, parseAppearance } from '@visor/shared/appearance/themes';
 import { readBoundedJson } from '@visor/shared/bounded-body';
+import { PaneSeenSchema } from '@visor/shared/browser-pane-relay';
 import { isMissing } from '@visor/shared/fs-errors';
 import { isLoopbackHost } from '@visor/shared/network';
 import * as z from 'zod';
@@ -44,6 +45,8 @@ type Descriptor = {
 
 type SessionClaim = { claim: string; expiresAt: number };
 
+type PaneSeen = z.output<typeof PaneSeenSchema>;
+
 export type BackendClient = {
   origin: string;
   instanceId: string;
@@ -61,6 +64,10 @@ export type BackendClient = {
   instances: () => Promise<InstancesReport>;
   /** Hands the desktop launcher's times to the backend's log. */
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
+  /** Where this instance is in the link, for another instance's page to send its pane to. */
+  paneHost: () => Promise<string | undefined>;
+  /** Tells the backend which view tried a check address. */
+  paneSeen: (seen: PaneSeen) => Promise<void>;
 };
 
 type OwnerInput = {
@@ -86,6 +93,10 @@ type OwnerInput = {
   launchTiming?: (timing: LaunchTiming) => void;
   /** Checks this instance and the linked ones, for `backend-cli instances`. */
   instances?: () => Promise<InstancesReport>;
+  /** This instance's address in the link, and whether linked instances may use its browser pane. */
+  paneHost?: { self: () => string | undefined; enabled: () => Promise<boolean> };
+  /** Which view the desktop host saw try a check address. */
+  paneSeen?: (seen: PaneSeen) => void;
 };
 
 type ControlAction =
@@ -98,7 +109,9 @@ type ControlAction =
   | 'appearance'
   | 'choose-theme'
   | 'instances'
-  | 'launch-timing';
+  | 'launch-timing'
+  | 'pane-host'
+  | 'pane-seen';
 
 const random = () => randomBytes(32).toString('hex');
 
@@ -127,6 +140,8 @@ const DaemonFileSchema = z.object({
     .refine((path) => !/\p{Cc}/u.test(path)),
   file: z.string().regex(/^\d+:\d+:\d+$/),
 });
+
+const PaneHostReplySchema = z.object({ address: z.url().max(2048).optional() });
 
 const SessionClaimSchema = z.object({
   claim: z.string().min(1).max(4096),
@@ -236,6 +251,7 @@ type ControlExtra = {
   atLaunch?: boolean;
   theme?: string;
   launch?: LaunchTiming;
+  seen?: PaneSeen;
 };
 
 const postControl = async (
@@ -355,6 +371,24 @@ const callControl = async (
   return value;
 };
 
+const paneCalls = (
+  call: (
+    action: 'pane-host' | 'pane-seen',
+    extra?: ControlExtra,
+  ) => Promise<Record<string, unknown>>,
+) => ({
+  paneHost: async () => {
+    const reply = PaneHostReplySchema.safeParse(await call('pane-host'));
+
+    if (!reply.success) throw new Error('Local backend returned an invalid pane host.');
+
+    return reply.data.address;
+  },
+  paneSeen: async (seen: PaneSeen) => {
+    await call('pane-seen', { seen });
+  },
+});
+
 const backendClient = (
   paths: ControlPaths,
   descriptor: Descriptor,
@@ -404,6 +438,7 @@ const backendClient = (
     reportLaunch: async (launch) => {
       await call('launch-timing', { launch });
     },
+    ...paneCalls(call),
   };
 };
 
@@ -535,6 +570,8 @@ const allowedRequest = (value: Record<string, unknown>, action: string) => {
 
   if (action === '/launch-timing') allowedKeys.push('launch');
 
+  if (action === '/pane-seen') allowedKeys.push('seen');
+
   return Object.keys(value).every((key) => allowedKeys.includes(key));
 };
 
@@ -562,6 +599,24 @@ const shutdownControl = async (state: ControlState, response: ControlResponse) =
   });
 
   return Response.json(response, { headers: { connection: 'close' } });
+};
+
+// The desktop host asking where this instance is in the link, and saying which view tried a check.
+const paneControl = async (
+  input: OwnerInput,
+  action: '/pane-host' | '/pane-seen',
+  value: Record<string, unknown>,
+  response: ControlResponse,
+) => {
+  if (action === '/pane-seen') {
+    input.paneSeen?.(PaneSeenSchema.parse(value.seen));
+
+    return Response.json(response);
+  }
+
+  const address = (await input.paneHost?.enabled()) ? input.paneHost?.self() : undefined;
+
+  return Response.json({ ...response, ...(address ? { address } : {}) });
 };
 
 const runControlAction = async (
@@ -625,6 +680,10 @@ const runControlAction = async (
     input.launchTiming?.(LaunchTimingSchema.parse(value.launch));
 
     return Response.json(response);
+  }
+
+  if (action === '/pane-host' || action === '/pane-seen') {
+    return paneControl(input, action, value, response);
   }
 
   if (action === '/shutdown') {

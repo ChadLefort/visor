@@ -30,6 +30,8 @@ it('reuses only a verified owner, without opening a browser or claiming a sessio
       throw new Error('No instances check here.');
     },
     reportLaunch: async () => {},
+    paneHost: async () => undefined,
+    paneSeen: async () => {},
   });
 
   expect(
@@ -82,6 +84,8 @@ it('delivers a joined owner claim through the private browser file, never a URL'
               throw new Error('No instances check here.');
             },
             reportLaunch: async () => {},
+            paneHost: async () => undefined,
+            paneSeen: async () => {},
           }),
           browser: {
             directory: root,
