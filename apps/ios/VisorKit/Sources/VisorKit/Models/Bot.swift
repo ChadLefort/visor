@@ -77,3 +77,44 @@ public struct HomeAssistant: Decodable, Sendable, Hashable {
 public struct VoiceSetup: Decodable, Sendable, Hashable {
   public let setupCode: String
 }
+
+/// What `POST /api/home-assistant` takes from the phone: the address, and a token only when replacing it.
+public struct HomeAssistantUpdate: Encodable, Sendable {
+  public let url: String
+  public let token: String?
+
+  public init(url: String, token: String?) {
+    self.url = url
+    self.token = token
+  }
+}
+
+extension VisorClient {
+  public func memory() async throws -> MemoryFiles { try await get("/api/memory") }
+
+  /// Saves one file on its own, so the others keep what Visor wrote since.
+  public func save(_ file: MemoryFiles.File, _ text: String) async throws -> MemoryFiles {
+    try await post("/api/memory", [file.rawValue: text])
+  }
+
+  public func heartbeat() async throws -> Heartbeat { try await get("/api/heartbeat") }
+
+  public func saveHeartbeat(_ settings: [String: JSONValue]) async throws -> Heartbeat {
+    try await post("/api/heartbeat", settings)
+  }
+
+  public func checkHeartbeat() async throws -> Heartbeat { try await post("/api/heartbeat/check") }
+
+  public func homeAssistant() async throws -> HomeAssistant { try await get("/api/home-assistant") }
+
+  public func save(_ update: HomeAssistantUpdate) async throws -> HomeAssistant {
+    try await post("/api/home-assistant", update)
+  }
+
+  /// Makes a new voice key and answers its setup code, which Visor gives only this once.
+  public func makeVoiceKey() async throws -> String {
+    try await post("/api/home-assistant/voice-key", as: VoiceSetup.self).setupCode
+  }
+
+  public func removeVoiceKey() async throws -> HomeAssistant { try await post("/api/home-assistant/voice-key/remove") }
+}

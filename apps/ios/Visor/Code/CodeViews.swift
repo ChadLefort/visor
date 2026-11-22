@@ -37,7 +37,7 @@ struct CodeView: View {
         ResourceStatus(resource: folders, failure: "Can't read the folders")
       }
     }
-    .task { await folders.load(app.client) { try await $0.get("/api/code/folders", as: [CodeFolder].self) } }
+    .task { await folders.load(app.client) { try await $0.codeFolders() } }
   }
 }
 
@@ -203,9 +203,7 @@ struct FolderView: View {
   }
 
   private func load() async {
-    await tree.load(app.client) {
-      try await $0.get(VisorClient.path("/api/code/tree", ["folder": folder.path]), as: CodeTree.self)
-    }
+    await tree.load(app.client) { try await $0.codeTree(folder.path) }
 
     guard let read = tree.value else { return }
 
@@ -380,23 +378,15 @@ struct FileView: View {
 
   private func load() async {
     await file.load(app.client) {
-      let read = try await $0.get(
-        VisorClient.path("/api/code/file", ["folder": folder.path, "path": path]), as: CodeFile.self)
+      let read = try await $0.codeFile(path, in: folder.path)
 
       return Contents(text: read.text, revision: read.revision)
     }
   }
 
   private func save(format: Bool) {
-    nonisolated struct Save: Encodable {
-      let folder: String
-      let path: String
-      let text: String
-      let revision: String?
-      let format: Bool
-    }
-
-    let body = Save(folder: folder.path, path: path, text: draft, revision: file.value?.revision, format: format)
+    let body = CodeFileSave(
+      folder: folder.path, path: path, text: draft, revision: file.value?.revision, format: format)
 
     saving = true
 
@@ -405,15 +395,14 @@ struct FileView: View {
 
       guard
         let written = await app.attempt(
-          "Couldn't save \(path)", { try await $0.post("/api/code/file", body, as: CodeFile.self) })
+          "Couldn't save \(path)", { try await $0.save(body) })
       else { return }
 
       file.set(Contents(text: written.text ?? draft, revision: written.revision))
 
       // Changes is an extra once saved; without HEAD the file shows as it is.
       if head == nil, let client = app.client,
-        let read = try? await client.get(
-          VisorClient.path("/api/code/head", ["folder": folder.path, "path": path]), as: CodeHead.self)
+        let read = try? await client.codeHead(path, in: folder.path)
       {
         head = read.text ?? ""
       }

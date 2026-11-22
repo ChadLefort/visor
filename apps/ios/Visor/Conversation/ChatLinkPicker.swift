@@ -54,13 +54,11 @@ struct ChatLinkPicker: View {
 
     guard own, let client = model.client else { return }
 
-    guard let read = try? await client.get("/api/planning/\(VisorClient.escape(key))", as: LinkedPlanning.self) else {
-      return
-    }
+    guard let read = try? await client.planning(key) else { return }
 
     let stored = await withTaskGroup(of: VisorEvent?.self) { group in
       for event in read.events {
-        group.addTask { try? await client.get("/api/calendar/\(VisorClient.escape(event.id))", as: VisorEvent.self) }
+        group.addTask { try? await client.event(event.id) }
       }
 
       var stored: [VisorEvent] = []

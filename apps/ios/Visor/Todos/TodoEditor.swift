@@ -15,7 +15,7 @@ struct TodoEditor: View {
   @State private var starting = false
   @State private var links: TodoLinks
   /// The events that link it, which keep the link themselves, so a change to them is made at once.
-  @State private var events: [VisorEvent] = []
+  @State private var events = Resource<[VisorEvent]>()
   @State private var linking = false
 
   init(todo: OwnerTodo) {
@@ -60,7 +60,10 @@ struct TodoEditor: View {
         }
         .listRowBackground(Palette.panel)
 
-        LinkedSection(items: linked, remove: { change($0, set: false) }) { linking = true }
+        LinkedSection(
+          items: linked, remove: { change($0, set: false) },
+          problem: events.problem.map { "Can't read its events: \($0)" }
+        ) { linking = true }
 
         if !todo.done {
           Section {
@@ -137,7 +140,7 @@ struct TodoEditor: View {
       LinkChoice.chat(conversations.first { $0.key == key }.map(LinkChat.init) ?? LinkChat(key: key))
     }
 
-    return [ticket, project].compactMap { $0 } + events.map { .event(PlanningEvent($0)) } + chats
+    return [ticket, project].compactMap { $0 } + (events.value ?? []).map { .event(PlanningEvent($0)) } + chats
       + links.urls.map(LinkChoice.url)
   }
 
@@ -179,7 +182,5 @@ struct TodoEditor: View {
     return true
   }
 
-  private func loadEvents() async {
-    if let read = try? await app.client?.events(linkedTo: todo) { events = read }
-  }
+  private func loadEvents() async { await events.load(app.client) { try await $0.events(linkedTo: todo) } }
 }

@@ -53,7 +53,7 @@ struct HomeView: View {
           .composerFade()
       }
     }
-    .sheet(isPresented: $showsUsage) { UsageSheet(all: app.catalog.usage).failureAlert() }
+    .sheet(isPresented: $showsUsage) { UsageSheet(all: app.catalog.usage.value ?? []).failureAlert() }
     .toolbar {
       ToolbarItem(placement: .topBarLeading) {
         Button("Sidebar", systemImage: "sidebar.left") {

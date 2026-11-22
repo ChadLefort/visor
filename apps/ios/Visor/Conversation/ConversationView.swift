@@ -14,12 +14,9 @@ struct ConversationView: View {
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
-  /// Opened to reply, so the composer opens once it shows.
-  @State private var replying: Bool
 
-  init(key: String, instance: LinkMember? = nil, replying: Bool = false) {
+  init(key: String, instance: LinkMember? = nil) {
     _model = State(initialValue: ConversationModel(key: key, instance: instance))
-    _replying = State(initialValue: replying)
   }
 
   var body: some View {
@@ -51,10 +48,10 @@ struct ConversationView: View {
           .composerFade()
         }
         // A Live Activity's Reply: an intent there can't take text, so the composer opens here.
-        .task {
-          guard replying else { return }
+        .task(id: app.replying) {
+          guard app.replying?.key == model.key else { return }
 
-          replying = false
+          app.replying = nil
           composerOpen = true
           composing = true
         }
@@ -165,7 +162,7 @@ struct ConversationView: View {
     // The side chat said it was on screen while it was open, so this one says so again once it's gone.
     .sheet(
       item: Binding(get: { sideChat.map(SideQuestion.init) }, set: { sideChat = $0?.text }),
-      onDismiss: { if model.instance == nil { Presence.show(model.key) } }
+      onDismiss: { if model.instance == nil { Presence.show(model.key, on: app.homeClient) } }
     ) { question in
       SideChatSheet(question: question.text, parent: model.ticket)
     }
@@ -209,13 +206,13 @@ struct ConversationView: View {
       var every = Duration.seconds(15)
 
       while !Task.isCancelled, model.instance == nil {
-        every = await Presence.report(model.key) ?? every
+        every = await Presence.report(model.key, on: app.homeClient) ?? every
         try? await Task.sleep(for: every)
       }
     }
     .onDisappear {
       model.stop()
-      Presence.show(nil)
+      Presence.show(nil, on: app.homeClient)
     }
   }
 

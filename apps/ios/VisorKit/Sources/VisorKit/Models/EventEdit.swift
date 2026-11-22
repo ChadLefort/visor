@@ -83,6 +83,8 @@ extension VisorClient {
     try await send(event.map { Self.eventPath($0.id, "/edit") } ?? "/api/calendar", body)
   }
 
+  public func event(_ id: String) async throws -> VisorEvent { try await get(Self.eventPath(id)) }
+
   public func delete(_ event: VisorEvent) async throws {
     try await send(Self.eventPath(event.id, "/delete"), ["revision": event.revision])
   }

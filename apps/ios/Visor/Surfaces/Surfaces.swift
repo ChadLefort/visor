@@ -5,10 +5,10 @@ import VisorKit
 /// Keeps what Visor shows outside the app in step with the dashboard: the widgets and the running
 /// item's Live Activity.
 enum Surfaces {
-  static func update(needs: Needs, dashboard: Dashboard?) {
+  static func update(needs: Needs, dashboard: Dashboard?, client: VisorClient?) {
     AppGroup.save(snapshot(needs, dashboard))
 
-    if let dashboard { Task { await LiveActivities.sync(dashboard) } }
+    if let dashboard { Task { await LiveActivities.sync(dashboard, client: client) } }
   }
 
   static func snapshot(_ needs: Needs, _ dashboard: Dashboard?) -> WidgetSnapshot {
@@ -38,7 +38,7 @@ enum Surfaces {
 /// the server take over once APNs is set up; until then the app keeps it current while it's open,
 /// with the content the server would push.
 enum LiveActivities {
-  static func sync(_ dashboard: Dashboard) async {
+  static func sync(_ dashboard: Dashboard, client: VisorClient?) async {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 
     #if DEBUG
@@ -62,7 +62,7 @@ enum LiveActivities {
 
     for extra in extras { await extra.end(nil, dismissalPolicy: .immediate) }
 
-    if !extras.isEmpty, let token = activities.first?.pushToken { await Notifications.tellActivity(token) }
+    if !extras.isEmpty, let token = activities.first?.pushToken { await Notifications.tellActivity(token, on: client) }
 
     guard let activity = activities.first else {
       if let content = content(conversations, previous: nil) { start(content) }

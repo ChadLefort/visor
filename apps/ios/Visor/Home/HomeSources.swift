@@ -10,7 +10,7 @@ final class HomeSources {
   /// Home Assistant's weather now, while it's set up.
   private(set) var weather: HomeWeather?
   private(set) var forecast: Forecast?
-  private(set) var servers: ServersOverview?
+  private(set) var serversRead = Resource<ServersOverview>()
   /// The rest of today, nil until it's read.
   private(set) var today: [Occurrence]?
   private var saved: [HomeCard]?
@@ -22,7 +22,7 @@ final class HomeSources {
     self.client = client
     weather = nil
     forecast = nil
-    servers = nil
+    serversRead = Resource()
     today = nil
     saved = nil
   }
@@ -65,9 +65,7 @@ final class HomeSources {
     #endif
 
     if kinds.contains(.weather), dashboard?.homeAssistant?.connected == true, forecast == nil {
-      nonisolated struct Reading: Decodable { let forecast: Forecast? }
-
-      forecast = (try? await client.get("/api/home-assistant/forecast", as: Reading.self))?.forecast
+      forecast = try? await client.forecast()
     }
 
     if kinds.contains(.server) || kinds.contains(.containers) { await loadServers() }
@@ -76,25 +74,27 @@ final class HomeSources {
       let start = Calendar.current.startOfDay(for: .now)
       let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? .now
 
-      let sources = try? await client.get(CalendarSources.path(from: start, to: end), as: CalendarSources.self)
+      let sources = try? await client.calendar(from: start, to: end)
 
       today = sources.map { Occurrence.all($0).filter { $0.on(start) && ($0.allDay || $0.end > .now) } } ?? today ?? []
     }
   }
 
-  func loadServers() async {
-    let path = VisorClient.path("/api/servers", ["range": ServerRanges.all.first ?? "1h"])
+  var servers: ServersOverview? { serversRead.value }
 
-    servers = try? await client?.get(path, as: ServersOverview.self)
+  func loadServers() async { await serversRead.load(client) { try await $0.servers() } }
+
+  /// Reads Beszel's systems now and every 30 seconds after, while a screen showing them is open.
+  func followServers() async {
+    await loadServers()
+    await serversRead.poll(client, every: .seconds(30)) { try await $0.servers() }
   }
 
   /// Reads the weather, which the server reads from Home Assistant at most every ten minutes. Until
   /// the dashboard says whether Home Assistant is set up, it's read anyway, so the greeting has it.
   func loadWeather(_ dashboard: Dashboard?) async {
-    nonisolated struct Reading: Decodable { let weather: HomeWeather? }
-
     guard dashboard == nil || dashboard?.homeAssistant != nil, let client else { return }
 
-    weather = (try? await client.get("/api/home-assistant/weather", as: Reading.self))?.weather
+    weather = try? await client.weather()
   }
 }

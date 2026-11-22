@@ -23,3 +23,13 @@ public struct DiscordStatus: Decodable, Sendable, Hashable {
   public let home: Bool?
   public let error: String?
 }
+
+extension VisorClient {
+  private static func cronPath(_ id: String, _ action: String) -> String { "/api/crons/\(escape(id))/\(action)" }
+
+  public func runCron(_ id: String) async throws { try await send(Self.cronPath(id, "run")) }
+
+  public func setCron(_ id: String, enabled: Bool) async throws {
+    try await send(Self.cronPath(id, "enabled"), ["enabled": enabled])
+  }
+}

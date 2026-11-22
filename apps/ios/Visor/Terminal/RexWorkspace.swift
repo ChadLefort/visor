@@ -18,10 +18,11 @@ final class RexWorkspace {
   /// The terminal host showing this workspace's pane.
   @ObservationIgnored weak var host: TerminalHost?
   private let client: VisorClient
-  private let list = RexList.shared
+  private let list: RexList
 
-  init(client: VisorClient, session: String, block: String) {
+  init(client: VisorClient, list: RexList, session: String, block: String) {
     self.client = client
+    self.list = list
     self.session = session
     self.block = block
   }
@@ -105,8 +106,6 @@ final class RexWorkspace {
 /// they show the same layout.
 @Observable
 final class RexList {
-  static let shared = RexList()
-
   private(set) var sessions: RexSessions?
   private(set) var failure: String?
   @ObservationIgnored private var server: URL?

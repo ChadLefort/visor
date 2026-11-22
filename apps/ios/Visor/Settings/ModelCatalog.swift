@@ -11,7 +11,7 @@ final class ModelCatalog {
   /// Why the model list is empty, when reading it failed.
   private(set) var problem: String?
   private(set) var loading = false
-  private(set) var usage: [ProviderUsage] = []
+  private(set) var usage = Resource<[ProviderUsage]>()
   @ObservationIgnored private var client: VisorClient?
 
   /// Reads from another Visor, or none, forgetting what the last one offered.
@@ -20,12 +20,14 @@ final class ModelCatalog {
     models = []
     defaultModel = nil
     problem = nil
-    usage = []
+    usage = Resource()
   }
 
   /// The limits of the provider new chats start on.
   var defaultUsage: ProviderUsage? {
-    usage.first { $0.providerId == defaultModel?.provider } ?? usage.first { $0.primary != nil }
+    let usage = usage.value ?? []
+
+    return usage.first { $0.providerId == defaultModel?.provider } ?? usage.first { $0.primary != nil }
   }
 
   func load() async {
@@ -54,7 +56,5 @@ final class ModelCatalog {
     defaultModel = choice.defaultModel
   }
 
-  func loadUsage() async {
-    usage = (try? await client?.get("/api/usage", as: [ProviderUsage].self)) ?? usage
-  }
+  func loadUsage() async { await usage.load(client) { try await $0.usage() } }
 }

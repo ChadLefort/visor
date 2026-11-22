@@ -109,7 +109,7 @@ struct CalendarView: View {
     let start = days.first ?? .now
     let end = Calendar.current.date(byAdding: .day, value: Self.days, to: start) ?? .now
     do {
-      let sources = try await client.get(CalendarSources.path(from: start, to: end), as: CalendarSources.self)
+      let sources = try await client.calendar(from: start, to: end)
 
       agenda = Occurrence.all(sources)
       problems = [sources.homeError, sources.googleError].compactMap { $0 }
@@ -138,14 +138,8 @@ struct EventRow: View {
 
       Spacer(minLength: 8)
 
-      Text(when).font(.mono(12)).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing)
+      Text(event.startTime).font(.mono(12)).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing)
     }
-  }
-
-  private var when: String {
-    if event.allDay { return "All day" }
-
-    return event.start.formatted(date: .omitted, time: .shortened)
   }
 
   static func tint(_ event: Occurrence) -> Color {

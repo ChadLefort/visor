@@ -12,24 +12,13 @@ enum SettingKey: String {
 /// once; typed changes wait for the save bar, as on the web.
 @Observable
 final class SettingsStore {
-  private(set) var saved: [String: JSONValue] = [:]
-  private(set) var revision = 0
+  let read = Resource<SettingsSnapshot>()
   private(set) var pending: [SettingKey: JSONValue] = [:]
-  private(set) var loaded = false
   var failure: String?
 
-  nonisolated struct Snapshot: Codable {
-    let settings: [String: JSONValue]
-    let revision: Int
-  }
+  var saved: [String: JSONValue] { read.value?.settings ?? [:] }
 
-  func load(_ client: VisorClient?) async {
-    guard let client, let snapshot = try? await client.get("/api/settings", as: Snapshot.self) else { return }
-
-    saved = snapshot.settings
-    revision = snapshot.revision
-    loaded = true
-  }
+  func load(_ client: VisorClient?) async { await read.load(client) { try await $0.settings() } }
 
   func value(_ key: SettingKey) -> JSONValue? { pending[key] ?? saved[key.rawValue] }
 
@@ -55,24 +44,22 @@ final class SettingsStore {
   /// Saves the pending changes and `now` over the settings as Visor has them, reading them first
   /// when this store hasn't yet.
   func write(_ client: VisorClient, now: [SettingKey: JSONValue] = [:], remove: Set<SettingKey> = []) async throws {
-    if !loaded {
-      let snapshot = try await client.get("/api/settings", as: Snapshot.self)
+    let current: SettingsSnapshot
 
-      saved = snapshot.settings
-      revision = snapshot.revision
-      loaded = true
+    if let value = read.value {
+      current = value
+    } else {
+      current = try await client.settings()
+      read.set(current)
     }
 
-    var settings = saved
+    var settings = current.settings
 
     for (key, value) in pending.merging(now, uniquingKeysWith: { _, new in new }) { settings[key.rawValue] = value }
 
     for key in remove { settings[key.rawValue] = nil }
 
-    let answer: Snapshot = try await client.put("/api/settings", Snapshot(settings: settings, revision: revision))
-
-    saved = answer.settings
-    revision = answer.revision
+    read.set(try await client.save(SettingsSnapshot(settings: settings, revision: current.revision)))
     pending = [:]
   }
 }

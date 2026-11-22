@@ -6,10 +6,12 @@ import VisorKit
 /// status shows in, and a drag across it.
 @Observable
 final class JiraBoardModel {
-  private(set) var boards: JiraBoards?
+  let boardsRead = Resource<JiraBoards>()
   let drag = BoardDrag()
   // Kept as the web asks for a board: 0 for the default, else Jira's id.
   private(set) var choice = UserDefaults.standard.integer(forKey: AppPreferences.jiraBoard)
+
+  var boards: JiraBoards? { boardsRead.value }
 
   var board: JiraBoard? { boards?.board(chosen: choice) }
 
@@ -25,14 +27,13 @@ final class JiraBoardModel {
     board?.stage(status: status, category: category) ?? "new"
   }
 
-  func loadBoards(_ client: VisorClient) async throws {
-    boards = try await client.jiraBoards()
-  }
+  /// The boards alone, for a page that colours an issue by its board's stages.
+  func loadBoards(_ client: VisorClient?) async { await boardsRead.load(client) { try await $0.jiraBoards() } }
 
   /// The chosen board's issues and the sub-tasks that left their parents' columns, once the boards
   /// have read. The board shows without its loose sub-tasks when those don't read.
   func loadIssues(_ client: VisorClient) async throws -> (issues: [JiraIssue], subtasks: [JiraIssue]) {
-    try await loadBoards(client)
+    boardsRead.set(try await client.jiraBoards())
 
     guard let boards, let board else { return ([], []) }
 

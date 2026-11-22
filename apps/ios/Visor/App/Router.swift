@@ -3,8 +3,6 @@ import VisorKit
 
 enum Route: Hashable {
   case conversation(String)
-  /// A conversation opened with its composer, as a Live Activity's Reply asks.
-  case reply(String)
   /// A conversation on another Visor in the owner's linked group.
   case linked(String, LinkMember)
   /// A shell Visor runs, by its terminal id: a conversation's key, or `home`.
@@ -47,8 +45,7 @@ extension DeepLink {
     case .home: []
     case .needs: [.needsYou]
     case .chats: [.chats]
-    case .chat(let key): [.conversation(key)]
-    case .reply(let key): [.reply(key)]
+    case .chat(let key), .reply(let key): [.conversation(key)]
     case .terminal(let id): [.terminal(id)]
     case .terminals: [.terminals]
     case .rex(let session, let block): [.terminals, .rexTerminal(session: session, block: block)]
@@ -88,6 +85,10 @@ extension AppModel {
       openSentinel()
     case .editor(let folder, let file):
       path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
+    case .reply(let key):
+      replying = ReplyRequest(key: key)
+
+      if path.last == .conversation(key) { sidebarOpen = false } else { show([.conversation(key)]) }
     default:
       if let routes = link.routes { show(routes) }
     }

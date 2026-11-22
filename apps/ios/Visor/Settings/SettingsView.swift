@@ -63,6 +63,13 @@ struct SettingsView: View {
       }
       .listRowBackground(Palette.panel)
 
+      if let problem = store.read.problem, store.read.value == nil {
+        Section("Can't read Visor's settings") {
+          Text(problem).font(.footnote).foregroundStyle(Palette.muted)
+        }
+        .listRowBackground(Palette.panel)
+      }
+
       Section("AI") {
         row("Models", "brain", tint: Palette.string, value: defaultModel?.shortName ?? "") {
           ModelsView(store: store)
@@ -245,18 +252,8 @@ struct NotificationsView: View {
 /// Visor's voice, which Sentinel and Listen speak in.
 struct VoiceView: View {
   @Environment(AppModel.self) private var app
-  @State private var voices = Resource<[Voice]>()
+  @State private var voices = Resource<[SpeechVoice]>()
   @State private var chosen: String?
-
-  nonisolated struct Voice: Decodable, Identifiable {
-    let id: String
-    let name: String
-    let description: String
-  }
-
-  nonisolated struct Status: Decodable {
-    let voices: [Voice]
-  }
 
   var body: some View {
     List {
@@ -266,7 +263,7 @@ struct VoiceView: View {
         ForEach(voices.value ?? []) { voice in
           Button {
             chosen = voice.id
-            app.perform("Couldn't change the voice") { try await $0.send("/api/speech/voice", ["voice": voice.id]) }
+            app.perform("Couldn't change the voice") { try await $0.chooseVoice(voice.id) }
           } label: {
             HStack {
               VStack(alignment: .leading, spacing: 2) {
@@ -286,7 +283,7 @@ struct VoiceView: View {
     .listScreen()
     .navigationTitle("Voice")
     .overlay { ResourceStatus(resource: voices, failure: "Can't read the voices", ghosted: true) }
-    .task { await voices.load(app.client) { try await $0.get("/api/speech", as: Status.self).voices } }
+    .task { await voices.load(app.client) { try await $0.voices() } }
   }
 }
 

@@ -29,7 +29,7 @@ struct JiraIssueRow: View {
 
       HStack(spacing: 6) {
         if let assignee = issue.assignee {
-          PersonPhoto(name: assignee.name, photo: assignee.avatar, source: "jira", size: 18)
+          PersonPhoto(name: assignee.name, photo: assignee.avatar, source: .jira, size: 18)
         } else {
           Image(systemName: "person.crop.circle.dashed").font(.system(size: 16))
         }

@@ -223,7 +223,7 @@ private struct AppTabs: View {
   // The screens that hide the tab bar for bars of their own hide Sentinel's button with it.
   private var barHidden: Bool {
     switch app.path.last {
-    case .conversation, .reply, .linked, .terminal, .rexTerminal, .editor: true
+    case .conversation, .linked, .terminal, .rexTerminal, .editor: true
     default: false
     }
   }
@@ -475,7 +475,7 @@ private struct VisorSwitcher: View {
               Task { await app.switchTo(member) }
             } label: {
               Text(member.name)
-              Text(status(app.group.now(on: member)))
+              Text(app.group.nowRead.problem ?? status(app.group.now(on: member)))
             }
             .accessibilityIdentifier("linked-instance")
           }
@@ -575,7 +575,6 @@ struct RouteScreen: View {
   var body: some View {
     switch route {
     case .conversation(let key): ConversationView(key: key)
-    case .reply(let key): ConversationView(key: key, replying: true)
     case .linked(let key, let instance): ConversationView(key: key, instance: instance)
     case .needsYou: NeedsYouView()
     case .archived: ArchivedView()

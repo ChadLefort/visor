@@ -304,7 +304,7 @@ struct TicketDetailsView: View {
 
       Section("Linked") {
         ForEach(ticket.chatTickets, id: \.key) { linked in
-          let row = linkRow(LinkKind.ticket.symbol, Palette.blue, linked.key, linked.summary, mono: true)
+          let row = linkRow(LinkKind.ticket.symbol, LinkKind.ticket.tint, linked.key, linked.summary, mono: true)
 
           if inApp {
             NavigationLink(value: Route.jiraIssue(linked.key)) { row }
@@ -320,7 +320,7 @@ struct TicketDetailsView: View {
 
         ForEach(ticket.pulls, id: \.url) { pull in
           let repository = PullRequestURL.parts(pull.url).map { "\($0.owner)/\($0.name)" }
-          let row = linkRow(LinkKind.pull.symbol, Palette.purple, "#\(pull.number)", repository, mono: true)
+          let row = linkRow(LinkKind.pull.symbol, LinkKind.pull.tint, "#\(pull.number)", repository, mono: true)
 
           if let page = pullPage(pull.url) {
             NavigationLink(value: page) { row }
@@ -338,7 +338,7 @@ struct TicketDetailsView: View {
             if let url = link.url { openURL(url) }
           } label: {
             linkRow(
-              link.url != nil ? LinkKind.url.symbol : "shippingbox", Palette.cyan, link.title ?? link.target,
+              link.url != nil ? LinkKind.url.symbol : "shippingbox", LinkKind.url.tint, link.title ?? link.target,
               link.title == nil ? nil : link.target
             )
             .externalMark()
@@ -352,7 +352,7 @@ struct TicketDetailsView: View {
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .task {
-      external = try? await model.client?.get(VisorClient.conversationPath(ticket.key, "links"), as: TicketLinks.self)
+      external = try? await model.client?.links(of: ticket.key)
     }
     .listScreen()
     .navigationBarTitleDisplayMode(.inline)
@@ -485,7 +485,7 @@ struct SideChatSheet: View {
 
       // It starts on the Visor its conversation is on, which reads that conversation as its background.
       do {
-        guard let client = parentModel.client else { throw VisorError(status: 0, message: "Not connected.") }
+        guard let client = parentModel.client else { throw NotSignedIn() }
 
         key = try await client.startChat(NewChat(content: question, folder: parent?.repository, sideOf: parent?.key))
           .key

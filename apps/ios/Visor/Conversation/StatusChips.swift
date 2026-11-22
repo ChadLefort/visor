@@ -208,9 +208,7 @@ struct ContextSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .task {
-        await burden.load(model.client) {
-          try await $0.get(VisorClient.conversationPath(model.key, "context-burden"), as: ContextBurden.self)
-        }
+        await burden.load(model.client) { [key = model.key] in try await $0.contextBurden(key) }
       }
     }
     .presentationDetents([.medium, .large])

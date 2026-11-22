@@ -100,3 +100,55 @@ public struct DiffLine: Sendable, Hashable, Identifiable {
     return lines
   }
 }
+
+/// What saving a file sends: the text, the revision it was read at, and whether to format it first.
+public struct CodeFileSave: Encodable, Sendable {
+  public let folder: String
+  public let path: String
+  public let text: String
+  public let revision: String?
+  public let format: Bool
+
+  public init(folder: String, path: String, text: String, revision: String?, format: Bool) {
+    self.folder = folder
+    self.path = path
+    self.text = text
+    self.revision = revision
+    self.format = format
+  }
+}
+
+extension VisorClient {
+  public func codeFolders() async throws -> [CodeFolder] { try await get("/api/code/folders") }
+
+  public func codeTree(_ folder: String) async throws -> CodeTree {
+    try await get(Self.path("/api/code/tree", ["folder": folder]))
+  }
+
+  public func codeFile(_ path: String, in folder: String) async throws -> CodeFile {
+    try await get(Self.path("/api/code/file", ["folder": folder, "path": path]))
+  }
+
+  public func save(_ file: CodeFileSave) async throws -> CodeFile { try await post("/api/code/file", file) }
+
+  public func codeHead(_ path: String, in folder: String) async throws -> CodeHead {
+    try await get(Self.path("/api/code/head", ["folder": folder, "path": path]))
+  }
+
+  /// The paths of the files in a folder whose names match `query`.
+  public func searchCode(_ query: String, in folder: String) async throws -> [String] {
+    nonisolated struct Found: Decodable {
+      struct File: Decodable { let path: String }
+
+      let files: [File]?
+    }
+
+    return try await get(Self.path("/api/code/search", ["folder": folder, "q": query]), as: Found.self).files?.map(
+      \.path)
+      ?? []
+  }
+
+  public func highlight(_ request: CodeHighlight.Request) async throws -> CodeHighlight {
+    try await post("/api/code/highlight", request)
+  }
+}

@@ -6,10 +6,12 @@ import VisorKit
 struct LinkedSection: View {
   let items: [LinkChoice]
   let remove: (LinkChoice) -> Void
+  /// Why some of its links couldn't be read, shown under them.
+  var problem: String?
   let link: () -> Void
 
   var body: some View {
-    Section("Links") {
+    Section {
       ForEach(items) { item in
         HStack {
           LinkRow(choice: item, linked: false)
@@ -22,6 +24,10 @@ struct LinkedSection: View {
       }
 
       LinkButton(action: link)
+    } header: {
+      Text("Links")
+    } footer: {
+      if let problem { Text(problem) }
     }
     .listRowBackground(Palette.panel)
   }

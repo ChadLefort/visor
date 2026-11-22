@@ -123,7 +123,7 @@ struct VoicePlayer: View {
       guard loaded == nil, let client = app.client else { return }
 
       do {
-        loaded = try await client.get(VoiceClip.path(clip))
+        loaded = try await client.voiceClip(clip)
       } catch {
         failed = "The voice message didn't load."
       }
@@ -161,7 +161,7 @@ struct VoicePlayer: View {
     guard let client = app.client else { return }
 
     do {
-      try await playback.toggle { try await client.download(VoiceClip.audioPath(clip)) }
+      try await playback.toggle { try await client.voiceClipAudio(clip) }
       failed = nil
     } catch {
       failed = "The voice message didn't play."

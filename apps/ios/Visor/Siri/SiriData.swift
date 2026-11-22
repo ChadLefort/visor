@@ -10,11 +10,11 @@ enum SiriData {
   static func dashboard(fresh: Bool = false) async throws -> Dashboard {
     if !fresh, let dashboard = AppModel.shared.ownDashboard { return dashboard }
 
-    return try await client().get("/api/dashboard")
+    return try await client().dashboard()
   }
 
   static func needs() async throws -> Needs {
-    try await client().get(VisorClient.path("/api/needs", ["timeZone": TimeZone.current.identifier]))
+    try await client().needs()
   }
 
   /// A conversation by its key, archived ones included, as Visor has it now.

@@ -111,6 +111,9 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     }
   }
 
+  /// When it starts in a day's list: All day, or its start time.
+  public var startTime: String { allDay ? "All day" : start.formatted(date: .omitted, time: .shortened) }
+
   public var calendarName: String {
     switch source {
     case .visor: "Visor"
@@ -158,5 +161,12 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return false }
 
     return self.start < end && self.end > start
+  }
+}
+
+extension VisorClient {
+  /// Every calendar's events from `start` up to `end`.
+  public func calendar(from start: Date, to end: Date) async throws -> CalendarSources {
+    try await get(CalendarSources.path(from: start, to: end))
   }
 }

@@ -163,7 +163,7 @@ struct JiraIssueView: View {
   private func person(_ person: JiraPerson?) -> some View {
     if let person {
       HStack(spacing: 6) {
-        PersonPhoto(name: person.name, photo: person.avatar, source: "jira", size: 22)
+        PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 22)
         Text(person.name).foregroundStyle(Palette.text)
       }
     } else {
@@ -194,7 +194,7 @@ struct JiraIssueView: View {
       ForEach(detail.comments) { item in
         VStack(alignment: .leading, spacing: 8) {
           HStack(spacing: 8) {
-            PersonPhoto(name: item.author?.name ?? "?", photo: item.author?.avatar, source: "jira", size: 24)
+            PersonPhoto(name: item.author?.name ?? "?", photo: item.author?.avatar, source: .jira, size: 24)
             Text(item.author?.name ?? "Someone").font(.subheadline.weight(.semibold))
             Spacer()
             Text(ISO8601.date(item.created)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
@@ -265,7 +265,7 @@ struct JiraIssueView: View {
     await issue.load(app.client) { try await $0.jiraIssue(key) }
 
     // The stage colours come from the board's lanes; without them the issue shows in the default ones.
-    if board.boards == nil, let client = app.client { try? await board.loadBoards(client) }
+    if board.boards == nil { await board.loadBoards(app.client) }
   }
 
   /// Starts Visor's staged workflow on the ticket, as the web's Start does, and answers the ticket's
@@ -328,7 +328,7 @@ struct JiraAssigneeSheet: View {
               Task { await assign(person.accountId) }
             } label: {
               HStack(spacing: 10) {
-                PersonPhoto(name: person.name, photo: person.avatar, source: "jira", size: 28)
+                PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 28)
                 Text(person.name).foregroundStyle(Palette.text)
               }
             }

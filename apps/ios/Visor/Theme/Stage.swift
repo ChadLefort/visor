@@ -76,8 +76,7 @@ struct PersonPhoto: View {
   let name: String
   /// The photo's address at Jira or GitHub, if it has one.
   let photo: String?
-  /// `jira` or `github`, whose avatar route serves it.
-  let source: String
+  let source: AvatarSource
   var size: CGFloat = 24
   @State private var image: UIImage?
 
@@ -115,7 +114,7 @@ struct PersonPhoto: View {
   private func load() async {
     guard let photo, let client = app.client else { return }
 
-    let path = VisorClient.path("/api/\(source)/avatar", ["u": photo])
+    let path = VisorClient.avatarPath(source, photo)
 
     if let known = Self.cache.object(forKey: path as NSString) {
       image = known
