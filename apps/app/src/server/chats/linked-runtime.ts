@@ -125,7 +125,10 @@ const createTargets = (
     return view.linked ? view.members.filter((member) => member.url !== view.self) : [];
   };
 
-  const status = createInstanceStatus(others);
+  // Linked instances' certificates may come from an authority pinned on linking.
+  const status = createInstanceStatus(others, (url, init) =>
+    fetch(url, { ...init, ...late.link().peerTls(url) }),
+  );
 
   return async () => {
     await modelState.initialize();
