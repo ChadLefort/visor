@@ -34,6 +34,19 @@ const ticket = (key: string, status: Ticket['status'], updatedAt: string): Ticke
   updatedAt,
 });
 
+const wordier = (ticket: Ticket): Ticket => {
+  if (ticket.key === 'PROJ-1')
+    return {
+      ...ticket,
+      question: 'Should the retry wait for the queue to drain before it starts?',
+    };
+
+  if (ticket.key === 'PROJ-2')
+    return { ...ticket, blocker: 'The staging database refused the migration with a lock timeout' };
+
+  return ticket;
+};
+
 const seed = (
   now: number,
   homeAssistant: boolean,
@@ -242,6 +255,7 @@ export const homeBackend = ({
   digest = false,
   off,
   servers = NO_BESZEL,
+  wordy = false,
 }: {
   homeAssistant?: boolean;
   /** Home Assistant has a weather entity to read. */
@@ -267,6 +281,8 @@ export const homeBackend = ({
   off?: ViewId[];
   /** What Beszel has, or that it isn't set up. */
   servers?: ServersOverview;
+  /** PROJ-1 asks a long question and PROJ-2 has a long blocker, as Needs you words them. */
+  wordy?: boolean;
 } = {}) => {
   const seeded = seed(Date.now(), homeAssistant, todos && !quiet, extra);
 
@@ -279,6 +295,7 @@ export const homeBackend = ({
 
   let current: Dashboard = {
     ...seeded,
+    ...(wordy ? { tickets: seeded.tickets.map(wordier) } : {}),
     ...(quiet ? { tickets: [] } : {}),
     ...(working ? { chats: [...(seeded.chats ?? []), workingChat] } : {}),
     ...(digest

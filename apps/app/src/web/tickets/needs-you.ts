@@ -175,22 +175,25 @@ const dismissalsOf = (cached: Cached, needs: Needs | undefined, now: number) => 
  */
 export const useNeeds = () => {
   const now = useNow();
-  const cached = useDashboardPart((dashboard) => cachedParts(dashboard, now)).data ?? NO_CACHE;
+  const parts = useDashboardPart((dashboard) => cachedParts(dashboard, now)).data;
+  const cached = parts ?? NO_CACHE;
   const remote = useLinkedItems();
   const linkedRead = useLinkedNow();
   const read = useNeedsRead();
-  const all = (read.data?.rows ?? []).flatMap((row) => listedNeed(row, cached, remote, now) ?? []);
+  // The rows wait for this page's dashboard, which they're checked against, so they land together.
+  const answer = parts && read.data;
+  const all = (answer?.rows ?? []).flatMap((row) => listedNeed(row, cached, remote, now) ?? []);
   const { dismiss } = useDismissNeed();
 
   return {
     // Needs you lists nothing until its first answer, so until then every list keeps its chats.
-    attentionKeys: new Set(read.data ? cached.waiting.map((item) => item.key) : []),
+    attentionKeys: new Set(answer ? cached.waiting.map((item) => item.key) : []),
     handoffs: handoffsOf(all),
     all,
     // Until an answer comes, and while the server or linked instances are still read, no rows isn't
     // all clear. A read that failed has nothing coming, so it's settled with what there is.
-    loading: linkedRead.isLoading || (read.isError ? false : !read.data || read.data.loading),
-    ...dismissalsOf(cached, read.data, now),
+    loading: linkedRead.isLoading || (read.isError ? !parts : !answer || answer.loading),
+    ...dismissalsOf(cached, answer, now),
     dismiss,
   };
 };

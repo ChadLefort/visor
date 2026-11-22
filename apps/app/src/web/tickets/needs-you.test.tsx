@@ -98,7 +98,11 @@ type Backend = {
 
 // Answers Needs you and its stream from whatever the dashboard holds as they read it, as `state`
 // says, and keeps the dismissals a write sends. `reads` are the page's own GET requests.
-const renderNeeds = async (start: Partial<Backend> = {}) => {
+// `dashboard: null` leaves the page without its dashboard until the test gives it one.
+const renderNeeds = async ({
+  dashboard: page = dashboard,
+  ...start
+}: Partial<Backend> & { dashboard?: Dashboard | null } = {}) => {
   const reads: URL[] = [];
   const answered: Promise<unknown>[] = [];
 
@@ -158,13 +162,13 @@ const renderNeeds = async (start: Partial<Backend> = {}) => {
   };
 
   const view = await renderWebComponent(<Probe />, {
-    dashboard,
+    dashboard: page,
     queryClient,
     timeZone: 'America/New_York',
     handleRequest,
   });
 
-  if (!state.gate && !state.slowRead && !(state.linked instanceof Promise))
+  if (page && !state.gate && !state.slowRead && !(state.linked instanceof Promise))
     await waitFor(() => expect(shown().loading).toBe(false));
 
   // Once every read so far has its answer, late ones included.
@@ -291,6 +295,29 @@ it("keeps the last answer when Needs you can't be read, and isn't loading once i
   expect(after.handoffs).toEqual(before.handoffs);
   expect(after.remote).toEqual(['remote-approval']);
   expect(after.loading).toBe(false);
+});
+
+it("lists nothing until this page's dashboard is here, then every row at once", async () => {
+  const { queryClient } = await renderNeeds({ dashboard: null });
+
+  // The linked instance and the handoffs could show on the server's word alone; they wait.
+  await waitFor(() =>
+    expect(queryClient.getQueriesData({ queryKey: NEEDS_KEY })[0]?.[1]).toBeTruthy(),
+  );
+  expect(shown()).toMatchObject({ all: [], loading: true });
+
+  act(() => {
+    queryClient.setQueryData(DASHBOARD_KEY, dashboard);
+  });
+
+  await waitFor(() => expect(shown().loading).toBe(false));
+  expect(shown().all).toEqual(
+    expect.arrayContaining([
+      'local-approval',
+      'https://fixture.invalid:remote-approval',
+      jiraHandoff,
+    ]),
+  );
 });
 
 it('settles with no rows when the first read fails', async () => {

@@ -327,7 +327,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A Needs you row's detail, like "Needs approval · TEST-428", sits beside the title when both fit,
+/* A Needs you row's detail, like "Waiting for approval · TEST-428", sits beside the title when both fit,
    else on a second line that starts under the title, past the icon. The icon stays
    on the title's line. */
 .home-row:has(> .needs-you-row-body) {
@@ -363,7 +363,10 @@
   max-width: 100%;
 }
 .needs-you-detail {
+  display: inline-flex;
   flex: none;
+  column-gap: 1ch;
+  min-width: 0;
 }
 /* One line under its title at most, so a row is never more than two lines. */
 .home-row-meta.needs-you-detail {
@@ -371,6 +374,15 @@
 }
 .needs-you-detail > span {
   white-space: nowrap;
+}
+/* A question or a blocker can run long; its words give way so the key after them stays whole. */
+.needs-you-detail > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.needs-you-detail > span + span {
+  flex: none;
 }
 .needs-you-detail > span + span::before {
   content: '· ';
@@ -399,7 +411,6 @@
   }
   .home-rows li:has(> .home-start) .home-row-meta {
     grid-column: 2;
-    max-width: none;
   }
 }
 @media (pointer: coarse) {

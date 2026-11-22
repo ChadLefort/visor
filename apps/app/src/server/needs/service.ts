@@ -67,8 +67,8 @@ const sharedRead = <T>(
   load: () => Promise<T>,
   ttlMs: number,
   { now, waitMs }: { now: () => number; waitMs: number },
-  // A read whose source keeps its own short cache waits for it every time, rather than answering
-  // with the last one, which with no cache of its own here could be hours old.
+  // A read whose source keeps its own short cache waits for it once this one has expired, rather
+  // than answering with the last, which after a quiet spell could be hours old.
   { alwaysWait = false } = {},
 ) => {
   const cache = createPromiseCache<undefined, T>({ ttlMs, lastGood: true, cacheErrors: true, now });
