@@ -255,7 +255,7 @@ struct TodosCard: View {
         HomeEmpty(symbol: "checkmark.circle", title: "All done", detail: "New todos show here.")
       } else {
         ForEach(open.prefix(4)) { todo in
-          TodoRow(todo: todo, toggle: { app.toggle(todo) }, open: { app.path.append(.todos) })
+          TodoRow(todo: todo, toggle: { TodoRow.toggle(todo, in: app) }, open: { app.path.append(.todos) })
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
         }

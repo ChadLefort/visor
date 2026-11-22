@@ -3,7 +3,13 @@ import Testing
 
 @testable import VisorKit
 
-private let calendar = Calendar(identifier: .gregorian)
+private let calendar = {
+  var calendar = Calendar(identifier: .gregorian)
+
+  calendar.timeZone = TimeZone(identifier: "UTC")!
+
+  return calendar
+}()
 private let now = ISO8601.date("2030-04-15T12:00:00Z")!
 
 @Test func aDayIsHeadedTodayTomorrowOrByItsDate() {

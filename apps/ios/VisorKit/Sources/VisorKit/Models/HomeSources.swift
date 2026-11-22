@@ -125,3 +125,10 @@ public struct ServerDetail: Decodable, Sendable, Hashable {
   public let series: Series
   public let containers: [Container]
 }
+
+extension VisorClient {
+  /// One of Beszel's systems over a range, like `1h`.
+  public func server(_ id: String, range: String) async throws -> ServerDetail {
+    try await get(Self.path("/api/servers/\(Self.escape(id))", ["range": range]))
+  }
+}

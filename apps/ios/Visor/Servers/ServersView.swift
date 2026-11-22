@@ -42,9 +42,10 @@ struct ServersView: View {
       }
     }
     .task {
-      repeat {
+      while !Task.isCancelled {
         await app.homeSources.loadServers()
-      } while (try? await Task.sleep(for: .seconds(30))) != nil
+        try? await Task.sleep(for: .seconds(30))
+      }
     }
     .refreshable { await app.homeSources.loadServers() }
     .paletteButton()
@@ -163,10 +164,7 @@ struct ServerDetailView: View {
   private var detail: ServerDetail? { reading.value }
 
   private func load() async {
-    await reading.load(app.client) {
-      try await $0.get(
-        VisorClient.path("/api/servers/\(VisorClient.escape(id))", ["range": range]), as: ServerDetail.self)
-    }
+    await reading.load(app.client) { try await $0.server(id, range: range) }
   }
 
   private func chart(

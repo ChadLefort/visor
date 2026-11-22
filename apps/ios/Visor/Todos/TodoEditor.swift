@@ -67,7 +67,7 @@ struct TodoEditor: View {
             Button {
               starting = true
               Task {
-                if let key = await app.start(todo) {
+                if let key = await app.attempt("Couldn't start the todo", { try await $0.start(todo) }) ?? nil {
                   dismiss()
                   app.path.append(.conversation(key))
                 }
@@ -100,7 +100,9 @@ struct TodoEditor: View {
         ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
         ToolbarItem(placement: .topBarTrailing) {
           Button("Save", systemImage: "checkmark") {
-            app.edit(todo, title: title, notes: notes, due: hasDue ? due : nil, links: links)
+            let body = todo.edit(title: title, notes: notes, due: hasDue ? due : nil, links: links)
+
+            app.perform("Couldn't save the todo") { try await $0.edit(todo, body) }
             dismiss()
           }
           .buttonStyle(.glassProminent)
@@ -115,7 +117,7 @@ struct TodoEditor: View {
       .task { await loadEvents() }
       .confirmationDialog("Delete this todo?", isPresented: $deleting, titleVisibility: .visible) {
         Button("Delete", role: .destructive) {
-          app.delete(todo)
+          app.perform("Couldn't delete the todo") { try await $0.delete(todo) }
           dismiss()
         }
       }

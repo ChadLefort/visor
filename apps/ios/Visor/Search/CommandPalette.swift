@@ -154,7 +154,7 @@ struct CommandPalette: View {
   }
 
   private var archivedEntries: [Entry] {
-    (archived.value ?? []).map { item in
+    (archived.problem == nil ? archived.value ?? [] : []).map { item in
       Entry(
         id: "archived:\(item.key)", label: item.summary, detail: item.shownKey ?? "Archived", symbol: "archivebox",
         matched: true
