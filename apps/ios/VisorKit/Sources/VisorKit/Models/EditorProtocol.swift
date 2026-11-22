@@ -1,0 +1,59 @@
+import Foundation
+
+/// What the editor's page tells the app while the app hosts the Code view, by the `type` each
+/// message carries (`code/phone-protocol.ts`, whose fixture the tests decode).
+public enum EditorMessage: Decodable, Sendable {
+  case ready
+  case selection(Bool)
+  case comments(CodeCommentReport)
+  case compose(CodeCommentRequest)
+  /// A marker was tapped: the threads that start on its line.
+  case open([String])
+  case tabs(EditorTabsReport)
+  /// The page's errors, which debug builds post for tours to read.
+  case log(String)
+
+  private enum Keys: String, CodingKey { case type, selected, ids, text }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: Keys.self)
+
+    switch try container.decode(String.self, forKey: .type) {
+    case "ready": self = .ready
+    case "selection": self = .selection(try container.decode(Bool.self, forKey: .selected))
+    case "comments": self = .comments(try CodeCommentReport(from: decoder))
+    case "compose": self = .compose(try CodeCommentRequest(from: decoder))
+    case "open": self = .open(try container.decode([String].self, forKey: .ids))
+    case "tabs": self = .tabs(try EditorTabsReport(from: decoder))
+    case "log": self = .log(try container.decode(String.self, forKey: .text))
+    case let type:
+      throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "No message \(type)")
+    }
+  }
+
+  /// A message as WebKit hands it over.
+  public init(body: Any) throws {
+    guard JSONSerialization.isValidJSONObject(body) else {
+      throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Not a JSON object"))
+    }
+
+    self = try JSONDecoder().decode(Self.self, from: JSONSerialization.data(withJSONObject: body))
+  }
+}
+
+/// What the app calls on the page's `window.visorPhone`, each with an input the page checks.
+public enum EditorMethod: String, CaseIterable, Sendable {
+  case message, sent, dismiss, seed, refresh, reveal, openTab, closeTab, closeOtherTabs, run
+}
+
+/// The page's commands the app offers in its bar and edit menu, by their ids in
+/// `packages/editor/src/tab-commands.ts`.
+public enum EditorCommand: String, CaseIterable, Sendable {
+  case comment = "comment-lines"
+  case explain = "explain-this"
+  case fix = "fix-this"
+  case definition = "go-to-definition"
+  case findFiles = "find-files"
+  case search = "search-code"
+  case save = "save-file"
+}

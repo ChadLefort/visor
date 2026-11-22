@@ -103,6 +103,16 @@ public final class VisorClient: Sendable {
   /// The Visor's host name or address, as failures name it.
   public var host: String { server.origin.host() ?? server.origin.absoluteString }
 
+  /// This client's session, for a web view to show the Visor's pages at `url` signed in as it.
+  public func webCookie(for url: URL) -> HTTPCookie? {
+    guard let cookie, let host = url.host() else { return nil }
+
+    return HTTPCookie(properties: [
+      .name: cookie.name, .value: cookie.value, .domain: host, .path: "/",
+      .secure: url.scheme == "https" ? "TRUE" : "FALSE",
+    ])
+  }
+
   /// Runs a request, turning a failure to reach Visor into words for the owner, and one that was
   /// cancelled into a `CancellationError`.
   func reaching<T>(_ host: String? = nil, _ work: () async throws -> T) async throws -> T {
@@ -306,6 +316,21 @@ final class TrustDelegate: NSObject, URLSessionTaskDelegate, Sendable {
   func urlSession(
     _ session: URLSession, didReceive challenge: URLAuthenticationChallenge
   ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+    ServerTrust.answer(challenge, authority: authority)
+  }
+
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest
+  ) async -> URLRequest? { nil }
+}
+
+/// How the app answers a server's certificate, for its own requests and its web views alike.
+public enum ServerTrust {
+  /// Trusts what the system trusts, and also certificates the paired Visor CA issued.
+  public static func answer(
+    _ challenge: URLAuthenticationChallenge, authority: Data?
+  ) -> (URLSession.AuthChallengeDisposition, URLCredential?) {
     guard
       challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
       let trust = challenge.protectionSpace.serverTrust,
@@ -322,11 +347,6 @@ final class TrustDelegate: NSObject, URLSessionTaskDelegate, Sendable {
     return SecTrustEvaluateWithError(trust, nil)
       ? (.useCredential, URLCredential(trust: trust)) : (.performDefaultHandling, nil)
   }
-
-  func urlSession(
-    _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-    newRequest request: URLRequest
-  ) async -> URLRequest? { nil }
 }
 
 /// What an "Add a phone" code carries: `visor://pair?origin=…&ca=…&code=…`.

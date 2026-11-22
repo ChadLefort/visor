@@ -1,0 +1,184 @@
+{
+  "messages": [
+    {
+      "type": "ready"
+    },
+    {
+      "type": "selection",
+      "selected": true
+    },
+    {
+      "type": "comments",
+      "folder": "/repo",
+      "path": "src/banner.ts",
+      "threads": [
+        {
+          "id": "a1",
+          "by": "agent",
+          "path": "src/banner.ts",
+          "first": 3,
+          "last": 4,
+          "label": "src/banner.ts:3-4",
+          "text": "This reads the cart twice.",
+          "quote": "",
+          "at": "2026-11-20T10:00:00.000Z",
+          "conversation": {
+            "key": "TEST-431",
+            "summary": "Add the greeting banner"
+          },
+          "resolved": {
+            "id": "a1",
+            "reason": "Read once now",
+            "at": "2026-11-20T11:00:00.000Z"
+          },
+          "replies": [
+            {
+              "id": "r1",
+              "by": "owner",
+              "text": "Thanks.",
+              "at": "2026-11-20T10:30:00.000Z"
+            }
+          ],
+          "replyable": false
+        },
+        {
+          "id": "s1",
+          "by": "owner",
+          "path": "src/banner.ts",
+          "first": 0,
+          "last": 0,
+          "whole": true,
+          "label": "src/banner.ts",
+          "text": "Split this file?",
+          "quote": "",
+          "replies": [],
+          "replyable": false
+        }
+      ],
+      "kept": [
+        {
+          "id": "s1",
+          "path": "src/banner.ts",
+          "line": 0,
+          "text": "",
+          "note": "Split this file?",
+          "whole": true,
+          "sentTo": "Add the greeting banner",
+          "sentKey": "TEST-431",
+          "sentAt": "2026-11-20T09:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "type": "compose",
+      "draft": {
+        "folder": "/repo",
+        "path": "src/banner.ts",
+        "first": 2,
+        "last": 4,
+        "text": "a\nb\nc",
+        "note": ""
+      },
+      "label": "src/banner.ts:2-4",
+      "conversations": [
+        {
+          "key": "TEST-431",
+          "summary": "Add the greeting banner"
+        }
+      ]
+    },
+    {
+      "type": "open",
+      "ids": ["a1", "s1"]
+    },
+    {
+      "type": "tabs",
+      "folder": "/repo",
+      "tabs": [
+        {
+          "path": "src/index.ts",
+          "name": "index.ts",
+          "folder": "src"
+        },
+        {
+          "path": "README.md",
+          "name": "README.md"
+        }
+      ],
+      "active": "README.md"
+    },
+    {
+      "type": "log",
+      "text": "host true run object hydrated true"
+    }
+  ],
+  "methods": {
+    "message": {
+      "path": "src/banner.ts",
+      "first": 2,
+      "last": 4,
+      "text": "a\nb\nc",
+      "note": "Why three?",
+      "replyTo": {
+        "id": "a1",
+        "text": "This reads the cart twice."
+      }
+    },
+    "sent": {
+      "folder": "/repo",
+      "comment": {
+        "id": "c1",
+        "path": "src/banner.ts",
+        "line": 2,
+        "endLine": 4,
+        "text": "a\nb\nc",
+        "note": "Why three?"
+      },
+      "to": {
+        "key": "TEST-431",
+        "summary": "Add the greeting banner"
+      }
+    },
+    "dismiss": {
+      "folder": "/repo",
+      "id": "s1"
+    },
+    "seed": {
+      "folder": "/repo",
+      "sent": [
+        {
+          "id": "s1",
+          "path": "src/banner.ts",
+          "line": 0,
+          "text": "",
+          "note": "Split this file?",
+          "whole": true,
+          "sentTo": "Add the greeting banner"
+        }
+      ]
+    },
+    "refresh": {},
+    "reveal": {
+      "line": 3
+    },
+    "openTab": {
+      "path": "src/index.ts"
+    },
+    "closeTab": {
+      "path": "src/index.ts"
+    },
+    "closeOtherTabs": {
+      "path": "README.md"
+    },
+    "run": "comment-lines"
+  },
+  "commands": [
+    "comment-lines",
+    "explain-this",
+    "fix-this",
+    "go-to-definition",
+    "find-files",
+    "search-code",
+    "save-file"
+  ]
+}

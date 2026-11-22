@@ -1,28 +1,19 @@
 import type { NativeTabs, TabActions } from '@visor/editor/host';
-import * as z from 'zod/mini';
 
-// What the editor's tabs do, while they're up, and the last report. There's one page in the app's
-// web view.
-let actions: TabActions | undefined;
-let reported: { report: string; tell: (message: unknown) => void } | undefined;
+import type { PhoneHost } from '@/web/commands/phone-host';
 
-/** Tells the app the open files again, which the tabs may have reported before it could hear. */
-export const retellTabs = () => reported?.tell(JSON.parse(reported.report));
+import { PhoneInputs } from './phone-protocol';
 
-/** The open files, handed to the iPhone app for the menu in its title, in place of the tab row. */
-export const phoneTabs = (tell: (message: unknown) => void): NativeTabs => {
-  let last = '';
+/**
+ * The open files, handed to the iPhone app for the menu in its title in place of the tab row, and
+ * what its picks there ask of the page, each checked as it comes in.
+ */
+export const phoneTabs = ({ report }: Pick<PhoneHost, 'report'>) => {
+  // What the editor's tabs do, while they're up.
+  let actions: TabActions | undefined;
 
-  return {
-    show: (folder, tabs, active) => {
-      const report = JSON.stringify({ type: 'tabs', folder, tabs, active });
-
-      if (report === last) return;
-
-      last = report;
-      reported = { report, tell };
-      tell(JSON.parse(report));
-    },
+  const tabs: NativeTabs = {
+    show: (folder, open, active) => report({ type: 'tabs', folder, tabs: open, active }),
     handle: (given) => {
       actions = given;
 
@@ -31,15 +22,13 @@ export const phoneTabs = (tell: (message: unknown) => void): NativeTabs => {
       };
     },
   };
-};
 
-const TabInputSchema = z.object({ path: z.string().check(z.minLength(1)) });
+  const methods = {
+    openTab: (input: unknown) => actions?.open(PhoneInputs.openTab.parse(input).path),
+    closeTab: (input: unknown) => actions?.close(PhoneInputs.closeTab.parse(input).path),
+    closeOtherTabs: (input: unknown) =>
+      actions?.closeOthers(PhoneInputs.closeOtherTabs.parse(input).path),
+  };
 
-const pathOf = (input: unknown) => TabInputSchema.parse(input).path;
-
-/** What the iPhone app's title menu asks of the page, each checked as it comes in. */
-export const phoneTabMethods = {
-  openTab: (input: unknown) => actions?.open(pathOf(input)),
-  closeTab: (input: unknown) => actions?.close(pathOf(input)),
-  closeOtherTabs: (input: unknown) => actions?.closeOthers(pathOf(input)),
+  return { tabs, methods };
 };

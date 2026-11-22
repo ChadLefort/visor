@@ -106,14 +106,7 @@
       ]
     },
     "order": ["s2", "s3", "a1", "s1", "a2"],
-    "labels": {
-      "s1": "src/banner.ts:3-4",
-      "s2": "src/banner.ts",
-      "s3": "src/banner.ts:1",
-      "a1": "src/banner.ts:3",
-      "a2": "src/banner.ts:7-9"
-    },
-    "replyable": ["s1", "a2"],
+    "resolvable": ["a2"],
     "threads": [
       {
         "id": "s1",
@@ -128,6 +121,7 @@
           "key": "TEST-431",
           "summary": "Add the greeting banner"
         },
+        "label": "src/banner.ts:3-4",
         "replies": [
           {
             "id": "r1",
@@ -141,7 +135,8 @@
             "text": "Fair.",
             "at": "2026-11-20T10:06:00.000Z"
           }
-        ]
+        ],
+        "replyable": true
       },
       {
         "id": "s2",
@@ -152,7 +147,9 @@
         "whole": true,
         "text": "Split this file?",
         "quote": "",
-        "replies": []
+        "label": "src/banner.ts",
+        "replies": [],
+        "replyable": false
       },
       {
         "id": "s3",
@@ -167,7 +164,9 @@
           "key": "TEST-431",
           "summary": "Add the greeting banner"
         },
-        "replies": []
+        "label": "src/banner.ts:1",
+        "replies": [],
+        "replyable": false
       },
       {
         "id": "a1",
@@ -187,7 +186,9 @@
           "reason": "changed the fallback",
           "at": "2026-11-20T08:30:00.000Z"
         },
-        "replies": []
+        "label": "src/banner.ts:3",
+        "replies": [],
+        "replyable": false
       },
       {
         "id": "a2",
@@ -202,7 +203,9 @@
           "key": "TEST-431",
           "summary": "Add the greeting banner"
         },
-        "replies": []
+        "label": "src/banner.ts:7-9",
+        "replies": [],
+        "replyable": true
       }
     ]
   }

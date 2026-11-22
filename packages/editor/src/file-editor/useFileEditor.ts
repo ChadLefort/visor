@@ -65,7 +65,7 @@ const useHeadMoves = (session: FileSession, folder: string, path: string) => {
 
 const useFileSession = ({ folder, file, colors, line, theme, vim, readOnly }: Options) => {
   const client = useQueryClient();
-  const { agent, navigation, nativeComments } = useEditorHost();
+  const { agent, navigation, surface } = useEditorHost();
 
   const [session] = useState(() =>
     createFileSession({
@@ -77,7 +77,7 @@ const useFileSession = ({ folder, file, colors, line, theme, vim, readOnly }: Op
       vim,
       readOnly,
       agent: agent(client, folder),
-      ...(nativeComments ? { native: nativeComments } : {}),
+      ...(surface ? { native: surface.comments } : {}),
       navigation,
       files: {
         read: (path) => client.fetchQuery({ ...codeFileOptions(folder, path), staleTime: 0 }),

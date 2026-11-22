@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/only-export-components -- The finder mode ids sit beside the finder. */
 import { useQuery } from '@tanstack/react-query';
 import type { CodeFolder, CodeSearch } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
@@ -13,6 +12,7 @@ import { CodeFile } from '../browser/CodeFile';
 import { useEditorHost } from '../host';
 import { codeSearchOptions } from '../queries';
 import { editorSettings } from '../settings/store';
+import { FIND_FILES, SEARCH_CODE } from '../tab-commands';
 import {
   FinderControls,
   FinderKeys,
@@ -27,8 +27,6 @@ import { renderReplaceRow, ReplaceBar, ReplaceChoices } from './ReplaceParts';
 import { useReplace } from './useReplace';
 import './assets/finder.css';
 
-export const FIND_FILES = 'find-files';
-export const SEARCH_CODE = 'search-code';
 const REPLACE_CODE = 'replace-code';
 
 const emptyText = (picker: Picker, query: string, pending: boolean, result?: CodeSearch) => {

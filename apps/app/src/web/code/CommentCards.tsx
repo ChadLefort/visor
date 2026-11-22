@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { addSnippet, dismissSent, snippetLocation } from '@visor/editor/comments/snippets';
+import { snippetLocation } from '@visor/editor/comments/review';
+import { addSnippet, dismissSent } from '@visor/editor/comments/snippets';
 import type { AgentCard, SentCard, ThreadReply } from '@visor/editor/host';
 import type { AgentComment } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
@@ -23,7 +24,6 @@ import {
   type AgentCommentChange,
   agentCommentChanges,
   AgentCommentChangeSchema,
-  agentLabel,
   applyCommentChange,
   quoted,
   resolvedStatus,
@@ -209,7 +209,7 @@ const useAgentCommentChange = (folder: string, key: string) => {
       key,
       action,
       id: comment.id,
-      label: agentLabel(comment),
+      label: snippetLocation(comment),
       at: new Date().toISOString(),
     });
 };
@@ -253,7 +253,7 @@ export const AgentCommentCard: FC<AgentCommentCardProps> = ({
   return (
     <ReviewCommentCard
       agent
-      label={agentLabel(comment)}
+      label={snippetLocation(comment)}
       text={comment.text}
       status={resolvedStatus(thread)}
       resolved={Boolean(thread.resolved)}

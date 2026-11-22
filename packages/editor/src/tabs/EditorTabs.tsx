@@ -424,7 +424,6 @@ type NativeTabOptions = {
   closeSaved: (paths: string[]) => void;
 };
 
-// An app that lists the open files itself hears what they are and picks among them.
 const useNativeTabs = ({
   native,
   folder,
@@ -463,12 +462,12 @@ const useNativeTabs = ({
 
 /**
  * The files open in this project, which stay open whichever project you're in. An app that lists
- * them itself (`nativeTabs`) gets them in place of the row.
+ * them itself (its `surface`) gets them in place of the row.
  */
 export const EditorTabs: FC<EditorTabsProps> = (props) => {
   const { folder, file, onOpen } = props;
   const { paths } = useFolderTabs(folder);
-  const { nativeTabs } = useEditorHost();
+  const nativeTabs = useEditorHost().surface?.tabs;
   const closing = useTabClosing(props);
   const { close, closeSaved, closeAll } = closing;
   const [listing, setListing] = useState(false);

@@ -1,53 +1,68 @@
-import type { QueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
+import { watchSelection } from '@visor/editor/file-editor/selection-watch';
 import { runCommand } from '@visor/ui/commands/registry';
 import { param, searchSchema } from '@visor/ui/search-params';
-import { createContext, use, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, use, useState, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
 
-type PhoneBridge = { postMessage: (message: unknown) => void };
+import { PhoneInputs, type PhoneMessage, type PhoneMethods } from '@/web/code/phone-protocol';
 
-type PhoneMethods = Record<string, (input: unknown) => unknown>;
+type PhoneBridge = { postMessage: (message: PhoneMessage) => void };
 
-type PhoneWindow = {
+export type PhoneWindow = {
   webkit?: { messageHandlers?: { visorEditor?: PhoneBridge } };
   visorPhone?: PhoneMethods;
+  document?: Document;
 };
 
 /** The iPhone app opens the editor with `?phone=true`, so its first paint already leaves out what the app's bar replaces. */
 export const PhoneHostSearchSchema = searchSchema({ phone: param(z.literal(true)) });
-
-let bridge: PhoneBridge | undefined;
-
-/** Tells the iPhone app something, when the page is in it. */
-export const tellPhone = (message: unknown) => bridge?.postMessage(message);
 
 /**
  * The iPhone app's editor shows the Code view in a web view under its own bar. There, the page hides
  * the rows that bar stands in for (phone-host.css), lets the app run what the page offers, like
  * Comment on these lines from the iPhone's edit menu, hands comments to the app's own sheets
  * (`code/phone-comments.ts`) and the open files to its title menu (`code/phone-tabs.ts`). Nothing
- * changes anywhere else.
+ * changes anywhere else. The app adds its handler before the page loads, so anything told reaches it.
  */
-export const startPhoneHost = (win: PhoneWindow, methods: PhoneMethods) => {
-  bridge = win.webkit?.messageHandlers?.visorEditor;
+export const createPhoneHost = (win: PhoneWindow) => {
+  const bridge = () => win.webkit?.messageHandlers?.visorEditor;
+  const last = new Map<PhoneMessage['type'], string>();
+  const tell = (message: PhoneMessage) => bridge()?.postMessage(message);
 
-  if (!bridge) return false;
+  /** Tells the app what's showing now, unless it's what it last heard of the kind. */
+  const report = (message: PhoneMessage) => {
+    const json = JSON.stringify(message);
 
-  win.visorPhone = { ...methods, run: (command) => runCommand(z.string().parse(command)) };
-  bridge.postMessage({ type: 'ready' });
+    if (last.get(message.type) === json) return;
 
-  return true;
+    last.set(message.type, json);
+    // The app gets the JSON's copy, without the fields left undefined.
+    tell(JSON.parse(json));
+  };
+
+  /** Answers the app's calls, and says it's ready for them, when the page is in it. */
+  const serve = (methods: Omit<PhoneMethods, 'run'>) => {
+    const found = bridge();
+
+    if (!found) return false;
+
+    win.visorPhone = {
+      ...methods,
+      run: (command) => runCommand(PhoneInputs.run.parse(command)),
+    };
+
+    if (win.document)
+      watchSelection(win.document, (selected) => report({ type: 'selection', selected }));
+
+    found.postMessage({ type: 'ready' });
+
+    return true;
+  };
+
+  return { tell, report, serve };
 };
 
-// Comments and tabs come with the Code view's code, which the root doesn't load.
-const hostEditor = (win: PhoneWindow, client: QueryClient, reveal: (line: number) => void) =>
-  void Promise.all([import('@/web/code/phone-comments'), import('@/web/code/phone-tabs')]).then(
-    ([{ phoneCommentMethods }, { phoneTabMethods, retellTabs }]) => {
-      if (startPhoneHost(win, { ...phoneCommentMethods(client, reveal), ...phoneTabMethods }))
-        retellTabs();
-    },
-  );
+export type PhoneHost = ReturnType<typeof createPhoneHost>;
 
 export const PhoneHostContext = createContext(false);
 
@@ -61,22 +76,10 @@ const hasBridge = () => Boolean((window as PhoneWindow).webkit?.messageHandlers?
  * Whether the page is in the app: asked for in the address it opened with, or found once the page is
  * up. It stays, since moving around the Code view drops the address's flag.
  */
-export const usePhoneHost = (asked: boolean, client: QueryClient) => {
-  const router = useRouter();
+export const usePhoneHost = (asked: boolean) => {
   const [opened] = useState(asked);
   // The server can't know, so the page finds it once it's hydrated.
   const found = useSyncExternalStore(unchanging, hasBridge, () => false);
-
-  useLayoutEffect(() => {
-    const win = window as PhoneWindow;
-
-    if (!hasBridge()) return;
-
-    const reveal = (line: number) =>
-      void router.navigate({ to: '/code', search: (previous) => ({ ...previous, line }) });
-
-    hostEditor(win, client, reveal);
-  }, [router, client]);
 
   return opened || found;
 };

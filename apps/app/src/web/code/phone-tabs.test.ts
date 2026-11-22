@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { phoneTabMethods, phoneTabs, retellTabs } from './phone-tabs';
+import { recordingPhone } from '@/web/commands/phone-host.fixture';
+
+import { phoneTabs } from './phone-tabs';
 
 const TABS = [
   { path: 'src/a.ts', name: 'a.ts' },
@@ -9,8 +11,8 @@ const TABS = [
 ];
 
 test('tells the app the open files and the one showing, once for each change', () => {
-  const told: unknown[] = [];
-  const tabs = phoneTabs((message) => told.push(message));
+  const { told, host } = recordingPhone();
+  const { tabs } = phoneTabs(host);
 
   tabs.show('/repo', TABS, 'src/a.ts');
   tabs.show('/repo', TABS, 'src/a.ts');
@@ -24,7 +26,7 @@ test('tells the app the open files and the one showing, once for each change', (
 
 test("the app's picks reach the tabs while they're up, and nothing after", () => {
   const done: string[] = [];
-  const tabs = phoneTabs(() => {});
+  const { tabs, methods } = phoneTabs(recordingPhone().host);
 
   const letGo = tabs.handle({
     open: (path) => done.push(`open ${path}`),
@@ -32,28 +34,25 @@ test("the app's picks reach the tabs while they're up, and nothing after", () =>
     closeOthers: (path) => done.push(`others ${path}`),
   });
 
-  phoneTabMethods.openTab({ path: 'src/a.ts' });
-  phoneTabMethods.closeTab({ path: 'src/b.ts' });
-  phoneTabMethods.closeOtherTabs({ path: 'src/a.ts' });
-  expect(() => phoneTabMethods.openTab({ path: '' })).toThrow();
-  expect(() => phoneTabMethods.closeTab('src/a.ts')).toThrow();
+  methods.openTab({ path: 'src/a.ts' });
+  methods.closeTab({ path: 'src/b.ts' });
+  methods.closeOtherTabs({ path: 'src/a.ts' });
+  expect(() => methods.openTab({ path: '' })).toThrow();
+  expect(() => methods.closeTab('src/a.ts')).toThrow();
   letGo();
-  phoneTabMethods.openTab({ path: 'src/c.ts' });
+  methods.openTab({ path: 'src/c.ts' });
 
   expect(done).toEqual(['open src/a.ts', 'close src/b.ts', 'others src/a.ts']);
 });
 
-test('tells the app again what the tabs said before it was listening', () => {
-  const told: unknown[] = [];
-  let listening = false;
-  const tabs = phoneTabs((message) => listening && told.push(message));
+test('two pages keep their own tabs', () => {
+  const done: string[] = [];
+  const first = phoneTabs(recordingPhone().host);
+  const second = phoneTabs(recordingPhone().host);
+  const noop = () => {};
 
-  tabs.show('/repo', TABS, 'src/a.ts');
-  tabs.show('/repo', TABS, 'src/a.ts');
-  expect(told).toEqual([]);
+  first.tabs.handle({ open: (path) => done.push(`first ${path}`), close: noop, closeOthers: noop });
+  second.methods.openTab({ path: 'src/a.ts' });
 
-  listening = true;
-  retellTabs();
-
-  expect(told).toEqual([{ type: 'tabs', folder: '/repo', tabs: TABS, active: 'src/a.ts' }]);
+  expect(done).toEqual([]);
 });

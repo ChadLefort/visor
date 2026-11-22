@@ -1,5 +1,10 @@
-import { commentItem, formatReviewItems, type ReviewItem } from '@visor/editor/comments/review';
-import { snippetLocation, snippetMessage } from '@visor/editor/comments/snippets';
+import {
+  commentItem,
+  formatReviewItems,
+  type ReviewItem,
+  snippetLocation,
+  snippetMessage,
+} from '@visor/editor/comments/review';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 

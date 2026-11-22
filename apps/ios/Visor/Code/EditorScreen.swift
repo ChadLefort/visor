@@ -52,7 +52,7 @@ struct EditorScreen: View {
       // A Visor without the phone host runs none of these, so they wait for it.
       if editor.selected && editor.ready {
         HStack(spacing: 4) {
-          ForEach([EditorBridge.Command.comment, .explain, .fix, .definition], id: \.self) { command in
+          ForEach([EditorCommand.comment, .explain, .fix, .definition], id: \.self) { command in
             Button {
               editor.run(command)
             } label: {
@@ -96,14 +96,14 @@ struct EditorScreen: View {
 
         Menu("More", systemImage: "ellipsis") {
           if editor.ready {
-            ForEach([EditorBridge.Command.findFiles, .search], id: \.self) { command in
+            ForEach([EditorCommand.findFiles, .search], id: \.self) { command in
               Button(command.title, systemImage: command.symbol) { editor.run(command) }
             }
 
             Divider()
 
             // The same actions on the cursor's line when nothing is selected.
-            ForEach([EditorBridge.Command.comment, .explain, .fix, .definition, .save], id: \.self) { command in
+            ForEach([EditorCommand.comment, .explain, .fix, .definition, .save], id: \.self) { command in
               Button(command.title, systemImage: command.symbol) { editor.run(command) }
             }
 

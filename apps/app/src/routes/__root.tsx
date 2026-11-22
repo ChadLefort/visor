@@ -80,7 +80,7 @@ const RootPage = () => {
   const desktop = Boolean(useDesktopBridge());
 
   const { queryClient } = Route.useRouteContext();
-  const phone = usePhoneHost(Route.useSearch().phone === true, queryClient);
+  const phone = usePhoneHost(Route.useSearch().phone === true);
 
   return (
     <html lang="en" data-phone-host={phone ? '' : undefined}>

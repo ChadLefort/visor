@@ -1,6 +1,6 @@
 import type { Text } from '@codemirror/state';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
-import { type CodeComment, commentEndLine } from '@visor/shared/code/comments';
+import { type CodeComment, commentEndLine, commentLine } from '@visor/shared/code/comments';
 import type { AgentComment } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 
@@ -259,7 +259,7 @@ const snippetOf = ({ view, path }: FileSession, { first, last, note, id, whole }
   view && {
     ...(id ? { id } : {}),
     path,
-    line: whole ? 0 : first,
+    line: commentLine({ first, whole }),
     text: whole ? '' : lineText(view.state.doc, first, last),
     ...(note ? { note } : {}),
     ...(whole ? { whole } : {}),

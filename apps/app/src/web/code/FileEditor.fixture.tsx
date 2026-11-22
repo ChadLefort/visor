@@ -23,12 +23,13 @@ import { setKeybindings } from '@visor/ui/keys/keymap';
 import { FileSearch } from 'lucide-react';
 import { useState } from 'react';
 
+import { recordingPhone } from '@/web/commands/phone-host.fixture';
 import { setVimMode } from '@/web/keys/vim-preference';
 import { LeaderKeys } from '@/web/vim/LeaderKeys';
 
 import { sendToConversation } from './ask-agent';
 import { editorHost } from './editor-host';
-import { phoneComments } from './phone-comments';
+import { phoneEditor } from './phone-editor';
 import { SnippetChips } from './SnippetChips';
 
 // A test can ask for another file, or for Vim off, in the page's address.
@@ -149,7 +150,7 @@ const Editor = () => {
 };
 
 // `?phone` hosts the editor as the iPhone app does, with what the page tells the app kept here.
-const toPhone: unknown[] = [];
+const { told: toPhone, host: phoneHost } = recordingPhone();
 const phone = asked.has('phone');
 
 if (phone) document.documentElement.setAttribute('data-phone-host', '');
@@ -157,7 +158,7 @@ if (phone) document.documentElement.setAttribute('data-phone-host', '');
 Object.assign(window, { toPhone });
 
 const host = phone
-  ? { ...editorHost, nativeComments: phoneComments(client, (message) => toPhone.push(message)) }
+  ? { ...editorHost, surface: phoneEditor(client, () => {}, phoneHost).surface }
   : editorHost;
 
 const element = document.body.appendChild(document.createElement('main'));

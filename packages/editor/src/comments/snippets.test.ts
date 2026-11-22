@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { snippetLocation, snippetMessage } from './review';
 import {
   addSnippet,
   dismissSent,
@@ -9,8 +10,6 @@ import {
   pendingSnippets,
   removeSnippets,
   sentComments,
-  snippetLocation,
-  snippetMessage,
   subscribeSnippets,
 } from './snippets';
 

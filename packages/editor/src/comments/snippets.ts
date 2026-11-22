@@ -1,4 +1,4 @@
-import { type CodeComment, commentEndLine } from '@visor/shared/code/comments';
+import type { CodeComment } from '@visor/shared/code/comments';
 import { isRecordOf, persistedStore } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
@@ -221,33 +221,4 @@ export const moveSnippetFiles = (folder: string, moved: (path: string) => string
     pending: pendingSnippets(folder).map(along),
     sent: sentComments(folder).map(along),
   });
-};
-
-/** Where a snippet came from, as `src/app.ts:4` or `src/app.ts:4-6`. */
-export const snippetLocation = (
-  comment: Pick<CodeComment, 'path' | 'line' | 'endLine' | 'text' | 'whole'>,
-) => {
-  const { path, line, whole } = comment;
-
-  if (whole) return path;
-
-  const last = commentEndLine(comment);
-
-  return last === line ? `${path}:${line}` : `${path}:${line}-${last}`;
-};
-
-// A fence longer than any run of backticks in the code, so the code can't close it.
-const fenceFor = (text: string) => {
-  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(([run]) => run.length));
-
-  return '`'.repeat(Math.max(3, longest + 1));
-};
-
-export const snippetMessage = (snippet: CodeComment) => {
-  if (snippet.whole) return `\`${snippet.path}\``;
-
-  const fence = fenceFor(snippet.text);
-  const language = /\.(\w+)$/.exec(snippet.path)?.[1] ?? '';
-
-  return `\`${snippetLocation(snippet)}\`\n${fence}${language}\n${snippet.text}\n${fence}`;
 };

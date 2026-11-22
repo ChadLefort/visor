@@ -63,24 +63,24 @@ extension EditorBridge {
       try await $0.send(AppModel.path(key, "code-comment"), Change(action: action, id: thread.id))
     }
 
-    if changed != nil { _ = try? await call("refresh") }
+    if changed != nil { _ = try? await call(.refresh) }
   }
 
   /// Takes one of the owner's comments off the file. It's only the page's to forget.
   func dismiss(_ thread: CodeThread) async {
-    _ = try? await call("dismiss", ["folder": folder, "id": thread.id])
+    _ = try? await call(.dismiss, ["folder": folder, "id": thread.id])
   }
 
   /// Scrolls the page to a thread's lines.
   func reveal(_ thread: CodeThread) async {
-    _ = try? await call("reveal", ["line": max(thread.first, 1)])
+    _ = try? await call(.reveal, ["line": max(thread.first, 1)])
   }
 
   private func post(_ lines: Lines, to: CodeConversation?, app: AppModel) async -> Bool {
     let written: Written
 
     do {
-      written = try Self.decoded(Written.self, await call("message", Self.object(lines)))
+      written = try Self.decoded(Written.self, await call(.message, Self.object(lines)))
     } catch {
       app.failure = "Couldn't write the comment: \(error.localizedDescription)"
 
@@ -104,7 +104,7 @@ extension EditorBridge {
 
     guard let went else { return false }
 
-    _ = try? await call("sent", Self.object(Sent(folder: folder, comment: written.comment, to: went)))
+    _ = try? await call(.sent, Self.object(Sent(folder: folder, comment: written.comment, to: went)))
 
     return true
   }
@@ -174,7 +174,7 @@ struct CommentComposer: View {
     NavigationStack {
       List {
         if !request.draft.text.isEmpty {
-          Section(request.draft.label) { QuotedLines(text: request.draft.text) }
+          Section(request.label) { QuotedLines(text: request.draft.text) }
             .listRowBackground(Palette.panel)
         }
 
@@ -288,7 +288,7 @@ struct CommentThreadView: View {
           .foregroundStyle(Palette.green)
         }
 
-        if thread.takesReply { replyField(thread) }
+        if thread.replyable { replyField(thread) }
       } footer: {
         if let conversation = thread.conversation {
           Text(thread.fromAgent ? "From \(conversation.summary)" : "Sent to \(conversation.summary)")

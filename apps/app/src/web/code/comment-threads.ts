@@ -1,14 +1,8 @@
-import {
-  dismissSent,
-  keepSent,
-  markSent,
-  type SentComment,
-  useSentComments,
-} from '@visor/editor/comments/snippets';
+import { type SentComment, useSentComments } from '@visor/editor/comments/snippets';
 import type { AgentCard, CommentThread, SentCard, ThreadReply } from '@visor/editor/host';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/dashboard';
-import type { AgentComment, Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import type { FC, ReactNode } from 'react';
 import * as z from 'zod/mini';
 
@@ -108,9 +102,6 @@ export const resolvedStatus = ({ resolved }: CommentThread) => {
   return resolved.reason ? `Resolved: ${resolved.reason}` : 'Resolved';
 };
 
-export const agentLabel = ({ path, line, endLine }: AgentComment) =>
-  line === endLine ? `${path}:${line}` : `${path}:${line}-${endLine}`;
-
 type FolderCommentsList = { sent: SentCard[]; agent: AgentCard[] };
 
 /** Sent comments and the agent's in a folder, each with its thread. */
@@ -156,56 +147,3 @@ export const FolderComments: FC<{
   folder: string;
   children: (comments: FolderCommentsList) => ReactNode;
 }> = ({ folder, children }) => children(useFolderComments(folder));
-
-const CodeCommentSchema = z.object({
-  id: z.string(),
-  path: z.string(),
-  line: z.int(),
-  text: z.string(),
-  note: z.optional(z.string()),
-  endLine: z.optional(z.int()),
-  whole: z.optional(z.literal(true)),
-  replyTo: z.optional(z.object({ id: z.string(), text: z.string() })),
-});
-
-const SentInputSchema = z.object({
-  folder: z.string(),
-  comment: CodeCommentSchema,
-  to: z.object({ key: z.string(), summary: z.string() }),
-});
-
-const SeedInputSchema = z.object({
-  folder: z.string(),
-  sent: z.array(
-    z.extend(CodeCommentSchema, {
-      sentTo: z.string(),
-      sentKey: z.optional(z.string()),
-      sentAt: z.optional(z.string()),
-    }),
-  ),
-});
-
-/**
- * The iPhone app's changes to the sent comments this page keeps (`code/phone-comments.ts`): one it
- * sent, one it dismissed, and those it kept from before, each checked as it comes in. Sent says where
- * it went.
- */
-export const phoneSentComments = {
-  sent: (input: unknown) => {
-    const { folder, comment, to } = SentInputSchema.parse(input);
-
-    markSent(folder, [comment], to);
-
-    return to.key;
-  },
-  dismiss: (input: unknown) => {
-    const { folder, id } = z.object({ folder: z.string(), id: z.string() }).parse(input);
-
-    dismissSent(folder, id);
-  },
-  seed: (input: unknown) => {
-    const { folder, sent } = SeedInputSchema.parse(input);
-
-    keepSent(folder, sent);
-  },
-};
