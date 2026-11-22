@@ -16,11 +16,11 @@ import {
   createWriteTool,
   type ImageProcessor,
 } from '@earendil-works/pi-durable/tools';
+import { contains } from '@visor/shared/paths.node';
 
 import { memoPromise } from '@/server/cache/promises';
 import { councilMemberRule, ownWorktree } from '@/server/council/access';
 import { canonicalPath, FileAccessDenied, fileEnvironment } from '@/server/files/access';
-import { contains } from '@/server/files/paths';
 import type { FolderInstructionsNote } from '@/server/instructions/project-instructions';
 import { readOwnedItem } from '@/server/workflow/documents';
 import { keepsToWorktree } from '@/server/workflow/guard';

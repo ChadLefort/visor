@@ -4,7 +4,7 @@ import {
   makePrivateFolder,
   moveEntry,
   type Platform,
-} from '../../apps/app/src/server/files/entries';
+} from '@visor/shared/profile-files.node';
 
 /** What was running before the tool stopped Visor, so it starts only that again. */
 export type Stopped = { app: boolean; service: boolean; backend: boolean };

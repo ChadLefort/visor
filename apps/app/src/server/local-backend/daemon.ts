@@ -54,7 +54,7 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     { prepareSharedProfile },
     { startDesktopApplication },
     { keepBackendLogRotated },
-    { builtFrom, checkoutCommit, FROM_SOURCE },
+    { builtFrom },
     { backUpAtStart },
     { isSharedProfile },
     { homeDirectory },
@@ -68,7 +68,7 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     import('@/server/backups/startup'),
     import('@/server/backups/place'),
     import('@/server/runtime/home'),
-    import('@/server/files/entries'),
+    import('@visor/shared/profile-files.node'),
   ]);
 
   markStartup('daemon code');
@@ -78,15 +78,9 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
   const resourcesPath = options.resourcesPath ?? defaultBackendResources();
   const build = await builtFrom(resourcesPath);
 
-  // Backups and restores happen here, before anything has the profile open. Run from a checkout,
-  // its commit names the build, so a service that moves to a new commit backs up first.
+  // Backups and restores happen here, before anything has the profile open.
   if (isSharedProfile(profilePath, home))
-    await backUpAtStart({
-      home,
-      platform: hostPlatform(),
-      now: () => new Date(),
-      build: (build === FROM_SOURCE && (await checkoutCommit(resourcesPath))) || build,
-    });
+    await backUpAtStart({ home, platform: hostPlatform(), now: () => new Date(), build });
 
   keepBackendLogRotated(profilePath);
   noteStartupBuild(build);

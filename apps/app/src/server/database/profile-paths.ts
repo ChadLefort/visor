@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { VISOR_PROFILE } from '@visor/shared/profile-layout';
 
 import { homeDirectory } from '../runtime/home';
 
@@ -31,7 +32,7 @@ export const profilePaths = (database: string) => profileFolders(dirname(databas
 
 /** The private profile every Visor on this machine shares, unless it's given another root. */
 export const sharedProfilePaths = (home = homeDirectory()) => {
-  const root = join(home, '.config/visor');
+  const root = join(home, VISOR_PROFILE);
 
   return {
     root,

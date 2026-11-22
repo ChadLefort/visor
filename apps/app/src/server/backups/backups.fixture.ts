@@ -2,10 +2,10 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { hostPlatform } from '@/server/files/entries';
+import { hostPlatform } from '@visor/shared/profile-files.node';
+import { PI_AGENT } from '@visor/shared/profile-layout';
 
 import type { BackupPlace } from './backups';
-import { PI_AGENT } from './place';
 
 /** A pretend home under the system's temporary folder, removed by `using`'s end. */
 export const temporaryHome = async () => {

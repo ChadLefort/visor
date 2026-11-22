@@ -1,9 +1,9 @@
 import { lstat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { checkInside } from '../files/entries';
-import { contains } from '../files/paths';
-import { PI_AGENT, VISOR_PROFILE } from './place';
+import { contains } from '@visor/shared/paths.node';
+import { checkInside } from '@visor/shared/profile-files.node';
+import { PI_AGENT, VISOR_PROFILE } from '@visor/shared/profile-layout';
 
 /** Where a backup's two parts live now: Visor's profile, and Pi's agent folder. */
 export type BackupSources = { home: string; agent: string };

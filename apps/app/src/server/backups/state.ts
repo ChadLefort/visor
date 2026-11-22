@@ -8,11 +8,10 @@ import {
   BackupSettingsSchema,
   DEFAULT_BACKUP_SETTINGS,
 } from '@visor/shared/backups';
+import { isFolder, makePrivateFolder } from '@visor/shared/profile-files.node';
+import { backupsFolder } from '@visor/shared/profile-folders.node';
 import * as z from 'zod/mini';
 
-import { isFolder, makePrivateFolder } from '@/server/files/entries';
-
-import { backupsFolder } from './place';
 import { readRecord, writeRecord } from './records';
 
 const PendingSchema = z.discriminatedUnion('action', [

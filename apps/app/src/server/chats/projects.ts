@@ -3,6 +3,7 @@ import { basename } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import { type Conversation, defineDoc, type Harness } from '@earendil-works/pi-durable';
+import { contains } from '@visor/shared/paths.node';
 import {
   defaultWorktreeFolder,
   type EditProjectDto,
@@ -15,7 +16,6 @@ import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { Project, RefusedProject } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { contains } from '@/server/files/paths';
 import {
   checkOwnerFolder,
   checkOwnerTarget,

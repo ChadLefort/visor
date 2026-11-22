@@ -3,15 +3,16 @@ import { statfs } from 'node:fs/promises';
 import { getLogger } from '@logtape/logtape';
 import type { BackupMade, BackupResult } from '@visor/shared/backups';
 import { knownCommit } from '@visor/shared/build-version';
+import { type Platform } from '@visor/shared/profile-files.node';
+import { backupsFolder } from '@visor/shared/profile-folders.node';
 
 import { PROFILE_LOCK_STALE_MS, profileHeld } from '@/server/database/owned-store';
 import { sharedProfilePaths } from '@/server/database/profile-paths';
-import type { Platform } from '@/server/files/entries';
 import { configureLogging } from '@/server/logging/logging';
 
 import { type BackupPlace, createBackup, pruneAutomatic, removeUnfinished } from './backups';
 import { backupParts, copySize, piLeftOutNote } from './contents';
-import { backupsFolder, piAgentFolder } from './place';
+import { piAgentFolder } from './place';
 import { restoreFromBackup, restoreSize } from './restore';
 import {
   clearPending,

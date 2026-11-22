@@ -1,14 +1,6 @@
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { join, relative } from 'node:path';
 
-/** Whether `folder` is `target` or holds it, by path alone: links aren't followed. */
-export const contains = (folder: string, target: string) => {
-  // Only `..` itself or a path through it leaves the folder; a name like `..private` is inside.
-  const inside = relative(resolve(folder), resolve(target));
-
-  return (
-    inside === '' || (!isAbsolute(inside) && inside !== '..' && !inside.startsWith(`..${sep}`))
-  );
-};
+import { contains } from '@visor/shared/paths.node';
 
 /** `path` with a leading `~` read as `home`. */
 export const expandHome = (path: string, home: string) =>

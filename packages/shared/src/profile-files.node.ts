@@ -1,7 +1,7 @@
 import { lstat, mkdir, rename } from 'node:fs/promises';
 import { dirname, isAbsolute, normalize } from 'node:path';
 
-import { contains } from './paths';
+import { contains } from './paths.node';
 
 export type Platform = 'darwin' | 'linux';
 
@@ -46,12 +46,6 @@ export const makePrivateFolder = async (path: string) => {
 
   await mkdir(path, { mode: 0o700 });
 };
-
-const two = (value: number) => String(value).padStart(2, '0');
-
-/** `YYYYMMDD-HHMMSS` in local time. */
-export const stamp = (date: Date) =>
-  `${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}-${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}`;
 
 // Clones on APFS and on Linux file systems with reflinks, so a copy costs almost nothing until
 // files change. Links are copied as links and modes are kept.

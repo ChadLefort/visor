@@ -1,5 +1,6 @@
 import type { BackupResult, BackupSettings, BackupsView } from '@visor/shared/backups';
 import type { BackendStatus } from '@visor/shared/link';
+import { currentStash } from '@visor/shared/profile-folders.node';
 import { RequestError } from '@visor/shared/responses';
 
 import type { BackendRestart } from '@/server/local-backend/restart';
@@ -15,7 +16,6 @@ import {
   writePending,
   writeSettings,
 } from './state';
-import { currentStash } from './trial';
 
 type BackupServiceOptions = {
   /** The home the daemon backs up from, as it resolved it. */

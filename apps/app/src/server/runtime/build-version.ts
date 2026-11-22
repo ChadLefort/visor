@@ -5,14 +5,8 @@ import * as z from 'zod/mini';
 
 const RecordSchema = z.object({ visorBuild: BuildVersionSchema });
 
-/** What `builtFrom` says of a backend run from a checkout, which has no build record. */
-export const FROM_SOURCE = 'from source';
-
-/** What `builtFrom` says of a build record it can't read. */
-export const UNRECORDED = 'unrecorded';
-
 /** The short commit of the checkout holding `folder`, or undefined when git can't say. */
-export const checkoutCommit = async (folder: string) => {
+const checkoutCommit = async (folder: string) => {
   try {
     const git = Bun.spawn(['git', '-C', folder, 'rev-parse', '--short=9', 'HEAD'], {
       stdin: 'ignore',
@@ -32,14 +26,15 @@ export const checkoutCommit = async (folder: string) => {
 
 /**
  * Which build this backend runs, as the app's `build.json` beside its resources records it: its
- * version and commit, like `0.1.0 (abc123def)`. Run from a checkout there's no record.
+ * version and commit, like `0.1.0 (abc123def)`. Run from a checkout there's no record, and the
+ * checkout's commit names it, so a service that moves to a new commit counts as an update.
  */
 export const builtFrom = async (resourcesPath: string) => {
   const file = Bun.file(join(resourcesPath, '..', 'build.json'));
 
-  if (!(await file.exists())) return FROM_SOURCE;
+  if (!(await file.exists())) return (await checkoutCommit(resourcesPath)) ?? 'from source';
 
   const record = RecordSchema.safeParse(await file.json().catch(() => undefined));
 
-  return record.success ? describeBuild(record.data.visorBuild) : UNRECORDED;
+  return record.success ? describeBuild(record.data.visorBuild) : 'unrecorded';
 };

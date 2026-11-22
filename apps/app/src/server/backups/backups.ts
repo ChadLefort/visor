@@ -8,7 +8,6 @@ import {
   BackupRecordSchema,
 } from '@visor/shared/backups';
 import { knownCommit } from '@visor/shared/build-version';
-
 import {
   checkInside,
   cloneCopy,
@@ -16,12 +15,12 @@ import {
   makePrivateFolder,
   moveEntry,
   type Platform,
-  stamp,
-} from '../files/entries';
+} from '@visor/shared/profile-files.node';
+import { backupsFolder, currentStash } from '@visor/shared/profile-folders.node';
+import { stamp, stampedAt } from '@visor/shared/profile-layout';
+
 import { backupParts, type BackupSources, entriesOf, piLeftOut, sizeOf } from './contents';
-import { backupsFolder } from './place';
 import { readRecord, writeRecord } from './records';
-import { currentStash } from './trial';
 
 /** Whose files a backup or restore works on, and the clock that names what it makes. */
 export type BackupPlace = BackupSources & { platform: Platform; now: () => Date };
@@ -111,18 +110,13 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
   return { name, folder, piLeftOut: piLeftOut(place) };
 };
 
-const STAMP_LENGTH = stamp(new Date(0)).length;
-
-// A backup the profile tool made before backups said who made them: its name has the rest. The
-// stamp is local time, which a date-time with no zone reads as.
+// A backup the profile tool made before backups said who made them: its name has the rest.
 const recordFromName = (name: string): BackupRecord => {
-  const at = name.slice(0, STAMP_LENGTH);
-  const commit = name.slice(STAMP_LENGTH + 1);
-  const local = `${at.slice(0, 4)}-${at.slice(4, 6)}-${at.slice(6, 8)}T${at.slice(9, 11)}:${at.slice(11, 13)}:${at.slice(13, 15)}`;
+  const commit = name.slice(stamp(new Date(0)).length + 1);
 
   return {
     made: 'manual',
-    at: new Date(local).toISOString(),
+    at: (stampedAt(name) ?? new Date(0)).toISOString(),
     ...(commit ? { build: commit } : {}),
   };
 };
