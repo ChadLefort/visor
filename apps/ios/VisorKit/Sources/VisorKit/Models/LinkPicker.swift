@@ -4,7 +4,7 @@ import Foundation
 public enum LinkKind: String, CaseIterable, Sendable {
   case todo, event, chat, ticket, pull, project, url
 
-  /// What the picker's title calls one.
+  /// What one is called, as the web picker's title names it.
   public var one: String {
     switch self {
     case .pull: "pull request"
@@ -247,13 +247,6 @@ public struct LinkOffer: Decodable, Sendable {
       case .url: web
       }
     }
-  }
-
-  /// "Link a chat", "Link an event, ticket or project".
-  public var title: String {
-    let kinds = Self.listed(kinds.map(\.one), last: "or")
-
-    return "Link \(kinds.first.map { "aeiou".contains($0) } == true ? "an" : "a") \(kinds)"
   }
 
   /// "Search tickets and pull requests", or just "Search" past the two kinds a phone's field fits.

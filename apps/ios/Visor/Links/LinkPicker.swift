@@ -47,11 +47,12 @@ struct LinkPicker: View {
           }
         }
       }
-      .listScreen()
+      // Clear, so the sheet's glass shows as other sheets' does.
+      .scrollContentBackground(.hidden)
       .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: offer.prompt)
       .textInputAutocapitalization(.never)
       .autocorrectionDisabled()
-      .navigationTitle(offer.title)
+      .navigationTitle("Link")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {

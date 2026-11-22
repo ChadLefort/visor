@@ -14,7 +14,6 @@ private struct GroupCases: Decodable {
     let offer: LinkOffer
     let query: String
     let found: FoundLinks
-    let title: String
     let groups: [Group]
   }
 
@@ -30,7 +29,6 @@ private struct GroupCases: Decodable {
     let groups = LinkGroup.all(item.offer, query: item.query, found: item.found)
 
     #expect(groups.map { GroupCases.Group(name: $0.name, ids: $0.items.map(\.id)) } == item.groups, "\(item.name)")
-    #expect(item.offer.title == item.title, "\(item.name)")
   }
 }
 
