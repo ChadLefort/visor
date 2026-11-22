@@ -10,13 +10,14 @@ import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { renderWebComponent } from '@/web/testing/render.fixture';
+import { seedNeeds } from '@/web/tickets/needs-backend.fixture';
 import { todo } from '@/web/todos/todo.fixture';
 
 import { homeBackend, MINUTE, noonZone, SERVERS } from './home-backend.fixture';
 import { HomeProviders, homeRoutes, HomeShell } from './Home.fixture';
 
 type Options = NonNullable<Parameters<typeof homeBackend>[0]> & {
-  /** The dashboard is already in the cache, as when coming back to Home. */
+  /** The dashboard and Needs you are already in the cache, as when coming back to Home. */
   cached?: boolean;
   /** How many cards Home shows once it has loaded; the default three without. */
   shown?: number;
@@ -32,6 +33,9 @@ const open = async ({ cached = false, ...options }: Options = {}) => {
     ...settingsFixture,
     settings: { ...settingsFixture.settings, homeCards: options.cards },
   });
+
+  // The sidebar follows Needs you on every page, so its answer is there whenever the dashboard is.
+  if (cached) await seedNeeds(queryClient, { dashboard: backend.current(), linked: [] });
 
   const view = await renderWebComponent(
     <HomeProviders>
