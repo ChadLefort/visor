@@ -94,7 +94,8 @@ enum LiveActivities {
   }
 
   #if DEBUG
-    /// Stand-in runs for the island tours: `-VisorActivityDemo working`, `chat`, `many` or `needs`.
+    /// Stand-in runs for the island tours: `-VisorActivityDemo working`, `chat`, `many`, `crowd`
+    /// or `needs`.
     static func sample(_ name: String) -> RunsActivity {
       let now = Date.now.timeIntervalSince1970
       let run = { (key: String, title: String, stage: String, index: Int, status: ActivityStatus, ago: Double) in
@@ -112,6 +113,9 @@ enum LiveActivities {
       case "many":
         return RunsActivity(
           runs: [login, board, notes], running: 3, needs: 0, detail: "Implement")
+      case "crowd":
+        // Five run and the activity has three rows, so the counts say five and the list "and 2 more".
+        return RunsActivity(runs: [login, board, notes], running: 5, needs: 0, detail: "Implement")
       case "chat":
         return RunsActivity(runs: [notes], running: 1, needs: 0, detail: "Working")
       case "needs":

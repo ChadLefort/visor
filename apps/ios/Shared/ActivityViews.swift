@@ -111,6 +111,19 @@ struct StageBar: View {
   }
 }
 
+/// The quiet line under the rows when there are more runs than rows, like "and 2 more".
+struct MoreRuns: View {
+  let count: Int
+  let color: Color
+
+  var body: some View {
+    if count > 0 {
+      Text("and \(count) more").font(.caption).foregroundStyle(color).lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
+
 /// A Live Activity's button: filled for the one to press, quiet for the rest.
 struct ActivityButtonLabel: View {
   let title: String

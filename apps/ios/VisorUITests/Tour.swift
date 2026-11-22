@@ -342,10 +342,10 @@ final class Tour: XCTestCase {
     if changed.waitForExistence(timeout: 3) { changed.tap() }
   }
 
-  /// The runs' Live Activity with stand-in runs: one working, a chat, several, and one waiting on the
-  /// owner.
+  /// The runs' Live Activity with stand-in runs: one working, a chat, several, more than it has rows
+  /// for, and one waiting on the owner.
   func testRunsIsland() {
-    for demo in ["working", "chat", "many", "needs"] {
+    for demo in ["working", "chat", "many", "crowd", "needs"] {
       app.launchArguments = ["-VisorServer", server, "-VisorActivityDemo", demo]
       launchPastIconNote()
       sleep(3)
@@ -393,7 +393,7 @@ final class Tour: XCTestCase {
   /// StandBy can't be reached in the simulator, so the app draws its layout full screen, turned on its
   /// side as the phone would be.
   func testStandBy() {
-    for (demo, theme) in [("needs", "one-dark"), ("many", "github-light")] {
+    for (demo, theme) in [("needs", "one-dark"), ("many", "github-light"), ("crowd", "one-dark")] {
       app.launchArguments = [
         "-VisorServer", server, "-VisorActivityDemo", demo, "-VisorStandByDemo", "YES", "-themeOverride", theme,
       ]

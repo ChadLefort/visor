@@ -86,6 +86,16 @@ private func theActivityShowsWhatTheServerPushes(_ item: RunsCase) throws {
   #expect(!encoded.contains("chat"))
 }
 
+@Test func theRunsWithoutARowAreCounted() {
+  let run = RunsActivity.Run(
+    key: "K", title: "", stage: "", stageIndex: 0, stageCount: 1, status: .running, startedAt: 0)
+
+  #expect(RunsActivity(runs: [run, run, run], running: 4, needs: 1, detail: "").more == 2)
+  #expect(RunsActivity(runs: [run], running: 1, needs: 0, detail: "").more == 0)
+  // An ended activity counts nothing.
+  #expect(RunsActivity(runs: [run, run], running: 0, needs: 0, detail: "").more == 0)
+}
+
 @Test func aRingFillsByTheStageItsIn() {
   let run = { (index: Int, count: Int) in
     RunsActivity.Run(

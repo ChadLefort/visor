@@ -86,6 +86,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   }
 
   public var runs: [Run]
+  /// Every run running and every one waiting on the owner, though `runs` holds at most `maxRuns`.
   public var running: Int
   public var needs: Int
   public var detail: String
@@ -102,6 +103,11 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   static let titleMax = 80
   static let stageMax = 40
   static let detailMax = 200
+  /// What an ended chat's row says in place of its stage.
+  static let chatEnded = "Turn ended"
+
+  /// The runs it has no row for: `running` and `needs` count every run, `runs` only those that fit.
+  public var more: Int { max(running + needs - runs.count, 0) }
 
   /// The run the island turns to: the first waiting on the owner, or else the first.
   public var lead: Run? { runs.first { $0.status.needsOwner } ?? runs.first }
@@ -141,8 +147,14 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     let byKey = Dictionary(conversations.map { ($0.key, $0) }) { first, _ in first }
     let runs = (previous?.runs ?? []).map { run in
       var ended = run
+      let ticket = byKey[run.key]
 
-      ended.status = byKey[run.key].map(ActivityStatus.init) ?? .done
+      ended.status = ticket.map(ActivityStatus.init) ?? .done
+
+      // A chat's stage is what it was doing, which would still say "Working".
+      if run.isChat {
+        ended.stage = ended.status != .done ? ticket.map { clip($0.statusLine, stageMax) } ?? chatEnded : chatEnded
+      }
 
       return ended
     }

@@ -127,7 +127,10 @@ private struct IslandHeadline: View {
         .minimumScaleFactor(0.8)
         .frame(maxWidth: .infinity, alignment: .leading)
     } else if state.runs.count > 1 {
-      Text("\(state.running) running").font(.callout.weight(.semibold)).foregroundStyle(OnBlack.text)
+      // The rows left out go up here, since the island has no height for a line under three rows.
+      (Text("\(state.running) running").font(.callout.weight(.semibold)).foregroundStyle(OnBlack.text)
+        + Text(state.more > 0 ? "  and \(state.more) more" : "").font(.caption).foregroundStyle(OnBlack.muted))
+        .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
     } else if let run = state.runs.first {
       VStack(alignment: .leading, spacing: 2) {
@@ -329,6 +332,8 @@ struct ActivityLockScreen: View {
         ForEach(state.runs) { run in
           RunRow(run: run, text: Palette.text, muted: Palette.muted, track: Palette.panelDark, color: color(run.status))
         }
+
+        MoreRuns(count: state.more, color: Palette.muted)
       }
     } else if let run = state.runs.first {
       VStack(alignment: .leading, spacing: 10) {

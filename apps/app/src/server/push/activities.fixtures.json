@@ -476,6 +476,307 @@
     }
   },
   {
+    "name": "five at once: the counts are every run's, and the rows those it has room for",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "TEST-2",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-2",
+        "description": "",
+        "conversationId": "c-TEST-2",
+        "mode": "manual",
+        "status": "running",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "chat-one",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-one",
+        "description": "",
+        "conversationId": "c-chat-one",
+        "mode": "manual",
+        "status": "running",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "chat-two",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-two",
+        "description": "",
+        "conversationId": "c-chat-two",
+        "mode": "manual",
+        "status": "running",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "chat-asks",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-asks",
+        "description": "",
+        "conversationId": "c-chat-asks",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "question": "Which branch?"
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "chat-asks",
+          "title": "Chat chat-asks",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 50,
+          "chat": true
+        }
+      ],
+      "running": 1,
+      "needs": 0,
+      "detail": "Working"
+    },
+    "startedAt": {
+      "TEST-1": 100,
+      "TEST-2": 200,
+      "chat-one": 300,
+      "chat-two": 400
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 100
+        },
+        {
+          "key": "TEST-2",
+          "title": "Work on TEST-2",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 200
+        },
+        {
+          "key": "chat-asks",
+          "title": "Chat chat-asks",
+          "stage": "Asked a question",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "question",
+          "startedAt": 50,
+          "chat": true
+        }
+      ],
+      "running": 4,
+      "needs": 1,
+      "detail": "Which branch?"
+    }
+  },
+  {
+    "name": "a chat that ended says its turn ended, not that it's working",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "completed",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "chat-done",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-done",
+        "description": "",
+        "conversationId": "c-chat-done",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 100
+        },
+        {
+          "key": "chat-done",
+          "title": "Chat chat-done",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 200,
+          "chat": true
+        },
+        {
+          "key": "chat-gone",
+          "title": "Chat chat-gone",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 300,
+          "chat": true
+        }
+      ],
+      "running": 3,
+      "needs": 0,
+      "detail": "Implement"
+    },
+    "startedAt": {},
+    "expected": null,
+    "ended": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "done",
+          "startedAt": 100
+        },
+        {
+          "key": "chat-done",
+          "title": "Chat chat-done",
+          "stage": "Turn ended",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "done",
+          "startedAt": 200,
+          "chat": true
+        },
+        {
+          "key": "chat-gone",
+          "title": "Chat chat-gone",
+          "stage": "Turn ended",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "done",
+          "startedAt": 300,
+          "chat": true
+        }
+      ],
+      "running": 0,
+      "needs": 0,
+      "detail": "Done"
+    }
+  },
+  {
     "name": "a run it showed stays while it waits on the owner, with what its last stage found",
     "now": "2026-11-20T12:00:00.000Z",
     "tickets": [

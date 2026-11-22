@@ -33,6 +33,7 @@ export type ActivityRun = {
  */
 export type ActivityContent = {
   runs: ActivityRun[];
+  /** Every run running and every one waiting on the owner, though `runs` holds at most `MAX_RUNS`. */
   running: number;
   needs: number;
   detail: string;
@@ -44,6 +45,9 @@ export const MAX_RUNS = 3;
 const TITLE_MAX = 80;
 const STAGE_MAX = 40;
 const DETAIL_MAX = 200;
+
+// What an ended chat's row says in place of its stage.
+const CHAT_ENDED = 'Turn ended';
 
 // How long an ended activity stays on the Lock Screen.
 const DISMISS_AFTER_S = 15 * 60;
@@ -194,8 +198,16 @@ export const endedContent = (
 
   const runs = (previous?.runs ?? []).map((run) => {
     const ticket = byKey.get(run.key);
+    const status = ticket ? statusOf(ticket) : 'done';
 
-    return { ...run, status: ticket ? statusOf(ticket) : ('done' as const) };
+    // A chat's stage is what it was doing, which would still say "Working".
+    if (!run.chat) return { ...run, status };
+
+    return {
+      ...run,
+      status,
+      stage: ticket && status !== 'done' ? clip(statusLine(ticket), STAGE_MAX) : CHAT_ENDED,
+    };
   });
 
   const first = byKey.get(runs[0]?.key ?? '');
