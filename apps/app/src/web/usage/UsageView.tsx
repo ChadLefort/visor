@@ -137,21 +137,28 @@ const successLimits = ({ account }: ProviderUsageSnapshot) =>
 const providerPeak = (usage: ProviderUsageSnapshot) =>
   Math.max(-1, ...successLimits(usage).map((limit) => limit.percentage ?? -1));
 
-// The first provider's first limit, since both lists run most used first.
-const tightestLimit = ([usage]: ProviderUsageSnapshot[]) => {
-  const [limit] = usage ? successLimits(usage) : [];
+// The fullest of the accounts' primary limits, the one each account's ring and warning follow.
+const headlineLimit = (providers: ProviderUsageSnapshot[]) => {
+  const usage = providers.reduce<ProviderUsageSnapshot | undefined>(
+    (best, item) =>
+      (item.primary?.percentage ?? -1) > (best?.primary?.percentage ?? -1) ? item : best,
+    undefined,
+  );
 
-  if (!usage?.providerId || !limit || limit.percentage === null) return undefined;
+  if (!usage?.providerId || !usage.primary) return undefined;
 
-  return { provider: usage.providerId, limit, peak: limit.percentage };
+  const { providerId, primary } = usage;
+  const limit = successLimits(usage).find(({ label }) => label === primary.label);
+
+  return limit && { provider: providerId, limit, peak: primary.percentage };
 };
 
-type TightestLimitProps = NonNullable<ReturnType<typeof tightestLimit>>;
+type HeadlineLimitProps = NonNullable<ReturnType<typeof headlineLimit>>;
 
-const TightestLimit: FC<TightestLimitProps> = ({ provider, limit, peak }) => (
+const HeadlineLimit: FC<HeadlineLimitProps> = ({ provider, limit, peak }) => (
   <section
     className="usage-tightest"
-    aria-label="Closest to its limit"
+    aria-label="Limit to watch"
     style={{ color: usageColor(peak) }}
   >
     <h2>
@@ -242,7 +249,7 @@ export const UsageView: FC = () => {
   // Only once read: while it reads, the list is empty.
   useRememberHeights('usage:cards', reading ? null : cards);
 
-  const tightest = tightestLimit(providers);
+  const headline = headlineLimit(providers);
 
   return (
     <section className="usage-view" aria-labelledby="usage-title">
@@ -258,7 +265,7 @@ export const UsageView: FC = () => {
       </header>
       {reading && <UsageSkeleton />}
       {usage.error && <QueryErrorNotice query={usage} />}
-      {tightest && <TightestLimit {...tightest} />}
+      {headline && <HeadlineLimit {...headline} />}
       <ul ref={setCards} className="usage-cards">
         {providers.map((item) => (
           <li key={item.providerId} className="usage-card limits-dialog">
