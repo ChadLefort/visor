@@ -139,6 +139,7 @@ A pane for another instance works like this Mac's own, with these differences:
 - The agent never fills credentials or vault logins in it. Its simulator and emulator tools act on its own instance's devices, not this Mac's.
 - Screenshots can come back as a JPEG, shrunk to fit through the link. A screenshot the agent saves is that shrunk image.
 - The pointer and camera buttons are hidden, so you can't pick an element or capture the view.
+- A popup's messages to a frame of the page that opened it get no reply, so a sign-in that finishes that way in a popup doesn't finish.
 - A button in the toolbar shows the instance's icon and color. Point at it, tab to it or tap it, and for an instance named Cake it says **Cake's agent is using this Mac's browser pane.** It lights up for 5 seconds after the agent acts on a page.
 - Its sign-out button signs out of that chat's pane only, since no other chat shares its profile.
 

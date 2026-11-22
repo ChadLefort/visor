@@ -72,8 +72,11 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
     frameMessage: async (key: string, input: BrowserFrameInput, signal: AbortSignal) => {
       const id = await idOf(key);
 
-      // Popups' messages aren't relayed to a pane on another computer.
-      if (panes.place(id)) return;
+      if (panes.place(id))
+        throw new WorkflowControlError(
+          'unavailable',
+          "Popups can't message their opener in a pane on another computer yet.",
+        );
 
       return desktopBrowsers.frameMessage(id, input, signal);
     },

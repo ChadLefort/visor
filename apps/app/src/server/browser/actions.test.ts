@@ -100,9 +100,9 @@ test("the globe opens the chat's pane on the computer whose window shows it, and
     host: { name: 'Mac' },
   });
 
-  expect(
-    await actions.frameMessage('chat', {} as never, AbortSignal.timeout(1000)),
-  ).toBeUndefined();
+  await expect(
+    actions.frameMessage('chat', {} as never, AbortSignal.timeout(1000)),
+  ).rejects.toThrow("Popups can't message their opener in a pane on another computer yet.");
   await expect(actions.pickInBrowser('chat', 'view', AbortSignal.timeout(1000))).rejects.toThrow(
     "Picking doesn't work in a pane on another computer yet.",
   );
