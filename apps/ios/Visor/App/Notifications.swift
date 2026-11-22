@@ -180,13 +180,27 @@ enum Notifications {
 /// Tells the server which conversation is on screen, so it doesn't notify about it, as the web
 /// app does.
 enum Presence {
+  private struct Answer: Decodable {
+    let everyMs: Int
+  }
+
   static let page = "ios-" + UUID().uuidString.lowercased().prefix(18)
 
-  static func show(_ key: String?) {
+  static func show(_ key: String?) { Notifications.tell("/api/push/presence", body(key)) }
+
+  /// Says what's on screen and how long until it should say so again, which the server decides;
+  /// nil when it couldn't be told.
+  static func report(_ key: String) async -> Duration? {
+    let answer = try? await AppModel.shared.homeClient?.post("/api/push/presence", body(key), as: Answer.self)
+
+    return answer.map { .milliseconds($0.everyMs) }
+  }
+
+  private static func body(_ key: String?) -> [String: JSONValue] {
     var body: [String: JSONValue] = ["page": .string(String(page)), "desktopFocused": .bool(false)]
 
     if let key { body["conversation"] = .string(key) }
 
-    Notifications.tell("/api/push/presence", body)
+    return body
   }
 }

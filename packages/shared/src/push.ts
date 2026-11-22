@@ -48,6 +48,9 @@ export const PushPresenceSchema = z.strictObject({
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
+/** How often an open page says again what it shows, which the presence route tells the phone. */
+export const PRESENCE_EVERY_MS = 20_000;
+
 /** Hex as Apple hands out device, Live Activity and push-to-start tokens. */
 export const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
 

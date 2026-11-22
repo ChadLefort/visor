@@ -3,6 +3,7 @@ import {
   ApnsActivityStartSchema,
   ApnsRegisterSchema,
   ApnsUnregisterSchema,
+  PRESENCE_EVERY_MS,
   PUSH_RELAY_PATH,
   PushPresenceSchema,
 } from '@visor/shared/push';
@@ -46,11 +47,11 @@ export const createPushRoutes = (push: ReturnType<typeof createPushService>) =>
 
       return c.json({ ok: true } as const);
     })
-    // What an open page is showing, said often, so it's small and answers nothing.
+    // What an open page is showing, said often, so it's small and answers only how often to say it.
     .post('/push/presence', jsonBody(PushPresenceSchema, { limit: 1024 }), (c) => {
       push.presence(c.req.valid('json'));
 
-      return c.json({ ok: true } as const);
+      return c.json({ ok: true, everyMs: PRESENCE_EVERY_MS } as const);
     });
 
 export type PushApp = ReturnType<typeof createPushRoutes>;

@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 import { generateKeyPairSync } from 'node:crypto';
 
-import type { PushPresence } from '@visor/shared/push';
+import { PRESENCE_EVERY_MS, type PushPresence } from '@visor/shared/push';
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
 import type { Application } from '@/server/runtime/application.ts';
@@ -32,6 +32,7 @@ it('takes what an open page shows, and refuses a report it can’t read', async 
   });
 
   expect(ok.status).toBe(200);
+  expect(await ok.json()).toEqual({ ok: true, everyMs: PRESENCE_EVERY_MS });
   expect(reports).toEqual([
     { page: 'phone-page-1', conversation: 'chat-1', desktopFocused: false },
   ]);
