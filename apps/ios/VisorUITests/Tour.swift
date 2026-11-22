@@ -1501,6 +1501,64 @@ final class Tour: XCTestCase {
     app.buttons["Send"].firstMatch.tap()
   }
 
+  // A transcript a little taller than the screen drew nothing when it opened, though its rows had
+  // frames. The demo's TEST-428 is that long after two more exchanges, so it opens again after each of
+  // three and looks at the pixels. It sends, so only against a fresh demo of this test's own.
+  func testLongTranscriptDraws() throws {
+    try XCTSkipIf(server.hasSuffix(":3142"), "Writes go only to a demo of this test's own.")
+
+    let questions = ["Can you summarise where this stands?", "And what is left after that?", "When can it ship?"]
+
+    for (index, question) in questions.enumerated() {
+      visit("visor://chat/TEST-428", "long-transcript-\(index)", wait: 1)
+
+      let compose = app.buttons["composer-field"].firstMatch
+
+      XCTAssertTrue(compose.waitForExistence(timeout: 15))
+      compose.tap()
+      app.typeText(question)
+      app.buttons["Send"].firstMatch.tap()
+
+      let reply = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Noted: \"\(question)"))
+
+      XCTAssertTrue(reply.firstMatch.waitForExistence(timeout: 20))
+      visit("visor://chat/TEST-428", "long-transcript-\(index)-opened", wait: 6)
+
+      // Asking the app for an element redraws the rows, so the pixels are taken before anything is asked.
+      let screen = XCUIScreen.main.screenshot().image
+
+      XCTAssertTrue(reply.firstMatch.waitForExistence(timeout: 5))
+
+      let top = app.navigationBars.firstMatch.frame.maxY
+
+      XCTAssertTrue(drawsSomething(screen, in: CGRect(x: 0, y: top + 8, width: app.frame.width, height: 300)))
+    }
+  }
+
+  // Whether anything stands out from the screen's background in `area`, which an empty screen's
+  // accessibility tree can't say.
+  private func drawsSomething(_ screen: UIImage, in area: CGRect) -> Bool {
+    let scale = screen.scale
+
+    guard
+      let cropped = screen.cgImage?.cropping(
+        to: CGRect(x: area.minX * scale, y: area.minY * scale, width: area.width * scale, height: area.height * scale)),
+      let context = CGContext(
+        data: nil, width: 100, height: 100, bitsPerComponent: 8, bytesPerRow: 400,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+      let pixels = context.data?.assumingMemoryBound(to: UInt8.self)
+    else { return false }
+
+    context.draw(cropped, in: CGRect(x: 0, y: 0, width: 100, height: 100))
+
+    let background = (0..<3).map { Int(pixels[$0]) }
+    let marked = (0..<10_000).count(where: { pixel in
+      (0..<3).contains { abs(Int(pixels[pixel * 4 + $0]) - background[$0]) > 24 }
+    })
+
+    return marked > 100
+  }
+
   func testGithub() {
     visit("visor://github", "github-pulls", wait: 8)
     XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 5))

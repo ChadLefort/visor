@@ -107,6 +107,9 @@ struct ConversationView: View {
 
       Color.clear.frame(height: 1).id(latest)
     }
+    // A new scroll view once the rows replace the ghost: rows coming into the ghost's lazy stack left a
+    // transcript a little taller than the screen at the bottom with nothing drawn until it scrolled.
+    .id(model.snapshot == nil)
     .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.immediately)
     .safeAreaInset(edge: .top) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
