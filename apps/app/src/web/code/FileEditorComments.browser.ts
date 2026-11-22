@@ -403,7 +403,7 @@ test.describe('by touch', () => {
       page.context().newCDPSession(page),
     ]);
 
-    const touched = page.locator('.cm-comment-drag-touched');
+    const touched = page.locator('.cm-lineNumbers .cm-comment-drag-touched');
     const scrolled = () => page.locator('.cm-scroller').evaluate((scroller) => scroller.scrollTop);
 
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
