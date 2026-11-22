@@ -163,7 +163,11 @@ final class HomeTests: DemoTestCase {
       XCTAssertTrue(
         app.buttons.matching(NSPredicate(format: "label == 'Stop'")).firstMatch.waitForExistence(timeout: 3))
       shot("running-sheet")
-      app.cells.firstMatch.tap()
+
+      // The slide-out keeps its own rows off screen, so the sheet's is the one that can be tapped.
+      let run = try XCTUnwrap(app.cells.allElementsBoundByIndex.first { $0.isHittable }, "The list has no runs")
+
+      run.tap()
     }
 
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 10))
