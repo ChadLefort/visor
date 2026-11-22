@@ -82,7 +82,7 @@ struct FolderView: View {
     .listScreen()
     .navigationTitle(folder.name)
     .navigationBarTitleDisplayMode(.inline)
-    .searchable(text: $query, prompt: "Files")
+    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Files")
     .onChange(of: query) { closedInSearch = [] }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {

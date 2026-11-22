@@ -956,8 +956,11 @@ final class Tour: XCTestCase {
   /// Comments in the editor are the app's own: select lines, comment, see the marker, open the
   /// thread from the list, answer the agent's reply, and see the agent resolve it. Writes to the demo,
   /// so it runs against `TEST_RUNNER_VISOR_SERVER`'s own.
-  func testEditorComments() {
-    let folder = ProcessInfo.processInfo.environment["VISOR_PROBE_FOLDER"] ?? ""
+  func testEditorComments() throws {
+    // A comment needs a real folder of the demo's, like a ticket's worktree from /api/code/folders.
+    guard let folder = ProcessInfo.processInfo.environment["VISOR_PROBE_FOLDER"] else {
+      throw XCTSkip("VISOR_PROBE_FOLDER names no demo folder to comment in.")
+    }
     var link = URLComponents(string: "visor://editor")!
 
     link.queryItems = [.init(name: "folder", value: folder), .init(name: "file", value: "src/banner.ts")]
