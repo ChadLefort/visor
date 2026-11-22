@@ -10,7 +10,6 @@ struct SentinelView: View {
   @State private var eye = SentinelEye()
   @State private var holding = false
   @AppStorage(AppPreferences.handsFree) private var handsFree = false
-  @State private var answered = 0
 
   var body: some View {
     VStack(spacing: 0) {
@@ -118,14 +117,13 @@ struct SentinelView: View {
     }
     .screenBackground()
     .sensoryFeedback(.start, trigger: model.phase == .listening)
+    // The Action button counts its presses here, so each one is taken by resetting it.
     .task {
-      answered = app.sentinelCalled
       model.start(app, handsFree: handsFree, listening: app.sentinelCalled > 0)
       app.sentinelCalled = 0
-      answered = 0
     }
     .onChange(of: app.sentinelCalled) { _, called in
-      guard called > answered else { return }
+      guard called > 0 else { return }
 
       app.sentinelCalled = 0
       model.summoned()
