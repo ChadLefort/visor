@@ -1,5 +1,6 @@
 import AVFAudio
 import Foundation
+import UIKit
 import VisorKit
 
 /// One go at talking: the mic and Visor's voice for as long as it runs, when the owner's turn ends,
@@ -15,6 +16,9 @@ final class VoiceSession {
   /// The owner hasn't let Visor use the microphone.
   struct MicrophoneOff: LocalizedError {
     var errorDescription: String? { "Visor needs the microphone. Turn it on in Settings, Visor." }
+
+    /// Visor's page in iOS Settings, where the microphone is turned back on.
+    static var settings: URL? { URL(string: UIApplication.openSettingsURLString) }
   }
 
   private let engine = VoiceEngine()
@@ -57,8 +61,11 @@ final class VoiceSession {
 
   /// Says `text` in Visor's own voice, which the server reads with Piper, handing the clip's bars to
   /// `show` as they move. The answer matters more than the voice, so the phone's own says it when
-  /// the clip can't be had or played, and nothing does once the owner has cut in.
+  /// the clip can't be had or played, and nothing does once the owner has cut in. With Speak replies
+  /// off, the reply is only shown.
   func speak(_ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void) async {
+    guard AppPreferences.speaksReplies else { return }
+
     let clip: VoiceClip
     let audio: Data
 

@@ -113,6 +113,7 @@ struct ComposerCard<Chips: View>: View {
     .padding(.horizontal, 10)
     .padding(.vertical, 8)
     .composerSurface()
+    .dictationFailureAlert(dictation)
   }
 
   private var mono: Bool {

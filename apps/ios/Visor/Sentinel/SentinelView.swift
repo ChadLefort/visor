@@ -8,6 +8,7 @@ struct SentinelView: View {
   @State private var model = SentinelModel()
   @State private var eye = SentinelEye()
   @State private var holding = false
+  @Environment(\.openURL) private var openURL
   @AppStorage(AppPreferences.handsFree) private var handsFree = false
 
   var body: some View {
@@ -43,7 +44,7 @@ struct SentinelView: View {
           switch model.phase {
           case .listening, .speaking: await eye.wander(scanning: false)
           case .thinking: await eye.wander(scanning: true)
-          case .ready, .failed, .resting: eye.look(0, 0)
+          case .ready, .failed, .microphoneOff, .resting: eye.look(0, 0)
           }
         }
 
@@ -54,7 +55,11 @@ struct SentinelView: View {
       VStack(spacing: 14) {
         switch model.phase {
         case .ready:
-          Text("Hold the button and talk").font(.title3).foregroundStyle(Palette.muted)
+          Text(model.reply.isEmpty ? "Hold the button and talk" : model.reply)
+            .font(.title3)
+            .foregroundStyle(Palette.muted)
+        case .listening where model.heard.isEmpty && !model.reply.isEmpty:
+          Text(model.reply).font(.title3).foregroundStyle(Palette.muted)
         case .listening:
           (Text(model.heard.isEmpty ? "Listening" : model.heard) + Text(" |").foregroundStyle(Palette.accent))
             .font(.title2.weight(.semibold))
@@ -66,6 +71,12 @@ struct SentinelView: View {
           Text(model.reply).font(.title3.weight(.medium)).foregroundStyle(Palette.text)
         case .failed(let message):
           Text(message).font(.body).foregroundStyle(Palette.muted)
+        case .microphoneOff:
+          Text(VoiceSession.MicrophoneOff().localizedDescription).font(.body).foregroundStyle(Palette.muted)
+
+          if let settings = VoiceSession.MicrophoneOff.settings {
+            Button("Open Settings") { openURL(settings) }.buttonStyle(.glass)
+          }
         case .resting:
           Text(model.reply.isEmpty ? "Tap to talk" : model.reply).font(.title3).foregroundStyle(Palette.muted)
         }
@@ -92,7 +103,7 @@ struct SentinelView: View {
             note("Talk to cut in")
           case .speaking:
             note("Talk anytime to cut in")
-          case .ready, .resting, .failed:
+          case .ready, .resting, .failed, .microphoneOff:
             Button {
               model.start(app, handsFree: handsFree)
             } label: {
@@ -125,7 +136,7 @@ struct SentinelView: View {
   private var holdable: Bool {
     switch model.phase {
     case .ready, .listening, .thinking, .speaking: true
-    case .resting, .failed: false
+    case .resting, .failed, .microphoneOff: false
     }
   }
 
@@ -169,7 +180,7 @@ struct SentinelView: View {
       case .listening: .listening
       case .thinking: .thinking
       case .speaking: .speaking
-      case .ready, .resting, .failed: .done
+      case .ready, .resting, .failed, .microphoneOff: .done
       }
 
     return SurfaceColors.theme(phase.role)

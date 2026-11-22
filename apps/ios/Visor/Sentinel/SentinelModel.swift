@@ -14,6 +14,8 @@ final class SentinelModel {
     case listening, thinking, speaking
     /// Quiet for a while, so the mic is off until a tap.
     case resting
+    /// The owner hasn't let Visor use the microphone.
+    case microphoneOff
     case failed(String)
   }
 
@@ -159,7 +161,10 @@ final class SentinelModel {
   }
 
   private var isFailed: Bool {
-    if case .failed = phase { true } else { false }
+    switch phase {
+    case .failed, .microphoneOff: true
+    default: false
+    }
   }
 
   func stop() {
@@ -179,9 +184,9 @@ final class SentinelModel {
 
     do {
       try await session.start { [weak self] in self?.hear($0) }
-    } catch let error as VoiceSession.MicrophoneOff {
+    } catch is VoiceSession.MicrophoneOff {
       session.stop()
-      phase = .failed(error.localizedDescription)
+      phase = .microphoneOff
 
       return
     } catch {
