@@ -77,6 +77,7 @@ const createParts = (options: SharingServiceOptions) => {
   const listener = createListener(options);
   const prefs = createPrefs(options.row);
   const certificates = createCertificates(options.certificates, options.now);
+  const serial = createSerial();
 
   const shortName = async (saved: Prefs) =>
     saved.name ?? defaultShortName((await options.own()).name);
@@ -89,18 +90,20 @@ const createParts = (options: SharingServiceOptions) => {
     bootstrap: createBootstrap({
       listen: options.listenBootstrap,
       now: options.now,
+      // In turn with the other changes to the prefs, so two phones set up at once both count.
       onSetUp: () => {
-        void prefs
-          .read()
-          .then((saved) => prefs.save({ phones: saved.phones + 1 }))
-          .catch(warn('Counting a set-up phone'));
+        void serial(async () => {
+          const saved = await prefs.read();
+
+          await prefs.save({ phones: saved.phones + 1 });
+        }).catch(warn('Counting a set-up phone'));
       },
     }),
     label: async () => `Visor on ${(await options.own()).name || machineName()}`,
     listener,
     prefs,
     shortName,
-    serial: createSerial(),
+    serial,
     certificates,
     group: createGroupCertificates({
       certificates,
