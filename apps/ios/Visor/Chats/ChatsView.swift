@@ -89,7 +89,7 @@ struct ChatsView: View {
         Section {
           ForEach(Array(GhostSamples.tickets.enumerated()), id: \.offset) { index, item in
             ConversationRow(item: item)
-              .ghost(index, label: index == 0 ? "Loading chats" : nil)
+              .ghostRow(index, label: "Loading chats")
               .listRowBackground(Palette.panel)
           }
         } header: {

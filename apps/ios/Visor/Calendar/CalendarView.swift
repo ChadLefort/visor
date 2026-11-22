@@ -32,7 +32,7 @@ struct CalendarView: View {
           Section {
             if !loaded, let index = days.firstIndex(of: day), let event = GhostSamples.events.first {
               EventRow(event: event)
-                .ghost(index, label: index == 0 ? "Loading the calendar" : nil)
+                .ghostRow(index, label: "Loading the calendar")
             } else if events.isEmpty {
               Text("Nothing on").font(.subheadline).foregroundStyle(Palette.dim)
             } else {

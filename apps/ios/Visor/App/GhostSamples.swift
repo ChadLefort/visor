@@ -63,10 +63,22 @@ enum GhostSamples {
     }
     let json = #"{"events":[\#(events.joined(separator: ","))],"home":[]}"#
 
-    return (try? JSONDecoder().decode(CalendarSources.self, from: Data(json.utf8))).map(Occurrence.all) ?? []
+    return decode(json, as: CalendarSources.self).map(Occurrence.all) ?? []
   }()
 
   private static func decode<Value: Decodable>(_ items: [String]) -> [Value] {
-    (try? JSONDecoder().decode([Value].self, from: Data("[\(items.joined(separator: ","))]".utf8))) ?? []
+    decode("[\(items.joined(separator: ","))]", as: [Value].self) ?? []
+  }
+
+  // A model that no longer reads its sample would quietly leave its screen with no ghost, so a debug
+  // build, like the tours run, stops on it.
+  private static func decode<Value: Decodable>(_ json: String, as type: Value.Type) -> Value? {
+    do {
+      return try JSONDecoder().decode(type, from: Data(json.utf8))
+    } catch {
+      assertionFailure("A ghost sample no longer decodes as \(type): \(error)")
+
+      return nil
+    }
   }
 }

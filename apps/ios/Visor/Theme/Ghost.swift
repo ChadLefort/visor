@@ -8,6 +8,11 @@ extension View {
   func ghost(_ wave: Int = 0, label: String? = nil) -> some View {
     modifier(Ghost(wave: wave, label: label))
   }
+
+  /// One of a run of sample rows, the first of which gives VoiceOver `label`.
+  func ghostRow(_ index: Int, label: String) -> some View {
+    ghost(index, label: index == 0 ? label : nil)
+  }
 }
 
 /// A list's rows on their way, for a page whose rows aren't known yet: a line over its detail.

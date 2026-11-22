@@ -171,7 +171,7 @@ private struct HomeRowsGhost: View {
   var body: some View {
     ForEach(0..<rows, id: \.self) { index in
       HomeRow(leading: { Text(leading).font(.mono(13)) }, title: GhostSamples.line(index))
-        .ghost(index, label: index == 0 ? label : nil)
+        .ghostRow(index, label: label)
     }
     .padding(.bottom, 4)
   }
@@ -190,7 +190,7 @@ struct NeedsYouCard: View {
       } else if !app.needsLoaded {
         ForEach(Array(GhostSamples.needs.prefix(3).enumerated()), id: \.offset) { index, row in
           Divider().overlay(Palette.borderSubtle)
-          NeedRowView(row: row).ghost(index, label: index == 0 ? "Loading what needs you" : nil)
+          NeedRowView(row: row).ghostRow(index, label: "Loading what needs you")
         }
       } else if app.needRows.isEmpty {
         HomeEmpty(symbol: "checkmark.circle", title: "Nothing needs you", detail: "Approvals and questions show here.")
@@ -248,7 +248,7 @@ struct TodosCard: View {
           TodoRow(todo: todo, toggle: {}, open: {})
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
-            .ghost(index, label: index == 0 ? "Loading todos" : nil)
+            .ghostRow(index, label: "Loading todos")
         }
         .padding(.bottom, 6)
       } else if open.isEmpty {

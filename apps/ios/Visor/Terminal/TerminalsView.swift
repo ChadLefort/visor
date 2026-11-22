@@ -48,7 +48,7 @@ struct TerminalsView: View {
                 Text("2 panes").font(.caption)
               }
             }
-            .ghost(index, label: index == 0 ? "Loading Rex's terminals" : nil)
+            .ghostRow(index, label: "Loading Rex's terminals")
           }
         }
         .listRowBackground(Palette.panel)

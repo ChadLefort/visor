@@ -17,7 +17,7 @@ struct TodosView: View {
       if app.dashboard == nil {
         Section("Today") {
           ForEach(Array(GhostSamples.todos.enumerated()), id: \.offset) { index, todo in
-            TodoRow(todo: todo, toggle: {}, open: {}).ghost(index, label: index == 0 ? "Loading todos" : nil)
+            TodoRow(todo: todo, toggle: {}, open: {}).ghostRow(index, label: "Loading todos")
           }
         }
         .listRowBackground(Palette.panel)

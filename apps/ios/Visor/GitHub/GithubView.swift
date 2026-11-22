@@ -32,11 +32,11 @@ struct GithubView: View {
         Section {
           if tab == .actions {
             ForEach(Array(GhostSamples.runs.enumerated()), id: \.offset) { index, run in
-              ActionsRunRow(run: run).ghost(index, label: index == 0 ? "Loading runs" : nil)
+              ActionsRunRow(run: run).ghostRow(index, label: "Loading runs")
             }
           } else {
             ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
-              PullRow(pull: pull).ghost(index, label: index == 0 ? "Loading pull requests" : nil)
+              PullRow(pull: pull).ghostRow(index, label: "Loading pull requests")
             }
           }
         } header: {

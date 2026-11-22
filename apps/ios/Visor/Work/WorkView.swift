@@ -33,7 +33,7 @@ struct WorkView: View {
         ForEach(0..<2, id: \.self) { stage in
           Section {
             ForEach(GhostSamples.tickets.indices.filter { $0 / 3 == stage }, id: \.self) { index in
-              row(GhostSamples.tickets[index]).ghost(index, label: index == 0 ? "Loading the board" : nil)
+              row(GhostSamples.tickets[index]).ghostRow(index, label: "Loading the board")
             }
           } header: {
             Text(stage == 0 ? "Building" : "Review").ghost(stage * 3)

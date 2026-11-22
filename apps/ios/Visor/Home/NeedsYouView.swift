@@ -11,7 +11,7 @@ struct NeedsYouView: View {
         Section {
           ForEach(Array(GhostSamples.needs.enumerated()), id: \.offset) { index, row in
             NeedRowView(row: row)
-              .ghost(index, label: index == 0 ? "Loading what needs you" : nil)
+              .ghostRow(index, label: "Loading what needs you")
               .listRowInsets(EdgeInsets())
               .listRowBackground(Palette.panel)
           }

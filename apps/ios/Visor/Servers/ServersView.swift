@@ -20,7 +20,7 @@ struct ServersView: View {
 
       if app.homeSources.servers == nil {
         ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
-          row(system).ghost(index, label: index == 0 ? "Loading servers" : nil).listRowBackground(Palette.panel)
+          row(system).ghostRow(index, label: "Loading servers").listRowBackground(Palette.panel)
         }
       }
 
