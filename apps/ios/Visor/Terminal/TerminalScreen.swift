@@ -153,13 +153,19 @@ private struct TerminalContent<Chrome: TerminalChrome>: View {
               .transition(.move(edge: .bottom).combined(with: .opacity))
           }
 
-          TerminalBar(session: session, keyboard: keyboard)
+          if keyboard.composing {
+            TerminalComposer(session: session, keyboard: keyboard)
+              .transition(.move(edge: .bottom).combined(with: .opacity))
+          } else {
+            TerminalBar(session: session, keyboard: keyboard)
+          }
         }
       }
       .overlay {
         if showsPad { TerminalNavPad(keyboard: keyboard).transition(.scale.combined(with: .opacity)) }
       }
       .animation(.snappy, value: keyboard.panelOpen)
+      .animation(.snappy, value: keyboard.composing)
       .animation(.snappy, value: showsPad)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

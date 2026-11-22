@@ -100,12 +100,14 @@ Checked on 2026-11-20 against Rex 0.1.0-preview.19, API revision 14, with a thro
 
 **The bar** floats over the terminal's foot in Liquid Glass, and rides up with the keyboard:
 
-- **Keys.** Ctrl and Alt hold for the next key, and a long press locks them until they're tapped again. Esc, Tab and Shift Tab sit beside them, all named in words.
+- **Keys.** The snippets key comes first. Ctrl and Alt hold for the next key, and a long press locks them until they're tapped again. Esc, Tab and Shift Tab sit beside them, all named in words. The row scrolls, and the d-pad, the composer and the keyboard buttons stay put.
 - **Paste, and Copy** while text is selected.
 - **Dictation** types what the owner says straight into the terminal.
 - **The keyboard** shows and hides from the bar's last button.
 
 **The d-pad** floats over the terminal and drags anywhere, and the lock pins it there. Each arm repeats its arrow while held, faster the longer it's held. Backspace, Return and clear sit beside it.
+
+**The composer** takes the bar's place. It's the chat's card, so the phone's own keyboard, corrections and dictation work in it. Send types the text and presses Return. Photos from + go to `/api/uploads` on the same Mac as the terminal. Send pastes each photo's path on its own and types a space after it, then pastes the text. Claude Code turns a pasted image path into `[Image #1]`, but only when that paste arrives alone. A path in the same paste as the text stays plain text, so `TerminalSession.send(apart:)` sends each piece as its own write, 150 ms apart. These uploads belong to no conversation, so deleting a chat doesn't remove them. `>_` goes back to the keys.
 
 **The snippets panel** opens from the bar in groups. Shell holds the owner's saved commands, each with a name and the text it types, with or without Return. Agents holds the keys agent CLIs use, like ctrl c to stop and esc, esc to rewind. Rex holds the owner's Rex keys. The owner adds, edits and reorders snippets in a sheet, and the phone keeps them.
 

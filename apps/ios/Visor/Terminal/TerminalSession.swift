@@ -170,6 +170,18 @@ final class TerminalSession {
     Task { await input.type(text) }
   }
 
+  /// Sends each piece as a write of its own, a moment apart. An agent CLI reads a pasted path as an
+  /// image only when the paste arrives alone, not run together with what follows it.
+  func send(apart pieces: [[UInt8]]) async {
+    problem = nil
+
+    for piece in pieces {
+      await input.type(String(decoding: piece, as: UTF8.self))
+      await input.flushed()
+      try? await Task.sleep(for: .milliseconds(150))
+    }
+  }
+
   /// The grid changed size; the program hears once it settles.
   func resized(columns: Int, rows: Int) {
     size = (columns, rows)

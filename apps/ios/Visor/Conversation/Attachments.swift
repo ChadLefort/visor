@@ -6,6 +6,8 @@ import VisorKit
 struct AttachmentSheet: View {
   enum Choice { case camera, photos, file, link }
 
+  /// A terminal takes photos only: the agent in it reads them from their paths.
+  var photosOnly = false
   let choose: (Choice) -> Void
 
   var body: some View {
@@ -17,11 +19,15 @@ struct AttachmentSheet: View {
           }
 
           option("Photo", detail: "Choose from your library", systemImage: "photo.on.rectangle") { choose(.photos) }
-          option("File", detail: "Upload a file to Visor", systemImage: "doc") { choose(.file) }
+          if !photosOnly {
+            option("File", detail: "Upload a file to Visor", systemImage: "doc") { choose(.file) }
+          }
         }
 
-        Section {
-          option("Link", detail: "A ticket, pull request, todo or event", systemImage: "link") { choose(.link) }
+        if !photosOnly {
+          Section {
+            option("Link", detail: "A ticket, pull request, todo or event", systemImage: "link") { choose(.link) }
+          }
         }
       }
       .navigationTitle("Add attachment")

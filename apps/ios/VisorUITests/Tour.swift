@@ -404,6 +404,30 @@ final class Tour: XCTestCase {
     }
   }
 
+  func testTerminalComposer() {
+    app.launchArguments += ["-VisorOpen", "visor://terminal/sample"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Sample"].waitForExistence(timeout: 10))
+    sleep(1)
+    shot("terminal-bar")
+
+    app.buttons["Write a message"].firstMatch.tap()
+
+    let field = app.textFields["Write to the terminal"].firstMatch
+
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    field.typeText("look at this")
+    sleep(1)
+    shot("terminal-composer")
+
+    app.buttons["Send"].firstMatch.tap()
+    sleep(2)
+    shot("terminal-composer-sent")
+
+    app.buttons["Back to the terminal"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["Snippets"].firstMatch.waitForExistence(timeout: 5))
+  }
+
   func testTerminalGlyphs() {
     app.launchArguments += ["-VisorOpen", "visor://terminal/sample"]
     app.launch()

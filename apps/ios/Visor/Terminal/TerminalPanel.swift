@@ -21,7 +21,7 @@ struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
               .font(.subheadline.weight(.semibold))
               .foregroundStyle(shown == item ? Palette.text : Palette.muted)
               .padding(.horizontal, 12)
-              .frame(height: 32)
+              .frame(height: 28)
               .background(shown == item ? Palette.panelLight : .clear, in: .capsule)
           }
         }
@@ -32,17 +32,17 @@ struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
 
         HStack(spacing: 4) {
           if shown != .rex {
-            Button("Add a snippet", systemImage: "plus") { adding = group }.frame(width: 36, height: 36)
+            Button("Add a snippet", systemImage: "plus") { adding = group }.frame(width: 32, height: 32)
             Button("Edit snippets", systemImage: "pencil") { keyboard.editingSnippets = true }
-              .frame(width: 36, height: 36)
+              .frame(width: 32, height: 32)
           }
           Button("Close", systemImage: "xmark") { keyboard.panelOpen = false }
             .labelStyle(.iconOnly)
-            .frame(width: 36, height: 36)
+            .frame(width: 32, height: 32)
             .background(Palette.panelLight.opacity(0.7), in: .circle)
         }
         .labelStyle(.iconOnly)
-        .font(.system(size: 15, weight: .medium))
+        .font(.system(size: 14, weight: .medium))
         .contentShape(.rect)
       }
       .foregroundStyle(Palette.text)
@@ -89,24 +89,23 @@ struct TerminalSnippetsPanel<Chrome: TerminalChrome>: View {
   }
 }
 
-/// The panel's numbers, 1 to 9.
+/// The panel's numbers, 1 to 9, sharing the row's width.
 struct NumberRow: View {
   var label: (Int) -> String = { "\($0)" }
   let press: (Int) -> Void
 
   var body: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: 8) {
-        ForEach(1...9, id: \.self) { number in
-          Button("\(number)") { press(number) }
-            .accessibilityLabel(label(number))
-            .font(.mono(17, weight: .medium))
-            .foregroundStyle(Palette.text)
-            .frame(width: 46, height: 44)
-            .background(Palette.panelLight, in: .rect(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border, lineWidth: 1))
-            .buttonStyle(.plain)
-        }
+    HStack(spacing: 6) {
+      ForEach(1...9, id: \.self) { number in
+        Button("\(number)") { press(number) }
+          .accessibilityLabel(label(number))
+          .font(.mono(15, weight: .medium))
+          .foregroundStyle(Palette.text)
+          .frame(maxWidth: .infinity, minHeight: 34)
+          .background(Palette.panelLight, in: .rect(cornerRadius: 9))
+          .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.border, lineWidth: 1))
+          .contentShape(.rect)
+          .buttonStyle(.plain)
       }
     }
   }
@@ -147,7 +146,7 @@ struct PanelTile: View {
   var tint = Palette.text
   var leading: AnyView?
 
-  static let height: CGFloat = 44
+  static let height: CGFloat = 38
 
   var body: some View {
     HStack(spacing: 8) {

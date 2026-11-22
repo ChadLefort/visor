@@ -3,15 +3,15 @@ import TerminalCore
 import VisorKit
 
 /// The terminal's bar, on the keyboard while it's up and at the foot of the screen while it's down:
-/// the arrow pad and the snippets panel, the keys a phone keyboard hides with Control and Alt held
-/// for the next key, paste, dictation, and the keyboard itself.
+/// the arrow pad and the composer, the snippets panel, the keys a phone keyboard hides with Control
+/// and Alt held for the next key, paste, dictation, and the keyboard itself.
 struct TerminalBar: View {
   let session: TerminalSession
   @Bindable var keyboard: TerminalKeyboard
   @AppStorage(TerminalSettings.pad) private var showsPad = false
 
   /// The bar's room at the foot of the screen, with the gap under it.
-  static let height: CGFloat = 62
+  static let height: CGFloat = 54
   /// How far the bar's glass reaches over the terminal's last rows.
   static let overlap: CGFloat = 14
 
@@ -20,14 +20,18 @@ struct TerminalBar: View {
       BarIcon(title: "Arrow pad", symbol: "dpad.fill", active: showsPad) {
         showsPad.toggle()
       }
-      BarIcon(title: "Snippets", symbol: "curlybraces", active: keyboard.panelOpen) {
-        keyboard.panelOpen.toggle()
-
-        if keyboard.panelOpen { keyboard.hide() }
+      BarIcon(title: "Write a message", symbol: "text.bubble") {
+        keyboard.panelOpen = false
+        keyboard.composing = true
       }
 
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 5) {
+          ActionKey(title: "Snippets", symbol: "curlybraces", active: keyboard.panelOpen) {
+            keyboard.panelOpen.toggle()
+
+            if keyboard.panelOpen { keyboard.hide() }
+          }
           StickyKey(title: "ctrl", label: "Control", state: $keyboard.control)
           StickyKey(title: "alt", label: "Alt", state: $keyboard.alt)
           KeyCap(title: "esc", label: "Escape") { keyboard.press(.escape) }
@@ -67,7 +71,7 @@ struct TerminalBar: View {
       }
     }
     .padding(.horizontal, 8)
-    .padding(.vertical, 6)
+    .padding(.vertical, 5)
     .glassEffect(Palette.glass, in: .capsule)
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
@@ -75,7 +79,7 @@ struct TerminalBar: View {
   }
 }
 
-/// A round icon on the bar that turns a pane or the keyboard on and off.
+/// A round icon on the bar that opens the arrow pad, the composer or the keyboard.
 private struct BarIcon: View {
   let title: String
   let symbol: String
@@ -85,9 +89,9 @@ private struct BarIcon: View {
   var body: some View {
     Button(title, systemImage: symbol, action: action)
       .labelStyle(.iconOnly)
-      .font(.system(size: 17, weight: .medium))
+      .font(.system(size: 15, weight: .medium))
       .foregroundStyle(active ? Palette.accent : Palette.text)
-      .frame(width: 44, height: 40)
+      .frame(width: 38, height: 34)
       .background(active ? Palette.accentSoft : Palette.panelLight, in: .capsule)
       .overlay(Capsule().stroke(active ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1))
       .buttonStyle(.plain)
@@ -104,10 +108,10 @@ private struct KeyCap: View {
   var body: some View {
     Button(action: action) {
       Text(title)
-        .font(.mono(13, weight: .medium))
+        .font(.mono(12, weight: .medium))
         .foregroundStyle(Palette.text)
-        .padding(.horizontal, 6)
-        .frame(minWidth: 42, minHeight: 38)
+        .padding(.horizontal, 5)
+        .frame(minWidth: 36, minHeight: 32)
         .background(Palette.panelLight, in: .rect(cornerRadius: 9))
         .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.border, lineWidth: 1))
     }
@@ -124,9 +128,9 @@ private struct StickyKey: View {
 
   var body: some View {
     Text(title)
-      .font(.mono(13, weight: .semibold))
+      .font(.mono(12, weight: .semibold))
       .foregroundStyle(state == .locked ? Palette.onAccent : state == .once ? Palette.accent : Palette.text)
-      .frame(minWidth: 44, minHeight: 38)
+      .frame(minWidth: 38, minHeight: 32)
       .background(
         state == .locked ? Palette.accent : state == .once ? Palette.accentSoft : Palette.panelLight,
         in: .rect(cornerRadius: 9)
@@ -148,7 +152,7 @@ private struct StickyKey: View {
   }
 }
 
-/// Paste or copy, and dictation.
+/// Snippets, paste or copy, and dictation.
 private struct ActionKey: View {
   let title: String
   let symbol: String
@@ -158,9 +162,9 @@ private struct ActionKey: View {
   var body: some View {
     Button(title, systemImage: symbol, action: action)
       .labelStyle(.iconOnly)
-      .font(.system(size: 16, weight: .medium))
+      .font(.system(size: 14, weight: .medium))
       .foregroundStyle(active ? Palette.accent : Palette.text)
-      .frame(width: 40, height: 38)
+      .frame(width: 34, height: 32)
       .background(active ? Palette.accentSoft : Palette.panelLight, in: .rect(cornerRadius: 9))
       .overlay(
         RoundedRectangle(cornerRadius: 9).stroke(active ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1)

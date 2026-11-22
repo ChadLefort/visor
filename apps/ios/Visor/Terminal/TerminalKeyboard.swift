@@ -18,6 +18,8 @@ final class TerminalKeyboard {
   /// The snippets panel over the bottom of the screen, which takes the keyboard's place.
   var panelOpen = false
   var editingSnippets = false
+  /// The composer in the bar's place, for writing to an agent with the phone's own keyboard and photos.
+  var composing = false
   /// Whether the keyboard is up, so the bar rides on it or sits at the foot of the screen.
   var keyboardShown = false
   let dictation = Dictation()

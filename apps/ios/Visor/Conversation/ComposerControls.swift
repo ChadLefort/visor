@@ -63,6 +63,8 @@ struct ComposerCard: View {
   let canSend: Bool
   var working = false
   var shellOn = false
+  /// What the shell button says, where it means something else, like going back to a terminal.
+  var shellLabel: String?
   let attach: () -> Void
   var shell: (() -> Void)?
   let send: () -> Void
@@ -82,7 +84,7 @@ struct ComposerCard: View {
 
         if let shell {
           icon(
-            ComposerGlyph.shell, shellOn ? "Back to a message" : "Run a shell command",
+            ComposerGlyph.shell, shellLabel ?? (shellOn ? "Back to a message" : "Run a shell command"),
             tint: shellOn ? Palette.accent : Palette.text, shell)
         }
 
