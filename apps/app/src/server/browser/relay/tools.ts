@@ -1,5 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolExecutionResult } from '@earendil-works/pi-durable';
+import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 import * as z from 'zod';
 
 import { PaneMissing } from '@/server/browser/desktop';
@@ -17,7 +18,7 @@ import {
 } from '@/server/browser/page';
 import { isDeviceScreen, pageScreen } from '@/server/devices/screens';
 import { chatSizedImage, sizedScreenshot } from '@/server/images/screenshot';
-import { type PaneRefusal, PaneRefusedError } from '@/server/link/pane';
+import { PaneRefusedError } from '@/server/link/pane';
 import { textOutput } from '@/server/tools/text-output';
 
 import type { PageOperation, PaneRelay } from './client';

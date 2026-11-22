@@ -1,4 +1,3 @@
-import { readBoundedJson } from '@visor/shared/bounded-body';
 import { ExtensionDeliveryError } from '@visor/shared/browser-extension';
 import { ExtensionControlRefusedError } from '@visor/shared/browser-extension-control';
 import {
@@ -10,8 +9,8 @@ import {
 import { isRecord } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { certificateError } from './tls-errors';
-import { type LinkState, post, unreachable } from './trade';
+import { memberCall } from './member-call';
+import type { LinkState } from './trade';
 
 export const extensionRequest = async <O extends ExtensionLinkedOperation>(
   state: LinkState,
@@ -24,54 +23,28 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
 
   if (!contract) throw new WorkflowControlError('invalid-request', 'Unknown extension operation.');
 
-  const input = contract.request.parse(body);
-
-  const config = state.config;
-
-  const member = config?.group.members.find((item) => item.url === url && item.url !== config.self);
-
-  const current = () =>
-    state.config === config &&
-    state.config?.group.members.some(
-      (item) => item.url === url && item.keyHash === member?.keyHash,
-    );
-
-  if (!config || !member)
-    throw new WorkflowControlError('invalid-request', 'Choose a currently linked instance.');
-
-  const combined = AbortSignal.any([AbortSignal.timeout(12_000), ...(signal ? [signal] : [])]);
-
-  const response = await post(state, url, path, input, {
-    signal: combined,
-    signedBy: config,
-  }).catch((error: unknown) => {
-    if (certificateError(error)) throw unreachable(url, error);
-
-    throw new WorkflowControlError(
-      'unavailable',
-      'The linked Visor is not answering. Open its desktop window and try again.',
-    );
-  });
-
-  if (!current()) throw new WorkflowControlError('unavailable', 'The linked instance changed.');
-
-  const read = await readBoundedJson(response.body, {
-    limit: response.ok ? contract.responseLimit : 4096,
-    deadline: 3_000,
-    signal: combined,
-  }).catch(() => {
-    if (response.ok)
-      throw new WorkflowControlError(
-        'unavailable',
-        'The linked Visor sent a reply it couldn’t read.',
-      );
-
-    return undefined;
-  });
+  const { response, read } = await memberCall(
+    state,
+    url,
+    {
+      path,
+      input: contract.request.parse(body),
+      deadlineMs: 12_000,
+      readDeadlineMs: 3_000,
+      responseLimit: contract.responseLimit,
+      refusalLimit: 4096,
+      unreadable: () =>
+        new WorkflowControlError('unavailable', 'The linked Visor sent a reply it couldn’t read.'),
+      unanswered: () =>
+        new WorkflowControlError(
+          'unavailable',
+          'The linked Visor is not answering. Open its desktop window and try again.',
+        ),
+    },
+    signal,
+  );
 
   const value = isRecord(read) ? read : undefined;
-
-  if (!current()) throw new WorkflowControlError('unavailable', 'The linked instance changed.');
 
   if (!response.ok) {
     const json =
