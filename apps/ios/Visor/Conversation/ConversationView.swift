@@ -46,6 +46,14 @@ struct ConversationView: View {
             }
           }
         }
+        // A Live Activity's Reply: an intent there can't take text, so the composer opens here.
+        .task(id: app.replying) {
+          guard app.replying == model.key else { return }
+
+          app.replying = nil
+          composerOpen = true
+          composing = true
+        }
     }
   }
 

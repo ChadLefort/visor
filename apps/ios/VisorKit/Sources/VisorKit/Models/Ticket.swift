@@ -157,6 +157,12 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let provider: String?
   public let remoteWaiting: RemoteWaiting?
   public let lane: String?
+  /// The conversation that started it as one of the runs of its split.
+  public let runOf: RunOf?
+
+  public struct RunOf: Decodable, Sendable, Hashable {
+    public let key: String
+  }
 
   public struct Completion: Decodable, Sendable, Hashable {
     public let id: String

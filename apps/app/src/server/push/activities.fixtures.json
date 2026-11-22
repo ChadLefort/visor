@@ -1,0 +1,933 @@
+[
+  {
+    "name": "one run running",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      }
+    ],
+    "previous": null,
+    "startedAt": {
+      "TEST-1": 1000
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 1000
+        }
+      ],
+      "running": 1,
+      "needs": 0,
+      "detail": "Implement"
+    }
+  },
+  {
+    "name": "chats, a split's runs, archived and snoozed tickets don't show",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "chat-a1b2",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Work on chat-a1b2",
+        "description": "",
+        "conversationId": "c-chat-a1b2",
+        "mode": "manual",
+        "status": "running",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "TEST-2",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-2",
+        "description": "",
+        "conversationId": "c-TEST-2",
+        "mode": "manual",
+        "status": "running",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "runOf": {
+          "key": "TEST-9",
+          "summary": "Split it"
+        }
+      },
+      {
+        "key": "TEST-3",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-3",
+        "description": "",
+        "conversationId": "c-TEST-3",
+        "mode": "manual",
+        "status": "running",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "archivedAt": "2026-11-20T09:00:00.000Z"
+      },
+      {
+        "key": "TEST-4",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-4",
+        "description": "",
+        "conversationId": "c-TEST-4",
+        "mode": "manual",
+        "status": "approval",
+        "stage": "review",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "snoozedUntil": "2026-11-20T13:00:00.000Z"
+      },
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "TEST-4",
+          "title": "Work on TEST-4",
+          "stage": "Review",
+          "stageIndex": 3,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 50
+        }
+      ],
+      "running": 1,
+      "needs": 0,
+      "detail": "Review"
+    },
+    "startedAt": {
+      "TEST-1": 1000
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Plan",
+          "stageIndex": 0,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 1000
+        }
+      ],
+      "running": 1,
+      "needs": 0,
+      "detail": "Plan"
+    }
+  },
+  {
+    "name": "a run it showed stays while it waits on the owner, with what its last stage found",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "TEST-2",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-2",
+        "description": "",
+        "conversationId": "c-TEST-2",
+        "mode": "manual",
+        "status": "approval",
+        "stage": "review",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [
+          {
+            "stage": "validate",
+            "outcome": "completed",
+            "summary": "Validate passed: 3 checks green, 2 files changed.",
+            "recordedAt": "2026-11-20T11:30:00.000Z"
+          }
+        ]
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 900
+        },
+        {
+          "key": "TEST-2",
+          "title": "Work on TEST-2",
+          "stage": "Validate",
+          "stageIndex": 2,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 500
+        }
+      ],
+      "running": 2,
+      "needs": 0,
+      "detail": "Implement"
+    },
+    "startedAt": {
+      "TEST-1": 1000,
+      "TEST-2": 1100
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 900
+        },
+        {
+          "key": "TEST-2",
+          "title": "Work on TEST-2",
+          "stage": "Review",
+          "stageIndex": 3,
+          "stageCount": 4,
+          "status": "approval",
+          "startedAt": 500
+        }
+      ],
+      "running": 1,
+      "needs": 1,
+      "detail": "Validate passed: 3 checks green, 2 files changed."
+    }
+  },
+  {
+    "name": "one waiting that it never showed doesn't join",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "TEST-3",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-3",
+        "description": "",
+        "conversationId": "c-TEST-3",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "question": "Which branch?"
+      }
+    ],
+    "previous": null,
+    "startedAt": {
+      "TEST-1": 1000
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Plan",
+          "stageIndex": 0,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 1000
+        }
+      ],
+      "running": 1,
+      "needs": 0,
+      "detail": "Plan"
+    }
+  },
+  {
+    "name": "more runs than rows: the waiting ones keep theirs, and lead",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-4",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-4",
+        "description": "",
+        "conversationId": "c-TEST-4",
+        "mode": "manual",
+        "status": "running",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "TEST-2",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-2",
+        "description": "",
+        "conversationId": "c-TEST-2",
+        "mode": "manual",
+        "status": "running",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "TEST-3",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-3",
+        "description": "",
+        "conversationId": "c-TEST-3",
+        "mode": "manual",
+        "status": "running",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "TEST-5",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-5",
+        "description": "",
+        "conversationId": "c-TEST-5",
+        "mode": "manual",
+        "status": "blocked",
+        "stage": "validate",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "blocker": "The build is red"
+      },
+      {
+        "key": "TEST-6",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-6",
+        "description": "",
+        "conversationId": "c-TEST-6",
+        "mode": "manual",
+        "status": "waiting",
+        "stage": "validate",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "question": "Ship it?"
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "TEST-5",
+          "title": "Work on TEST-5",
+          "stage": "Validate",
+          "stageIndex": 2,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 50
+        },
+        {
+          "key": "TEST-6",
+          "title": "Work on TEST-6",
+          "stage": "Validate",
+          "stageIndex": 2,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 60
+        }
+      ],
+      "running": 2,
+      "needs": 0,
+      "detail": "Validate"
+    },
+    "startedAt": {
+      "TEST-1": 100,
+      "TEST-2": 200,
+      "TEST-3": 300,
+      "TEST-4": 400
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Plan",
+          "stageIndex": 0,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 100
+        },
+        {
+          "key": "TEST-5",
+          "title": "Work on TEST-5",
+          "stage": "Validate",
+          "stageIndex": 2,
+          "stageCount": 4,
+          "status": "blocked",
+          "startedAt": 50
+        },
+        {
+          "key": "TEST-6",
+          "title": "Work on TEST-6",
+          "stage": "Validate",
+          "stageIndex": 2,
+          "stageCount": 4,
+          "status": "question",
+          "startedAt": 60
+        }
+      ],
+      "running": 4,
+      "needs": 2,
+      "detail": "The build is red"
+    }
+  },
+  {
+    "name": "a long title is clipped to what the island shows",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Make the login loop stop sending people back to the sign-in page after the session refreshes",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "review",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      }
+    ],
+    "previous": null,
+    "startedAt": {},
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Make the login loop stop sending people back to the sign-in page after the sess…",
+          "stage": "Review",
+          "stageIndex": 3,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 1795176000
+        }
+      ],
+      "running": 1,
+      "needs": 0,
+      "detail": "Review"
+    }
+  },
+  {
+    "name": "nothing running or waiting ends it, each run as it ended",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "completed",
+        "stage": "review",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      },
+      {
+        "key": "TEST-2",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-2",
+        "description": "",
+        "conversationId": "c-TEST-2",
+        "mode": "manual",
+        "status": "stopped",
+        "stage": "plan",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Review",
+          "stageIndex": 3,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 900
+        },
+        {
+          "key": "TEST-2",
+          "title": "Work on TEST-2",
+          "stage": "Plan",
+          "stageIndex": 0,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 950
+        },
+        {
+          "key": "TEST-7",
+          "title": "Work on TEST-7",
+          "stage": "Plan",
+          "stageIndex": 0,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 990
+        }
+      ],
+      "running": 3,
+      "needs": 0,
+      "detail": "Review"
+    },
+    "startedAt": {},
+    "expected": null,
+    "ended": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Review",
+          "stageIndex": 3,
+          "stageCount": 4,
+          "status": "done",
+          "startedAt": 900
+        },
+        {
+          "key": "TEST-2",
+          "title": "Work on TEST-2",
+          "stage": "Plan",
+          "stageIndex": 0,
+          "stageCount": 4,
+          "status": "done",
+          "startedAt": 950
+        },
+        {
+          "key": "TEST-7",
+          "title": "Work on TEST-7",
+          "stage": "Plan",
+          "stageIndex": 0,
+          "stageCount": 4,
+          "status": "done",
+          "startedAt": 990
+        }
+      ],
+      "running": 0,
+      "needs": 0,
+      "detail": "Done"
+    }
+  }
+]

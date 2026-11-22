@@ -42,6 +42,8 @@ final class AppModel {
   var sentinelOpen = false
   /// The Action button asked Sentinel to listen, once it opens or again while it's open.
   var sentinelCalled = 0
+  /// The conversation whose composer opens once it shows, as a Live Activity's Reply asks.
+  var replying: String?
   var failure: String?
   /// Counts the times the app came to the front or the network changed, for screens with streams of
   /// their own to reconnect.
@@ -67,6 +69,7 @@ final class AppModel {
         if let link = DemoMode.link { open(link) }
 
         if DemoMode.quickAsk { QuickAsk.shared.demo() }
+        if let activity = DemoMode.activity { LiveActivities.demo(activity) }
 
         return
       }

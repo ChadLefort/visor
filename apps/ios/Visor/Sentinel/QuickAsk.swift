@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import UIKit
 import VisorKit
 
 /// One question to Visor from the Action button, without opening the app. It listens until the owner
@@ -10,10 +11,12 @@ final class QuickAsk {
   static let shared = QuickAsk()
 
   private typealias State = VoiceActivityAttributes.ContentState
+  private typealias Gaze = VoiceActivityAttributes.Gaze
 
   private var session: VoiceSession?
   private var activity: Activity<VoiceActivityAttributes>?
   private var task: Task<Void, Never>?
+  private var scan: Task<Void, Never>?
   private var state = State.start
   private var pushed = Date.distantPast
 
@@ -85,7 +88,7 @@ final class QuickAsk {
     state.phase = .thinking
     state.heard = said
     state.levels = VoiceLevels.thinking
-    push(now: true)
+    think()
 
     guard let client = AppModel.shared.client else { return finish("Open Visor to sign in.") }
 
@@ -94,9 +97,7 @@ final class QuickAsk {
 
       guard !Task.isCancelled else { return }
 
-      state.phase = .speaking
-      state.reply = speech
-      push(now: true)
+      speak(speech)
       await session.speak(speech, client: client, every: .milliseconds(220)) { [weak self] levels in
         self?.state.levels = levels
         self?.push()
@@ -108,7 +109,39 @@ final class QuickAsk {
     }
   }
 
+  // Sentinel scans side to side while Visor thinks, a push each way, as the app's eye does; with
+  // Reduce Motion it looks ahead instead.
+  private func think() {
+    let still = UIAccessibility.isReduceMotionEnabled
+
+    state.look = still ? .ahead : Gaze(x: -3, y: 0)
+    push(now: true)
+    scan?.cancel()
+    scan =
+      still
+      ? nil
+      : Task { [weak self] in
+        while !Task.isCancelled {
+          try? await Task.sleep(for: .milliseconds(700))
+
+          guard let self, !Task.isCancelled, state.phase == .thinking else { return }
+
+          state.look = Gaze(x: -state.look.x, y: 0)
+          push(now: true)
+        }
+      }
+  }
+
+  private func speak(_ reply: String) {
+    scan?.cancel()
+    state.phase = .speaking
+    state.reply = reply
+    state.look = .ahead
+    push(now: true)
+  }
+
   private func finish(_ problem: String?) {
+    scan?.cancel()
     session?.stop()
     session = nil
     task = nil
@@ -142,9 +175,9 @@ final class QuickAsk {
           if step == 40 {
             state.phase = .thinking
             state.levels = VoiceLevels.thinking
+            think()
           } else if step == 52 {
-            state.phase = .speaking
-            state.reply = "Two things need you: TEST-428 waits on approval, and the dependency review starts at nine."
+            speak("Two things need you: TEST-428 waits on approval, and the dependency review starts at nine.")
           }
 
           if state.phase == .listening {

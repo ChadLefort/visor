@@ -45,7 +45,7 @@ extension DeepLink {
     case .home: []
     case .needs: [.needsYou]
     case .chats: [.chats]
-    case .chat(let key): [.conversation(key)]
+    case .chat(let key), .reply(let key): [.conversation(key)]
     case .terminal(let id): [.terminal(id)]
     case .terminals: [.terminals]
     case .rex(let session, let block): [.terminals, .rexTerminal(session: session, block: block, label: "Rex")]
@@ -81,6 +81,9 @@ extension AppModel {
       sentinelOpen = true
     case .editor(let folder, let file):
       path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
+    case .reply(let key):
+      replying = key
+      path = [.conversation(key)]
     default:
       if let routes = link.routes { path = routes }
     }

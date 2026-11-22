@@ -30,7 +30,6 @@ import { alertMessage, noticeConversation, relayedMessage } from './apns-alerts'
 import {
   type ApnsStartToken,
   deviceFrom,
-  MAX_ACTIVITIES,
   MAX_DEVICES,
   parsePushConfig,
   type PushConfig,
@@ -441,50 +440,34 @@ const environmentOf = ({ config }: PushState, device: string, environment?: Apns
   config.apnsDevices.at(-1)?.environment ??
   'production';
 
-// One activity per conversation on each phone.
-const registerActivity = async (
+// A phone's activity or push-to-start token, in its phone's environment.
+const phoneTokenOf = (
   state: PushState,
-  { key, token, device, environment }: ApnsActivity,
-) => {
-  const activity = {
-    key,
-    token: token.toLowerCase(),
-    device: device.toLowerCase(),
-    environment: environmentOf(state, device.toLowerCase(), environment),
-    startedAt: state.activities.startedAt(key, Date.now()),
-  };
+  { token, device, environment }: ApnsActivity | ApnsActivityStart,
+): ApnsStartToken => ({
+  token: token.toLowerCase(),
+  device: device.toLowerCase(),
+  environment: environmentOf(state, device.toLowerCase(), environment),
+});
 
-  const others = state.config.activities.filter(
-    (item) =>
-      !(item.key === key && item.device === activity.device) && item.token !== activity.token,
+// Each phone keeps one of each, the latest.
+const replacing = (list: ApnsStartToken[], next: ApnsStartToken) =>
+  [...list.filter((item) => item.token !== next.token && item.device !== next.device), next].slice(
+    -MAX_DEVICES,
   );
 
-  await readAgain(state, {
+// One activity on each phone, for all its runs.
+const registerActivity = (state: PushState, input: ApnsActivity) =>
+  readAgain(state, {
     ...state.config,
-    activities: [...others, activity].slice(-MAX_ACTIVITIES),
+    activities: replacing(state.config.activities, phoneTokenOf(state, input)),
   });
-};
 
-// One push-to-start token per phone.
-const registerActivityStart = async (
-  state: PushState,
-  { token, device, environment }: ApnsActivityStart,
-) => {
-  const start: ApnsStartToken = {
-    token: token.toLowerCase(),
-    device: device.toLowerCase(),
-    environment: environmentOf(state, device.toLowerCase(), environment),
-  };
-
-  const others = state.config.activityStarts.filter(
-    (item) => item.token !== start.token && item.device !== start.device,
-  );
-
-  await readAgain(state, {
+const registerActivityStart = (state: PushState, input: ApnsActivityStart) =>
+  readAgain(state, {
     ...state.config,
-    activityStarts: [...others, start].slice(-MAX_DEVICES),
+    activityStarts: replacing(state.config.activityStarts, phoneTokenOf(state, input)),
   });
-};
 
 const saveApnsKey = async (state: PushState, key: ApnsKey) => {
   await readAgain(state, { ...state.config, apns: key });

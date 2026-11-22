@@ -770,19 +770,25 @@ it('keeps the APNs key as a secret, says only whether there is one, and removes 
   expect(await row.read()).not.toHaveProperty('apns');
 });
 
-it('updates a Live Activity as its stage moves, and ends it when the work needs the owner', async () => {
+const run = (status: 'running' | 'approval' | 'done', stage: string, stageIndex: number) => ({
+  key: 'PROJ-7',
+  title: 'Add phone pushes',
+  stage,
+  stageIndex,
+  stageCount: 3,
+  status,
+  // When the run was first seen, which a first look takes from its last update.
+  startedAt: Date.parse('2026-01-01T00:00:00.000Z') / 1000,
+});
+
+it('updates the Live Activity as a run moves, keeps it while it waits on the owner, and ends it after', async () => {
   const { push, apns, show } = await phones([staged('running', 'plan')], []);
   const token = 'cd'.repeat(80);
 
   await push.registerPhone({ token: phoneToken, environment: 'development' });
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
   await push.fire();
-  await push.registerActivity({
-    key: 'PROJ-7',
-    token,
-    device: phoneToken,
-    environment: 'development',
-  });
+  await push.registerActivity({ token, device: phoneToken, environment: 'development' });
 
   setSystemTime(new Date('2026-11-20T12:05:00Z'));
   show({ tickets: [staged('running', 'implement')] });
@@ -800,13 +806,10 @@ it('updates a Live Activity as its stage moves, and ends it when the work needs 
       timestamp: Date.parse('2026-11-20T12:05:00Z') / 1000,
       event: 'update',
       'content-state': {
-        stage: 'Implement',
-        stageIndex: 1,
-        stageCount: 3,
-        status: 'running',
+        runs: [run('running', 'Implement', 1)],
+        running: 1,
+        needs: 0,
         detail: 'Implement',
-        // When the run was first seen, which a first look takes from its last update.
-        startedAt: Date.parse('2026-01-01T00:00:00.000Z') / 1000,
       },
     },
   });
@@ -827,23 +830,38 @@ it('updates a Live Activity as its stage moves, and ends it when the work needs 
   expect(live()[1]?.payload).toEqual({
     aps: {
       timestamp: Date.parse('2026-11-20T12:10:00Z') / 1000,
+      event: 'update',
+      'content-state': {
+        runs: [run('approval', 'Implement', 1)],
+        running: 0,
+        needs: 1,
+        detail: 'Needs approval',
+      },
+    },
+  });
+
+  setSystemTime(new Date('2026-11-20T12:15:00Z'));
+  show({ tickets: [staged('completed', 'review')] });
+  await push.fire();
+
+  expect(live()[2]?.payload).toEqual({
+    aps: {
+      timestamp: Date.parse('2026-11-20T12:15:00Z') / 1000,
       event: 'end',
       'content-state': {
-        stage: 'Implement',
-        stageIndex: 1,
-        stageCount: 3,
-        status: 'approval',
-        detail: 'Needs approval',
-        startedAt: Date.parse('2026-01-01T00:00:00.000Z') / 1000,
+        runs: [run('done', 'Implement', 1)],
+        running: 0,
+        needs: 0,
+        detail: 'Done',
       },
-      'dismissal-date': Date.parse('2026-11-20T12:25:00Z') / 1000,
+      'dismissal-date': Date.parse('2026-11-20T12:30:00Z') / 1000,
     },
   });
 
   // An ended activity takes no more pushes.
   show({ tickets: [staged('running', 'review')] });
   await push.fire();
-  expect(live()).toHaveLength(2);
+  expect(live()).toHaveLength(3);
 });
 
 it("starts a Live Activity in its own phone's environment when another phone registered since", async () => {
@@ -887,21 +905,24 @@ it('starts a Live Activity with the push-to-start token when work begins running
       timestamp: Date.parse('2026-11-20T12:00:00Z') / 1000,
       event: 'start',
       'content-state': {
-        stage: 'Implement',
-        stageIndex: 1,
-        stageCount: 3,
-        status: 'running',
+        runs: [
+          {
+            ...run('running', 'Implement', 1),
+            startedAt: Date.parse('2026-11-20T12:00:00Z') / 1000,
+          },
+        ],
+        running: 1,
+        needs: 0,
         detail: 'Implement',
-        startedAt: Date.parse('2026-11-20T12:00:00Z') / 1000,
       },
       'attributes-type': 'VisorActivityAttributes',
-      attributes: { key: 'PROJ-7', title: 'Add phone pushes', shownKey: 'PROJ-7' },
+      attributes: {},
       alert: { title: 'Add phone pushes', body: 'Implement' },
     },
   });
 
   // The activity it started registers its own token, which updates go to from then on.
-  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80), device: phoneToken });
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
   await push.fire();
   show({ tickets: [staged('running', 'review')] });
   await push.fire();
@@ -916,8 +937,9 @@ it('starts a Live Activity with the push-to-start token when work begins running
     'update',
   ]);
   expect(
-    (live[2]?.payload as { aps: { 'content-state': { startedAt: number } } }).aps['content-state']
-      .startedAt,
+    (live[2]?.payload as { aps: { 'content-state': { runs: { startedAt: number }[] } } }).aps[
+      'content-state'
+    ].runs[0]?.startedAt,
   ).toBe(Date.parse('2026-11-20T12:00:00Z') / 1000);
 });
 
@@ -927,6 +949,29 @@ const liveEvents = (apns: ReturnType<typeof fakeApns>) =>
       ? [(request.payload as { aps: { event: string } }).aps.event]
       : [],
   );
+
+it('sends a phone one start until its activity hands back a token, however many runs begin', async () => {
+  const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
+  const other = { ...staged('waiting', 'plan'), key: 'PROJ-8', summary: 'Second run' };
+
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  show({ tickets: [staged('waiting', 'plan'), other] });
+  await push.fire();
+
+  show({ tickets: [staged('running', 'plan'), other] });
+  await push.fire();
+  show({ tickets: [staged('running', 'plan'), { ...other, status: 'running' }] });
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['start']);
+
+  // Its token arrives, and the next run's changes go to it.
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['start', 'update']);
+});
 
 it('starts no Live Activity for a chat, or while the owner has the work in view or sits at the desktop', async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], [chat('waiting')]);
@@ -968,8 +1013,8 @@ it("keeps each phone's Live Activity for a conversation, and starts one only on 
   await push.registerPhone({ token: phoneToken, environment: 'development' });
   await push.registerPhone({ token: other, environment: 'development' });
   await push.fire();
-  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80), device: phoneToken });
-  await push.registerActivity({ key: 'PROJ-7', token: '34'.repeat(80), device: other });
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  await push.registerActivity({ token: '34'.repeat(80), device: other });
 
   show({ tickets: [staged('running', 'implement')] });
   await push.fire();
@@ -981,7 +1026,7 @@ it("keeps each phone's Live Activity for a conversation, and starts one only on 
   await push.registerActivityStart({ token: '56'.repeat(40), device: other });
   show({ tickets: [staged('waiting', 'implement')] });
   await push.fire();
-  await push.registerActivity({ key: 'PROJ-7', token: '78'.repeat(80), device: phoneToken });
+  await push.registerActivity({ token: '78'.repeat(80), device: phoneToken });
   apns.requests.length = 0;
   show({ tickets: [staged('running', 'review')] });
   await push.fire();
@@ -999,8 +1044,8 @@ it('forgets a phone with its Live Activity and push-to-start tokens', async () =
 
   await push.registerPhone({ token: phoneToken, environment: 'production' });
   await push.registerPhone({ token: other, environment: 'production' });
-  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80), device: phoneToken });
-  await push.registerActivity({ key: 'PROJ-7', token: '34'.repeat(80), device: other });
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  await push.registerActivity({ token: '34'.repeat(80), device: other });
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
 
   await push.unregisterPhone({ token: phoneToken.toUpperCase() });
@@ -1017,7 +1062,9 @@ it('keeps a Live Activity push under the 4 KB APNs takes, however long the block
 
   await push.registerPhone({ token: phoneToken, environment: 'production' });
   await push.fire();
-  await push.registerActivity({ key: 'PROJ-7', token: '12'.repeat(80), device: phoneToken });
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
 
   show({
     tickets: [
@@ -1026,10 +1073,12 @@ it('keeps a Live Activity push under the 4 KB APNs takes, however long the block
   });
   await push.fire();
 
-  const ended = apns.requests.find(
-    (request) => (request.payload as { aps?: { event?: string } }).aps?.event === 'end',
-  );
+  // It waits on the owner, so it stays, saying why.
+  const waiting = apns.requests.at(-1)?.payload as {
+    aps: { event: string; 'content-state': { detail: string } };
+  };
 
-  expect(ended).toBeDefined();
-  expect(Buffer.byteLength(JSON.stringify(ended?.payload))).toBeLessThan(4096);
+  expect(waiting.aps.event).toBe('update');
+  expect(waiting.aps['content-state'].detail.startsWith('é')).toBe(true);
+  expect(Buffer.byteLength(JSON.stringify(waiting))).toBeLessThan(4096);
 });

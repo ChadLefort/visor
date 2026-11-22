@@ -5,6 +5,9 @@ import Foundation
 public enum DeepLink: Sendable, Hashable {
   case home, needs, chats, terminals, settings, todos, calendar, code, work, github, servers, search, sentinel
   case chat(String)
+  /// A conversation with its composer open, as a Live Activity's Reply opens it, since an intent
+  /// there can't take text.
+  case reply(String)
   /// A shell Visor runs, by its terminal id.
   case terminal(String)
   case rex(session: String, block: String)
@@ -33,6 +36,10 @@ public enum DeepLink: Sendable, Hashable {
       guard let key = parts.first else { return nil }
 
       self = .chat(key)
+    case "reply":
+      guard let key = parts.first else { return nil }
+
+      self = .reply(key)
     case "terminal": self = .terminal(parts.first ?? "home")
     case "rex":
       guard parts.count == 2 else { return nil }
@@ -67,6 +74,7 @@ public enum DeepLink: Sendable, Hashable {
     let text: String =
       switch self {
       case .chat(let key): "visor://chat/\(VisorClient.escape(key))"
+      case .reply(let key): "visor://reply/\(VisorClient.escape(key))"
       case .terminal(let id): "visor://terminal/\(VisorClient.escape(id))"
       case .rex(let session, let block): "visor://rex/\(VisorClient.escape(session))/\(VisorClient.escape(block))"
       case .jira(let key): "visor://jira" + (key.map { "/\(VisorClient.escape($0))" } ?? "")

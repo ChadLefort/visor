@@ -20,6 +20,20 @@ struct RootView: View {
       }
     }
     .screenBackground()
+    #if DEBUG
+      // The runs' StandBy layout, which the simulator can't show itself, for the tours.
+      .overlay {
+        if DemoMode.standBy, let name = DemoMode.activity {
+          // On its side at an iPhone 17's size, as StandBy shows it; the app itself stays upright.
+          StandByActivity(state: LiveActivities.sample(name))
+          .frame(width: 874, height: 402)
+          .rotationEffect(.degrees(90))
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(.black)
+          .ignoresSafeArea()
+        }
+      }
+    #endif
     .preferredColorScheme(ThemeStore.shared.theme.light ? .light : .dark)
     .onOpenURL { app.open($0) }
     .failureAlert()

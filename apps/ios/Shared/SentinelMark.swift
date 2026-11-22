@@ -7,6 +7,8 @@ import VisorKit
 struct SentinelMark: View {
   var glow: Color = Palette.accent
   var look: CGPoint = .zero
+  /// How strong the glow is: 1 as on Home, more where the mark sits on black or speaks.
+  var halo: Double = 1
 
   var body: some View {
     Canvas(rendersAsynchronously: false) { context, size in
@@ -42,16 +44,17 @@ struct SentinelMark: View {
       for layer in SentinelLayer.glint { fill(layer.cells, layer.steel) }
     }
     .aspectRatio(1, contentMode: .fit)
-    .modifier(SentinelGlow(glow: glow))
+    .modifier(SentinelGlow(glow: glow, halo: halo))
     .accessibilityHidden(true)
   }
 }
 
 /// Sentinel's accent glow, the one glow Visor draws, as the design system's `.sentinel-mark` does: two
 /// halos reaching a share of the mark's size, fainter on light themes, and none with Reduce
-/// Transparency.
+/// Transparency. `halo` strengthens it.
 private struct SentinelGlow: ViewModifier {
   let glow: Color
+  let halo: Double
   @Environment(\.accessibilityReduceTransparency) private var plain
   @State private var size: CGFloat = 32
 
@@ -64,8 +67,8 @@ private struct SentinelGlow: ViewModifier {
       } action: {
         size = $0
       }
-      .shadow(color: plain ? .clear : glow.opacity(light ? 0.10 : 0.18), radius: size * 0.086)
-      .shadow(color: plain ? .clear : glow.opacity(light ? 0.08 : 0.12), radius: size * 0.023)
+      .shadow(color: plain ? .clear : glow.opacity(min(1, (light ? 0.10 : 0.18) * halo)), radius: size * 0.086 * halo)
+      .shadow(color: plain ? .clear : glow.opacity(min(1, (light ? 0.08 : 0.12) * halo)), radius: size * 0.023 * halo)
   }
 }
 

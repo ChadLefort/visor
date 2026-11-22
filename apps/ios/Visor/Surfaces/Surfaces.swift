@@ -34,57 +34,92 @@ enum Surfaces {
   }
 }
 
-/// The running item's Live Activity: started when work runs, updated as its stage moves, and ended
-/// with an alert when it hands back or needs the owner. Pushes from the server take over once APNs
-/// is set up; until then the app keeps it current while it's open.
+/// The phone's one Live Activity for every run: started when a ticket runs, updated as runs move and
+/// wait on the owner, and ended with what each run came to once nothing runs or waits. Pushes from
+/// the server take over once APNs is set up; until then the app keeps it current while it's open,
+/// with the content the server would push.
 enum LiveActivities {
   static func sync(_ dashboard: Dashboard) async {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 
+    #if DEBUG
+      // A tour's stand-in runs, which the demo's own dashboard mustn't replace.
+      if DemoMode.activity != nil { return }
+    #endif
+
+    let conversations = dashboard.conversations
     let activities = Activity<VisorActivityAttributes>.activities
 
-    for activity in activities {
-      guard let ticket = dashboard.conversation(activity.attributes.key) else {
-        await activity.end(nil, dismissalPolicy: .immediate)
+    // The app's own start and the server's push-to-start can race; one is enough.
+    for extra in activities.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }
 
-        continue
-      }
+    guard let activity = activities.first else {
+      if let content = content(conversations, previous: nil) { start(content) }
 
-      let state = state(ticket, startedAt: activity.content.state.started)
-
-      if ticket.status == .running {
-        if state != activity.content.state { await activity.update(.init(state: state, staleDate: nil)) }
-      } else {
-        // It handed back or needs the owner: the end alerts, standing in for a notification.
-        await activity.end(
-          .init(state: state, staleDate: nil),
-          dismissalPolicy: .after(.now.addingTimeInterval(15 * 60)))
-      }
+      return
     }
 
-    let shown = Set(activities.map(\.attributes.key))
+    let previous = activity.content.state
 
-    if let running = dashboard.running.first, !shown.contains(running.key), activities.isEmpty {
-      start(running)
+    if let next = content(conversations, previous: previous) {
+      if next != previous { await activity.update(.init(state: next, staleDate: nil)) }
+    } else {
+      await activity.end(
+        .init(state: RunsActivity.ended(previous, conversations), staleDate: nil),
+        dismissalPolicy: .after(.now.addingTimeInterval(15 * 60)))
     }
   }
 
-  static func start(_ ticket: Ticket) {
-    let attributes = VisorActivityAttributes(key: ticket.key, title: ticket.summary, shownKey: ticket.shownKey)
+  // A run it doesn't show yet began about now, as far as the app can tell; the server's pushes say
+  // when it really began.
+  private static func content(_ conversations: [Ticket], previous: RunsActivity?) -> RunsActivity? {
+    RunsActivity.of(conversations, previous: previous, now: .now) { _ in Date.now.timeIntervalSince1970 }
+  }
 
+  static func start(_ content: RunsActivity) {
     _ = try? Activity.request(
-      attributes: attributes,
-      content: .init(state: state(ticket, startedAt: .now), staleDate: nil),
-      pushType: .token)
+      attributes: VisorActivityAttributes(), content: .init(state: content, staleDate: nil), pushType: .token)
   }
 
-  static func state(_ ticket: Ticket, startedAt: Date) -> VisorActivityAttributes.ContentState {
-    .init(
-      stage: ticket.isChat ? "Working" : ticket.stageName,
-      stageIndex: ticket.stageIndex ?? 0,
-      stageCount: max(ticket.stages.count, 1),
-      status: ActivityStatus(ticket),
-      detail: ticket.activityDetail,
-      startedAt: startedAt.timeIntervalSince1970)
-  }
+  #if DEBUG
+    /// Stand-in runs for the island tours: `-VisorActivityDemo working`, `many` or `needs`.
+    static func sample(_ name: String) -> RunsActivity {
+      let now = Date.now.timeIntervalSince1970
+      let run = { (key: String, title: String, stage: String, index: Int, status: ActivityStatus, ago: Double) in
+        RunsActivity.Run(
+          key: key, title: title, stage: stage, stageIndex: index, stageCount: 8, status: status, startedAt: now - ago)
+      }
+      let login = run("TEST-428", "Fix the login loop", "Implement", 3, .running, 724)
+      let board = run("TEST-431", "Chamber board on phones", "Validate", 4, .running, 221)
+      let footer = run("TEST-429", "Footer year", "Review", 5, .approval, 1800)
+
+      switch name {
+      case "many":
+        return RunsActivity(
+          runs: [login, board, run("TEST-433", "Turret calibration notes", "Plan", 0, .running, 40)], running: 3,
+          needs: 0, detail: "Implement")
+      case "needs":
+        return RunsActivity(
+          runs: [login, board, footer], running: 2, needs: 1,
+          detail: "Validate passed: 3 checks green, 2 files changed.")
+      default:
+        return RunsActivity(runs: [login], running: 1, needs: 0, detail: "Running bun test src/login")
+      }
+    }
+
+    static func demo(_ name: String) {
+      Task {
+        for activity in Activity<VisorActivityAttributes>.activities {
+          await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        // An Ask Visor demo another tour left would take the island.
+        for activity in Activity<VoiceActivityAttributes>.activities {
+          await activity.end(nil, dismissalPolicy: .immediate)
+        }
+
+        _ = try? Activity.request(
+          attributes: VisorActivityAttributes(), content: .init(state: sample(name), staleDate: nil), pushType: nil)
+      }
+    }
+  #endif
 }

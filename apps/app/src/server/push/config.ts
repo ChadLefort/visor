@@ -21,21 +21,18 @@ export type ApnsDevice = { token: string; environment: ApnsEnvironment };
 /** A Live Activity's or push-to-start token, with the device token of the phone it's on. */
 export type ApnsStartToken = ApnsDevice & { device: string };
 
-/** A Live Activity's update token, and when the run it shows started, in ms. */
-export type ApnsActivityToken = ApnsStartToken & { key: string; startedAt: number };
-
 /** What the push secret row holds. */
 export type PushConfig = {
   vapid?: VapidKeys;
   devices: Device[];
   apns?: ApnsKey;
   apnsDevices: ApnsDevice[];
-  activities: ApnsActivityToken[];
+  /** Each phone's one Live Activity's update token. */
+  activities: ApnsStartToken[];
   activityStarts: ApnsStartToken[];
 };
 
 export const MAX_DEVICES = 20;
-export const MAX_ACTIVITIES = 20;
 
 // Only the browsers' own push services, so a subscription can't point the server anywhere else.
 const PUSH_SERVICES = [
@@ -105,11 +102,6 @@ const StartTokenSchema = z.object({
   device: ApnsTokenSchema,
 });
 
-const ActivityTokenSchema = StartTokenSchema.extend({
-  key: z.string().min(1).max(200),
-  startedAt: z.number().int().nonnegative(),
-});
-
 // Each stored item on its own, so one that no longer reads doesn't lose the rest.
 const listOf = <T>(value: unknown, read: (item: unknown) => T | undefined, max: number) => {
   const list = z.array(z.unknown()).safeParse(value);
@@ -138,15 +130,6 @@ const startOf = (item: unknown): ApnsStartToken | undefined => {
   const start = apnsDeviceOf({ token, environment });
 
   return start ? { ...start, device } : undefined;
-};
-
-const activityOf = (item: unknown): ApnsActivityToken | undefined => {
-  const parsed = ActivityTokenSchema.safeParse(item);
-  const start = startOf(item);
-
-  return parsed.success && start
-    ? { ...start, key: parsed.data.key, startedAt: parsed.data.startedAt }
-    : undefined;
 };
 
 const deviceOf = ({ endpoint, p256dh, auth, origin }: z.infer<typeof DeviceSchema>): Device => ({
@@ -178,7 +161,7 @@ export const parsePushConfig = (stored: unknown): PushConfig => {
     ),
     ...(apnsKey.success ? { apns: apnsKey.data } : {}),
     apnsDevices: listOf(apnsDevices, apnsDeviceOf, MAX_DEVICES),
-    activities: listOf(activities, activityOf, MAX_ACTIVITIES),
+    activities: listOf(activities, startOf, MAX_DEVICES),
     activityStarts: listOf(activityStarts, startOf, MAX_DEVICES),
   };
 };

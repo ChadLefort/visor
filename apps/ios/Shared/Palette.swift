@@ -21,6 +21,12 @@ final class ThemeStore {
     return true
   }
 
+  /// Takes up the theme the app saved last. The widget extension's process outlives a change of
+  /// theme in the app, so its Live Activities ask each time they draw.
+  func reload() {
+    if let saved = AppGroup.theme, saved != theme { theme = saved }
+  }
+
   func color(_ key: String, fallback: UInt32) -> Color {
     theme.palette[key].flatMap(Color.init(hexString:)) ?? Color(hex: fallback)
   }

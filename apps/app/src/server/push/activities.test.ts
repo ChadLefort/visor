@@ -1,68 +1,104 @@
 import { expect, it } from 'bun:test';
 
-import type { Ticket } from '@visor/shared/types';
+import { TicketSchema } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
-import { activityContent } from './activities';
+import {
+  type ActivityContent,
+  activityContent,
+  endedContent,
+  MAX_RUNS,
+  startMessage,
+} from './activities';
+import cases from './activities.fixtures.json';
 
-const ticket = (patch: Partial<Ticket>): Ticket => ({
-  key: 'PROJ-7',
-  source: 'local',
-  kind: 'coding',
-  summary: 'Add phone pushes',
-  description: '',
-  conversationId: 'conversation-7',
-  mode: 'manual',
-  status: 'running',
-  stage: 'review',
-  stages: [
-    { id: 'plan', name: 'Plan' },
-    { id: 'implement', name: 'Implement' },
-    { id: 'review', name: 'Review' },
-  ],
-  results: [],
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-  ...patch,
-});
+const at = (date: string) => Date.parse(date);
 
-const started = Date.parse('2026-11-20T12:00:00Z');
+const inputOf = (item: (typeof cases)[number]) => {
+  const now = at(item.now);
+  const startedAt = new Map(Object.entries(item.startedAt));
 
-it('describes a conversation as the Live Activity’s content state', () => {
-  expect(activityContent(ticket({}), started)).toEqual({
-    stage: 'Review',
-    stageIndex: 2,
-    stageCount: 3,
-    status: 'running',
-    detail: 'Review',
-    startedAt: started / 1000,
+  return {
+    conversations: item.tickets.map((ticket) => z.parse(TicketSchema, ticket)),
+    previous: (item.previous ?? undefined) as ActivityContent | undefined,
+    startedAt: (key: string) => startedAt.get(key) ?? now / 1000,
+    now,
+  };
+};
+
+// The iPhone app's `RunsActivity` tests run the same cases.
+for (const item of cases)
+  it(item.name, () => {
+    const input = inputOf(item);
+
+    expect(activityContent(input) ?? null).toEqual(item.expected as ActivityContent | null);
+
+    if ('ended' in item)
+      expect(endedContent(input.previous, input.conversations)).toEqual(
+        item.ended as ActivityContent,
+      );
   });
 
-  expect(
-    activityContent(ticket({ status: 'blocked', blocker: 'The build is red' }), started),
-  ).toMatchObject({ status: 'blocked', detail: 'The build is red' });
+it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
+  const wide = 'é漢'.repeat(4000);
 
-  expect(
-    activityContent(ticket({ status: 'waiting', question: 'Ship it?' }), started),
-  ).toMatchObject({ status: 'question', detail: 'Ship it?' });
-
-  expect(activityContent(ticket({ status: 'completed' }), started)).toMatchObject({
-    status: 'done',
-    detail: 'Done',
-  });
-});
-
-it('clips a long blocker to what a Live Activity shows', () => {
-  const { detail } = activityContent(
-    ticket({ status: 'blocked', blocker: 'The build is red. '.repeat(400) }),
-    started,
+  const tickets = Array.from({ length: MAX_RUNS + 2 }, (_, index) =>
+    z.parse(TicketSchema, {
+      ...cases[0]?.tickets[0],
+      key: `PROJECT-${10_000 + index}`,
+      summary: wide,
+      status: index ? 'running' : 'blocked',
+      blocker: wide,
+      stages: Array.from({ length: 12 }, (_, stage) => ({ id: `s${stage}`, name: wide })),
+      stage: 's11',
+    }),
   );
 
-  expect(detail.length).toBe(300);
-  expect(detail.startsWith('The build is red.')).toBe(true);
+  const previous: ActivityContent = {
+    runs: [
+      {
+        key: 'PROJECT-10000',
+        title: '',
+        stage: '',
+        stageIndex: 0,
+        stageCount: 1,
+        status: 'running',
+        startedAt: 0,
+      },
+    ],
+    running: 1,
+    needs: 0,
+    detail: '',
+  };
+
+  const content = activityContent({ conversations: tickets, previous, startedAt: () => 1, now: 0 });
+
+  expect(content?.runs).toHaveLength(MAX_RUNS);
+
+  if (!content) throw new Error('No content');
+
+  const bytes = new TextEncoder().encode(JSON.stringify(startMessage(content, 0).payload)).length;
+
+  expect(bytes).toBeLessThan(4096);
 });
 
-it('shows a chat as one stage called Working', () => {
-  expect(
-    activityContent(ticket({ kind: 'chat', stage: 'research', stages: [] }), started),
-  ).toMatchObject({ stage: 'Working', stageIndex: 0, stageCount: 1, detail: 'Working' });
+it('names the waiting run in the start alert, or else the first', () => {
+  const [one] = cases;
+
+  if (!one) throw new Error('No case');
+
+  const content = activityContent(inputOf(one));
+
+  if (!content) throw new Error('No content');
+
+  expect(startMessage(content, at(one.now)).payload).toEqual({
+    aps: {
+      timestamp: at(one.now) / 1000,
+      event: 'start',
+      'content-state': content,
+      'attributes-type': 'VisorActivityAttributes',
+      attributes: {},
+      alert: { title: 'Work on TEST-1', body: 'Implement' },
+    },
+  });
 });

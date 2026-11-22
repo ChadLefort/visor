@@ -16,6 +16,14 @@
     /// Walks Ask Visor's island through a question: `-VisorQuickAskDemo YES`.
     static var quickAsk: Bool { defaults.bool(forKey: "VisorQuickAskDemo") }
 
+    /// Shows stand-in runs in the Live Activity instead of the demo's: `-VisorActivityDemo working`,
+    /// `many` or `needs`.
+    static var activity: String? { defaults.string(forKey: "VisorActivityDemo") }
+
+    /// Draws the runs' StandBy layout full screen, which the simulator can't show itself:
+    /// `-VisorStandByDemo YES`.
+    static var standBy: Bool { defaults.bool(forKey: "VisorStandByDemo") }
+
     /// Says the phone is offline, which the simulator can't be: `-VisorOffline YES`.
     static var offline: Bool { defaults.bool(forKey: "VisorOffline") }
 

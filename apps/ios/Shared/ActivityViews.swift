@@ -1,0 +1,157 @@
+import SwiftUI
+import VisorKit
+
+/// Colors for what's drawn on black: the Dynamic Island, which stays black on every theme, and
+/// StandBy. A dark theme's own colors read there; a light theme's text and muted are dark, so they
+/// give way to One Dark's, and its hues are lifted toward white.
+enum OnBlack {
+  private static var light: Bool { ThemeStore.shared.theme.light }
+
+  private static func lifted(_ color: Color) -> Color { light ? color.mix(with: .white, by: 0.45) : color }
+
+  static var text: Color { light ? Color(hex: 0xECEEF2) : Palette.text }
+  static var muted: Color { light ? Color(hex: 0xAFB6C5) : Palette.muted }
+  static var accent: Color { lifted(Palette.accent) }
+  static var yellow: Color { lifted(Palette.yellow) }
+  static var red: Color { lifted(Palette.red) }
+  /// The empty part of a ring or a stage bar.
+  static let track = Color.white.opacity(0.16)
+  /// A quiet button's ground.
+  static let button = Color.white.opacity(0.1)
+
+  static func color(_ status: ActivityStatus) -> Color {
+    switch status {
+    case .running: accent
+    case .approval, .question: yellow
+    case .blocked: red
+    case .done, .other: muted
+    }
+  }
+}
+
+extension ActivityStatus {
+  /// The word the island shows for what the owner's asked to do.
+  var word: String {
+    switch self {
+    case .approval: "Approve"
+    case .question: "Reply"
+    case .blocked: "Blocked"
+    case .running: "Running"
+    case .done, .other: "Done"
+    }
+  }
+}
+
+extension RunsActivity.Run {
+  /// "TEST-428 · Implement".
+  var line: String { "\(key) · \(stage)" }
+
+  /// What the island says a run waiting on the owner is ready for, like "TEST-429 is ready for Review".
+  var ask: String {
+    switch status {
+    case .approval: "\(key) is ready for \(stage)"
+    case .question: "\(key) asks a question"
+    case .blocked: "\(key) is blocked in \(stage)"
+    default: title
+    }
+  }
+}
+
+/// A run's ring, filled stage by stage, with the stage it's in when there's room.
+struct StageRing: View {
+  let progress: Double
+  let color: Color
+  var track: Color = OnBlack.track
+  var number: Int?
+  var lineWidth: CGFloat = 3
+
+  var body: some View {
+    ZStack {
+      Circle().stroke(track, lineWidth: lineWidth)
+      Circle().trim(from: 0, to: progress)
+        .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+        .rotationEffect(.degrees(-90))
+
+      if let number {
+        Text("\(number)").font(.system(size: 9, weight: .semibold, design: .monospaced)).foregroundStyle(OnBlack.text)
+          .minimumScaleFactor(0.6)
+      }
+    }
+    .padding(lineWidth / 2)
+    .aspectRatio(1, contentMode: .fit)
+    .accessibilityHidden(true)
+  }
+}
+
+/// A run's stages as segments: those done full, the one it's in dimmed, the rest empty.
+struct StageBar: View {
+  let run: RunsActivity.Run
+  let color: Color
+  var track: Color = OnBlack.track
+
+  var body: some View {
+    HStack(spacing: 4) {
+      ForEach(0..<run.stageCount, id: \.self) { index in
+        Capsule()
+          .fill(index < run.stageIndex ? color : index == run.stageIndex ? color.opacity(0.55) : track)
+          .frame(height: 5)
+      }
+    }
+    .accessibilityElement()
+    .accessibilityLabel("Stage \(run.stageIndex + 1) of \(run.stageCount), \(run.stage)")
+  }
+}
+
+/// A Live Activity's button: filled for the one to press, quiet for the rest.
+struct ActivityButtonLabel: View {
+  let title: String
+  var tint: Color = OnBlack.text
+  var ground: Color = OnBlack.button
+  var height: CGFloat = 36
+
+  var body: some View {
+    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(tint).lineLimit(1)
+      .frame(maxWidth: .infinity, minHeight: height)
+      .background(ground, in: .capsule)
+  }
+}
+
+/// The runs in StandBy, when the phone charges on its side: Sentinel big with what waits on the
+/// owner under it, then the time and each run with its ring. The system dims it, red at night.
+struct StandByActivity: View {
+  let state: RunsActivity
+
+  var body: some View {
+    HStack(spacing: 28) {
+      VStack(spacing: 12) {
+        SentinelMark(glow: OnBlack.accent, look: CGPoint(x: 3, y: 0), halo: 2.5).frame(width: 140)
+
+        if state.needs > 0 {
+          Text("\(state.needs) need\(state.needs == 1 ? "s" : "") you").font(.headline)
+            .foregroundStyle(OnBlack.yellow)
+        } else {
+          Text("\(state.running) running").font(.headline).foregroundStyle(OnBlack.accent)
+        }
+      }
+
+      VStack(alignment: .leading, spacing: 14) {
+        Text(Date.now, style: .time).font(.system(size: 64, weight: .bold)).monospacedDigit()
+          .foregroundStyle(OnBlack.text).minimumScaleFactor(0.6).lineLimit(1)
+
+        ForEach(state.runs) { run in
+          HStack(spacing: 10) {
+            StageRing(progress: run.progress, color: OnBlack.color(run.status), lineWidth: 4).frame(
+              width: 30, height: 30)
+            Text("\(run.title) · \(run.status.needsOwner ? run.status.word : run.stage)").font(.title3)
+              .foregroundStyle(OnBlack.muted).lineLimit(1)
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .padding(.horizontal, 44)
+    .padding(.vertical, 16)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(.black)
+  }
+}

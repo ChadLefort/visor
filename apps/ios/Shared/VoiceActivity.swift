@@ -1,4 +1,5 @@
 import ActivityKit
+import CoreGraphics
 import Foundation
 import VisorKit
 
@@ -10,14 +11,29 @@ nonisolated struct VoiceActivityAttributes: ActivityAttributes {
     var label: String { rawValue.capitalized }
   }
 
+  /// Where Sentinel's eye looks, in whole mark pixels as `SentinelEye` moves it in the app: at the
+  /// bars while the owner talks, side to side while Visor thinks, ahead while it speaks.
+  struct Gaze: Codable, Hashable {
+    var x: Int
+    var y: Int
+
+    static let ahead = Gaze(x: 0, y: 0)
+    /// Toward the bars, which sit to the mark's right.
+    static let atBars = Gaze(x: 3, y: 0)
+
+    var point: CGPoint { CGPoint(x: x, y: y) }
+  }
+
   struct ContentState: Codable, Hashable {
     var phase: Phase
     var heard: String
     var reply: String
     /// Sentinel's bars, each from 0 to 1.
     var levels: [Float]
+    var look: Gaze
 
-    static let start = ContentState(phase: .listening, heard: "", reply: "", levels: VoiceLevels.resting)
+    static let start = ContentState(
+      phase: .listening, heard: "", reply: "", levels: VoiceLevels.resting, look: .atBars)
 
     /// What the island says under the bars.
     var line: String {

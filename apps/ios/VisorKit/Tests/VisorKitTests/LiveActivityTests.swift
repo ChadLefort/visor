@@ -22,7 +22,62 @@ import Testing
   let long = String(repeating: "a", count: 500)
   let detail = try demoTicket(["status": "blocked", "blocker": long]).activityDetail
 
-  #expect(detail.count == 300)
+  #expect(detail.count == 200)
   #expect(detail.hasSuffix("…"))
   #expect(try demoTicket(["status": "waiting", "question": "Which branch?"]).activityDetail == "Which branch?")
+}
+
+/// A case `apps/app/src/server/push/activities.test.ts` runs too.
+private struct RunsCase: Decodable, Sendable, CustomTestStringConvertible {
+  let name: String
+  let now: String
+  let tickets: [Ticket]
+  let previous: RunsActivity?
+  let startedAt: [String: TimeInterval]
+  let expected: RunsActivity?
+  let ended: RunsActivity?
+
+  var testDescription: String { name }
+}
+
+private let runsCases: [RunsCase] = {
+  (try? sharedFixture("apps/app/src/server/push/activities.fixtures.json", as: [RunsCase].self)) ?? []
+}()
+
+@Test func theFixtureHasCases() { #expect(runsCases.count > 5) }
+
+@Test(arguments: runsCases)
+private func theActivityShowsWhatTheServerPushes(_ item: RunsCase) throws {
+  let now = try #require(ISO8601.date(item.now))
+  let content = RunsActivity.of(item.tickets, previous: item.previous, now: now) {
+    item.startedAt[$0] ?? now.timeIntervalSince1970
+  }
+
+  #expect(content == item.expected)
+
+  if let ended = item.ended { #expect(RunsActivity.ended(item.previous, item.tickets) == ended) }
+}
+
+@Test func theContentEncodesAsTheServerSendsIt() throws {
+  let run = RunsActivity.Run(
+    key: "TEST-1", title: "Fix it", stage: "Plan", stageIndex: 0, stageCount: 4, status: .approval, startedAt: 12)
+  let json = try JSONEncoder().encode(RunsActivity(runs: [run], running: 0, needs: 1, detail: "Ship it?"))
+  let object = try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any])
+  let runs = try #require(object["runs"] as? [[String: Any]])
+
+  #expect(runs.first?["status"] as? String == "approval")
+  #expect(runs.first?["startedAt"] as? Double == 12)
+  #expect(try JSONDecoder().decode(RunsActivity.self, from: json).lead == run)
+}
+
+@Test func aRingFillsByTheStageItsIn() {
+  let run = { (index: Int, count: Int) in
+    RunsActivity.Run(
+      key: "K", title: "", stage: "", stageIndex: index, stageCount: count, status: .running, startedAt: 0)
+  }
+
+  #expect(run(3, 8).progress == 0.5)
+  #expect(run(0, 1).progress == 1)
+  #expect(RunsActivity(runs: [run(0, 4), run(3, 4)], running: 2, needs: 0, detail: "").progress == 0.625)
+  #expect(RunsActivity(runs: [], running: 0, needs: 0, detail: "").progress == 0)
 }

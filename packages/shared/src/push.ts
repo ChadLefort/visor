@@ -66,12 +66,11 @@ export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
 export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
 
 /**
- * A Live Activity's update token for the conversation it shows, and the device token of the phone
- * it's on, which unregistering forgets it with. The environment defaults to that of the device
- * registered last.
+ * The update token of a phone's one Live Activity, which shows all its runs, and the device token
+ * of the phone it's on, which unregistering forgets it with. The environment defaults to that of
+ * the device registered last.
  */
 export const ApnsActivitySchema = z.strictObject({
-  key: z.string().check(z.minLength(1), z.maxLength(200)),
   token: ApnsTokenSchema,
   device: ApnsTokenSchema,
   environment: z.optional(ApnsEnvironmentSchema),

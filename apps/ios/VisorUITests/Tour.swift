@@ -293,29 +293,99 @@ final class Tour: XCTestCase {
     sleep(1)
   }
 
+  private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
+  private var island: XCUICoordinate { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025)) }
+
+  // Notification Center shows Live Activities as the Lock Screen does.
+  private func lockScreenShot(_ name: String) {
+    springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.005))
+      .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.7)))
+    sleep(2)
+    shot(name)
+    XCUIDevice.shared.press(.home)
+    sleep(1)
+  }
+
   func testQuickAskIsland() {
     app.launchArguments += ["-VisorQuickAskDemo", "YES"]
-    app.launch()
-    sleep(3)
+    launchPastIconNote()
     XCUIDevice.shared.press(.home)
     sleep(2)
     shot("island-listening")
-
-    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    let island = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025))
 
     island.press(forDuration: 1.2)
     sleep(1)
     shot("island-listening-expanded")
     sleep(8)
     shot("island-thinking")
-    sleep(4)
+    island.press(forDuration: 1.2)
+    sleep(1)
+    shot("island-thinking-expanded")
+    sleep(3)
     island.press(forDuration: 1.2)
     sleep(1)
     shot("island-speaking-expanded")
     XCUIDevice.shared.press(.home)
     sleep(1)
     shot("island-speaking")
+    lockScreenShot("island-ask-lock")
+  }
+
+  // Launches, then dismisses the system's note that the icon followed a change of theme.
+  private func launchPastIconNote() {
+    app.launch()
+
+    let changed = springboard.alerts.buttons["OK"].firstMatch
+
+    if changed.waitForExistence(timeout: 3) { changed.tap() }
+  }
+
+  /// The runs' Live Activity with stand-in runs: one working, several, and one waiting on the owner.
+  func testRunsIsland() {
+    for demo in ["working", "many", "needs"] {
+      app.launchArguments = ["-VisorServer", server, "-VisorActivityDemo", demo]
+      launchPastIconNote()
+      sleep(3)
+      XCUIDevice.shared.press(.home)
+      sleep(2)
+      shot("island-\(demo)")
+      island.press(forDuration: 1.2)
+      sleep(1)
+      shot("island-\(demo)-expanded")
+      XCUIDevice.shared.press(.home)
+      sleep(1)
+      lockScreenShot("island-\(demo)-lock")
+      app.terminate()
+    }
+  }
+
+  /// A light theme on the island's black, which keeps its own text readable.
+  func testRunsIslandInALightTheme() {
+    app.launchArguments += ["-VisorActivityDemo", "needs", "-themeOverride", "github-light"]
+    launchPastIconNote()
+    sleep(3)
+    XCUIDevice.shared.press(.home)
+    sleep(2)
+    island.press(forDuration: 1.2)
+    sleep(1)
+    shot("island-needs-light-expanded")
+    XCUIDevice.shared.press(.home)
+    sleep(1)
+    lockScreenShot("island-needs-light-lock")
+  }
+
+  /// StandBy can't be reached in the simulator, so the app draws its layout full screen, turned on its
+  /// side as the phone would be.
+  func testStandBy() {
+    for (demo, theme) in [("needs", "one-dark"), ("many", "github-light")] {
+      app.launchArguments = [
+        "-VisorServer", server, "-VisorActivityDemo", demo, "-VisorStandByDemo", "YES", "-themeOverride", theme,
+      ]
+      launchPastIconNote()
+      sleep(3)
+      shot("standby-\(demo)-\(theme)")
+      app.terminate()
+    }
   }
 
   func testTerminalGlyphs() {
