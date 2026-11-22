@@ -1039,8 +1039,24 @@ final class Tour: XCTestCase {
       return XCTWaiter().wait(for: [found], timeout: timeout) == .completed
     }
 
-    // Line 3's "banner", once the page has drawn the file.
     sleep(3)
+
+    // A finger down the line numbers opens the composer on those lines, as the web's drag opens its box.
+    // The page hides its gutter from accessibility, so the numbers are found where they're drawn.
+    func number(_ line: Int) -> XCUICoordinate {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.057, dy: 0.253 + Double(line - 1) * 0.0265))
+    }
+
+    number(1).press(forDuration: 0.05, thenDragTo: number(3), withVelocity: .slow, thenHoldForDuration: 0.3)
+
+    let dragged = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'src/banner.ts:1-3'")).firstMatch
+
+    XCTAssertTrue(dragged.waitForExistence(timeout: 10), "Dragging the numbers opened no composer")
+    shot("comments-gutter-drag")
+    app.buttons["Cancel"].firstMatch.tap()
+    XCTAssertTrue(dragged.waitForNonExistence(timeout: 5))
+
+    // Line 3's "banner".
     app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.2)).doubleTap()
     sleep(1)
     app.buttons["Actions"].firstMatch.tap()
@@ -1067,7 +1083,7 @@ final class Tour: XCTestCase {
     shot("comments-markers")
 
     // The marker beside the line, just past its number.
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.138, dy: 0.253 + Double(line - 1) * 0.0265)).tap()
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.099, dy: 0.253 + Double(line - 1) * 0.0265)).tap()
     sleep(1)
     shot("comments-thread-marker")
 

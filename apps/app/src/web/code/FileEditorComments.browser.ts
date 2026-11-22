@@ -5,6 +5,7 @@ import {
   status,
   whichKey,
 } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
+import { moveTouches } from '@visor/testing/browser-touch.fixture';
 
 import {
   boxFocused,
@@ -377,4 +378,75 @@ test('dragging over line numbers comments on those lines', async ({ page, openCo
   await expect(drags).toHaveCount(2);
   await pressBoxButton(page, 'Cancel');
   await expect(drags).toHaveCount(0);
+});
+
+test.describe('by touch', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  const centerOf = async (page: Page, number: string) => {
+    const box = await lineNumber(page, number).boundingBox();
+
+    return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
+  };
+
+  const LONG = Array.from({ length: 200 }, (_, index) => `const line${index + 1} = 1;`).join('\n');
+
+  test('a finger down a line number shows its plus, and dragging comments on the lines', async ({
+    page,
+    openCode,
+  }) => {
+    await openCode({ search: `?text=${encodeURIComponent(LONG)}` });
+
+    const [from, to, session] = await Promise.all([
+      centerOf(page, '2'),
+      centerOf(page, '5'),
+      page.context().newCDPSession(page),
+    ]);
+
+    const touched = page.locator('.cm-comment-drag-touched');
+    const scrolled = () => page.locator('.cm-scroller').evaluate((scroller) => scroller.scrollTop);
+
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    await expect(touched).toHaveText('2');
+    expect(await touched.evaluate((number) => getComputedStyle(number, '::after').content)).toBe(
+      '"+"',
+    );
+
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
+    await expect(touched).toHaveText('5');
+    await expect(page.locator('.cm-comment-drag')).toHaveCount(4);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await session.detach();
+
+    await expect(boxLabel(page)).toContainText('src/app.ts:2-5');
+    await expect(touched).toHaveCount(0);
+    // The numbers held the finger, so the code didn't scroll under it.
+    expect(await scrolled()).toBe(0);
+  });
+
+  test('a tap on a line number opens one box on its line', async ({ page, openCode }) => {
+    await openCode();
+
+    const { x, y } = await centerOf(page, '2');
+
+    await page.touchscreen.tap(x, y);
+    await expect(boxLabel(page)).toContainText('src/app.ts:2');
+    await drawn(page);
+    await expect(commentBox(page)).toHaveCount(1);
+    await expect(page.getByText('Finish or cancel this comment first')).toHaveCount(0);
+  });
+
+  test('a finger on the code scrolls it, without picking lines', async ({ page, openCode }) => {
+    await openCode({ search: `?text=${encodeURIComponent(LONG)}` });
+
+    const code = await page.locator('.cm-content').boundingBox();
+    const x = (code?.x ?? 0) + 120;
+
+    await moveTouches(page, [{ from: { x, y: 600 }, to: { x, y: 200 } }]);
+    await expect
+      .poll(() => page.locator('.cm-scroller').evaluate((scroller) => scroller.scrollTop))
+      .toBeGreaterThan(100);
+    await expect(page.locator('.cm-comment-drag')).toHaveCount(0);
+    await expect(commentBox(page)).toHaveCount(0);
+  });
 });

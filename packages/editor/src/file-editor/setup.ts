@@ -41,7 +41,7 @@ import { editorBasics } from './basics';
 import { fileSyntax, type SyntaxSeed } from './file-syntax';
 import { folding, rowOf, rowsBetween } from './folds';
 import { indentGuideLines } from './guides';
-import { commentDrag, dragCommentLines } from './gutter';
+import { commentDrag, dragCommentLines, type DragInput } from './gutter';
 import { subscribeLanguageSettings } from './language-settings';
 import { wrapsIn } from './per-language';
 import { cursorPlace } from './status';
@@ -87,6 +87,22 @@ export const copilotFeatures = (extension: Extension) => copilotCompartment.reco
 // The close button of CodeMirror's dialogs, said as the app says it.
 const dialogPhrases = EditorState.phrases.of({ close: 'Close' });
 
+const PLUS = {
+  content: '"+"',
+  position: 'absolute',
+  top: '0',
+  bottom: '0',
+  right: '-6px',
+  zIndex: '1',
+  width: '23px',
+  borderRadius: 'var(--radius-xs)',
+  backgroundColor: 'var(--info)',
+  color: 'var(--on-accent)',
+  fontWeight: '600',
+  lineHeight: '23px',
+  textAlign: 'center',
+};
+
 const editorTheme = EditorView.theme({
   '&': {
     flex: '1',
@@ -100,27 +116,20 @@ const editorTheme = EditorView.theme({
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '23px', overflow: 'auto' },
   // Room for the plus beside the number, which reaches a little past the gutter.
   '.cm-gutter.cm-lineNumbers': { overflow: 'visible' },
+  // A finger starting on a number drags over the lines rather than scrolling them.
   '.cm-lineNumbers .cm-gutterElement': {
     position: 'relative',
     padding: '0 16px 0 5px',
     cursor: 'pointer',
+    touchAction: 'none',
+    WebkitTouchCallout: 'none',
   },
-  // The plus a diff's gutter has, just past the number it would comment on.
-  '.cm-lineNumbers .cm-gutterElement:hover::after': {
-    content: '"+"',
-    position: 'absolute',
-    top: '0',
-    bottom: '0',
-    right: '-6px',
-    zIndex: '1',
-    width: '23px',
-    borderRadius: 'var(--radius-xs)',
-    backgroundColor: 'var(--info)',
-    color: 'var(--on-accent)',
-    fontWeight: '600',
-    lineHeight: '23px',
-    textAlign: 'center',
+  // The plus a diff's gutter has, just past the number it would comment on. A finger's shows only
+  // while it's down, since a touch screen's hover stays behind after it lifts.
+  '@media (hover: hover)': {
+    '.cm-lineNumbers .cm-gutterElement:hover::after': PLUS,
   },
+  '.cm-lineNumbers .cm-gutterElement.cm-comment-drag-touched::after': PLUS,
   '.cm-comment-drag': {
     backgroundColor: 'color-mix(in srgb, var(--orange) 25%, var(--panel-solid))',
   },
@@ -216,8 +225,6 @@ export const viewHandlers = new WeakMap<
     walk: (direction: JumpDirection) => void;
     /** Shows these comment threads, in the app that draws them. */
     openThreads: (ids: readonly string[]) => void;
-    /** Whether an app draws and writes comments, so the line numbers don't start one. */
-    native: boolean;
   }
 >();
 
@@ -300,24 +307,41 @@ type FileStateOptions = {
 
 let dragEnded = false;
 
+const startDrag = (view: EditorView, line: BlockInfo, input: DragInput) => {
+  dragEnded = false;
+  dragCommentLines(
+    view,
+    view.state.doc.lineAt(line.from).number,
+    input,
+    (first, last) => {
+      // The click that comes after this drag has already been answered.
+      dragEnded = true;
+      viewHandlers.get(view)?.comment(first, last);
+    },
+    () => {
+      dragEnded = true;
+    },
+  );
+};
+
 const numberClicks = {
   mousedown: (view: EditorView, line: BlockInfo, event: Event) => {
-    if ((event as MouseEvent).button !== 0 || viewHandlers.get(view)?.native) return false;
+    if ((event as MouseEvent).button !== 0) return false;
 
     event.preventDefault();
-    dragEnded = false;
-    dragCommentLines(
-      view,
-      view.state.doc.lineAt(line.from).number,
-      (first, last) => {
-        // The click that comes after this drag has already been answered.
-        dragEnded = true;
-        viewHandlers.get(view)?.comment(first, last);
-      },
-      () => {
-        dragEnded = true;
-      },
-    );
+    startDrag(view, line, { mouse: true });
+
+    return true;
+  },
+  // A finger, which the line numbers keep from scrolling. Handled, the touch sends no mouse events
+  // or click after it.
+  touchstart: (view: EditorView, line: BlockInfo, event: Event) => {
+    const touch =
+      event instanceof TouchEvent && event.touches.length === 1 && event.changedTouches[0];
+
+    if (!touch) return false;
+
+    startDrag(view, line, { touch: touch.identifier });
 
     return true;
   },

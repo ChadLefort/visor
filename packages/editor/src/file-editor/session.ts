@@ -954,9 +954,6 @@ const openState = (session: FileSession) =>
 const handlersOf = (session: FileSession, view: EditorView, events: SessionEvents) => ({
   update: (update: ViewUpdate) => reportUpdate(session, update, events),
   comment: (from: number, to: number) => {
-    // An app that writes comments itself has its own way in, so a line number doesn't open one.
-    if (session.native) return;
-
     const { first, last } = selectedLines(view);
     const within = from === to && first <= from && from <= last;
 
@@ -965,7 +962,6 @@ const handlersOf = (session: FileSession, view: EditorView, events: SessionEvent
   },
   walk: (direction: JumpDirection) => walkJumps(session, direction),
   openThreads: (ids: readonly string[]) => session.native?.open(ids),
-  native: Boolean(session.native),
 });
 
 const keepForLater = (session: FileSession, view: EditorView) => {

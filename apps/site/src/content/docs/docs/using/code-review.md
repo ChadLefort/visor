@@ -11,7 +11,7 @@ A yank copies to the system clipboard and queues a chip above the composer for a
 
 ## Comment on code
 
-Hover a line number for the plus button. Click it or drag across lines to open a comment box. Vim users can use `gC` with a motion or selection, or `:comment`.
+Hover a line number for the plus button. Click it or drag across lines to open a comment box. On a touch screen, put a finger on a line number and drag it down the numbers; scrolling works anywhere else. Vim users can use `gC` with a motion or selection, or `:comment`.
 
 For a whole-file comment, use the status-line button, `gCag` or `:%comment`. It sends the path and note, not the whole file's contents. `:comment why?` skips the box.
 

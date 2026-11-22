@@ -1,16 +1,45 @@
 /*
  * Inside the iPhone app's editor (commands/phone-host.ts), the app's own bar stands in for the Code
- * view's toolbar: its back button, the file's name, find and search. Its sheets stand in for the
- * web's comments, so a line number offers none.
+ * view's toolbar: its back button, the file's name, find and search.
  */
 :root[data-phone-host] .code-toolbar {
   display: none;
 }
 
+/*
+ * The gutter gives the code what width a phone has. Folds stay on Vim's keys, the change bar thins,
+ * and the plus a finger shows covers its line's number, which is where the drag starts.
+ */
+:root[data-phone-host] .cm-editor .cm-foldGutter {
+  display: none;
+}
+
 :root[data-phone-host] .cm-editor .cm-lineNumbers .cm-gutterElement {
+  padding: 0 4px 0 6px;
   cursor: default;
 }
 
-:root[data-phone-host] .cm-editor .cm-lineNumbers .cm-gutterElement:hover::after {
-  content: none;
+:root[data-phone-host] .cm-editor .cm-lineNumbers .cm-gutterElement.cm-comment-drag-touched::after {
+  right: 0;
+  left: 0;
+  width: auto;
+}
+
+:root[data-phone-host] .cm-editor .cm-git-gutter,
+:root[data-phone-host] .cm-editor .cm-git-removed::before,
+:root[data-phone-host] .cm-editor .cm-git-removed-top::before {
+  width: 3px;
+}
+
+:root[data-phone-host] .cm-editor .cm-git-added,
+:root[data-phone-host] .cm-editor .cm-git-changed {
+  border-left-width: 2px;
+}
+
+:root[data-phone-host] .cm-editor .cm-thread-gutter .cm-gutterElement {
+  width: 12px;
+}
+
+:root[data-phone-host] .cm-editor .cm-line {
+  padding-left: 4px;
 }
