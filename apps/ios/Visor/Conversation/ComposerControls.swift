@@ -164,14 +164,37 @@ struct SendButton: View {
   }
 }
 
-/// The thin row of chips above the composer: model, thinking and, for a new chat, its folder.
+/// A row of chips, like a composer's model and rings, that scrolls sideways when they don't fit. A side
+/// with more past it fades out rather than cutting a chip off.
 struct ComposerChips<Content: View>: View {
   @ViewBuilder let content: () -> Content
+  @State private var more = (before: false, after: false)
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 6) { content() }.padding(.horizontal, 2)
     }
+    .onScrollGeometryChange(for: Bool.self) {
+      $0.contentOffset.x > 1
+    } action: { _, before in
+      more.before = before
+    }
+    .onScrollGeometryChange(for: Bool.self) {
+      $0.contentOffset.x + $0.containerSize.width < $0.contentSize.width - 1
+    } action: { _, after in
+      more.after = after
+    }
+    .mask {
+      HStack(spacing: 0) {
+        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+          .frame(width: more.before ? 20 : 0)
+        Color.black
+        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+          .frame(width: more.after ? 28 : 0)
+      }
+    }
+    .animation(.easeOut(duration: 0.15), value: more.before)
+    .animation(.easeOut(duration: 0.15), value: more.after)
   }
 }
 
