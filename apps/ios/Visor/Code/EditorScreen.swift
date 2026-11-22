@@ -78,6 +78,9 @@ struct EditorScreen: View {
     .animation(.snappy, value: editor.selected)
     .navigationTitle(title)
     .navigationBarTitleDisplayMode(.inline)
+    .toolbarTitleMenu {
+      if editor.ready && !editor.tabs.isEmpty { OpenFilesMenu(editor: editor) }
+    }
     .toolbar(.hidden, for: .tabBar)
     .sheet(item: $editor.composing) { CommentComposer(request: $0, editor: editor).failureAlert() }
     .sheet(item: Binding(get: { editor.reading.map(Reading.init) }, set: { editor.reading = $0?.id })) {
@@ -85,24 +88,21 @@ struct EditorScreen: View {
     }
     .sheet(isPresented: $editor.listing) { CommentList(editor: editor).failureAlert() }
     .toolbar {
-      if editor.ready && !editor.tabs.isEmpty {
-        ToolbarItem(placement: .principal) { OpenFilesMenu(title: title, editor: editor) }
-      }
-
       ToolbarItemGroup(placement: .topBarTrailing) {
         if editor.ready {
-          Button(EditorBridge.Command.findFiles.title, systemImage: EditorBridge.Command.findFiles.symbol) {
-            editor.run(.findFiles)
-          }
-          Button(EditorBridge.Command.search.title, systemImage: EditorBridge.Command.search.symbol) {
-            editor.run(.search)
-          }
           Button("Comments", systemImage: "text.bubble") { editor.listing = true }
             .badge(editor.threads.open)
         }
-        // The same actions on the cursor's line when nothing is selected.
-        Menu("Actions", systemImage: "sparkles") {
+
+        Menu("More", systemImage: "ellipsis") {
           if editor.ready {
+            ForEach([EditorBridge.Command.findFiles, .search], id: \.self) { command in
+              Button(command.title, systemImage: command.symbol) { editor.run(command) }
+            }
+
+            Divider()
+
+            // The same actions on the cursor's line when nothing is selected.
             ForEach([EditorBridge.Command.comment, .explain, .fix, .definition, .save], id: \.self) { command in
               Button(command.title, systemImage: command.symbol) { editor.run(command) }
             }
@@ -137,46 +137,33 @@ struct EditorScreen: View {
 
 /// The title, as a menu of the open files in place of the page's tab row: the one showing is checked,
 /// a pick shows another, and Close closes one or the rest.
+/// The open files, in the title's menu in place of the page's tab row.
 private struct OpenFilesMenu: View {
-  let title: String
   let editor: EditorBridge
 
   var body: some View {
-    Menu {
-      Picker("Open files", selection: Binding(get: { editor.active }, set: { $0.map(editor.openTab) })) {
-        ForEach(editor.tabs) { tab in
-          VStack { tabLabel(tab) }.tag(Optional(tab.path))
-        }
+    Picker("Open files", selection: Binding(get: { editor.active }, set: { $0.map(editor.openTab) })) {
+      ForEach(editor.tabs) { tab in
+        VStack { tabLabel(tab) }.tag(Optional(tab.path))
       }
-      .pickerStyle(.inline)
+    }
+    .pickerStyle(.inline)
 
-      Section {
-        Menu("Close", systemImage: "xmark") {
-          ForEach(editor.tabs) { tab in
-            Button {
-              editor.closeTab(tab.path)
-            } label: {
-              tabLabel(tab, closing: true)
-            }
+    Section {
+      Menu("Close", systemImage: "xmark") {
+        ForEach(editor.tabs) { tab in
+          Button {
+            editor.closeTab(tab.path)
+          } label: {
+            tabLabel(tab, closing: true)
           }
         }
+      }
 
-        if let active = editor.active, editor.tabs.count > 1, editor.tabs.contains(where: { $0.path == active }) {
-          Button("Close others", systemImage: "xmark.square") { editor.closeOtherTabs(active) }
-        }
+      if let active = editor.active, editor.tabs.count > 1, editor.tabs.contains(where: { $0.path == active }) {
+        Button("Close others", systemImage: "xmark.square") { editor.closeOtherTabs(active) }
       }
-    } label: {
-      HStack(spacing: 4) {
-        // As the bar's own titles are set (`Fonts.styleTitles`).
-        Text(title).font(.custom(Fonts.mono, size: 17, relativeTo: .headline).weight(.semibold)).lineLimit(1)
-          .truncationMode(.middle)
-        Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
-      }
-      .foregroundStyle(Palette.text)
-      .padding(.leading, 8)
     }
-    .accessibilityLabel("Open files, showing \(title)")
-    .accessibilityIdentifier("open-files")
   }
 
   // Its folder under its name, when another open file has the same name, as the web's tab has it.

@@ -1001,7 +1001,7 @@ final class Tour: XCTestCase {
       sleep(2)
       shot("editor-selected")
 
-      app.buttons["Actions"].firstMatch.tap()
+      app.buttons["More"].firstMatch.tap()
       sleep(1)
       shot("editor-actions")
 
@@ -1028,7 +1028,8 @@ final class Tour: XCTestCase {
     app.launch()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
 
-    let title = app.buttons["open-files"]
+    // The system's title menu, labelled with the open file's name.
+    let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label ENDSWITH '.ts'")).firstMatch
     let showing = { (name: String) -> Bool in
       let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label ENDSWITH %@", name), object: title)
 
@@ -1041,6 +1042,7 @@ final class Tour: XCTestCase {
     shot("editor-tabs")
 
     // A second file, from the page's own Find file.
+    app.buttons["More"].firstMatch.tap()
     app.buttons["Find file"].firstMatch.tap()
 
     let query = app.webViews.firstMatch.textFields.firstMatch
@@ -1119,7 +1121,7 @@ final class Tour: XCTestCase {
     // Line 3's "banner".
     app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.143)).doubleTap()
     sleep(1)
-    app.buttons["Actions"].firstMatch.tap()
+    app.buttons["More"].firstMatch.tap()
     app.buttons["Comment"].firstMatch.tap()
 
     let note = app.textViews["comment-note"].exists ? app.textViews["comment-note"] : app.textFields["comment-note"]
@@ -1332,7 +1334,7 @@ final class Tour: XCTestCase {
     shot("code-editor")
 
     // The app's own view of the file, its diff and its editing.
-    app.buttons["Actions"].firstMatch.tap()
+    app.buttons["More"].firstMatch.tap()
     app.buttons["Plain view"].firstMatch.tap()
     sleep(2)
     shot("code-file")
