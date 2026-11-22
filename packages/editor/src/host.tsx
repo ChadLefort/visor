@@ -62,6 +62,29 @@ export type NativeComments = NativeCommentActions & {
   ) => void;
 };
 
+/** An open file, with its folder's name when another open file shares its own. */
+export type NativeTab = { path: string; name: string; folder?: string | undefined };
+
+/** What the app's list of open files does to them. */
+export type TabActions = {
+  open: (path: string) => void;
+  /** Asks first about unsaved changes, as a tab's own close does. */
+  close: (path: string) => void;
+  /** Closes the saved ones; one with unsaved changes stays. */
+  closeOthers: (path: string) => void;
+};
+
+/**
+ * The open files, for an app that lists them itself in place of the tab row, like the iPhone app's
+ * title menu.
+ */
+export type NativeTabs = {
+  /** The folder's open files in order and the one showing, each time they change. */
+  show: (folder: string, tabs: NativeTab[], active: string | undefined) => void;
+  /** What the app's picks do while the tabs are up. What it returns lets go of them. */
+  handle: (actions: TabActions) => () => void;
+};
+
 type TerminalPaneProps = {
   id: string;
   folder: string;
@@ -101,6 +124,7 @@ export type EditorHost = {
   /** Reopens the folder's side chats beside the code, and shows nothing while it has none. */
   SideChats: ComponentType<{ folder: string }>;
   nativeComments?: NativeComments;
+  nativeTabs?: NativeTabs;
 };
 
 export const EditorHostContext = createContext<EditorHost | undefined>(undefined);

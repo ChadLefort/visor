@@ -996,8 +996,8 @@ final class Tour: XCTestCase {
     let code = app.webViews.firstMatch
 
     if code.waitForExistence(timeout: 5) {
-      // Line 3's "banner", about a third of the way across and down a little.
-      code.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.2)).doubleTap()
+      // Line 3's "banner".
+      code.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.143)).doubleTap()
       sleep(2)
       shot("editor-selected")
 
@@ -1013,6 +1013,66 @@ final class Tour: XCTestCase {
         shot("editor-explain")
       }
     }
+  }
+
+  /// The title lists the open files in place of the page's tab row: open a second one, switch back
+  /// through the menu, and close the other.
+  func testEditorTabs() throws {
+    guard let folder = ProcessInfo.processInfo.environment["VISOR_PROBE_FOLDER"] else {
+      throw XCTSkip("VISOR_PROBE_FOLDER names no demo folder to open files in.")
+    }
+    var link = URLComponents(string: "visor://editor")!
+
+    link.queryItems = [.init(name: "folder", value: folder), .init(name: "file", value: "src/banner.ts")]
+    app.launchArguments += ["-VisorOpen", link.url!.absoluteString]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
+
+    let title = app.buttons["open-files"]
+    let showing = { (name: String) -> Bool in
+      let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label ENDSWITH %@", name), object: title)
+
+      return XCTWaiter().wait(for: [found], timeout: 15) == .completed
+    }
+
+    XCTAssertTrue(title.waitForExistence(timeout: 15), "The title isn't a menu of open files")
+    XCTAssertTrue(showing("banner.ts"))
+    sleep(2)
+    shot("editor-tabs")
+
+    // A second file, from the page's own Find file.
+    app.buttons["Find file"].firstMatch.tap()
+
+    let query = app.webViews.firstMatch.textFields.firstMatch
+
+    XCTAssertTrue(query.waitForExistence(timeout: 10), "Find file didn't open")
+    query.tap()
+    query.typeText("greeting.ts")
+
+    let found = app.webViews.firstMatch.descendants(matching: .any).matching(
+      NSPredicate(
+        format: "label BEGINSWITH 'greeting.ts' AND elementType != %d", XCUIElement.ElementType.textField.rawValue)
+    ).firstMatch
+
+    XCTAssertTrue(found.waitForExistence(timeout: 10), "Find file found no greeting.ts")
+    found.tap()
+    XCTAssertTrue(showing("greeting.ts"), "The second file didn't open: \(title.label)")
+    sleep(1)
+
+    title.tap()
+    sleep(1)
+    shot("editor-tabs-menu")
+    app.buttons["banner.ts"].firstMatch.tap()
+    XCTAssertTrue(showing("banner.ts"), "The menu didn't switch files: \(title.label)")
+
+    title.tap()
+    app.buttons["Close others"].firstMatch.tap()
+    sleep(1)
+    title.tap()
+    sleep(1)
+    XCTAssertFalse(app.buttons["greeting.ts"].exists, "Close others left greeting.ts open")
+    XCTAssertFalse(app.buttons["Close others"].exists)
+    shot("editor-tabs-closed")
   }
 
   /// Comments in the editor are the app's own: select lines, comment, see the marker, open the
@@ -1044,7 +1104,7 @@ final class Tour: XCTestCase {
     // A finger down the line numbers opens the composer on those lines, as the web's drag opens its box.
     // The page hides its gutter from accessibility, so the numbers are found where they're drawn.
     func number(_ line: Int) -> XCUICoordinate {
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0.057, dy: 0.253 + Double(line - 1) * 0.0265))
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.057, dy: 0.202 + Double(line - 1) * 0.0264))
     }
 
     number(1).press(forDuration: 0.05, thenDragTo: number(3), withVelocity: .slow, thenHoldForDuration: 0.3)
@@ -1057,7 +1117,7 @@ final class Tour: XCTestCase {
     XCTAssertTrue(dragged.waitForNonExistence(timeout: 5))
 
     // Line 3's "banner".
-    app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.2)).doubleTap()
+    app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.143)).doubleTap()
     sleep(1)
     app.buttons["Actions"].firstMatch.tap()
     app.buttons["Comment"].firstMatch.tap()
@@ -1083,7 +1143,7 @@ final class Tour: XCTestCase {
     shot("comments-markers")
 
     // The marker beside the line, just past its number.
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.099, dy: 0.253 + Double(line - 1) * 0.0265)).tap()
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.099, dy: 0.202 + Double(line - 1) * 0.0264)).tap()
     sleep(1)
     shot("comments-thread-marker")
 

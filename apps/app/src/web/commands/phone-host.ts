@@ -25,8 +25,9 @@ export const tellPhone = (message: unknown) => bridge?.postMessage(message);
 /**
  * The iPhone app's editor shows the Code view in a web view under its own bar. There, the page hides
  * the rows that bar stands in for (phone-host.css), lets the app run what the page offers, like
- * Comment on these lines from the iPhone's edit menu, and hands comments to the app's own sheets
- * (`code/phone-comments.ts`). Nothing changes anywhere else.
+ * Comment on these lines from the iPhone's edit menu, hands comments to the app's own sheets
+ * (`code/phone-comments.ts`) and the open files to its title menu (`code/phone-tabs.ts`). Nothing
+ * changes anywhere else.
  */
 export const startPhoneHost = (win: PhoneWindow, methods: PhoneMethods) => {
   bridge = win.webkit?.messageHandlers?.visorEditor;
@@ -39,10 +40,11 @@ export const startPhoneHost = (win: PhoneWindow, methods: PhoneMethods) => {
   return true;
 };
 
-// Comments come with the Code view's code, which the root doesn't load.
-const hostComments = (win: PhoneWindow, client: QueryClient, reveal: (line: number) => void) =>
-  void import('@/web/code/phone-comments').then(({ phoneCommentMethods }) =>
-    startPhoneHost(win, phoneCommentMethods(client, reveal)),
+// Comments and tabs come with the Code view's code, which the root doesn't load.
+const hostEditor = (win: PhoneWindow, client: QueryClient, reveal: (line: number) => void) =>
+  void Promise.all([import('@/web/code/phone-comments'), import('@/web/code/phone-tabs')]).then(
+    ([{ phoneCommentMethods }, { phoneTabMethods }]) =>
+      startPhoneHost(win, { ...phoneCommentMethods(client, reveal), ...phoneTabMethods }),
   );
 
 export const PhoneHostContext = createContext(false);
@@ -71,7 +73,7 @@ export const usePhoneHost = (asked: boolean, client: QueryClient) => {
     const reveal = (line: number) =>
       void router.navigate({ to: '/code', search: (previous) => ({ ...previous, line }) });
 
-    hostComments(win, client, reveal);
+    hostEditor(win, client, reveal);
   }, [router, client]);
 
   return opened || found;

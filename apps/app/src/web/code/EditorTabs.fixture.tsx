@@ -24,6 +24,7 @@ import { setVimMode } from '@/web/keys/vim-preference';
 import { LeaderKeys } from '@/web/vim/LeaderKeys';
 
 import { editorHost } from './editor-host';
+import { phoneTabMethods, phoneTabs } from './phone-tabs';
 
 setVimMode(true);
 editorSettings.setState({ inApp: true });
@@ -81,13 +82,23 @@ const App = () => {
   );
 };
 
+// `?phone` hosts the tabs as the iPhone app does, with what the page tells the app kept here.
+const toPhone: unknown[] = [];
+const phone = new URLSearchParams(location.search).has('phone');
+
+Object.assign(window, { toPhone, phoneTabMethods });
+
+const host = phone
+  ? { ...editorHost, nativeTabs: phoneTabs((message) => toPhone.push(message)) }
+  : editorHost;
+
 const element = document.body.appendChild(document.createElement('main'));
 
 element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <PreferencesProvider>
     <QueryClientProvider client={client}>
-      <EditorHostContext value={editorHost}>
+      <EditorHostContext value={host}>
         <ContextMenuProvider>
           <App />
         </ContextMenuProvider>

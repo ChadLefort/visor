@@ -76,7 +76,7 @@ struct EditorScreen: View {
       }
     }
     .animation(.snappy, value: editor.selected)
-    .navigationTitle((path as NSString).lastPathComponent)
+    .navigationTitle(title)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .tabBar)
     .sheet(item: $editor.composing) { CommentComposer(request: $0, editor: editor).failureAlert() }
@@ -85,6 +85,10 @@ struct EditorScreen: View {
     }
     .sheet(isPresented: $editor.listing) { CommentList(editor: editor).failureAlert() }
     .toolbar {
+      if editor.ready && !editor.tabs.isEmpty {
+        ToolbarItem(placement: .principal) { OpenFilesMenu(title: title, editor: editor) }
+      }
+
       ToolbarItemGroup(placement: .topBarTrailing) {
         if editor.ready {
           Button(EditorBridge.Command.findFiles.title, systemImage: EditorBridge.Command.findFiles.symbol) {
@@ -115,6 +119,9 @@ struct EditorScreen: View {
     }
   }
 
+  // The file showing, which switching in the page or the title's menu changes.
+  private var title: String { ((editor.active ?? path) as NSString).lastPathComponent }
+
   private func url(_ client: VisorClient) -> URL? {
     var parts = URLComponents(url: client.server.origin, resolvingAgainstBaseURL: false)
 
@@ -125,6 +132,59 @@ struct EditorScreen: View {
     ]
 
     return parts?.url
+  }
+}
+
+/// The title, as a menu of the open files in place of the page's tab row: the one showing is checked,
+/// a pick shows another, and Close closes one or the rest.
+private struct OpenFilesMenu: View {
+  let title: String
+  let editor: EditorBridge
+
+  var body: some View {
+    Menu {
+      Picker("Open files", selection: Binding(get: { editor.active }, set: { $0.map(editor.openTab) })) {
+        ForEach(editor.tabs) { tab in
+          VStack { tabLabel(tab) }.tag(Optional(tab.path))
+        }
+      }
+      .pickerStyle(.inline)
+
+      Section {
+        Menu("Close", systemImage: "xmark") {
+          ForEach(editor.tabs) { tab in
+            Button {
+              editor.closeTab(tab.path)
+            } label: {
+              tabLabel(tab, closing: true)
+            }
+          }
+        }
+
+        if let active = editor.active, editor.tabs.count > 1, editor.tabs.contains(where: { $0.path == active }) {
+          Button("Close others", systemImage: "xmark.square") { editor.closeOtherTabs(active) }
+        }
+      }
+    } label: {
+      HStack(spacing: 4) {
+        // As the bar's own titles are set (`Fonts.styleTitles`).
+        Text(title).font(.custom(Fonts.mono, size: 17, relativeTo: .headline).weight(.semibold)).lineLimit(1)
+          .truncationMode(.middle)
+        Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
+      }
+      .foregroundStyle(Palette.text)
+      .padding(.leading, 8)
+    }
+    .accessibilityLabel("Open files, showing \(title)")
+    .accessibilityIdentifier("open-files")
+  }
+
+  // Its folder under its name, when another open file has the same name, as the web's tab has it.
+  @ViewBuilder
+  private func tabLabel(_ tab: EditorTabsReport.Tab, closing: Bool = false) -> some View {
+    Text(closing ? "Close \(tab.name)" : tab.name)
+
+    if let folder = tab.folder { Text(folder) }
   }
 }
 

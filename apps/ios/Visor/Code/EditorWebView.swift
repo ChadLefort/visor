@@ -75,6 +75,7 @@ struct EditorWebView: UIViewRepresentable {
       case "comments": editor.received(body)
       case "compose": editor.composing = Self.decode(CodeCommentRequest.self, body)
       case "open": editor.open(body["ids"] as? [String] ?? [])
+      case "tabs": editor.receivedTabs(body)
       default:
         #if DEBUG
           if type == "log" { editor.logs.append(body["text"] as? String ?? "") }
@@ -178,6 +179,9 @@ final class EditorBridge {
   var reading: String?
   /// More than one thread starts on a tapped line, or the owner asked for them all.
   var listing = false
+  /// The open files, in place of the page's tab row, and the one showing.
+  var tabs: [EditorTabsReport.Tab] = []
+  var active: String?
   #if DEBUG
     var logs: [String] = []
   #endif
@@ -251,6 +255,25 @@ final class EditorBridge {
     if seeded, let sent = body["kept"], let data = try? JSONSerialization.data(withJSONObject: sent) {
       kept?.save(data, for: folder)
     }
+  }
+
+  func receivedTabs(_ body: [String: Any]) {
+    guard let report = EditorWebView.Coordinator.decode(EditorTabsReport.self, body), report.folder == folder
+    else { return }
+
+    tabs = report.tabs
+    active = report.active
+  }
+
+  /// Shows an open file, closes one (the page asks first about unsaved changes), or closes the rest.
+  func openTab(_ path: String) { tabCall("openTab", path) }
+
+  func closeTab(_ path: String) { tabCall("closeTab", path) }
+
+  func closeOtherTabs(_ path: String) { tabCall("closeOtherTabs", path) }
+
+  private func tabCall(_ method: String, _ path: String) {
+    Task { _ = try? await call(method, ["path": path]) }
   }
 
   func open(_ ids: [String]) {

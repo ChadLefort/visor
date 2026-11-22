@@ -22,7 +22,7 @@ import {
   isDraftReviewing,
   useDirtyDrafts,
 } from '../file-editor/drafts';
-import { useEditorHost } from '../host';
+import { type NativeTabs, useEditorHost } from '../host';
 import { codeKeys, codeTabsTreeOptions, codeTreeOptions } from '../queries';
 import { LocationPicker } from '../symbols/LocationPicker';
 import {
@@ -386,18 +386,98 @@ const TabRow: FC<TabRowProps> = ({ folder, file, beside, onOpen, onReveal, paths
   );
 };
 
-/** The files open in this project, which stay open whichever project you're in. */
+type TabDialogsProps = {
+  folder: string;
+  paths: string[];
+  onOpen: (path: string) => void;
+  closing: ReturnType<typeof useTabClosing>;
+  listing: boolean;
+  onListed: () => void;
+};
+
+// Asking before unsaved changes go, and the list of open tabs, with or without the row.
+const TabDialogs: FC<TabDialogsProps> = ({ folder, paths, onOpen, closing, listing, onListed }) => {
+  const { asking, setAsking, closeNow } = closing;
+
+  return (
+    <>
+      <DiscardChanges
+        path={asking[0]}
+        onCancel={() => setAsking([])}
+        onDiscard={(path) => {
+          closeNow(path);
+          setAsking(asking.slice(1));
+        }}
+      />
+      {listing && <TabPicker folder={folder} paths={paths} onOpen={onOpen} onClose={onListed} />}
+    </>
+  );
+};
+
+type NativeTabOptions = {
+  native: NativeTabs | undefined;
+  folder: string;
+  paths: string[];
+  file: string | undefined;
+  onOpen: (path: string) => void;
+  close: (path: string) => void;
+  closeSaved: (paths: string[]) => void;
+};
+
+// An app that lists the open files itself hears what they are and picks among them.
+const useNativeTabs = ({
+  native,
+  folder,
+  paths,
+  file,
+  onOpen,
+  close,
+  closeSaved,
+}: NativeTabOptions) => {
+  const act = useEffectEvent((action: 'open' | 'close' | 'closeOthers', path: string) => {
+    if (action === 'open') onOpen(path);
+    else if (action === 'close') close(path);
+    else closeSaved(paths.filter((other) => other !== path));
+  });
+
+  useEffect(() => {
+    const labels = tabLabels(paths);
+
+    native?.show(
+      folder,
+      paths.map((path) => ({ path, name: path, ...labels.get(path) })),
+      file,
+    );
+  }, [native, folder, paths, file]);
+
+  useEffect(
+    () =>
+      native?.handle({
+        open: (path) => act('open', path),
+        close: (path) => act('close', path),
+        closeOthers: (path) => act('closeOthers', path),
+      }),
+    [native],
+  );
+};
+
+/**
+ * The files open in this project, which stay open whichever project you're in. An app that lists
+ * them itself (`nativeTabs`) gets them in place of the row.
+ */
 export const EditorTabs: FC<EditorTabsProps> = (props) => {
   const { folder, file, onOpen } = props;
   const { paths } = useFolderTabs(folder);
+  const { nativeTabs } = useEditorHost();
   const closing = useTabClosing(props);
-  const { asking, setAsking, closeNow, close, closeSaved, closeAll } = closing;
+  const { close, closeSaved, closeAll } = closing;
   const [listing, setListing] = useState(false);
   const bar = useRef<HTMLElement>(null);
   const list = () => setListing(true);
 
   useRemovedFiles(props);
   useTabCommands({ folder, paths, file, onOpen, close, closeSaved, list });
+  useNativeTabs({ native: nativeTabs, folder, paths, file, onOpen, close, closeSaved });
 
   const { problem, clearProblem } = useTabFileCommands({
     folder,
@@ -417,27 +497,27 @@ export const EditorTabs: FC<EditorTabsProps> = (props) => {
 
   if (!paths.length) return null;
 
+  const dialogs = (
+    <TabDialogs
+      folder={folder}
+      paths={paths}
+      onOpen={onOpen}
+      closing={closing}
+      listing={listing}
+      onListed={() => setListing(false)}
+    />
+  );
+
   return (
     <>
-      <nav ref={bar} className="code-tabs" aria-label="Open files">
-        <TabRow {...props} paths={paths} closing={closing} />
-        <DiscardChanges
-          path={asking[0]}
-          onCancel={() => setAsking([])}
-          onDiscard={(path) => {
-            closeNow(path);
-            setAsking(asking.slice(1));
-          }}
-        />
-        {listing && (
-          <TabPicker
-            folder={folder}
-            paths={paths}
-            onOpen={onOpen}
-            onClose={() => setListing(false)}
-          />
-        )}
-      </nav>
+      {nativeTabs ? (
+        dialogs
+      ) : (
+        <nav ref={bar} className="code-tabs" aria-label="Open files">
+          <TabRow {...props} paths={paths} closing={closing} />
+          {dialogs}
+        </nav>
+      )}
       <TabProblem text={problem} onDismiss={clearProblem} />
     </>
   );

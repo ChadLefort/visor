@@ -144,3 +144,58 @@ test('Space c p previews Markdown over the editor, which keeps its edits', async
   await showing(page, 'README.md');
   await expect(page.locator('.cm-line').first()).toHaveText('zz');
 });
+
+test('hosted, the app lists the open files and picks, switches and closes them', async ({
+  page,
+}) => {
+  await page.goto(`${page.url()}?phone`);
+  await showing(page, 'src/a.ts');
+  await page.evaluate(`window.showFile('src/b.ts')`);
+  await showing(page, 'src/b.ts');
+  await expect(page.locator('.code-tabs')).toHaveCount(0);
+
+  const lastReport = () =>
+    page.evaluate(() =>
+      (window as unknown as { toPhone: { type: string }[] }).toPhone
+        .filter(({ type }) => type === 'tabs')
+        .at(-1),
+    );
+
+  const tabsAre = (paths: string[], active: string) =>
+    expect.poll(lastReport).toEqual({
+      type: 'tabs',
+      folder: '/repo',
+      tabs: paths.map((path) => ({ path, name: path.split('/').at(-1) })),
+      active,
+    });
+
+  const ask = (method: string, path: string) =>
+    page.evaluate(
+      ([name, input]) =>
+        (
+          window as unknown as {
+            phoneTabMethods: Record<string, (input: unknown) => void>;
+          }
+        ).phoneTabMethods[name]?.({ path: input }),
+      [method, path],
+    );
+
+  await tabsAre(['src/a.ts', 'src/b.ts'], 'src/b.ts');
+
+  await ask('openTab', 'src/a.ts');
+  await showing(page, 'src/a.ts');
+  await tabsAre(['src/a.ts', 'src/b.ts'], 'src/a.ts');
+
+  // Unsaved changes ask first, as a tab's own close does.
+  await edit(page, 'src/b.ts', 'zz');
+  await ask('openTab', 'src/a.ts');
+  await ask('closeTab', 'src/b.ts');
+  await expect(page.getByText("src/b.ts has changes you haven't saved.")).toBeVisible();
+  await page.getByRole('button', { name: 'Discard changes' }).click();
+  await tabsAre(['src/a.ts'], 'src/a.ts');
+
+  await page.evaluate(`window.showFile('README.md')`);
+  await showing(page, 'README.md');
+  await ask('closeOtherTabs', 'README.md');
+  await tabsAre(['README.md'], 'README.md');
+});
