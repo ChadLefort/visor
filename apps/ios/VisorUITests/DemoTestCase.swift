@@ -33,9 +33,11 @@ extension XCTestCase {
       Demo.writable, "It writes, so it runs only against a demo of its own, with TEST_RUNNER_VISOR_WRITABLE_DEMO=1.")
   }
 
-  /// Whether `format`, like `isSelected == true` or `label ENDSWITH '3 issues'`, holds for `element` in time.
+  /// Whether `element` exists and `format`, like `isSelected == true` or `label ENDSWITH '3 issues'`, holds
+  /// for it in time. Reading a property of an element that doesn't exist yet fails the test.
   func waitUntil(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 5) -> Bool {
-    let holds = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
+    let holds = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "exists == true AND (\(format))"), object: element)
 
     return XCTWaiter().wait(for: [holds], timeout: timeout) == .completed
   }
@@ -48,7 +50,7 @@ extension XCTestCase {
   }
 
   func hittable(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
-    waitUntil(element, "exists == true AND isHittable == true", timeout: timeout)
+    waitUntil(element, "isHittable == true", timeout: timeout)
   }
 }
 

@@ -96,7 +96,8 @@ final class JiraTests: DemoTestCase {
       .press(
         forDuration: 1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)),
         withVelocity: .slow, thenHoldForDuration: 0.1)
-    XCTAssertTrue(waitUntil { cake.frame.minX > self.app.frame.midX }, "The card didn't move to the next column")
+    XCTAssertTrue(
+      waitUntil { cake.exists && cake.frame.minX > self.app.frame.midX }, "The card didn't move to the next column")
     shot("jira-dropped")
 
     // The strip lays its five columns out three to a row just above the tab bar, so QA starts the second

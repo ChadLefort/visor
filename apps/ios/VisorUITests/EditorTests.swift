@@ -30,7 +30,9 @@ final class EditorTests: DemoTestCase {
     XCTAssertTrue(code.waitForExistence(timeout: 5))
     // Line 3's "banner".
     code.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.143)).doubleTap()
-    XCTAssertTrue(app.buttons["Fix"].firstMatch.waitForExistence(timeout: 5), "The double tap selected nothing")
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Fix'")).firstMatch.waitForExistence(timeout: 5),
+      "The double tap selected nothing")
     shot("editor-selected")
 
     app.buttons["More"].firstMatch.tap()
@@ -132,7 +134,9 @@ final class EditorTests: DemoTestCase {
 
     // Line 3's "banner".
     app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.143)).doubleTap()
-    XCTAssertTrue(app.buttons["Fix"].firstMatch.waitForExistence(timeout: 5), "The double tap selected nothing")
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Fix'")).firstMatch.waitForExistence(timeout: 5),
+      "The double tap selected nothing")
     app.buttons["More"].firstMatch.tap()
     app.buttons["Comment"].firstMatch.tap()
 
