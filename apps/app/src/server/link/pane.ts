@@ -24,6 +24,10 @@ export class PaneRefusedError extends Error {
 // A refusal is one short code, so anything longer isn't one.
 const REFUSAL_BYTES = 1024;
 
+// The pane's computer stops an operation at its deadline and answers why, which takes this long
+// to arrive.
+const ANSWER_MARGIN_MS = 3000;
+
 const unreadable = () =>
   new WorkflowControlError(
     'unavailable',
@@ -45,7 +49,7 @@ export const paneRequest = async <O extends PaneOperation>(
     {
       path: `${PANE_LINK_PATH}${contract.suffix}`,
       input: contract.request.parse(body),
-      deadlineMs: contract.deadlineMs,
+      deadlineMs: contract.deadlineMs + ANSWER_MARGIN_MS,
       responseLimit: contract.responseLimit,
       refusalLimit: REFUSAL_BYTES,
       unreadable,

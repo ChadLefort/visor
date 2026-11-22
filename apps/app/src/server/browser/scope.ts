@@ -94,12 +94,7 @@ export const resolveBrowserScope = (
       return {
         ...scope,
         relayed: true,
-        relay: {
-          ...relay,
-          open: fallback(async (url, signal) =>
-            relay.open(url, signal ?? AbortSignal.timeout(30000)),
-          ),
-        },
+        relay: { ...relay, open: fallback(relay.open) },
       };
 
     if (desktopBrowsers.available() && !stayInChrome)

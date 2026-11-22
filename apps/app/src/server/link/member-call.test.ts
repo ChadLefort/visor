@@ -102,11 +102,11 @@ test('a pane refusal past 1024 bytes is a plain failure, while the extension rea
   ).rejects.toMatchObject({ message: EXTENSION_DELIVERY_ERRORS.receiverMissing });
 });
 
-test('the pane call waits as long as its operation allows, the extension call 12 seconds', async () => {
+test("the pane call waits 3 seconds past its operation's deadline, the extension call 12 seconds", async () => {
   const timeout = spyOn(AbortSignal, 'timeout');
 
   await pane(linkedState(() => Response.json({ pages: [] })));
-  expect(timeout).toHaveBeenCalledWith(PANE_OPERATIONS.list.deadlineMs);
+  expect(timeout).toHaveBeenCalledWith(PANE_OPERATIONS.list.deadlineMs + 3000);
 
   timeout.mockClear();
   await extension(linkedState());

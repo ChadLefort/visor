@@ -152,7 +152,7 @@ test("this instance's own window comes first, then a linked computer's pane, the
 });
 
 test("a chat with a pane on another computer stays there even once this instance's window opens", async () => {
-  const { panes } = relayedPanesFixture(() => ({ browser: paneBrowser(), screen: 'T1' }));
+  const { panes, signals } = relayedPanesFixture(() => ({ browser: paneBrowser(), screen: 'T1' }));
   const ownWindow = { ...noWindow, available: () => true } as unknown as DesktopBrowsers;
   const settings = async () => ({});
 
@@ -166,6 +166,8 @@ test("a chat with a pane on another computer stays there even once this instance
   )(apiFor({ kind: 'chat' }), BACKGROUND_CONTEXT);
 
   expect(await scope.relay?.open('https://example.com/')).toBe('T1');
+  // The link waits as long as the open's contract says, with no deadline of this instance's own.
+  expect(signals).toEqual([undefined]);
   expect(
     (
       await resolverFor(

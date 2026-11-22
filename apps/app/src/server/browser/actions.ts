@@ -64,7 +64,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
     devServers: sharedDevServers(),
     favicon: desktopBrowsers.favicon,
     connectWindow: panes.connect,
-    openBrowser: async (key: string) => panes.open(await idOf(key), AbortSignal.timeout(20000)),
+    openBrowser: async (key: string) => panes.open(await idOf(key)),
     stopBrowser,
     browserTab: async (key: string, input: BrowserTabInput, signal: AbortSignal) =>
       panes.changeTab(await idOf(key), input, signal),

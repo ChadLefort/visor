@@ -10,6 +10,9 @@ import { ownerMessage } from './relay/refusal-messages';
 /** How long linked computers get to answer a refresh, past any one state call's own deadline. */
 const RELAYED_REFRESH_MS = 15_000;
 
+/** How long this instance's own pane gets to appear; one on another computer takes its contract's. */
+const OWN_OPEN_MS = 20_000;
+
 const paneRefused = (error: unknown): never => {
   if (!(error instanceof PaneMissing || error instanceof PaneRefusedError)) throw error;
 
@@ -35,9 +38,9 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
     get: (conversation: string) => own.get(conversation) ?? linked.get(conversation),
     available: () => own.available() || linked.available(),
     place,
-    open: async (conversation: string, signal: AbortSignal) => {
+    open: async (conversation: string) => {
       if (place(conversation)) {
-        await linked.open(conversation, undefined, signal).catch(paneRefused);
+        await linked.open(conversation, undefined).catch(paneRefused);
 
         return;
       }
@@ -45,7 +48,7 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
       if (!own.available())
         throw new WorkflowControlError('unavailable', 'The browser pane needs the desktop app.');
 
-      await own.open(conversation, undefined, signal);
+      await own.open(conversation, undefined, AbortSignal.timeout(OWN_OPEN_MS));
     },
     changeTab: async (conversation: string, change: BrowserTabInput, signal: AbortSignal) => {
       if (place(conversation)) {

@@ -1,4 +1,4 @@
-import { afterEach, expect, setSystemTime, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import type { Harness } from '@earendil-works/pi-durable';
 import type { DevServer } from '@visor/shared/dev-servers';
@@ -68,12 +68,13 @@ test('a page that goes away stops waiting, and the look still answers the next o
 
 // A chat in Cake's page in the Mac's window, with no window of Cake's own.
 const relayedActions = (answer: (call: PaneCall) => unknown) => {
-  const { panes, calls } = relayedPanesFixture(answer);
-  const own = { window: false, tabs: [] as string[] };
+  const { panes, calls, signals } = relayedPanesFixture(answer);
+  const own = { window: false, tabs: [] as string[], opened: [] as string[] };
 
   const noWindow = {
     available: () => own.window,
     stop: () => {},
+    open: async (id: string) => void own.opened.push(id),
     changeTab: async (id: string) => void own.tabs.push(id),
   } as unknown as DesktopBrowsers;
 
@@ -85,7 +86,7 @@ const relayedActions = (answer: (call: PaneCall) => unknown) => {
     tools: { desktopBrowsers: noWindow, panes: createChatPanes(noWindow, panes) },
   });
 
-  return { actions, calls, panes, own, release };
+  return { actions, calls, signals, panes, own, release };
 };
 
 test("the globe opens the chat's pane on the computer whose window shows it, and its tabs follow", async () => {
@@ -113,6 +114,24 @@ test("the globe opens the chat's pane on the computer whose window shows it, and
   );
   expect(calls.map((call) => call.operation)).toEqual(['open', 'tab']);
   expect(panes.get('7')).toBeUndefined();
+});
+
+test("the globe leaves a pane on another computer to its operation's deadline, and gives this instance's own 20 seconds", async () => {
+  const timeout = spyOn(AbortSignal, 'timeout');
+  const linked = relayedActions(() => ({ browser: paneBrowser() }));
+
+  await linked.actions.openBrowser('chat');
+  expect(linked.signals).toEqual([undefined]);
+  expect(timeout).not.toHaveBeenCalled();
+
+  const { actions, own, release } = relayedActions(() => ({ browser: paneBrowser() }));
+
+  release?.();
+  own.window = true;
+  await actions.openBrowser('chat');
+  expect(own.opened).toEqual(['7']);
+  expect(timeout).toHaveBeenCalledWith(20_000);
+  timeout.mockRestore();
 });
 
 test("the owner hears to turn the setting on when that computer's pane is off", async () => {

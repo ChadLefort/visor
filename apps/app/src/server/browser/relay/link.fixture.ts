@@ -20,6 +20,8 @@ export type PaneCall = { url: string; operation: PaneOperation; body: unknown };
 /** Cake's relayed panes, with the Mac and the Studio linked, and every call answered by the test. */
 export const relayedPanesFixture = (answer: (call: PaneCall) => unknown = () => ({})) => {
   const calls: PaneCall[] = [];
+  // The signal each call came with, beside it, since most tests compare the calls whole.
+  const signals: (AbortSignal | undefined)[] = [];
 
   const link: { view: LinkView } = {
     view: {
@@ -38,15 +40,21 @@ export const relayedPanesFixture = (answer: (call: PaneCall) => unknown = () => 
   const panes = createRelayedPanes({
     link: () => ({
       view: () => link.view,
-      paneRequest: async <O extends PaneOperation>(url: string, operation: O, body: unknown) => {
+      paneRequest: async <O extends PaneOperation>(
+        url: string,
+        operation: O,
+        body: unknown,
+        signal?: AbortSignal,
+      ) => {
         const call = { url, operation, body };
 
         calls.push(call);
+        signals.push(signal);
 
         return (await answer(call)) as PaneResponse<O>;
       },
     }),
   });
 
-  return { calls, link, panes };
+  return { calls, signals, link, panes };
 };
