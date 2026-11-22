@@ -244,13 +244,16 @@ type Sync = {
   conversations: Ticket[];
   /** The content each activity token was last sent, so an unchanged one sends nothing. */
   sent: Map<string, ActivityContent>;
+  /** The content a start push sent each phone, until its activity's token arrives. */
+  pending: Map<string, ActivityContent>;
   startedAt: (key: string) => number;
 };
 
 // Sends an activity its new content, or ends it once nothing's left to show. Whether the token is
 // still worth keeping.
 const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: Sync) => {
-  const previous = sync.sent.get(activity.token);
+  // A token that's new here shows what its start push sent, so a run waiting on the owner stays.
+  const previous = sync.sent.get(activity.token) ?? sync.pending.get(activity.device);
 
   const content = activityContent({
     conversations: sync.conversations,
@@ -284,24 +287,24 @@ const startsActivity = (ticket: Ticket, input: SyncInput, now: number) =>
 // Starts the activity through push-to-start on each phone that has none, once a ticket began
 // running. A phone it was sent to gets no other start until its activity's token arrives. The
 // push-to-start tokens still worth keeping.
-const startActivities = async (
-  began: Ticket[],
-  input: SyncInput,
-  sync: Sync,
-  pending: Set<string>,
-) => {
-  for (const device of pending)
-    if (input.activities.some((activity) => activity.device === device)) pending.delete(device);
+const startActivities = async (began: Ticket[], input: SyncInput, sync: Sync) => {
+  const { pending } = sync;
 
-  const content = activityContent({
-    conversations: sync.conversations,
-    previous: undefined,
-    startedAt: sync.startedAt,
-    now: input.now,
-  });
+  const contentAfter = (previous: ActivityContent | undefined) =>
+    activityContent({
+      conversations: sync.conversations,
+      previous,
+      startedAt: sync.startedAt,
+      now: input.now,
+    });
 
-  // Nothing to show any more, so a phone whose start never came back can have the next one.
-  if (!content) pending.clear();
+  // A phone's activity token arrived, or what its start showed is over, so a phone whose start
+  // never came back can have the next one.
+  for (const [device, sent] of pending)
+    if (input.activities.some((activity) => activity.device === device) || !contentAfter(sent))
+      pending.delete(device);
+
+  const content = contentAfter(undefined);
 
   if (!content || !began.some((ticket) => startsActivity(ticket, input, input.now)))
     return input.starts;
@@ -317,7 +320,7 @@ const startActivities = async (
   const gone = new Set<string>();
 
   phones.forEach((start, index) => {
-    if (results[index] === 'sent') pending.add(start.device);
+    if (results[index] === 'sent') pending.set(start.device, content);
 
     if (results[index] === 'gone') gone.add(start.token);
   });
@@ -364,7 +367,7 @@ const takeStock = (stock: Stock, conversations: Map<string, Ticket>, now: number
 export const createActivitySync = () => {
   const stock: Stock = { statuses: new Map(), since: new Map(), first: true };
   const sent = new Map<string, ActivityContent>();
-  const pending = new Set<string>();
+  const pending = new Map<string, ActivityContent>();
 
   return {
     sync: async (input: SyncInput) => {
@@ -380,6 +383,7 @@ export const createActivitySync = () => {
       const sync: Sync = {
         conversations: [...byKey.values()],
         sent,
+        pending,
         startedAt: (key) => seconds(stock.since.get(key) ?? input.now),
       };
 
@@ -394,7 +398,7 @@ export const createActivitySync = () => {
 
       return {
         activities,
-        starts: await startActivities(began, input, sync, pending),
+        starts: await startActivities(began, input, sync),
       };
     },
   };

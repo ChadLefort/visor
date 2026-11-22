@@ -50,8 +50,14 @@ enum LiveActivities {
     let conversations = dashboard.conversations
     let activities = Activity<VisorActivityAttributes>.activities
 
-    // The app's own start and the server's push-to-start can race; one is enough.
-    for extra in activities.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }
+    // The app's own start and the server's push-to-start can race; one is enough. The server keeps
+    // the token a phone sent last, which may have been the one that ends, so the one that stays
+    // says its own again.
+    let extras = activities.dropFirst()
+
+    for extra in extras { await extra.end(nil, dismissalPolicy: .immediate) }
+
+    if !extras.isEmpty, let token = activities.first?.pushToken { await Notifications.tellActivity(token) }
 
     guard let activity = activities.first else {
       if let content = content(conversations, previous: nil) { start(content) }

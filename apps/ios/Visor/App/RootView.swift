@@ -24,9 +24,11 @@ struct RootView: View {
       // The runs' StandBy layout, which the simulator can't show itself, for the tours.
       .overlay {
         if DemoMode.standBy, let name = DemoMode.activity {
-          // On its side at an iPhone 17's size, as StandBy shows it; the app itself stays upright.
+          // On its side, scaled up from the Lock Screen's size to an iPhone 17's, as StandBy shows it;
+          // the app itself stays upright.
           StandByActivity(state: LiveActivities.sample(name))
-          .frame(width: 874, height: 402)
+          .frame(width: 437, height: 201)
+          .scaleEffect(2)
           .rotationEffect(.degrees(90))
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .background(.black)

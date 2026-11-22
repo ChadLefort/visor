@@ -931,13 +931,13 @@ it('starts a Live Activity with the push-to-start token when work begins running
     (request) => request.headers['apns-push-type'] === 'liveactivity',
   );
 
+  // The token's first look finds what the start sent, so only the move to Review goes.
   expect(live.map((request) => (request.payload as { aps: { event: string } }).aps.event)).toEqual([
     'start',
     'update',
-    'update',
   ]);
   expect(
-    (live[2]?.payload as { aps: { 'content-state': { runs: { startedAt: number }[] } } }).aps[
+    (live[1]?.payload as { aps: { 'content-state': { runs: { startedAt: number }[] } } }).aps[
       'content-state'
     ].runs[0]?.startedAt,
   ).toBe(Date.parse('2026-11-20T12:00:00Z') / 1000);
@@ -949,6 +949,27 @@ const liveEvents = (apns: ReturnType<typeof fakeApns>) =>
       ? [(request.payload as { aps: { event: string } }).aps.event]
       : [],
   );
+
+it("keeps a run that waits on the owner in an activity the server started, before the phone's token arrives", async () => {
+  const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
+
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await push.fire();
+  show({ tickets: [staged('running', 'plan')] });
+  await push.fire();
+  show({ tickets: [{ ...staged('approval', 'plan'), results: [] }] });
+  await push.fire();
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  await push.fire();
+
+  const last = apns.requests
+    .filter((request) => request.headers['apns-push-type'] === 'liveactivity')
+    .at(-1)?.payload as { aps: { event: string; 'content-state': { needs: number } } };
+
+  expect(last.aps.event).toBe('update');
+  expect(last.aps['content-state'].needs).toBe(1);
+});
 
 it('sends a phone one start until its activity hands back a token, however many runs begin', async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);

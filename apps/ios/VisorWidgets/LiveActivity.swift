@@ -267,6 +267,9 @@ private struct RunRow: View {
 
       if run.status == .running {
         RunTime(run: run).foregroundStyle(tint)
+      } else if run.status == .approval {
+        Button(intent: ApproveIntent(key: run.key)) { Text("Approve") }
+          .font(.caption.weight(.semibold)).tint(tint)
       } else {
         Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(tint)
       }
@@ -283,7 +286,8 @@ struct ActivityLockScreen: View {
 
   var body: some View {
     if fullscreen {
-      StandByActivity(state: state).activityBackgroundTint(.black)
+      // The default background blends with the bezel and lets StandBy scale it larger.
+      StandByActivity(state: state).activityBackgroundTint(nil)
     } else {
       content.padding(16).activityBackgroundTint(Palette.panel.opacity(0.85))
     }

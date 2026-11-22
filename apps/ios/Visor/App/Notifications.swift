@@ -148,6 +148,14 @@ enum Notifications {
 
   private static func hex(_ token: Data) -> String { token.map { String(format: "%02x", $0) }.joined() }
 
+  /// Hands the server the update token of the phone's one Live Activity, which it keeps one of per
+  /// phone, the latest.
+  static func tellActivity(_ token: Data) async {
+    let device = await deviceToken()
+
+    tell("/api/push/apns/activity", ["token": hex(token), "device": device, "environment": environment])
+  }
+
   /// Hands the server the update token of the phone's one Live Activity, and the token that lets it
   /// start one, each with this phone's device token. Signing in again keeps the watch already running.
   static func watchActivityTokens() {
@@ -167,12 +175,7 @@ enum Notifications {
     Task {
       for await activity in Activity<VisorActivityAttributes>.activityUpdates {
         Task {
-          for await token in activity.pushTokenUpdates {
-            let hex = hex(token)
-            let device = await deviceToken()
-
-            tell("/api/push/apns/activity", ["token": hex, "device": device, "environment": environment])
-          }
+          for await token in activity.pushTokenUpdates { await tellActivity(token) }
         }
       }
     }

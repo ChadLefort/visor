@@ -359,6 +359,19 @@ final class Tour: XCTestCase {
     }
   }
 
+  /// A Live Activity's Reply opens the conversation with its composer ready, since an intent there
+  /// can't take text.
+  func testReplyOpensTheComposer() {
+    app.launchArguments += ["-VisorOpen", "visor://reply/TEST-428"]
+    launchPastIconNote()
+
+    let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+
+    XCTAssertTrue(focused.waitForExistence(timeout: 15))
+    sleep(1)
+    shot("island-reply-composer")
+  }
+
   /// A light theme on the island's black, which keeps its own text readable.
   func testRunsIslandInALightTheme() {
     app.launchArguments += ["-VisorActivityDemo", "needs", "-themeOverride", "github-light"]

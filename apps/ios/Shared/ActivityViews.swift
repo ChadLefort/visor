@@ -117,25 +117,26 @@ struct ActivityButtonLabel: View {
 }
 
 /// The runs in StandBy, when the phone charges on its side: Sentinel big with what waits on the
-/// owner under it, then the time and each run with its ring. The system dims it, red at night.
+/// owner under it, then the time and each run with its ring. It's sized like the Lock Screen
+/// presentation, which StandBy scales up to fill the screen; the system dims it, red at night.
 struct StandByActivity: View {
   let state: RunsActivity
 
   var body: some View {
-    HStack(spacing: 28) {
-      VStack(spacing: 12) {
-        SentinelMark(glow: OnBlack.accent, look: CGPoint(x: 3, y: 0), halo: 2.5).frame(width: 140)
+    HStack(spacing: 14) {
+      VStack(spacing: 6) {
+        SentinelMark(glow: OnBlack.accent, look: CGPoint(x: 3, y: 0), halo: 2.5).frame(width: 70, height: 70)
 
         if state.needs > 0 {
-          Text("\(state.needs) need\(state.needs == 1 ? "s" : "") you").font(.headline)
+          Text("\(state.needs) need\(state.needs == 1 ? "s" : "") you").font(.caption.weight(.semibold))
             .foregroundStyle(OnBlack.yellow)
         } else {
-          Text("\(state.running) running").font(.headline).foregroundStyle(OnBlack.accent)
+          Text("\(state.running) running").font(.caption.weight(.semibold)).foregroundStyle(OnBlack.accent)
         }
       }
 
-      VStack(alignment: .leading, spacing: 14) {
-        Text(Date.now, style: .time).font(.system(size: 64, weight: .bold)).monospacedDigit()
+      VStack(alignment: .leading, spacing: 6) {
+        Text(Date.now, style: .time).font(.system(size: 32, weight: .bold)).monospacedDigit()
           .foregroundStyle(OnBlack.text).minimumScaleFactor(0.6).lineLimit(1)
 
         ForEach(state.runs) { run in
@@ -149,9 +150,8 @@ struct StandByActivity: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(.horizontal, 44)
-    .padding(.vertical, 16)
+    .padding(.horizontal, 16)
+    .padding(.vertical, 12)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(.black)
   }
 }
