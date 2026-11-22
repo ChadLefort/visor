@@ -23,7 +23,10 @@ it('stays put while a reply streams', () => {
 
 it('moves when a conversation starts or stops waiting on the owner, here or linked', () => {
   const asking = [waiting[0], { ...ticket('chat-b', 'waiting'), question: 'Ship it?' }];
-  const linked = [{ instance: { url: 'https://cake.invalid', name: 'Cake' }, items: [asking[1]] }];
+
+  const linked = [
+    { instance: { url: 'https://studio.invalid', name: 'Studio' }, items: [asking[1]] },
+  ];
 
   expect(needsRevision(dashboard(asking as Ticket[]), [], now)).not.toBe(before);
   expect(needsRevision(dashboard(waiting.slice(1)), [], now)).not.toBe(before);

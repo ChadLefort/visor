@@ -18,7 +18,7 @@ import { useDiffComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';
 import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
-import { SCOPE_LABELS, SCOPES } from './scopes';
+import { DEFAULT_SCOPE, SCOPE_LABELS, SCOPES } from './scopes';
 import { useDiffThreads } from './useDiffThreads';
 import { useWorkspaceDiff } from './useWorkspaceDiff';
 
@@ -35,7 +35,7 @@ type WorkspaceDiff = ReturnType<typeof useWorkspaceDiff>;
 type Snapshot = NonNullable<WorkspaceDiff['data']>['snapshot'];
 
 export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen, phone }) => {
-  const [scope, setScope] = useState<DiffScope>('working');
+  const [scope, setScope] = useState(DEFAULT_SCOPE);
   const query = useWorkspaceDiff(ticketKey, scope);
   const data = query.data?.snapshot;
   const review = useReviewDraft(ticketKey);
@@ -129,7 +129,7 @@ const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query }
       className="diff-tabs"
       aria-label="Compare changes"
       value={scope}
-      onChange={(value) => onScope(SCOPES.find((option) => option === value) ?? 'working')}
+      onChange={(value) => onScope(SCOPES.find((option) => option === value) ?? DEFAULT_SCOPE)}
     >
       {SCOPES.map((value) => (
         <Segment

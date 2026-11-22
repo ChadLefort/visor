@@ -57,17 +57,20 @@ export const PROVIDER_USAGE_LIMIT_KINDS = ['window', 'model', 'extra', 'credits'
 
 export type ProviderUsageLimitKind = (typeof PROVIDER_USAGE_LIMIT_KINDS)[number];
 
-/** Which icon a limit takes: a clock for hours, a calendar for days and longer, coins for credits. */
+const DAY_MINUTES = 1440;
+
+/**
+ * Which icon a limit takes: a clock for a window under a day, a calendar for a day and longer, coins
+ * for credits. A status line keeps to the clock windows while none is near its limit.
+ */
 export const usageWindowKind = ({
-  label,
+  windowMinutes,
   kind,
 }: {
-  label: string;
+  windowMinutes?: number;
   kind: ProviderUsageLimitKind;
 }) => {
-  if (/hour|minute/i.test(label)) return 'clock';
-
-  if (/week|day|month/i.test(label)) return 'calendar';
+  if (windowMinutes !== undefined) return windowMinutes < DAY_MINUTES ? 'clock' : 'calendar';
 
   return kind === 'extra' || kind === 'credits' ? 'credits' : 'gauge';
 };
@@ -103,13 +106,14 @@ export const PROVIDER_USAGE_LABELS = {
 export const PROVIDER_USAGE_MAX_LIMITS = 32;
 
 /**
- * Where visor found an account's login: Pi's Anthropic sign-in, Claude Code's own, or Pi's
- * credentials as pi-usage resolves them.
+ * Where visor found an account's login: Pi's Anthropic sign-in, Claude Code's own, Pi's
+ * credentials as pi-usage resolves them, or the GitHub CLI's for an organization's Copilot pool.
  */
 export const PROVIDER_USAGE_CREDENTIAL_SOURCES = [
   'pi-oauth',
   'claude-code',
   'pi',
+  'github-cli',
   'unknown',
 ] as const;
 
@@ -169,11 +173,15 @@ const LimitAmountSchema = z.object({
   currency: z.optional(CurrencySchema),
 });
 
+/** How long a window runs, when the provider says. */
+const WindowMinutesSchema = z.number().check(z.gt(0), z.refine(Number.isFinite));
+
 const LimitSchema = z.object({
   label: TextSchema,
   kind: z.enum(PROVIDER_USAGE_LIMIT_KINDS),
   /** The model a `model` limit counts alone, like Fable. */
   model: z.optional(TextSchema),
+  windowMinutes: z.optional(WindowMinutesSchema),
   percentage: z.nullable(z.number().check(z.gte(0))),
   percentageMeaning: z.literal('used'),
   resetLabel: z.nullable(z.string().check(z.regex(PROVIDER_USAGE_RESET_LABEL))),
@@ -410,6 +418,7 @@ export type ProviderUsageRead = z.infer<typeof ProviderUsageReadSchema>;
 const MeterSchema = z.object({
   label: TextSchema,
   kind: z.enum(PROVIDER_USAGE_LIMIT_KINDS),
+  windowMinutes: z.optional(WindowMinutesSchema),
   percentage: z.number().check(z.gte(0)),
 });
 
@@ -429,6 +438,10 @@ export const ProviderUsageSnapshotSchema = z
 
 export type ProviderUsageSnapshot = z.infer<typeof ProviderUsageSnapshotSchema>;
 
+/** Limits most used first, those without a share last, as the usage views list them. */
+export const mostUsedFirst = (a: { percentage: number | null }, b: { percentage: number | null }) =>
+  (b.percentage ?? -1) - (a.percentage ?? -1);
+
 /** Usage past this share warns in yellow, and past the near one in red. */
 export const USAGE_LEVELS = { warn: 50, near: 75 } as const;
 
@@ -436,11 +449,23 @@ export const USAGE_LEVELS = { warn: 50, near: 75 } as const;
 export const nearUsageLimit = (percent: number | null) =>
   percent !== null && percent > USAGE_LEVELS.near;
 
+const meterOf = (
+  { label, kind, windowMinutes }: ProviderUsageAccount['limits'][number],
+  percentage: number,
+): ProviderUsageMeter => ({
+  label,
+  kind,
+  ...(windowMinutes === undefined ? {} : { windowMinutes }),
+  percentage,
+});
+
 const metersOf = (account: ProviderUsageAccount | null): ProviderUsageMeter[] =>
   account?.status === 'success'
     ? account.limits
-        .flatMap(({ label, kind, percentage }) =>
-          percentage === null || kind === 'model' ? [] : [{ label, kind, percentage }],
+        .flatMap((limit) =>
+          limit.percentage === null || limit.kind === 'model'
+            ? []
+            : [meterOf(limit, limit.percentage)],
         )
         .slice(0, MAX_METERS)
     : [];
@@ -453,9 +478,7 @@ const billedBy = (account: ProviderUsageAccount | null) => {
       ? account.limits.find(({ kind, amount }) => kind === 'extra' && amount)
       : undefined;
 
-  return extra?.percentage == null
-    ? null
-    : { label: extra.label, kind: extra.kind, percentage: extra.percentage };
+  return extra?.percentage == null ? null : meterOf(extra, extra.percentage);
 };
 
 /** A usage read with the meters a status line and a ring show, worked out once for every client. */

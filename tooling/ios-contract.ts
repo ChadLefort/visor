@@ -18,6 +18,7 @@ import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
+import { GREETING_HOURS } from '@visor/shared/greeting';
 import {
   HEARTBEAT_DEFAULTS,
   HEARTBEAT_EVERY,
@@ -55,12 +56,14 @@ import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
 import {
   EVENTS_AFTER,
   EVENTS_BEFORE,
+  MENTION_SEARCH_WAIT,
   SEARCH_MIN,
   SEARCH_WAIT,
   SUGGESTED,
 } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
 import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
+import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/snooze';
 import { VOICE_MARKER } from '@visor/shared/speech';
 import { STAGE_COLORS } from '@visor/shared/stage-colors';
 import { TERMINAL_LIMITS } from '@visor/shared/terminals';
@@ -117,6 +120,16 @@ const jiraInterval = () => {
 
   return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
 };
+
+// How the link picker and file mentions search as the owner types.
+const search = () => ({
+  waitMs: SEARCH_WAIT,
+  min: SEARCH_MIN,
+  suggested: SUGGESTED,
+  eventsBefore: EVENTS_BEFORE,
+  eventsAfter: EVENTS_AFTER,
+  mentionWaitMs: MENTION_SEARCH_WAIT,
+});
 
 // Every limit the server checks that the app checks first.
 const limits = () => ({
@@ -196,13 +209,9 @@ export const iosContract = () =>
         divider: DIVIDER,
       },
       weatherWords: WEATHER_WORDS,
-      search: {
-        waitMs: SEARCH_WAIT,
-        min: SEARCH_MIN,
-        suggested: SUGGESTED,
-        eventsBefore: EVENTS_BEFORE,
-        eventsAfter: EVENTS_AFTER,
-      },
+      search: search(),
+      snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
+      greetingHours: GREETING_HOURS,
       typing: { letterMs: LETTER_MS, idleMs: IDLE_MS },
       liveActivity: {
         dismissS: LIVE_ACTIVITY_DISMISS_S,

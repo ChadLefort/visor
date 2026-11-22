@@ -1,3 +1,4 @@
+import { SNOOZE_PRESETS, snoozeTime } from '@visor/shared/snooze';
 import { errorText } from '@visor/ui/api';
 import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
 import { Button, Modal } from '@visor/ui/controls';
@@ -9,7 +10,7 @@ import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import '@visor/ui/assets/confirm-dialog.css';
 
 import { useSnoozeConversations } from './snooze';
-import { SNOOZE_OPTIONS, snoozeTime, snoozeTimeLabel } from './snooze-options';
+import { snoozeTimeLabel } from './snooze-options';
 import './assets/snooze.css';
 
 // The date and time fields bring the form library and the calendar, so they load as the button to
@@ -36,7 +37,7 @@ const SnoozeChoices: FC<SnoozeChoicesProps> = ({ conversationKeys, onClose }) =>
   return (
     <>
       <div className="snooze-choices">
-        {SNOOZE_OPTIONS.map((option) => {
+        {SNOOZE_PRESETS.map((option) => {
           const date = snoozeTime(option.id, now);
 
           return (

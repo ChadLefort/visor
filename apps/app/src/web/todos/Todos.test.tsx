@@ -1738,7 +1738,7 @@ it('says text goes as written on another instance chosen, even when the owner wr
 
 it('when the instance it started on does not answer, the details close and a toast says where it started', async () => {
   // An instance no other test has opened, which would have moved this page's address there.
-  const wheatley = 'https://pi-wheatley.example.com';
+  const wheatley = 'https://wheatley.example.com';
 
   const page = await open(`?todo=${chatTodo.id}`, {
     todos: [chatTodo],
@@ -1795,16 +1795,19 @@ it('with todo sync off, or the instance chosen unlinked, this instance can be ch
 });
 
 it("the instance chip offers members that can take it, and one that can't is disabled with why", async () => {
-  const cake = 'https://cake.example.com';
+  const studio = 'https://studio.example.com';
   const mine = item('p', { project: '/repos/visor' });
 
   const page = await open(`?todo=${mine.id}`, {
     todos: [mine],
     dashboard: { projects },
-    link: { ...linkedToGlados, members: [...linkedToGlados.members, { url: cake, name: 'Cake' }] },
+    link: {
+      ...linkedToGlados,
+      members: [...linkedToGlados.members, { url: studio, name: 'Studio' }],
+    },
     repository: [
       { url: glados, name: 'GLaDOS', online: true, repository: 'has', canClone: false },
-      { url: cake, name: 'Cake', online: false, repository: 'unknown', canClone: false },
+      { url: studio, name: 'Studio', online: false, repository: 'unknown', canClone: false },
     ],
   });
 
@@ -1816,15 +1819,15 @@ it("the instance chip offers members that can take it, and one that can't is dis
   await select.open();
   await waitFor(() =>
     expect(
-      select.getOptions().find((option) => option.textContent?.includes('Cake'))?.textContent,
+      select.getOptions().find((option) => option.textContent?.includes('Studio'))?.textContent,
     ).toContain("Doesn't answer"),
   );
 
   const options = select.getOptions();
-  const cakeOption = options.find((option) => option.textContent?.includes('Cake'));
+  const studioOption = options.find((option) => option.textContent?.includes('Studio'));
   const gladosOption = options.find((option) => option.textContent?.includes('GLaDOS'));
 
-  expect(cakeOption?.getAttribute('aria-disabled')).toBe('true');
+  expect(studioOption?.getAttribute('aria-disabled')).toBe('true');
   expect(gladosOption?.textContent).toContain('Has the repository');
   expect(gladosOption?.getAttribute('aria-disabled')).toBeNull();
 

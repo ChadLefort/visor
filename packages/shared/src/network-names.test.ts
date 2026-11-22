@@ -13,16 +13,16 @@ describe('network names', () => {
   });
 
   test('a short name has letters or numbers at both ends', () => {
-    expect(SHORT_NAME.test('m3')).toBe(true);
-    expect(SHORT_NAME.test('-m3')).toBe(false);
-    expect(SHORT_NAME.test('m3-')).toBe(false);
-    expect(SHORT_NAME.test('M3')).toBe(false);
+    expect(SHORT_NAME.test('lab2')).toBe(true);
+    expect(SHORT_NAME.test('-lab2')).toBe(false);
+    expect(SHORT_NAME.test('lab2-')).toBe(false);
+    expect(SHORT_NAME.test('Lab2')).toBe(false);
   });
 
   test('reads the short name back out of a visor-<name>.local name only', () => {
-    expect(shortNameOf('visor-cake.local')).toBe('cake');
+    expect(shortNameOf('visor-studio.local')).toBe('studio');
     expect(shortNameOf('visor.local')).toBeUndefined();
-    expect(shortNameOf('cake.local')).toBeUndefined();
-    expect(shortNameOf('visor-cake.example.com')).toBeUndefined();
+    expect(shortNameOf('studio.local')).toBeUndefined();
+    expect(shortNameOf('visor-studio.example.com')).toBeUndefined();
   });
 });

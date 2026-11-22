@@ -21,6 +21,7 @@ const toLimit = (limit: UsageLimit) => ({
   label: limit.label,
   kind: limit.kind,
   ...(limit.model ? { model: limit.model } : {}),
+  ...(limit.windowMinutes ? { windowMinutes: limit.windowMinutes } : {}),
   percentage:
     typeof limit.percentage === 'number' &&
     Number.isFinite(limit.percentage) &&

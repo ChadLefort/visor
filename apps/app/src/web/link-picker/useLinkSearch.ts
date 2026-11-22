@@ -3,7 +3,13 @@ import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { type PlanningEvent, planningEvent } from '@visor/shared/planning';
-import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
+import {
+  EVENTS_AFTER,
+  EVENTS_BEFORE,
+  SEARCH_MIN,
+  SEARCH_WAIT,
+  SUGGESTED,
+} from '@visor/shared/search';
 
 import { calendarEventsOptions } from '@/web/calendar/hooks';
 import { useDashboardPart } from '@/web/data/dashboard';
@@ -11,11 +17,7 @@ import { pullsOptions, searchPullsOptions, ticketPullsOptions } from '@/web/gith
 import { searchOptions } from '@/web/jira/queries';
 import { useBoardIssuesOptions } from '@/web/jira/useBoardIssues';
 
-import { type PullResult, SUGGESTED, type TicketResult } from './link-choice';
-
-// Events a link is likely to mean: the last month's and the next three months'.
-const EVENTS_BEFORE = 30;
-const EVENTS_AFTER = 90;
+import type { PullResult, TicketResult } from './link-choice';
 
 const eventRange = () => {
   const day = today(getLocalTimeZone());

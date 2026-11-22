@@ -264,7 +264,7 @@ describe('the chosen Copilot pool', () => {
       account: {
         label: 'GitHub Copilot',
         accountName: 'acme',
-        credentialSource: 'unknown',
+        credentialSource: 'github-cli',
         status: 'success',
         limits: [
           {

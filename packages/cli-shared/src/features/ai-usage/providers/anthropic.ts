@@ -32,50 +32,27 @@ import {
 } from '../results';
 import type { KeychainCredentials, ProviderResult, UsageLimit } from '../types';
 
-const validBuckets = new Set([
-  'extra_usage',
-  'five_minute',
-  'session',
-  'five_hour',
-  'twenty_four_hour',
-  'seven_day',
-  'thirty_day',
-  'monthly',
-  'rolling',
-]);
+// Anthropic's buckets in the order they're listed, with what each is called and how long it runs.
+const BUCKETS: { key: string; label: string; windowMinutes?: number }[] = [
+  { key: 'five_minute', label: '5-min limit', windowMinutes: 5 },
+  { key: 'session', label: 'Session limit' },
+  { key: 'five_hour', label: '5-hour limit', windowMinutes: 300 },
+  { key: 'twenty_four_hour', label: '24-hour limit', windowMinutes: 1440 },
+  { key: 'seven_day', label: 'Weekly limit', windowMinutes: 10_080 },
+  { key: 'thirty_day', label: '30-day limit', windowMinutes: 43_200 },
+  { key: 'monthly', label: 'Monthly limit', windowMinutes: 43_200 },
+  { key: 'rolling', label: 'Rolling limit' },
+  { key: 'extra_usage', label: 'Extra usage' },
+];
 
-const labelMap: Record<string, string> = {
-  extra_usage: 'Extra usage',
-  five_minute: '5-min limit',
-  session: 'Session limit',
-  five_hour: '5-hour limit',
-  twenty_four_hour: '24-hour limit',
-  seven_day: 'Weekly limit',
-  thirty_day: '30-day limit',
-  monthly: 'Monthly limit',
-  rolling: 'Rolling limit',
-};
-
-const windowOrder = new Map<string, number>([
-  ['five_minute', 1],
-  ['session', 2],
-  ['five_hour', 3],
-  ['twenty_four_hour', 4],
-  ['seven_day', 5],
-  ['thirty_day', 6],
-  ['monthly', 7],
-  ['rolling', 8],
-  ['extra_usage', 9],
-]);
-
-const formatLabel = (key: string): string =>
-  labelMap[key] ?? `${key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} limit`;
+const WEEKLY = BUCKETS.findIndex(({ key }) => key === 'seven_day');
 
 type AnthropicBucket = {
   key: string;
   label: string;
   kind: ProviderUsageLimitKind;
   model?: string;
+  windowMinutes?: number;
   order: number;
   pct: number | null;
   resetsAt: string | null;
@@ -151,8 +128,10 @@ const utilizationOf = (bucket: Record<string, unknown>) =>
 const extractAnthropicBuckets = (data: Record<string, unknown>, spend: boolean) => {
   const buckets: AnthropicBucket[] = [];
 
-  for (const [key, bucket] of Object.entries(data)) {
-    if (!validBuckets.has(key) || !isRecord(bucket)) continue;
+  for (const [order, { key, label, windowMinutes }] of BUCKETS.entries()) {
+    const bucket = data[key];
+
+    if (!isRecord(bucket)) continue;
 
     const extra = key === 'extra_usage';
 
@@ -166,9 +145,10 @@ const extractAnthropicBuckets = (data: Record<string, unknown>, spend: boolean) 
 
     buckets.push({
       key,
-      label: formatLabel(key),
+      label,
       kind: extra ? 'extra' : 'window',
-      order: windowOrder.get(key) ?? 999,
+      ...(windowMinutes ? { windowMinutes } : {}),
+      order,
       pct,
       resetsAt: getBucketResetAt(bucket),
       ...(amount ? { amount } : {}),
@@ -207,7 +187,8 @@ const extractScopedBuckets = (data: Record<string, unknown>) =>
         label: `${model} Weekly limit`,
         kind: 'model',
         model,
-        order: (windowOrder.get('seven_day') ?? 999) + 0.5,
+        windowMinutes: 10_080,
+        order: WEEKLY + 0.5,
         pct: entry.percent,
         resetsAt: getBucketResetAt(entry),
       },
@@ -273,9 +254,7 @@ export const fetchAnthropicUsage = async (
 
     if (buckets.length === 0) {
       return {
-        id: 'anthropic',
-        family: 'anthropic',
-        name: 'Anthropic',
+        ...STATIC_USAGE_PROVIDERS.anthropic,
         status: 'success',
         detail: 'Active',
         limits: [],
@@ -286,18 +265,13 @@ export const fetchAnthropicUsage = async (
       label: bucket.label,
       kind: bucket.kind,
       ...(bucket.model ? { model: bucket.model } : {}),
+      ...(bucket.windowMinutes ? { windowMinutes: bucket.windowMinutes } : {}),
       percentage: bucket.pct === null ? null : usageShare(bucket.pct),
       resetAt: formatResetDate(bucket.resetsAt),
       ...(bucket.amount ? { amount: bucket.amount } : {}),
     }));
 
-    return {
-      id: 'anthropic',
-      family: 'anthropic',
-      name: 'Anthropic',
-      status: 'success',
-      limits,
-    };
+    return { ...STATIC_USAGE_PROVIDERS.anthropic, status: 'success', limits };
   } catch (error) {
     // Nothing came back: the provider wasn't reached, or didn't answer in time.
     const timedOut = error instanceof Error && /timeout|abort/i.test(error.name);

@@ -185,16 +185,19 @@ const SidebarLists = ({
   onSelect,
   onNavigate,
   remote,
+  attentionKeys,
 }: SidebarListsProps) => {
   const archivedFold = useSectionFold('archivedCollapsed');
   const splits = useLinkedSplits(dashboard?.chats ?? []);
 
   if (!dashboard) return <ListsSkeleton view={view} />;
 
-  const { priority, pins, excluded } = sidebarItems(dashboard, view, [
-    ...linkedRows(remote),
-    ...splits.map(({ row }) => row),
-  ]);
+  const { priority, pins, excluded } = sidebarItems(
+    dashboard,
+    view,
+    [...linkedRows(remote), ...splits.map(({ row }) => row)],
+    attentionKeys,
+  );
 
   return (
     <>

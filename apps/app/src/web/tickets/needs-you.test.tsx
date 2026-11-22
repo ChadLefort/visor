@@ -290,7 +290,25 @@ it("keeps the last answer when a read fails, and isn't loading once one has", as
 it('settles with no rows when the first read fails', async () => {
   await renderNeeds({ fail: true });
 
-  expect(shown()).toMatchObject({ all: [], loading: false });
+  // With no rows to show them in, the chats that need the owner stay in the other lists.
+  expect(shown()).toMatchObject({ all: [], attention: [], loading: false });
+});
+
+it('holds no chat back from the other lists until Needs you has answered', async () => {
+  let open = () => {};
+
+  const gate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+
+  const { requests } = await renderNeeds({ gate });
+
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(shown().attention).toEqual([]);
+  act(open);
+
+  await waitFor(() => expect(shown().attention).toContain('local-approval'));
+  expect(shown().waiting).toContain('local-approval');
 });
 
 it('asks again soon while the server says a source is still loading', async () => {
@@ -334,36 +352,36 @@ it("follows a linked instance's waiting rows", async () => {
 });
 
 it("lists a linked instance's own rows with where they live, a todo there included", async () => {
-  const cake = { url: 'https://cake.example.test', name: 'Cake' };
+  const studio = { url: 'https://studio.example.test', name: 'Studio' };
 
   const due = {
-    id: 'todo:todo-cake:2026-11-11T11:00:00.000Z',
+    id: 'todo:todo-studio:2026-11-11T11:00:00.000Z',
     kind: 'todo' as const,
     state: 'due' as const,
     label: 'Due',
     title: 'Renew the passport',
     action: 'Due',
     reason: 'Today',
-    target: { kind: 'todo' as const, id: 'todo-cake' },
+    target: { kind: 'todo' as const, id: 'todo-studio' },
     pulls: [],
   };
 
   const review = {
     ...due,
-    id: 'review:example/cake#4:review',
+    id: 'review:example/studio#4:review',
     kind: 'review' as const,
     state: 'review' as const,
-    label: 'cake#4',
+    label: 'studio#4',
     action: 'Review PR',
-    target: { kind: 'pull' as const, repository: 'example/cake', number: 4 },
-    pulls: ['example/cake#4'],
+    target: { kind: 'pull' as const, repository: 'example/studio', number: 4 },
+    pulls: ['example/studio#4'],
   };
 
   await renderNeeds({
-    linked: [...sidebarLinkedNow, { instance: cake, items: [], needs: [due, review] }],
+    linked: [...sidebarLinkedNow, { instance: studio, items: [], needs: [due, review] }],
   });
 
-  expect(shown().places).toEqual([`${due.id} on Cake`, `${review.id} on Cake`]);
+  expect(shown().places).toEqual([`${due.id} on Studio`, `${review.id} on Studio`]);
 });
 
 it('asks again after a pull request or Jira issue changes in Visor', async () => {

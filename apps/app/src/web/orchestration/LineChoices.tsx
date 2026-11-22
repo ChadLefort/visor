@@ -1,3 +1,4 @@
+import { settingsForModel } from '@visor/shared/models/model-settings';
 import type { SplitLine } from '@visor/shared/orchestration';
 import {
   type ModelChoice,
@@ -15,7 +16,6 @@ import { ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components
 import { useDashboardPart } from '@/web/data/dashboard';
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
 import { useAvailableModelCatalog } from '@/web/runs/model/queries';
-import { settingsForModel } from '@/web/runs/model/runtime-model';
 import { useSettings } from '@/web/settings/useSettings';
 
 import './assets/line-choices.css';

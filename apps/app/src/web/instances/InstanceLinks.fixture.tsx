@@ -36,7 +36,7 @@ if (params.has('desktop'))
   window.visorDesktop = fakeDesktopBridge({
     instances: [
       { name: 'Mac', url: location.origin },
-      { name: 'Cake', url: remote },
+      { name: 'Studio', url: remote },
     ],
     switchInstance: (url, page) => {
       document.querySelector('output')?.replaceChildren(`${url}${page ?? '/'}`);
@@ -57,12 +57,12 @@ const client = new QueryClient({
 
 client.setQueryData(SETTINGS_KEY, {
   ...settingsFixture,
-  settings: { ...settingsFixture.settings, instances: [{ name: 'Cake', url: remote }] },
+  settings: { ...settingsFixture.settings, instances: [{ name: 'Studio', url: remote }] },
 });
 
-const REPORT = `Cake picks the Away Carry-On.
+const REPORT = `Studio picks the Away Carry-On.
 
-[Open it on Cake](${remote}/chat/chat-bags)
+[Open it on Studio](${remote}/chat/chat-bags)
 
 [The bag's maker](https://bags.example.com/carry-on)`;
 

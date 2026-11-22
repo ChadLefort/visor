@@ -77,26 +77,26 @@ const late = { before: chat('late', 40), after: chat('late', 170) };
 // A long chat's latest page, with older messages still to read in.
 const paged = { ...chat('paged', 40), earlier: true as const };
 
-const CAKE = 'https://cake.example.test';
+const STUDIO = 'https://studio.example.test';
 
-// A question handed to Cake, a linked instance with a server badge, whose answer came back as a
+// A question handed to Studio, a linked instance with a server badge, whose answer came back as a
 // report the agent had nothing to add to, then a subagent's report, which keeps its own icon.
 const reports = {
   ...chat('reports', 0),
   messages: [
-    { id: 'reports-ask', role: 'user' as const, text: '@cake which carry-on bag?' },
+    { id: 'reports-ask', role: 'user' as const, text: '@studio which carry-on bag?' },
     {
       id: 'reports-passed',
       role: 'assistant' as const,
-      text: "I've passed your carry-on bag question to Cake.",
+      text: "I've passed your carry-on bag question to Studio.",
     },
     {
-      id: 'reports-cake',
+      id: 'reports-studio',
       role: 'user' as const,
       source: 'agent' as const,
-      agent: 'Cake',
-      instance: CAKE,
-      text: `Cake picks the Away Carry-On.\n\n[Open it on Cake](${CAKE}/chat/chat-bags)`,
+      agent: 'Studio',
+      instance: STUDIO,
+      text: `Studio picks the Away Carry-On.\n\n[Open it on Studio](${STUDIO}/chat/chat-bags)`,
     },
     {
       id: 'reports-quiet',
@@ -134,7 +134,7 @@ client.setQueryData(['link'], {
   master: 'https://tower.example.test',
   members: [
     { url: 'https://tower.example.test', name: 'Tower' },
-    { url: CAKE, name: 'Cake', color: '#c586c0', icon: 'server' },
+    { url: STUDIO, name: 'Studio', color: '#c586c0', icon: 'server' },
   ],
   sync: { todos: false, calendar: false },
 });

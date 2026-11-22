@@ -6,7 +6,7 @@ import { LinkOpener } from '@/web/shared/markdown/link-opener';
 import { switchInstance, useListedInstances } from './useInstances';
 
 /**
- * A link to another linked instance, like a report's "Open it on Cake", switches to it the way the
+ * A link to another linked instance, like a report's "Open it on Studio", switches to it the way the
  * switcher does, so the installed app shows it in its frame and the desktop window loads it as a
  * switch, rather than the browser opening it as another site.
  */

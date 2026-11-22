@@ -7,6 +7,7 @@ import {
   ModelCatalogSchema,
 } from '@visor/shared/conversation';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
+import { settingsForModel } from '@visor/shared/models/model-settings';
 import {
   type ModelOption,
   ModelOptionSchema,
@@ -22,7 +23,6 @@ import type { ModelsApp } from '@/server/models/route';
 import { conversation, keyed } from '@/web/data/conversations';
 import { modelCatalogKey, SESSION_KEY, snapshotKey } from '@/web/data/query-keys';
 import { refreshDashboard } from '@/web/data/update-dashboard';
-import { settingsForModel } from '@/web/runs/model/runtime-model';
 import { useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
 
 const models = hc<ModelsApp>('/api');

@@ -267,17 +267,22 @@ it("offers Carry on from a chat's report while its run stays handed back", async
 });
 
 it("shows a run on another instance with that instance's badge, and its full name in the run's line", async () => {
-  const cake = { url: 'https://cake.example.test', name: 'Cake' };
-  const onCake: Run = { ...runs[2], key: 'chat-on-cake', instance: { ...cake, key: 'chat-x' } };
+  const studio = { url: 'https://studio.example.test', name: 'Studio' };
+
+  const onStudio: Run = {
+    ...runs[2],
+    key: 'chat-on-studio',
+    instance: { ...studio, key: 'chat-x' },
+  };
 
   await renderWebComponent(
-    <RunsPanel orchestrator={orchestrator} runs={[onCake]} onAddRun={() => {}} />,
+    <RunsPanel orchestrator={orchestrator} runs={[onStudio]} onAddRun={() => {}} />,
   );
 
-  const link = screen.getByRole('link', { name: 'Remove the old cache, Cake · Handed back' });
+  const link = screen.getByRole('link', { name: 'Remove the old cache, Studio · Handed back' });
   const row = link.closest('.run-panel-row');
 
-  expect(row?.querySelector('.run-panel-detail')?.textContent).toBe('Cake · Handed back');
+  expect(row?.querySelector('.run-panel-detail')?.textContent).toBe('Studio · Handed back');
   // The badge follows the status, before the title; no short-name mark ends the row.
   expect(row?.querySelector('.instance-badge')?.nextElementSibling?.className).toBe(
     'run-panel-text',

@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { overallCiState, pullsCiState } from './checks';
+import type { GithubCheck } from '../github';
+import { checksByWorkflow, overallCiState, pullsCiState } from './checks';
+import byWorkflow from './checks-by-workflow.fixtures.json';
 
 test('checks keep their priority while missing pull checks prevent a passing summary', () => {
   expect(overallCiState([])).toBe('none');
@@ -13,4 +15,13 @@ test('checks keep their priority while missing pull checks prevent a passing sum
   // A failure or a run still going shows first anyway.
   expect(pullsCiState(['none', 'failed', 'passed'])).toBe('failed');
   expect(pullsCiState(['none', 'running'])).toBe('running');
+});
+
+test.each(byWorkflow)('$name', ({ checks, groups }) => {
+  expect(
+    checksByWorkflow(checks as GithubCheck[]).map(({ workflow, checks: grouped }) => ({
+      workflow,
+      checks: grouped.map(({ name }) => name),
+    })),
+  ).toEqual(groups);
 });

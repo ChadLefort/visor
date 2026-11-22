@@ -1,7 +1,7 @@
 import { watchSelection } from '@visor/editor/file-editor/selection-watch';
 import { runCommand } from '@visor/ui/commands/registry';
 import { param, searchSchema } from '@visor/ui/search-params';
-import { createContext, use, useState, useSyncExternalStore } from 'react';
+import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
 
 import { PhoneInputs, type PhoneMessage, type PhoneMethods } from '@/web/code/phone-protocol';
@@ -64,9 +64,36 @@ export const createPhoneHost = (win: PhoneWindow) => {
 
 export type PhoneHost = ReturnType<typeof createPhoneHost>;
 
+/** Actions a part of the page hands over while it's up, and lets go of after. */
+export const held = <Actions>() => {
+  let actions: Actions | undefined;
+
+  return {
+    get: () => actions,
+    handle: (given: Actions) => {
+      actions = given;
+
+      return () => {
+        if (actions === given) actions = undefined;
+      };
+    },
+  };
+};
+
 export const PhoneHostContext = createContext(false);
 
-export const useIsPhoneHost = () => use(PhoneHostContext);
+const useIsPhoneHost = () => use(PhoneHostContext);
+
+/** Whether the page is in the app, serving the app's calls from `hosted` once it is. */
+export const useServedInPhone = (hosted: { serve: () => unknown }) => {
+  const phone = useIsPhoneHost();
+
+  useEffect(() => {
+    if (phone) hosted.serve();
+  }, [phone, hosted]);
+
+  return phone;
+};
 
 const unchanging = () => () => {};
 

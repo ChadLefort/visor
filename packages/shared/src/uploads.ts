@@ -20,6 +20,7 @@ export const UploadSchema = z.object({ name: z.string(), data: z.string() });
 
 export type Upload = z.infer<typeof UploadSchema>;
 
+// Not formatBytes: the size is written into the message, in the shape FILE_LINE reads back.
 export const formatSize = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
 

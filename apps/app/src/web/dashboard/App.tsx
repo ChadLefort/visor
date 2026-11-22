@@ -2,13 +2,13 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { createEditorNavigation } from '@visor/editor/file-editor/file-opener';
 import { EditorHostContext } from '@visor/editor/host';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { AuthGate } from '@/web/auth/AuthGate';
 import { editorHost, sessionAgent } from '@/web/code/editor-host';
 import { openConversation } from '@/web/code/open-conversation';
 import { phoneEditor } from '@/web/code/phone-editor';
-import { useIsPhoneHost } from '@/web/commands/phone-host';
+import { useServedInPhone } from '@/web/commands/phone-host';
 import { SetupGate } from '@/web/setup/SetupGate';
 import { WorkspaceLoading } from '@/web/shell/WorkspaceLoading';
 
@@ -29,11 +29,7 @@ const useEditorHost = () => {
     ),
   );
 
-  const phone = useIsPhoneHost();
-
-  useEffect(() => {
-    if (phone) hosted.serve();
-  }, [phone, hosted]);
+  const phone = useServedInPhone(hosted);
 
   return {
     ...editorHost,

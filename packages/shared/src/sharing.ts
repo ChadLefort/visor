@@ -58,6 +58,3 @@ export type Nearby = {
   /** Whether it's in this instance's linked group already. */
   linked: boolean;
 };
-
-/** A one-time address for a phone to set itself up with, and its QR code as SVG. */
-export type PhoneSetup = { url: string; until: number; svg: string };

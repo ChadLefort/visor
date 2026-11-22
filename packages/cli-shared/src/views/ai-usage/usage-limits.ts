@@ -49,7 +49,3 @@ export const usagePeak = (result: ProviderResult) =>
       (limit) => limit.percentage ?? -1,
     ),
   );
-
-/** Most used first, as the app's Usage page lists them. */
-export const mostUsedFirst = (a: UsageLimit, b: UsageLimit) =>
-  (b.percentage ?? -1) - (a.percentage ?? -1);

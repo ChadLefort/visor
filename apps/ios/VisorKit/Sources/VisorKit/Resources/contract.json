@@ -5721,7 +5721,37 @@
     "min": 2,
     "suggested": 8,
     "eventsBefore": 30,
-    "eventsAfter": 90
+    "eventsAfter": 90,
+    "mentionWaitMs": 150
+  },
+  "snooze": {
+    "presets": [
+      {
+        "id": "hour",
+        "label": "In 1 hour",
+        "hours": 1
+      },
+      {
+        "id": "four-hours",
+        "label": "In 4 hours",
+        "hours": 4
+      },
+      {
+        "id": "workday",
+        "label": "Next workday",
+        "next": "workday"
+      },
+      {
+        "id": "week",
+        "label": "Next week",
+        "next": "monday"
+      }
+    ],
+    "morningHour": 9
+  },
+  "greetingHours": {
+    "afternoon": 12,
+    "evening": 17
   },
   "typing": {
     "letterMs": 110,

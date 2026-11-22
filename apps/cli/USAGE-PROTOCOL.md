@@ -63,7 +63,7 @@ Pi's Copilot sign-in can't read an organization's billing, so visor reads it wit
 - `/organizations/{org}/settings/billing/usage/summary?product=Copilot`, for the month's `copilot_ai_unit` credits. `grossQuantity` is what's used and `netAmount` the dollars spent beyond the pool.
 - `/orgs/{org}/copilot/billing`, for the plan and the seats. GitHub doesn't report the pool's size, so visor counts 1,900 credits for each Copilot Business seat and 3,900 for each Enterprise seat. Without seats, or for another plan, the limit has no `limit` amount and a null percentage.
 
-The account has `accountName` set to the organization and `credentialSource` `unknown`. Its one limit is `Included credits`, with `amount` `{used, limit, unit: "count"}` and `resetAt` at midnight UTC on the first of next month, and its one reading is `Additional usage` in `usd`. No GitHub CLI login, or one GitHub rejects, is `SIGN_IN_REQUIRED`. A login that can't read the organization's billing, or a `gh` that can't run, is `USAGE_UNAVAILABLE` with `provider-error`.
+The account has `accountName` set to the organization and `credentialSource` `github-cli`. Its one limit is `Included credits`, with `amount` `{used, limit, unit: "count"}` and `resetAt` at midnight UTC on the first of next month, and its one reading is `Additional usage` in `usd`. No GitHub CLI login, or one GitHub rejects, is `SIGN_IN_REQUIRED`. A login that can't read the organization's billing, or a `gh` that can't run, is `USAGE_UNAVAILABLE` with `provider-error`.
 
 ### Refresh Claude Code's credentials file
 
@@ -114,12 +114,12 @@ Each family has one account at most. `account` is `null` when the family has no 
 
 - `label` is the family's fixed name, such as `Anthropic`, `Claude Code` or `Codex`. It never carries raw metadata, tokens, account identifiers or credential paths.
 - `accountName`, when present, says which account it is for the owner's own views: the email, or else the organization, from Anthropic's OAuth profile for `anthropic`, or from Claude Code's own `.claude.json` for `claude-code`, or the organization whose Copilot pool `github-copilot` reads.
-- `credentialSource` is `pi-oauth` for Pi's Anthropic sign-in, `claude-code`, `pi` for a pi-usage provider, or `unknown`, which an organization's Copilot pool reports.
+- `credentialSource` is `pi-oauth` for Pi's Anthropic sign-in, `claude-code`, `pi` for a pi-usage provider, `github-cli` for an organization's Copilot pool, or `unknown`.
 - `status` is `success`, `error` or `not-configured`. An error account has an empty `limits` array, no raw error text and `errorCode: "USAGE_UNAVAILABLE"`, or `"SIGN_IN_REQUIRED"` when the sign-in has to be renewed. Only a definite refusal is `SIGN_IN_REQUIRED`: a token endpoint answering `invalid_grant`, 400, 401 or 403, or Anthropic refusing a token Pi had just refreshed. A failure a later read may get past keeps `USAGE_UNAVAILABLE` and says why in `errorReason`: `network`, `timeout`, `rate-limited` or `provider-error`. Caller caches keep their last good reading through those, marked stale, and drop it for `SIGN_IN_REQUIRED`.
 
 ### Limits, amounts and readings
 
-`limits` are allowances. `percentage` is the used share, never inferred from a balance. It's a window's own percentage, or used against limit for an allowance counted in money or units. It's `null` when the provider gave no limit. Zero means a reported zero. `percentageMeaning` is always `used`. The machine layer preserves values above 100.
+`limits` are allowances. `windowMinutes`, when present, is how long a window runs, and the apps pick its icon by it. `percentage` is the used share, never inferred from a balance. It's a window's own percentage, or used against limit for an allowance counted in money or units. It's `null` when the provider gave no limit. Zero means a reported zero. `percentageMeaning` is always `used`. The machine layer preserves values above 100.
 
 `amount` appears on an allowance counted in money or units: `used`, `remaining` and `limit` as reported, missing when not reported, with `unit` `usd`, `currency` or `count`. A `currency` amount also carries `currency`, an ISO code, when known. Anthropic's `Extra usage` carries its spend and monthly limit this way.
 

@@ -15,7 +15,7 @@ export const SHORT_NAME_MAX = LABEL_MAX - NAME_PREFIX.length;
  */
 export const SHORT_NAME = new RegExp(`^[a-z0-9](?:[a-z0-9-]{0,${SHORT_NAME_MAX - 2}}[a-z0-9])?$`);
 
-/** The `.local` name a short name advertises, like `visor-m3.local`. */
+/** The `.local` name a short name advertises, like `visor-lab.local`. */
 export const networkHostname = (short: string) => `${NAME_PREFIX}${short}${LOCAL_SUFFIX}`;
 
 /** The short name in a `visor-<short>.local` name, or undefined for any other name. */
@@ -31,11 +31,11 @@ export const shortNameOf = (hostname: string) => {
 /** Whether a hostname is an mDNS `.local` one, which only Visor's own authorities may vouch for. */
 export const isLocalHostname = (hostname: string) => hostname.endsWith(LOCAL_SUFFIX);
 
-/** A `.local` name without `.local`, like `visor-m3`. */
+/** A `.local` name without `.local`, like `visor-lab`. */
 export const localLabel = (hostname: string) =>
   isLocalHostname(hostname) ? hostname.slice(0, -LOCAL_SUFFIX.length) : hostname;
 
-/** The host an instance's address names, like `visor-m3.local`. */
+/** The host an instance's address names, like `visor-lab.local`. */
 export const hostnameOf = (url: string) => new URL(url).hostname;
 
 /** The DNS-SD service other Visors browse for, beside the plain HTTPS one. */
@@ -43,7 +43,7 @@ export const VISOR_SERVICE = '_visor._tcp';
 
 export const HTTPS_SERVICE = '_https._tcp';
 
-/** A short name made from an instance's name, like `m3` from Mac M3, or empty when none fits. */
+/** A short name made from an instance's name, like `mini` from Mac Mini, or empty when none fits. */
 export const shortNameFrom = (name: string) =>
   name
     .toLowerCase()

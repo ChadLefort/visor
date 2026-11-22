@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CHECK_STATE } from '@visor/shared/ci/checks';
+import { checksByWorkflow } from '@visor/shared/ci/checks';
 import type { GithubCheck, GithubRunDetail } from '@visor/shared/github';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
@@ -17,20 +17,6 @@ import { isGithubUrl } from './links';
 import { logOptions, runOptions } from './queries';
 import { RerunActions } from './RerunActions';
 import { StepLog } from './StepLog';
-
-const groups = (checks: GithubCheck[]) => {
-  const byWorkflow = new Map<string, GithubCheck[]>();
-
-  for (const check of [...checks].sort(
-    (a, b) => CHECK_STATE[a.state].order - CHECK_STATE[b.state].order,
-  ))
-    byWorkflow.set(check.workflow ?? 'Other checks', [
-      ...(byWorkflow.get(check.workflow ?? 'Other checks') ?? []),
-      check,
-    ]);
-
-  return [...byWorkflow];
-};
 
 const checkKey = (check: GithubCheck) => `${check.workflow}:${check.name}:${check.jobId ?? ''}`;
 
@@ -186,8 +172,8 @@ type PullChecksProps = { repository: string; checks: GithubCheck[]; toolbar?: Re
 // Checks on the head commit beside the selected job's steps and log.
 export const PullChecks: FC<PullChecksProps> = ({ repository, checks, toolbar }) => {
   const [chosen, setChosen] = useState<GithubCheck>();
-  const sorted = groups(checks);
-  const selected = pickCheck(checks, chosen) ?? sorted[0]?.[1][0];
+  const sorted = checksByWorkflow(checks);
+  const selected = pickCheck(checks, chosen) ?? sorted[0]?.checks[0];
   const passed = checks.filter((check) => check.state === 'passed').length;
 
   return (
@@ -210,7 +196,7 @@ export const PullChecks: FC<PullChecksProps> = ({ repository, checks, toolbar })
             aria-label="Checks"
             {...{ [VIM.pane]: true, [VIM.list]: true }}
           >
-            {sorted.map(([workflow, items]) => (
+            {sorted.map(({ workflow, checks: items }) => (
               <section key={workflow} className="checks-run">
                 <header>
                   <span>{workflow}</span>

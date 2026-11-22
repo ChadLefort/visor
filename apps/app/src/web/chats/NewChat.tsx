@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FileMention } from '@visor/shared/code/file-mentions';
+import { dayPart } from '@visor/shared/greeting';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { messageIntent } from '@visor/shared/mentions';
 import type { AgentSettings, Project } from '@visor/shared/types';
@@ -37,12 +38,7 @@ import './assets/chat.css';
 type NewChatProps = { project?: Project; onCreated: (key: string) => void };
 
 const greeting = (name?: string) => {
-  const hour = new Date().getHours();
-  let part = 'Evening';
-
-  if (hour < 12) part = 'Morning';
-  else if (hour < 17) part = 'Afternoon';
-
+  const part = dayPart(new Date().getHours());
   const first = name?.trim().split(/\s+/)[0];
 
   return first ? `${part}, ${first}` : `Good ${part.toLowerCase()}`;

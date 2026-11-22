@@ -34,7 +34,7 @@ it("shows no id in the key slot of a chat on another instance that took on stage
     summary: 'Split this into two conversations',
     status: 'running',
     updatedAt: generalTicket.updatedAt,
-    instance: { url: 'https://cake.example.test', name: 'Cake' },
+    instance: { url: 'https://studio.example.test', name: 'Studio' },
   };
 
   await renderWebComponent(
@@ -45,7 +45,7 @@ it("shows no id in the key slot of a chat on another instance that took on stage
 
   expect(keySlot()).toBeNull();
   expect(screen.getByRole('row').textContent).not.toContain('chat-');
-  expect(screen.getByRole('img', { name: 'On Cake' }).textContent).toBe('C');
+  expect(screen.getByRole('img', { name: 'On Studio' }).textContent).toBe('S');
 });
 
 it("keeps a remote ticket's own key in the key slot", async () => {
@@ -54,7 +54,7 @@ it("keeps a remote ticket's own key in the key slot", async () => {
     summary: 'Approve the payments provider migration plan',
     status: 'approval',
     updatedAt: generalTicket.updatedAt,
-    instance: { url: 'https://cake.example.test', name: 'Cake' },
+    instance: { url: 'https://studio.example.test', name: 'Studio' },
   };
 
   await renderWebComponent(

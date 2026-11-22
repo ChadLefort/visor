@@ -20,7 +20,7 @@ import { SkeletonMore, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
 import { isRemote, openRemoteWaiting } from './attention';
 import { DismissedNeeds } from './DismissedNeeds';
 import { LinkedRow } from './LinkedRow';
-import type { Need } from './needs-you';
+import { handoffsOf, type Need } from './needs-you';
 import { NeedsYouRow } from './NeedsYouRow';
 import { TicketItem } from './TicketItem';
 
@@ -168,11 +168,7 @@ const Group: FC<GroupProps> = ({
         />
       )}
       {!collapsed && (
-        <DismissedNeeds
-          dismissed={dismissed}
-          handoffs={rows.flatMap((row) => (row.kind === 'need' ? [row.need] : []))}
-          grid={listId}
-        />
+        <DismissedNeeds dismissed={dismissed} handoffs={handoffsOf(rows)} grid={listId} />
       )}
     </>
   );

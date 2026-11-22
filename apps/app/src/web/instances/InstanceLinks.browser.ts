@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test as base } from '@visor/testing/browser.fixture';
 
-// Cake, another origin: its chat page has the way back its title links to, to the Mac's chat.
-const cakeInstance = () => {
+// Studio, another origin: its chat page has the way back its title links to, to the Mac's chat.
+const studioInstance = () => {
   const pages: string[] = [];
   let home = '';
 
@@ -15,7 +15,7 @@ const cakeInstance = () => {
       const back = JSON.stringify({ type: 'visor:switch-instance', url: home, next: '/chat/mac' });
 
       return new Response(
-        `<!doctype html><title>Cake</title><h1>Cake's chat</h1>
+        `<!doctype html><title>Studio</title><h1>Studio's chat</h1>
 <button onclick='parent.postMessage(${back}, "*")'>from Mac</button>
 <script>parent.postMessage({ type: "visor:ask-frame-insets" }, "*")</script>`,
         { headers: { 'Content-Type': 'text/html' } },
@@ -33,14 +33,14 @@ const cakeInstance = () => {
   };
 };
 
-type Cake = ReturnType<typeof cakeInstance>;
+type Studio = ReturnType<typeof studioInstance>;
 
-const test = base.extend<{ cake: Cake; popups: string[] }>({
-  cake: async ({}, use) => {
-    const cake = cakeInstance();
+const test = base.extend<{ studio: Studio; popups: string[] }>({
+  studio: async ({}, use) => {
+    const studio = studioInstance();
 
-    await use(cake);
-    cake.stop();
+    await use(studio);
+    studio.stop();
   },
   popups: async ({ page }, use) => {
     const popups: string[] = [];
@@ -53,7 +53,7 @@ const test = base.extend<{ cake: Cake; popups: string[] }>({
 type Watched = { loadMark: boolean; splashes: number; blanks: number };
 
 // Marks this document, and counts every frame that shows a splash, or neither the report nor
-// Cake's frame.
+// Studio's frame.
 const watch = (page: Page) =>
   page.evaluate(() => {
     const seen = window as unknown as Watched;
@@ -67,7 +67,7 @@ const watch = (page: Page) =>
 
       if (
         !document.querySelector('.instance-frame') &&
-        !document.querySelector('main')?.textContent?.includes('Cake picks')
+        !document.querySelector('main')?.textContent?.includes('Studio picks')
       )
         seen.blanks += 1;
 
@@ -87,13 +87,13 @@ const watched = (page: Page) =>
 const open = async (
   page: Page,
   openFixture: (entry: URL, options: { search: string }) => Promise<void>,
-  cake: Cake,
+  studio: Studio,
   extra = '',
 ) => {
   await openFixture(new URL('./InstanceLinks.fixture.tsx', import.meta.url), {
-    search: `?remote=${encodeURIComponent(cake.origin)}${extra}`,
+    search: `?remote=${encodeURIComponent(studio.origin)}${extra}`,
   });
-  cake.comeBackTo(new URL(page.url()).origin);
+  studio.comeBackTo(new URL(page.url()).origin);
   await watch(page);
 };
 
@@ -103,23 +103,23 @@ test.describe('in the phone app', () => {
   test("a report's link to another instance opens it in the frame every time, and back comes in place", async ({
     page,
     openFixture,
-    cake,
+    studio,
     popups,
   }) => {
-    await open(page, openFixture, cake);
+    await open(page, openFixture, studio);
 
-    const link = page.getByRole('link', { name: 'Open it on Cake' });
+    const link = page.getByRole('link', { name: 'Open it on Studio' });
     const frame = page.locator('.instance-frame iframe');
     const framed = page.frameLocator('.instance-frame iframe');
 
-    await expect(link).toHaveAttribute('href', `${cake.origin}/chat/chat-bags`);
+    await expect(link).toHaveAttribute('href', `${studio.origin}/chat/chat-bags`);
 
     for (const round of [1, 2]) {
       await link.click();
-      await expect(frame).toHaveJSProperty('src', `${cake.origin}/chat/chat-bags`);
+      await expect(frame).toHaveJSProperty('src', `${studio.origin}/chat/chat-bags`);
       await expect(frame).toHaveAttribute('data-loaded', 'true');
-      await expect(framed.getByRole('heading')).toHaveText("Cake's chat");
-      expect(cake.pages.filter((path) => path === '/chat/chat-bags')).toHaveLength(round);
+      await expect(framed.getByRole('heading')).toHaveText("Studio's chat");
+      expect(studio.pages.filter((path) => path === '/chat/chat-bags')).toHaveLength(round);
 
       await framed.getByRole('button', { name: 'from Mac' }).click();
       await expect(frame).toHaveCount(0);
@@ -134,12 +134,12 @@ test.describe('in the phone app', () => {
 test("the desktop window switches to the link's instance, and another site still opens beside it", async ({
   page,
   openFixture,
-  cake,
+  studio,
   popups,
 }) => {
-  await open(page, openFixture, cake, '&desktop=1');
-  await page.getByRole('link', { name: 'Open it on Cake' }).click();
-  await expect(page.locator('output')).toHaveText(`${cake.origin}/chat/chat-bags`);
+  await open(page, openFixture, studio, '&desktop=1');
+  await page.getByRole('link', { name: 'Open it on Studio' }).click();
+  await expect(page.locator('output')).toHaveText(`${studio.origin}/chat/chat-bags`);
   expect(popups).toEqual([]);
   await expect(page.getByRole('link', { name: "The bag's maker" })).toHaveAttribute(
     'target',
