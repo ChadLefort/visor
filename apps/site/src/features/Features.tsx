@@ -77,6 +77,7 @@ const FEATURES = [
     src: phone,
     tall: true,
     title: 'And in your pocket',
+    badge: 'TestFlight soon',
     text: 'A native iPhone app: chats, Needs you and a terminal, with Live Activities, widgets and Siri.',
   },
   {
@@ -117,7 +118,10 @@ export const Features = () => {
               height={feature.src.height}
               style={'position' in feature ? { objectPosition: feature.position } : undefined}
             />
-            <h3>{feature.title}</h3>
+            <h3>
+              {feature.title}
+              {'badge' in feature && <span className="feature-badge">{feature.badge}</span>}
+            </h3>
             <p>{feature.text}</p>
           </li>
         ))}

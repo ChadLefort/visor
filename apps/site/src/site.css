@@ -1219,6 +1219,17 @@ a.button-quiet:hover {
   object-position: top center;
 }
 
+.feature-badge {
+  display: table;
+  margin-top: var(--space-2);
+  padding: 2px var(--space-3);
+  font: 400 var(--text-xs) var(--mono);
+  color: var(--accent);
+  white-space: nowrap;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+}
+
 .feature h3 {
   margin: var(--space-5) var(--space-5) 0;
   font: 300 var(--text-xl) var(--mono);
