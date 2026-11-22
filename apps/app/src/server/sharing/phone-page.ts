@@ -16,6 +16,8 @@ export type PhonePage = {
   code: string;
   /** The authority's SHA-256 as lowercase hex, for the iPhone app to check what it pins. */
   fingerprint: string;
+  /** Where the iPhone app downloads the authority, on this plain HTTP server. */
+  authorityUrl: string;
   /** The certificate's file name on Android, like visor-m3.crt. */
   fileName: string;
   nonce: string;
@@ -71,7 +73,7 @@ const timer=setInterval(check,3000);check();`;
 export const phonePage = (page: PhonePage) => {
   const ios = page.platform === 'ios';
 
-  const app = `visor://pair?origin=${encodeURIComponent(page.url)}&ca=${page.fingerprint}&code=${encodeURIComponent(page.code)}`;
+  const app = `visor://pair?origin=${encodeURIComponent(page.url)}&ca=${page.fingerprint}&code=${encodeURIComponent(page.code)}&caUrl=${encodeURIComponent(page.authorityUrl)}`;
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

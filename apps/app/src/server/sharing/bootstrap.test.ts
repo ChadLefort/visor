@@ -86,6 +86,9 @@ test('the setup page, profile and certificate need a live code, from one device'
   );
   expect(body).toContain('Set up this iPhone');
   expect(body).toContain(`visor://pair?origin=${encodeURIComponent(material.url)}&amp;ca=`);
+  expect(body).toContain(
+    `&amp;caUrl=${encodeURIComponent(`http://visor-m3.local:3140/phone/ca.der?code=${code}`)}`,
+  );
   expect(body).toContain('sign in with your Visor password');
 
   const profile = f.get(`/phone/visor.mobileconfig?code=${code}`);
