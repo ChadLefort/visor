@@ -253,7 +253,6 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createLocalTaskRoutes(app.localTasks))
     .route('/', createCronRoutes(app.crons))
     .route('/', createTodoRoutes(app.todos))
-    .route('/', createNeedsRoutes(app.needs))
     .route('/', createCalendarRoutes(app.calendar))
     .route('/', createPlanningRoutes(app.planning))
     .route('/', createTerminalRoutes(app, app.terminals, hooks))
@@ -338,13 +337,14 @@ const createApi = (context: ApiContext) => {
   const { app, auth, streams, reads, finishes, kept } = context;
   const api = new Hono<ApiEnv>();
 
-  const events = createEvents({
-    app,
+  const streamed = {
     streams,
     reads,
-    authenticated: (request) => authenticated(context, request),
-    finish: (request) => finishes.get(request),
-  });
+    authenticated: (request: Request) => authenticated(context, request),
+    finish: (request: Request) => finishes.get(request),
+  };
+
+  const events = createEvents({ app, ...streamed });
 
   // A stream ends when its session does, and its request is released once it has.
   const hooks: Hooks = (c) => {
@@ -360,6 +360,10 @@ const createApi = (context: ApiContext) => {
 
   api.use(signedIn(context));
   api.route('/api', createDashboardRoutes(app.dashboard, events));
+  api.route(
+    '/api',
+    createNeedsRoutes(app.needs, { commits: () => app.commits.settled, ...streamed }),
+  );
   api.route('/api', settingsRoutes(app, auth));
   api.route('/api', workRoutes(app, hooks));
   api.route(EDITOR_API_ROOT, codeRoutes(app, hooks));
