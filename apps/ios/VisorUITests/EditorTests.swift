@@ -22,6 +22,7 @@ final class EditorTests: DemoTestCase {
     throw XCTSkip("The demo never listed TEST-431's worktree, which has src/banner.ts.")
   }
 
+  @MainActor
   private func openBanner() async throws {
     let folder = try await bannerWorktree()
     var link = try XCTUnwrap(URLComponents(string: "visor://editor"))
