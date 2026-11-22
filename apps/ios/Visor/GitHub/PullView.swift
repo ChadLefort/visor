@@ -3,13 +3,15 @@ import VisorKit
 
 /// A pull request on its own page, as the web's: its state and branches, the stack it's in, who's
 /// reviewing, its checks by workflow with each Actions job's run a tap away, its files, description
-/// and comments. GitHub itself is a tap away in Safari.
+/// and comments. GitHub itself is a tap away, in its app when it's installed.
 struct PullView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
   let repository: String
   let number: Int
   @State private var pull = Resource<GithubPullDetail>()
+  /// The comments opened or folded from how they start, by their place in the conversation.
+  @State private var toggled: Set<Int> = []
 
   var body: some View {
     List {
@@ -54,13 +56,15 @@ struct PullView: View {
       }
     }
     .listScreen()
-    .navigationTitle("#\(number)")
+    .navigationTitle(detail.map { "#\(number) \($0.pull.title)" } ?? "#\(number)")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
+      ToolbarItemGroup(placement: .topBarTrailing) {
         if let link = detail.flatMap({ URL(string: $0.pull.url) }) {
+          // Handed to the system, so the GitHub app takes it when it's installed.
+          Button("Open in GitHub", systemImage: "arrow.up.forward.app") { openURL(link) }
+
           Menu {
-            Button("Open in GitHub", systemImage: "safari") { openURL(link) }
             ShareLink(item: link)
             Button("Copy link", systemImage: "link") { UIPasteboard.general.url = link }
           } label: {
@@ -221,21 +225,39 @@ struct PullView: View {
     }
   }
 
+  // Comments only grow, so a comment's place keeps what was opened or folded across a refresh.
   private func comments(_ comments: [GithubComment]) -> some View {
     Section("Conversation") {
-      ForEach(Array(comments.enumerated()), id: \.offset) { _, comment in
-        VStack(alignment: .leading, spacing: 8) {
-          HStack(spacing: 8) {
-            PersonPhoto(name: comment.author, photo: comment.avatar, source: "github", size: 24)
-            Text(comment.author).font(.subheadline.weight(.semibold))
-            if let review = comment.review {
-              Text(Self.reviewLabel(review)).font(.caption.weight(.semibold)).foregroundStyle(Self.reviewTint(review))
-            }
-            Spacer()
-            Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
-          }
+      ForEach(Array(comments.enumerated()), id: \.offset) { offset, comment in
+        let folded = (comment.collapsed == true) != toggled.contains(offset)
 
-          MarkdownText(text: GitHubHTML.markdown(comment.body), images: .github(repository: repository, number: number))
+        VStack(alignment: .leading, spacing: 8) {
+          Button {
+            withAnimation(.snappy) {
+              if toggled.contains(offset) { toggled.remove(offset) } else { toggled.insert(offset) }
+            }
+          } label: {
+            HStack(spacing: 8) {
+              PersonPhoto(name: comment.author, photo: comment.avatar, source: "github", size: 24)
+              Text(comment.author).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+              if let review = comment.review {
+                Text(Self.reviewLabel(review)).font(.caption.weight(.semibold)).foregroundStyle(
+                  Self.reviewTint(review))
+              }
+              Spacer()
+              Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
+              Image(systemName: folded ? "chevron.right" : "chevron.down").font(.caption.weight(.semibold))
+                .foregroundStyle(Palette.dim)
+            }
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .accessibilityValue(folded ? "Collapsed" : "Expanded")
+
+          if !folded {
+            MarkdownText(
+              text: GitHubHTML.markdown(comment.body), images: .github(repository: repository, number: number))
+          }
         }
         .padding(.vertical, 4)
       }

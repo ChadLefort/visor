@@ -92,9 +92,6 @@ const timeline = (detail: GithubPullDetail): TimelineEntry[] =>
     })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 
-// Workflow reports (coverage, previews, bundle sizes) stay folded until opened.
-const COLLAPSED_AUTHORS = new Set(['github-actions', 'github-actions[bot]']);
-
 const CommentHeading: FC<{ comment: GithubComment }> = ({ comment }) => (
   <>
     <Avatar login={comment.author} avatar={comment.avatar} />
@@ -122,7 +119,7 @@ const CommentCard: FC<CommentCardProps> = ({ comment, onQuote, pull }) => {
     <Markdown html imagePolicy={pull} className="feed-card-body" text={comment.body} />
   );
 
-  if (COLLAPSED_AUTHORS.has(comment.author) && body)
+  if (comment.collapsed && body)
     return (
       <details className="feed-card feed-card-collapsible">
         <summary className="feed-card-heading">

@@ -181,14 +181,22 @@ const avatarOf = (who: Raw) => {
 // who can comment on a public one.
 const COLLABORATORS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 
-const parseComment = (node: Raw, review?: GithubComment['review']): GithubComment => ({
-  author: text(record(node.author).login),
-  ...avatarOf(record(node.author)),
-  body: text(node.body),
-  createdAt: text(node.createdAt ?? node.submittedAt),
-  ...(review ? { review } : {}),
-  ...(COLLABORATORS.has(text(node.authorAssociation)) ? { collaborator: true } : {}),
-});
+const WORKFLOW_AUTHORS = new Set(['github-actions', 'github-actions[bot]']);
+
+const parseComment = (node: Raw, review?: GithubComment['review']): GithubComment => {
+  const author = text(record(node.author).login);
+  const body = text(node.body);
+
+  return {
+    author,
+    ...avatarOf(record(node.author)),
+    body,
+    createdAt: text(node.createdAt ?? node.submittedAt),
+    ...(review ? { review } : {}),
+    ...(COLLABORATORS.has(text(node.authorAssociation)) ? { collaborator: true } : {}),
+    ...(WORKFLOW_AUTHORS.has(author) && body.trim() ? { collapsed: true } : {}),
+  };
+};
 
 const read = async (command: GhCommand, args: string[], signal?: AbortSignal, subject?: string) => {
   try {
