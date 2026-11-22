@@ -176,6 +176,8 @@ const test = (name: string, run: (page: Page) => Promise<void>, options: Options
     try {
       await run(page);
     } finally {
+      // Unmounted first, so reads still on their way are called off before the folder goes.
+      page.unmount();
       await page.close();
     }
   });
