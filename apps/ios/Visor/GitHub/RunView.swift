@@ -244,7 +244,7 @@ private struct JobLogSheet: View {
         }
         .listRowBackground(Palette.panel)
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle(job.name)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

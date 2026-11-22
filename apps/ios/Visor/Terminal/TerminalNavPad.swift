@@ -81,8 +81,9 @@ private struct DPad: View {
     let arm = TerminalNavPad.arm
 
     ZStack {
-      Cross(arm: arm).fill(Palette.panelLight.opacity(0.8))
-      Cross(arm: arm).stroke(Palette.border.opacity(0.7), lineWidth: 1)
+      // Solid, so the arrows read over whatever the terminal shows behind the pad's glass.
+      Cross(arm: arm).fill(Palette.panelLight)
+      Cross(arm: arm).stroke(Palette.border, lineWidth: 1)
       Circle().fill(Palette.bg.opacity(0.35)).frame(width: arm * 0.5, height: arm * 0.5)
 
       VStack(spacing: 0) {
@@ -114,7 +115,7 @@ private struct Arm: View {
           .fill(held ? Palette.accentSoft : .clear)
           .padding(1)
         Triangle()
-          .fill(held ? Palette.accent : Palette.text.opacity(0.85))
+          .fill(held ? Palette.accent : Palette.text)
           .frame(width: 11, height: 9)
           .offset(y: -2)
       }
@@ -168,7 +169,8 @@ private struct PadKey: View {
         .font(.system(size: 15, weight: .semibold))
         .foregroundStyle(held ? Palette.accent : Palette.text)
         .frame(width: TerminalNavPad.key, height: TerminalNavPad.key)
-        .background(held ? Palette.accentSoft : Palette.panelLight.opacity(0.7), in: .circle)
+        .background(held ? Palette.accentSoft : Palette.panelLight, in: .circle)
+        .overlay(Circle().stroke(held ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1))
     }
   }
 }

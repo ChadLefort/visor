@@ -236,7 +236,6 @@ struct SubagentSheet: View {
       }
     }
     .presentationDetents([.large])
-    .presentationBackground(Palette.panel)
   }
 }
 

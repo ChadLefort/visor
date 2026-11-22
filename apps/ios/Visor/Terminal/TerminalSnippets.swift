@@ -208,7 +208,7 @@ struct SnippetsSheet: View {
         }
         .listRowBackground(Palette.panel)
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle("Snippets")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

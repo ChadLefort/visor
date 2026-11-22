@@ -223,7 +223,7 @@ struct ModelPickerSheet: View {
           .listRowBackground(Palette.panel)
         }
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle("Model")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
@@ -428,7 +428,7 @@ struct UsageSheet: View {
             .listRowBackground(Palette.panel)
         }
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle("Account limits")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }

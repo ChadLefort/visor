@@ -363,7 +363,6 @@ struct ToolSheet: View {
       }
     }
     .presentationDetents([.medium, .large])
-    .presentationBackground(Palette.panel)
   }
 }
 

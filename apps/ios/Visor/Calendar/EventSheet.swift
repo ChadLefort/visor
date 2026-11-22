@@ -62,7 +62,7 @@ struct EventSheet: View {
           .listRowBackground(Palette.panel)
         }
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle("Event")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -170,7 +170,7 @@ struct EventEditor: View {
 
         LinkedSection(items: linked, remove: { change($0, set: false) }) { linking = true }
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle(event == nil ? "New event" : "Edit event")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

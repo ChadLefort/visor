@@ -346,7 +346,7 @@ struct JiraAssigneeSheet: View {
         .listRowBackground(Palette.panel)
       }
       .disabled(saving)
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle("Assign \(key)")
       .navigationBarTitleDisplayMode(.inline)
       .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search people")

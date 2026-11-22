@@ -40,7 +40,7 @@ struct JiraMoveSheet: View {
         }
         .listRowBackground(Palette.panel)
       }
-      .listScreen()
+      .scrollContentBackground(.hidden)
       .navigationTitle("Move \(key)")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
