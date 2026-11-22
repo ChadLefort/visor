@@ -15,8 +15,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ROOT } from './repo';
 
-const ASSETS = join(ROOT, 'apps/ios/Visor/Assets.xcassets');
-const WIDGET_ASSETS = join(ROOT, 'apps/ios/VisorWidgets/Assets.xcassets');
+export const ASSETS = join(ROOT, 'apps/ios/Visor/Assets.xcassets');
+export const WIDGET_ASSETS = join(ROOT, 'apps/ios/VisorWidgets/Assets.xcassets');
 const INFO = { author: 'xcode', version: 1 };
 
 /** The icon a theme's id gives: One Dark's is the app's own, the rest are alternates. */
@@ -69,7 +69,7 @@ const writeSet = async (
   for (const [name, data] of Object.entries(files)) await writeFile(join(folder, name), data);
 };
 
-const FILE_ICONS = join(ROOT, 'apps/ios/Visor/Code/file-icons.json');
+export const FILE_ICONS = join(ROOT, 'apps/ios/Visor/Code/file-icons.json');
 
 // The keys of one of the icon package's lookup tables, which its resolver reads but doesn't export.
 const tableKeys = (source: string, table: string) => {
@@ -82,7 +82,7 @@ const tableKeys = (source: string, table: string) => {
  * The Code tree's file icons as the web's tree draws them: each built-in icon as a template image,
  * which file names and extensions show which, and each icon's color from the web's CSS.
  */
-const fileIcons = async () => {
+const fileIconTable = async () => {
   const resolver = createFileTreeIconResolver('complete');
 
   const token = (path: string) =>
@@ -121,13 +121,22 @@ const fileIcons = async () => {
     for (const [, item] of tokens.matchAll(/data-icon-token='([\w-]+)'/g))
       if (item) colors[item] = color;
 
-  await writeFile(FILE_ICONS, json({ names, extensions, colors }));
+  return { names, extensions, colors };
+};
 
+/** file-icons.json as the script writes it. */
+export const fileIconsJson = async () => json(await fileIconTable());
+
+const fileTypeSymbols = () => {
   const sprite = getBuiltInSpriteSheet('complete');
 
-  for (const [, id = '', viewBox = '0 0 16 16'] of sprite.matchAll(
-    /<symbol id="file-tree-builtin-([\w-]+)" viewBox="([^"]+)"/g,
-  )) {
+  return [...sprite.matchAll(/<symbol id="file-tree-builtin-([\w-]+)" viewBox="([^"]+)"/g)].map(
+    ([, id = '', viewBox = '0 0 16 16']) => ({ sprite, id, viewBox }),
+  );
+};
+
+const drawFileTypes = async () => {
+  for (const { sprite, id, viewBox } of fileTypeSymbols()) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" color="#000" width="48" height="48" viewBox="${viewBox}">${sprite}<use href="#file-tree-builtin-${id}"/></svg>`;
 
     await writeSet(
@@ -141,6 +150,32 @@ const fileIcons = async () => {
     );
   }
 };
+
+const ONE_DARK = BUILT_IN_THEMES[0]?.palette;
+
+const INSTANCE_ICONS = Object.keys(INSTANCE_ICON_LABELS) as (keyof typeof INSTANCE_ICON_LABELS)[];
+
+/** Each colour set's folder and contents, in One Dark. */
+export const colorSets = () => {
+  if (!ONE_DARK) throw new Error('No built-in themes.');
+
+  return {
+    [join(ASSETS, 'LaunchBackground.colorset')]: colorSet(ONE_DARK.bg),
+    [join(ASSETS, 'AccentColor.colorset')]: colorSet(ONE_DARK.accent),
+    [join(WIDGET_ASSETS, 'AccentColor.colorset')]: colorSet(ONE_DARK.accent),
+    [join(WIDGET_ASSETS, 'WidgetBackground.colorset')]: colorSet(ONE_DARK.bg),
+  };
+};
+
+/** Every icon and image set the script draws into the app's catalog. */
+export const drawnSets = () => [
+  ...BUILT_IN_THEMES.map(({ id }) => `${iconName(id)}.appiconset`),
+  'LaunchMark.imageset',
+  ...PROVIDER_MARKS.map(({ name }) => `Provider-${name}.imageset`),
+  'Brand-Jira.imageset',
+  ...INSTANCE_ICONS.map((icon) => `Instance-${icon}.imageset`),
+  ...fileTypeSymbols().map(({ id }) => `FileType-${id}.imageset`),
+];
 
 const main = async () => {
   const oneDark = BUILT_IN_THEMES[0];
@@ -170,8 +205,6 @@ const main = async () => {
     { images: [{ filename: 'mark.png', idiom: 'universal', scale: '3x' }], info: INFO },
     { 'mark.png': mark },
   );
-
-  await writeSet(join(ASSETS, 'LaunchBackground.colorset'), colorSet(oneDark.palette.bg));
 
   // Each mark as the web draws it, from a provider its rule matches, at three times 16 points.
   for (const { name, sample } of PROVIDER_MARKS) {
@@ -207,7 +240,7 @@ const main = async () => {
 
   // Every glyph a linked instance's badge can show, the machines and the systems' logos, drawn by the
   // web's own InstanceGlyph, in the badge's ink.
-  for (const icon of Object.keys(INSTANCE_ICON_LABELS) as (keyof typeof INSTANCE_ICON_LABELS)[]) {
+  for (const icon of INSTANCE_ICONS) {
     const glyph = renderToStaticMarkup(createElement(InstanceGlyph, { icon }))
       .replace(/width="14" height="14"/, 'width="72" height="72"')
       .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" color="#000" ');
@@ -225,11 +258,10 @@ const main = async () => {
     );
   }
 
-  for (const folder of [ASSETS, WIDGET_ASSETS])
-    await writeSet(join(folder, 'AccentColor.colorset'), colorSet(oneDark.palette.accent));
+  for (const [folder, contents] of Object.entries(colorSets())) await writeSet(folder, contents);
 
-  await writeSet(join(WIDGET_ASSETS, 'WidgetBackground.colorset'), colorSet(oneDark.palette.bg));
-  await fileIcons();
+  await writeFile(FILE_ICONS, await fileIconsJson());
+  await drawFileTypes();
 };
 
 if (import.meta.main) await main();
