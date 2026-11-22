@@ -58,10 +58,10 @@ const orchestrator: Ticket = {
   summary: 'Split this into two conversations',
   runs: [
     {
-      key: 'chat-split-cake',
-      title: 'Note from Cake',
+      key: 'chat-split-studio',
+      title: 'Note from Studio',
       state: 'handed-back',
-      instance: { url: 'https://cake.example.test', name: 'Cake', key: 'chat-there' },
+      instance: { url: 'https://studio.example.test', name: 'Studio', key: 'chat-there' },
     },
   ],
 };
@@ -74,7 +74,13 @@ const runHere = (state: 'working' | 'handed-back'): Ticket => ({
 });
 
 const HERE_RUN = { key: 'chat-here', title: 'Note from this Mac', live: false };
-const CAKE_RUN = { key: 'chat-split-cake', title: 'Note from Cake', live: false, instance: 'Cake' };
+
+const STUDIO_RUN = {
+  key: 'chat-split-studio',
+  title: 'Note from Studio',
+  live: false,
+  instance: 'Studio',
+};
 
 type Removable = { key: string; title: string; live: boolean; instance?: string };
 
@@ -122,7 +128,7 @@ test('a conversation with no runs offers no choice about them', async () => {
 test('runs that all finished go with the orchestrator unless the owner unticks them', async () => {
   const { user, sent } = await removeOrchestrator(orchestrator, runHere('handed-back'), [
     HERE_RUN,
-    CAKE_RUN,
+    STUDIO_RUN,
   ]);
 
   // The dialog for a conversation that split loads when it's needed.
@@ -131,21 +137,21 @@ test('runs that all finished go with the orchestrator unless the owner unticks t
   expect(box).toHaveProperty('checked', true);
   expect(
     screen.getByText(
-      'Note from this Mac and Note from Cake (on Cake) leave their lists as well. Their files, worktrees and branches stay on disk.',
+      'Note from this Mac and Note from Studio (on Studio) leave their lists as well. Their files, worktrees and branches stay on disk.',
     ),
   ).toBeTruthy();
   expect(screen.queryByText('Left off, its runs stay as conversations of their own.')).toBeNull();
 
   await user.click(screen.getByRole('button', { name: 'Remove' }));
   await waitFor(() =>
-    expect(sent).toEqual([{ runs: true, seen: ['chat-here', 'chat-split-cake'] }]),
+    expect(sent).toEqual([{ runs: true, seen: ['chat-here', 'chat-split-studio'] }]),
   );
 });
 
 test('a run still working leaves the box off, and says ticking it stops that run', async () => {
   const { user, sent } = await removeOrchestrator(orchestrator, runHere('working'), [
     { ...HERE_RUN, live: true },
-    CAKE_RUN,
+    STUDIO_RUN,
   ]);
 
   expect(await screen.findByRole('checkbox', { name: 'Remove its 2 runs too' })).toHaveProperty(
@@ -157,7 +163,7 @@ test('a run still working leaves the box off, and says ticking it stops that run
 
   await user.click(screen.getByRole('button', { name: 'Remove' }));
   await waitFor(() =>
-    expect(sent).toEqual([{ runs: false, seen: ['chat-here', 'chat-split-cake'] }]),
+    expect(sent).toEqual([{ runs: false, seen: ['chat-here', 'chat-split-studio'] }]),
   );
 });
 
@@ -168,7 +174,7 @@ test('a run on another instance only is named with its instance, and staged work
     kind: 'coding',
   };
 
-  await removeOrchestrator(staged, undefined, [CAKE_RUN]);
+  await removeOrchestrator(staged, undefined, [STUDIO_RUN]);
 
   expect(
     await screen.findByRole('heading', { name: 'Remove “Split this into two conversations”?' }),
@@ -176,16 +182,16 @@ test('a run on another instance only is named with its instance, and staged work
   expect(await screen.findByRole('checkbox', { name: 'Remove its run too' })).toBeTruthy();
   expect(
     screen.getByText(
-      'Note from Cake (on Cake) leaves its list as well. Its files, worktree and branch stay on disk.',
+      'Note from Studio (on Studio) leaves its list as well. Its files, worktree and branch stay on disk.',
     ),
   ).toBeTruthy();
 });
 
 test('a run an older instance only released is named in a toast', async () => {
   const older =
-    'Cake needs updating to remove a run, so Note from Cake stays there as a conversation of its own.';
+    'Studio needs updating to remove a run, so Note from Studio stays there as a conversation of its own.';
 
-  const { user } = await removeOrchestrator(orchestrator, undefined, [CAKE_RUN], [older]);
+  const { user } = await removeOrchestrator(orchestrator, undefined, [STUDIO_RUN], [older]);
 
   await screen.findByRole('checkbox', { name: 'Remove its run too' });
   await user.click(screen.getByRole('button', { name: 'Remove' }));

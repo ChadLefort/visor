@@ -185,28 +185,32 @@ test('an orchestrator on another instance folds its runs under its row, and the 
     orchestrator.getByRole('img', { name: /^Note from this Mac on MacBook asks a question/ }),
   ).toBeVisible();
 
-  // It's on Cake, so it ends with Cake's mark, before its runs.
+  // It's on Studio, so it ends with Studio's mark, before its runs.
   await expect(
     orchestrator.locator('.row-trailing > :is(.instance-mark, button)').first(),
-  ).toHaveAttribute('aria-label', 'On Cake');
+  ).toHaveAttribute('aria-label', 'On Studio');
 
   // A run waits on the owner, so the runs show; the one here has no row of its own besides.
   await expect(pill).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.run-row')).toHaveText([
-    /Note from Cake/,
+    /Note from Studio/,
     /Note from nowhere/,
     /Note from this Mac/,
   ]);
 
-  // A run on an instance that isn't linked here opens nothing; one on Cake asks Cake first.
+  // A run on an instance that isn't linked here opens nothing; one on Studio asks Studio first.
   await row(page, 'Note from nowhere').click();
-  await row(page, 'Note from Cake').click();
-  await expect.poll(() => asked).toEqual(['https://cake.example.test']);
+  await row(page, 'Note from Studio').click();
+  await expect.poll(() => asked).toEqual(['https://studio.example.test']);
   await expect(row(page, 'Note from this Mac')).toHaveCount(1);
   await expect(
-    row(page, 'Note from Cake').getByRole('img', { name: 'On Cake' }).locator('.instance-badge'),
+    row(page, 'Note from Studio')
+      .getByRole('img', { name: 'On Studio' })
+      .locator('.instance-badge'),
   ).toBeVisible();
-  await expect(row(page, 'Note from Cake').getByRole('status')).toHaveText("Cake isn't answering.");
+  await expect(row(page, 'Note from Studio').getByRole('status')).toHaveText(
+    "Studio isn't answering.",
+  );
 
   await row(page, 'Note from this Mac').click();
   await expect(page.getByRole('status', { name: 'Opened' })).toHaveText('chat-on-mac');
@@ -246,12 +250,12 @@ for (const width of [320, 390])
     expect(sizes.key).toBeNull();
     expect(sizes.badge).toBe(true);
     expect(sizes.title).toBeGreaterThan(40);
-    await expect(orchestrator.getByRole('img', { name: 'On Cake' }).locator('.mono')).toHaveCount(
+    await expect(orchestrator.getByRole('img', { name: 'On Studio' }).locator('.mono')).toHaveCount(
       0,
     );
   });
 
-test("a local task's row shows nothing in the key slot, and its runs on Cake show Cake's badge", async ({
+test("a local task's row shows nothing in the key slot, and its runs on Studio show Studio's badge", async ({
   page,
   openFixture,
 }) => {
@@ -269,7 +273,9 @@ test("a local task's row shows nothing in the key slot, and its runs on Cake sho
     page.getByRole('row', { name: /^Local task, Check the staging deploy/ }),
   ).toHaveCount(1);
   await expect(
-    row(page, 'Note from Cake').getByRole('img', { name: 'On Cake' }).locator('.instance-badge'),
+    row(page, 'Note from Studio')
+      .getByRole('img', { name: 'On Studio' })
+      .locator('.instance-badge'),
   ).toBeVisible();
 });
 
@@ -321,6 +327,6 @@ test("a narrow ticket on another instance keeps its key and ends with the instan
   expect(sizes.inside).toBe(true);
   // With a key and runs too in a narrow row, the mark keeps only its badge so the title stays readable.
   expect(sizes.badgeOnly).toBe(true);
-  await expect(ticket.getByRole('img', { name: 'On Cake' })).toHaveAttribute('title', 'Cake');
+  await expect(ticket.getByRole('img', { name: 'On Studio' })).toHaveAttribute('title', 'Studio');
   expect(sizes.title).toBeGreaterThan(40);
 });

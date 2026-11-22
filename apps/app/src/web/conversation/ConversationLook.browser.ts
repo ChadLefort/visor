@@ -121,11 +121,11 @@ for (const theme of ['one-dark', 'github-light'])
       await applyTheme(page, theme);
       await page.getByRole('button', { name: 'Reports chat' }).click();
 
-      const cake = main(page).locator('.message-agent-report').filter({ hasText: 'Cake' });
-      const badge = cake.locator('.message-avatar .instance-badge');
+      const studio = main(page).locator('.message-agent-report').filter({ hasText: 'Studio' });
+      const badge = studio.locator('.message-avatar .instance-badge');
 
-      await expect(cake).toHaveCount(1);
-      // Cake's server icon on Cake's color, as the switcher and its mention chip draw it.
+      await expect(studio).toHaveCount(1);
+      // Studio's server icon on Studio's color, as the switcher and its mention chip draw it.
       await expect(badge.locator('svg.lucide-server')).toBeVisible();
       await expect(badge).toHaveCSS('background-color', 'rgb(197, 134, 192)');
       // A subagent's report keeps its robot.
@@ -154,8 +154,8 @@ test("a report shows once, and the agent's quiet end draws nothing after it", as
 }) => {
   await open(page, openFixture);
   await page.getByRole('button', { name: 'Reports chat' }).click();
-  await expect(main(page).getByText('Cake picks the Away Carry-On.')).toHaveCount(1);
-  await expect(main(page).getByRole('link', { name: 'Open it on Cake' })).toHaveCount(1);
+  await expect(main(page).getByText('Studio picks the Away Carry-On.')).toHaveCount(1);
+  await expect(main(page).getByRole('link', { name: 'Open it on Studio' })).toHaveCount(1);
   await expect(main(page).locator('.message-assistant')).toHaveCount(1);
   await expect(main(page).locator('.tool-batch')).toHaveCount(0);
 });

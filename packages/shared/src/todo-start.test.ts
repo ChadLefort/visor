@@ -53,7 +53,7 @@ it("says why Start would be refused from the todo and this instance's projects",
   expect(todoStartRefusal({ ...todo, project: '/elsewhere' })).toBeUndefined();
   // A local task on another instance starts there, never here.
   expect(
-    todoStartRefusal({ ...todo, workflow: TASK, workflowOn: 'https://cake.example' }, projects),
+    todoStartRefusal({ ...todo, workflow: TASK, workflowOn: 'https://studio.example' }, projects),
   ).toBe("This todo's staged work is on another linked instance. Start it there.");
   // A ticket starts in the projects its Jira key links, whatever the todo names.
   expect(
@@ -108,8 +108,8 @@ it('counts a todo as started while the work Start made works or waits on the own
   });
   expect(todoProgress(task, [row(TASK, 'approval')])).toEqual({ state: 'needs-you', key: TASK });
   // A local task on another instance reads that instance's conversations.
-  expect(todoWorkOn({ workflow: TASK, workflowOn: 'https://cake.example' })).toBe(
-    'https://cake.example',
+  expect(todoWorkOn({ workflow: TASK, workflowOn: 'https://studio.example' })).toBe(
+    'https://studio.example',
   );
   expect(todoWorkOn(task)).toBeUndefined();
 });

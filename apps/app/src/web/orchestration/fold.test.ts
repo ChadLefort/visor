@@ -76,17 +76,17 @@ test('a run whose orchestrator is archived or gone keeps its own row', () => {
 });
 
 test("a run here folds under its orchestrator's row from another instance, once that row names it", () => {
-  const cake = { url: 'https://cake.example.test', name: 'Cake' };
+  const studio = { url: 'https://studio.example.test', name: 'Studio' };
 
   const run = chat('note-here', {
     status: 'running',
-    runOf: { key: 'chat-split', summary: 'Split it', instance: cake },
+    runOf: { key: 'chat-split', summary: 'Split it', instance: studio },
   });
 
   const row = (named: boolean) => ({
     key: 'chat-split',
-    instance: cake,
-    runs: named ? [{ instance: { key: 'note-here' } }] : [{ instance: { key: 'note-cake' } }],
+    instance: studio,
+    runs: named ? [{ instance: { key: 'note-here' } }] : [{ instance: { key: 'note-studio' } }],
   });
 
   const quiet = { ...run, key: 'note-quiet', status: 'completed' as const };

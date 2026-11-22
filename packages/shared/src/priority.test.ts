@@ -67,7 +67,7 @@ it("drops a linked instance's reply that reached the owner where they asked, kee
 });
 
 it("lists a linked orchestrator whose run waits on the owner as waiting, though it's idle itself", () => {
-  const instance = { url: 'https://cake.example.test', name: 'Cake' };
+  const instance = { url: 'https://studio.example.test', name: 'Studio' };
 
   const orchestrator: LinkedItem = {
     key: 'chat-split',

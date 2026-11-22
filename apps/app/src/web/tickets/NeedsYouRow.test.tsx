@@ -12,16 +12,16 @@ import { renderWebComponent } from '@/web/testing/render.fixture';
 import { NeedsYouRow } from './NeedsYouRow';
 
 const review: NeedsYouItem = {
-  id: 'review:example/cake#4:review',
+  id: 'review:example/studio#4:review',
   kind: 'review',
   state: 'review',
-  label: 'cake#4',
+  label: 'studio#4',
   title: 'Tidy the cart',
   action: 'Review PR',
-  reason: 'Requested by glados on cake#4',
-  target: { kind: 'pull', repository: 'example/cake', number: 4 },
-  pulls: ['example/cake#4'],
-  instance: { url: 'https://cake.example.test', name: 'Cake', color: '#f5a623' },
+  reason: 'Requested by glados on studio#4',
+  target: { kind: 'pull', repository: 'example/studio', number: 4 },
+  pulls: ['example/studio#4'],
+  instance: { url: 'https://studio.example.test', name: 'Studio', color: '#f5a623' },
 };
 
 it("ends a linked instance's row with its badge in the sidebar and on Home, and only there", async () => {
@@ -42,6 +42,6 @@ it("ends a linked instance's row with its badge in the sidebar and on Home, and 
     { dashboard },
   );
 
-  expect(screen.getAllByRole('img', { name: 'On Cake' })).toHaveLength(2);
-  expect(screen.getByRole('row', { name: /Tidy the cart, on Cake/ })).toBeTruthy();
+  expect(screen.getAllByRole('img', { name: 'On Studio' })).toHaveLength(2);
+  expect(screen.getByRole('row', { name: /Tidy the cart, on Studio/ })).toBeTruthy();
 });
