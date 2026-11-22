@@ -336,4 +336,7 @@ export const PairingStartSchema = z.strictObject({
   id: z.string().check(z.regex(/^[0-9a-f]{16}$/)),
 });
 
-export const PairingChoiceSchema = z.strictObject({ id: z.string().check(z.maxLength(64)) });
+/** A link request's id, random hex the instance it reached gave it. */
+export const PairingIdSchema = z.string().check(z.regex(/^[0-9a-f]{32}$/));
+
+export const PairingChoiceSchema = z.strictObject({ id: PairingIdSchema });

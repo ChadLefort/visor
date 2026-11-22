@@ -1,8 +1,6 @@
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import { DEFAULT_WINDOW_LOOK, WindowLookSchema } from '@visor/shared/appearance/window-look';
-import type { FrameChat } from '@visor/shared/frame';
-import type { LinkedItems, LinkMember } from '@visor/shared/link';
-import type { SharedNeeds } from '@visor/shared/needs-you-rows';
+import type { LinkMember } from '@visor/shared/link';
 import { parseRequest } from '@visor/shared/responses';
 
 import { readWindowLook, writeWindowLook } from '@/desktop/window-look';
@@ -11,7 +9,6 @@ import {
   readAppearance,
   saveAppearance,
 } from '@/server/appearance/appearance';
-import type { SecretRow } from '@/server/database/secret-rows';
 import {
   parseKeybindingsInput,
   readKeybindings,
@@ -23,8 +20,8 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import type { SettingsRepository } from '@/server/settings/repository';
 
 import type { Field } from './config';
-import { createLinkService } from './service';
-import type { FieldStore } from './trade';
+import { createLinkService, type LinkService } from './service';
+import type { FieldStore, LinkOptions } from './trade';
 
 /** The owner's name, photo and password, and the sign-ins other linked instances ask for. */
 export type LinkedProfile = {
@@ -32,28 +29,25 @@ export type LinkedProfile = {
   issueClaim: () => string;
 };
 
-type ApplicationLinkInput = FeatureContext & {
-  row: SecretRow;
-  /** The profile folder, where the Mac app keeps its window's look. */
-  folder: string;
-  settings: SettingsRepository;
-  profile?: LinkedProfile;
-  backendRestart?: Parameters<typeof createLinkService>[0]['backendRestart'];
-  /** What this instance has on now and its own Needs you rows, for the others' sidebars. */
-  nowItems: () => Promise<LinkedItems & SharedNeeds>;
-  /** A chat as this instance's wall frame would show it, for another instance's frame. */
-  frameChat?: (key: string) => Promise<FrameChat | undefined>;
-  /** The todos and calendar events the group can sync. */
-  records?: Parameters<typeof createLinkService>[0]['records'];
-  /** The certificate authority this instance's own certificate is from, when it's Visor's. */
-  authority?: () => Promise<string | undefined>;
-  /** This instance's own authority, made when first needed, for holding the group's. */
-  holdAuthority?: () => Promise<string | undefined>;
-  /** Which build this is and how it shares, for another instance checking on it. */
-  about?: Parameters<typeof createLinkService>[0]['about'];
-  /** Hears whether this instance is linked to another, as it starts and each time the group changes. */
-  onLinked?: (linked: boolean) => void;
-};
+type ApplicationLinkInput = FeatureContext &
+  Pick<
+    LinkOptions,
+    | 'row'
+    | 'backendRestart'
+    | 'nowItems'
+    | 'frameChat'
+    | 'records'
+    | 'authority'
+    | 'holdAuthority'
+    | 'about'
+  > & {
+    /** The profile folder, where the Mac app keeps its window's look. */
+    folder: string;
+    settings: SettingsRepository;
+    profile?: LinkedProfile;
+    /** Hears whether this instance is linked to another, as it starts and each time the group changes. */
+    onLinked?: (linked: boolean) => void;
+  };
 
 // Undefined while a value is still the default, so a default nobody chose never wins over one set.
 const unlessDefault = <T>(value: T, fallback: T) =>
@@ -124,8 +118,6 @@ export const linkIdentity = (settings: Identity) => ({
   ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
 });
 
-type LinkService = ReturnType<typeof createLinkService>;
-
 /**
  * What sharing reads from the link: whether this instance is linked, the members' addresses, the
  * address the group knows it by, and the group's authority to take a certificate from.
@@ -150,23 +142,29 @@ export const linkForSharing = (
 
 /** This instance's side of linking: what it shares, and where that lives here. */
 export const createApplicationLink = (input: ApplicationLinkInput) => {
+  const { row, backendRestart, nowItems, frameChat, records, authority, holdAuthority, about } =
+    input;
+
+  // Linked means there's another instance in the group, not only this one.
+  const announce = (others: LinkMember[]) => input.onLinked?.(others.length > 0);
+
   const link = createLinkService({
-    row: input.row,
+    row,
+    backendRestart,
+    nowItems,
+    frameChat,
+    records,
+    authority,
+    holdAuthority,
+    about,
     fields: { ...appFields(input), ...input.profile?.fields },
     own: async () => linkIdentity((await input.settings.read()).settings),
     // Every change to the group's members comes through here, leaving included.
     setInstances: async (members) => {
-      input.onLinked?.(members.length > 0);
+      announce(members);
       await instanceList(input.settings)(members);
     },
-    nowItems: input.nowItems,
-    ...(input.authority ? { authority: input.authority } : {}),
-    ...(input.holdAuthority ? { holdAuthority: input.holdAuthority } : {}),
-    ...(input.about ? { about: input.about } : {}),
-    ...(input.frameChat ? { frameChat: input.frameChat } : {}),
-    records: input.records,
-    backendRestart: input.backendRestart,
-    ...(input.profile ? { issueClaim: input.profile.issueClaim } : {}),
+    issueClaim: input.profile?.issueClaim,
   });
 
   return {
@@ -176,7 +174,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
 
       const view = link.view();
 
-      input.onLinked?.(view.linked && view.members.some((member) => member.url !== view.self));
+      announce(view.linked ? view.members.filter((member) => member.url !== view.self) : []);
     },
     /** Whether a request carries a linked instance's key, checked before its body is read. */
     fromLinkedInstance: (headers: Headers) => link.sender(headers) !== undefined,

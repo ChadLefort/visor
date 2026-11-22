@@ -51,6 +51,7 @@ import {
   takeInvite,
 } from './config';
 import { createLinkedFrameChats } from './frame-chats';
+import { BRIEF_CALL_MS } from './peer-call';
 import { createRecordSync, linkSync } from './records';
 import {
   adopt,
@@ -352,10 +353,6 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
 const NOW_MS = 10_000;
 /** How often linked instances trade their records. */
 const RECORD_ROUND_MS = 30_000;
-/** How long another instance has for a quick question the owner waits on, like what it has on now. */
-const BRIEF_CALL_MS = 2500;
-/** How long one that didn't answer waits before it's asked again, whether anyone polls or not. */
-export const NOW_AWAY_MS = 30_000;
 
 type Instance = LinkedNeedsNow[number]['instance'];
 
@@ -420,7 +417,6 @@ const cachedNow = (state: LinkState) => {
   });
 
   const away = createAwayWatch({
-    retryMs: NOW_AWAY_MS,
     ask: async (url) => {
       const instance = otherInstance(state, url);
 

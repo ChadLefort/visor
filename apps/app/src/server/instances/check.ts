@@ -1,9 +1,9 @@
-import { X509Certificate } from 'node:crypto';
-
 import type { BackendStatus, LinkMember, LinkView } from '@visor/shared/link';
 import type { Nearby } from '@visor/shared/sharing';
 
+import { knock } from '@/server/link/peer-call';
 import { certificateError } from '@/server/link/tls-errors';
+import { certificateFingerprint } from '@/server/sharing/authority';
 
 import type { InstancesReport, MemberCheck } from './check-report';
 
@@ -25,16 +25,9 @@ export type InstancesCheckOptions = {
   fetch?: typeof fetch;
 };
 
-const fingerprint = (pem: string) => new X509Certificate(pem).fingerprint256;
-
 // Whatever answers counts, a redirect or a refusal included; only the connection is checked.
 const probe = (options: InstancesCheckOptions, url: string, trust: Trust = {}) =>
-  (options.fetch ?? fetch)(`${url}/`, {
-    method: 'HEAD',
-    redirect: 'manual',
-    signal: AbortSignal.timeout(PROBE_MS),
-    ...trust,
-  }).then(
+  knock(options.fetch ?? fetch, url, PROBE_MS, trust).then(
     () => undefined,
     (error: unknown) => error ?? new Error('No answer.'),
   );
@@ -117,7 +110,7 @@ const groupLine = (options: InstancesCheckOptions, view: LinkView) => {
 
   if (!authority) return `${leads}; no member holds a group certificate authority yet`;
 
-  return `${leads}; the group's certificate authority (SHA-256 ${fingerprint(authority.certificate)}) is held by ${authority.holder === view.self ? 'this instance' : authority.holder}`;
+  return `${leads}; the group's certificate authority (SHA-256 ${certificateFingerprint(authority.certificate)}) is held by ${authority.holder === view.self ? 'this instance' : authority.holder}`;
 };
 
 const nearbyOf = async (options: InstancesCheckOptions) => {

@@ -1,7 +1,7 @@
-import { X509Certificate } from 'node:crypto';
-
 import { plainFingerprint } from '@visor/shared/certificates';
 import type { FrameDevice } from '@visor/shared/frame';
+
+import { certificateFingerprint } from '@/server/sharing/authority';
 
 import type { FrameAppReport } from './presence';
 
@@ -12,8 +12,7 @@ import type { FrameAppReport } from './presence';
 export type FrameAuthoritiesSource = () => Promise<string[]>;
 
 /** SHA-256 of a certificate's DER bytes, lowercase hex without separators, as the frame has it. */
-export const authorityFingerprint = (pem: string) =>
-  plainFingerprint(new X509Certificate(pem).fingerprint256);
+export const authorityFingerprint = (pem: string) => plainFingerprint(certificateFingerprint(pem));
 
 /**
  * What a frame's native app trusts, by what it said on its stream: one of `current`, the
