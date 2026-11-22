@@ -80,26 +80,17 @@ struct ChatLinkPicker: View {
     guard let client = model.client else { return false }
 
     let what = set ? "Couldn't link \(choice.name)" : "Couldn't remove the link to \(choice.name)"
-    let links = VisorClient.conversationPath(key, "links")
-
     let done: Void? = await app.attempt(what, on: client) { client in
       switch choice {
       case .ticket(let found):
-        try await client.send(links, ChatLinkChange.ticket(key: found.key, summary: found.summary, set: set))
-      case .pull(let found): try await client.send(links, ChatLinkChange.pull(url: found.url, set: set))
+        try await client.link(key, .ticket(key: found.key, summary: found.summary, set: set))
+      case .pull(let found): try await client.link(key, .pull(url: found.url, set: set))
       case .todo(let found):
         guard let todo = todos.first(where: { $0.id == found.id }) else { throw LinkError.todoGone }
 
-        try await client.send("/api/todos/\(todo.id)/edit", todo.linking(chat: key, set: set))
+        try await client.edit(todo, todo.linking(chat: key, set: set))
       case .event(let found):
-        let path = "/api/calendar/\(VisorClient.escape(found.id))"
-        let stored = try await client.get(path, as: JSONValue.self)
-
-        guard let body = VisorEvent.relinked(stored, field: "conversationKeys", value: key, set: set) else {
-          throw LinkError.eventGone
-        }
-
-        try await client.send(path + "/edit", body)
+        try await client.relink(found.id, field: "conversationKeys", value: key, set: set)
       case .chat, .project, .url: break
       }
     }
@@ -115,12 +106,7 @@ struct ChatLinkPicker: View {
 }
 
 private enum LinkError: LocalizedError {
-  case todoGone, eventGone
+  case todoGone
 
-  var errorDescription: String? {
-    switch self {
-    case .todoGone: "That todo is no longer listed."
-    case .eventGone: "That event is no longer there."
-    }
-  }
+  var errorDescription: String? { "That todo is no longer listed." }
 }
