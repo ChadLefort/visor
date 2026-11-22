@@ -202,7 +202,7 @@ const useProviderUsage = () => {
   return { usage, providers, reading, refresh };
 };
 
-// The limit closest to running out, which nearly every signed-in account has, then the cards as
+// The limit to watch, which nearly every signed-in account has, then the cards as
 // they last showed here.
 const UsageSkeleton: FC = () => {
   const cards = useStore(usageShape, (state) => state.cards);

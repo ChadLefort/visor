@@ -131,7 +131,7 @@ Settings, Image generation lets agents make images with your ChatGPT subscriptio
 
 ## Usage
 
-The **Usage** page (⌘9) shows each provider account's limits, the window closest to its limit first, and when each resets. Above them is the fullest of the limits the accounts' usage rings follow. Visor reads every signed-in provider again about every five minutes, whether or not the page is open. A reading it couldn't refresh stays in view, marked out of date. A sign-in that has expired for good says **Sign in again to read this account's usage** instead. Pi refreshes its own sign-ins as it would for a chat, and Visor refreshes Claude Code's credentials file before it expires.
+The **Usage** page (⌘9) shows each provider account's limits, the window closest to its limit first, and when each resets. At the top is the most used of the limits the accounts' usage rings follow. Visor reads every signed-in provider again about every five minutes, whether or not the page is open. A reading it couldn't refresh stays in view, marked out of date. A sign-in that has expired for good says **Sign in again to read this account's usage** instead. Pi refreshes its own sign-ins as it would for a chat, and Visor refreshes Claude Code's credentials file before it expires.
 
 Anthropic, through Pi's sign-in, and Claude Code, through Claude Code's own, are separate accounts with separate cards. Each card shows the account's plan windows when it has them, and its **Extra usage** while that's on: what you've spent this month against the monthly limit, in your account's currency. An account with extra usage is billed by it, so when a chat runs on that account its usage ring follows extra usage.
 
