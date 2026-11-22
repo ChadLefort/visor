@@ -61,7 +61,8 @@ struct HomeView: View {
         if app.dashboard?.running.isEmpty == false { RunningAccessory() }
         NewChatComposer(focused: $typing) { eye.follow($0) }
       }
-      .padding(.horizontal, 12)
+      // The tab bar floats 21 points in from each side, measured on an iPhone 17; the composer lines up with it.
+      .padding(.horizontal, 21)
       .padding(.bottom, 6)
     }
     .sheet(isPresented: $showsUsage) { UsageSheet(all: app.catalog.usage).failureAlert() }

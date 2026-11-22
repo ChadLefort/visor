@@ -284,21 +284,26 @@ struct Sidebar: View {
       .padding(.horizontal, 14)
 
       List {
+        // Each group's name is its first row: a plain list's headers stick to the top and blur the
+        // rows scrolling under them.
         ForEach(groups, id: \.group) { group, places in
-          Section(group.rawValue) {
+          Section {
+            heading(group.rawValue)
             ForEach(places) { place($0) }
           }
         }
 
         if !pinned.isEmpty {
-          Section("Pinned") {
+          Section {
+            heading("Pinned")
             ForEach(pinned) { item in conversation(item) }
           }
         }
       }
       .listStyle(.plain)
+      .listSectionSpacing(0)
       .scrollContentBackground(.hidden)
-      .environment(\.defaultMinListRowHeight, 40)
+      .environment(\.defaultMinListRowHeight, 36)
 
       Button {
         go([.settings])
@@ -366,6 +371,8 @@ struct Sidebar: View {
     } label: {
       ConversationRow(item: item)
     }
+    .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
+    .listRowSeparator(.hidden)
     .listRowBackground(Color.clear)
     .conversationMenu(item)
   }
@@ -388,6 +395,17 @@ struct Sidebar: View {
     }
   }
 
+  private func heading(_ title: String) -> some View {
+    Text(title)
+      .font(.footnote.weight(.semibold))
+      .foregroundStyle(Palette.dim)
+      .padding(.top, 10)
+      .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 2, trailing: 20))
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
+      .accessibilityAddTraits(.isHeader)
+  }
+
   private func place(_ item: Place) -> some View {
     let open = app.path.first.flatMap(Place.init(root:)) == item
 
@@ -403,6 +421,8 @@ struct Sidebar: View {
         }
       }
     }
+    .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
+    .listRowSeparator(.hidden)
     .listRowBackground(Color.clear)
     .accessibilityIdentifier("place-\(item.rawValue)")
   }
