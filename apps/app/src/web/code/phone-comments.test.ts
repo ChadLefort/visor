@@ -3,7 +3,6 @@ import { expect, test } from 'bun:test';
 import type { AgentCard, SentCard } from '@visor/editor/host';
 import type { Ticket } from '@visor/shared/types';
 
-import { agentLabel, takesReply } from './comment-threads';
 import { phoneThreads } from './phone-comments';
 import fixtures from './phone-comments.fixtures.json';
 
@@ -46,25 +45,8 @@ const cardsOf = ({ sent, agent }: (typeof fixtures)[number]['cards']) => ({
   })),
 });
 
-// The iPhone app's tests read the same file, for its ordering, labels and replies.
-for (const { name, cards, threads, labels, replyable } of fixtures)
-  test(`hands the app ${name}`, () => {
-    const built = cardsOf(cards);
-
-    expect(phoneThreads(built)).toEqual(threads as ReturnType<typeof phoneThreads>);
-
-    // The owner's labels are `snippetLocation`'s, which its own tests cover.
-    const named = new Map(Object.entries(labels));
-
-    for (const { comment } of built.agent)
-      expect(agentLabel(comment)).toBe(named.get(comment.id) ?? '');
-
-    expect([
-      ...built.sent
-        .filter(({ comment, thread }) => takesReply('owner', thread, Boolean(comment.sentKey)))
-        .map(({ comment }) => comment.id),
-      ...built.agent
-        .filter(({ thread }) => takesReply('agent', thread, true))
-        .map(({ comment }) => comment.id),
-    ]).toEqual(replyable);
+// The iPhone app decodes the same threads, and its tests order them.
+for (const { name, cards, threads } of fixtures)
+  test(`hands the app ${name}, labelled and saying which take a reply`, () => {
+    expect(phoneThreads(cardsOf(cards))).toEqual(threads as ReturnType<typeof phoneThreads>);
   });

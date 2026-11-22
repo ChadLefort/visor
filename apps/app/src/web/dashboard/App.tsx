@@ -2,14 +2,13 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { createEditorNavigation } from '@visor/editor/file-editor/file-opener';
 import { EditorHostContext } from '@visor/editor/host';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { AuthGate } from '@/web/auth/AuthGate';
 import { editorHost, sessionAgent } from '@/web/code/editor-host';
 import { openConversation } from '@/web/code/open-conversation';
-import { phoneComments } from '@/web/code/phone-comments';
-import { phoneTabs } from '@/web/code/phone-tabs';
-import { tellPhone, useIsPhoneHost } from '@/web/commands/phone-host';
+import { phoneEditor } from '@/web/code/phone-editor';
+import { useIsPhoneHost } from '@/web/commands/phone-host';
 import { SetupGate } from '@/web/setup/SetupGate';
 import { WorkspaceLoading } from '@/web/shell/WorkspaceLoading';
 
@@ -21,16 +20,27 @@ const useEditorHost = () => {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [navigation] = useState(createEditorNavigation);
+
   // One for the page, since the tabs hand it what they do each time it changes.
-  const [tabs] = useState(() => phoneTabs(tellPhone));
+  const [hosted] = useState(() =>
+    phoneEditor(
+      client,
+      (line) => void navigate({ to: '/code', search: (previous) => ({ ...previous, line }) }),
+    ),
+  );
+
   const phone = useIsPhoneHost();
+
+  useEffect(() => {
+    if (phone) hosted.serve();
+  }, [phone, hosted]);
 
   return {
     ...editorHost,
     navigation,
     agent: (agentClient: QueryClient, folder: string) =>
       sessionAgent(agentClient, folder, (key) => openConversation(navigate, agentClient, key)),
-    ...(phone ? { nativeComments: phoneComments(client, tellPhone), nativeTabs: tabs } : {}),
+    ...(phone ? { surface: hosted.surface } : {}),
   };
 };
 

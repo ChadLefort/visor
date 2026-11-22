@@ -12,9 +12,37 @@ export const commentLocation = (comment: CodeComment) => {
   return start === end ? `${side} line ${start}` : `${side} lines ${start}–${end}`;
 };
 
+/** Where a snippet came from, as `src/app.ts:4` or `src/app.ts:4-6`. */
+export const snippetLocation = (
+  comment: Pick<CodeComment, 'path' | 'line' | 'endLine' | 'text' | 'whole'>,
+) => {
+  const { path, line, whole } = comment;
+
+  if (whole) return path;
+
+  const last = commentEndLine(comment);
+
+  return last === line ? `${path}:${line}` : `${path}:${line}-${last}`;
+};
+
+// A fence longer than any run of backticks in the code, so the code can't close it.
+const fenceFor = (text: string) => {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(([run]) => run.length));
+
+  return '`'.repeat(Math.max(3, longest + 1));
+};
+
+export const snippetMessage = (snippet: CodeComment) => {
+  if (snippet.whole) return `\`${snippet.path}\``;
+
+  const fence = fenceFor(snippet.text);
+  const language = /\.(\w+)$/.exec(snippet.path)?.[1] ?? '';
+
+  return `\`${snippetLocation(snippet)}\`\n${fence}${language}\n${snippet.text}\n${fence}`;
+};
+
 const fenced = (code: string, file: string) => {
-  const longest = Math.max(2, ...Array.from(code.matchAll(/`+/g), (match) => match[0].length));
-  const fence = '`'.repeat(longest + 1);
+  const fence = fenceFor(code);
 
   return `${fence}${getFiletypeFromFileName(file)}\n${code.trimEnd()}\n${fence}`;
 };

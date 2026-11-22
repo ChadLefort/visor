@@ -21,6 +21,7 @@ import { subscribeSnippets } from '../comments/snippets';
 import { connectCopilot } from '../copilot/connect';
 import { splitLines } from '../git/lines';
 import { followHead, refreshHead } from '../git/markers';
+import type { NativeComments } from '../host';
 import { lspLanguage, lspServerOf } from '../lsp/language';
 import { explainNoServer } from '../lsp/status';
 import { fileUri } from '../lsp/uri';
@@ -137,13 +138,6 @@ export type CommentDraft = {
   whole?: true;
 };
 
-/** What the hosting app does in place of the comment box and the cards (`NativeComments`). */
-export type NativeCommentActions = {
-  compose: (draft: CommentDraft) => void;
-  /** A marker was tapped: the threads that start on its line. */
-  open: (ids: readonly string[]) => void;
-};
-
 /** How this editor reaches the conversations in its folder. */
 export type SessionAgent = {
   /** What a question would go to, if there's anything to ask. */
@@ -172,7 +166,7 @@ export type SessionOptions = {
   readOnly: boolean;
   agent: SessionAgent;
   /** Comments the hosting app draws and writes, in place of the cards and the box. */
-  native?: NativeCommentActions;
+  native?: NativeComments;
   navigation: EditorNavigation;
   files: OtherFiles;
   /** Asks for the tree again, and says once it has it. */
@@ -203,7 +197,7 @@ export type FileSession = {
   /** Named when it isn't UTF-8. */
   encoding?: string;
   agent: SessionAgent;
-  native?: NativeCommentActions;
+  native?: NativeComments;
   navigation: EditorNavigation;
   files: OtherFiles;
   refreshTree: SessionOptions['refreshTree'];

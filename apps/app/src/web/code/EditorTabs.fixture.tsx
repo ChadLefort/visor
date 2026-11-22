@@ -20,11 +20,12 @@ import { RecentFiles } from '@visor/editor/testing/tabs/RecentFiles.tsx';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
+import { recordingPhone } from '@/web/commands/phone-host.fixture';
 import { setVimMode } from '@/web/keys/vim-preference';
 import { LeaderKeys } from '@/web/vim/LeaderKeys';
 
 import { editorHost } from './editor-host';
-import { phoneTabMethods, phoneTabs } from './phone-tabs';
+import { phoneEditor } from './phone-editor';
 
 setVimMode(true);
 editorSettings.setState({ inApp: true });
@@ -82,15 +83,16 @@ const App = () => {
   );
 };
 
-// `?phone` hosts the tabs as the iPhone app does, with what the page tells the app kept here.
-const toPhone: unknown[] = [];
+// `?phone` hosts the editor as the iPhone app does, with what the page tells the app kept here.
+const { told: toPhone, win, host: phoneHost } = recordingPhone();
 const phone = new URLSearchParams(location.search).has('phone');
+const hosted = phoneEditor(client, () => {}, phoneHost);
 
-Object.assign(window, { toPhone, phoneTabMethods });
+if (phone) hosted.serve();
 
-const host = phone
-  ? { ...editorHost, nativeTabs: phoneTabs((message) => toPhone.push(message)) }
-  : editorHost;
+Object.assign(window, { toPhone, phoneTabMethods: win.visorPhone });
+
+const host = phone ? { ...editorHost, surface: hosted.surface } : editorHost;
 
 const element = document.body.appendChild(document.createElement('main'));
 

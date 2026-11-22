@@ -1,4 +1,3 @@
-import type { CodeComment } from '@visor/shared/code/comments';
 import { type FC, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -16,10 +15,17 @@ import {
   sendComment,
   startChatFromComment,
 } from './file-comments';
-import { sentComments, snippetLocation, usePendingSnippets } from './snippets';
+import { snippetLocation } from './review';
+import { type SentComment, sentComments, usePendingSnippets } from './snippets';
 import { markThreads } from './thread-markers';
 
 type CommentsProps = { session: FileSession; editing: FileEditorStatus['commenting'] };
+
+// A comment on this file with something to say, and not on the old side of a change.
+type Written = Pick<SentComment, 'id' | 'path' | 'note' | 'oldSide'>;
+
+const isShownHere = (session: FileSession, { path, note, oldSide }: Written) =>
+  path === session.path && Boolean(note) && !oldSide;
 
 const EditorBox: FC<CommentsProps> = ({ session, editing }) => {
   const { CommentEditor } = useEditorHost();
@@ -77,8 +83,7 @@ const CommentsHere: FC<CommentsHereProps> = ({ session, editing, sent, agent }) 
   const waiting = usePendingSnippets(session.folder);
   const agentHere = agent.filter(({ comment }) => comment.path === session.path);
 
-  const here = ({ path, note, id, oldSide }: CodeComment) =>
-    path === session.path && note && !oldSide && id !== editing?.id;
+  const here = (comment: Written) => isShownHere(session, comment) && comment.id !== editing?.id;
 
   useEffect(() => {
     placeAgentComments(
@@ -135,9 +140,7 @@ type NativeThreadsProps = {
 const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent }) => {
   useEffect(() => {
     const here = {
-      sent: sent.filter(
-        ({ comment }) => comment.path === session.path && comment.note && !comment.oldSide,
-      ),
+      sent: sent.filter(({ comment }) => isShownHere(session, comment)),
       agent: agent.filter(({ comment }) => comment.path === session.path),
     };
 
@@ -163,13 +166,14 @@ const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent })
 
 /** The comments on this file and the box for writing one, drawn among its lines as in a diff. */
 export const FileEditorComments: FC<CommentsProps> = ({ session, editing }) => {
-  const { FolderComments, nativeComments } = useEditorHost();
+  const { FolderComments } = useEditorHost();
+  const { native } = session;
 
   return (
     <FolderComments folder={session.folder}>
       {({ sent, agent }) =>
-        nativeComments ? (
-          <NativeThreads session={session} native={nativeComments} sent={sent} agent={agent} />
+        native ? (
+          <NativeThreads session={session} native={native} sent={sent} agent={agent} />
         ) : (
           <CommentsHere session={session} editing={editing} sent={sent} agent={agent} />
         )

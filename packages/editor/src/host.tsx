@@ -6,7 +6,7 @@ import { type ComponentType, createContext, type ReactNode, use } from 'react';
 
 import type { SentComment } from './comments/snippets';
 import type { EditorNavigation } from './file-editor/file-opener';
-import type { NativeCommentActions, SessionAgent } from './file-editor/session';
+import type { CommentDraft, SessionAgent } from './file-editor/session';
 
 type CommentEditorProps = {
   folder: string;
@@ -52,7 +52,10 @@ export type AgentCard = { comment: AgentComment; conversation: Ticket; thread: C
  * Comments the app the editor is hosted in draws and writes itself, like the iPhone app's sheets. The
  * editor then marks the lines threads are on, and hands writing and reading them to the app.
  */
-export type NativeComments = NativeCommentActions & {
+export type NativeComments = {
+  compose: (draft: CommentDraft) => void;
+  /** A marker was tapped: the threads that start on its line. */
+  open: (ids: readonly string[]) => void;
   /** The threads on this file, each time they change, and every sent comment in its folder. */
   show: (
     folder: string,
@@ -74,16 +77,16 @@ export type TabActions = {
   closeOthers: (path: string) => void;
 };
 
-/**
- * The open files, for an app that lists them itself in place of the tab row, like the iPhone app's
- * title menu.
- */
+/** The open files, for an app that lists them itself in place of the tab row. */
 export type NativeTabs = {
   /** The folder's open files in order and the one showing, each time they change. */
   show: (folder: string, tabs: NativeTab[], active: string | undefined) => void;
   /** What the app's picks do while the tabs are up. What it returns lets go of them. */
   handle: (actions: TabActions) => () => void;
 };
+
+/** What a hosting app shows in place of the comment cards, the comment box and the tab row. */
+export type EditorSurface = { comments: NativeComments; tabs: NativeTabs };
 
 type TerminalPaneProps = {
   id: string;
@@ -123,8 +126,8 @@ export type EditorHost = {
   OpenInPi: ComponentType<OpenInPiProps>;
   /** Reopens the folder's side chats beside the code, and shows nothing while it has none. */
   SideChats: ComponentType<{ folder: string }>;
-  nativeComments?: NativeComments;
-  nativeTabs?: NativeTabs;
+  /** An app that shows comments and the open files itself, like the iPhone app's sheets and title menu. */
+  surface?: EditorSurface;
 };
 
 export const EditorHostContext = createContext<EditorHost | undefined>(undefined);

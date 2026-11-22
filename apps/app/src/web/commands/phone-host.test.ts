@@ -1,31 +1,55 @@
 import { describe, expect, test } from 'bun:test';
 
-import { PhoneHostSearchSchema, startPhoneHost, tellPhone } from './phone-host';
+import { createPhoneHost, PhoneHostSearchSchema } from './phone-host';
+import { recordingPhone } from './phone-host.fixture';
+
+const methods = {
+  message: () => 'written',
+  sent: () => {},
+  dismiss: () => {},
+  seed: () => {},
+  refresh: () => {},
+  reveal: () => {},
+  openTab: () => {},
+  closeTab: () => {},
+  closeOtherTabs: () => {},
+};
 
 describe('the iPhone editor host', () => {
   test("inside the app's web view, lets the app run commands and ask for its own", () => {
-    const sent: unknown[] = [];
+    const { told, win, host } = recordingPhone();
 
-    const win: Parameters<typeof startPhoneHost>[0] = {
-      webkit: {
-        messageHandlers: { visorEditor: { postMessage: (message) => sent.push(message) } },
-      },
-    };
+    expect(host.serve(methods)).toBe(true);
+    expect(win.visorPhone?.run('no-such-command')).toBe(false);
+    expect(() => win.visorPhone?.run(7)).toThrow();
+    expect(win.visorPhone?.message({})).toBe('written');
+    expect(told).toEqual([{ type: 'ready' }]);
+  });
 
-    expect(startPhoneHost(win, { echo: (input) => input })).toBe(true);
-    expect(win.visorPhone?.run?.('no-such-command')).toBe(false);
-    expect(() => win.visorPhone?.run?.(7)).toThrow();
-    expect(win.visorPhone?.echo?.('hi')).toBe('hi');
-    expect(sent).toEqual([{ type: 'ready' }]);
-    tellPhone({ type: 'open', ids: ['a'] });
-    expect(sent).toEqual([{ type: 'ready' }, { type: 'open', ids: ['a'] }]);
+  test('tells the app each thing, and what shows only when it changes', () => {
+    const { told, host } = recordingPhone();
+
+    host.tell({ type: 'open', ids: ['a'] });
+    host.tell({ type: 'open', ids: ['a'] });
+    host.report({ type: 'selection', selected: true });
+    host.report({ type: 'selection', selected: true });
+    host.report({ type: 'tabs', folder: '/repo', tabs: [], active: undefined });
+    host.report({ type: 'selection', selected: false });
+
+    expect(told).toEqual([
+      { type: 'open', ids: ['a'] },
+      { type: 'open', ids: ['a'] },
+      { type: 'selection', selected: true },
+      { type: 'tabs', folder: '/repo', tabs: [] },
+      { type: 'selection', selected: false },
+    ]);
   });
 
   test('anywhere else, leaves the page alone', () => {
-    const win: Parameters<typeof startPhoneHost>[0] = {};
+    const win = {};
 
-    expect(startPhoneHost(win, {})).toBe(false);
-    expect(win.visorPhone).toBeUndefined();
+    expect(createPhoneHost(win).serve(methods)).toBe(false);
+    expect(win).toEqual({});
   });
 });
 
