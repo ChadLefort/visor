@@ -75,7 +75,13 @@ enum Place: String, CaseIterable, Codable, Identifiable {
   var path: [Route] { link.routes ?? [] }
 
   /// A brand's mark from the asset catalog, drawn in place of the symbol.
-  var mark: String? { self == .github ? "Provider-Github" : nil }
+  var mark: String? {
+    switch self {
+    case .github: "Provider-Github"
+    case .jira: "Brand-Jira"
+    default: nil
+    }
+  }
 
   /// The web's view this place shows, so one turned off in Visor's settings stays off here too.
   var view: String? {

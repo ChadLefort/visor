@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
 import { sentinelPaths } from '@visor/brand/svg';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
-import { PROVIDER_MARKS, ProviderIcon } from '@visor/ui/BrandIcons';
+import { JiraIcon, PROVIDER_MARKS, ProviderIcon } from '@visor/ui/BrandIcons';
 import { INSTANCE_ICON_LABELS, InstanceGlyph } from '@visor/ui/instance-icons';
 import { chromium } from 'playwright';
 import { createElement } from 'react';
@@ -194,6 +194,18 @@ const main = async () => {
       { 'mark.png': await render(svg, 48) },
     );
   }
+
+  // Jira's mark in its own blue, for its place in the sidebar and the palette.
+  await writeSet(
+    join(ASSETS, 'Brand-Jira.imageset'),
+    { images: [{ filename: 'mark.png', idiom: 'universal', scale: '3x' }], info: INFO },
+    {
+      'mark.png': await render(
+        renderToStaticMarkup(createElement(JiraIcon, { size: 48, colored: true })),
+        48,
+      ),
+    },
+  );
 
   // Every glyph a linked instance's badge can show, the machines and the systems' logos, drawn by the
   // web's own InstanceGlyph, in the badge's ink.
