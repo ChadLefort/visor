@@ -39,7 +39,9 @@ final class Tour: XCTestCase {
     app.buttons["Sidebar"].firstMatch.tap()
     sleep(1)
     shot("tour-sidebar")
-    app.buttons["Chats"].firstMatch.tap()
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+    sleep(1)
+    app.tabBars.buttons["Chats"].tap()
     XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 5))
     shot("tour-chats")
   }
@@ -641,34 +643,114 @@ final class Tour: XCTestCase {
     }
   }
 
-  func testSidebarEditing() {
+  /// The tab bar, Sentinel beside it, the slide-out with the places that aren't tabs, links that
+  /// pick a tab, and Settings, Navigation swapping a place into the tab bar and back.
+  func testNavigation() {
     app.launch()
-    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 15))
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["composer-field"].exists)
+    XCTAssertFalse(app.buttons["Ask Visor"].exists)
+    shot("nav-home")
+
+    for tab in ["Chats", "Work", "Terminal"] {
+      app.tabBars.buttons[tab].tap()
+      let picked = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.tabBars.buttons[tab])
+
+      wait(for: [picked], timeout: 5)
+      XCTAssertFalse(app.buttons["composer-field"].isHittable)
+    }
+
+    shot("nav-terminal")
+    app.tabBars.buttons["Home"].tap()
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 5))
+
+    // Sentinel's button opens Sentinel and leaves Home's tab picked.
+    app.buttons["Sentinel"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+    shot("nav-sentinel")
+    app.buttons["Close"].tap()
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
+
     app.buttons["Sidebar"].firstMatch.tap()
     sleep(1)
-
-    let edit = app.buttons["Edit sidebar"].firstMatch
-
-    for _ in 0..<3 where !edit.exists { app.collectionViews.firstMatch.swipeUp() }
-
-    XCTAssertTrue(edit.waitForExistence(timeout: 5))
-    edit.tap()
-    XCTAssertTrue(app.navigationBars["Sidebar"].waitForExistence(timeout: 5))
-    app.switches["Show Terminal"].firstMatch.tap()
-    sleep(1)
-    shot("sidebar-settings")
+    shot("nav-slide-out")
+    app.buttons["place-todos"].tap()
+    XCTAssertTrue(app.navigationBars["Todos"].waitForExistence(timeout: 5))
     app.navigationBars.buttons.firstMatch.tap()
+
+    // A swipe from the edge of a tab's first screen pulls the slide-out too.
+    app.tabBars.buttons["Chats"].tap()
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+      .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+    XCTAssertTrue(app.buttons["place-todos"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["place-todos"].isHittable)
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     sleep(1)
+    app.tabBars.buttons["Home"].tap()
+
     app.buttons["Sidebar"].firstMatch.tap()
     sleep(1)
-    shot("sidebar-edited")
+    app.buttons.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
 
-    // Put it back for the other tours.
-    for _ in 0..<3 where !edit.exists { app.collectionViews.firstMatch.swipeUp() }
+    let navigation = app.staticTexts["Navigation"].firstMatch
 
-    app.buttons["Edit sidebar"].firstMatch.tap()
-    sleep(1)
-    app.switches["Show Terminal"].firstMatch.tap()
+    for _ in 0..<3 where !(navigation.exists && navigation.isHittable) { app.swipeUp() }
+
+    navigation.tap()
+    XCTAssertTrue(app.navigationBars["Navigation"].waitForExistence(timeout: 5))
+    shot("nav-settings")
+
+    // Servers takes the last tab's place, then everything goes back for the other tours.
+    app.buttons["Add Servers to the tab bar"].firstMatch.tap()
+    XCTAssertTrue(app.tabBars.buttons["Servers"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.tabBars.buttons["Terminal"].exists)
+    shot("nav-settings-swapped")
+    app.tabBars.buttons["Servers"].tap()
+    XCTAssertTrue(app.navigationBars["Servers"].waitForExistence(timeout: 5))
+    app.tabBars.buttons["Home"].tap()
+
+    let reset = app.buttons["Put the navigation back"].firstMatch
+
+    for _ in 0..<3 where !(reset.exists && reset.isHittable) { app.swipeUp() }
+
+    reset.tap()
+    XCTAssertTrue(app.tabBars.buttons["Terminal"].waitForExistence(timeout: 5))
+  }
+
+  /// The running bar above Home's composer: one run opens its conversation, several open the list of
+  /// them all. It shows only while the demo has something running.
+  func testRunningBar() throws {
+    app.launch()
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
+
+    let bar = app.otherElements["running-accessory"]
+
+    try XCTSkipUnless(bar.waitForExistence(timeout: 20), "Nothing is running in the demo.")
+    shot("running-bar")
+    bar.tap()
+
+    if app.navigationBars.matching(NSPredicate(format: "identifier ENDSWITH ' running'")).firstMatch
+      .waitForExistence(timeout: 3)
+    {
+      shot("running-sheet")
+      app.buttons.matching(NSPredicate(format: "label == 'Stop'")).firstMatch.waitForExistence(timeout: 3)
+      app.cells.firstMatch.tap()
+    }
+
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 10))
+    shot("running-opened")
+  }
+
+  /// A link to a tab's place picks that tab; any other opens on the tab shown.
+  func testLinksPickTabs() {
+    visit("visor://chats", "nav-link-chats")
+    XCTAssertTrue(app.tabBars.buttons["Chats"].isSelected)
+    visit("visor://github", "nav-link-github")
+    XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
+    visit("visor://search", "nav-go-to")
+    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
   }
 
   func testLinkedSwitch() {
@@ -676,12 +758,13 @@ final class Tour: XCTestCase {
     app.launch()
     XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 15))
     app.buttons["Sidebar"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["visor-switcher"].waitForExistence(timeout: 10))
+    app.buttons["visor-switcher"].tap()
 
     let linked = app.buttons.matching(identifier: "linked-instance").firstMatch
 
-    for _ in 0..<3 where !linked.exists { app.collectionViews.firstMatch.swipeUp() }
-
     XCTAssertTrue(linked.waitForExistence(timeout: 10))
+    shot("linked-switcher")
     linked.tap()
     sleep(4)
     shot("linked-home")
@@ -722,10 +805,10 @@ final class Tour: XCTestCase {
     launchPastIconNote()
     XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 30))
     app.buttons["Sidebar"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["visor-switcher"].waitForExistence(timeout: 10))
+    app.buttons["visor-switcher"].tap()
 
     let linked = app.buttons.matching(identifier: "linked-instance").firstMatch
-
-    for _ in 0..<3 where !linked.exists { app.collectionViews.firstMatch.swipeUp() }
 
     XCTAssertTrue(linked.waitForExistence(timeout: 10))
     linked.tap()
@@ -960,7 +1043,7 @@ final class Tour: XCTestCase {
     if pin.waitForExistence(timeout: 3) {
       pin.tap()
       sleep(2)
-      app.navigationBars.buttons.firstMatch.tap()
+      app.tabBars.buttons["Home"].tap()
       sleep(1)
       app.buttons["Sidebar"].firstMatch.tap()
       sleep(1)

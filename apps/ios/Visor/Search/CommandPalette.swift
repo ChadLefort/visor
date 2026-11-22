@@ -23,7 +23,6 @@ struct CommandPalette: View {
     let label: String
     var detail: String?
     let symbol: String
-    let tint: Color
     /// A brand's mark from the asset catalog in place of the symbol.
     var mark: String?
     /// Already matched on the server, by more than its label.
@@ -92,7 +91,7 @@ struct CommandPalette: View {
       if let instance = entry.instance {
         InstanceBadge(instance: instance)
       } else {
-        TintedIcon(symbol: entry.symbol, tint: entry.tint, mark: entry.mark)
+        PlaceGlyph(symbol: entry.symbol, mark: entry.mark)
       }
 
       Text(lit(entry.label)).foregroundStyle(Palette.text).lineLimit(1)
@@ -136,8 +135,8 @@ struct CommandPalette: View {
 
   private var chats: [Entry] {
     open.filter(\.isChat).map { chat in
-      Entry(id: "chat:\(chat.key)", label: chat.summary, detail: "Chat", symbol: "bubble.left", tint: Palette.blue) {
-        app.path = [.conversation(chat.key)]
+      Entry(id: "chat:\(chat.key)", label: chat.summary, detail: "Chat", symbol: "bubble.left") {
+        app.show([.conversation(chat.key)])
       }
     }
   }
@@ -145,10 +144,9 @@ struct CommandPalette: View {
   private var tickets: [Entry] {
     open.filter { !$0.isChat }.map { ticket in
       Entry(
-        id: "ticket:\(ticket.key)", label: ticket.summary, detail: ticket.shownKey, symbol: "ticket",
-        tint: Palette.yellow
+        id: "ticket:\(ticket.key)", label: ticket.summary, detail: ticket.shownKey, symbol: "ticket"
       ) {
-        app.path = [.conversation(ticket.key)]
+        app.show([.conversation(ticket.key)])
       }
     }
   }
@@ -158,9 +156,9 @@ struct CommandPalette: View {
       now.items.map { item in
         Entry(
           id: "linked:\(now.instance.url):\(item.key)", label: item.summary, detail: now.instance.name,
-          symbol: "desktopcomputer", tint: Palette.cyan, instance: now.instance
+          symbol: "desktopcomputer", instance: now.instance
         ) {
-          app.path = []
+          app.show([])
           app.openLinked(item, on: now.instance)
         }
       }
@@ -171,9 +169,9 @@ struct CommandPalette: View {
     archived.map { item in
       Entry(
         id: "archived:\(item.key)", label: item.summary, detail: item.shownKey ?? "Archived", symbol: "archivebox",
-        tint: Palette.dim, matched: true
+        matched: true
       ) {
-        app.path = [.conversation(item.key)]
+        app.show([.conversation(item.key)])
       }
     }
   }
@@ -181,10 +179,9 @@ struct CommandPalette: View {
   private var projects: [Entry] {
     (app.dashboard?.projects ?? []).map { project in
       Entry(
-        id: "project:\(project.path)", label: "New chat in \(project.name)", detail: "Project", symbol: "folder",
-        tint: Palette.orange
+        id: "project:\(project.path)", label: "New chat in \(project.name)", detail: "Project", symbol: "folder"
       ) {
-        app.path = []
+        app.show([])
         app.compose = NewChatRequest(folder: project)
       }
     }
@@ -192,42 +189,42 @@ struct CommandPalette: View {
 
   private var actions: [Entry] {
     [
-      Entry(id: "new-chat", label: "New chat", symbol: "square.and.pencil", tint: Palette.accent) {
-        app.path = []
+      Entry(id: "new-chat", label: "New chat", symbol: "square.and.pencil") {
+        app.show([])
         app.compose = NewChatRequest()
       },
-      Entry(id: "ask-visor", label: "Ask Visor", detail: "Voice", symbol: "waveform", tint: Palette.accent) {
+      Entry(id: "ask-visor", label: "Ask Visor", detail: "Voice", symbol: "waveform") {
         app.sentinelOpen = true
       },
     ]
   }
 
-  // Every place in the sidebar's order, the ones the owner hid there too, then the ones it keeps
-  // elsewhere. A place turned off on the web or not set up isn't there to go to.
+  // Home, then every other place in the slide-out's order, tabs and the ones the owner hid too, then
+  // the ones it keeps elsewhere. A place turned off on the web or not set up isn't there to go to.
   private var places: [Entry] {
     let off = app.dashboard?.sidebar?.off ?? []
-    let reachable = PlaceStore.shared.order.filter { !($0.view.map(off.contains) ?? false) && app.available($0) }
+    let reachable = ([.home] + PlaceStore.shared.order).filter { !$0.isOff(off) && app.available($0) }
     var entries = reachable.map { place in
       Entry(
-        id: place.rawValue, label: place.title, detail: detail(place), symbol: place.symbol, tint: place.tint,
+        id: place.rawValue, label: place.title, detail: detail(place), symbol: place.symbol,
         mark: place.mark
       ) {
-        app.path = place.path
+        app.show(place.path)
       }
     }
 
     entries += [
-      Entry(id: "archived", label: "Archived", symbol: "archivebox", tint: Palette.dim) {
-        app.path = [.chats, .archived]
+      Entry(id: "archived", label: "Archived", symbol: "archivebox") {
+        app.show([.chats, .archived])
       },
-      Entry(id: "settings", label: "Settings", symbol: "gearshape", tint: Palette.muted) { app.path = [.settings] },
+      Entry(id: "settings", label: "Settings", symbol: "gearshape") { app.show([.settings]) },
     ]
 
     for instance in app.link?.others ?? [] {
       entries.append(
         Entry(
           id: "instance:\(instance.url)", label: instance.name, detail: "Linked", symbol: "desktopcomputer",
-          tint: Palette.cyan, instance: instance
+          instance: instance
         ) {
           Task { await app.switchTo(instance) }
         })

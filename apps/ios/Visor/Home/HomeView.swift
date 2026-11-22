@@ -239,39 +239,111 @@ struct NeedIcon: View {
   }
 }
 
-/// The running item above Home's composer, with Stop.
+/// What's running, above Home's composer: one run with Stop, or the latest of several with how many
+/// more, which opens them all.
 struct RunningAccessory: View {
   @Environment(AppModel.self) private var app
+  @State private var listing = false
 
   var body: some View {
-    if let item = app.dashboard?.running.first {
+    let running = app.dashboard?.running ?? []
+
+    if let item = running.first {
       HStack(spacing: 10) {
         ProgressView().controlSize(.small).tint(Palette.accent)
 
         VStack(alignment: .leading, spacing: 0) {
           Text(item.summary).font(.subheadline.weight(.semibold)).lineLimit(1)
 
-          // A chat has no key or stage, and an empty line would push its title off centre.
-          let detail = [item.shownKey, item.isChat ? nil : item.stageName].compactMap { $0 }.joined(separator: " · ")
-
-          if !detail.isEmpty {
-            Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+          if !item.runningDetail.isEmpty {
+            Text(item.runningDetail).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
           }
         }
 
         Spacer(minLength: 0)
 
-        Button("Stop", systemImage: "stop.fill") { app.stop(item.key) }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.glass)
-          .buttonBorderShape(.circle)
+        if running.count > 1 {
+          Text("+\(running.count - 1)")
+            .font(.subheadline.weight(.semibold).monospacedDigit())
+            .foregroundStyle(Palette.accent)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        } else {
+          Button("Stop", systemImage: "stop.fill") { app.stop(item.key) }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+        }
       }
       .padding(.leading, 14)
       .padding(.trailing, 6)
       .padding(.vertical, 6)
       .contentShape(.rect)
       .glassEffect(Palette.glass.interactive(), in: .capsule)
-      .onTapGesture { app.path.append(.conversation(item.key)) }
+      .onTapGesture {
+        if running.count > 1 { listing = true } else { app.path.append(.conversation(item.key)) }
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("running-accessory")
+      .sheet(isPresented: $listing) { RunningSheet() }
     }
+  }
+}
+
+/// Every run going now, each opening its conversation and with its own Stop.
+private struct RunningSheet: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    let running = app.dashboard?.running ?? []
+
+    NavigationStack {
+      List(running) { item in
+        HStack(spacing: 10) {
+          Button {
+            dismiss()
+            app.path.append(.conversation(item.key))
+          } label: {
+            HStack(spacing: 10) {
+              ProgressView().controlSize(.small).tint(Palette.accent)
+
+              VStack(alignment: .leading, spacing: 1) {
+                Text(item.summary).foregroundStyle(Palette.text).lineLimit(1)
+
+                if !item.runningDetail.isEmpty {
+                  Text(item.runningDetail).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+                }
+              }
+
+              Spacer(minLength: 0)
+            }
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+
+          Button("Stop", systemImage: "stop.fill") { app.stop(item.key) }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+        }
+        .listRowBackground(Palette.panel)
+      }
+      .listScreen()
+      .navigationTitle("\(running.count) running")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      // Once the last one stops, there's nothing left to list.
+      .onChange(of: running.isEmpty) { _, empty in if empty { dismiss() } }
+    }
+    .presentationDetents([.medium, .large])
+    .failureAlert()
+  }
+}
+
+extension Ticket {
+  /// A run's key and stage; a chat has neither, and an empty line would push its title off centre.
+  fileprivate var runningDetail: String {
+    [shownKey, isChat ? nil : stageName].compactMap { $0 }.joined(separator: " · ")
   }
 }

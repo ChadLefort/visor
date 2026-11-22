@@ -68,6 +68,8 @@ struct TerminalScreen: View {
           "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
       }
     }
+    // The keyboard bar takes the tab bar's place.
+    .toolbar(.hidden, for: .tabBar)
     .task {
       if opened == nil {
         do {

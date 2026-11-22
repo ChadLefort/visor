@@ -2,7 +2,8 @@ import Observation
 import SwiftUI
 import VisorKit
 
-/// The sidebar's places, which the owner orders and hides in Settings, Sidebar, as the web's rail.
+/// The app's places: Home and three more in the tab bar, the rest in the slide-out. The owner picks,
+/// orders and hides them in Settings, Navigation.
 enum Place: String, CaseIterable, Codable, Identifiable {
   case home, needs, work, chats, todos, calendar, code, terminal, jira, github, servers
 
@@ -40,6 +41,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     }
   }
 
+  /// Settings' tile colour; the slide-out, the tab bar and Go to draw places in one colour.
   var tint: Color {
     switch self {
     case .home: Palette.accent
@@ -74,6 +76,13 @@ enum Place: String, CaseIterable, Codable, Identifiable {
 
   var path: [Route] { link.routes ?? [] }
 
+  /// The place a route is the root screen of, so a link to it can select its tab.
+  init?(root: Route) {
+    guard let place = Place.allCases.first(where: { $0.path == [root] }) else { return nil }
+
+    self = place
+  }
+
   /// A brand's mark from the asset catalog, drawn in place of the symbol.
   var mark: String? {
     switch self {
@@ -98,52 +107,151 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     }
   }
 
-  /// Home and Chats are always there, as Chats and Development are on the web.
-  var locked: Bool { self == .home || self == .chats }
+  func isOff(_ off: [String]) -> Bool { view.map(off.contains) ?? false }
+
+  /// Chats can't be hidden, as Chats and Development are always on the web's rail.
+  var hideable: Bool { self != .home && self != .chats }
+
+  /// The slide-out's heading for it.
+  var group: PlaceGroup {
+    switch self {
+    case .home, .needs, .work, .chats: .agents
+    case .todos, .calendar: .plan
+    case .github, .jira, .code, .terminal: .ship
+    case .servers: .watch
+    }
+  }
 }
 
-/// The places' order and the ones hidden, kept on this iPhone.
+enum PlaceGroup: String, CaseIterable, Identifiable {
+  case agents = "Agents"
+  case plan = "Plan"
+  case ship = "Ship"
+  case watch = "Watch"
+
+  var id: String { rawValue }
+}
+
+/// A place's glyph as the nav draws it: plain, in the muted text colour, or the accent where it's open.
+struct PlaceGlyph: View {
+  let symbol: String
+  var mark: String?
+  var color = Palette.muted
+
+  init(_ place: Place, color: Color = Palette.muted) {
+    self.init(symbol: place.symbol, mark: place.mark, color: color)
+  }
+
+  init(symbol: String, mark: String? = nil, color: Color = Palette.muted) {
+    self.symbol = symbol
+    self.mark = mark
+    self.color = color
+  }
+
+  var body: some View {
+    Group {
+      if let mark {
+        Image(mark).renderingMode(.template).resizable().scaledToFit().frame(width: 17, height: 17)
+      } else {
+        Image(systemName: symbol).font(.system(size: 16, weight: .medium))
+      }
+    }
+    .foregroundStyle(color)
+    .frame(width: 26, height: 26)
+  }
+}
+
+/// Which places are tabs, the slide-out's order, and the ones hidden from it, kept on this iPhone.
 @Observable
 final class PlaceStore {
   static let shared = PlaceStore()
+  static let defaultTabs: [Place] = [.chats, .work, .terminal]
+  /// Beside Home, which is always the first.
+  static let tabLimit = 3
 
+  private(set) var tabs: [Place]
+  /// Every place but Home, in the slide-out's order, tabs included for when they come back to it.
   private(set) var order: [Place]
   private(set) var hidden: Set<Place>
 
   init() {
-    let saved = (UserDefaults.standard.stringArray(forKey: AppPreferences.sidebarOrder) ?? []).compactMap(Place.init)
+    let defaults = UserDefaults.standard
+    let saved = (defaults.stringArray(forKey: AppPreferences.sidebarOrder) ?? []).compactMap(Place.init)
+      .filter { $0 != .home }
 
-    order = saved + Place.allCases.filter { !saved.contains($0) }
-    hidden = Set((UserDefaults.standard.stringArray(forKey: AppPreferences.sidebarHidden) ?? []).compactMap(Place.init))
+    order = saved + Place.allCases.filter { $0 != .home && !saved.contains($0) }
+    tabs =
+      defaults.stringArray(forKey: AppPreferences.tabPlaces).map {
+        Array($0.compactMap(Place.init).filter { $0 != .home }.prefix(Self.tabLimit))
+      } ?? Self.defaultTabs
+    hidden = Set((defaults.stringArray(forKey: AppPreferences.sidebarHidden) ?? []).compactMap(Place.init))
   }
 
-  /// The places the sidebar lists: in order, without those hidden here or turned off on the web.
-  func shown(off: [String]) -> [Place] {
-    order.filter { !hidden.contains($0) && !(($0.view).map(off.contains) ?? false) }
+  /// The tab bar: Home, then the picked tabs that aren't turned off on the web.
+  func bar(off: [String]) -> [Place] { [.home] + tabs.filter { !$0.isOff(off) } }
+
+  /// The slide-out's places, in order: the ones that aren't tabs, hidden here or turned off on the web.
+  func slideOut(off: [String]) -> [Place] {
+    order.filter { !tabs.contains($0) && !hidden.contains($0) && !$0.isOff(off) }
   }
 
-  func move(from source: IndexSet, to destination: Int) {
-    order.move(fromOffsets: source, toOffset: destination)
+  /// The places Settings lists under the slide-out, hidden ones too.
+  var rest: [Place] { order.filter { !tabs.contains($0) } }
+
+  func moveTabs(from source: IndexSet, to destination: Int) {
+    tabs.move(fromOffsets: source, toOffset: destination)
+    saveTabs()
+  }
+
+  /// Back to the slide-out, where it keeps its place in the order.
+  func removeTabs(at offsets: IndexSet) {
+    tabs.remove(atOffsets: offsets)
+    saveTabs()
+  }
+
+  /// Into the tab bar, in the last tab's place once it's full.
+  func addTab(_ place: Place) {
+    guard place != .home, !tabs.contains(place) else { return }
+
+    if tabs.count >= Self.tabLimit { tabs.removeLast() }
+
+    tabs.append(place)
+    set(place, shown: true)
+    saveTabs()
+  }
+
+  func moveRest(from source: IndexSet, to destination: Int) {
+    var rest = rest
+
+    rest.move(fromOffsets: source, toOffset: destination)
+    order = rest + tabs
     UserDefaults.standard.set(order.map(\.rawValue), forKey: AppPreferences.sidebarOrder)
   }
 
   func set(_ place: Place, shown: Bool) {
-    if shown { hidden.remove(place) } else if !place.locked { hidden.insert(place) }
+    if shown { hidden.remove(place) } else if place.hideable { hidden.insert(place) }
 
     UserDefaults.standard.set(hidden.map(\.rawValue), forKey: AppPreferences.sidebarHidden)
   }
 
   func reset() {
-    order = Place.allCases
+    tabs = Self.defaultTabs
+    order = Place.allCases.filter { $0 != .home }
     hidden = []
-    UserDefaults.standard.removeObject(forKey: AppPreferences.sidebarOrder)
-    UserDefaults.standard.removeObject(forKey: AppPreferences.sidebarHidden)
+
+    for key in [AppPreferences.tabPlaces, AppPreferences.sidebarOrder, AppPreferences.sidebarHidden] {
+      UserDefaults.standard.removeObject(forKey: key)
+    }
+  }
+
+  private func saveTabs() {
+    UserDefaults.standard.set(tabs.map(\.rawValue), forKey: AppPreferences.tabPlaces)
   }
 }
 
-/// Settings, Sidebar: drag the places into the order the sidebar lists them, and switch off the ones
-/// the owner doesn't use.
-struct SidebarSettingsView: View {
+/// Settings, Navigation: the three tabs beside Home, in order, and the slide-out's places, each one
+/// tap from the tab bar, ordered and hidden here.
+struct NavigationSettingsView: View {
   @Environment(AppModel.self) private var app
   @State private var places = PlaceStore.shared
 
@@ -152,50 +260,88 @@ struct SidebarSettingsView: View {
 
     List {
       Section {
-        ForEach(places.order) { place in
-          let offOnWeb = place.view.map(off.contains) ?? false
+        HStack(spacing: 12) {
+          TintedIcon(symbol: Place.home.symbol, tint: Place.home.tint)
+          Text(Place.home.title)
+          Spacer()
+          Image(systemName: "lock.fill").font(.footnote).foregroundStyle(Palette.dim)
+            .accessibilityLabel("Always first")
+        }
+        .moveDisabled(true)
+        .deleteDisabled(true)
 
-          HStack(spacing: 12) {
-            TintedIcon(symbol: place.symbol, tint: offOnWeb ? Palette.dim : place.tint, mark: place.mark)
+        ForEach(places.tabs) { place in
+          row(place, offOnWeb: place.isOff(off)) { EmptyView() }
+        }
+        .onMove { places.moveTabs(from: $0, to: $1) }
+        .onDelete { places.removeTabs(at: $0) }
+      } header: {
+        Text("Tab bar · \(places.tabs.count + 1) of \(PlaceStore.tabLimit + 1)")
+      } footer: {
+        Text("Sentinel sits beside the tabs. Home stays first.")
+      }
+      .listRowBackground(Palette.panel)
 
-            VStack(alignment: .leading, spacing: 1) {
-              Text(place.title).foregroundStyle(offOnWeb ? Palette.dim : Palette.text)
-              if offOnWeb {
-                Text("Off in Visor's settings").font(.caption).foregroundStyle(Palette.dim)
+      Section {
+        ForEach(places.rest) { place in
+          let offOnWeb = place.isOff(off)
+
+          row(place, offOnWeb: offOnWeb) {
+            HStack(spacing: 14) {
+              if place.hideable {
+                Toggle(
+                  "Show \(place.title)",
+                  isOn: Binding(get: { !places.hidden.contains(place) }, set: { places.set(place, shown: $0) })
+                )
+                .labelsHidden()
+                .disabled(offOnWeb)
               }
-            }
 
-            Spacer()
-
-            if place.locked {
-              Image(systemName: "lock.fill").font(.footnote).foregroundStyle(Palette.dim)
-                .accessibilityLabel("Always shown")
-            } else {
-              Toggle(
-                "Show \(place.title)",
-                isOn: Binding(get: { !places.hidden.contains(place) }, set: { places.set(place, shown: $0) })
-              )
-              .labelsHidden()
-              .disabled(offOnWeb)
+              Button("Add \(place.title) to the tab bar", systemImage: "plus.circle.fill") { places.addTab(place) }
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .foregroundStyle(Palette.green)
+                .buttonStyle(.borderless)
+                .disabled(offOnWeb)
             }
           }
+          .deleteDisabled(true)
         }
-        .onMove { places.move(from: $0, to: $1) }
+        .onMove { places.moveRest(from: $0, to: $1) }
+      } header: {
+        Text("Slide-out")
       } footer: {
         Text(
-          "Drag to change the sidebar's order. Home and Chats are always there. A view turned off on the web is off here too."
+          "Add one to the tab bar to swap it with the last tab. Hide any you don't use. A view turned off on the web is off here too."
         )
       }
       .listRowBackground(Palette.panel)
 
       Section {
-        Button("Put the sidebar back", role: .destructive) { places.reset() }
+        Button("Put the navigation back", role: .destructive) { places.reset() }
       }
       .listRowBackground(Palette.panel)
     }
     .environment(\.editMode, .constant(.active))
     .listScreen()
-    .navigationTitle("Sidebar")
+    .navigationTitle("Navigation")
     .toolbarTitleDisplayMode(.large)
+  }
+
+  private func row(_ place: Place, offOnWeb: Bool, @ViewBuilder trailing: () -> some View) -> some View {
+    HStack(spacing: 12) {
+      TintedIcon(symbol: place.symbol, tint: offOnWeb ? Palette.dim : place.tint, mark: place.mark)
+
+      VStack(alignment: .leading, spacing: 1) {
+        Text(place.title).foregroundStyle(offOnWeb ? Palette.dim : Palette.text)
+        if offOnWeb {
+          Text("Off in Visor's settings").font(.caption).foregroundStyle(Palette.dim)
+        }
+      }
+
+      Spacer()
+
+      trailing()
+    }
   }
 }

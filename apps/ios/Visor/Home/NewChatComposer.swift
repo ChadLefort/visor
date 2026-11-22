@@ -30,7 +30,7 @@ struct NewChatComposer: View {
           canSend: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, attach: { linking = true },
           send: send)
       } else {
-        ComposerInput(placeholder: "Ask Visor anything") {
+        ComposerInput(placeholder: "Ask Visor anything", asks: false) {
           compose()
         } dictate: {
           compose()
@@ -57,15 +57,10 @@ struct NewChatComposer: View {
       .failureAlert()
     }
     .onChange(of: text) { _, now in typed(now) }
-    // The palette's New chat, or New chat in a project, opens the composer here.
-    .onChange(of: app.compose) { _, request in
-      guard let request else { return }
-
-      if let project = request.folder { folder = project }
-
-      compose()
-      app.compose = nil
-    }
+    // The palette's New chat, or New chat in a project, opens the composer here, also when it
+    // switched to Home's tab to ask.
+    .onChange(of: app.compose) { _, request in take(request) }
+    .onAppear { take(app.compose) }
     .onChange(of: focused.wrappedValue) { _, isFocused in
       if !isFocused && text.isEmpty && links.isEmpty && !dictation.listening { open = false }
     }
@@ -102,6 +97,15 @@ struct NewChatComposer: View {
   }
 
   private var current: ModelOption? { model ?? app.catalog.defaultModel }
+
+  private func take(_ request: NewChatRequest?) {
+    guard let request else { return }
+
+    if let project = request.folder { folder = project }
+
+    compose()
+    app.compose = nil
+  }
 
   private func compose() {
     open = true

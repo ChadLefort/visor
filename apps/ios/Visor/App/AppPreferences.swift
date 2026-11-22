@@ -8,6 +8,8 @@ enum AppPreferences {
   /// The Jira board this phone follows, by Jira's id; 0 for the default one.
   static let jiraBoard = "jiraBoard"
   static let jiraBacklog = "jiraBacklog"
+  /// The places beside Home in the tab bar, in order.
+  static let tabPlaces = "tabPlaces"
   static let sidebarOrder = "sidebarPlaces"
   static let sidebarHidden = "sidebarHidden"
   /// This phone's APNs device token, kept across launches.

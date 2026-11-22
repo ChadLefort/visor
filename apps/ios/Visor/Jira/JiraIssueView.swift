@@ -121,7 +121,7 @@ struct JiraIssueView: View {
 
           defer { starting = false }
 
-          if let ticket = await startWork() { app.path = [.conversation(ticket)] }
+          if let ticket = await startWork() { app.show([.conversation(ticket)]) }
         }
       } label: {
         Label(starting ? "Starting…" : "Start in Development", systemImage: "play.fill")

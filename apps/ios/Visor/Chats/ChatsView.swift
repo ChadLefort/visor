@@ -107,7 +107,8 @@ struct ChatsView: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("New chat", systemImage: "square.and.pencil") {
-          app.path = []
+          app.show([])
+          app.compose = NewChatRequest()
         }
         .tint(Palette.text)
       }

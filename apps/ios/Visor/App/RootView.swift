@@ -1,7 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// Sign-in until there's a server, then Home and everything pushed from it.
+/// Sign-in until there's a server, then the tabs and everything pushed from them.
 struct RootView: View {
   @Environment(AppModel.self) private var app
 
@@ -42,9 +42,10 @@ struct RootView: View {
   }
 }
 
-/// One navigation stack with Home at its root, and the sidebar that slides out from under it, as the
-/// desktop app keeps its places in a sidebar. A swipe from the left edge of Home pulls it out; on a
-/// pushed screen that swipe stays the system's Back.
+/// The tab bar, with Home first, the owner's three picks and Sentinel's button beside them, and the
+/// slide-out under it all with the rest of the places, as the desktop app keeps its places in a
+/// sidebar. A swipe from the left edge of a tab's first screen pulls it out; on a pushed screen that
+/// swipe stays the system's Back.
 struct AppStack: View {
   @Environment(AppModel.self) private var app
   // Letting go animates the finger's offset back with the open or close, so it doesn't jump first.
@@ -65,41 +66,52 @@ struct AppStack: View {
           .padding(.bottom, Self.windowInsets.bottom)
           .frame(width: width)
           .offset(x: (shown - width) * 0.25)
+          // Shut, it's out of reach: neither taps nor VoiceOver land on it under the tabs.
+          .allowsHitTesting(shown > 0)
+          .accessibilityHidden(shown == 0)
 
-        // The stack's shadow, drawn by a plain shape behind it: a shadow on the stack itself would
-        // render all of it, glass included, off screen on every frame of the slide.
+        // The tabs' shadow, drawn by a plain shape behind them: a shadow on the tabs themselves would
+        // render all of them, glass included, off screen on every frame of the slide.
         RoundedRectangle(cornerRadius: corner)
           .fill(Palette.bg)
           .shadow(color: .black.opacity(0.35 * min(1, shown / 60)), radius: 20)
           .offset(x: shown)
           .ignoresSafeArea()
 
-        NavigationStack(path: $app.path) {
-          HomeView().routes()
-        }
-        // The screens' own colour behind their bars and composers, not the sidebar's from under the stack.
-        .background(Palette.bg.ignoresSafeArea())
-        .overlay {
-          Color.black.opacity(0.3 * shown / width)
-            .ignoresSafeArea()
-            .allowsHitTesting(shown > 0)
-            .onTapGesture { slide(open: false) }
-        }
-        .clipShape(.rect(cornerRadius: corner))
-        .offset(x: shown)
-        .gesture(pull(width: width), including: app.path.isEmpty ? .all : .subviews)
+        AppTabs()
+          // The screens' own colour behind their bars and composers, not the slide-out's from under them.
+          .background(Palette.bg.ignoresSafeArea())
+          .overlay {
+            Color.black.opacity(0.3 * shown / width)
+              .ignoresSafeArea()
+              .allowsHitTesting(shown > 0)
+              .onTapGesture { slide(open: false) }
+              .gesture(pull(width: width))
+          }
+          // The edge the slide-out is pulled from, a strip of its own so a tab's own sideways drags,
+          // like Jira's columns, stay its own.
+          .overlay(alignment: .leading) {
+            Color.clear
+              .frame(width: 14)
+              .contentShape(.rect)
+              .gesture(pull(width: width))
+              .ignoresSafeArea()
+              .allowsHitTesting(app.path.isEmpty && shown == 0)
+          }
+          .clipShape(.rect(cornerRadius: corner))
+          .offset(x: shown)
       }
     }
-    // The stack is clipped for the sidebar's slide, so all of this reaches under the status bar and
-    // the home indicator, or those strips would show the sidebar's colour; the sidebar keeps clear of
-    // them by the window's own insets.
+    // The tabs are clipped for the slide-out, so all of this reaches under the status bar and the home
+    // indicator, or those strips would show the slide-out's colour; the slide-out keeps clear of them
+    // by the window's own insets.
     .ignoresSafeArea()
     .background(Palette.panelDark.ignoresSafeArea())
     .fullScreenCover(isPresented: $app.sentinelOpen) {
       SentinelView()
     }
     .sheet(isPresented: $app.paletteOpen) { CommandPalette() }
-    // A link that asked for the palette at launch, before this stack was on screen, opens it now.
+    // A link that asked for the palette at launch, before the tabs were on screen, opens it now.
     .task {
       guard app.paletteOpen else { return }
 
@@ -120,7 +132,7 @@ struct AppStack: View {
   }
 
   private func pull(width: CGFloat) -> some Gesture {
-    // Measured on the screen, not the stack, which moves under the finger as it drags.
+    // Measured on the screen, not the tabs, which move under the finger as it drags.
     DragGesture(minimumDistance: 12, coordinateSpace: .global)
       .updating($drag) { value, state, _ in
         guard app.sidebarOpen || value.startLocation.x < 36 else { return }
@@ -141,46 +153,130 @@ struct AppStack: View {
   }
 }
 
-/// The desktop sidebar's places, recent conversations, and Settings with the owner at its foot.
+/// The tab bar's tabs, each with its own stack, and Sentinel in the search tab's round slot: picking it
+/// opens Sentinel and leaves the tab on screen as it was.
+private struct AppTabs: View {
+  @Environment(AppModel.self) private var app
+  // Set for a moment when Sentinel's slot is tapped, so the bar picks the tab shown again after.
+  @State private var sentinelPicked = false
+
+  private enum Slot: Hashable {
+    case place(Place)
+    case sentinel
+  }
+
+  var body: some View {
+    TabView(selection: selection) {
+      ForEach(app.tabs) { place in
+        Tab(value: Slot.place(place)) {
+          NavigationStack(path: stack(place)) {
+            Group {
+              if place == .home { HomeView() } else { RouteScreen(route: place.path[0]) }
+            }
+            .routes()
+          }
+        } label: {
+          Label {
+            Text(place.title)
+          } icon: {
+            if let mark = place.mark, let image = UIImage.tabMark(mark) {
+              Image(uiImage: image)
+            } else {
+              Image(systemName: place.symbol).environment(\.symbolVariants, .none)
+            }
+          }
+        }
+        .accessibilityIdentifier("tab-\(place.rawValue)")
+      }
+
+      Tab(value: Slot.sentinel, role: .prominent) {
+        Color.clear
+      } label: {
+        Label {
+          Text("Sentinel")
+        } icon: {
+          Image(uiImage: UIImage.sentinelTab)
+        }
+      }
+      .accessibilityIdentifier("tab-sentinel")
+    }
+    .tint(Palette.accent)
+  }
+
+  private var selection: Binding<Slot> {
+    Binding {
+      sentinelPicked ? .sentinel : .place(app.shownTab)
+    } set: { slot in
+      switch slot {
+      case .place(let place): app.tab = place
+      case .sentinel:
+        sentinelPicked = true
+        app.sentinelOpen = true
+        Task { sentinelPicked = false }
+      }
+    }
+  }
+
+  private func stack(_ place: Place) -> Binding<[Route]> {
+    Binding {
+      app.paths[place] ?? []
+    } set: {
+      app.paths[place] = $0
+    }
+  }
+}
+
+extension UIImage {
+  /// Sentinel's mark in its own colours, at a tab icon's size.
+  @MainActor static let sentinelTab: UIImage = {
+    let renderer = ImageRenderer(content: SentinelMark(halo: 0).frame(width: 36, height: 36))
+
+    renderer.scale = 3
+
+    return (renderer.uiImage ?? UIImage()).withRenderingMode(.alwaysOriginal)
+  }()
+
+  /// A brand's mark at a tab icon's size, drawn in the tab bar's colours.
+  static func tabMark(_ name: String) -> UIImage? {
+    guard let mark = UIImage(named: name) else { return nil }
+
+    let side: CGFloat = 24
+    let fitted = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+      let scale = min(side / mark.size.width, side / mark.size.height) * 0.85
+      let size = CGSize(width: mark.size.width * scale, height: mark.size.height * scale)
+
+      mark.draw(in: CGRect(origin: CGPoint(x: (side - size.width) / 2, y: (side - size.height) / 2), size: size))
+    }
+
+    return fitted.withRenderingMode(.alwaysTemplate)
+  }
+}
+
+/// The slide-out: the Visor switcher, what needs the owner and what runs, the places that aren't tabs,
+/// pinned conversations, and Settings with the owner at its foot.
 struct Sidebar: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
+    VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 12) {
         SentinelMark().frame(width: 34)
         Wordmark(size: 22)
       }
       .padding(.horizontal, 20)
-      .padding(.top, 12)
-      .padding(.bottom, 8)
+      .padding(.top, 2)
+
+      VStack(spacing: 8) {
+        VisorSwitcher()
+        counts
+      }
+      .padding(.horizontal, 14)
 
       List {
-        Section {
-          ForEach(PlaceStore.shared.shown(off: app.dashboard?.sidebar?.off ?? []).filter(app.available)) { item in
-            place(item)
+        ForEach(groups, id: \.group) { group, places in
+          Section(group.rawValue) {
+            ForEach(places) { place($0) }
           }
-          Button {
-            withAnimation(.snappy) { app.sidebarOpen = false }
-            app.paletteOpen = true
-          } label: {
-            HStack(spacing: 12) {
-              TintedIcon(symbol: "magnifyingglass", tint: Palette.purple)
-              Text("Go to")
-              Spacer()
-            }
-            .foregroundStyle(Palette.text)
-          }
-          .listRowBackground(Color.clear)
-        }
-
-        Section {
-          Button {
-            go([.sidebarSettings])
-          } label: {
-            Label("Edit sidebar", systemImage: "slider.horizontal.3").font(.subheadline).foregroundStyle(Palette.dim)
-          }
-          .listRowBackground(Color.clear)
         }
 
         if !pinned.isEmpty {
@@ -188,30 +284,10 @@ struct Sidebar: View {
             ForEach(pinned) { item in conversation(item) }
           }
         }
-
-        if let others = app.link?.others, !others.isEmpty {
-          Section("Linked") {
-            ForEach(others) { instance in
-              Button {
-                Task { await app.switchTo(instance) }
-              } label: {
-                LinkedInstanceRow(instance: instance, now: app.group.now(on: instance))
-              }
-              .accessibilityIdentifier("linked-instance")
-              .listRowBackground(Color.clear)
-            }
-          }
-        }
-
-        if !recent.isEmpty {
-          Section("Recent") {
-            ForEach(recent) { item in conversation(item) }
-          }
-        }
       }
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
-      .environment(\.defaultMinListRowHeight, 44)
+      .environment(\.defaultMinListRowHeight, 40)
 
       Button {
         go([.settings])
@@ -237,10 +313,35 @@ struct Sidebar: View {
     .background(Palette.panelDark)
   }
 
-  private var recent: [Ticket] {
-    (app.dashboard?.conversations ?? []).filter { !$0.isArchived && !(app.dashboard?.pinned($0.key) ?? false) }
-      .sorted { $0.updated > $1.updated }.prefix(8)
-      .map(\.self)
+  private var counts: some View {
+    HStack(spacing: 8) {
+      count(app.needRows.count, "need you", tint: Palette.yellow, opens: .needsYou)
+      count(app.dashboard?.running.count ?? 0, "running", tint: Palette.accent, opens: .work)
+    }
+  }
+
+  private func count(_ number: Int, _ label: String, tint: Color, opens route: Route) -> some View {
+    Button {
+      go([route])
+    } label: {
+      (Text("\(number)").foregroundStyle(tint).fontWeight(.semibold) + Text(" \(label)").foregroundStyle(Palette.text))
+        .font(.subheadline)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(tint.opacity(0.14), in: .rect(cornerRadius: 14))
+    }
+    .buttonStyle(.plain)
+  }
+
+  private var groups: [(group: PlaceGroup, places: [Place])] {
+    let places = PlaceStore.shared.slideOut(off: app.dashboard?.sidebar?.off ?? []).filter(app.available)
+
+    return PlaceGroup.allCases.compactMap { group in
+      let inGroup = places.filter { $0.group == group }
+
+      return inGroup.isEmpty ? nil : (group, inGroup)
+    }
   }
 
   // In the order they were pinned, as the web's sidebar keeps them.
@@ -258,34 +359,104 @@ struct Sidebar: View {
     .conversationMenu(item)
   }
 
-  private func count(_ place: Place) -> Int {
+  /// What a place counts, from what the app already has, with the colour it means.
+  private func detail(_ place: Place) -> (text: String, color: Color)? {
     switch place {
-    case .needs: app.needRows.count
-    case .todos: (app.dashboard?.todos ?? []).filter { !$0.done && ($0.due.map { $0 < .now } ?? false) }.count
-    default: 0
+    case .needs: app.needRows.isEmpty ? nil : ("\(app.needRows.count)", Palette.yellow)
+    case .work: app.dashboard?.running.isEmpty == false ? ("\(app.dashboard?.running.count ?? 0)", Palette.accent) : nil
+    case .todos:
+      (app.dashboard?.todos?.filter { !$0.done }.count).flatMap { $0 > 0 ? ("\($0)", Palette.dim) : nil }
+    case .calendar: app.homeSources.today.flatMap { $0.isEmpty ? nil : ("\($0.count) today", Palette.dim) }
+    case .servers:
+      app.homeSources.servers.flatMap { overview in
+        let down = overview.systems.filter { $0.status == "down" }.count
+
+        return overview.systems.isEmpty ? nil : down == 0 ? ("all up", Palette.green) : ("\(down) down", Palette.red)
+      }
+    default: nil
     }
   }
 
   private func place(_ item: Place) -> some View {
-    let count = count(item)
+    let open = app.path.first.flatMap(Place.init(root:)) == item
 
     return Button {
       go(item.path)
     } label: {
-      HStack(spacing: 12) {
-        TintedIcon(symbol: item.symbol, tint: item.tint, mark: item.mark)
-        Text(item.title)
+      HStack(spacing: 10) {
+        PlaceGlyph(item, color: open ? Palette.accent : Palette.muted)
+        Text(item.title).foregroundStyle(open ? Palette.accent : Palette.text)
         Spacer()
-        if count > 0 { Text("\(count)").font(.subheadline.monospacedDigit()).foregroundStyle(Palette.yellow) }
+        if let detail = detail(item) {
+          Text(detail.text).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(detail.color)
+        }
       }
-      .foregroundStyle(Palette.text)
     }
     .listRowBackground(Color.clear)
+    .accessibilityIdentifier("place-\(item.rawValue)")
   }
 
   private func go(_ path: [Route]) {
-    app.path = path
-    withAnimation(.snappy) { app.sidebarOpen = false }
+    app.show(path)
+  }
+}
+
+/// The Visor the app shows, with the others in its group to switch to, as the web's switcher.
+private struct VisorSwitcher: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    if let link = app.link, !link.others.isEmpty, let shown = shown(link) {
+      Menu {
+        ForEach(link.members) { member in
+          if member.url == shown.url {
+            Label(member.name, systemImage: "checkmark")
+          } else {
+            Button {
+              Task { await app.switchTo(member) }
+            } label: {
+              Text(member.name)
+              Text(status(app.group.now(on: member)))
+            }
+            .accessibilityIdentifier("linked-instance")
+          }
+        }
+      } label: {
+        HStack(spacing: 10) {
+          InstanceBadge(instance: shown, size: 30)
+
+          VStack(alignment: .leading, spacing: 1) {
+            Text(shown.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+            Text(app.viewing == nil ? "This Visor · \(link.others.count) linked" : "Linked Visor")
+              .font(.caption).foregroundStyle(Palette.muted)
+          }
+
+          Spacer(minLength: 0)
+
+          Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Palette.muted)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(Palette.panel, in: .rect(cornerRadius: 16))
+      }
+      .accessibilityIdentifier("visor-switcher")
+    }
+  }
+
+  private func shown(_ link: LinkView) -> LinkMember? {
+    app.viewing ?? link.members.first { $0.url == link.selfURL }
+  }
+
+  private func status(_ now: LinkedNow?) -> String {
+    guard let now else { return "Checking" }
+
+    if let error = now.error { return error }
+
+    let working = now.items.filter { $0.status == .running }.count
+    let waiting = now.items.filter { $0.status == .approval || $0.status == .blocked || $0.question != nil }.count
+
+    return (["Online"] + [working > 0 ? "\(working) working" : nil, waiting > 0 ? "\(waiting) need you" : nil])
+      .compactMap { $0 }.joined(separator: " · ")
   }
 }
 
@@ -334,35 +505,42 @@ extension View {
 
   /// Where each pushed route goes.
   func routes() -> some View {
-    navigationDestination(for: Route.self) { route in
-      switch route {
-      case .conversation(let key): ConversationView(key: key)
-      case .linked(let key, let instance): ConversationView(key: key, instance: instance)
-      case .needsYou: NeedsYouView()
-      case .archived: ArchivedView()
-      case .chats: ChatsView()
-      case .todos: TodosView()
-      case .calendar: CalendarView()
-      case .code: CodeView()
-      case .work: WorkView()
-      case .folder(let folder): FolderView(folder: folder)
-      case .file(let folder, let path): FileView(folder: folder, path: path)
-      case .jira: JiraView()
-      case .jiraIssue(let key): JiraIssueView(key: key)
-      case .github: GithubView()
-      case .pull(let repository, let number): PullView(repository: repository, number: number)
-      case .pullFiles(let repository, let number): PullFilesView(repository: repository, number: number)
-      case .run(let repository, let id): RunView(repository: repository, id: id)
-      case .settings: SettingsView()
-      case .customizeHome: CustomizeHomeView()
-      case .servers: ServersView()
-      case .server(let id, let name): ServerDetailView(id: id, name: name)
-      case .editor(let folder, let path): EditorScreen(folder: folder, path: path)
-      case .sidebarSettings: SidebarSettingsView()
-      case .terminal(let id): TerminalScreen.shell(id)
-      case .terminals: TerminalsView()
-      case .rexTerminal(let session, let block, _): TerminalScreen(source: .rex(session: session, block: block))
-      }
+    navigationDestination(for: Route.self) { RouteScreen(route: $0) }
+  }
+}
+
+/// The screen a route shows.
+struct RouteScreen: View {
+  let route: Route
+
+  var body: some View {
+    switch route {
+    case .conversation(let key): ConversationView(key: key)
+    case .linked(let key, let instance): ConversationView(key: key, instance: instance)
+    case .needsYou: NeedsYouView()
+    case .archived: ArchivedView()
+    case .chats: ChatsView()
+    case .todos: TodosView()
+    case .calendar: CalendarView()
+    case .code: CodeView()
+    case .work: WorkView()
+    case .folder(let folder): FolderView(folder: folder)
+    case .file(let folder, let path): FileView(folder: folder, path: path)
+    case .jira: JiraView()
+    case .jiraIssue(let key): JiraIssueView(key: key)
+    case .github: GithubView()
+    case .pull(let repository, let number): PullView(repository: repository, number: number)
+    case .pullFiles(let repository, let number): PullFilesView(repository: repository, number: number)
+    case .run(let repository, let id): RunView(repository: repository, id: id)
+    case .settings: SettingsView()
+    case .customizeHome: CustomizeHomeView()
+    case .servers: ServersView()
+    case .server(let id, let name): ServerDetailView(id: id, name: name)
+    case .editor(let folder, let path): EditorScreen(folder: folder, path: path)
+    case .navigationSettings: NavigationSettingsView()
+    case .terminal(let id): TerminalScreen.shell(id)
+    case .terminals: TerminalsView()
+    case .rexTerminal(let session, let block, _): TerminalScreen(source: .rex(session: session, block: block))
     }
   }
 }

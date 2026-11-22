@@ -1,42 +1,6 @@
 import SwiftUI
 import VisorKit
 
-struct LinkedInstanceRow: View {
-  let instance: LinkMember
-  let now: LinkedNow?
-
-  var body: some View {
-    HStack(spacing: 12) {
-      InstanceBadge(instance: instance)
-
-      VStack(alignment: .leading, spacing: 1) {
-        Text(instance.name).foregroundStyle(Palette.text)
-        Text(status).font(.caption).foregroundStyle(now?.error == nil ? Palette.dim : Palette.red).lineLimit(1)
-      }
-
-      Spacer(minLength: 0)
-
-      if let count = waiting, count > 0 {
-        Text("\(count)").font(.subheadline.monospacedDigit()).foregroundStyle(Palette.yellow)
-      }
-    }
-  }
-
-  private var waiting: Int? {
-    now?.items.filter { $0.status == .approval || $0.status == .blocked || $0.question != nil }.count
-  }
-
-  private var status: String {
-    guard let now else { return "Checking" }
-
-    if let error = now.error { return error }
-
-    let working = now.items.filter { $0.status == .running }.count
-
-    return working == 0 ? "Online" : "Online · \(working) working"
-  }
-}
-
 struct LinkedItemRow: View {
   let item: LinkedItem
 

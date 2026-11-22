@@ -184,7 +184,7 @@ struct SentinelView: View {
     guard let chat = voiceChat else { return }
 
     close()
-    app.path = [.conversation(chat.key)]
+    app.show([.conversation(chat.key)])
   }
 
   private func close() {

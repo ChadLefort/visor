@@ -78,6 +78,7 @@ struct EditorScreen: View {
     .animation(.snappy, value: editor.selected)
     .navigationTitle((path as NSString).lastPathComponent)
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar(.hidden, for: .tabBar)
     .sheet(item: $editor.composing) { CommentComposer(request: $0, editor: editor).failureAlert() }
     .sheet(item: Binding(get: { editor.reading.map(Reading.init) }, set: { editor.reading = $0?.id })) {
       CommentThreadSheet(id: $0.id, editor: editor).failureAlert()

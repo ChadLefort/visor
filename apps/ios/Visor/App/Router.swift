@@ -35,7 +35,7 @@ enum Route: Hashable {
   case server(String, String)
   /// A file in the web app's editor.
   case editor(CodeFolder, String)
-  case sidebarSettings
+  case navigationSettings
 }
 
 extension DeepLink {
@@ -87,9 +87,9 @@ extension AppModel {
       path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
     case .reply(let key):
       replying = key
-      path = [.conversation(key)]
+      show([.conversation(key)])
     default:
-      if let routes = link.routes { path = routes }
+      if let routes = link.routes { show(routes) }
     }
   }
 }

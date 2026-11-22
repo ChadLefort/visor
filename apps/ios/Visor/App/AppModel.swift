@@ -5,7 +5,7 @@ import UIKit
 import VisorKit
 
 /// The app's connection to Visor, shared by every screen: who's signed in, which Visor is shown, and
-/// where the one navigation stack stands. What it shows is read by the stores it holds.
+/// which tab is open with where each tab's stack stands. What it shows is read by the stores it holds.
 @Observable
 final class AppModel {
   /// The one model, which intents from widgets, controls and notifications reach.
@@ -34,7 +34,10 @@ final class AppModel {
   /// A pairing in progress: the server and its CA, waiting for the owner's sign-in.
   var pairing: Server?
 
-  var path: [Route] = []
+  /// The tab picked; Home stands in for one that left the tab bar.
+  var tab: Place = .home
+  /// Each tab's own stack.
+  var paths: [Place: [Route]] = [:]
   var sidebarOpen = false
   var paletteOpen = false
   /// A new chat the palette asked Home's composer to start, perhaps in a project.
@@ -80,6 +83,37 @@ final class AppModel {
       connect(VisorClient(server: server, cookie: SavedSession.cookie))
     } else {
       signedOut = true
+    }
+  }
+
+  /// The tab bar's places: Home, then the owner's picks that are on and set up on the Visor shown.
+  var tabs: [Place] { PlaceStore.shared.bar(off: dashboard?.sidebar?.off ?? []).filter(available) }
+
+  var shownTab: Place { tabs.contains(tab) ? tab : .home }
+
+  /// The stack of the tab on screen, which screens push onto.
+  var path: [Route] {
+    get { paths[shownTab] ?? [] }
+    set { paths[shownTab] = newValue }
+  }
+
+  /// Opens screens as a link names them from Home. One that starts at a tab's place opens in that
+  /// tab; anything else opens in the tab on screen, in place of what it had open. None is Home.
+  func show(_ routes: [Route]) {
+    sidebarOpen = false
+
+    guard let root = routes.first else {
+      tab = .home
+      paths[.home] = []
+
+      return
+    }
+
+    if let place = Place(root: root), tabs.contains(place) {
+      tab = place
+      paths[place] = Array(routes.dropFirst())
+    } else {
+      path = routes
     }
   }
 
@@ -346,7 +380,7 @@ final class AppModel {
       }
 
       viewing = instance
-      path = []
+      leaveTabs()
       show(linked)
     } catch {
       failure = LinkedGroup.problem(error, instance: instance)
@@ -359,8 +393,14 @@ final class AppModel {
     viewing = nil
     self.ownVisor = nil
     ownURL = nil
-    path = []
+    leaveTabs()
     show(ownVisor)
+  }
+
+  /// Another Visor's places start afresh, on Home.
+  private func leaveTabs() {
+    paths = [:]
+    tab = .home
   }
 
   /// A session on a linked instance, signing in there the first time.
@@ -392,7 +432,7 @@ final class AppModel {
       // A conversation on this phone's own Visor while another instance is shown: back home to it.
       if ownVisor != nil, instance.url == ownURL {
         switchHome()
-        path = [.conversation(key)]
+        show([.conversation(key)])
 
         return
       }
