@@ -84,8 +84,12 @@ struct HeartbeatWhenSection: View {
         }
       }
 
-      pace("Check every", key: "everyMinutes", options: HeartbeatLimits.server.every, fallback: 30)
-      pace("At most one message every", key: "quietMinutes", options: HeartbeatLimits.server.quiet, fallback: 120)
+      pace(
+        "Check every", key: "everyMinutes", options: HeartbeatLimits.server.every,
+        fallback: HeartbeatLimits.server.defaults.every)
+      pace(
+        "At most one message every", key: "quietMinutes", options: HeartbeatLimits.server.quiet,
+        fallback: HeartbeatLimits.server.defaults.quiet)
     } header: {
       HStack {
         Text("When")
@@ -149,14 +153,10 @@ struct HeartbeatWindowRow: View {
 struct HeartbeatWatchSection: View {
   let store: HeartbeatStore
 
-  private static let sources = [
-    ("tickets", "Tickets"), ("pulls", "Pull requests"), ("feedback", "Fix PR feedback"), ("calendar", "Calendar"),
-  ]
-
   var body: some View {
     Section("Watch") {
-      ForEach(Self.sources, id: \.0) { id, label in
-        Toggle(label, isOn: Binding(get: { store.sources.contains(id) }, set: { set(id, $0) }))
+      ForEach(HeartbeatLimits.server.sources, id: \.id) { source in
+        Toggle(source.label, isOn: Binding(get: { store.sources.contains(source.id) }, set: { set(source.id, $0) }))
       }
     }
     .listRowBackground(Palette.panel)
@@ -164,7 +164,7 @@ struct HeartbeatWatchSection: View {
 
   // Kept in the web's order, so turning one off and on again isn't a change.
   private func set(_ id: String, _ on: Bool) {
-    let chosen = Self.sources.map(\.0).filter { $0 == id ? on : store.sources.contains($0) }
+    let chosen = HeartbeatLimits.server.sources.map(\.id).filter { $0 == id ? on : store.sources.contains($0) }
 
     store.stage("sources", .array(chosen.map(JSONValue.string)))
   }
@@ -222,15 +222,5 @@ struct HeartbeatChecksSection: View {
 }
 
 enum HeartbeatOutcome {
-  static func text(_ outcome: String) -> String {
-    switch outcome {
-    case "sent": "Sent a message"
-    case "quiet": "Stayed quiet"
-    case "nothing": "Nothing new"
-    case "held": "Holding for later"
-    case "failed": "Failed"
-    case "skipped": "Skipped"
-    default: outcome.capitalized
-    }
-  }
+  static func text(_ outcome: String) -> String { HeartbeatLimits.server.outcomes[outcome] ?? outcome.capitalized }
 }

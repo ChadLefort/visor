@@ -44,10 +44,11 @@ public struct VoiceNote: Sendable, Hashable {
 
   public init?(_ text: String) {
     guard
-      let match = text.firstMatch(of: /\s*<!-- voice:([a-f0-9]{32}) -->\s*$/)
+      let marker = Contract.regex(Contract.shared.voiceMarker), let match = text.firstMatch(of: marker),
+      let clip = match.output[1].substring
     else { return nil }
 
-    clip = String(match.1)
+    self.clip = String(clip)
     words = String(text[..<match.range.lowerBound]).replacing(/^🎙️\s*/, with: "")
       .trimmingCharacters(in: .whitespacesAndNewlines)
   }

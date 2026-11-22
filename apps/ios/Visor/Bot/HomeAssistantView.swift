@@ -65,7 +65,7 @@ struct HomeAssistantView: View {
 
   private var typedToken: String { token.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  private var tokenValid: Bool { token.isEmpty || typedToken.count >= 20 }
+  private var tokenValid: Bool { token.isEmpty || typedToken.count >= ServerLimits.server.homeAssistantToken }
 
   private func reset() {
     url = saved?.url ?? ""

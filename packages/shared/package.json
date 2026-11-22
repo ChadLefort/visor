@@ -138,11 +138,13 @@
     "./priority": "./src/priority.ts",
     "./planning": "./src/planning.ts",
     "./projects": "./src/projects.ts",
+    "./pull-stage": "./src/pull-stage.ts",
     "./push": "./src/push.ts",
     "./responses": "./src/responses.ts",
     "./send-notes": "./src/send-notes.ts",
     "./signature": "./src/signature.ts",
     "./settings": "./src/settings.ts",
+    "./search": "./src/search.ts",
     "./setup": "./src/setup.ts",
     "./shell-command": "./src/shell-command.ts",
     "./shell-quote": "./src/shell-quote.ts",
@@ -168,7 +170,8 @@
     "./web-shell": "./src/web-shell.ts",
     "./wire": "./src/wire.ts",
     "./workflow-config": "./src/workflow-config.ts",
-    "./workflow-policy": "./src/workflow-policy.ts"
+    "./workflow-policy": "./src/workflow-policy.ts",
+    "./work-stage": "./src/work-stage.ts"
   },
   "dependencies": {
     "@internationalized/date": "3.12.4",

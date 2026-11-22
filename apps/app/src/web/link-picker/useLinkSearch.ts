@@ -3,6 +3,7 @@ import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { type PlanningEvent, planningEvent } from '@visor/shared/planning';
+import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 
 import { calendarEventsOptions } from '@/web/calendar/hooks';
 import { useDashboardPart } from '@/web/data/dashboard';
@@ -12,10 +13,6 @@ import { useBoardIssuesOptions } from '@/web/jira/useBoardIssues';
 
 import { type PullResult, SUGGESTED, type TicketResult } from './link-choice';
 
-// Each search costs a Jira request or a gh process, so it waits for a pause and a few letters, as
-// the palette's does.
-const SEARCH_WAIT = 300;
-const SEARCH_MIN = 2;
 // Events a link is likely to mean: the last month's and the next three months'.
 const EVENTS_BEFORE = 30;
 const EVENTS_AFTER = 90;

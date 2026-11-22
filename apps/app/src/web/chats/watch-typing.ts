@@ -1,4 +1,6 @@
-import { eyeOf, IDLE_MS, REACH, readAlong } from '@/web/shared/sentinel-eye';
+import { IDLE_MS } from '@visor/brand/intro';
+
+import { eyeOf, REACH, readAlong } from '@/web/shared/sentinel-eye';
 
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 

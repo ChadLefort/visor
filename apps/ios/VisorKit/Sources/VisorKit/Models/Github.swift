@@ -6,29 +6,23 @@ public enum GithubCheckState: String, OpenEnum, Sendable, CaseIterable {
 
   public init(unknown: String) { self = .neutral }
 
-  /// Failing first, then running, so a summary never hides a problem.
-  public var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
-
-  public var label: String {
-    switch self {
-    case .failed: "Failed"
-    case .running: "Running"
-    case .none: "No checks yet"
-    case .neutral: "Skipped or cancelled"
-    case .passed: "Passed"
-    }
+  /// How a state reads as a check's and as a run's or job's, and where it sorts, as `CHECK_STATE`
+  /// gives them.
+  struct Words: Decodable, Sendable {
+    let label: String
+    let runLabel: String
+    let order: Int
   }
+
+  private var words: Words? { Contract.shared.checkStates[rawValue] }
+
+  /// Failing first, then running, so a summary never hides a problem.
+  public var order: Int { words?.order ?? 0 }
+
+  public var label: String { words?.label ?? rawValue }
 
   /// How a run or job's state reads, as GitHub words it.
-  public var runLabel: String {
-    switch self {
-    case .failed: "Failed"
-    case .running: "In progress"
-    case .none: "Queued"
-    case .neutral: "Skipped or cancelled"
-    case .passed: "Succeeded"
-    }
-  }
+  public var runLabel: String { words?.runLabel ?? rawValue }
 }
 
 /// Open, closed or merged; anything else reads as open.
@@ -90,34 +84,31 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   /// What its stage says in words.
   public var statusLabel: String { Self.statusLabel(state: state, draft: draft, review: review) }
 
+  // Open and not a draft reads as its review; otherwise as its state, a draft counting as one.
+  private static func closed(_ state: PullState, draft: Bool) -> String? {
+    state == .open ? (draft ? "draft" : nil) : state.rawValue
+  }
+
   static func stage(state: PullState, draft: Bool, review: PullReview) -> String {
-    switch state {
-    case .merged: return "merged"
-    case .closed: return "stopped"
-    case .open where draft: return "new"
-    case .open:
-      switch review {
-      case .approved: return "approved"
-      case .changes: return "changes"
-      case .required, .none: return "review"
-      }
-    }
+    let pulls = Contract.shared.pulls
+
+    return (closed(state, draft: draft).map { pulls.closedStages[$0] } ?? pulls.openStages[review.rawValue]) ?? "new"
   }
 
   static func statusLabel(state: PullState, draft: Bool, review: PullReview) -> String {
-    switch state {
-    case .merged: return "Merged"
-    case .closed: return "Closed"
-    case .open where draft: return "Draft"
-    case .open:
-      switch review {
-      case .approved: return "Approved"
-      case .changes: return "Changes requested"
-      case .required: return "Review required"
-      case .none: return "Open"
-      }
-    }
+    let pulls = Contract.shared.pulls
+
+    return (closed(state, draft: draft).map { pulls.stateLabels[$0] } ?? pulls.openLabels[review.rawValue]) ?? ""
   }
+}
+
+/// How a pull request's stage and its words follow from its state and review, as the web's
+/// `packages/shared/src/pull-stage.ts` has them.
+struct PullTables: Decodable, Sendable {
+  let openStages: [String: String]
+  let closedStages: [String: String]
+  let openLabels: [String: String]
+  let stateLabels: [String: String]
 }
 
 /// The owner's open pull requests and the ones waiting on their review.

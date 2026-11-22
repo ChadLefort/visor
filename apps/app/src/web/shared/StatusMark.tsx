@@ -1,7 +1,6 @@
+import type { WorkStage } from '@visor/shared/work-stage';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
-
-import type { WorkStage } from './stage';
 import './assets/stage.css';
 
 /** A status's mark: a check once approved, as GitHub shows an approving review, else its color's dot. */

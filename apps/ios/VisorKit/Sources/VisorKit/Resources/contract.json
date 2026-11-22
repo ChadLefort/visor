@@ -4980,7 +4980,8 @@
     "todoNotes": 30000,
     "webLink": 2048,
     "links": 20,
-    "ticketSummary": 300
+    "ticketSummary": 300,
+    "homeAssistantToken": 20
   },
   "heartbeat": {
     "every": [
@@ -4995,7 +4996,37 @@
       240
     ],
     "windows": 6,
-    "instructions": 4000
+    "instructions": 4000,
+    "sources": [
+      {
+        "id": "tickets",
+        "label": "Tickets"
+      },
+      {
+        "id": "pulls",
+        "label": "Pull requests"
+      },
+      {
+        "id": "feedback",
+        "label": "Fix PR feedback"
+      },
+      {
+        "id": "calendar",
+        "label": "Calendar"
+      }
+    ],
+    "outcomes": {
+      "sent": "Sent a message",
+      "quiet": "Stayed quiet",
+      "nothing": "Nothing new",
+      "held": "Holding for later",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    },
+    "defaults": {
+      "every": 30,
+      "quiet": 120
+    }
   },
   "levels": {
     "usage": {
@@ -5578,5 +5609,153 @@
         "brightWhite": "#073642"
       }
     }
-  ]
+  ],
+  "checkStates": {
+    "failed": {
+      "label": "Failed",
+      "runLabel": "Failed",
+      "order": 0
+    },
+    "running": {
+      "label": "Running",
+      "runLabel": "In progress",
+      "order": 1
+    },
+    "none": {
+      "label": "No checks yet",
+      "runLabel": "Queued",
+      "order": 2
+    },
+    "neutral": {
+      "label": "Skipped or cancelled",
+      "runLabel": "Skipped or cancelled",
+      "order": 3
+    },
+    "passed": {
+      "label": "Passed",
+      "runLabel": "Succeeded",
+      "order": 4
+    }
+  },
+  "voiceMarker": "\\s*<!-- voice:([a-f0-9]{32}) -->\\s*$",
+  "highlightLength": 200000,
+  "githubImageLength": 8192,
+  "rail": {
+    "views": [
+      {
+        "id": "chat",
+        "locked": true
+      },
+      {
+        "id": "projects",
+        "locked": false
+      },
+      {
+        "id": "conversation",
+        "locked": true
+      },
+      {
+        "id": "todos",
+        "locked": false
+      },
+      {
+        "id": "calendar",
+        "locked": false
+      },
+      {
+        "id": "code",
+        "locked": false
+      },
+      {
+        "id": "github",
+        "locked": false,
+        "needs": "gh"
+      },
+      {
+        "id": "jira",
+        "locked": false,
+        "needs": "jira"
+      },
+      {
+        "id": "bot",
+        "locked": false
+      },
+      {
+        "id": "servers",
+        "locked": false
+      },
+      {
+        "id": "usage",
+        "locked": false
+      }
+    ],
+    "defaultOrder": [
+      "chat",
+      "bot",
+      "divider",
+      "conversation",
+      "todos",
+      "calendar",
+      "jira",
+      "divider",
+      "projects",
+      "code",
+      "github",
+      "divider",
+      "servers",
+      "usage"
+    ],
+    "divider": "divider"
+  },
+  "pulls": {
+    "openStages": {
+      "none": "review",
+      "required": "review",
+      "changes": "changes",
+      "approved": "approved"
+    },
+    "closedStages": {
+      "draft": "new",
+      "merged": "merged",
+      "closed": "stopped"
+    },
+    "openLabels": {
+      "none": "Open",
+      "required": "Review required",
+      "changes": "Changes requested",
+      "approved": "Approved"
+    },
+    "stateLabels": {
+      "open": "Open",
+      "draft": "Draft",
+      "merged": "Merged",
+      "closed": "Closed"
+    }
+  },
+  "weatherWords": {
+    "sunny": "sunny",
+    "clear-night": "clear",
+    "partlycloudy": "partly cloudy",
+    "cloudy": "cloudy",
+    "fog": "foggy",
+    "hail": "hail",
+    "lightning": "stormy",
+    "lightning-rainy": "stormy",
+    "pouring": "pouring",
+    "rainy": "rainy",
+    "snowy": "snowy",
+    "snowy-rainy": "sleet",
+    "windy": "windy",
+    "windy-variant": "windy",
+    "exceptional": "unusual weather"
+  },
+  "search": {
+    "waitMs": 300,
+    "min": 2
+  },
+  "typing": {
+    "letterMs": 110,
+    "idleMs": 1000
+  },
+  "presenceMs": 20000
 }

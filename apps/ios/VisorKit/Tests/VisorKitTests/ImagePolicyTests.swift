@@ -27,7 +27,9 @@ private struct GitHubImageCases: Decodable {
 
   for source in cases.refused { #expect(ImagePolicy.githubImage(source) == nil, "\(source)") }
 
-  #expect(ImagePolicy.githubImage(cases.allowed[0].source + "?" + String(repeating: "a", count: 8192)) == nil)
+  #expect(
+    ImagePolicy.githubImage(
+      cases.allowed[0].source + "?" + String(repeating: "a", count: Contract.shared.githubImageLength)) == nil)
 }
 
 @Test func githubLoadsItsPicturesThroughVisor() {

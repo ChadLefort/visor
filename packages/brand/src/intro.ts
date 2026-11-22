@@ -22,6 +22,12 @@ export const SPHERE = sphere();
 /** How many mark pixels the pupil looks to either side when it scans. */
 export const SENTINEL_REACH = 4;
 
+/** How long typed text takes per letter, which the pupil reads along with. */
+export const LETTER_MS = 110;
+
+/** How long the eye keeps looking down after the last letter before it looks back up. */
+export const IDLE_MS = 1000;
+
 // Out to one side a pixel a step, a beat there, and back to centre.
 const swing = (side: -1 | 1) =>
   Array.from(

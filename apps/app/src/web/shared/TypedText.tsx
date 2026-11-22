@@ -1,6 +1,5 @@
+import { LETTER_MS } from '@visor/brand/intro';
 import type { CSSProperties, FC } from 'react';
-
-import { LETTER_MS } from './sentinel-eye';
 
 import './assets/typed-text.css';
 

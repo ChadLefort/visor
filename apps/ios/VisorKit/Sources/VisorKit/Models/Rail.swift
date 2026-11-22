@@ -2,23 +2,28 @@
 /// its views in the owner's order, split into groups by dividers. `rail.fixtures.json` holds both to
 /// the same cases.
 public enum Rail {
-  public static let divider = "divider"
+  /// A view as the rail lists it: always on when it's locked, and offered only where what it reads is.
+  struct View: Decodable, Sendable {
+    let id: String
+    let locked: Bool
+    /// `gh` or `jira`.
+    let needs: String?
+  }
+
+  static var divider: String { Contract.shared.rail.divider }
 
   /// The views in the web's menu order, which a view the owner's order never lists follows.
-  public static let views = [
-    "chat", "projects", "conversation", "todos", "calendar", "code", "github", "jira", "bot", "servers", "usage",
-  ]
+  static var views: [String] { Contract.shared.rail.views.map(\.id) }
 
-  public static let defaultOrder = [
-    "chat", "bot", divider, "conversation", "todos", "calendar", "jira", divider, "projects", "code", "github",
-    divider, "servers", "usage",
-  ]
+  static var defaultOrder: [String] { Contract.shared.rail.defaultOrder }
 
   /// Whether a view is offered: on, as Chats and Development always are, with what it reads there.
   public static func shown(_ view: String, off: [String], gh: Bool, jira: Bool) -> Bool {
-    let on = view == "chat" || view == "conversation" || !off.contains(view)
+    guard let entry = Contract.shared.rail.views.first(where: { $0.id == view }) else { return false }
 
-    return on && (view != "github" || gh) && (view != "jira" || jira)
+    let on = entry.locked || !off.contains(view)
+
+    return on && (entry.needs != "gh" || gh) && (entry.needs != "jira" || jira)
   }
 
   /// The rail's groups between dividers, without the views left out or a group left empty.
@@ -45,4 +50,11 @@ public enum Rail {
 
     return listed + views.filter { !listed.contains($0) }
   }
+}
+
+/// The rail's views and the owner's default arrangement, from the contract.
+struct RailContract: Decodable, Sendable {
+  let views: [Rail.View]
+  let defaultOrder: [String]
+  let divider: String
 }

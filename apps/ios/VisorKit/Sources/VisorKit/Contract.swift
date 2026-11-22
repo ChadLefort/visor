@@ -26,6 +26,16 @@ struct Contract: Decodable, Sendable {
   let levels: Levels
   let instanceColors: [String]
   let visorService: String
+  let checkStates: [String: GithubCheckState.Words]
+  let voiceMarker: String
+  let highlightLength: Int
+  let githubImageLength: Int
+  let rail: RailContract
+  let pulls: PullTables
+  let weatherWords: [String: String]
+  let search: SearchPace
+  let typing: TypingPace
+  let presenceMs: Int
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.
@@ -74,6 +84,24 @@ struct TerminalContract: Decodable, Sendable {
 
     return min(max(value, limit.min), limit.max)
   }
+}
+
+/// How fast typed text types and the pupil reads along with it, as the web's `TypedText` and
+/// `sentinel-eye` pace them.
+public struct TypingPace: Decodable, Sendable {
+  let letterMs: Int
+  let idleMs: Int
+
+  /// How long each letter takes.
+  public static var letter: Duration { .milliseconds(Contract.shared.typing.letterMs) }
+  /// How long the pupil keeps looking down after the last letter.
+  public static var idle: Duration { .milliseconds(Contract.shared.typing.idleMs) }
+}
+
+/// How often an open conversation tells the server again that it's on screen, well inside the time
+/// the server trusts a report for.
+public enum PresencePace {
+  public static var every: Duration { .milliseconds(Contract.shared.presenceMs) }
 }
 
 /// One tone of the Sentinel mark: its colour, or none for the eye, which glows in the accent,
