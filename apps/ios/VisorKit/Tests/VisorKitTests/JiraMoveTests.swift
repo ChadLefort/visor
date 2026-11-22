@@ -32,7 +32,7 @@ private func reachesLikeTypeScript(_ item: ReachableCase) {
 }
 
 @Test func picksTheDropsTransitionAsTheWebDoes() throws {
-  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(nil))
+  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
   let issues: [JiraIssue] = try fixture("jira-board.json")
   let moves: [JiraTransition] = try fixture("jira-transitions.json")
   let issue = try #require(issues.first { $0.key == "TEST-415" })
@@ -46,7 +46,7 @@ private func reachesLikeTypeScript(_ item: ReachableCase) {
 }
 
 @Test func takesTheFirstTransitionToAStatus() throws {
-  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(nil))
+  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
   let issues: [JiraIssue] = try fixture("jira-board.json")
   let issue = try #require(issues.first { $0.key == "TEST-419" })
   let moves = [transition("31", "QA Passed"), transition("32", "QA Passed")]
@@ -56,7 +56,7 @@ private func reachesLikeTypeScript(_ item: ReachableCase) {
 }
 
 @Test func aMovedIssueGoesByItsNewStatusName() throws {
-  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(nil))
+  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
   let issues: [JiraIssue] = try fixture("jira-board.json")
   let issue = try #require(issues.first { $0.key == "TEST-415" })
   let moved = issue.moved(to: "QA Passed", category: "done")

@@ -4,7 +4,7 @@ import Testing
 @testable import VisorKit
 
 @Test func laysTheDemoBoardOutInItsColumns() throws {
-  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(nil))
+  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
   let issues: [JiraIssue] = try fixture("jira-board.json")
 
   // Done and Won't Do are mapped off the board, so its Done column leaves with them.
@@ -15,8 +15,20 @@ import Testing
   #expect(issues.filter { board.column(of: $0) == "Code Review" }.map(\.key) == ["TEST-412", "TEST-450"])
 }
 
+@Test func savesTheDefaultBoardAsZeroAndAnotherByItsId() throws {
+  let json =
+    #"{"settings":{"jiraBoard":{"id":1,"name":"Sprint","columns":[],"stages":{}},"jiraBoards":[{"id":7,"name":"Ops","columns":[],"stages":{}}]}}"#
+  let saved = try JSONDecoder().decode(JiraBoards.self, from: Data(json.utf8))
+
+  #expect(saved.boards.map(saved.choice(of:)) == [0, 7])
+  #expect(saved.board(chosen: 7)?.name == "Ops")
+  #expect(saved.board(chosen: 0)?.name == "Sprint")
+  // A board removed from Settings since it was chosen.
+  #expect(saved.board(chosen: 3)?.name == "Sprint")
+}
+
 @Test func showsOnlySubtasksThatLeftTheirParentsColumn() throws {
-  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(1))
+  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
   let issues: [JiraIssue] = try fixture("jira-board.json")
   let subtasks: [JiraIssue] = try fixture("jira-subtasks.json")
 
@@ -26,7 +38,7 @@ import Testing
 }
 
 @Test func readsAStatusesStageFromTheBoardThenItsName() throws {
-  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(nil))
+  let board = try #require(try fixture("jira-settings.json", as: JiraBoards.self).board(chosen: 0))
 
   #expect(board.stage(status: "In QA", category: nil) == "testing")
   #expect(board.stage(status: "Ready for QA", category: nil) == "review")

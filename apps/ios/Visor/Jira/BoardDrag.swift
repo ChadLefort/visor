@@ -25,9 +25,10 @@ final class BoardDrag {
   /// Each card's transitions, by its key and the status they were read from.
   private var reads: [String: [JiraTransition]] = [:]
 
+  // A dialog doesn't open while the system's drag is still settling the drop.
   var choosing: Binding<Bool> {
     Binding {
-      self.choice != nil
+      self.choice != nil && !self.carrying
     } set: {
       if !$0 { self.choice = nil }
     }
@@ -44,8 +45,7 @@ final class BoardDrag {
   func read(_ issue: JiraIssue, _ client: VisorClient) async throws -> [JiraTransition] {
     if let known = transitions(of: issue) { return known }
 
-    let read = try await client.get(
-      "/api/jira/issues/\(VisorClient.escape(issue.key))/transitions", as: [JiraTransition].self)
+    let read = try await client.transitions(of: issue.key)
 
     reads["\(issue.key) \(issue.status)"] = read
 

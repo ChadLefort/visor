@@ -22,7 +22,7 @@ struct JiraView: View {
   /// How far the board is scrolled and how far apart its columns start, to snap back to one.
   @State private var scrolled = BoardScroll()
 
-  private var board: JiraBoard? { boards?.board(chosen == 0 ? nil : chosen) }
+  private var board: JiraBoard? { boards?.board(chosen: chosen) }
 
   var body: some View {
     content
@@ -167,7 +167,7 @@ struct JiraView: View {
       if let boards, boards.boards.count > 1 {
         Picker("Board", selection: $chosen) {
           ForEach(boards.boards, id: \.id) { item in
-            Text(item.name).tag(item.id == boards.boards.first?.id ? 0 : item.id ?? 0)
+            Text(item.name).tag(boards.choice(of: item))
           }
         }
         .pickerStyle(.menu)
@@ -234,8 +234,6 @@ struct JiraView: View {
     }
   }
 
-  // MARK: Moving cards
-
   /// A card lifted: reads where it can go while it's carried, so the columns can say before it lands.
   private func lift(_ issue: JiraIssue?) {
     drag.lifted = issue
@@ -288,11 +286,7 @@ struct JiraView: View {
       case .stays: break
       case .unreachable: drag.refuse(noted, "Jira has no move from \(issue.status) to \(column).")
       case .move(let move): await take(move, for: issue, noting: noted)
-      case .choose(let moves):
-        // A dialog doesn't open while the drop is still settling.
-        for _ in 0..<10 where drag.carrying { try? await Task.sleep(for: .milliseconds(100)) }
-
-        drag.choice = .init(issue: issue, column: noted, moves: moves)
+      case .choose(let moves): drag.choice = .init(issue: issue, column: noted, moves: moves)
       }
     }
   }
@@ -307,9 +301,8 @@ struct JiraView: View {
     drag.dropped += 1
 
     do {
-      try await client.send("/api/jira/issues/\(VisorClient.escape(issue.key))/transitions", ["id": move.id])
+      try await client.move(issue.key, by: move)
     } catch is CancellationError {
-    } catch let error as URLError where error.code == .cancelled {
     } catch {
       drag.refuse(column, "Couldn't move \(issue.key) to \(move.status): \(error.localizedDescription)")
     }
@@ -318,8 +311,6 @@ struct JiraView: View {
     await load()
     drag.moves[issue.key] = nil
   }
-
-  // MARK: Reading
 
   /// The saved boards, and the chosen one's issues and the sub-tasks that left their parents' columns.
   private struct Board {
@@ -335,10 +326,8 @@ struct JiraView: View {
   private func load() async {
     await reading.load(app.client) { client in
       let saved = try await client.get("/api/settings", as: JiraBoards.self)
-      let board = saved.board(chosen == 0 ? nil : chosen)
-      // The default board reads without naming it, as the web asks for it.
-      let named = board.flatMap { $0.id == saved.boards.first?.id ? nil : $0.id }
-      let query = { (base: String) in named.map { VisorClient.path(base, ["board": String($0)]) } ?? base }
+      let choice = saved.board(chosen: chosen).map(saved.choice(of:)) ?? 0
+      let query = { (base: String) in choice == 0 ? base : VisorClient.path(base, ["board": String(choice)]) }
       let issuesPath = query("/api/jira/issues/board")
       let subtasksPath = query("/api/jira/issues/board/subtasks")
 
@@ -352,7 +341,6 @@ struct JiraView: View {
   }
 }
 
-/// Where the board is scrolled, in the scroll view's own offsets, and the columns' pitch.
 private struct BoardScroll: Equatable {
   var offset: CGFloat = 0
   var inset: CGFloat = 0
@@ -369,10 +357,8 @@ private struct BoardScroll: Equatable {
     pitch = Self.width(geometry.containerSize.width) + 12
   }
 
-  /// The offset that puts a column's start where a swipe would have left it.
   func start(of column: Int) -> CGFloat { CGFloat(column) * pitch - inset }
 
-  /// The column nearest where the board is, and its start.
   var nearestIndex: Int { max(0, Int(((offset + inset) / pitch).rounded())) }
   var nearest: CGFloat { start(of: nearestIndex) }
 }

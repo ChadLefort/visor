@@ -54,7 +54,7 @@ struct JiraMoveSheet: View {
       }
       .task {
         await transitions.load(app.client) {
-          try await $0.get("/api/jira/issues/\(VisorClient.escape(key))/transitions", as: [JiraTransition].self)
+          try await $0.transitions(of: key)
         }
       }
     }
@@ -74,7 +74,7 @@ struct JiraMoveSheet: View {
     defer { moving = nil }
 
     let moved: Void? = await app.attempt("Couldn't move \(key) to \(move.status)") {
-      try await $0.send("/api/jira/issues/\(key)/transitions", ["id": move.id])
+      try await $0.move(key, by: move)
     }
 
     guard moved != nil else { return }

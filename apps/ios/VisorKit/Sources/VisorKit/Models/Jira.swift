@@ -314,6 +314,21 @@ public struct JiraBoards: Decodable, Sendable, Hashable {
     boards = ([saved.jiraBoard] + (saved.jiraBoards ?? [])).filter { seen.insert($0.id).inserted }
   }
 
-  /// The board with Jira's id `id`, or the default one.
-  public func board(_ id: Int?) -> JiraBoard? { boards.first { $0.id == id } ?? boards.first }
+  /// The board a saved choice names, or the default one.
+  public func board(chosen: Int) -> JiraBoard? { boards.first { choice(of: $0) == chosen } ?? boards.first }
+
+  /// The choice the app saves for a board: 0 for the default, which reads without naming it, as the
+  /// web asks for it, else Jira's id.
+  public func choice(of board: JiraBoard) -> Int { board.id == boards.first?.id ? 0 : board.id ?? 0 }
+}
+
+extension VisorClient {
+  /// Where Jira's workflow lets an issue move from its status now.
+  public func transitions(of key: String) async throws -> [JiraTransition] {
+    try await get("/api/jira/issues/\(Self.escape(key))/transitions", as: [JiraTransition].self)
+  }
+
+  public func move(_ key: String, by transition: JiraTransition) async throws {
+    try await send("/api/jira/issues/\(Self.escape(key))/transitions", ["id": transition.id])
+  }
 }

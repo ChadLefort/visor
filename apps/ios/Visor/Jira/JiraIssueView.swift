@@ -268,7 +268,7 @@ struct JiraIssueView: View {
 
     // The stage colours come from the board's lanes; without them the issue shows in the default ones.
     if board == nil, let client = app.client {
-      board = (try? await client.get("/api/settings", as: JiraBoards.self))?.board(chosenBoard == 0 ? nil : chosenBoard)
+      board = (try? await client.get("/api/settings", as: JiraBoards.self))?.board(chosen: chosenBoard)
     }
   }
 
