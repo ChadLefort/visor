@@ -1,8 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import { PANE_CHECK_PATH, PANE_SEEN_KEEP_MS } from '@visor/shared/browser-pane-relay';
+import {
+  PANE_CHECK_PATH,
+  PANE_SEEN_KEEP_MS,
+  type PaneSeen,
+} from '@visor/shared/browser-pane-relay';
 
-import { createPaneViews, type PaneSeen } from './pane-views';
+import { createPaneViews } from './pane-views';
 
 const home = 'http://127.0.0.1:3141';
 const partition = 'persist:visor-linked-0123456789abcdef-0123456789abcdef';

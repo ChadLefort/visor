@@ -2,11 +2,8 @@ import {
   PANE_CHECK_PATH,
   PANE_SEEN_KEEP_MS,
   PaneNonceSchema,
-  type PaneSeenSchema,
+  type PaneSeen,
 } from '@visor/shared/browser-pane-relay';
-import type * as z from 'zod/mini';
-
-export type PaneSeen = z.output<typeof PaneSeenSchema>;
 
 const MAX_BURNED = 256;
 const MAX_REPORTING = 16;

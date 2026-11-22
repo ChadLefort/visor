@@ -17,6 +17,7 @@ import { openBeszel } from '@/server/beszel/service';
 import { createBrowserExtension } from '@/server/browser-extension/service';
 import { type ConnectedTabControl } from '@/server/browser-extension/tools';
 import { createBrowserActions } from '@/server/browser/actions';
+import { createPaneHost } from '@/server/browser/relay/host';
 import { createCalendarActions } from '@/server/calendar/actions';
 import {
   createCalendarFeature,
@@ -908,6 +909,13 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   opened.connectedTabs = browserExtension.control;
 
+  const paneHost = createPaneHost({
+    endpoint: core.tools.desktopBrowsers.endpoint,
+    origin: core.config.origin,
+    readSettings: core.readSettings,
+    link: instances.link,
+  });
+
   const homepage = createHomepageService({
     row: core.secrets('homepage'),
     items: async () => conversationsOf(await dashboard()),
@@ -942,6 +950,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     dashboard,
     ...instances,
     browserExtension,
+    paneHost,
     homepage,
   };
 };
@@ -1337,6 +1346,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     return {
       ...opened,
       frame,
+      paneHost: parts.paneHost,
       needs,
       close: () => {
         frame.close();

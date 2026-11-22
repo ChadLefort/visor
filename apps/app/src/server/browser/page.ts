@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
+import type { PanePageRefusal } from '@visor/shared/browser-pane-relay';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import escapeStringRegexp from 'escape-string-regexp';
 import type { LRUCache } from 'lru-cache';
@@ -147,7 +148,7 @@ const address = (value: unknown) => {
   return text(value, MAX_ADDRESS);
 };
 
-export const frame = async (cdp: Cdp): Promise<Frame> => {
+const frame = async (cdp: Cdp): Promise<Frame> => {
   const root = record(record(await cdp.send('Page.getFrameTree')).frameTree);
   const current = record(root.frame);
 
@@ -225,20 +226,33 @@ const REFUSALS = {
     'That is a number field, which only a one-time code fills, so nothing was filled. Use the page’s own controls with screen_click, or ask the owner to fill it.',
   'input-type':
     'That input takes a date, a choice, a file or another value that isn’t typed text, so nothing was filled. Use the page’s own controls with screen_click.',
-} as const;
+} as const satisfies Record<PanePageRefusal, string>;
 
 /** The page refused an action for one of REFUSALS' reasons; its message holds nothing from the page. */
-export class Refused extends Error {}
+export class Refused extends Error {
+  constructor(
+    message: string,
+    readonly reason?: PanePageRefusal,
+  ) {
+    super(message);
+  }
+}
+
+/** The page isn't one of this conversation's, or isn't on the web any more. */
+export class PageNotFound extends Error {}
+
+/** A node from a snapshot of a document the page no longer shows. */
+export class StaleNode extends Error {}
 
 const isReason = (answer: unknown): answer is keyof typeof REFUSALS =>
   typeof answer === 'string' && Object.hasOwn(REFUSALS, answer);
 
 const refusal = (answer: unknown) =>
-  new Refused(
-    isReason(answer)
-      ? REFUSALS[answer]
-      : 'Chrome refused the action, so nothing happened. Take a fresh screen_snapshot and try again.',
-  );
+  isReason(answer)
+    ? new Refused(REFUSALS[answer], answer)
+    : new Refused(
+        'Chrome refused the action, so nothing happened. Take a fresh screen_snapshot and try again.',
+      );
 
 export type Scope = ScopeState & { config: BrowserConfig };
 
@@ -347,7 +361,9 @@ export const withPage = async <T>(
   const page = (await pages(config, signal)).find((item) => item.id === pageId);
 
   if (!page)
-    throw new Error('Browser page not found. List this conversation’s screens with screen_list.');
+    throw new PageNotFound(
+      'Browser page not found. List this conversation’s screens with screen_list.',
+    );
 
   const cdp = await connect(page.debuggerUrl, signal ?? AbortSignal.timeout(10000), {
     ...(maxBytes ? { maxBytes } : {}),
@@ -408,6 +424,40 @@ export const timedStep = async <T>(tool: string, work: () => Promise<T>, url: st
   }
 };
 
+/** Navigates one of the conversation's pages; neither where it was nor where it goes may be refused. */
+export const navigatePage = async (
+  config: BrowserConfig,
+  pageId: string,
+  value: string,
+  signal: AbortSignal | undefined,
+) => {
+  const { href: url } = webUrl(value, config);
+
+  browserEndpoint(config);
+
+  return withPage(config, pageId, signal, async (cdp) => {
+    const latest = await frame(cdp);
+
+    webUrl(latest.url, config);
+
+    await timedStep(
+      'screen_navigate',
+      async () => {
+        const result = record(await cdp.send('Page.navigate', { url }));
+
+        if (result.errorText) throw new NavigationFailed(result.errorText);
+      },
+      url,
+    );
+
+    const after = await frame(cdp);
+
+    webUrl(after.url, config);
+
+    return 'navigation requested; take a fresh snapshot to verify the rendered destination';
+  });
+};
+
 const isolatedWorld = async (cdp: Cdp, frameId: string) => {
   const world = record(
     await cdp.send('Page.createIsolatedWorld', {
@@ -458,14 +508,15 @@ export const mutate = async (
       Date.now() - observed.created > 120000 ||
       !sameFrame(current, observed.frame)
     )
-      throw new Error('Stale browser node. Take a fresh snapshot.');
+      throw new StaleNode('Stale browser node. Take a fresh snapshot.');
 
     const objectId = await isolatedObject(cdp, current.id, backendNodeId);
     const latest = await frame(cdp);
 
     webUrl(latest.url, config);
 
-    if (!sameFrame(latest, observed.frame)) throw new Error('Page changed. Take a fresh snapshot.');
+    if (!sameFrame(latest, observed.frame))
+      throw new StaleNode('Page changed. Take a fresh snapshot.');
 
     const result = record(
       await cdp.send('Runtime.callFunctionOn', {

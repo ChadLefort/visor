@@ -1,5 +1,6 @@
 import { DEFAULT_LAUNCH_COLORS, type LaunchColors } from '@visor/shared/appearance/launch-colors';
 import { DEFAULT_WINDOW_LOOK, type WindowLook } from '@visor/shared/appearance/window-look';
+import type { PaneSeen } from '@visor/shared/browser-pane-relay';
 import { DEFAULT_EDITOR_PREFERENCES, type EditorPreferences } from '@visor/shared/code/editor';
 import type { Instance, InstanceColor, InstanceIcon } from '@visor/shared/instances';
 
@@ -10,7 +11,6 @@ import type { DesktopInstance } from './interactions';
 import { launchPage } from './launch-page';
 import { createDesktopLifecycle, type DesktopLifetime } from './lifecycle';
 import { classifyNavigation, ownedOrigin } from './navigation';
-import type { PaneSeen } from './pane-views';
 import { createTrustedClaim } from './protocol';
 
 export type DesktopApplication = DesktopLifetime & {

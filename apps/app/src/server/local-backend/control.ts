@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { type Appearance, parseAppearance } from '@visor/shared/appearance/themes';
 import { readBoundedJson } from '@visor/shared/bounded-body';
-import { PaneSeenSchema } from '@visor/shared/browser-pane-relay';
+import { type PaneSeen, PaneSeenSchema } from '@visor/shared/browser-pane-relay';
 import { isMissing } from '@visor/shared/fs-errors';
 import { isLoopbackHost } from '@visor/shared/network';
 import * as z from 'zod';
@@ -44,8 +44,6 @@ type Descriptor = {
 };
 
 type SessionClaim = { claim: string; expiresAt: number };
-
-type PaneSeen = z.output<typeof PaneSeenSchema>;
 
 export type BackendClient = {
   origin: string;

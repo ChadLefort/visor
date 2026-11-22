@@ -25,6 +25,7 @@ import {
   createExtensionOwnerRoutes,
 } from '@/server/browser-extension/route';
 import { createConversationBrowserRoutes } from '@/server/browser/conversation-route';
+import { createPaneCheckRoutes } from '@/server/browser/relay/check-route';
 import { createBrowserRoutes } from '@/server/browser/route';
 import { createCalendarRoutes } from '@/server/calendar/route';
 import { createFlowRoutes } from '@/server/chats/flow-route';
@@ -307,6 +308,8 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   api.use(gate(requestPolicy.host, config));
   // Extension requests need their own Origin and capability checks before the page's Origin gate.
   api.route(EXTENSION_CLIENT_PATH, createExtensionClientRoutes(app.browserExtension));
+  // A pane sent here is a cross-site navigation, which the gates below would answer with a page.
+  api.route('/', createPaneCheckRoutes());
   api.use(gate(requestPolicy.foreignOrigin, config));
 
   api.route('/', createKeyedRoutes(app));

@@ -9,6 +9,7 @@ import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser-extension-control';
+import { PANE_LINK_PATH, PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { HOMEPAGE_STATUS_PATH } from '@visor/shared/integrations/homepage';
 import {
@@ -58,4 +59,7 @@ export const KEYED_PATHS = new Map([
   [LINK_EXTENSION_AUTHORIZE, 'POST'],
   [LINK_EXTENSION_CONTROL_LIST, 'POST'],
   [LINK_EXTENSION_CONTROL_EXECUTE, 'POST'],
+  ...Object.values(PANE_OPERATIONS).map(
+    ({ suffix }) => [`${PANE_LINK_PATH}${suffix}`, 'POST'] as const,
+  ),
 ]);

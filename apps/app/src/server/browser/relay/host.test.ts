@@ -1,0 +1,272 @@
+import { afterEach, expect, test } from 'bun:test';
+
+import { LINKED_PARTITION, type PaneSeen } from '@visor/shared/browser-pane-relay';
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import { createPaneHost } from './host';
+import { CAKE, fakeLink, fakePane, MAC, OTHER } from './pane.fixture';
+import { linkedPartition } from './partition';
+
+const stops: (() => void)[] = [];
+
+afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
+});
+
+const SITE = 'https://example.com/form';
+
+const setup = ({ on = true } = {}) => {
+  const links = fakeLink();
+  const settings = { linkedBrowserPane: on };
+  let seen = (_report: PaneSeen) => {};
+  const pane = fakePane(MAC, (report) => seen(report));
+
+  stops.push(pane.stop);
+
+  const host = createPaneHost({
+    endpoint: pane.endpoint,
+    origin: MAC,
+    readSettings: async () => settings,
+    link: links.link,
+    checkWaitMs: 300,
+  });
+
+  seen = host.seen;
+
+  const signal = () => AbortSignal.timeout(20_000);
+  const cake = links.headers(CAKE);
+
+  // The window mounts a view for the tab Cake's board shows, as Cake's page does.
+  const opened = async (
+    partition: string | null = linkedPartition(CAKE, 'chat-a'),
+    url: string | undefined = SITE,
+  ) => {
+    const opening = host.open(cake, { conversation: 'chat-a', ...(url ? { url } : {}) }, signal());
+
+    const browser = await eventually(async () => {
+      const state = await host.state(cake, { conversations: ['chat-a'] }, signal());
+
+      return state && 'reply' in state ? state.reply.browsers['chat-a'] : undefined;
+    });
+
+    const view = pane.mount(browser.active, partition);
+
+    return { answer: await opening, view };
+  };
+
+  return { host, pane, links, settings, cake, signal, opened };
+};
+
+const reply = <T>(answer: { reply: T } | { refusal: unknown } | undefined) => {
+  if (!answer || !('reply' in answer))
+    throw new Error(`Expected a reply, got ${JSON.stringify(answer)}.`);
+
+  return answer.reply;
+};
+
+test("a view in the chat's own partition is admitted once, and every page operation works on it", async () => {
+  const { host, pane, cake, signal, opened } = setup();
+  const { answer, view } = await opened();
+  const { browser, screen } = reply(answer);
+
+  expect(browser.partition).toBe(linkedPartition(CAKE, 'chat-a'));
+  expect(LINKED_PARTITION.test(browser.partition)).toBe(true);
+  expect(screen).toBe(view.id);
+  expect(view.url).toBe(SITE);
+
+  const page = { conversation: 'chat-a', screen: view.id };
+
+  expect(reply(await host.list(cake, { conversation: 'chat-a' }, signal()))).toEqual({
+    pages: [{ screen: view.id, url: SITE }],
+  });
+
+  const { text } = reply(await host.snapshot(cake, page, signal()));
+
+  expect(text).toContain('button "Save" [e1]');
+  expect(reply(await host.click(cake, { ...page, node: 'e1' }, signal())).text).toContain(
+    'clicked',
+  );
+  expect(
+    reply(await host.type(cake, { ...page, node: 'e1', text: 'hello' }, signal())).text,
+  ).toContain('filled');
+  expect(
+    reply(await host.navigate(cake, { ...page, url: 'https://example.com/next' }, signal())).text,
+  ).toContain('navigation requested');
+  expect(view.url).toBe('https://example.com/next');
+
+  const shot = reply(await host.screenshot(cake, page, signal()));
+
+  expect(shot).toMatchObject({ width: 1, height: 1 });
+  expect(shot.image.startsWith('iVBORw0KGgo')).toBe(true);
+
+  // A second open reuses the admitted view without asking the host again.
+  reply(await host.open(cake, { conversation: 'chat-a', url: SITE }, signal()));
+  expect(pane.checks).toEqual([view.id]);
+});
+
+test('a marked view the host never reports is left untouched, and open ends in pane-missing', async () => {
+  const { pane, opened } = setup();
+
+  pane.behaviour.report = () => {};
+
+  const { answer, view } = await opened();
+
+  expect(answer).toEqual({ refusal: { code: 'pane-missing' } });
+  expect(pane.checks).toEqual([view.id]);
+  expect(view.url).toBe('about:blank');
+  expect(pane.commands.filter((command) => command.view === view.id).map((c) => c.method)).toEqual([
+    'Page.navigate',
+  ]);
+});
+
+test('a view made in any other partition is never admitted, whatever its title says', async () => {
+  for (const partition of [
+    linkedPartition(CAKE, 'chat-b'),
+    linkedPartition(OTHER, 'chat-a'),
+    'persist:visor-_general',
+    'persist:visor-ap-1234',
+    null,
+  ]) {
+    const { opened } = setup();
+
+    expect((await opened(partition)).answer).toEqual({ refusal: { code: 'pane-missing' } });
+  }
+});
+
+test('only the first report for a nonce, made while the backend waits, counts', async () => {
+  const late = setup();
+
+  late.pane.behaviour.report = (view, nonce) => {
+    setTimeout(() => late.host.seen({ nonce, view: view.view, partition: view.partition }), 600);
+  };
+
+  expect((await late.opened()).answer).toEqual({ refusal: { code: 'pane-missing' } });
+
+  const twice = setup();
+
+  twice.pane.behaviour.report = (view, nonce) => {
+    twice.host.seen({ nonce, view: view.view, partition: 'persist:visor-_general' });
+    twice.host.seen({ nonce, view: view.view, partition: view.partition });
+  };
+
+  expect((await twice.opened()).answer).toEqual({ refusal: { code: 'pane-missing' } });
+
+  // Nobody waits for this one, so nothing happens.
+  twice.host.seen({ nonce: '0'.repeat(32), view: 1, partition: linkedPartition(CAKE, 'chat-a') });
+});
+
+test('the report alone decides, even when the check navigation itself fails', async () => {
+  const { pane, opened } = setup();
+
+  pane.behaviour.checkAnswer = 'error';
+
+  expect('reply' in (await opened()).answer!).toBe(true);
+});
+
+test("another pane's screen is not this chat's", async () => {
+  const { host, pane, links, cake, signal, opened } = setup();
+  const { view } = await opened();
+  const own = pane.mount('mac-tab', 'persist:visor-_general');
+
+  own.url = 'https://example.com/mac';
+
+  for (const screen of [own.id, view.id]) {
+    const other = screen === own.id ? cake : links.headers(OTHER);
+
+    expect(await host.snapshot(other, { conversation: 'chat-a', screen }, signal())).toEqual({
+      refusal: { code: 'not-found' },
+    });
+  }
+
+  expect(await host.snapshot(cake, { conversation: 'chat-b', screen: view.id }, signal())).toEqual({
+    refusal: { code: 'not-found' },
+  });
+});
+
+test('local addresses never open, and a page that moved to loopback is out of reach', async () => {
+  const { host, cake, signal, opened } = setup();
+  const { view } = await opened();
+
+  for (const url of ['file:///etc/hosts', 'http://127.0.0.1:9433/json', 'http://localhost:3141/']) {
+    expect(await host.open(cake, { conversation: 'chat-a', url }, signal())).toEqual({
+      refusal: { code: 'refused', reason: 'address' },
+    });
+    expect(
+      await host.navigate(cake, { conversation: 'chat-a', screen: view.id, url }, signal()),
+    ).toEqual({
+      refusal: { code: 'refused', reason: 'address' },
+    });
+  }
+
+  view.url = 'http://127.0.0.1:3141/';
+
+  expect(await host.snapshot(cake, { conversation: 'chat-a', screen: view.id }, signal())).toEqual({
+    refusal: { code: 'not-found' },
+  });
+});
+
+test("the page's refusals and stale numbers come back as reasons", async () => {
+  const { host, pane, cake, signal, opened } = setup();
+  const { view } = await opened();
+  const page = { conversation: 'chat-a', screen: view.id };
+
+  expect(await host.click(cake, { ...page, node: 'e1' }, signal())).toEqual({
+    refusal: { code: 'refused', reason: 'stale' },
+  });
+
+  reply(await host.snapshot(cake, page, signal()));
+  pane.behaviour.answer = 'secret';
+
+  expect(await host.type(cake, { ...page, node: 'e1', text: 'x' }, signal())).toEqual({
+    refusal: { code: 'refused', reason: 'secret' },
+  });
+
+  pane.behaviour.answer = 'something-else';
+
+  expect(await host.click(cake, { ...page, node: 'e1' }, signal())).toEqual({
+    refusal: { code: 'failed' },
+  });
+});
+
+test('with the setting off every operation answers off, and a stranger gets nothing', async () => {
+  const { host, settings, cake, signal } = setup({ on: false });
+  const page = { conversation: 'chat-a', screen: 'view-1' };
+
+  const answers = await Promise.all([
+    host.open(cake, { conversation: 'chat-a' }, signal()),
+    host.state(cake, { conversations: ['chat-a'] }, signal()),
+    host.tab(cake, { conversation: 'chat-a', action: 'select', tab: 'x' }, signal()),
+    host.close(cake, { conversation: 'chat-a' }, signal()),
+    host.list(cake, { conversation: 'chat-a' }, signal()),
+    host.navigate(cake, { ...page, url: SITE }, signal()),
+    host.snapshot(cake, page, signal()),
+    host.screenshot(cake, page, signal()),
+    host.click(cake, { ...page, node: 'e1' }, signal()),
+    host.type(cake, { ...page, node: 'e1', text: 'x' }, signal()),
+  ]);
+
+  for (const answer of answers) expect(answer).toEqual({ refusal: { code: 'off' } });
+
+  settings.linkedBrowserPane = true;
+
+  expect(
+    await host.list(
+      new Headers({ authorization: 'Bearer pil_nobody' }),
+      { conversation: 'chat-a' },
+      signal(),
+    ),
+  ).toBeUndefined();
+});
+
+test('a member that leaves the link loses its panes', async () => {
+  const { host, links, cake, signal, opened } = setup();
+
+  await opened();
+  links.members.splice(links.members.indexOf(CAKE), 1);
+
+  expect(await host.list(cake, { conversation: 'chat-a' }, signal())).toBeUndefined();
+
+  links.members.push(CAKE);
+
+  expect(reply(await host.list(cake, { conversation: 'chat-a' }, signal()))).toEqual({ pages: [] });
+});

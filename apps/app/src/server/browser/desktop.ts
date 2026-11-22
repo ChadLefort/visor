@@ -16,7 +16,10 @@ type Tab = { id: string; url: string; title: string; favicon?: string };
 
 type DesktopBrowser = { id: string; url: string; tabs: Tab[]; active: string };
 
-type Target = { id: string; title: string; url: string; favicon?: string; debuggerUrl: URL };
+export type Target = { id: string; title: string; url: string; favicon?: string; debuggerUrl: URL };
+
+/** Whether a marked target may be the owner's pane, asked before it's recorded. */
+type Admit = (target: Target, owner: string, signal: AbortSignal) => Promise<boolean>;
 
 type Entry = { id: string; tabs: (Tab & { targetId?: string })[]; active: string };
 
@@ -31,6 +34,9 @@ type Registry = {
   origin: URL;
   browsers: Map<string, Entry>;
   favicons: LRUCache<string, true>;
+  admit?: Admit;
+  /** The targets each owner's admit took, which a view keeps since it never changes partition. */
+  admitted: Map<string, Set<string>>;
 };
 
 const MAX_FAVICONS = 500;
@@ -72,6 +78,14 @@ const listTargets = async (origin: URL, signal: AbortSignal): Promise<Target[]> 
 /** The window never rendered the pane, as when the chat isn't open in it. */
 export class PaneMissing extends Error {}
 
+/** A tab that isn't one of this browser's, or a browser closed meanwhile. */
+export class UnknownTab extends Error {}
+
+const paneMissing = () =>
+  new PaneMissing(
+    "The browser pane didn't appear. Open this chat in the Visor window, or set a Chrome endpoint.",
+  );
+
 // A tab's history starts at its marked page, even in a view a closed tab left with its own.
 // A build that refuses the reset still opens the tab, keeping the old back history.
 const startHistory = async (target: Target, signal: AbortSignal) => {
@@ -103,19 +117,29 @@ const findTarget = async ({ origin }: Registry, tabId: string, signal: AbortSign
       })
     ).find((item) => item.title === desktopBrowserMarker(tabId));
 
-    if (target) {
-      await startHistory(target, signal);
-
-      return target;
-    }
+    if (target) return target;
 
     await Bun.sleep(250);
     signal.throwIfAborted();
   }
 
-  throw new PaneMissing(
-    "The browser pane didn't appear. Open this chat in the Visor window, or set a Chrome endpoint.",
-  );
+  throw paneMissing();
+};
+
+// Admitted before its history is reset, so a target that is turned down is left as it was.
+const ownTarget = async (registry: Registry, owner: string, tabId: string, signal: AbortSignal) => {
+  const target = await findTarget(registry, tabId, signal);
+  const admitted = registry.admitted.get(owner) ?? new Set<string>();
+
+  if (registry.admit && !admitted.has(target.id)) {
+    if (!(await registry.admit(target, owner, signal))) throw paneMissing();
+
+    registry.admitted.set(owner, admitted.add(target.id));
+  }
+
+  await startHistory(target, signal);
+
+  return target;
 };
 
 // A pane that never appeared leaves no entry, so the next open asks for a fresh one.
@@ -126,7 +150,7 @@ const shownTarget = async (
   signal: AbortSignal,
 ) => {
   try {
-    return await findTarget(registry, entry.active, signal);
+    return await ownTarget(registry, owner, entry.active, signal);
   } catch (error) {
     if (registry.browsers.get(owner) === entry) registry.browsers.delete(owner);
 
@@ -234,7 +258,7 @@ const changeTab = async (
   const entry = registry.browsers.get(owner);
 
   if (!entry || !TAB_ID.test(tab) || !tab.startsWith(entry.id))
-    throw new Error('That tab is not part of this browser.');
+    throw new UnknownTab('That tab is not part of this browser.');
 
   const known = entry.tabs.some((item) => item.id === tab);
 
@@ -258,13 +282,13 @@ const changeTab = async (
     return;
   }
 
-  if (!known && action !== 'add') throw new Error('That tab is not part of this browser.');
+  if (!known && action !== 'add') throw new UnknownTab('That tab is not part of this browser.');
 
-  const target = known ? undefined : await findTarget(registry, tab, signal);
+  const target = known ? undefined : await ownTarget(registry, owner, tab, signal);
   // Read again: a refresh may have replaced the entry while the tab's page was found.
   const current = registry.browsers.get(owner);
 
-  if (!current) throw new Error('This browser was closed.');
+  if (!current) throw new UnknownTab('This browser was closed.');
 
   registry.browsers.set(owner, {
     ...current,
@@ -417,11 +441,16 @@ const publicBrowser = (entry: Entry): DesktopBrowser => ({
   active: entry.active,
 });
 
-export const createDesktopBrowsers = (endpoint = DESKTOP_ENDPOINT) => {
+export const createDesktopBrowsers = (
+  endpoint = DESKTOP_ENDPOINT,
+  { admit }: { admit?: Admit } = {},
+) => {
   const registry: Registry = {
     origin: endpointUrl(endpoint),
     browsers: new Map(),
     favicons: new LRUCache({ max: MAX_FAVICONS }),
+    admitted: new Map(),
+    ...(admit ? { admit } : {}),
   };
 
   const { browsers } = registry;
@@ -472,6 +501,7 @@ export const createDesktopBrowsers = (endpoint = DESKTOP_ENDPOINT) => {
     },
     stop: (owner: string) => {
       browsers.delete(owner);
+      registry.admitted.delete(owner);
     },
   };
 };

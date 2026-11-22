@@ -16,7 +16,6 @@ import { type ShownSize, sizedScreenshot } from '@/server/images/screenshot';
 import type { SandboxRule } from '@/server/sandbox/rules';
 import { textOutput } from '@/server/tools/text-output';
 
-import { NavigationFailed, record } from './cdp';
 import {
   bootTool,
   deviceScreenshot,
@@ -31,8 +30,8 @@ import {
   type BrowserConfig,
   browserEndpoint,
   capture,
-  frame,
   mutate,
+  navigatePage,
   nodeParameter,
   output,
   type PageMemory,
@@ -236,35 +235,13 @@ const navigateTool = ({ config, privateValues, observations }: Scope) =>
     }),
     executionMode: 'sequential',
     execute: async (args, _api, context) => {
-      const { href: url } = webUrl(args.url, config);
-
-      browserEndpoint(config);
+      webUrl(args.url, config);
       observations.delete(pageOf(args.screen));
 
-      return withPage(config, pageOf(args.screen), context.abortSignal, async (cdp) => {
-        const latest = await frame(cdp);
-
-        webUrl(latest.url, config);
-
-        await timedStep(
-          'screen_navigate',
-          async () => {
-            const result = record(await cdp.send('Page.navigate', { url }));
-
-            if (result.errorText) throw new NavigationFailed(result.errorText);
-          },
-          url,
-        );
-
-        const after = await frame(cdp);
-
-        webUrl(after.url, config);
-
-        return output(
-          privateValues,
-          'navigation requested; take a fresh snapshot to verify the rendered destination',
-        );
-      });
+      return output(
+        privateValues,
+        await navigatePage(config, pageOf(args.screen), args.url, context.abortSignal),
+      );
     },
   });
 

@@ -573,6 +573,7 @@ const startControl = async (runtime: Runtime, root: string) => {
       if (timing.environment) noteLaunchEnvironment(timing.environment);
     },
     paneHost: paneHostOf(runtime),
+    paneSeen: (seen) => runtime.app.paneHost.seen(seen),
     // The control transport drains itself after its shutdown response has flushed.
     shutdown: drainRuntime,
     closed: endIfNotRestarting,

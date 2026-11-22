@@ -1,10 +1,10 @@
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type { PaneSeen } from '@visor/shared/browser-pane-relay';
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
 import type { DesktopApplication } from '../src/desktop/host';
-import type { PaneSeen } from '../src/desktop/pane-views';
 import { shareBackend } from '../src/server/local-backend/cli';
 import { type BackendClient, connectBackend } from '../src/server/local-backend/control';
 import { type BackendLaunchOptions, ensureBackend } from '../src/server/local-backend/launch';

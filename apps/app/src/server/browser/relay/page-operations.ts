@@ -1,0 +1,108 @@
+import type { PaneResponse } from '@visor/shared/browser-pane-relay';
+
+import {
+  capture,
+  mutate,
+  navigatePage,
+  pages,
+  safeUrl,
+  type Scope,
+  SCREENSHOT_BYTES,
+  SNAPSHOT_BYTES,
+  snapshotPage,
+  withPage,
+} from '@/server/browser/page';
+import { sizedScreenshot } from '@/server/images/screenshot';
+
+// Under the snapshot reply's limit, leaving room for its JSON.
+const MAX_SNAPSHOT_CHARS = 512 * 1024;
+
+// The shrunk screenshot's base64, under the screenshot reply's limit.
+const MAX_IMAGE_CHARS = 1_280_000;
+
+/** A reply that won't fit the link's limit for it. */
+export class ReplyTooLarge extends Error {}
+
+const textOf = ({ output }: { output: { text: string }[] }) =>
+  output.map((item) => item.text).join('\n');
+
+/** The page tools' steps, run for a linked instance on one of its own panes here. */
+export const listPages = async (
+  scope: Scope,
+  signal: AbortSignal,
+): Promise<PaneResponse<'list'>> => ({
+  pages: (await pages(scope.config, signal)).map((page) => ({
+    screen: page.id,
+    url: safeUrl(page.url),
+  })),
+});
+
+export const navigateScreen = async (
+  scope: Scope,
+  screen: string,
+  url: string,
+  signal: AbortSignal,
+): Promise<PaneResponse<'navigate'>> => {
+  scope.observations.delete(screen);
+
+  return { text: await navigatePage(scope.config, screen, url, signal) };
+};
+
+export const snapshotScreen = async (
+  scope: Scope,
+  screen: string,
+  options: { interactive?: boolean; within?: string; changes?: boolean },
+  signal: AbortSignal,
+): Promise<PaneResponse<'snapshot'>> => {
+  const text = textOf(
+    await withPage(
+      scope.config,
+      screen,
+      signal,
+      (cdp, current) => snapshotPage(scope, screen, cdp, current, options),
+      SNAPSHOT_BYTES,
+    ),
+  );
+
+  if (text.length > MAX_SNAPSHOT_CHARS) throw new ReplyTooLarge();
+
+  return { text };
+};
+
+// Shrunk here to what a model takes; a page the shrinker could only fit as a JPEG is too large.
+export const screenshotScreen = async (
+  scope: Scope,
+  screen: string,
+  signal: AbortSignal,
+): Promise<PaneResponse<'screenshot'>> => {
+  const data = await withPage(scope.config, screen, signal, capture, SCREENSHOT_BYTES);
+  const { result, size } = await sizedScreenshot(data, 'Chrome');
+  const image = result.output?.[0];
+
+  if (result.isError || image?.type !== 'image' || !size)
+    throw new Error('Chrome returned an unreadable screenshot.');
+
+  if (image.mimeType !== 'image/png' || image.data.length > MAX_IMAGE_CHARS)
+    throw new ReplyTooLarge();
+
+  return { image: image.data, width: size.width, height: size.height };
+};
+
+export const clickScreen = async (
+  scope: Scope,
+  screen: string,
+  node: string,
+  signal: AbortSignal,
+): Promise<PaneResponse<'click'>> => ({
+  text: textOf(await mutate(scope, screen, node, 'click', '', signal)),
+});
+
+export const typeScreen = async (
+  scope: Scope,
+  screen: string,
+  node: string,
+  text: string,
+  signal: AbortSignal,
+): Promise<PaneResponse<'type'>> => ({
+  text: textOf(await mutate(scope, screen, node, 'fill', text, signal)),
+});
