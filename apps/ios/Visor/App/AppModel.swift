@@ -42,13 +42,8 @@ final class AppModel {
   var paletteOpen = false
   /// The new chat composer, open over the tab shown while this is set, perhaps in a project.
   var compose: NewChatRequest?
-  var sentinelOpen = false
-  /// Sentinel's button is held down: Sentinel listens until it's let go, then sends.
-  var sentinelHeld = false
-  /// The Action button asked Sentinel to listen, once it opens or again while it's open.
-  var sentinelCalled = 0
-  /// The conversation whose composer opens once it shows, as a Live Activity's Reply asks.
-  var replying: String?
+  /// Sentinel open over everything, and how it was asked to listen; nil while it's closed.
+  var sentinel: SentinelRequest?
   var failure: String?
   /// Counts the times the app came to the front or the network changed, for screens with streams of
   /// their own to reconnect.

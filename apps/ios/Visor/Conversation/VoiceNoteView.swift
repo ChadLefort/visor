@@ -43,8 +43,7 @@ final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
 
     if Self.playing !== self { Self.playing?.pause() }
 
-    try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-    try AVAudioSession.sharedInstance().setActive(true)
+    try AudioSession.start(.voiceNote)
     player?.currentTime = position
     player?.play()
     Self.playing = self

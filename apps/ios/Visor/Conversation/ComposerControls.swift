@@ -14,7 +14,7 @@ struct ComposerInput: View {
       field
 
       Button {
-        app.sentinelOpen = true
+        app.openSentinel()
       } label: {
         // Sentinel, as on the button beside the tabs.
         SentinelMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)

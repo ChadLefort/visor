@@ -5,7 +5,7 @@ import VisorKit
 /// Siri on this phone's own Visor, which fail out loud rather than leave the owner thinking it worked.
 struct IntentHandler: VisorIntentHandler {
   func talk() {
-    AppModel.shared.sentinelCalled += 1
+    AppModel.shared.summonSentinel()
     AppModel.shared.open(.sentinel)
   }
 

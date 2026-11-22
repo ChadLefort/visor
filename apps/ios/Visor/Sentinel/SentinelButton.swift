@@ -40,7 +40,7 @@ struct SentinelButton: View {
         // After `onEnded` has had its turn, so only a cancelled touch is still down here.
         Task { if touching { cancel() } }
       }
-      .sensoryFeedback(.impact(weight: .medium), trigger: app.sentinelHeld) { _, held in held }
+      .sensoryFeedback(.impact(weight: .medium), trigger: app.sentinel?.listening == .whileHeld) { _, held in held }
       .accessibilityElement()
       .accessibilityLabel("Ask Visor")
       .accessibilityAddTraits(.isButton)
@@ -48,10 +48,7 @@ struct SentinelButton: View {
       .accessibilityAction { type() }
       .accessibilityAction(named: "Type") { type() }
       // VoiceOver can't hold, so Talk listens until a pause, as the Action button's ask does.
-      .accessibilityAction(named: "Talk") {
-        app.sentinelCalled += 1
-        app.sentinelOpen = true
-      }
+      .accessibilityAction(named: "Talk") { app.summonSentinel() }
       .background(SlotHider(tabs: app.tabs))
   }
 
@@ -64,8 +61,7 @@ struct SentinelButton: View {
 
       guard !Task.isCancelled else { return }
 
-      app.sentinelHeld = true
-      app.sentinelOpen = true
+      app.holdSentinel()
     }
   }
 
@@ -73,8 +69,8 @@ struct SentinelButton: View {
     touching = false
     waiting?.cancel()
 
-    if app.sentinelHeld {
-      app.sentinelHeld = false
+    if app.sentinel?.listening == .whileHeld {
+      app.letGoOfSentinel()
     } else {
       type()
     }
@@ -83,7 +79,7 @@ struct SentinelButton: View {
   private func cancel() {
     touching = false
     waiting?.cancel()
-    app.sentinelHeld = false
+    app.letGoOfSentinel()
   }
 
   private func type() {

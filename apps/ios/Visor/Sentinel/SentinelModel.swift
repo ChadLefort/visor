@@ -291,7 +291,7 @@ final class SentinelModel {
     phase = .thinking
     levels = VoiceLevels.thinking
 
-    guard let client = app.client else { return }
+    guard let client = app.voiceClient else { return }
 
     do {
       let speech = try await session.ask(text, client: client)

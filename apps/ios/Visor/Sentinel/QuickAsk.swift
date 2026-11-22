@@ -90,7 +90,7 @@ final class QuickAsk {
     state.levels = VoiceLevels.thinking
     think()
 
-    guard let client = AppModel.shared.client else { return finish("Open Visor to sign in.") }
+    guard let client = AppModel.shared.voiceClient else { return finish("Open Visor to sign in.") }
 
     do {
       let speech = try await session.ask(said, client: client)

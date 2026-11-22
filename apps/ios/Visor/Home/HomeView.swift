@@ -103,7 +103,7 @@ struct HomeView: View {
   private var greeting: some View {
     VStack(spacing: 14) {
       Button {
-        app.sentinelOpen = true
+        app.openSentinel()
       } label: {
         SentinelMark(look: eye.look).frame(width: 112)
       }
