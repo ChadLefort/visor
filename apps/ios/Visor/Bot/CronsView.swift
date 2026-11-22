@@ -79,7 +79,6 @@ struct CronRow: View {
     }
   }
 
-  // Turned off, it has no next run, whatever the dashboard said before.
   private var next: String {
     guard enabled else { return "Off" }
 

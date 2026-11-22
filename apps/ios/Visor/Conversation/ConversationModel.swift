@@ -125,7 +125,6 @@ final class ConversationModel {
     }
   }
 
-  // Set only when a reply starts or is stored, not on every word of one.
   private func follow(_ snapshot: ConversationSnapshot) {
     let next =
       replies?.following(snapshot.messages, partial: snapshot.partial)
@@ -146,7 +145,6 @@ final class ConversationModel {
     return typing
   }
 
-  // Rebuilt only when the messages or running tools change, not on every word of a reply.
   private func rebuildIfChanged(_ snapshot: ConversationSnapshot) {
     let next =
       [

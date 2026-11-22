@@ -103,7 +103,6 @@ struct WorkView: View {
     return seen
   }
 
-  // What needs the owner first, then what's working, then the most recent.
   private static func first(_ a: Ticket, _ b: Ticket, _ waiting: Set<String>) -> Bool {
     let rank = { (ticket: Ticket) -> Int in
       if waiting.contains(ticket.key) { return 0 }

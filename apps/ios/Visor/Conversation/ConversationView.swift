@@ -121,7 +121,7 @@ struct ConversationView: View {
     .onChange(of: app.wakes) { model.reconnect() }
     .simultaneousGesture(TapGesture().onEnded { composing = false })
     .screenBackground()
-    // Within a screen of the end counts as at the latest message.
+    // Within 120 points of the end counts as at the latest message.
     .onScrollGeometryChange(for: Bool.self) { geometry in
       geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 120
     } action: { _, isNear in

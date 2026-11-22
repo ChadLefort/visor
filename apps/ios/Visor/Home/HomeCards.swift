@@ -331,7 +331,6 @@ struct WeatherCard: View {
 
   private func degrees(_ value: Double) -> String { "\(Int(value.rounded()))°" }
 
-  // The weather now, on its way.
   private var ghost: some View {
     HStack(spacing: 16) {
       Image(systemName: "cloud.sun").font(.system(size: 40))

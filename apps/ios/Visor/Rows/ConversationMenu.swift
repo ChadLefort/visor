@@ -86,7 +86,6 @@ struct SnoozeOptions: View {
     Button("Next week") { app.snooze(key, until: Self.next(9).addingTimeInterval(7 * 86_400)) }
   }
 
-  // The hour's next time: today's, unless it has passed.
   private static func next(_ hour: Int) -> Date {
     let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
 

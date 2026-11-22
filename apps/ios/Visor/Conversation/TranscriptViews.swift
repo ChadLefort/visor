@@ -130,7 +130,6 @@ struct StandaloneTool: View {
     if let result = call.result, let note = VoiceNote(ToolPresentation.readable(result.text)) {
       VoiceNoteView(note: note).underAssistant()
     } else if (call.result?.images ?? []).isEmpty {
-      // A call meant to be seen, like a question, reads as its own row, as the web shows it.
       ToolCallRow(call: call)
         .onTapGesture { shown = true }
         .background(Palette.panel, in: .rect(cornerRadius: 14))

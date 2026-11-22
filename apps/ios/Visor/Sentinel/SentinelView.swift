@@ -123,7 +123,6 @@ struct SentinelView: View {
     .onDisappear { model.stop() }
   }
 
-  // The button shows while the held mic is on: everything but resting and a failure.
   private var holdable: Bool {
     switch model.phase {
     case .ready, .listening, .thinking, .speaking: true
@@ -160,7 +159,6 @@ struct SentinelView: View {
       .accessibilityAddTraits(.isButton)
   }
 
-  // This button, or Sentinel's beside the tabs that opened it.
   private var held: Bool { holding || app.sentinel?.listening == .whileHeld }
 
   private func note(_ text: String) -> some View {

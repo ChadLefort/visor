@@ -15,7 +15,6 @@ final class SentinelEye {
 
   var still: Bool { UIAccessibility.isReduceMotionEnabled }
 
-  // A whole pixel toward the target, or none once there.
   private static func unit(_ gap: CGFloat) -> CGFloat { gap > 0 ? 1 : gap < 0 ? -1 : 0 }
 
   func look(_ x: CGFloat, _ y: CGFloat) {
