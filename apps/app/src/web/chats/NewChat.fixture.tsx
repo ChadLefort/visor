@@ -51,7 +51,7 @@ const model: ModelOption = {
 client.setQueryData(SESSION_KEY, {
   authenticated: true,
   requiresAuth: true,
-  owner: { id: 'owner', username: 'owner', name: 'Chad' },
+  owner: { id: 'owner', username: 'owner', name: 'Chell' },
 });
 client.setQueryData(SETTINGS_KEY, settingsFixture);
 client.setQueryData(DASHBOARD_KEY, {

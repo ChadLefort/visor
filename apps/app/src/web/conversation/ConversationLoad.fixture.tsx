@@ -129,7 +129,7 @@ const snapshot: ConversationSnapshot = {
 client.setQueryData(SESSION_KEY, {
   authenticated: true,
   requiresAuth: true,
-  owner: { id: 'owner', username: 'owner', name: 'Chad' },
+  owner: { id: 'owner', username: 'owner', name: 'Chell' },
 });
 client.setQueryData(SETTINGS_KEY, settingsFixture);
 

@@ -93,7 +93,7 @@ export const fixtureHomeEvents: HomeCalendarEvent[] = [
 export const fixtureGoogleEvents: GoogleCalendarEvent[] = [
   {
     id: 'google:owner@example.com|review',
-    calendar: { id: 'owner@example.com', name: 'Chad' },
+    calendar: { id: 'owner@example.com', name: 'Chell' },
     title: 'Quarterly review',
     description:
       'Numbers first.<br><a href="https://meet.example.test/q2" onclick="steal()">Join the call</a><script>steal()</script>',

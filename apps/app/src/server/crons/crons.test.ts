@@ -878,7 +878,7 @@ test('a general chat makes, changes, lists and deletes crons, and a project chat
       () =>
         fauxToolCall('cron_save', {
           name: 'Take out the recycling',
-          prompt: 'Remind Chad to take out the recycling.',
+          prompt: 'Remind Chell to take out the recycling.',
           schedule: { kind: 'weekly', days: [6], times: ['09:00'] },
           timeZone: 'America/Chicago',
           discord: 'dm',
@@ -898,7 +898,7 @@ test('a general chat makes, changes, lists and deletes crons, and a project chat
   expect(made).toContain('posts to Discord DMs');
   expect(changed).toContain('Take out the recycling (off)');
   expect(changed).not.toContain('Discord');
-  expect(changed).toContain('Remind Chad to take out the recycling.');
+  expect(changed).toContain('Remind Chell to take out the recycling.');
   expect(listed).toContain('Saturdays at 9:00 AM, America/Chicago');
   expect(deleted).toContain('Deleted cron-');
   expect((await app.dashboard()).crons).toEqual([]);

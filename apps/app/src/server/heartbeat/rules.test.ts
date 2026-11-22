@@ -94,7 +94,7 @@ const pull = (overrides: Partial<GithubPull>): GithubPull => ({
   number: 7,
   title: 'Fix login',
   url: 'https://github.com/acme/site/pull/7',
-  author: 'chad',
+  author: 'chell',
   draft: false,
   state: 'open',
   branch: 'fix-login',
@@ -113,7 +113,7 @@ const pull = (overrides: Partial<GithubPull>): GithubPull => ({
 
 test('pull requests name their state, and drafts and closed ones are left out', () => {
   const signals = pullSignals({
-    login: 'chad',
+    login: 'chell',
     authored: [
       pull({ checks: 'failed', review: 'changes' }),
       pull({ number: 8, draft: true, checks: 'failed' }),

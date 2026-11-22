@@ -47,9 +47,9 @@ test('scripts run with their arguments and .env, and a slow one is stopped', asy
   const scripts = createScripts({ folder });
 
   expect(await scripts.list()).toEqual(['greet.ts', 'slow.sh', 'stubborn.sh']);
-  expect(await scripts.run('greet.ts', { args: ['Chad'] })).toEqual({
+  expect(await scripts.run('greet.ts', { args: ['Chell'] })).toEqual({
     exitCode: 0,
-    stdout: 'hi Chad from the cottage\n',
+    stdout: 'hi Chell from the cottage\n',
     stderr: '',
     timedOut: false,
   });

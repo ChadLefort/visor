@@ -7,14 +7,14 @@ import { parseVerdicts, reviewPrompt } from './prompt';
 const memory = {
   id: 'memory',
   name: 'Bot memory',
-  entries: ['Chad prefers short replies.', 'Standups are at 9.\nOn Mondays too.'],
+  entries: ['Chell prefers short replies.', 'Standups are at 9.\nOn Mondays too.'],
   stamp: 'stamp',
 };
 
 test('the prompt numbers the entries from 1 and asks for JSON only', () => {
   const prompt = reviewPrompt(memory);
 
-  expect(prompt).toContain('1. Chad prefers short replies.');
+  expect(prompt).toContain('1. Chell prefers short replies.');
   expect(prompt).toContain('2. Standups are at 9.\nOn Mondays too.');
   expect(prompt).toContain('Reply with only a JSON array');
   expect(prompt).toContain('Nobody is watching this chat live');

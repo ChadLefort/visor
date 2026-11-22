@@ -32,7 +32,7 @@ const instance = async (url: string, ownerId: string) => {
 
   const root = await harness.root(context);
   let clock = Date.parse('2026-03-01T12:00:00.000Z');
-  const owner = { id: ownerId, name: 'Chad', username: 'chad' };
+  const owner = { id: ownerId, name: 'Chell', username: 'chell' };
   const options = { harness: () => harness, root: () => root, context, owner, now: () => clock };
   const moved: { id: string; before: CalendarEvent['time']; after: CalendarEvent['time'] }[] = [];
   const retired: string[] = [];

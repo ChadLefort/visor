@@ -20,7 +20,7 @@ const renderToStaticMarkup = (node: ReactNode) => {
   client.setQueryData(SESSION_KEY, {
     authenticated: true,
     requiresAuth: true,
-    owner: { id: 'owner-1', username: 'chad', name: 'Chad' },
+    owner: { id: 'owner-1', username: 'chell', name: 'Chell' },
   });
 
   return renderMarkup(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
@@ -42,7 +42,7 @@ it('renders Markdown from both sides, keeping the line breaks people type', () =
   const text = '{"type":"doc","version":1,"content":[]}\n\nRun `bun test`\nthen **ship it**';
   const user = renderToStaticMarkup(<MessageItem message={{ id: 'u', role: 'user', text }} />);
 
-  expect(user).toContain('Chad');
+  expect(user).toContain('Chell');
   expect(user).toContain('Run <code>bun test</code><br/>');
   expect(user).toContain('<strong>ship it</strong>');
   expect(user).not.toContain('Original ticket document');

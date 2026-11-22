@@ -35,8 +35,8 @@ test('lists the calendars the agent sees, by name, and which it may add to', asy
         { id: 'agent@example.com', summary: 'agent@example.com', accessRole: 'owner' },
         {
           id: 'owner@example.com',
-          summary: 'Chad',
-          summaryOverride: 'Chad’s',
+          summary: 'Chell',
+          summaryOverride: 'Chell’s',
           accessRole: 'reader',
           backgroundColor: '#F691B2',
         },
@@ -54,7 +54,7 @@ test('lists the calendars the agent sees, by name, and which it may add to', asy
   // Google's color comes along only as #rrggbb.
   expect(await createGoogleCalendar(gws).calendars()).toEqual([
     { id: 'agent@example.com', name: 'agent@example.com', writable: true },
-    { id: 'owner@example.com', name: 'Chad’s', writable: false, color: '#f691b2' },
+    { id: 'owner@example.com', name: 'Chell’s', writable: false, color: '#f691b2' },
     { id: 'team@group.calendar.google.com', name: 'Team', writable: true },
     { id: 'busy@example.com', name: 'busy@example.com', writable: false },
   ]);

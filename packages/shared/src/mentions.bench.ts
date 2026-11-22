@@ -34,7 +34,7 @@ const sources: MentionSources = {
 };
 
 const text =
-  '@anthropic/model-4:high look at @src/pricing/Card.tsx and @src/pricing/card.css, then ask @agent:2 what it found. Compare with @openai/model-7 and keep @docs/pricing.md in mind; email chad@example.test if stuck.';
+  '@anthropic/model-4:high look at @src/pricing/Card.tsx and @src/pricing/card.css, then ask @agent:2 what it found. Compare with @openai/model-7 and keep @docs/pricing.md in mind; email chell@example.test if stuck.';
 
 export const benchmarks: Record<string, () => unknown> = {
   'mentions: message intent': () => messageIntent(text, sources, 'medium'),

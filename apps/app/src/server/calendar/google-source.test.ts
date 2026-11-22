@@ -20,7 +20,7 @@ afterEach(async () => {
 });
 
 const AGENT: GoogleCalendar = { id: 'agent@example.com', name: 'Agent', writable: true };
-const OWNER: GoogleCalendar = { id: 'owner@example.com', name: 'Chad', writable: false };
+const OWNER: GoogleCalendar = { id: 'owner@example.com', name: 'Chell', writable: false };
 
 const googleEvent = (calendar: GoogleCalendar, title: string): GoogleCalendarEvent => ({
   id: `google:${calendar.id}|${title}`,
@@ -84,7 +84,7 @@ test('reads every Google calendar the agent sees beside Visor’s, once for ever
   const [read] = await Promise.all([sources.read(range), sources.read(range)]);
 
   expect(read.events).toEqual(fixtureEvents());
-  expect(read.google?.map((event) => event.title)).toEqual(['Agent’s event', 'Chad’s event']);
+  expect(read.google?.map((event) => event.title)).toEqual(['Agent’s event', 'Chell’s event']);
   expect(read.googleError).toBeUndefined();
   expect(google.asked).toEqual(['calendars', AGENT.id, OWNER.id]);
 });
@@ -94,7 +94,7 @@ test('a Google calendar that fails is named, and the rest still show', async () 
 
   expect(read.events).toEqual(fixtureEvents());
   expect(read.google?.map((event) => event.title)).toEqual(['Agent’s event']);
-  expect(read.googleError).toBe("Couldn't read Chad from Google.");
+  expect(read.googleError).toBe("Couldn't read Chell from Google.");
 
   const down = fakeGoogle();
 
@@ -131,7 +131,7 @@ test('hidden calendars stay out of the read, but the heartbeat’s read and the 
     calendars: [
       { key: 'pi', source: 'pi', name: 'Visor', writable: true, hidden: true },
       { key: `google:${AGENT.id}`, source: 'google', name: 'Agent', writable: true, hidden: false },
-      { key: `google:${OWNER.id}`, source: 'google', name: 'Chad', writable: false, hidden: true },
+      { key: `google:${OWNER.id}`, source: 'google', name: 'Chell', writable: false, hidden: true },
     ],
     // The owner's read-only calendar can't take new events, so they go to Visor.
     newEvents: 'pi',

@@ -17,7 +17,7 @@ const pull = (number: number, fields: Partial<GithubPull> = {}): GithubPull => (
   number,
   title: `PROJ-${number}: Change ${number}`,
   url: `https://github.com/example/storefront/pull/${number}`,
-  author: 'chad',
+  author: 'chell',
   draft: false,
   state: 'open',
   branch: `PROJ-${number}-change`,
@@ -95,7 +95,7 @@ const reviewing = Array.from({ length: 6 }, (_, index) =>
 );
 
 const input = {
-  pulls: { login: 'chad', authored, reviewing },
+  pulls: { login: 'chell', authored, reviewing },
   issues: Array.from({ length: 16 }, (_, index) => issue(index + 1)),
   board: DELIVERY_BOARD,
   shown: new Set(['PROJ-2', 'PROJ-5']),

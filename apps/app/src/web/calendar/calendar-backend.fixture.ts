@@ -65,7 +65,7 @@ const GOOGLE_CALENDARS = {
     {
       key: 'google:owner@example.com',
       source: 'google',
-      name: 'Chad',
+      name: 'Chell',
       writable: false,
       hidden: false,
       color: '#f691b2',

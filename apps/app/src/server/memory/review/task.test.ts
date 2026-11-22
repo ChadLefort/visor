@@ -31,7 +31,7 @@ const owner = { id: 'owner', username: 'owner', name: 'Owner' };
 const bot: ReviewMemory = {
   id: 'memory',
   name: 'Bot memory',
-  entries: ['Chad likes tea.', 'Standup is at 9.'],
+  entries: ['Chell likes tea.', 'Standup is at 9.'],
   stamp: 'bot-1',
 };
 
@@ -235,7 +235,7 @@ test('a memory whose chat fails or answers badly is passed over and checked next
     expect(run).toMatchObject({ outcome: 'reviewed', checked: 1, flagged: 1 });
     expect(run?.error).toContain('Bot memory');
     expect(state.review.seen).toEqual({ '/work/site': 'site-1' });
-    expect(verdictOf(state, 'memory', 'Chad likes tea.')).toBeUndefined();
+    expect(verdictOf(state, 'memory', 'Chell likes tea.')).toBeUndefined();
   }
 });
 

@@ -274,7 +274,7 @@ const imacUrl = 'https://pi-imac.example.com';
 
 const linkedTrio = async () => {
   const net = network();
-  const tower = await net.add(towerUrl, 'Tower', { name: 'Chad', password: 'hash-1' });
+  const tower = await net.add(towerUrl, 'Tower', { name: 'Chell', password: 'hash-1' });
 
   const macbook = await net.add(macbookUrl, 'MacBook', {
     name: 'Someone else',
@@ -333,8 +333,8 @@ test('joining takes the group’s settings and keeps its own where the group has
 
   const keys = { 'app.sidebar': ['Mod+b'] };
 
-  expect(macbook.values).toEqual({ name: 'Chad', password: 'hash-1', keybindings: keys });
-  expect(imac.values).toEqual({ name: 'Chad', password: 'hash-1', keybindings: keys });
+  expect(macbook.values).toEqual({ name: 'Chell', password: 'hash-1', keybindings: keys });
+  expect(imac.values).toEqual({ name: 'Chell', password: 'hash-1', keybindings: keys });
   expect(tower.values.keybindings).toEqual(keys);
   expect(tower.instances.map((member) => member.name)).toEqual(['MacBook', 'iMac']);
   expect(imac.instances.map((member) => member.name)).toEqual(['Tower', 'MacBook']);
@@ -429,10 +429,10 @@ test('with the leader away each keeps working, and the newer change wins when it
   const { tower, macbook, imac } = await linkedTrio();
 
   tower.online = false;
-  imac.values.name = 'Chad L';
+  imac.values.name = 'Chell L';
   await imac.tick();
-  expect(imac.values.name).toBe('Chad L');
-  macbook.values.name = 'Chad Lefort';
+  expect(imac.values.name).toBe('Chell L');
+  macbook.values.name = 'Chell Johnson';
   await macbook.tick();
 
   tower.online = true;
@@ -440,9 +440,9 @@ test('with the leader away each keeps working, and the newer change wins when it
   await macbook.tick();
   await tower.tick();
   expect([tower.values.name, imac.values.name, macbook.values.name]).toEqual([
-    'Chad Lefort',
-    'Chad Lefort',
-    'Chad Lefort',
+    'Chell Johnson',
+    'Chell Johnson',
+    'Chell Johnson',
   ]);
 });
 
@@ -725,7 +725,7 @@ test('a value turned down here isn’t taken or tried again until a newer one co
   await tower.tick();
   await macbook.tick();
   expect(macbook.rejections).toBe(1);
-  expect(macbook.values.name).toBe('Chad');
+  expect(macbook.values.name).toBe('Chell');
   expect(tower.values.name).toBe('Turned down');
 
   macbook.invalid = undefined;

@@ -533,7 +533,7 @@ it('a Google event shows in the month and opens read-only, with a link back to G
     )?.href,
     editable: dialog.querySelectorAll('input, textarea').length,
   }).toEqual({
-    facts: ['Apr 18 · 10:00 AM to 11:00 AM', 'Chad · Google'],
+    facts: ['Apr 18 · 10:00 AM to 11:00 AM', 'Chell · Google'],
     link: 'https://calendar.google.com/calendar/event?eid=review',
     editable: 0,
   });

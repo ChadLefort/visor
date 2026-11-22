@@ -139,9 +139,9 @@ it('propagates cancellation without leaking configuration diagnostics', async ()
 });
 
 it('reads one plain login address from the CLI config', () => {
-  expect(parseJiraLogin('server: https://example.atlassian.net\nlogin: chad@example.com\n')).toBe(
-    'chad@example.com',
+  expect(parseJiraLogin('server: https://example.atlassian.net\nlogin: chell@example.com\n')).toBe(
+    'chell@example.com',
   );
-  expect(parseJiraLogin('login: chad@example.com\nlogin: other@example.com')).toBeUndefined();
+  expect(parseJiraLogin('login: chell@example.com\nlogin: other@example.com')).toBeUndefined();
   expect(parseJiraLogin('login: not an address')).toBeUndefined();
 });

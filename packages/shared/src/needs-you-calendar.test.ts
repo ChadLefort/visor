@@ -383,7 +383,7 @@ test('Google events come in like Home Assistant’s and open by their own id', (
       google: [
         {
           id: 'google:owner@example.com|dentist',
-          calendar: { id: 'owner@example.com', name: 'Chad' },
+          calendar: { id: 'owner@example.com', name: 'Chell' },
           title: 'Dentist',
           reminder: '30m',
           time: { kind: 'timed', start: at(25), end: at(85) },
@@ -395,7 +395,7 @@ test('Google events come in like Home Assistant’s and open by their own id', (
   expect(need).toMatchObject({
     title: 'Dentist',
     action: 'In 25 min',
-    reason: 'Chad · until 4:25 PM',
+    reason: 'Chell · until 4:25 PM',
   });
   expect(need && calendarNeedPath(need.target)).toBe(
     '/calendar?date=2026-11-07&google=google%3Aowner%40example.com%7Cdentist',

@@ -56,7 +56,7 @@ const ticket = doc(
   ),
   paragraph(
     text('Ask '),
-    { type: 'mention', attrs: { id: '557058:abc-123', text: '@Chad Lefort', accessLevel: '' } },
+    { type: 'mention', attrs: { id: '557058:abc-123', text: '@Chell Johnson', accessLevel: '' } },
     text(' about '),
     { type: 'inlineCard', attrs: { url: 'https://example.atlassian.net/browse/CL-1' } },
     text(' and '),
@@ -81,12 +81,12 @@ test('a ticket written in Jira opens as plain Markdown that saves back to the sa
     '- Add `src/content/projects/visor.mdx` following:\n  - `title: Visor`, a `subtitle`\n  - like the **component library** write-up',
   );
   expect(edit.markdown).toContain(
-    'Ask [@Chad Lefort](mention:557058:abc-123) about <https://example.atlassian.net/browse/CL-1>',
+    'Ask [@Chell Johnson](mention:557058:abc-123) about <https://example.atlassian.net/browse/CL-1>',
   );
   expect(edit.markdown).toContain("Visor is my local development dashboard. It's the biggest");
   // Saved back, the mention, smart link and code language are Jira's again.
   expect(JSON.stringify(markdownToAdf(edit.markdown))).toContain(
-    '{"type":"mention","attrs":{"id":"557058:abc-123","text":"@Chad Lefort"}}',
+    '{"type":"mention","attrs":{"id":"557058:abc-123","text":"@Chell Johnson"}}',
   );
   expect(descriptionEdit(markdownToAdf(edit.markdown))).toEqual(edit);
 });

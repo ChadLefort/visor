@@ -50,7 +50,7 @@ const Home = () => {
   return (
     <section className="new-chat">
       <div className="new-chat-splash">
-        <h1>Afternoon, Chad</h1>
+        <h1>Afternoon, Chell</h1>
         <HomeOverview />
       </div>
     </section>

@@ -30,7 +30,7 @@ it('infers an icon from whole words in a calendar name, plurals included', () =>
       'Bills',
       'Church',
       'Homework',
-      'Chad',
+      'Chell',
     ].map(inferredIcon),
   ).toEqual([
     'cake',

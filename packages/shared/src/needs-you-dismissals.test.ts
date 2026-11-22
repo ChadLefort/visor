@@ -24,7 +24,7 @@ const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
   number: 42,
   title: 'PROJ-5334: A change',
   url: 'https://github.com/example/storefront/pull/42',
-  author: 'chad',
+  author: 'chell',
   draft: false,
   state: 'open',
   branch: 'PROJ-5334-change',
@@ -56,7 +56,7 @@ const issue = (fields: Partial<JiraIssue> = {}): JiraIssue => ({
 const rows = (issues: JiraIssue[], authored: GithubPull[], reviewing: GithubPull[] = []) =>
   needsYouItems({
     issues,
-    pulls: { login: 'chad', authored, reviewing },
+    pulls: { login: 'chell', authored, reviewing },
     board: DELIVERY_BOARD,
     shown: new Set(),
   });
@@ -249,7 +249,7 @@ describe("Don't suggest this", () => {
 
 describe('pruning', () => {
   const todo = (id: string) => ({ id });
-  const pulls = (authored: GithubPull[]) => ({ login: 'chad', authored, reviewing: [] });
+  const pulls = (authored: GithubPull[]) => ({ login: 'chell', authored, reviewing: [] });
 
   // What the web reads rows from: the board when Jira is on, else no tickets to wait for.
   const sources = (authored: GithubPull[] | undefined, issues?: JiraIssue[]) => ({

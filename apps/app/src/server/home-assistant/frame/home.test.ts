@@ -150,7 +150,7 @@ const HOME = {
     'person.resident': {
       s: 'home',
       lc: 3_000,
-      a: { friendly_name: 'Chad', source: 'device_tracker.resident_phone' },
+      a: { friendly_name: 'Chell', source: 'device_tracker.resident_phone' },
     },
     // A phone's battery as a tracker can report it, a whole percent on the frame.
     'device_tracker.resident_phone': { s: 'home', a: { battery_level: 76.4 } },
@@ -532,7 +532,7 @@ const KINDS = ['switch.coffee', 'scene.movie', 'alarm_control_panel.home', 'pers
 
 test("a switch's power, a scene's entities and a person's battery come with their cards", async () => {
   const { frame } = await fixture({ pinned: KINDS });
-  const [coffee, movie, alarm, chad] = frame.snapshot().entities;
+  const [coffee, movie, alarm, chell] = frame.snapshot().entities;
 
   expect(coffee).toMatchObject({
     kind: 'switch',
@@ -555,7 +555,7 @@ test("a switch's power, a scene's entities and a person's battery come with thei
     code: 'number',
     codeToArm: true,
   });
-  expect(chad).toMatchObject({ kind: 'person', state: 'home', battery: 76 });
+  expect(chell).toMatchObject({ kind: 'person', state: 'home', battery: 76 });
   expect(() => FrameHomeSchema.parse(frame.snapshot())).not.toThrow();
 });
 

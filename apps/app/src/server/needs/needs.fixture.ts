@@ -11,7 +11,7 @@ export const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
   number: 1,
   title: 'PROJ-1: Fix the checkout',
   url: 'https://github.com/example/storefront/pull/1',
-  author: 'chad',
+  author: 'chell',
   draft: false,
   state: 'open',
   branch: 'PROJ-1-checkout',
@@ -29,7 +29,7 @@ export const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
 });
 
 export const pulls = (authored: GithubPull[], reviewing: GithubPull[] = []): GithubPulls => ({
-  login: 'chad',
+  login: 'chell',
   authored,
   reviewing,
 });

@@ -10,7 +10,7 @@ const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
   number: 1,
   title: 'PROJ-1: A change',
   url: 'https://github.com/example/storefront/pull/1',
-  author: 'chad',
+  author: 'chell',
   draft: false,
   state: 'open',
   branch: 'PROJ-1-change',
@@ -50,7 +50,7 @@ const items = (
 ) =>
   needsYouItems({
     issues,
-    pulls: authored && { login: 'chad', authored, reviewing },
+    pulls: authored && { login: 'chell', authored, reviewing },
     board: DELIVERY_BOARD,
     shown: new Set(shown),
   });
@@ -155,7 +155,7 @@ describe('a configured board', () => {
   const run = (issues: JiraIssue[]) =>
     needsYouItems({
       issues,
-      pulls: { login: 'chad', authored: [linked], reviewing: [] },
+      pulls: { login: 'chell', authored: [linked], reviewing: [] },
       board,
       shown: new Set(),
     });

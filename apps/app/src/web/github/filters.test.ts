@@ -12,7 +12,7 @@ const pull = (fields: Partial<GithubPull>): GithubPull => ({
   number: 1,
   title: 'A change',
   url: 'https://github.com/example/storefront/pull/1',
-  author: 'chad',
+  author: 'chell',
   draft: false,
   state: 'open',
   branch: 'change',
@@ -46,7 +46,7 @@ describe('GitHub sidebar', () => {
     const authored = pull({});
     const reviewing = pull({ repository: 'example/api', title: 'Review API' });
     const current = pull({ number: 9, state: 'merged', title: 'Current merged PR' });
-    const data = { login: 'chad', authored: [authored], reviewing: [authored, reviewing] };
+    const data = { login: 'chell', authored: [authored], reviewing: [authored, reviewing] };
     const all = githubSidebar(data, current, '', []);
 
     expect(all.total).toBe(3);
@@ -63,7 +63,7 @@ describe('GitHub sidebar', () => {
     const failing = pull({ checks: 'failed' });
     const ready = pull({ number: 2 });
     const elsewhere = pull({ number: 3, repository: 'example/api', checks: 'failed' });
-    const data = { login: 'chad', authored: [failing, ready], reviewing: [elsewhere] };
+    const data = { login: 'chell', authored: [failing, ready], reviewing: [elsewhere] };
 
     const shown = (chosen: string[]) =>
       githubSidebar(data, undefined, '', chosen)
@@ -85,7 +85,7 @@ describe('GitHub sidebar', () => {
     const failing = pull({ checks: 'failed' });
     const ready = pull({ number: 2 });
     const asked = pull({ number: 3, repository: 'example/api' });
-    const data = { login: 'chad', authored: [failing, ready], reviewing: [asked] };
+    const data = { login: 'chell', authored: [failing, ready], reviewing: [asked] };
     const covered = new Set(['example/storefront#1', 'example/api#3']);
 
     const shown = (query: string, chosen: string[], viewing?: string) =>
@@ -103,7 +103,7 @@ describe('GitHub sidebar', () => {
 
   test('counts after text search and handles loading, empty and unmatched lists without new reads', () => {
     const data = {
-      login: 'chad',
+      login: 'chell',
       authored: [pull({ checks: 'failed' })],
       reviewing: [pull({ number: 2, draft: true })],
     };

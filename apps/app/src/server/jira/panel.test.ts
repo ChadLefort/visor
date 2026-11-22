@@ -48,10 +48,10 @@ const fake = (
 test('the board marks the owner’s issues and links each to the site', async () => {
   const { calls, panel } = fake((path) =>
     path === '/myself'
-      ? user('me', 'Chad')
+      ? user('me', 'Chell')
       : {
           issues: [
-            issue('PROJ-1', user('me', 'Chad')),
+            issue('PROJ-1', user('me', 'Chell')),
             {
               ...issue('PROJ-2', user('caroline', 'Caroline')),
               fields: {
@@ -67,7 +67,7 @@ test('the board marks the owner’s issues and links each to the site', async ()
   const board = await panel.board();
 
   expect(board.map((item) => [item.key, item.mine, item.assignee?.name])).toEqual([
-    ['PROJ-1', true, 'Chad'],
+    ['PROJ-1', true, 'Chell'],
     ['PROJ-2', false, 'Caroline'],
   ]);
   expect(board.map((item) => [item.status, item.statusCategory])).toEqual([
@@ -83,12 +83,12 @@ test('the board marks the owner’s issues and links each to the site', async ()
 
 test('the board follows Jira’s pages past the first hundred issues', async () => {
   const { calls, panel } = fake((path, body) => {
-    if (path === '/myself') return user('me', 'Chad');
+    if (path === '/myself') return user('me', 'Chell');
 
     const next = body && typeof body === 'object' && 'nextPageToken' in body;
 
     return next && body.nextPageToken === 'page-2'
-      ? { issues: [issue('PROJ-101', user('me', 'Chad'))], isLast: true }
+      ? { issues: [issue('PROJ-101', user('me', 'Chell'))], isLast: true }
       : { issues: [issue('PROJ-1')], nextPageToken: 'page-2' };
   });
 
@@ -126,7 +126,7 @@ test("the board and search read the configured board's projects and lanes", asyn
   };
 
   const { calls, panel } = fake(
-    (path) => (path === '/myself' ? user('me', 'Chad') : { issues: [] }),
+    (path) => (path === '/myself' ? user('me', 'Chell') : { issues: [] }),
     board,
   );
 
@@ -144,7 +144,7 @@ test("the board and search read the configured board's projects and lanes", asyn
 
 test('the board asks for each sub-task’s parent and each issue’s sub-tasks to count', async () => {
   const { calls, panel } = fake((path) =>
-    path === '/myself' ? user('me', 'Chad') : { issues: [] },
+    path === '/myself' ? user('me', 'Chell') : { issues: [] },
   );
 
   await panel.board();
@@ -165,8 +165,8 @@ const subtask = (key: string, assignee?: ReturnType<typeof user>) => ({
 test('the board’s sub-tasks come from a query of their own, each with its parent', async () => {
   const { calls, panel } = fake((path) =>
     path === '/myself'
-      ? user('me', 'Chad')
-      : { issues: [subtask('PROJ-2', user('me', 'Chad')), issue('PROJ-3')] },
+      ? user('me', 'Chell')
+      : { issues: [subtask('PROJ-2', user('me', 'Chell')), issue('PROJ-3')] },
   );
 
   const subtasks = await panel.subtasks();
@@ -182,7 +182,7 @@ test('the board’s sub-tasks come from a query of their own, each with its pare
 
 test('a Jira that refuses the sub-task query has none, while other failures still fail', async () => {
   const refusing = fake((path) => {
-    if (path === '/myself') return user('me', 'Chad');
+    if (path === '/myself') return user('me', 'Chell');
 
     throw new JiraRefusal(['The issue type function is not available.']);
   });
@@ -190,7 +190,7 @@ test('a Jira that refuses the sub-task query has none, while other failures stil
   expect(await refusing.panel.subtasks()).toEqual([]);
 
   const failing = fake((path) => {
-    if (path === '/myself') return user('me', 'Chad');
+    if (path === '/myself') return user('me', 'Chell');
 
     throw new Error('offline');
   });
@@ -207,7 +207,7 @@ test('an issue reads its description, people and comments as Markdown', async ()
 
   const { panel } = fake((path) =>
     path === '/myself'
-      ? user('me', 'Chad')
+      ? user('me', 'Chell')
       : {
           ...issue('PROJ-3', user('caroline', 'Caroline')),
           fields: {
@@ -273,7 +273,7 @@ test('an issue says whether the owner can edit its description, and why not', as
   ];
 
   const { calls, panel } = fake((path) =>
-    path === '/myself' ? user('me', 'Chad') : answers.shift(),
+    path === '/myself' ? user('me', 'Chell') : answers.shift(),
   );
 
   expect(await panel.issue('PROJ-8')).toMatchObject({ descriptionEditable: true });
@@ -343,7 +343,7 @@ test('an image in a description reads from its attachment and saves back as Jira
     },
   };
 
-  const { calls, panel } = fake((path) => (path === '/myself' ? user('me', 'Chad') : current));
+  const { calls, panel } = fake((path) => (path === '/myself' ? user('me', 'Chell') : current));
   const issue = await panel.issue('PROJ-8');
   const base = 'Look\n\n![shot.png](/api/jira/attachments/10010)';
 
@@ -447,7 +447,7 @@ test('the REST client signs Jira requests and keeps credentials off other hosts'
   const requests: { url: string; authorization?: string }[] = [];
 
   const rest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'chad@example.com' }),
+    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
     token: () => 'secret',
     fetch: (async (input: string | URL | Request, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
@@ -468,9 +468,12 @@ test('the REST client signs Jira requests and keeps credentials off other hosts'
   await rest.avatar(`${SITE}/avatar/me.png`);
   await expect(rest.avatar('https://evil.example/me.png')).rejects.toThrow('isn’t allowed');
   expect(requests).toEqual([
-    { url: `${SITE}/rest/api/3/myself`, authorization: `Basic ${btoa('chad@example.com:secret')}` },
+    {
+      url: `${SITE}/rest/api/3/myself`,
+      authorization: `Basic ${btoa('chell@example.com:secret')}`,
+    },
     { url: 'https://avatar-management.atl-paas.net/me.png', authorization: undefined },
-    { url: `${SITE}/avatar/me.png`, authorization: `Basic ${btoa('chad@example.com:secret')}` },
+    { url: `${SITE}/avatar/me.png`, authorization: `Basic ${btoa('chell@example.com:secret')}` },
   ]);
 });
 
@@ -495,7 +498,7 @@ test('an avatar past the size cap is refused before or while it streams, not aft
   let headers: Record<string, string> = {};
 
   const rest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'chad@example.com' }),
+    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
     token: () => 'secret',
     fetch: (async (_input: string | URL | Request) =>
       new Response(body(), {
@@ -519,7 +522,7 @@ test('an attachment loads from Jira with its credentials, and only as a raster i
   let type = 'image/png';
 
   const rest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'chad@example.com' }),
+    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
     token: () => 'secret',
     fetch: (async (input: string | URL | Request, init?: RequestInit) => {
       requests.push({
@@ -538,11 +541,11 @@ test('an attachment loads from Jira with its credentials, and only as a raster i
   expect(requests).toEqual([
     {
       url: `${SITE}/rest/api/3/attachment/content/10010?redirect=false`,
-      authorization: `Basic ${btoa('chad@example.com:secret')}`,
+      authorization: `Basic ${btoa('chell@example.com:secret')}`,
     },
     {
       url: `${SITE}/rest/api/3/attachment/content/10011?redirect=false`,
-      authorization: `Basic ${btoa('chad@example.com:secret')}`,
+      authorization: `Basic ${btoa('chell@example.com:secret')}`,
     },
   ]);
 });
@@ -551,7 +554,7 @@ test('a missing token fails without calling Jira', async () => {
   let called = false;
 
   const rest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'chad@example.com' }),
+    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
     token: () => undefined,
     fetch: (async () => {
       called = true;

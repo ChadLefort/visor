@@ -146,7 +146,7 @@ it('writes smart links, code languages and, when asked, mentions that keep their
   const value = doc(
     paragraph(
       text('Ask '),
-      { type: 'mention', attrs: { id: '557058:abc-123', text: '@Chad Lefort' } },
+      { type: 'mention', attrs: { id: '557058:abc-123', text: '@Chell Johnson' } },
       text(' about '),
       { type: 'inlineCard', attrs: { url: 'https://example.atlassian.net/browse/CL-1' } },
     ),
@@ -154,10 +154,10 @@ it('writes smart links, code languages and, when asked, mentions that keep their
   );
 
   expect(adfMarkdown(value)).toBe(
-    'Ask @Chad Lefort about <https://example.atlassian.net/browse/CL-1>\n\n```ts\nconst a = 1;\n```',
+    'Ask @Chell Johnson about <https://example.atlassian.net/browse/CL-1>\n\n```ts\nconst a = 1;\n```',
   );
   expect(adfMarkdown(value, { mentions: true })).toStartWith(
-    'Ask [@Chad Lefort](mention:557058:abc-123) about',
+    'Ask [@Chell Johnson](mention:557058:abc-123) about',
   );
 });
 
