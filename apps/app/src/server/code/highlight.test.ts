@@ -96,8 +96,15 @@ test('a file comes with its colors in the theme it names, laid over its own text
   });
 });
 
+test('a file not colored before is colored for it when there is time', async () => {
+  const fresh = { ...onDisk, text: `${SOURCE}\n// colored on the way` };
+  const file = await withQuickColors(fresh, 'one-dark-pro', 5_000);
+
+  expect('text' in file && file.highlight?.lines).toHaveLength(4);
+});
+
 test('a file comes without colors when none are asked for, it is large or they take too long', async () => {
-  const long = { ...onDisk, text: `${SOURCE}\n`.repeat(1000) };
+  const long = { ...onDisk, text: `${SOURCE}\n`.repeat(2000) };
   const large = { ...onDisk, large: true as const };
   // Coloring always yields between slices, so text it hasn't seen can't be done before a zero wait.
   const slow = { ...onDisk, text: `${SOURCE}\n// not colored yet` };

@@ -148,10 +148,10 @@ export const highlightCode = async (target: Target): Promise<CodeHighlight> => {
 };
 
 // Measured on this repository's code, Shiki colors about 700 characters a millisecond once its
-// languages are loaded, so a file this long, longer than nearly all source files, takes about 30 ms.
-// Loading a language takes a few hundred the first time, and the file doesn't wait for that: it
-// opens without colors, and they're kept for the next read.
-const QUICK_LENGTH = 20_000;
+// languages are loaded, so a file this long, longer than all but a handful of source files, takes
+// under 100 ms. Loading a language takes a few hundred the first time, and the file doesn't wait for
+// that: it opens without colors, and they're kept for the next read.
+const QUICK_LENGTH = 60_000;
 const QUICK_WAIT_MS = 100;
 
 /**
