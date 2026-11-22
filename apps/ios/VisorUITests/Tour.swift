@@ -1384,14 +1384,11 @@ final class Tour: XCTestCase {
     shot("jira-dropped")
     XCTAssertGreaterThan(cake.frame.minX, app.frame.midX)
 
-    // The strip lays its five columns out three to a row just above the search field, so QA starts
-    // the second row.
-    let search = app.searchFields.firstMatch
-
-    XCTAssertTrue(search.exists)
-
+    // The strip lays its five columns out three to a row just above the tab bar, so QA starts the second
+    // and lowest row.
+    let foot = app.tabBars.firstMatch.frame.minY
     let cell = (app.frame.width - 32 - 20 - 16) / 3
-    let qa = CGVector(dx: (26 + cell / 2) / app.frame.width, dy: (search.frame.minY - 52) / app.frame.height)
+    let qa = CGVector(dx: (26 + cell / 2) / app.frame.width, dy: (foot - 44) / app.frame.height)
 
     card("TEST-421").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
       .press(

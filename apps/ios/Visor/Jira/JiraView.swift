@@ -30,7 +30,11 @@ struct JiraView: View {
       .navigationTitle("Jira")
       .navigationSubtitle(board?.name ?? "")
       .toolbarTitleDisplayMode(.inline)
-      .searchable(text: $filter, prompt: "Filter, or search Jira")
+      // Always shown: left to hide itself, the field came and went with the columns' height, which follows
+      // the field's, and the board opened from the slide-out never finished laying out.
+      .searchable(
+        text: $filter, placement: .navigationBarDrawer(displayMode: .always), prompt: "Filter, or search Jira"
+      )
       .onSubmit(of: .search) { Task { await search() } }
       .onChange(of: filter) { if filter.isEmpty { results = nil } }
       .toolbar { ToolbarItem(placement: .topBarTrailing) { filters } }
