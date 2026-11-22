@@ -41,6 +41,35 @@ import Testing
   #expect(GitHubHTML.markdown("```html\n<b>bold</b>\n```") == "```html\n<b>bold</b>\n```")
 }
 
+@Test func detailsFoldOnTheirOwnWithTheirSummary() {
+  let body = """
+    Coverage went up.
+
+    <details open><summary><b>Report</b></summary>
+
+    | File | % |
+    | --- | --- |
+
+    <details><summary>Raw</summary>Lines 1-4</details>
+    </details>
+
+    `<details>` stays code. <details>Unclosed
+    """
+
+  #expect(
+    GitHubHTML.sections(body) == [
+      .text("Coverage went up."),
+      .details(
+        summary: "**Report**", open: true,
+        sections: [
+          .text("| File | % |\n| --- | --- |"),
+          .details(summary: "Raw", open: false, sections: [.text("Lines 1-4")]),
+        ]),
+      .text("`<details>` stays code."),
+      .details(summary: "Details", open: false, sections: [.text("Unclosed")]),
+    ])
+}
+
 @Test func detailsListsAndEntitiesRead() {
   #expect(
     GitHubHTML.markdown("<details><summary>Logs</summary>\n\n<ul><li>one</li><li>two &amp; three</li></ul></details>")

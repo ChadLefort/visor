@@ -44,8 +44,7 @@ struct PullView: View {
           if detail.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text("No description.").foregroundStyle(Palette.dim)
           } else {
-            MarkdownText(
-              text: GitHubHTML.markdown(detail.body), images: .github(repository: repository, number: number))
+            GitHubText(text: detail.body, images: .github(repository: repository, number: number))
           }
         }
         .listRowBackground(Palette.panel)
@@ -255,8 +254,7 @@ struct PullView: View {
           .accessibilityValue(folded ? "Collapsed" : "Expanded")
 
           if !folded {
-            MarkdownText(
-              text: GitHubHTML.markdown(comment.body), images: .github(repository: repository, number: number))
+            GitHubText(text: comment.body, images: .github(repository: repository, number: number))
           }
         }
         .padding(.vertical, 4)
