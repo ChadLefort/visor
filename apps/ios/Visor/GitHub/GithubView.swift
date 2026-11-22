@@ -229,21 +229,25 @@ struct PullRow: View {
         Text(pull.branch).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
 
         if review != nil || !pull.labels.isEmpty {
-          HStack(spacing: 6) {
+          // Each keeps its own width and the row wraps, so a long list of labels never squeezes one.
+          WrappingRow(spacing: 6) {
             if let review {
               Text(review.text).font(.caption2.weight(.semibold)).foregroundStyle(Palette.stage(review.stage))
+                .lineLimit(1).fixedSize()
+                .padding(.vertical, 2)
             }
 
             ForEach(pull.labels, id: \.name) { label in
               HStack(spacing: 4) {
                 Circle().fill(label.color.flatMap { Color(hexString: $0) } ?? Palette.dim).frame(width: 7, height: 7)
-                Text(label.name)
+                Text(label.name).lineLimit(1)
               }
               .font(.caption2)
               .foregroundStyle(Palette.muted)
               .padding(.horizontal, 7)
               .padding(.vertical, 2)
               .background(Palette.panelLight, in: .capsule)
+              .fixedSize()
             }
           }
         }
