@@ -16,8 +16,7 @@ const assets = new Map<string, Asset>([
   ['/sw.js', { body: serviceWorker, type: 'text/javascript; charset=utf-8' }],
   ['/offline.html', { body: offlineHtml, type: 'text/html; charset=utf-8' }],
   ['/pwa/favicon.svg', { body: sentinelIconSvg(), type: 'image/svg+xml' }],
-  // Full-bleed panel squares: the launcher rounds the corners, and the mark stays in the maskable
-  // safe zone.
+  // Full-bleed panel squares: iOS rounds the corners, and the mark stays in the maskable safe zone.
   ...Object.entries(ICON_MARKS).map(([size, mark]): [string, Asset] => [
     pwaIconPath(Number(size)),
     {

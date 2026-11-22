@@ -101,7 +101,6 @@ test('the setup page, profile and certificate need a live code, from one device'
   expect(plist).toContain('com.apple.webClip.managed');
   expect(plist).toContain(Buffer.from(material.authority.der).toString('base64'));
   expect(plist).toContain('<string>https://visor-lab.local:3141</string>');
-  // The home screen shortcut has the web app's icon, not a blank one.
   expect(plist).toContain(
     `<key>Icon</key><data>${Buffer.from(touchIconPng()).toString('base64')}</data>`,
   );

@@ -148,14 +148,8 @@ export const appIconPng = (size: number) =>
     tile: { inset: (size * 100) / 1024, radius: (size * 185) / 1024 },
   });
 
-/** The mark's width on the iPhone home screen icon, inside the maskable safe zone. */
 export const TOUCH_ICON_MARK = 192;
 
-/**
- * The iPhone home screen icon: a full-bleed square iOS rounds itself, a shade lighter than a dark
- * wallpaper so its edge shows as other icons' do. The web app and the phone setup profile's home
- * screen shortcut both use it.
- */
 export const touchIconPng = () =>
   sentinelPng({ width: 180, height: 180, mark: TOUCH_ICON_MARK, background: ONE_DARK.border });
 

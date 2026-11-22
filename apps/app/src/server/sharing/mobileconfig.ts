@@ -64,7 +64,6 @@ export const mobileconfig = ({ der, fingerprint, label, url }: ProfileInput) => 
 
   const webClip = dict({
     FullScreen: true,
-    // Without its own picture iOS draws the shortcut blank; this is the web app's home screen icon.
     Icon: { data: touchIconPng() },
     IsRemovable: true,
     Label: 'Visor',
