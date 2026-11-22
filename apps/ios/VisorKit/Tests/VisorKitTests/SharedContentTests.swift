@@ -56,25 +56,25 @@ import UniformTypeIdentifiers
   pull.add(link: URL(string: "https://example.com")!)
   pull.add(link: URL(string: "https://github.com/acme/app/pull/12")!)
 
-  #expect(pull.itemLinks?.label == "PR #12")
+  #expect(pull.chatLinks?.pullRequest == "https://github.com/acme/app/pull/12")
 
   var tab = SharedContent()
 
   tab.add(link: URL(string: "https://github.com/acme/app/pull/12/files?diff=split#top")!)
 
-  #expect(tab.itemLinks == ItemLinks("https://github.com/acme/app/pull/12"))
+  #expect(tab.chatLinks == NewChatLinks(tickets: [], pulls: ["https://github.com/acme/app/pull/12"]))
 
   var issue = SharedContent()
 
   issue.add(link: URL(string: "https://acme.atlassian.net/browse/TEST-428")!)
 
-  #expect(issue.itemLinks?.label == "TEST-428")
+  #expect(issue.chatLinks?.linkedTicket?.key == "TEST-428")
 
   var page = SharedContent()
 
   page.add(link: URL(string: "https://github.com/acme/app/issues/88")!)
 
-  #expect(page.itemLinks == nil)
+  #expect(page.chatLinks == nil)
 }
 
 @Test func aTodoIsTitledByWhatToDoOrWhatWasShared() throws {

@@ -61,20 +61,17 @@ public struct SharedContent: Sendable, Hashable {
 
   /// The first page that's a Jira issue or a GitHub pull request, which the chat links as the web's
   /// composer does.
-  public var itemLinks: ItemLinks? {
+  public var chatLinks: NewChatLinks? {
     for link in links {
       let parts = link.url.pathComponents
 
       // The server takes a pull request's own address, so a tab of it, like /files, links the pull request.
-      if link.url.host() == "github.com", parts.count >= 5, parts[3] == "pull",
-        let item = ItemLinks("https://github.com/\(parts[1])/\(parts[2])/pull/\(parts[4])")
-      {
-        return item
+      if link.url.host() == "github.com", parts.count >= 5, parts[3] == "pull", Int(parts[4]) != nil {
+        return NewChatLinks(tickets: [], pulls: ["https://github.com/\(parts[1])/\(parts[2])/pull/\(parts[4])"])
       }
 
-      if let browse = parts.firstIndex(of: "browse"), browse + 1 < parts.count, let item = ItemLinks(parts[browse + 1])
-      {
-        return item
+      if let browse = parts.firstIndex(of: "browse"), browse + 1 < parts.count, JiraKey.matches(parts[browse + 1]) {
+        return NewChatLinks(tickets: [(key: parts[browse + 1], summary: nil)], pulls: [])
       }
     }
 

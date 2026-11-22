@@ -120,7 +120,7 @@ final class ShareModel {
       }
       let pictures = items.pictures.map(\.attachment)
       let chat = NewChat(
-        content: items.content.message(task: task, files: uploaded), links: items.content.itemLinks,
+        content: items.content.message(task: task, files: uploaded), links: items.content.chatLinks,
         images: pictures.isEmpty ? nil : pictures, folder: project?.path, agent: agent)
       let started: StartedChat = try await client.post("/api/chats", chat)
 
