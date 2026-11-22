@@ -130,10 +130,8 @@ enum Notifications {
   // The notice came from this phone's own Visor, so its actions go there even while another is shown.
   private static func act(_ what: String, _ path: String, _ body: some Encodable & Sendable = [String: String]()) async
   {
-    guard let client = AppModel.shared.homeClient else { return }
-
     do {
-      try await client.send(path, body)
+      try await AppModel.shared.ownClient().send(path, body)
     } catch {
       AppModel.shared.failure = "\(what): \(error.localizedDescription)"
     }

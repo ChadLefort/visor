@@ -19,16 +19,20 @@ final class LiveDashboard {
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var needsRefresh: Task<Void, Never>?
   @ObservationIgnored private var arrived: (Dashboard) -> Void = { _ in }
+  @ObservationIgnored private var surfaces = true
 
   /// Follows a Visor's dashboard in place of the last one's, calling `arrived` with each; nil stops.
-  /// `signedOut` hears when Visor refuses the stream because the session ended.
+  /// `signedOut` hears when Visor refuses the stream because the session ended. Only this phone's own
+  /// Visor sets `surfaces`, since the widgets' and Live Activity's buttons act there.
   func follow(
-    _ client: VisorClient?, arrived: @escaping (Dashboard) -> Void, signedOut: @escaping @Sendable () async -> Void
+    _ client: VisorClient?, surfaces: Bool, arrived: @escaping (Dashboard) -> Void,
+    signedOut: @escaping @Sendable () async -> Void
   ) {
     stream?.stop()
     stream = nil
     needsRefresh?.cancel()
     self.client = client
+    self.surfaces = surfaces
     self.arrived = arrived
     dashboard = nil
     needs = Needs()
@@ -108,7 +112,8 @@ final class LiveDashboard {
       needs = read
       needsLoaded = true
       needsProblem = nil
-      Surfaces.update(needs: needs, dashboard: dashboard)
+
+      if surfaces { Surfaces.update(needs: needs, dashboard: dashboard) }
     } catch {
       // A read cancelled for a newer one says nothing, and one failing after a good read keeps its rows.
       guard client === self.client, !needsLoaded, let problem = VisorError.reaching(client.host, failed: error) else {
@@ -122,7 +127,9 @@ final class LiveDashboard {
   private func show(_ dashboard: Dashboard) {
     self.dashboard = dashboard
     problem = nil
-    Surfaces.update(needs: needs, dashboard: dashboard)
+
+    if surfaces { Surfaces.update(needs: needs, dashboard: dashboard) }
+
     Appearance.update(dashboard)
     arrived(dashboard)
   }

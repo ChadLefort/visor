@@ -10,7 +10,6 @@ enum AppGroup {
 
   private static var defaults: UserDefaults? { name.flatMap(UserDefaults.init(suiteName:)) }
 
-  /// The sign-in the share extension starts chats with.
   static var session: SharedSession? { name.map(SharedSession.init(group:)) }
 
   static var snapshot: WidgetSnapshot { read("widgetSnapshot") ?? .empty }

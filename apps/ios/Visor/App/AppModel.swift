@@ -64,7 +64,7 @@ final class AppModel {
 
     #if DEBUG
       if let server = DemoMode.server {
-        AppGroup.session?.save(server: server, cookie: nil)
+        failure = SavedSession.share(server, cookie: nil)
         connect(VisorClient(server: server, cookie: nil, configuration: DemoMode.configuration))
 
         if let link = DemoMode.link { open(link) }
@@ -77,11 +77,7 @@ final class AppModel {
     #endif
 
     if let server = SavedSession.server {
-      let cookie = SavedSession.cookie
-
-      // A sign-in from before the share extension reaches it this way too.
-      AppGroup.session?.save(server: server, cookie: cookie)
-      connect(VisorClient(server: server, cookie: cookie))
+      connect(VisorClient(server: server, cookie: SavedSession.cookie))
     } else {
       signedOut = true
     }
@@ -105,6 +101,14 @@ final class AppModel {
   /// The client of this phone's own Visor, whichever one the app shows.
   var homeClient: VisorClient? { ownVisor ?? client }
 
+  /// This phone's own Visor, which what the system shows outside the app acts on: notifications, the
+  /// Live Activity, widgets and Siri, while a linked one is on screen too.
+  func ownClient() throws -> VisorClient {
+    guard let homeClient else { throw VisorError(status: 401, message: "Open Visor to sign in.") }
+
+    return homeClient
+  }
+
   /// Jira shows once its API token is set, as the web's rail has it, unless Settings turned it off.
   var jiraShown: Bool { dashboard?.jira?.panel == true && !(dashboard?.sidebar?.off ?? []).contains("jira") }
 
@@ -121,17 +125,17 @@ final class AppModel {
   }
 
   func signIn(server: Server, username: String, password: String) async throws {
-    let cookie = try await SavedSession.signIn(server: server, username: username, password: password)
+    let session = try await SavedSession.signIn(server: server, username: username, password: password)
 
     signedOutReason = nil
-    AppGroup.session?.save(server: server, cookie: cookie)
-    connect(VisorClient(server: server, cookie: cookie))
+    connect(VisorClient(server: server, cookie: session.cookie))
+
+    if let problem = session.shareProblem { failure = problem }
   }
 
   func signOut(reason: String? = nil) {
     signedOutReason = reason
     SavedSession.forget()
-    AppGroup.session?.clear()
     // A linked Visor being looked at, and the sign-ins to the others, belong to who's signing out.
     viewing = nil
     ownVisor = nil
@@ -178,7 +182,7 @@ final class AppModel {
     server = client?.server
     githubInstalled = nil
     live.follow(
-      client, arrived: { [weak self] in self?.dashboardArrived($0) },
+      client, surfaces: viewing == nil, arrived: { [weak self] in self?.dashboardArrived($0) },
       signedOut: { [weak self] in await self?.streamSignedOut() })
     homeSources.attach(client)
     catalog.attach(client)

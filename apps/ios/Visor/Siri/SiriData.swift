@@ -4,13 +4,7 @@ import VisorKit
 /// What Siri and Spotlight read from this phone's own Visor. Siri may start the app in the background
 /// before the dashboard stream has anything, so what an answer depends on is read fresh.
 enum SiriData {
-  static func client() throws -> VisorClient {
-    guard let client = AppModel.shared.homeClient else {
-      throw VisorError(status: 401, message: "Open Visor to sign in.")
-    }
-
-    return client
-  }
+  static func client() throws -> VisorClient { try AppModel.shared.ownClient() }
 
   /// The dashboard the stream already holds, or a fresh read when there's none yet or it's `fresh`.
   static func dashboard(fresh: Bool = false) async throws -> Dashboard {
