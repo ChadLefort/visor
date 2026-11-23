@@ -123,8 +123,10 @@ public final class VisorClient: Sendable {
     }
   }
 
-  func request(_ path: String, method: String = "GET", body: Data? = nil) -> URLRequest {
-    var request = URLRequest(url: URL(string: path, relativeTo: server.origin)!.absoluteURL)
+  func request(_ path: String, method: String = "GET", body: Data? = nil) throws -> URLRequest {
+    guard let url = URL(string: path, relativeTo: server.origin) else { throw URLError(.badURL) }
+
+    var request = URLRequest(url: url.absoluteURL)
 
     request.httpMethod = method
     request.httpBody = body
@@ -141,7 +143,9 @@ public final class VisorClient: Sendable {
   }
 
   var originHeader: String {
-    var parts = URLComponents(url: server.origin, resolvingAgainstBaseURL: false)!
+    guard var parts = URLComponents(url: server.origin, resolvingAgainstBaseURL: false) else {
+      return server.origin.absoluteString
+    }
 
     parts.path = ""
 
@@ -156,7 +160,7 @@ public final class VisorClient: Sendable {
   }
 
   private func checked(_ data: Data, _ response: URLResponse) throws -> (Data, HTTPURLResponse) {
-    let http = response as! HTTPURLResponse
+    guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
 
     guard (200..<300).contains(http.statusCode) else {
       let message = (try? Self.decoder.decode([String: JSONValue].self, from: data))?["error"]?.string
@@ -196,7 +200,7 @@ public final class VisorClient: Sendable {
 
   /// A write whose body is a file, sent as it's read, like an upload too large to hold in memory.
   public func post<T: Decodable>(_ path: String, bodyFile: URL, as type: T.Type = T.self) async throws -> T {
-    let request = request(path, method: "POST")
+    let request = try request(path, method: "POST")
     let (data, response) = try await reaching { try await session.upload(for: request, fromFile: bodyFile) }
 
     return try Self.decoder.decode(type, from: try checked(data, response).0)
@@ -249,19 +253,21 @@ public final class VisorClient: Sendable {
 
   /// The server-sent events at a path, until the stream ends or fails.
   public func events(_ path: String) -> AsyncThrowingStream<ServerSentEvent, any Error> {
-    var streamRequest = request(path)
+    let request = Result {
+      var request = try request(path)
 
-    streamRequest.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-    streamRequest.timeoutInterval = .infinity
+      request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+      request.timeoutInterval = .infinity
 
-    let request = streamRequest
+      return request
+    }
     let session = streams
     let host = host
 
     return AsyncThrowingStream { continuation in
       let task = Task {
         do {
-          let (bytes, response) = try await session.bytes(for: request)
+          let (bytes, response) = try await session.bytes(for: request.get())
           let status = (response as? HTTPURLResponse)?.statusCode ?? 0
 
           guard status == 200 else {

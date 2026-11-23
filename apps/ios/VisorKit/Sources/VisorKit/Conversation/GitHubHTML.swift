@@ -174,51 +174,12 @@ private struct Writer {
 
   mutating func tag(_ name: String, closing: Bool, attributes: Substring) {
     switch name {
-    case "a" where closing:
-      guard frames.count > 1, case .link(let href) = frames.last?.kind else { return }
-
-      let label = frames.removeLast().text.trimmingCharacters(in: .whitespaces)
-
-      if let href, !label.isEmpty { write("[\(label)](\(href))") } else { write(label) }
     case "a":
-      let href = GitHubHTML.attribute("href", in: attributes).flatMap { href -> String? in
-        let lowered = href.lowercased()
-
-        return lowered.hasPrefix("https://") || lowered.hasPrefix("http://") ? href : nil
-      }
-
-      frames.append((.link(href), ""))
+      link(closing: closing, attributes: attributes)
     case "img":
       if let alt = GitHubHTML.attribute("alt", in: attributes), !alt.isEmpty { write(alt) }
-    case "table" where closing:
-      guard let rows = tables.popLast()?.filter({ !$0.isEmpty }), let header = rows.first else { return }
-
-      let width = rows.map(\.count).max() ?? header.count
-      let line = { (cells: [String]) in
-        "| " + (cells + Array(repeating: "", count: width - cells.count)).joined(separator: " | ") + " |"
-      }
-
-      block()
-      write(
-        ([line(header), line(Array(repeating: "---", count: width))] + rows.dropFirst().map(line)).joined(
-          separator: "\n"))
-      block()
-    case "table":
-      tables.append([])
-    case "tr" where !closing:
-      if !tables.isEmpty { tables[tables.count - 1].append([]) }
-    case "td", "th":
-      if closing {
-        guard inCell else { return }
-
-        let cell = frames.removeLast().text.trimmingCharacters(in: .whitespaces).replacing("|", with: "\\|")
-
-        if !tables.isEmpty, !tables[tables.count - 1].isEmpty {
-          tables[tables.count - 1][tables[tables.count - 1].count - 1].append(cell)
-        }
-      } else if !tables.isEmpty {
-        frames.append((.cell, ""))
-      }
+    case "table", "tr", "td", "th":
+      table(name, closing: closing)
     case "strong", "b":
       write("**")
     case "em", "i":
@@ -266,6 +227,60 @@ private struct Writer {
       block()
     default:
       break
+    }
+  }
+
+  private mutating func link(closing: Bool, attributes: Substring) {
+    guard closing else {
+      let href = GitHubHTML.attribute("href", in: attributes).flatMap { href -> String? in
+        let lowered = href.lowercased()
+
+        return lowered.hasPrefix("https://") || lowered.hasPrefix("http://") ? href : nil
+      }
+
+      frames.append((.link(href), ""))
+
+      return
+    }
+
+    guard frames.count > 1, case .link(let href) = frames.last?.kind else { return }
+
+    let label = frames.removeLast().text.trimmingCharacters(in: .whitespaces)
+
+    if let href, !label.isEmpty { write("[\(label)](\(href))") } else { write(label) }
+  }
+
+  private mutating func table(_ name: String, closing: Bool) {
+    switch name {
+    case "table" where closing:
+      guard let rows = tables.popLast()?.filter({ !$0.isEmpty }), let header = rows.first else { return }
+
+      let width = rows.map(\.count).max() ?? header.count
+      let line = { (cells: [String]) in
+        "| " + (cells + Array(repeating: "", count: width - cells.count)).joined(separator: " | ") + " |"
+      }
+
+      block()
+      write(
+        ([line(header), line(Array(repeating: "---", count: width))] + rows.dropFirst().map(line)).joined(
+          separator: "\n"))
+      block()
+    case "table":
+      tables.append([])
+    case "tr":
+      if !closing, !tables.isEmpty { tables[tables.count - 1].append([]) }
+    default:
+      if closing {
+        guard inCell else { return }
+
+        let cell = frames.removeLast().text.trimmingCharacters(in: .whitespaces).replacing("|", with: "\\|")
+
+        if !tables.isEmpty, !tables[tables.count - 1].isEmpty {
+          tables[tables.count - 1][tables[tables.count - 1].count - 1].append(cell)
+        }
+      } else if !tables.isEmpty {
+        frames.append((.cell, ""))
+      }
     }
   }
 

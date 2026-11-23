@@ -28,16 +28,18 @@ import Testing
 
 @Test func streamsAReplyAndRestartsOnAGap() throws {
   var feed = ConversationFeed()
-  let snapshot = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
-    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }!.dropFirst(6)
+  let line = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
+    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }
+  let snapshot = try #require(line).dropFirst(6)
 
   #expect(feed.receive(.init(event: "snapshot", data: String(snapshot))) == .updated)
   #expect(feed.receive(.init(event: "patch", data: #"{"revision":1,"set":{"partial":"Hel"}}"#)) == .updated)
   #expect(feed.receive(.init(event: "patch", data: #"{"revision":2,"text":[["partial",3,"lo"]]}"#)) == .updated)
   #expect(feed.snapshot?.partial == "Hello")
 
+  let count = try #require(feed.snapshot).messages.count
   let appended =
-    #"{"revision":3,"append":{"from":\#(feed.snapshot!.messages.count),"items":[{"id":"x","role":"assistant","text":"Hello"}]},"set":{"partial":""}}"#
+    #"{"revision":3,"append":{"from":\#(count),"items":[{"id":"x","role":"assistant","text":"Hello"}]},"set":{"partial":""}}"#
 
   #expect(feed.receive(.init(event: "patch", data: appended)) == .updated)
   #expect(feed.snapshot?.messages.last?.text == "Hello")
@@ -46,13 +48,15 @@ import Testing
 
 @Test func saysWhereAConversationItCantReadWentWrongRatherThanStartingAgain() throws {
   var feed = ConversationFeed()
-  let snapshot = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
-    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }!.dropFirst(6)
+  let line = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
+    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }
+  let snapshot = try #require(line).dropFirst(6)
 
   #expect(feed.receive(.init(event: "snapshot", data: String(snapshot))) == .updated)
 
+  let count = try #require(feed.snapshot).messages.count
   let appended =
-    #"{"revision":1,"append":{"from":\#(feed.snapshot!.messages.count),"items":[{"id":"x","text":"Hello"}]}}"#
+    #"{"revision":1,"append":{"from":\#(count),"items":[{"id":"x","text":"Hello"}]}}"#
 
   guard case .unreadable(let summary) = feed.receive(.init(event: "patch", data: appended)) else {
     Issue.record("A message without a role read as something else")

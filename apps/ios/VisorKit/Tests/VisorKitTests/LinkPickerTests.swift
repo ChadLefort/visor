@@ -56,27 +56,27 @@ private struct GroupCases: Decodable {
   }
 }
 
-private let chat = LinkChoice.chat(
-  try! JSONDecoder().decode(
-    LinkChat.self, from: Data(#"{"key":"TEST-1","summary":"One","updatedAt":"2030-04-15T12:00:00.000Z"}"#.utf8)))
-private let project = LinkChoice.project(
-  try! JSONDecoder().decode(Project.self, from: Data(#"{"path":"/repos/visor","name":"visor"}"#.utf8)))
-private let site = LinkChoice.project(
-  try! JSONDecoder().decode(Project.self, from: Data(#"{"path":"/repos/site","name":"site"}"#.utf8)))
+private func chat() throws -> LinkChoice {
+  .chat(
+    try JSONDecoder().decode(
+      LinkChat.self, from: Data(#"{"key":"TEST-1","summary":"One","updatedAt":"2030-04-15T12:00:00.000Z"}"#.utf8)))
+}
+private let project = LinkChoice.project(Project(path: "/repos/visor"))
+private let site = LinkChoice.project(Project(path: "/repos/site"))
 
-@Test func aTapLinksOrTakesOffAndASingleKindSwapsItsOne() {
+@Test func aTapLinksOrTakesOffAndASingleKindSwapsItsOne() throws {
   let rules = LinkRules(linked: ["project:/repos/site", "chat:TEST-1"], single: [.project])
 
-  #expect(rules.tapped(chat) == ["project:/repos/site"])
+  #expect(rules.tapped(try chat()) == ["project:/repos/site"])
   #expect(rules.tapped(project) == ["project:/repos/visor", "chat:TEST-1"])
   #expect(rules.tapped(site) == ["chat:TEST-1"])
 }
 
-@Test func lockedRowsAndMoreOfAFullKindCantBePicked() {
+@Test func lockedRowsAndMoreOfAFullKindCantBePicked() throws {
   let rules = LinkRules(
     linked: ["chat:TEST-1", "project:/repos/site"], locked: ["project:/repos/site"], full: [.chat, .project])
 
-  #expect(!rules.isDisabled(chat))
+  #expect(!rules.isDisabled(try chat()))
   #expect(rules.isDisabled(site))
   #expect(rules.isDisabled(project))
 }

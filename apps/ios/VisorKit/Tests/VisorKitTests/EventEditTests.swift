@@ -28,11 +28,11 @@ private let linked = """
   #expect(body["reminder"] == .object(["minutes": .number(15)]))
 }
 
-@Test func aTimedEventNeverEndsWhereItStarts() {
+@Test func aTimedEventNeverEndsWhereItStarts() throws {
   let start = Date(timeIntervalSince1970: 1_800_000_000)
   let body = VisorEvent.edit(
     nil, title: "Call", notes: "", location: "Room 1", allDay: false, start: start, end: start,
-    zone: TimeZone(identifier: "Europe/Paris")!)
+    zone: try #require(TimeZone(identifier: "Europe/Paris")))
 
   #expect(
     body["time"]

@@ -162,7 +162,8 @@ public enum Timeline {
       totals[group, default: 0] += 1
     }
 
-    let text = order.map { phrases[$0]?(totals[$0]!) ?? $0 }.joined(separator: " · ")
+    let text = order.map { group in phrases[group].map { $0(totals[group, default: 0]) } ?? group }.joined(
+      separator: " · ")
 
     return text.prefix(1).uppercased() + text.dropFirst()
   }

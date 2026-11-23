@@ -32,7 +32,7 @@ private func todo(_ fields: String) throws -> OwnerTodo {
   let repeating = try todo(
     #","dueAt":"2026-11-21T09:00:00Z","timeZone":"Europe/Paris","repeat":{"every":"day"}"#)
   let due = Date(timeIntervalSince1970: 1_800_000_000)
-  let dated = repeating.edit(title: "Old", notes: "", due: due, zone: TimeZone(identifier: "UTC")!)
+  let dated = repeating.edit(title: "Old", notes: "", due: due, zone: .gmt)
 
   #expect(dated["repeat"] == .object(["every": .string("day")]))
   #expect(dated["timeZone"] == .string("Europe/Paris"))

@@ -6,11 +6,12 @@ import Testing
 private let calendar = {
   var calendar = Calendar(identifier: .gregorian)
 
-  calendar.timeZone = TimeZone(identifier: "UTC")!
+  calendar.timeZone = .gmt
 
   return calendar
 }()
-private let now = ISO8601.date("2030-04-15T12:00:00Z")!
+// 2030-04-15T12:00:00Z
+private let now = Date(timeIntervalSince1970: 1_902_484_800)
 
 @Test func aDayIsHeadedTodayTomorrowOrByItsDate() {
   #expect(DayHeading.of(now.addingTimeInterval(3600), now: now, calendar: calendar) == "Today")

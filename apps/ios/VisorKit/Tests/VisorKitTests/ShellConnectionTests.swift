@@ -27,11 +27,12 @@ import Testing
   #expect(ShellConnection.output(from: ServerSentEvent(event: "data", data: "not json"), opening: true) == nil)
 }
 
-@Test func keepsTheSizeWithinWhatTheServerTakes() {
+@Test func keepsTheSizeWithinWhatTheServerTakes() throws {
   let limits = Contract.shared.terminal.limits
+  let columns = try #require(limits["cols"])
+  let rows = try #require(limits["rows"])
 
-  #expect(
-    TerminalSize(columns: 1, rows: 99_999) == TerminalSize(columns: limits["cols"]!.min, rows: limits["rows"]!.max))
+  #expect(TerminalSize(columns: 1, rows: 99_999) == TerminalSize(columns: columns.min, rows: rows.max))
   #expect(TerminalSize(columns: 48, rows: 30).cols == 48)
 }
 

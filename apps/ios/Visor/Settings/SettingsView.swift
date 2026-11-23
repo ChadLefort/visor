@@ -332,8 +332,8 @@ struct NotificationsView: View {
         LabeledContent(
           "Notifications", value: status == .authorized ? "On" : status == .denied ? "Off" : "Not asked yet")
 
-        if status != .authorized {
-          Button("Turn on in iOS Settings") { openURL(URL(string: UIApplication.openNotificationSettingsURLString)!) }
+        if status != .authorized, let settings = URL(string: UIApplication.openNotificationSettingsURLString) {
+          Button("Turn on in iOS Settings") { openURL(settings) }
         }
       } footer: {
         Text(

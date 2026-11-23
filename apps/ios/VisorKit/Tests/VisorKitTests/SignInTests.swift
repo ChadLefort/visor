@@ -16,8 +16,14 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
   override func startLoading() {
     Self.seen = request
 
-    let response = HTTPURLResponse(
-      url: request.url!, statusCode: Self.answer.status, httpVersion: "HTTP/1.1", headerFields: Self.answer.headers)!
+    guard let url = request.url,
+      let response = HTTPURLResponse(
+        url: url, statusCode: Self.answer.status, httpVersion: "HTTP/1.1", headerFields: Self.answer.headers)
+    else {
+      client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+
+      return
+    }
 
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     client?.urlProtocol(self, didLoad: Data(Self.answer.body.utf8))
@@ -27,19 +33,20 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
   override func stopLoading() {}
 }
 
-private func stubbed(_ origin: String) -> VisorClient {
+private func stubbed(_ origin: String) throws -> VisorClient {
   let configuration = URLSessionConfiguration.ephemeral
 
   configuration.protocolClasses = [StubProtocol.self]
 
-  return VisorClient(server: Server(origin: URL(string: origin)!), cookie: nil, configuration: configuration)
+  return VisorClient(
+    server: Server(origin: try #require(URL(string: origin))), cookie: nil, configuration: configuration)
 }
 
 /// Every test that answers through `StubProtocol`, one at a time, since they share its answer.
 @Suite(.serialized) struct StubbedNetworkTests {
 
   @Test func writesEscapeEachPartOfTheirRoute() async throws {
-    let client = stubbed("https://glados.aperture.example")
+    let client = try stubbed("https://glados.aperture.example")
 
     StubProtocol.answer = (204, [:], "")
 
@@ -58,14 +65,14 @@ private func stubbed(_ origin: String) -> VisorClient {
       303, ["Location": "/chat/abc", "Set-Cookie": "__Secure-visor.session_token=linked; Path=/; Secure; HttpOnly"], ""
     )
 
-    let client = stubbed("https://glados.aperture.example")
+    let client = try stubbed("https://glados.aperture.example")
     let claim = URL(string: "https://glados.aperture.example/api/auth/linked?claim=fixture-claim&next=%2Fchat%2Fabc")!
 
     #expect(try await client.redeem(claim) == SessionCookie(name: "__Secure-visor.session_token", value: "linked"))
   }
 
   @Test func refusesASignInLinkForAnotherVisor() async throws {
-    let client = stubbed("https://glados.aperture.example")
+    let client = try stubbed("https://glados.aperture.example")
 
     await #expect(throws: VisorError.self) {
       try await client.redeem(URL(string: "https://elsewhere.example/api/auth/linked?claim=x")!)
@@ -81,11 +88,10 @@ private func stubbed(_ origin: String) -> VisorClient {
   @Test func keepsOnlyTheCertificateTheCodeNamed() async throws {
     let certificate = Data("fixture certificate".utf8)
     let hash = SHA256.hash(data: certificate).hex
-    let link = try #require(
-      PairingLink(
-        URL(
-          string: "visor://pair?origin=https://visor.local&ca=\(hash)&code=c&caUrl=http://visor.local:3140/phone/ca.der"
-        )!))
+    let url = try #require(
+      URL(
+        string: "visor://pair?origin=https://visor.local&ca=\(hash)&code=c&caUrl=http://visor.local:3140/phone/ca.der"))
+    let link = try #require(PairingLink(url))
     let configuration = URLSessionConfiguration.ephemeral
 
     configuration.protocolClasses = [StubProtocol.self]

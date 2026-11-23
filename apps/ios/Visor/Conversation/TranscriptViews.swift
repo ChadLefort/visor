@@ -15,11 +15,16 @@ struct TimelineRow: View {
       StandaloneTool(call: call)
     case .message(let message):
       switch message.role {
-      case .user where message.shell != nil: ShellMessage(shell: message.shell!)
-      case .user where message.isReport: NoteMessage(message: message)
-      case .user where message.isInstructions:
-        InstructionsRow(message: message, stage: message.workflowStage.map { model.ticket?.stageName($0) ?? $0 })
-      case .user: UserBubble(message: message)
+      case .user:
+        if let shell = message.shell {
+          ShellMessage(shell: shell)
+        } else if message.isReport {
+          NoteMessage(message: message)
+        } else if message.isInstructions {
+          InstructionsRow(message: message, stage: message.workflowStage.map { model.ticket?.stageName($0) ?? $0 })
+        } else {
+          UserBubble(message: message)
+        }
       case .assistant:
         if let reply = model.replies?.stored[message.id], !message.text.isEmpty {
           TypingReply(typing: model.typing(reply), text: message.text, images: message.images ?? [], ended: true)
