@@ -79,15 +79,6 @@ struct ServerDetailView: View {
 
   var body: some View {
     List {
-      Section {
-        Picker("Range", selection: $range) {
-          ForEach(ServerRanges.all, id: \.self) { Text($0).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
-      }
-
       if let detail {
         Section {
           HStack(spacing: 8) {
@@ -149,6 +140,14 @@ struct ServerDetailView: View {
           .listRowBackground(Palette.panel)
         }
       }
+    }
+    .pinnedBar(.top) {
+      Picker("Range", selection: $range) {
+        ForEach(ServerRanges.all, id: \.self) { Text($0).tag($0) }
+      }
+      .pickerStyle(.segmented)
+      .padding(.horizontal, 16)
+      .padding(.bottom, 6)
     }
     .listScreen()
     .navigationTitle(name)

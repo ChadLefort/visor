@@ -54,12 +54,12 @@ private struct SitePage: View {
       .overlay {
         if browser.starting { SiteStart(browser: browser) }
       }
-      .safeAreaInset(edge: .top) {
+      .pinnedBar(.top) {
         if let notice = browser.notice, browser.problem == nil {
           NoticeBanner(notice: notice) { browser.notice = nil }
         }
       }
-      .safeAreaInset(edge: .bottom) { SiteBar(browser: browser) }
+      .pinnedBar(.bottom) { SiteBar(browser: browser) }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.hidden, for: .tabBar)
       .toolbar {

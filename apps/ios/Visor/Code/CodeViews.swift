@@ -65,8 +65,8 @@ struct FolderView: View {
     .navigationTitle(folder.name)
     .navigationSubtitle(folder.detail ?? "")
     .navigationBarTitleDisplayMode(.inline)
-    .safeAreaInset(edge: .top) { GitModePicker(mode: $mode, modes: GitMode.allCases, git: git) }
-    .safeAreaInset(edge: .bottom) {
+    .pinnedBar(.top) { GitModePicker(mode: $mode, modes: GitMode.allCases, git: git) }
+    .pinnedBar(.bottom) {
       if mode == .changes {
         GitActionBar {
           Button("Ask Visor to commit", systemImage: "sparkles") { Task { await git.askVisor(.commit, app.client) } }

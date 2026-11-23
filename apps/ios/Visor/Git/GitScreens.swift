@@ -49,7 +49,7 @@ struct GitFileScreen: View {
     HostedGitPage(page: page, client: client, url: url, failure: "Can't show the diff")
       .navigationTitle((path as NSString).lastPathComponent)
       .navigationSubtitle(subtitle)
-      .safeAreaInset(edge: .top) {
+      .pinnedBar(.top) {
         Picker("Side", selection: $side) {
           Text("Unstaged").tag("unstaged")
           Text("Staged").tag("staged")
@@ -63,7 +63,7 @@ struct GitFileScreen: View {
         if let reported = page.gitFile?.side { side = reported }
         Task { await git.refresh(client) }
       }
-      .safeAreaInset(edge: .bottom) {
+      .pinnedBar(.bottom) {
         GitActionBar {
           if !isStaged {
             Button("Discard", systemImage: "arrow.uturn.backward", role: .destructive) {
@@ -126,7 +126,7 @@ struct GitCommitScreen: View {
     .sheet(isPresented: $picking) {
       ChangedFilesSheet(files: files, current: page.commit?.active, pick: page.showFile)
     }
-    .safeAreaInset(edge: .bottom) {
+    .pinnedBar(.bottom) {
       if !files.isEmpty {
         GitActionBar {
           Button("Previous file", systemImage: "chevron.up") { step(files, by: -1) }

@@ -83,15 +83,6 @@ struct SnippetsSheet: View {
     NavigationStack {
       List {
         Section {
-          Picker("Group", selection: $group) {
-            ForEach(TerminalSnippet.Group.allCases) { Text($0.title).tag($0) }
-          }
-          .pickerStyle(.segmented)
-          .listRowBackground(Color.clear)
-          .listRowInsets(EdgeInsets())
-        }
-
-        Section {
           ForEach($snippets.all) { $snippet in
             if snippet.group == group {
               VStack(alignment: .leading, spacing: 8) {
@@ -121,6 +112,14 @@ struct SnippetsSheet: View {
           Text(TerminalSnippet.keysHelp)
         }
         .listRowBackground(Palette.panel)
+      }
+      .pinnedBar(.top) {
+        Picker("Group", selection: $group) {
+          ForEach(TerminalSnippet.Group.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 6)
       }
       .scrollContentBackground(.hidden)
       .navigationTitle("Snippets")

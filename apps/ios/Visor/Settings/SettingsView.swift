@@ -483,7 +483,7 @@ struct WorkflowView: View {
     }
     .listScreen()
     .navigationTitle("Workflow")
-    .safeAreaInset(edge: .bottom) {
+    .pinnedBar(.bottom) {
       if !store.pending.isEmpty {
         SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.client) }
       }

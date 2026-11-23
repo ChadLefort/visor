@@ -363,7 +363,7 @@ struct ToolSheet: View {
         }
         .padding(20)
       }
-      .safeAreaInset(edge: .bottom) {
+      .pinnedBar(.bottom) {
         Button {
           conversation.send("About the \(shown.label.lowercased()) call \(shown.command ?? shown.subject): ")
           dismiss()

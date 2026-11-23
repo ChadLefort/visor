@@ -30,7 +30,7 @@ struct ChatGitScreen: View {
     .navigationTitle("Git")
     .navigationSubtitle(model.ticket?.summary ?? "")
     .navigationBarTitleDisplayMode(.inline)
-    .safeAreaInset(edge: .top) {
+    .pinnedBar(.top) {
       VStack(spacing: 0) {
         GitModePicker(mode: $mode, modes: [.changes, .history], git: git)
 
@@ -101,7 +101,7 @@ struct ChatGitScreen: View {
       }
     }
     .bridgeProbes(diff)
-    .safeAreaInset(edge: .bottom) {
+    .pinnedBar(.bottom) {
       if diff.ready {
         GitActionBar {
           Button("Ask Visor to commit", systemImage: "sparkles") {
