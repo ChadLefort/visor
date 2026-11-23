@@ -41,6 +41,9 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
   const params = new URLSearchParams(query);
   const titles = new Map<string, string>();
 
+  // Read once, as a calendar row's id carries its time and Needs you's stream reads every tick.
+  const data = sidebarRoutesData(params);
+
   const archived = archivedBackend(sidebarArchived(params), {
     open: sidebarRouteDashboard.chats,
     moreFails: () => params.has('moreFails'),
@@ -97,7 +100,7 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
       return Response.json(renamedDashboard(titles));
 
     if (request.method === 'GET' && path === '/api/dashboard' && held)
-      return held.then(() => Response.json(sidebarRoutesData(params)));
+      return held.then(() => Response.json(data));
 
     if (request.method === 'GET' && path === '/api/link/now')
       return (linkedHeld ?? Promise.resolve()).then(() =>
@@ -108,7 +111,7 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     // loading, as the server does.
     const needs = await answerNeeds(request, () => ({
       dashboard: {
-        ...(titles.size ? renamedDashboard(titles) : sidebarRoutesData(params)),
+        ...(titles.size ? renamedDashboard(titles) : data),
         needDismissals: dismissals as NeedDismissal[],
       },
       linked: (linkedHeld ?? Promise.resolve()).then(() =>
