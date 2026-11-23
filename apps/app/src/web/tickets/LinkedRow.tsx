@@ -24,18 +24,35 @@ type LinkedRowProps = {
   onSelect: (key: string) => void;
 };
 
-export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
-  const { opening, unanswered, open } = useOpenOnInstance();
-  const fold = useLinkedRunFold(linkedRowKey(item), item);
-  const linked = useIsLinked();
-  const key = rowKey(item.key);
-
+const LinkedMarks: FC<{ item: RemoteItem }> = ({ item }) => {
   // A working pet already says whose model it is, so the provider's mark steps aside for it.
   const pet = useWorkingPet(
     item.unseenCompletion ? 'completed' : item.status,
     item.provider,
     item.key,
   );
+
+  return (
+    <span className="ticket-item-marks">
+      {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
+      {item.remoteWaiting || item.runsWaiting?.length ? (
+        <AttentionIcon item={item} />
+      ) : item.question ? (
+        <StatusIcon status="waiting" label="Asked you" />
+      ) : item.unseenCompletion ? (
+        <StatusIcon status="completed" label="Finished" />
+      ) : (
+        <StatusIcon status={item.status} pet={{ key: item.key, provider: item.provider }} />
+      )}
+    </span>
+  );
+};
+
+export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
+  const { opening, unanswered, open } = useOpenOnInstance();
+  const fold = useLinkedRunFold(linkedRowKey(item), item);
+  const linked = useIsLinked();
+  const key = rowKey(item.key);
 
   const label = `${item.summary} on ${item.instance.name}${item.snoozedUntil ? `. Open on ${item.instance.name} to unsnooze.` : ''}`;
   // It isn't on this instance, so it ends with that instance's mark, before its runs.
@@ -56,21 +73,7 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
           header={
             <>
               {key && <span className="mono">{key}</span>}
-              <span className="ticket-item-marks">
-                {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
-                {item.remoteWaiting || item.runsWaiting?.length ? (
-                  <AttentionIcon item={item} />
-                ) : item.question ? (
-                  <StatusIcon status="waiting" label="Asked you" />
-                ) : item.unseenCompletion ? (
-                  <StatusIcon status="completed" label="Finished" />
-                ) : (
-                  <StatusIcon
-                    status={item.status}
-                    pet={{ key: item.key, provider: item.provider }}
-                  />
-                )}
-              </span>
+              <LinkedMarks item={item} />
             </>
           }
           summary={item.summary}

@@ -18,6 +18,24 @@ const round = (value: number) => Math.round(value * 10) / 10;
 const textEnd = (lines: { text: string; font: number }[]) =>
   18 + 48 + 12 + Math.max(...lines.map(({ text, font }) => text.length * 0.55 * font)) + 12;
 
+const SensorGraph = ({
+  graph,
+  end,
+}: {
+  graph: NonNullable<ReturnType<typeof sparkPaths>>;
+  end: number;
+}) => (
+  <div
+    className="sensor-graph"
+    style={{ left: `max(38%, calc(${Math.ceil(end)}px * var(--scale)))` }}
+  >
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+      <path className="sensor-area" d={graph.area} />
+      <path className="sensor-line" d={graph.line} />
+    </svg>
+  </div>
+);
+
 /**
  * A sensor as Home Assistant's sensor card draws it: its icon box in the sensor's tint, the name
  * with the reading just under it as every card's status, the pair centred on the box; from five wide its last day over the
@@ -75,17 +93,7 @@ export const SensorCard = ({
         onDetail={() => onView({ tab, detail: { kind: 'sensor', id: entity.id } })}
       />
       {range && <span className="sensor-range">{range}</span>}
-      {graph && (
-        <div
-          className="sensor-graph"
-          style={{ left: `max(38%, calc(${Math.ceil(end)}px * var(--scale)))` }}
-        >
-          <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-            <path className="sensor-area" d={graph.area} />
-            <path className="sensor-line" d={graph.line} />
-          </svg>
-        </div>
-      )}
+      {graph && <SensorGraph graph={graph} end={end} />}
     </section>
   );
 };

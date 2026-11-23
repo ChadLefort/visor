@@ -9,6 +9,32 @@ import { switchInstance, useInstanceAvailability } from './useInstances';
 
 type InstanceRecoveryProps = { url: string; page: string; loading: boolean };
 
+const OtherInstances: FC<{
+  url: string;
+  availability: ReturnType<typeof useInstanceAvailability>;
+  onOpen: (url: string) => void;
+}> = ({ url, availability, onOpen }) => (
+  <ul>
+    {availability.listed
+      .filter((item) => item.url !== url && !item.current)
+      .map((item) => {
+        const reachable = availability.instances.some((candidate) => candidate.url === item.url);
+
+        return (
+          <li key={item.url}>
+            <Button
+              className="button button-quiet"
+              isDisabled={!reachable}
+              onPress={() => onOpen(item.url)}
+            >
+              {item.name} · {reachable ? 'Reachable' : 'Not reachable'}
+            </Button>
+          </li>
+        );
+      })}
+  </ul>
+);
+
 export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading }) => {
   const availability = useInstanceAvailability();
   const [error, setError] = useState('');
@@ -42,27 +68,11 @@ export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading
             Return to home instance
           </Button>
         </div>
-        <ul>
-          {availability.listed
-            .filter((item) => item.url !== url && !item.current)
-            .map((item) => {
-              const reachable = availability.instances.some(
-                (candidate) => candidate.url === item.url,
-              );
-
-              return (
-                <li key={item.url}>
-                  <Button
-                    className="button button-quiet"
-                    isDisabled={!reachable}
-                    onPress={() => void open(item.url)}
-                  >
-                    {item.name} · {reachable ? 'Reachable' : 'Not reachable'}
-                  </Button>
-                </li>
-              );
-            })}
-        </ul>
+        <OtherInstances
+          url={url}
+          availability={availability}
+          onOpen={(target) => void open(target)}
+        />
         <Button
           className="button button-quiet"
           isDisabled={availability.checking}

@@ -16,6 +16,31 @@ import './devices.css';
 // A small card's padding, 18 px each side.
 const PADDING = 36;
 
+const FanSpeeds = ({
+  entity,
+  at,
+  onSpeed,
+}: {
+  entity: FrameEntity;
+  at: number | undefined;
+  onSpeed: (percent: number) => void;
+}) => (
+  <div className="segments is-stretch fan-speeds" role="group" aria-label="Speed">
+    {fanSpeeds(entity).map(({ percent, label }, index) => (
+      <button
+        key={percent}
+        type="button"
+        className={index === at ? 'segment is-on' : 'segment'}
+        aria-pressed={index === at}
+        disabled={unavailable(entity)}
+        onClick={() => onSpeed(percent)}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+);
+
 /**
  * A fan: its speeds by the switch when they fit, else just the switch, and the arrow to its screen
  * when it does more than turn on and off.
@@ -65,22 +90,7 @@ export const FanCard = ({
         }
       />
       <div className="card-control is-end">
-        {fits && (
-          <div className="segments is-stretch fan-speeds" role="group" aria-label="Speed">
-            {fanSpeeds(entity).map(({ percent, label }, index) => (
-              <button
-                key={percent}
-                type="button"
-                className={index === at ? 'segment is-on' : 'segment'}
-                aria-pressed={index === at}
-                disabled={unavailable(entity)}
-                onClick={() => setSpeed(percent)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        {fits && <FanSpeeds entity={entity} at={at} onSpeed={setSpeed} />}
         <Switch on={on} label={entity.name} disabled={unavailable(entity)} onToggle={toggle} />
       </div>
     </div>

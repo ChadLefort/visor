@@ -38,14 +38,7 @@ const Status = ({ state, stats }: { state: CameraState; stats: CameraStats }) =>
   </div>
 );
 
-/**
- * A bare live view of one Home Assistant camera, at `/frame/camera/<entity>`: muted, receive-only
- * WebRTC set up through Visor, with the connection's state over it. Closing it, or the page going
- * out of sight, ends the session. `embed` is for the native frame, which hosts the page in a card
- * or the doorbell's view: only the video, fitted on whatever is behind the page, and a quiet
- * state while it connects.
- */
-export const CameraPage = ({ entity, embed }: { entity: string; embed: boolean }) => {
+const useCameraStream = (entity: string, embed: boolean) => {
   const [state, setState] = useState(INITIAL_CAMERA);
   const [stats, setStats] = useState<CameraStats>({});
   const [stream, setStream] = useState<MediaStream>();
@@ -71,7 +64,18 @@ export const CameraPage = ({ entity, embed }: { entity: string; embed: boolean }
     };
   }, [entity, visible, embed, attempt]);
 
-  const retry = () => setAttempt((count) => count + 1);
+  return { state, stats, stream, retry: () => setAttempt((count) => count + 1) };
+};
+
+/**
+ * A bare live view of one Home Assistant camera, at `/frame/camera/<entity>`: muted, receive-only
+ * WebRTC set up through Visor, with the connection's state over it. Closing it, or the page going
+ * out of sight, ends the session. `embed` is for the native frame, which hosts the page in a card
+ * or the doorbell's view: only the video, fitted on whatever is behind the page, and a quiet
+ * state while it connects.
+ */
+export const CameraPage = ({ entity, embed }: { entity: string; embed: boolean }) => {
+  const { state, stats, stream, retry } = useCameraStream(entity, embed);
 
   if (embed)
     return (

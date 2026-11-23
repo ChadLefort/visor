@@ -16,6 +16,24 @@ type ToolbarDialogsProps = {
   overflowRef: RefObject<HTMLDivElement | null>;
 };
 
+const useFocusOverflowOnClose = (
+  dialogOpen: boolean,
+  overflowRef: RefObject<HTMLDivElement | null>,
+) => {
+  const previousDialogOpen = useRef(false);
+
+  useEffect(() => {
+    // The outgoing menu is gone when a confirmation restores focus.
+    if (previousDialogOpen.current && !dialogOpen) {
+      overflowRef.current
+        ?.querySelector<HTMLButtonElement>('button')
+        ?.focus({ preventScroll: true });
+    }
+
+    previousDialogOpen.current = dialogOpen;
+  }, [dialogOpen, overflowRef]);
+};
+
 export const ToolbarDialogs: FC<ToolbarDialogsProps> = ({
   ticket,
   onLocalTaskDeleted,
@@ -30,18 +48,7 @@ export const ToolbarDialogs: FC<ToolbarDialogsProps> = ({
     toolbar.renameOpen ||
     (toolbar.diffOpen && !codeVisible);
 
-  const previousDialogOpen = useRef(false);
-
-  useEffect(() => {
-    // The outgoing menu is gone when a confirmation restores focus.
-    if (previousDialogOpen.current && !dialogOpen) {
-      overflowRef.current
-        ?.querySelector<HTMLButtonElement>('button')
-        ?.focus({ preventScroll: true });
-    }
-
-    previousDialogOpen.current = dialogOpen;
-  }, [dialogOpen, overflowRef]);
+  useFocusOverflowOnClose(dialogOpen, overflowRef);
 
   return (
     <>

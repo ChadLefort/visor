@@ -105,11 +105,44 @@ const useProjectProviders = (projects: readonly Project[]) => {
   };
 };
 
+const ProjectRow: FC<{
+  project: Project;
+  providers: ReturnType<typeof useProjectProviders>;
+  editable: boolean;
+}> = ({ project, providers, editable }) => {
+  const edit = useEditProject();
+
+  return (
+    <li title={project.path}>
+      <FolderGit2 size={16} aria-hidden="true" />
+      <span className="repository-name">
+        {project.name}
+        <span className="repository-detail">
+          {project.worktreeFolderRefused
+            ? `Its own worktree folder isn't used: ${project.worktreeFolderRefused}`
+            : project.worktreeFolder
+              ? `Worktrees in ${project.worktreeFolder}`
+              : project.path}
+        </span>
+      </span>
+      <ProviderBadge provider={providers.of.get(project.path)} pending={providers.pending} />
+      {editable && (
+        <Button
+          className="button button-quiet"
+          aria-label={`Edit ${project.name}`}
+          onPress={() => edit(project.path)}
+        >
+          <Pencil size={14} aria-hidden="true" />
+        </Button>
+      )}
+    </li>
+  );
+};
+
 /** The projects, with where each one's worktrees go and a way to add more. */
 const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects, editable }) => {
   const list = projects ?? [];
-  const edit = useEditProject();
-  const providerOf = useProjectProviders(list);
+  const providers = useProjectProviders(list);
 
   const [rows, setRows] = useState<HTMLUListElement | null>(null);
 
@@ -135,32 +168,12 @@ const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects
       {projects && list.length > 0 && (
         <ul ref={setRows} className="repository-list">
           {list.map((project) => (
-            <li key={project.path} title={project.path}>
-              <FolderGit2 size={16} aria-hidden="true" />
-              <span className="repository-name">
-                {project.name}
-                <span className="repository-detail">
-                  {project.worktreeFolderRefused
-                    ? `Its own worktree folder isn't used: ${project.worktreeFolderRefused}`
-                    : project.worktreeFolder
-                      ? `Worktrees in ${project.worktreeFolder}`
-                      : project.path}
-                </span>
-              </span>
-              <ProviderBadge
-                provider={providerOf.of.get(project.path)}
-                pending={providerOf.pending}
-              />
-              {editable && (
-                <Button
-                  className="button button-quiet"
-                  aria-label={`Edit ${project.name}`}
-                  onPress={() => edit(project.path)}
-                >
-                  <Pencil size={14} aria-hidden="true" />
-                </Button>
-              )}
-            </li>
+            <ProjectRow
+              key={project.path}
+              project={project}
+              providers={providers}
+              editable={editable}
+            />
           ))}
         </ul>
       )}

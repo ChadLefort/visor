@@ -1,4 +1,8 @@
-import { FRAME_BRIGHTNESS_DEFAULT, FRAME_BRIGHTNESS_RANGE } from '@visor/shared/frame';
+import {
+  FRAME_BRIGHTNESS_DEFAULT,
+  FRAME_BRIGHTNESS_RANGE,
+  type FrameBrightness,
+} from '@visor/shared/frame';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { type PointerEvent, useState } from 'react';
 
@@ -80,6 +84,34 @@ const Slider = ({
   );
 };
 
+const NightBrightness = ({ brightness }: { brightness: FrameBrightness }) => {
+  const [night, setNight] = useState<number>();
+  const shown = night ?? brightness.night;
+
+  const release = () => {
+    if (night === undefined) return;
+
+    setNight(undefined);
+    void changeBrightness({ ...brightness, night });
+  };
+
+  return (
+    <>
+      <div style={look.LABEL_ROW}>
+        <span style={look.LABEL}>At night</span>
+        <span>{`${shown}%`}</span>
+      </div>
+      <Slider
+        label="Brightness at night"
+        range={NIGHT_RANGE}
+        value={shown}
+        onMove={setNight}
+        onRelease={release}
+      />
+    </>
+  );
+};
+
 /**
  * The day's brightness, the frame's own brightness instead, and the night clock's. The day's level
  * applies at once while it's dragged and every frame takes it once it's let go; the night's on let
@@ -88,10 +120,8 @@ const Slider = ({
 const Brightness = () => {
   const brightness = useFrame('brightness') ?? FRAME_BRIGHTNESS_DEFAULT;
   const preview = useFrame('preview');
-  const [night, setNight] = useState<number>();
   const own = brightness.day === undefined;
   const day = preview ?? brightness.day ?? DAY_RANGE.start;
-  const nightShown = night ?? brightness.night;
 
   const releaseDay = () => {
     const level = store.get('preview');
@@ -100,13 +130,6 @@ const Brightness = () => {
 
     store.set('preview', undefined);
     void changeBrightness({ day: level, night: brightness.night });
-  };
-
-  const releaseNight = () => {
-    if (night === undefined) return;
-
-    setNight(undefined);
-    void changeBrightness({ ...brightness, night });
   };
 
   return (
@@ -132,17 +155,7 @@ const Brightness = () => {
           )
         }
       />
-      <div style={look.LABEL_ROW}>
-        <span style={look.LABEL}>At night</span>
-        <span>{`${nightShown}%`}</span>
-      </div>
-      <Slider
-        label="Brightness at night"
-        range={NIGHT_RANGE}
-        value={nightShown}
-        onMove={setNight}
-        onRelease={releaseNight}
-      />
+      <NightBrightness brightness={brightness} />
     </>
   );
 };

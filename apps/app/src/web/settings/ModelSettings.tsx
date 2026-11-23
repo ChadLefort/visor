@@ -33,6 +33,20 @@ type DefaultModelProps = SettingsGroupProps & {
   selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
 };
 
+const CatalogRetry: FC<Pick<DefaultModelProps, 'catalog'>> = ({ catalog }) => (
+  <p className="settings-model-id" role="alert">
+    Models unavailable.{' '}
+    <Button
+      onPress={() => {
+        void catalog.refetch();
+      }}
+    >
+      Retry
+    </Button>
+    <span className="sr-only">{errorText(catalog.error)}</span>
+  </p>
+);
+
 const DefaultModel: FC<DefaultModelProps> = ({ value, onChange, disabled, catalog, selected }) => {
   const marks = useModelMarks();
 
@@ -80,19 +94,7 @@ const DefaultModel: FC<DefaultModelProps> = ({ value, onChange, disabled, catalo
           meanwhile="New chats can't start on it, and crons and the heartbeat can't fall back to it."
         />
       )}
-      {catalog.error && (
-        <p className="settings-model-id" role="alert">
-          Models unavailable.{' '}
-          <Button
-            onPress={() => {
-              void catalog.refetch();
-            }}
-          >
-            Retry
-          </Button>
-          <span className="sr-only">{errorText(catalog.error)}</span>
-        </p>
-      )}
+      {catalog.error && <CatalogRetry catalog={catalog} />}
     </div>
   );
 };

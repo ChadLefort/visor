@@ -29,6 +29,19 @@ export type CardOpens = { tab: string; onView: (view: View) => void };
 const open = ({ tab, onView }: CardOpens, kind: TodayDetailKind, id: string) =>
   onView({ tab, today: { kind, id } });
 
+const NeedText = ({ need }: { need: Need }) => (
+  <>
+    <span className="need-title">{need.title}</span>
+    {(need.ref || need.detail) && (
+      <span className="need-meta">
+        {need.instance && <InstanceBadge instance={need.instance} small />}
+        {need.ref && <span className="mono">{need.ref}</span>}
+        {need.detail && <span>{need.detail}</span>}
+      </span>
+    )}
+  </>
+);
+
 const NeedCard = ({ need, opens }: { need: Need; opens: CardOpens | undefined }) => {
   const [busy, setBusy] = useState<string>();
 
@@ -45,18 +58,7 @@ const NeedCard = ({ need, opens }: { need: Need; opens: CardOpens | undefined })
     if (!sent) showNotice(`Couldn't send that for ${need.title}. It's still waiting on you.`);
   };
 
-  const text = (
-    <>
-      <span className="need-title">{need.title}</span>
-      {(need.ref || need.detail) && (
-        <span className="need-meta">
-          {need.instance && <InstanceBadge instance={need.instance} small />}
-          {need.ref && <span className="mono">{need.ref}</span>}
-          {need.detail && <span>{need.detail}</span>}
-        </span>
-      )}
-    </>
-  );
+  const text = <NeedText need={need} />;
 
   // A chat the frame may show opens, as Working's do.
   const { chat } = need;
