@@ -46,6 +46,8 @@ type SummaryProps = {
 };
 
 const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
+  const { summary: lines } = useHomeShape();
+
   const parts = [
     needs > 0 && `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you.`,
     next && `Your next meeting is at ${next}.`,
@@ -58,7 +60,12 @@ const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
   if (!parts.length) return null;
 
   return (
-    <p ref={rememberSummaryLines} className="home-summary">
+    <p
+      ref={rememberSummaryLines}
+      className="home-summary"
+      // What it knows so far keeps the lines it last took, so the rest coming in moves nothing.
+      style={loading ? { minHeight: `${lines}lh` } : undefined}
+    >
       {needs > 0 && <ShieldCheck size={18} aria-hidden="true" />}
       {parts.join(' ')}
     </p>

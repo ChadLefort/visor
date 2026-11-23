@@ -606,6 +606,43 @@ test('on a phone, a return visit holds each card and the summary where they last
   }
 });
 
+test('on a phone, a return visit keeps the summary on the lines it last took while it says what it knows so far', async ({
+  page,
+  openFixture,
+}) => {
+  const summary = page.locator('.home-summary');
+
+  // A todo that needs the owner, and the meeting in an hour only once the other calendars' first
+  // read finishes, so until then the summary knows only the todo.
+  const options = {
+    width: 390,
+    quiet: true,
+    reading: true,
+    extra: [{ ...todo, dueAt: new Date().toISOString() }],
+  };
+
+  const first = await open(page, openFixture, options);
+
+  first.finishReading();
+  await page.evaluate('window.refetchDashboard()');
+  await expect(summary).toContainText('Your next meeting is at');
+  await expect(page.locator('[aria-busy]')).toHaveCount(0);
+  await settle(page);
+
+  const settled = await boxes(page);
+  const next = homeBackend(options);
+
+  await fakeBackend(page, next.handleRequest);
+  await page.reload();
+  await expect(summary).toHaveText('1 thing needs you.');
+  expectNoShift(await boxes(page), settled);
+  next.finishReading();
+  await page.evaluate('window.refetchDashboard()');
+  await expect(summary).toContainText('Your next meeting is at');
+  await settle(page);
+  expectNoShift(await boxes(page), settled);
+});
+
 test('with Vim on, the cards are panes that Ctrl+H and Ctrl+L cross and j and k step through', async ({
   page,
   openFixture,
