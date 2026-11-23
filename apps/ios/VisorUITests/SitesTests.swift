@@ -95,11 +95,13 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
   }
 
-  // The bar is the app's glass over the page as it scrolls under, a white page and a dark one (Visor's
-  // own Settings), in the dark theme and a light one.
+  // The bar is the app's glass over the page as it scrolls under, a white page and a dark one, in the
+  // dark theme and a light one.
   func testBarIsGlassOverWhiteAndDarkPages() {
-    for theme in [nil, "github-light"] {
+    // Light first, so the app ends on its usual theme and icon for the tests after.
+    for theme in ["github-light", nil] {
       visit("visor://browser", theme.map { ["-themeOverride", $0] } ?? [])
+      dismissIconNote()
 
       let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
 

@@ -54,8 +54,8 @@ extension XCTestCase {
   }
 }
 
-/// A UI test against the demo: the app signs in to `Demo.server`, system alerts asking for a
-/// permission get Allow, and the note that the icon followed a change of theme gets OK.
+/// A UI test against the demo: the app signs in to `Demo.server`, and system alerts asking for a
+/// permission get Allow.
 class DemoTestCase: XCTestCase {
   var app: XCUIApplication!
 
@@ -66,9 +66,7 @@ class DemoTestCase: XCTestCase {
     app = XCUIApplication()
     app.launchArguments = ["-VisorServer", Demo.server]
     addUIInterruptionMonitor(withDescription: "Permissions") { alert in
-      let allow = alert.buttons["Allow"].firstMatch
-
-      (allow.exists ? allow : alert.buttons["OK"].firstMatch).tap()
+      alert.buttons["Allow"].firstMatch.tap()
 
       return true
     }
@@ -84,7 +82,12 @@ class DemoTestCase: XCTestCase {
   /// Launches, then dismisses the system's note that the icon followed a change of theme.
   func launchPastIconNote() {
     app.launch()
+    dismissIconNote()
+  }
 
+  /// The system's note that the icon followed a change of theme hides the app from a query until
+  /// it's gone, and nothing but a tap on the app runs the interruption monitor.
+  func dismissIconNote() {
     let changed = springboard.alerts.buttons["OK"].firstMatch
 
     if changed.waitForExistence(timeout: 3) { changed.tap() }
