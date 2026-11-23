@@ -9,7 +9,7 @@ import { useConversationRow } from '@/web/archive/archive';
 import { HostedCodeFinder } from '@/web/code/HostedCodeFinder';
 import { useOpenGit } from '@/web/git/open-git';
 import { usePresence } from '@/web/notifications/usePresence';
-import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
+import { DETAILS_LIMITS, useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { RoutePending } from '@/web/router/RouteStates';
 import { ExpandedNavigationProvider } from '@/web/shell/ExpandedNavigation';
 import { Sidebar } from '@/web/shell/Sidebar';
@@ -118,6 +118,7 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
         style={
           {
             '--run-details-width': `${detailsWidth}px`,
+            ...DETAILS_LIMITS,
           } as CSSProperties
         }
         data-app-shell

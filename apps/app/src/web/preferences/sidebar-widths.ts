@@ -12,6 +12,12 @@ type SidebarCommit = (side: SidebarSide, width: number, release: () => void) => 
 
 type PendingWidth = { width: number };
 
+/** The details panel's limits, which the shared schema owns, for the CSS that also keeps room free. */
+export const DETAILS_LIMITS = {
+  '--run-details-min': `${SIDEBAR_LIMITS.details.min}px`,
+  '--run-details-max': `${SIDEBAR_LIMITS.details.max}px`,
+};
+
 const commits = new Set<SidebarCommit>();
 const pending: Partial<Record<SidebarSide, PendingWidth>> = {};
 

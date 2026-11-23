@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import { BUILT_IN_THEMES, DEFAULT_APPEARANCE, type Theme } from '@visor/shared/appearance/themes';
 
 import {
@@ -97,10 +98,10 @@ test('sidebar layout choices that don’t fit are refused', () => {
     {},
     { navigation: 378 },
     { navigation: '378', details: 412 },
-    { navigation: 219, details: 412 },
-    { navigation: 481, details: 412 },
-    { navigation: 378, details: 299 },
-    { navigation: 378, details: 641 },
+    { navigation: SIDEBAR_LIMITS.navigation.min - 1, details: 412 },
+    { navigation: SIDEBAR_LIMITS.navigation.max + 1, details: 412 },
+    { navigation: 378, details: SIDEBAR_LIMITS.details.min - 1 },
+    { navigation: 378, details: SIDEBAR_LIMITS.details.max + 1 },
     { navigation: 378.5, details: 412 },
   ]) {
     expect(() => parseAppearanceInput({ ...appearance, sidebarWidths })).toThrow();

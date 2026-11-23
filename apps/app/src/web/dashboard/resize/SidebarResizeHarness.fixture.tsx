@@ -6,7 +6,7 @@ import { type FC, useState } from 'react';
 
 import { useDashboard } from '@/web/data/dashboard';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
+import { DETAILS_LIMITS, useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { useRunSpace } from '@/web/runs/side-panes/layout';
 import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
 import { holdDockedSidebar } from '@/web/shell/workspace-elements';
@@ -95,6 +95,7 @@ export const SidebarResizeHarness: FC = () => {
   const widths = {
     '--navigation-width': `${navigation}px`,
     '--run-details-width': `${details}px`,
+    ...DETAILS_LIMITS,
   };
 
   return (

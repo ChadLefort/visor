@@ -57,10 +57,11 @@
     width: 100%;
   }
   .app-shell .active-run .run-workspace:not([data-side-panes], [data-details='hidden']) {
+    /* Its limits come from the shared schema, through the app shell's variables. */
     grid-template-columns: minmax(0, 1fr) clamp(
-        300px,
-        var(--run-details-width, 380px),
-        min(640px, calc(100% - 420px))
+        var(--run-details-min),
+        var(--run-details-width),
+        min(var(--run-details-max), calc(100% - 420px))
       );
   }
   .app-shell .desktop-run-details .evidence-panel {
