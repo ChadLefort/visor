@@ -69,7 +69,11 @@ struct GitBranchActions: View {
   let client: VisorClient?
 
   var body: some View {
-    Button("Pull", systemImage: "arrow.down") { ask(.pull) }
+    if status.upstream?.behind == 0 {
+      Button("Up to date", systemImage: "checkmark") {}.disabled(true)
+    } else {
+      Button("Pull", systemImage: "arrow.down") { ask(.pull) }
+    }
 
     if let branch = status.branch {
       ForEach(status.remotes, id: \.self) { remote in

@@ -30,6 +30,8 @@ final class EditorBridge {
   /// A commit page's files, and a file's diff page's side and hunks.
   var commit: GitCommitReport?
   var gitFile: GitFileReport?
+  /// The diff's review comments not sent yet.
+  var drafts = 0
   #if DEBUG
     var logs: [String] = []
   #endif
@@ -71,6 +73,7 @@ final class EditorBridge {
     case .changes(let report): changes = report
     case .commit(let report): commit = report
     case .gitFile(let report): gitFile = report
+    case .review(let drafts): self.drafts = drafts
     case .log(let text):
       #if DEBUG
         logs.append(text)

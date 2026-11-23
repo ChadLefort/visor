@@ -110,7 +110,7 @@ struct ChatGitScreen: View {
 
           Button("Send review to Visor", systemImage: "paperplane") { sendReview() }
             .buttonStyle(.glassProminent)
-            .disabled(sending)
+            .disabled(sending || diff.drafts == 0)
         }
       }
     }

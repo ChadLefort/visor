@@ -48,6 +48,7 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
     #expect(report.path == raw["path"]?.string)
     #expect(report.side == raw["side"]?.string)
     #expect(Double(report.hunks) == raw["hunks"]?.number)
+  case .review(let drafts): #expect(Double(drafts) == raw["drafts"]?.number)
   case .log(let text): #expect(text == raw["text"]?.string)
   }
 }

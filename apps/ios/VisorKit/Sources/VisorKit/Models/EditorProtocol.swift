@@ -15,10 +15,12 @@ public enum EditorMessage: Decodable, Sendable {
   case commit(GitCommitReport)
   /// A file's diff page: its side and how many hunks it shows.
   case gitFile(GitFileReport)
+  /// How many review comments a diff holds unsent.
+  case review(drafts: Int)
   /// The page's errors, which debug builds post for tours to read.
   case log(String)
 
-  private enum Keys: String, CodingKey { case type, selected, ids, text }
+  private enum Keys: String, CodingKey { case type, selected, ids, text, drafts }
 
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: Keys.self)
@@ -33,6 +35,7 @@ public enum EditorMessage: Decodable, Sendable {
     case "changes": self = .changes(try DiffChangesReport(from: decoder))
     case "commit": self = .commit(try GitCommitReport(from: decoder))
     case "gitFile": self = .gitFile(try GitFileReport(from: decoder))
+    case "review": self = .review(drafts: try container.decode(Int.self, forKey: .drafts))
     case "log": self = .log(try container.decode(String.self, forKey: .text))
     case let type:
       throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "No message \(type)")

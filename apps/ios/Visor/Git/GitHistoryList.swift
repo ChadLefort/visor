@@ -61,8 +61,10 @@ struct GitHistoryRow: View {
         Text(row.subject).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
 
         HStack(spacing: 6) {
-          ForEach(row.pills.prefix(2), id: \.self) { GitPillView(pill: $0) }
-          if row.pills.count > 2 { Text("+\(row.pills.count - 2)").font(.mono(10)).foregroundStyle(Palette.dim) }
+          ForEach(pills.prefix(2), id: \.self) { GitPillView(pill: $0) }
+          if pills.count > 2 {
+            Text("+\(pills.count - 2)").font(.mono(10)).foregroundStyle(Palette.dim)
+          }
           Text(byline).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
         }
       }
@@ -77,6 +79,22 @@ struct GitHistoryRow: View {
         separator: ", ")
     )
     .accessibilityAddTraits(.isButton)
+  }
+
+  /// HEAD first, then the checked-out branch, other local branches, tags and remote branches.
+  private var pills: [GitPill] {
+    let order = ["head", "branch", "tag", "remote"]
+
+    return row.pills.enumerated().sorted { left, right in
+      let rank = { (pill: GitPill) in
+        (order.firstIndex(of: pill.kind) ?? order.count, pill.current == true ? 0 : 1)
+      }
+
+      let (one, other) = (rank(left.element), rank(right.element))
+
+      return (one.0, one.1, left.offset) < (other.0, other.1, right.offset)
+    }
+    .map(\.element)
   }
 
   private var byline: String {
@@ -94,12 +112,19 @@ struct GitPillView: View {
   let pill: GitPill
 
   var body: some View {
+    // Its whole name when it fits, else cut from the middle, so a branch keeps its ticket and its end.
+    ViewThatFits(in: .horizontal) {
+      label
+      label.frame(maxWidth: 150)
+    }
+  }
+
+  private var label: some View {
     Text(pill.name)
       .font(.mono(10, weight: pill.current == true ? .bold : .regular))
       .foregroundStyle(tint)
       .lineLimit(1)
       .truncationMode(.middle)
-      .frame(maxWidth: 120)
       .padding(.horizontal, 6)
       .frame(height: 18)
       .overlay(Capsule().strokeBorder(tint.opacity(0.5)))

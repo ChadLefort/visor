@@ -68,6 +68,26 @@ private struct GitPrompts: ViewModifier {
   }
 }
 
+extension GitAction {
+  /// What the action is called in a sheet's title, like "Rebase onto main".
+  var title: String {
+    let field = { (name: String) in json[name]?.string ?? "" }
+
+    return switch kind {
+    case "pull": "Pull"
+    case "push": "Push to \(field("remote"))"
+    case "rebase": "Rebase onto \(field("onto"))"
+    case "merge": "Merge \(field("branch"))"
+    case "discard": "Discard changes"
+    case "branch-create": "New branch \(field("name"))"
+    case "branch-delete": "Delete \(field("name"))"
+    case "continue": "Continue"
+    case "abort": "Abort"
+    default: kind.capitalized
+    }
+  }
+}
+
 extension GitModel.Pending {
   var preview: Previewed? {
     if case .preview(let preview) = reason { return Previewed(id: id, pending: self, preview: preview) }
@@ -138,7 +158,7 @@ private struct GitPreviewSheet: View {
         }
       }
       .listScreen()
-      .navigationTitle("Check first")
+      .navigationTitle(pending.pending.action.title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }

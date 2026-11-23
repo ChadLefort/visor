@@ -33,10 +33,12 @@ final class GitTests: DemoTestCase {
     shot("git-ios-changes")
 
     branch.tap()
-    XCTAssertTrue(app.buttons["Pull"].waitForExistence(timeout: 5), "The branch menu has no Pull")
+    let rebase = app.buttons["Rebase onto main"]
+
+    XCTAssertTrue(rebase.waitForExistence(timeout: 5), "The branch menu has no Rebase onto main")
     shot("git-ios-branch-menu")
-    app.buttons["Pull"].tap()
-    XCTAssertTrue(app.navigationBars["Check first"].waitForExistence(timeout: 10), "Pull didn't preview")
+    rebase.tap()
+    XCTAssertTrue(app.navigationBars["Rebase onto main"].waitForExistence(timeout: 10), "Rebase didn't preview")
     shot("git-ios-preview")
     app.buttons["Cancel"].firstMatch.tap()
 
