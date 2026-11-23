@@ -286,7 +286,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
     // Scrolling is for reading, so the keyboard gets out of the way, and a flick in progress stops.
     if pan.state == .began {
-      if isFirstResponder { resignFirstResponder() }
+      if isFirstResponder { _ = resignFirstResponder() }
 
       velocity = 0
     }
