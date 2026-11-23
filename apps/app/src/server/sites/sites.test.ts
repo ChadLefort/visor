@@ -76,13 +76,13 @@ test("a proxy route to an API in a project's catalogue is neither listed nor mir
   const asked: string[][] = [];
 
   const sites = createSites({
-    devServers: async () => [{ ...board, service: 'teacher-api' }],
-    dashboard: async () => ({ tickets: [], projects: [{ path: '/src/dessa' }] }),
+    devServers: async () => [{ ...board, service: 'chamber-api' }],
+    dashboard: async () => ({ tickets: [], projects: [{ path: '/src/chambers' }] }),
     origin: 'http://127.0.0.1:3141',
     serviceKinds: async (repos) => {
       asked.push([...repos]);
 
-      return new Map([['teacher-api', 'api']]);
+      return new Map([['chamber-api', 'api']]);
     },
   });
 
@@ -90,7 +90,7 @@ test("a proxy route to an API in a project's catalogue is neither listed nor mir
 
   expect(await sites.list(signal)).toEqual([]);
   expect(await sites.server(`localhost-${board.port}`, signal)).toBeUndefined();
-  expect(asked[0]).toEqual(['/src/dessa']);
+  expect(asked[0]).toEqual(['/src/chambers']);
   sites.close();
 });
 

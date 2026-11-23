@@ -88,8 +88,26 @@ extension View {
   /// A bar pinned to a scrolling screen's edge, like a switch between what it lists or a row of
   /// actions: what scrolls under it fades behind the system's scroll-edge blur, as under the
   /// navigation bar, so nothing shows through its controls or runs into them.
-  func pinnedBar<Bar: View>(_ edge: VerticalEdge, @ViewBuilder _ bar: () -> Bar) -> some View {
-    safeAreaBar(edge: edge, content: bar).scrollEdgeEffectStyle(.soft, for: edge == .top ? .top : .bottom)
+  /// A control like a segmented switch floats on a capsule of the theme's glass, inset from the
+  /// screen's edges, so what scrolls under it is only a blurred tint; a bar that draws its own glass
+  /// passes `capsule: false`.
+  func pinnedBar<Bar: View>(_ edge: VerticalEdge, capsule: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
+    let content = bar()
+
+    return safeAreaBar(edge: edge) {
+      if capsule {
+        GlassEffectContainer {
+          content
+            .padding(4)
+            .glassEffect(Palette.glass.interactive(), in: .capsule)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+      } else {
+        content
+      }
+    }
+    .scrollEdgeEffectStyle(.soft, for: edge == .top ? .top : .bottom)
   }
 
   /// A screen's background, run on under the keyboard, whose rounded corners show what's behind them.

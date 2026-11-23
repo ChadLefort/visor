@@ -190,7 +190,7 @@ struct SubagentSheet: View {
         }
         .padding(20)
       }
-      .pinnedBar(.bottom) {
+      .pinnedBar(.bottom, capsule: false) {
         if agent.running {
           HStack {
             TextField("Message \(agent.name)", text: $reply)

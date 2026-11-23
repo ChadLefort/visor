@@ -19,8 +19,6 @@ struct GitModePicker: View {
       }
     }
     .pickerStyle(.segmented)
-    .padding(.horizontal, 16)
-    .padding(.bottom, 6)
     .accessibilityIdentifier("git-mode")
   }
 

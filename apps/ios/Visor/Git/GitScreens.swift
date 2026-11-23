@@ -55,15 +55,13 @@ struct GitFileScreen: View {
           Text("Staged").tag("staged")
         }
         .pickerStyle(.segmented)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 6)
       }
       .onChange(of: side) { page.showSide(side) }
       .onChange(of: page.gitFile) {
         if let reported = page.gitFile?.side { side = reported }
         Task { await git.refresh(client) }
       }
-      .pinnedBar(.bottom) {
+      .pinnedBar(.bottom, capsule: false) {
         GitActionBar {
           if !isStaged {
             Button("Discard", systemImage: "arrow.uturn.backward", role: .destructive) {
@@ -126,7 +124,7 @@ struct GitCommitScreen: View {
     .sheet(isPresented: $picking) {
       ChangedFilesSheet(files: files, current: page.commit?.active, pick: page.showFile)
     }
-    .pinnedBar(.bottom) {
+    .pinnedBar(.bottom, capsule: false) {
       if !files.isEmpty {
         GitActionBar {
           Button("Previous file", systemImage: "chevron.up") { step(files, by: -1) }

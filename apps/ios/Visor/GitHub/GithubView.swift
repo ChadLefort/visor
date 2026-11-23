@@ -62,8 +62,6 @@ struct GithubView: View {
       }
       .pickerStyle(.segmented)
       .accessibilityIdentifier("github-tabs")
-      .padding(.horizontal, 16)
-      .padding(.bottom, 6)
     }
     .listScreen()
     .navigationTitle("GitHub")

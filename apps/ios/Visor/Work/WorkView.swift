@@ -56,8 +56,6 @@ struct WorkView: View {
         ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }
       .pickerStyle(.segmented)
-      .padding(.horizontal, 16)
-      .padding(.bottom, 6)
     }
     .navigationLinkIndicatorVisibility(.hidden)
     .listScreen()

@@ -146,8 +146,6 @@ struct ServerDetailView: View {
         ForEach(ServerRanges.all, id: \.self) { Text($0).tag($0) }
       }
       .pickerStyle(.segmented)
-      .padding(.horizontal, 16)
-      .padding(.bottom, 6)
     }
     .listScreen()
     .navigationTitle(name)

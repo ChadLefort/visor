@@ -363,7 +363,7 @@ struct ToolSheet: View {
         }
         .padding(20)
       }
-      .pinnedBar(.bottom) {
+      .pinnedBar(.bottom, capsule: false) {
         Button {
           conversation.send("About the \(shown.label.lowercased()) call \(shown.command ?? shown.subject): ")
           dismiss()

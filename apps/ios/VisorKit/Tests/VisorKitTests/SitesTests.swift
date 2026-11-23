@@ -46,24 +46,24 @@ func aLinkToAnythingElseIsNotASite(_ link: String) throws {
 }
 
 @Test func aFailedLoadSaysWhatFailedWhereAndWhetherLocalNetworkIsOff() throws {
-  let mirror = URL(string: "https://visor-m3.local:63448/?visor-site-ticket=t")
+  let mirror = URL(string: "https://visor-lab.local:63448/?visor-site-ticket=t")
   let offline = NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)
   let lan = SiteLoadFailure(offline, url: mirror)
 
   #expect(lan.localNetwork)
   #expect(lan.message.contains("Settings › Privacy › Local Network"))
-  #expect(lan.message.contains("NSURLErrorDomain -1009, visor-m3.local"))
+  #expect(lan.message.contains("NSURLErrorDomain -1009, visor-lab.local"))
   #expect(!lan.message.contains("visor-site-ticket"))
 
   let untrusted = SiteLoadFailure(
     NSError(domain: NSURLErrorDomain, code: NSURLErrorServerCertificateUntrusted), url: mirror)
 
   #expect(!untrusted.localNetwork)
-  #expect(untrusted.message.contains("-1202, visor-m3.local"))
+  #expect(untrusted.message.contains("-1202, visor-lab.local"))
   #expect(!SiteLoadFailure(offline, url: URL(string: "https://example.com/")).localNetwork)
-  #expect(SiteLoadFailure(offline, url: URL(string: "http://192.168.86.124:5173/")).localNetwork)
+  #expect(SiteLoadFailure(offline, url: URL(string: "http://10.0.1.20:5173/")).localNetwork)
   #expect(
-    SiteLoadFailure(timedOutAt: mirror).message == "Couldn't reach visor-m3.local: it didn't answer in 15 seconds.")
+    SiteLoadFailure(timedOutAt: mirror).message == "Couldn't reach visor-lab.local: it didn't answer in 15 seconds.")
 }
 
 @Test func takesTheGroupAuthorityOnlyWhenItMatchesItsHash() throws {

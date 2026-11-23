@@ -143,13 +143,13 @@ const rawdata = () => {
 
   return {
     routers: {
-      ...route('397f595a494254ae3752', 'teacher-api', 'ap-5426.api.dessa.localhost'),
-      ...route('397f595a494254ae3752', 'teacher-client', 'ap-5426.teacher.dessa.localhost'),
-      ...route('8c1d0e2f3a4b5c6d7e8f', 'teacher-api', 'ap-5428.api.dessa.localhost'),
-      ...route('8c1d0e2f3a4b5c6d7e8f', 'worker', 'ap-5428.worker.dessa.localhost'),
-      ...route('8c1d0e2f3a4b5c6d7e8f', 'reports', 'ap-5428.reports.dessa.localhost'),
+      ...route('397f595a494254ae3752', 'chamber-api', 'test-426.api.chambers.localhost'),
+      ...route('397f595a494254ae3752', 'chamber-board', 'test-426.board.chambers.localhost'),
+      ...route('8c1d0e2f3a4b5c6d7e8f', 'chamber-api', 'test-428.api.chambers.localhost'),
+      ...route('8c1d0e2f3a4b5c6d7e8f', 'worker', 'test-428.worker.chambers.localhost'),
+      ...route('8c1d0e2f3a4b5c6d7e8f', 'reports', 'test-428.reports.chambers.localhost'),
       'hand-made@file': {
-        rule: 'Host(`notes.api.dessa.localhost`)',
+        rule: 'Host(`notes.api.chambers.localhost`)',
         service: 'hand-made',
         status: 'enabled',
       },
@@ -159,9 +159,9 @@ const rawdata = () => {
 
 test("a proxied route to a service its repository's catalogue calls an API is never a site", async () => {
   const catalogues: Record<string, ManagedService[]> = {
-    '/src/dessa': [
-      { id: 'teacher-api', kind: 'api', dependencies: [], setupFiles: [] },
-      { id: 'teacher-client', kind: 'client', dependencies: [], setupFiles: [] },
+    '/src/chambers': [
+      { id: 'chamber-api', kind: 'api', dependencies: [], setupFiles: [] },
+      { id: 'chamber-board', kind: 'client', dependencies: [], setupFiles: [] },
       { id: 'worker', kind: 'api', dependencies: [], setupFiles: [] },
     ],
     '/src/reports': [{ id: 'worker', kind: 'client', dependencies: [], setupFiles: [] }],
@@ -173,7 +173,7 @@ test("a proxied route to a service its repository's catalogue calls an API is ne
     if (!found) throw new Error('visor could not read it');
 
     return found;
-  })(['/src/dessa', '/src/reports', '/src/gone']);
+  })(['/src/chambers', '/src/reports', '/src/gone']);
 
   const servers = proxyRoutes(rawdata()).map(({ host, service }): DevServer => ({
     port: 80,
@@ -184,9 +184,9 @@ test("a proxied route to a service its repository's catalogue calls an API is ne
   }));
 
   expect(shownServers(servers, [], kinds).map(({ url }) => url)).toEqual([
-    'http://ap-5426.teacher.dessa.localhost/',
-    'http://ap-5428.reports.dessa.localhost/',
-    'http://ap-5428.worker.dessa.localhost/',
-    'http://notes.api.dessa.localhost/',
+    'http://notes.api.chambers.localhost/',
+    'http://test-426.board.chambers.localhost/',
+    'http://test-428.reports.chambers.localhost/',
+    'http://test-428.worker.chambers.localhost/',
   ]);
 });

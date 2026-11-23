@@ -243,7 +243,8 @@
   text-align: left;
 }
 
-.git-branch-name {
+.git-branch-name,
+.git-commit-subject {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -597,14 +598,6 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-}
-
-.git-commit-subject {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .git-commit-header[data-open] .git-commit-subject {

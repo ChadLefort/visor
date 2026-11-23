@@ -23,7 +23,7 @@ struct HeartbeatSettingsView: View {
     .navigationTitle("Heartbeat")
     .overlay { ResourceStatus(resource: store.read, failure: "Couldn't load", ghosted: true) }
     .disabled(store.busy)
-    .pinnedBar(.bottom) {
+    .pinnedBar(.bottom, capsule: false) {
       if store.dirty {
         SaveBar(count: store.pending.count, canSave: valid && !store.busy, discard: store.discard) {
           await app.attempt("Couldn't save the heartbeat") { try await store.save($0) }

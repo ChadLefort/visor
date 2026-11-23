@@ -54,12 +54,12 @@ private struct SitePage: View {
       .overlay {
         if browser.starting { SiteStart(browser: browser) }
       }
-      .pinnedBar(.top) {
+      .pinnedBar(.top, capsule: false) {
         if let notice = browser.notice, browser.problem == nil {
           NoticeBanner(notice: notice) { browser.notice = nil }
         }
       }
-      .pinnedBar(.bottom) { SiteBar(browser: browser) }
+      .pinnedBar(.bottom, capsule: false) { SiteBar(browser: browser) }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.hidden, for: .tabBar)
       .toolbar {
@@ -194,6 +194,8 @@ private struct SiteBar: View {
         }
         .pickerStyle(.segmented)
         .fixedSize()
+        .padding(3)
+        .glassEffect(Palette.glass.interactive(), in: .capsule)
       }
     }
     .labelStyle(.iconOnly)

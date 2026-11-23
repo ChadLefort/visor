@@ -34,7 +34,7 @@ struct HomeView: View {
       .padding(.horizontal, 16)
       .padding(.bottom, 24)
     }
-    .pinnedBar(.top) { ConnectionBanner(trouble: app.live.status.trouble) { app.live.reconnect() } }
+    .pinnedBar(.top, capsule: false) { ConnectionBanner(trouble: app.live.status.trouble) { app.live.reconnect() } }
     .animation(.snappy, value: app.live.status.trouble == nil)
     .refreshable {
       async let shown: Void = app.refresh()

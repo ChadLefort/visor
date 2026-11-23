@@ -30,10 +30,9 @@ struct ChatGitScreen: View {
     .navigationTitle("Git")
     .navigationSubtitle(model.ticket?.summary ?? "")
     .navigationBarTitleDisplayMode(.inline)
-    .pinnedBar(.top) {
+    .pinnedBar(.top) { GitModePicker(mode: $mode, modes: [.changes, .history], git: git) }
+    .pinnedBar(.top, capsule: false) {
       VStack(spacing: 0) {
-        GitModePicker(mode: $mode, modes: [.changes, .history], git: git)
-
         if let operation = git.status.value?.operation {
           GitOperationBanner(git: git, operation: operation, client: model.client)
             .padding(.horizontal, 16)
@@ -101,7 +100,7 @@ struct ChatGitScreen: View {
       }
     }
     .bridgeProbes(diff)
-    .pinnedBar(.bottom) {
+    .pinnedBar(.bottom, capsule: false) {
       if diff.ready {
         GitActionBar {
           Button("Ask Visor to commit", systemImage: "sparkles") {

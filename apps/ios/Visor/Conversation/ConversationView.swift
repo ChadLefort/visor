@@ -115,7 +115,7 @@ struct ConversationView: View {
     .id(model.snapshot == nil)
     .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.immediately)
-    .pinnedBar(.top) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
+    .pinnedBar(.top, capsule: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
     .animation(.snappy, value: model.status.trouble == nil)
     .onChange(of: app.wakes) { model.reconnect() }
     .simultaneousGesture(TapGesture().onEnded { composing = false })
