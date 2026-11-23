@@ -4,6 +4,7 @@ import type {
   GitAction,
   GitActionRequest,
   GitActionResult,
+  GitAsk,
   GitGraphQuery,
   GitOperation,
   GitPreview,
@@ -27,6 +28,7 @@ import { pull, push } from './plans/remote';
 import { runUndo } from './plans/undo';
 import { readUndo } from './reflog';
 import { readRefs, refsPage } from './refs';
+import { resolveCommits } from './resolve';
 import { gitIn } from './run';
 import { readStatus } from './status';
 
@@ -148,6 +150,8 @@ const createReads = (dependencies: GitDependencies) => {
       return authorsPage(git, await readRefs(git), query);
     },
     commit: async (target: GitTarget, id: string) => readCommit((await open(target)).git, id),
+    resolve: async (target: GitTarget, hashes: readonly string[]) =>
+      resolveCommits((await open(target)).git, hashes),
     commitFile: async (target: GitTarget, id: string, path: string) =>
       readCommitFile((await open(target)).git, id, path),
     undoList: async (target: GitTarget) => {
@@ -235,6 +239,17 @@ const undo = async (
   return runUndo(context, entry);
 };
 
+// A commit by its short id and subject, as the owner sees it in the history.
+const explaining = async (git: PlanContext['git'], id: string) => {
+  const [short = id.slice(0, 7), subject = ''] = (
+    await git.read(['show', '--no-patch', '--format=%h%x00%s', id])
+  )
+    .trim()
+    .split('\0');
+
+  return `Explain commit ${short} ${subject}`.trim();
+};
+
 const PROMPTS = {
   commit: () =>
     'Commit the changes in this checkout with a clear message. Leave out anything that looks unfinished, and say what you left.',
@@ -254,12 +269,15 @@ export const createGit = (dependencies: GitDependencies) => ({
   action: (target: GitTarget, request: GitActionRequest) => act(dependencies, target, request),
   undo: (target: GitTarget, request: { id: string; override: boolean }) =>
     undo(dependencies, target, request),
-  ask: async (target: GitTarget, intent: keyof typeof PROMPTS, owner: OwnerPrincipal) => {
+  ask: async (target: GitTarget, asked: GitAsk, owner: OwnerPrincipal) => {
     const { checkout, context } = await contextOf(dependencies, target);
 
-    return {
-      key: await dependencies.ask(checkout, PROMPTS[intent](context.status.operation), owner),
-    };
+    const prompt =
+      asked.intent === 'explain'
+        ? await explaining(context.git, asked.commit)
+        : PROMPTS[asked.intent](context.status.operation);
+
+    return { key: await dependencies.ask(checkout, prompt, owner) };
   },
 });
 

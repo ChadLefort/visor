@@ -17,7 +17,7 @@ import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
-import { GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
+import { COMMIT_IN_TEXT, GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
 import { GREETING_HOURS } from '@visor/shared/greeting';
@@ -128,9 +128,10 @@ const jiraInterval = () => {
   return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
 };
 
-// The Git panel's lane palette, and each route's method and path.
+// The Git panel's lane palette, where a message may name a commit, and each route's method and path.
 const git = () => ({
   laneColors: GIT_LANE_COLORS,
+  commitInText: pattern(COMMIT_IN_TEXT),
   routes: Object.fromEntries(
     Object.entries(GIT_ROUTES).map(([name, { method, path }]) => [name, { method, path }]),
   ),

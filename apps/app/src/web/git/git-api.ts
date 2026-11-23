@@ -4,6 +4,7 @@ import {
   type GIT_SIDES,
   type GitAction,
   type GitActionRequest,
+  type GitAsk,
   type GitAuthorsPage,
   type GitGraphQuery,
   type GitRefsPage,
@@ -109,7 +110,8 @@ export const gitCalls = (target: GitTarget) => ({
   preview: (action: GitAction) => send(GIT_ROUTES.preview, target, action),
   act: (body: GitActionRequest) => send(GIT_ROUTES.action, target, body),
   undo: (id: string, override = false) => send(GIT_ROUTES.undo, target, { id, override }),
-  ask: (intent: 'commit' | 'resolve') => send(GIT_ROUTES.ask, target, { intent }),
+  ask: (asked: GitAsk) => send(GIT_ROUTES.ask, target, asked),
+  resolve: (hashes: readonly string[]) => send(GIT_ROUTES.resolve, target, { hashes }),
 });
 
 /** Reads everything about the checkout again, after something here or elsewhere changed it. */

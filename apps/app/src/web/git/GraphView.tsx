@@ -60,10 +60,15 @@ const useGraphFilters = () => {
   };
 };
 
-type GraphViewProps = { target: GitTarget; onOpenCommit: (row: GitGraphRow) => void };
+type GraphViewProps = {
+  target: GitTarget;
+  onOpenCommit: (row: GitGraphRow) => void;
+  /** Opens the chat a Code folder's Ask Visor started. */
+  onAsked?: (key: string) => void;
+};
 
 /** Every branch's history in one graph: searched, focused on some branches, or by some authors. */
-export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit }) => {
+export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit, onAsked }) => {
   const graph = useGraphFilters();
   const search = useGraphSearch(target, graph.filters, 'table');
   const status = useQuery(statusQuery(target));
@@ -127,6 +132,7 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit }) => {
         actions={actions}
         jump={search.jump}
         focus={{ names: graph.focus, toggle: graph.toggleFocus }}
+        onAsked={onAsked}
       />
       <GitDialogs {...actions.dialogs} />
     </section>

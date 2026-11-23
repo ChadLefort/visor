@@ -484,10 +484,52 @@ export const GitUndoRequestSchema = z.object({
   override: z._default(z.boolean(), false),
 });
 
-export const GIT_ASK_INTENTS = ['commit', 'resolve'] as const;
+export const GIT_ASK_INTENTS = ['commit', 'resolve', 'explain'] as const;
 
-/** Asks Visor to commit the changes, or to resolve the conflicts, in the target's checkout. */
-export const GitAskSchema = z.object({ intent: z.enum(GIT_ASK_INTENTS) });
+/**
+ * Asks Visor to commit the changes, resolve the conflicts, or explain a commit, in the target's
+ * checkout.
+ */
+export const GitAskSchema = z.discriminatedUnion('intent', [
+  z.object({ intent: z.enum(['commit', 'resolve']) }),
+  z.object({ intent: z.literal('explain'), commit: commitId }),
+]);
+
+export type GitAsk = z.infer<typeof GitAskSchema>;
+
+/** A commit id as written in a message: 7 to 64 hex digits, a short one or a whole one. */
+export const COMMIT_MENTION = /^[a-f0-9]{7,64}$/;
+
+/**
+ * Where a message may name a commit: a whole word of 7 to 40 lowercase hex digits with a letter and
+ * a digit in it, so years, counts and words like "defaced" aren't asked about.
+ */
+export const COMMIT_IN_TEXT =
+  /(?<![\w-])(?=[a-f0-9]*[a-f])(?=[a-f0-9]*[0-9])[a-f0-9]{7,40}(?![\w-])/g;
+
+/** The ids a text may name, each once, in the order it names them. */
+export const commitCandidates = (text: string) => [...new Set(text.match(COMMIT_IN_TEXT) ?? [])];
+
+/** Commit ids a message names, to find which name a commit in the target's checkout. */
+export const GitResolveSchema = z.object({
+  hashes: z.array(z.string().check(z.regex(COMMIT_MENTION))).check(z.minLength(1), z.maxLength(50)),
+});
+
+/** What a written id names: one commit, none, or more than one it can't tell apart. */
+export const GitResolvedCommitSchema = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('found'), id: z.string(), short: z.string(), subject: z.string() }),
+  z.object({ state: z.literal('missing') }),
+  z.object({ state: z.literal('ambiguous') }),
+]);
+
+export type GitResolvedCommit = z.infer<typeof GitResolvedCommitSchema>;
+
+/** Each id asked about, as it was asked, with what it names. */
+export const GitResolvedSchema = z.object({
+  commits: z.record(z.string(), GitResolvedCommitSchema),
+});
+
+export type GitResolved = z.infer<typeof GitResolvedSchema>;
 
 /** The conversation asked: a chat's own, or for a Code folder, a chat started in it. */
 export const GitAskResultSchema = z.object({ key: z.string() });
@@ -524,4 +566,5 @@ export const GIT_ROUTES = {
   undoList: { ...route('GET', '/undo'), answer: GitUndoListSchema },
   undo: { ...route('POST', '/undo'), body: GitUndoRequestSchema, answer: GitActionResultSchema },
   ask: { ...route('POST', '/ask'), body: GitAskSchema, answer: GitAskResultSchema },
+  resolve: { ...route('POST', '/resolve'), body: GitResolveSchema, answer: GitResolvedSchema },
 } as const;

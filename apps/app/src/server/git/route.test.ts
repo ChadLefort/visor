@@ -140,3 +140,48 @@ it('asks Visor in a new chat for a Code folder, which works in that folder', asy
   expect(chat.ticket).toMatchObject({ kind: 'chat', repository: path });
   expect(chat.ticket.description).toContain('Commit the changes in this checkout');
 });
+
+it("finds which of a message's ids name a commit in the checkout, in one request", async () => {
+  const { path, request } = await signedIn();
+  const id = gitAt(path, 'rev-parse', 'HEAD');
+
+  const resolved = await request(`${GIT_ROUTES.resolve.path}?folder=${encodeURIComponent(path)}`, {
+    method: GIT_ROUTES.resolve.method,
+    body: { hashes: [id.slice(0, 7), 'abcdef0123'] },
+  });
+
+  expect(await resolved.json()).toEqual({
+    commits: {
+      [id.slice(0, 7)]: { state: 'found', id, short: id.slice(0, 7), subject: 'Feature work' },
+      abcdef0123: { state: 'missing' },
+    },
+  });
+});
+
+it('refuses ids that are no commit id at all, or too many at once', async () => {
+  const { path, request } = await signedIn();
+  const url = `${GIT_ROUTES.resolve.path}?folder=${encodeURIComponent(path)}`;
+
+  const ask = (hashes: string[]) =>
+    request(url, { method: GIT_ROUTES.resolve.method, body: { hashes } });
+
+  expect((await ask(['HEAD'])).status).toBe(400);
+  expect(
+    (await ask(Array.from({ length: 51 }, (_, index) => `abcdef${index + 1000}`))).status,
+  ).toBe(400);
+});
+
+it('asks Visor to explain a commit by its short id and subject', async () => {
+  const { path, request } = await signedIn();
+  const commit = gitAt(path, 'rev-parse', 'HEAD');
+
+  const asked = await request(`${GIT_ROUTES.ask.path}?folder=${encodeURIComponent(path)}`, {
+    method: GIT_ROUTES.ask.method,
+    body: { intent: 'explain', commit },
+  });
+
+  const { key } = await asked.json();
+  const chat = await (await request(`/api/tickets/${key}`)).json();
+
+  expect(chat.ticket.description).toBe(`Explain commit ${commit.slice(0, 7)} Feature work`);
+});

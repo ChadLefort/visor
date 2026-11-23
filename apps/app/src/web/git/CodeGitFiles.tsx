@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { CodeTreeContext } from '@visor/editor/browser/code-tree';
 import type { EditorGit } from '@visor/editor/host';
 import type { GitFileChange } from '@visor/shared/git';
@@ -96,10 +97,19 @@ export const CodeGitFiles: EditorGit['Files'] = ({ folder, path, onOpen, onBack 
 export const CodeGitView: EditorGit['View'] = ({ folder, path, onOpen }) => {
   const sidebar = use(CodeTreeContext);
   const picked = useStore(picks, (state) => state.picked[path]);
+  const navigate = useNavigate();
 
   const outsideTree: OutsideTree | undefined = sidebar
     ? { ...sidebar, picked, onPick: (name) => pick(path, name) }
     : undefined;
 
-  return <GitView target={{ folder }} path={path} onOpen={onOpen} outsideTree={outsideTree} />;
+  return (
+    <GitView
+      target={{ folder }}
+      path={path}
+      onOpen={onOpen}
+      outsideTree={outsideTree}
+      onAsked={(key) => void navigate({ to: '/chat/$key', params: { key } })}
+    />
+  );
 };

@@ -119,6 +119,21 @@ const changesAndCommits = async (git: Panel, busy: Panel, repository: string, wo
   return { status, file, refused, failed, done };
 };
 
+const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
+
+// Ask Visor about a commit, and which of a message's ids name one: a short id, a whole one, and one
+// that names nothing here.
+const askAndResolve = async (git: ReturnType<typeof createGit>, commit: string, short: string) => {
+  const target = { key: 'TEST-431' };
+  const explain = { intent: 'explain', commit } as const;
+  const resolve = { hashes: [short, commit, 'abcdef0123'] };
+
+  return {
+    explain: { request: explain, answer: await git.ask(target, explain, OWNER) },
+    resolve: { request: resolve, answer: await git.resolve(target, resolve.hashes) },
+  };
+};
+
 /** Runs the Git panel on a fresh demo repository and gives each answer the fixtures hold. */
 export const captureGitFixtures = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-git-fixtures-'));
@@ -130,6 +145,8 @@ export const captureGitFixtures = async () => {
     await createDemoRepository(repository);
     gitAt(repository, 'worktree', 'add', '-q', worktree, BRANCH);
 
+    const prompts: string[] = [];
+
     const panel = (agents: string[]) =>
       createGit({
         checkoutOf: async (target: GitTarget) => ({
@@ -137,7 +154,11 @@ export const captureGitFixtures = async () => {
           ...('key' in target ? { key: target.key } : {}),
         }),
         agentsIn: async () => agents,
-        ask: async ({ key }) => key ?? 'chat-1',
+        ask: async ({ key }, prompt) => {
+          prompts.push(prompt);
+
+          return key ?? 'chat-1';
+        },
         passes: join(root, 'passes'),
         // A throwaway repository's discards needn't be kept.
         trash: async (paths) => {
@@ -165,6 +186,7 @@ export const captureGitFixtures = async () => {
     };
 
     const authors = await git.authors(target, { query: '' });
+    const asks = await askAndResolve(git, merge, found.short);
 
     const previews = {
       rebase: await git.preview(target, { kind: 'rebase', onto: 'TEST-433-sign-in-copy' }),
@@ -202,7 +224,9 @@ export const captureGitFixtures = async () => {
       refs,
       previews,
       results: { done: changes.done, refused: changes.refused, stopped, failed: changes.failed },
-      ask: await git.ask(target, 'resolve', { id: 'owner', username: 'owner', name: 'Owner' }),
+      ask: await git.ask(target, { intent: 'resolve' }, OWNER),
+      explain: { ...asks.explain, prompt: prompts[0] },
+      resolve: asks.resolve,
     });
   } finally {
     await rm(root, { recursive: true, force: true });

@@ -248,6 +248,7 @@ test("a commit's menu offers what can be done with it, and its reset asks before
     .click({ button: 'right' });
   await expect(page.getByRole('menuitem')).toHaveText([
     'Open commit',
+    'Ask Visor about this commit',
     'Check out this commit',
     'Create branch here…',
     'Merge into TEST-431-add-greeting-banner',
@@ -266,6 +267,21 @@ test("a commit's menu offers what can be done with it, and its reset asks before
     { kind: 'reset', to: expect.stringMatching(/^88f4470/), mode: 'hard' },
   ]);
   expect(posted(backend, '/api/git/action')).toEqual([]);
+});
+
+test("Ask Visor about a commit from its menu asks with the commit's whole id", async ({
+  page,
+  openFixture,
+}) => {
+  const { backend, graph } = await openGraph(page, openFixture);
+
+  await graph
+    .getByText('TEST-412: Show saved carts on the account page')
+    .click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Ask Visor about this commit' }).click();
+  await expect
+    .poll(() => posted(backend, '/api/git/ask'))
+    .toEqual([{ intent: 'explain', commit: expect.stringMatching(/^88f4470[a-f0-9]{33}$/) }]);
 });
 
 test("a search by SHA counts the server's match, and Enter opens it", async ({

@@ -28,6 +28,7 @@ import {
 
 import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 
+import { askVisor } from './ask-visor';
 import type { GitActions } from './git-actions';
 import { type GraphFilters, graphQuery, graphStartsOver } from './git-api';
 import { LANE_WIDTH } from './graph-cell';
@@ -246,9 +247,17 @@ type GraphRowItemProps = GraphRowProps & {
   match: boolean;
   jumped: boolean;
   onOpen: (row: GitGraphRow) => void;
+  onAsk: (row: GitGraphRow) => void;
 };
 
-const GraphRowItem: FC<GraphRowItemProps> = ({ current, match, jumped, onOpen, ...shown }) => {
+const GraphRowItem: FC<GraphRowItemProps> = ({
+  current,
+  match,
+  jumped,
+  onOpen,
+  onAsk,
+  ...shown
+}) => {
   const { row, variant } = shown;
   const graph = use(GraphContext);
   const openMenu = useContextMenu();
@@ -268,8 +277,11 @@ const GraphRowItem: FC<GraphRowItemProps> = ({ current, match, jumped, onOpen, .
         if (graph)
           openMenu?.(
             event,
-            commitMenu(row, { at: { x: event.clientX, y: event.clientY }, graph }, () =>
-              onOpen(row),
+            commitMenu(
+              row,
+              { at: { x: event.clientX, y: event.clientY }, graph },
+              () => onOpen(row),
+              () => onAsk(row),
             ),
           );
       }}
@@ -296,6 +308,8 @@ type GraphRowsProps = {
   jump?: { id: string; row: number };
   /** With this, a branch's menu focuses the graph on it. */
   focus?: GraphFocus;
+  /** Opens the chat a Code folder's Ask Visor started; a chat's own answers in place. */
+  onAsked?: (key: string) => void;
 };
 
 // What rows and labels share: the checkout's status, what's being dragged, and the popover.
@@ -356,6 +370,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
   actions,
   jump,
   focus,
+  onAsked,
   ...props
 }) => {
   const filters = variantFilters(props.filters, variant);
@@ -364,6 +379,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
   const { dragAndDropHooks } = useCommitDrags(rows, context.graph);
   const list = useJump(jump, rows.length, graph, ROW_HEIGHT[variant]);
   const matches = new Set(search?.matches.map(({ id }) => id));
+  const ask = askVisor(target, onAsked);
 
   return (
     <GraphContext value={context.graph}>
@@ -404,6 +420,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
                   match={matches.has(row.id)}
                   jumped={row.id === jump?.id}
                   onOpen={onOpen}
+                  onAsk={(asked) => void ask({ intent: 'explain', commit: asked.id })}
                 />
               )}
             </Collection>

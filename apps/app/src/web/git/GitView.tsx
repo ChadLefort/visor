@@ -16,20 +16,26 @@ type GitViewProps = {
   onOpen: (path: string) => void;
   /** Where a commit's files are listed outside it, as Code's sidebar does. */
   outsideTree?: OutsideTree;
+  /** Opens the chat a Code folder's Ask Visor started. */
+  onAsked?: (key: string) => void;
 };
 
 /** Git's Graph, a commit or a changed file, in a tab of its own. */
-export const GitView: FC<GitViewProps> = ({ target, path, onOpen, outsideTree }) => {
+export const GitView: FC<GitViewProps> = ({ target, path, onOpen, outsideTree, onAsked }) => {
   const view = parseGitView(path);
   const open = (next: View) => onOpen(gitViewPath(next));
 
   if (view?.kind === 'graph')
     return (
-      <GraphView target={target} onOpenCommit={(row) => open({ kind: 'commit', id: row.id })} />
+      <GraphView
+        target={target}
+        onOpenCommit={(row) => open({ kind: 'commit', id: row.id })}
+        onAsked={onAsked}
+      />
     );
 
   if (view?.kind === 'commit')
-    return <CommitView target={target} id={view.id} outsideTree={outsideTree} />;
+    return <CommitView target={target} id={view.id} outsideTree={outsideTree} onAsked={onAsked} />;
 
   if (view?.kind === 'change')
     return (

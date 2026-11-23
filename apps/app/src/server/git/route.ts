@@ -29,6 +29,7 @@ const {
   undoList,
   undo,
   ask,
+  resolve,
 } = GIT_ROUTES;
 
 /** The Git panel's routes, mounted at GIT_API_ROOT. */
@@ -68,7 +69,8 @@ export const createGitRoutes = (git: GitService) =>
       c.json(await git.undo(targetOf(c.req.query()), c.req.valid('json'))),
     )
     .post(at(ask), jsonBody(ask.body), async (c) =>
-      c.json(
-        await git.ask(targetOf(c.req.query()), c.req.valid('json').intent, c.var.session.owner),
-      ),
+      c.json(await git.ask(targetOf(c.req.query()), c.req.valid('json'), c.var.session.owner)),
+    )
+    .post(at(resolve), jsonBody(resolve.body), async (c) =>
+      c.json(await git.resolve(targetOf(c.req.query()), c.req.valid('json').hashes)),
     );

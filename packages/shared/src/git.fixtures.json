@@ -2419,5 +2419,43 @@
   },
   "ask": {
     "key": "TEST-431"
+  },
+  "explain": {
+    "request": {
+      "intent": "explain",
+      "commit": "64fc19908182b6ae696affffef42e67b3cab62a9"
+    },
+    "prompt": "Explain commit 64fc199 Merge pull request #124 from TEST-412-show-saved-carts",
+    "answer": {
+      "key": "TEST-431"
+    }
+  },
+  "resolve": {
+    "request": {
+      "hashes": [
+        "81458c8",
+        "64fc19908182b6ae696affffef42e67b3cab62a9",
+        "abcdef0123"
+      ]
+    },
+    "answer": {
+      "commits": {
+        "81458c8": {
+          "state": "found",
+          "id": "81458c876d2f68388097650e47fcf4f15fa402c5",
+          "short": "81458c8",
+          "subject": "TEST-431: Greet test subjects by name"
+        },
+        "64fc19908182b6ae696affffef42e67b3cab62a9": {
+          "state": "found",
+          "id": "64fc19908182b6ae696affffef42e67b3cab62a9",
+          "short": "64fc199",
+          "subject": "Merge pull request #124 from TEST-412-show-saved-carts"
+        },
+        "abcdef0123": {
+          "state": "missing"
+        }
+      }
+    }
   }
 }

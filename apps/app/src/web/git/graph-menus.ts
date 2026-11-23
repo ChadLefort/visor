@@ -11,6 +11,7 @@ import {
   GitMerge,
   GitPullRequestArrow,
   RotateCcw,
+  Sparkles,
   Trash2,
   Undo2,
   Upload,
@@ -91,14 +92,23 @@ const RESETS = [
   ['hard', 'Hard, dropping changes'],
 ] as const;
 
-/** A commit row's menu: open it, check it out, branch from it, and move the current branch by it. */
-export const commitMenu = (row: GitGraphRow, menu: Menu, open: () => void): ContextMenuSections => {
+/**
+ * A commit row's menu: open it, ask Visor about it, check it out, branch from it, and move the
+ * current branch by it.
+ */
+export const commitMenu = (
+  row: GitGraphRow,
+  menu: Menu,
+  open: () => void,
+  ask: () => void,
+): ContextMenuSections => {
   const current = menu.graph.status.branch;
   const here = current ?? 'HEAD';
 
   return [
     [
       { id: 'open', label: 'Open commit', icon: GitCommitHorizontal, onAction: open },
+      { id: 'ask', label: 'Ask Visor about this commit', icon: Sparkles, onAction: ask },
       checkingOut(menu, row.id, 'Check out this commit'),
       naming(menu, row.short, row.short),
     ],

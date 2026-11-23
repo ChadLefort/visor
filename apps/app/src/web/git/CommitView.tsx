@@ -2,10 +2,10 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import type { GitCommit, GitFileDiff, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
-import { Button, CopyButton } from '@visor/ui/controls';
+import { Button, CopyButton, IconButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { type FC, useState } from 'react';
 
 import { DiffBrowser, type DiffSurface, type OutsideTree } from '@/web/diff/DiffBrowser';
@@ -13,6 +13,7 @@ import { parsePatch } from '@/web/diff/parse-patch';
 import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 import { useReviewDraft } from '@/web/shared/review/draft';
 
+import { askVisor } from './ask-visor';
 import { commitFileQuery, commitQuery } from './git-api';
 import { Pill } from './Pill';
 import './assets/git.css';
@@ -56,13 +57,14 @@ type CommitHeaderProps = {
   commit: GitCommit;
   /** Hosted by an app whose own bar already shows the commit's id and line counts. */
   hosted: boolean;
+  onAsk: () => void;
 };
 
 /**
  * Who and why, as one line that opens to the whole message. It starts open only with room to spare,
  * and scrolls away with the files either way.
  */
-const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted }) => {
+const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted, onAsk }) => {
   const narrow = useIsMobile();
   const [open, setOpen] = useState(!hosted && !narrow);
   const added = commit.files.reduce((sum, file) => sum + (file.added ?? 0), 0);
@@ -89,7 +91,14 @@ const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted }) => {
             )}
           </Button>
         </h2>
-        {!hosted && <CopyButton label="Copy SHA" value={commit.id} />}
+        {!hosted && (
+          <>
+            <IconButton label="Ask Visor about this commit" onPress={onAsk}>
+              <Sparkles size={16} />
+            </IconButton>
+            <CopyButton label="Copy SHA" value={commit.id} />
+          </>
+        )}
       </div>
       {open && <CommitDetails commit={commit} />}
     </header>
@@ -106,6 +115,8 @@ type CommitViewProps = {
   surface?: DiffSurface;
   /** Code's sidebar, which lists the commit's files in place of a tree of its own. */
   outsideTree?: OutsideTree;
+  /** Opens the chat a Code folder's Ask Visor started; a chat's own answers in place. */
+  onAsked?: (key: string) => void;
 };
 
 /** A commit: who and why, then each file it changed, drawn as the diff window draws a diff. */
@@ -116,8 +127,10 @@ export const CommitView: FC<CommitViewProps> = ({
   file,
   surface,
   outsideTree,
+  onAsked,
 }) => {
   const commit = useQuery(commitQuery(target, id));
+  const ask = askVisor(target, onAsked);
   const review = useReviewDraft(`commit:${id}`);
 
   const patches = useQueries({
@@ -139,7 +152,15 @@ export const CommitView: FC<CommitViewProps> = ({
         ready={ready}
         surface={surface}
         outsideTree={outsideTree}
-        lead={commit.data && <CommitHeader commit={commit.data} hosted={Boolean(surface)} />}
+        lead={
+          commit.data && (
+            <CommitHeader
+              commit={commit.data}
+              hosted={Boolean(surface)}
+              onAsk={() => void ask({ intent: 'explain', commit: id })}
+            />
+          )
+        }
         notices={
           <>
             {!ready && !commit.error && <DiffSkeleton label="Reading the commit" />}

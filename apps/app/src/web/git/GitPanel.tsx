@@ -3,17 +3,17 @@ import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { toast } from '@visor/ui/toast';
 import { Loading } from '@visor/ui/ui';
 import { Network } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
+import { askVisor } from './ask-visor';
 import { BranchRow } from './BranchRow';
 import { ChangesBar, ChangesTab } from './ChangesTab';
 import { ConflictBanner } from './ConflictBanner';
 import { type GitActions, useGitActions } from './git-actions';
-import { gitCalls, type GitSide, statusQuery } from './git-api';
+import { type GitSide, statusQuery } from './git-api';
 import { GitDialogs } from './GitDialogs';
 import { GraphRows } from './GraphRows';
 import { PanelFooter } from './PanelFooter';
@@ -39,21 +39,6 @@ type GitPanelProps = {
   onAsked?: (key: string) => void;
 };
 
-const useAsk =
-  (target: GitTarget, onAsked?: (key: string) => void) => async (intent: 'commit' | 'resolve') => {
-    try {
-      const { key } = await gitCalls(target).ask(intent);
-
-      if (onAsked) return onAsked(key);
-
-      toast.success(
-        intent === 'commit' ? 'Asked Visor to commit' : 'Asked Visor to resolve the conflicts',
-      );
-    } catch (error) {
-      toast.error("Couldn't ask Visor", { error });
-    }
-  };
-
 type PanelBodyProps = Omit<GitPanelProps, 'tab' | 'onTab'> & {
   status: GitStatus;
   actions: GitActions;
@@ -69,7 +54,7 @@ const ChangesBody: FC<PanelBodyProps> = ({
   changes,
   onAsked,
 }) => {
-  const ask = useAsk(target, onAsked);
+  const ask = askVisor(target, onAsked);
 
   return (
     <>
@@ -82,7 +67,7 @@ const ChangesBody: FC<PanelBodyProps> = ({
         <ConflictBanner
           operation={status.operation}
           run={actions.run}
-          onAsk={() => void ask('resolve')}
+          onAsk={() => void ask({ intent: 'resolve' })}
           onOpen={(path) => onOpenFile(path, 'unstaged')}
         />
       )}
@@ -95,7 +80,11 @@ const ChangesBody: FC<PanelBodyProps> = ({
         />
       )}
       {!changes && (
-        <PanelFooter status={status} run={actions.run} onAsk={() => void ask('commit')} />
+        <PanelFooter
+          status={status}
+          run={actions.run}
+          onAsk={() => void ask({ intent: 'commit' })}
+        />
       )}
     </>
   );
@@ -108,6 +97,7 @@ const HistoryBody: FC<PanelBodyProps> = ({
   onOpenCommit,
   onOpenGraph,
   selectedCommit,
+  onAsked,
 }) => (
   <>
     {onOpenGraph && (
@@ -128,6 +118,7 @@ const HistoryBody: FC<PanelBodyProps> = ({
       onOpen={onOpenCommit}
       status={status}
       actions={actions}
+      onAsked={onAsked}
     />
   </>
 );
