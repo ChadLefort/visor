@@ -79,6 +79,7 @@
     "./frame-weather-colors": "./src/frame-weather-colors.ts",
     "./frame-weather-glyphs": "./src/frame-weather-glyphs.ts",
     "./fs-errors": "./src/fs-errors.ts",
+    "./git": "./src/git.ts",
     "./github": "./src/github.ts",
     "./greeting": "./src/greeting.ts",
     "./github-stage": "./src/github-stage.ts",
