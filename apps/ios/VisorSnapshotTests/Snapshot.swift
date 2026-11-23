@@ -44,8 +44,8 @@ func assertLook(
       .environment(\._accessibilityReduceMotion, true),
     // Glass and materials draw only in a real window. Glass also antialiases a few pixels differently
     // from run to run, a little past swift-snapshot-testing's usual 0.98, so a pixel may differ by a
-    // CIE delta E of 5, and a tenth of a percent of them by more.
+    // CIE delta E of 5, and one in ten thousand by more.
     as: .image(
-      drawHierarchyInKeyWindow: true, precision: 0.999, perceptualPrecision: 0.95, layout: layout, traits: traits),
+      drawHierarchyInKeyWindow: true, precision: 0.9999, perceptualPrecision: 0.95, layout: layout, traits: traits),
     named: name, fileID: fileID, file: filePath, testName: testName, line: line, column: column)
 }
