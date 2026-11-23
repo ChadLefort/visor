@@ -64,6 +64,7 @@
     "lint": "bun tooling/lint.ts && bun tooling/swift.ts lint",
     "fallow": "fallow --score --format json --quiet --explain",
     "health": "bun tooling/health.ts",
+    "fallow:affected": "fallow audit --quiet",
     "fallow:gate": "bun run health && bun run dead-code",
     "dead-code": "bun tooling/dead-code.ts",
     "health:coverage": "bun tooling/health-coverage.ts",
