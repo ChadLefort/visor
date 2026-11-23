@@ -28,7 +28,7 @@ struct ModelPickerSheet: View {
 
         if let fast, current?.fast == true {
           Section {
-            Toggle("Fast mode", isOn: Binding(get: { fast }, set: pickFast))
+            Toggle("Fast mode", isOn: Binding(get: { fast }, set: { pickFast($0) }))
           } footer: {
             Text("Quicker answers for about twice the usage.")
           }

@@ -154,6 +154,7 @@ export const sharedFixtures = (root = ROOT) =>
  */
 const SWIFT_SOURCES = new Set([
   'tooling/swift.ts',
+  'tooling/swiftlint.ts',
   'tooling/xcode.ts',
   'tooling/ios-contract.ts',
   SHARED_FIXTURES,

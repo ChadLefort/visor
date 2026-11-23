@@ -1,11 +1,13 @@
-// The iPhone app's Swift checks, with the swift-format that ships with Xcode:
-// `bun tooling/swift.ts format [--check | --staged]`, `lint` and `test`. On a machine without Xcode
-// each says it skipped, as the desktop type check does, so `bun run check` still passes there.
-import { existsSync, readFileSync } from 'node:fs';
-import { relative } from 'node:path';
+// The iPhone app's Swift checks, with the swift-format that ships with Xcode and the pinned SwiftLint:
+// `bun tooling/swift.ts format [--check | --staged]`, `lint`, `test` and `fetch`. On a machine
+// without Xcode each says it skipped, as the desktop type check does, so `bun run check` still passes there.
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 
 import { SKIPPED } from './check-output';
 import { git, ROOT } from './repo';
+import { analyzeSwift, fetchSwiftLint, lintSwift } from './swiftlint';
 import { GHOSTTY_PACKAGE as GHOSTTY, IOS, IOS_SWIFT_FOLDERS, xcodeEnv } from './xcode';
 
 const env = xcodeEnv();
@@ -16,10 +18,10 @@ const xcrun = (args: string[]) =>
 const available = () =>
   process.platform === 'darwin' && xcrun(['--find', 'swift-format']).exitCode === 0;
 
-const swiftFiles = async () => {
+const swiftFiles = async (folders = IOS_SWIFT_FOLDERS) => {
   const files: string[] = [];
 
-  for (const folder of IOS_SWIFT_FOLDERS)
+  for (const folder of folders)
     for await (const file of new Bun.Glob('**/*.swift').scan({ cwd: `${ROOT}/${folder}` }))
       if (!file.startsWith('.build/')) files.push(`${folder}/${file}`);
 
@@ -73,12 +75,54 @@ const format = async (mode: string | undefined) => {
   return unformatted.length ? 1 : 0;
 };
 
-const lint = async () =>
-  run(['xcrun', 'swift-format', 'lint', '--strict', '--parallel', ...(await swiftFiles())]);
+const lint = async () => {
+  const files = await swiftFiles();
+  const formatted = run(['xcrun', 'swift-format', 'lint', '--strict', '--parallel', ...files]);
+  const linted = await lintSwift(files);
+
+  return formatted || linted;
+};
+
+const compilerOutput = /: (error|warning|note):/;
+
+/**
+ * Builds a package and its tests from scratch, runs the tests, then SwiftLint's analyzer rules. A
+ * fresh build is what makes the verbose log name every file's compiler arguments for the analyzer.
+ */
+const testPackage = async (path: string) => {
+  const scratch = mkdtempSync(join(tmpdir(), 'visor-swift-'));
+  const build = ['--package-path', path, '--scratch-path', `${scratch}/build`];
+
+  try {
+    const built = xcrun(['swift', 'build', '--build-tests', '-v', ...build]);
+    const log = `${built.stdout.toString()}\n${built.stderr.toString()}`;
+
+    if (built.exitCode !== 0) {
+      console.log(
+        log
+          .split('\n')
+          .filter((line) => compilerOutput.test(line))
+          .join('\n'),
+      );
+      console.log(`${path} didn't build.`);
+
+      return built.exitCode ?? 1;
+    }
+
+    await Bun.write(`${scratch}/build.log`, log);
+
+    return (
+      run(['xcrun', 'swift', 'test', '--skip-build', ...build]) ||
+      (await analyzeSwift(await swiftFiles([path]), `${scratch}/build.log`))
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+};
 
 // VisorKit's and the terminal's tests run on this Mac; the app's own build is Xcode's.
-const test = () => {
-  const kit = run(['xcrun', 'swift', 'test', '--package-path', `${IOS}/VisorKit`]);
+const test = async () => {
+  const kit = await testPackage(`${IOS}/VisorKit`);
 
   if (!existsSync(`${ROOT}/${GHOSTTY}/ghostty-vt.xcframework`)) {
     console.log(`${GHOSTTY} ${SKIPPED} run bun run ios:ghostty to build libghostty-vt first.`);
@@ -86,7 +130,7 @@ const test = () => {
     return kit;
   }
 
-  return kit || run(['xcrun', 'swift', 'test', '--package-path', GHOSTTY]);
+  return kit || (await testPackage(GHOSTTY));
 };
 
 const [command, mode] = process.argv.slice(2);
@@ -102,7 +146,12 @@ if (command === 'format') process.exit(await format(mode));
 
 if (command === 'lint') process.exit(await lint());
 
-if (command === 'test') process.exit(test());
+if (command === 'test') process.exit(await test());
 
-console.error('Usage: bun tooling/swift.ts format [--check | --staged] | lint | test');
+if (command === 'fetch') {
+  console.log(await fetchSwiftLint());
+  process.exit(0);
+}
+
+console.error('Usage: bun tooling/swift.ts format [--check | --staged] | lint | test | fetch');
 process.exit(2);

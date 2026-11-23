@@ -41,6 +41,7 @@
     "test:browser": "bun --bun playwright test",
     "test:swift": "bun tooling/swift.ts test",
     "swift:format": "bun tooling/swift.ts format",
+    "swift:lint:fetch": "bun tooling/swift.ts fetch",
     "ios:icons": "bun tooling/ios-icons.ts",
     "ios:fixtures": "bun tooling/ios-fixtures.ts",
     "ios:ghostty": "bun tooling/ios-ghostty.ts",
