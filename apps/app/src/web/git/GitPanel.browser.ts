@@ -209,7 +209,8 @@ test("a row's ⋯ opens its menu: stage actions in the working tree, only open a
   openFixture,
 }) => {
   await open(page, openFixture);
-  expect(await rowMenu(page, 'Unstaged/src/')).toEqual(['Copy path', 'Stage', 'Discard changes']);
+  // A whole side has no one path to copy.
+  expect(await rowMenu(page, 'Unstaged/')).toEqual(['Stage', 'Discard changes']);
   expect(await rowMenu(page, 'Unstaged/index.html')).toEqual([
     'Open diff',
     'Copy path',
