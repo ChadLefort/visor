@@ -709,6 +709,11 @@
 }
 
 /* Git beside the diff, as wide as the conversation's panel, which it resizes with. */
+/* At the toolbar's far end, mirroring Files at its start. */
+.git-window-panel-toggle {
+  margin-left: auto;
+}
+
 .git-window-side {
   position: relative;
   display: flex;

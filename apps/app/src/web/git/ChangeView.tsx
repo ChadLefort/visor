@@ -10,8 +10,10 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Minus, Plus, Undo2 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { type FC, use, useState } from 'react';
 import { Radio, RadioGroup } from 'react-aria-components';
+
+import { ToolbarEnd } from '@/web/diff/toolbar-end';
 
 import { useGitActions } from './git-actions';
 import { fileDiffQuery, type GitSide } from './git-api';
@@ -107,6 +109,7 @@ const ChangeBar: FC<ChangeBarProps> = ({ path, side, onSide, layout, onLayout, r
     >
       {side === 'unstaged' ? 'Stage file' : 'Unstage file'}
     </Button>
+    {use(ToolbarEnd)}
   </header>
 );
 

@@ -41,6 +41,7 @@ import {
   type FC,
   type ReactNode,
   type RefObject,
+  use,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -63,6 +64,7 @@ import { readViewed, saveViewed } from '@/web/shared/review/store';
 import { ChangedFileTree } from './ChangedFileTree';
 import { FileTreeDrawer } from './FileTreeDrawer';
 import { commentRange, excerptFor, MAX_REVIEW_LINES } from './review';
+import { ToolbarEnd } from './toolbar-end';
 import { fileFingerprint, isTestFile } from './viewed-files';
 
 import reviewSelectionCss from '@visor/editor/code-view/assets/review-selection.css?inline';
@@ -484,6 +486,7 @@ const DiffToolbar: FC<DiffToolbarProps> = ({
     </ToggleButtonGroup>
     {folder && <OpenInEditor folder={folder} path={path} compact />}
     {trailing}
+    {use(ToolbarEnd)}
   </div>
 );
 

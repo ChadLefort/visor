@@ -14,6 +14,7 @@ import { SidebarResize } from '@/web/dashboard/resize/SidebarResize';
 import { useDashboard } from '@/web/data/dashboard';
 import { DiffViewer } from '@/web/diff/DiffViewer';
 import { DEFAULT_SCOPE } from '@/web/diff/scopes';
+import { ToolbarEnd } from '@/web/diff/toolbar-end';
 import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
 
@@ -64,22 +65,27 @@ const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
   );
 };
 
+// At the end of the diff's toolbar, as Files is at its start, showing and hiding Git beside it.
+const PanelToggle: FC<{ shown: boolean }> = ({ shown }) => (
+  <Button
+    className="button button-quiet diff-tree-toggle git-window-panel-toggle"
+    aria-label={shown ? 'Hide Git beside the diff' : 'Show Git beside the diff'}
+    aria-pressed={shown}
+    onPress={toggleWindowPanel}
+  >
+    {shown ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+    <span className="diff-label">Git</span>
+  </Button>
+);
+
 type WindowHeadingProps = {
   ticketKey: string;
-  /** Where Git beside the diff has room to show. */
-  panelToggle: boolean;
   expanded: boolean;
   onExpanded: (expanded: boolean) => void;
 };
 
-const WindowHeading: FC<WindowHeadingProps> = ({
-  ticketKey,
-  panelToggle,
-  expanded,
-  onExpanded,
-}) => {
+const WindowHeading: FC<WindowHeadingProps> = ({ ticketKey, expanded, onExpanded }) => {
   const name = useName(ticketKey);
-  const panelShown = usePanelToggle();
 
   return (
     <header className="diff-heading">
@@ -90,17 +96,6 @@ const WindowHeading: FC<WindowHeadingProps> = ({
         </span>
       </div>
       <div className="diff-window-actions">
-        {panelToggle && (
-          <Button
-            className="button button-quiet diff-tree-toggle"
-            aria-label={panelShown ? 'Hide Git beside the diff' : 'Show Git beside the diff'}
-            aria-pressed={panelShown}
-            onPress={toggleWindowPanel}
-          >
-            {panelShown ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
-            <span className="diff-label">Git</span>
-          </Button>
-        )}
         <IconButton
           label={expanded ? 'Restore Git size' : 'Expand Git'}
           aria-pressed={expanded}
@@ -179,7 +174,7 @@ export const GitWindow: FC<GitWindowProps> = ({
   const scope: DiffScope = view.kind === 'diff' ? view.scope : 'working';
   // The conversation's panel's width, which the Git beside a diff shares and resizes too.
   const sideWidth = useSidebarWidth('details');
-  const panelShown = useStore(windowPanel, (state) => state.shown);
+  const panelShown = usePanelToggle();
 
   const setOpen = (open: boolean) => {
     setExpanded(true);
@@ -197,15 +192,13 @@ export const GitWindow: FC<GitWindowProps> = ({
         <Dialog className="diff-dialog diff-window" data-diff-window>
           <ExpandedRail active={expanded} onNavigate={() => setOpen(false)} />
           <div className="expanded-view-content">
-            <WindowHeading
-              ticketKey={ticketKey}
-              panelToggle={!isMobile}
-              expanded={expanded}
-              onExpanded={setExpanded}
-            />
+            <WindowHeading ticketKey={ticketKey} expanded={expanded} onExpanded={setExpanded} />
             <div className="git-window-body">
               <div className="git-window-center">
-                <Center ticketKey={ticketKey} view={view} onView={onView} fullScreen={expanded} />
+                {/* A phone has no room for Git beside the diff. */}
+                <ToolbarEnd value={!isMobile && <PanelToggle shown={panelShown} />}>
+                  <Center ticketKey={ticketKey} view={view} onView={onView} fullScreen={expanded} />
+                </ToolbarEnd>
               </div>
               {!isMobile && panelShown && (
                 <div
