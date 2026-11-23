@@ -88,30 +88,47 @@ const start = async (scratch: string, port: number) => {
   }
 };
 
+type Start = Awaited<ReturnType<typeof start>>;
+
+const fastest = (starts: Start[], key: keyof Start) => Math.min(...starts.map((each) => each[key]));
+
 /**
- * The backend's cold start in a throwaway home and profile. The first start creates the profile,
- * as a new install does; the rest open it, as every later launch does, and the fastest of those
- * is the start, since other work on the machine only ever slows one.
+ * Starts in a throwaway home, which a first start creates its profile in, as a new install does,
+ * and each start after it opens, as every later launch does.
  */
-export const measureBackend = async (): Promise<Metric[]> => {
+const startsInNewHome = async (port: number, later: number) => {
   // A short path, since the profile's control socket must fit the system's limit.
   const scratch = await realpath(await mkdtemp('/tmp/visor-bench-backend-'));
 
   try {
     await mkdir(join(scratch, 'home'), { mode: 0o700 });
 
-    const port = freePort();
-    const first = await start(scratch, port);
-    const later = [];
+    const starts: Start[] = [];
 
-    for (let run = 0; run < RUNS; run += 1) later.push(await start(scratch, port));
+    for (let run = 0; run <= later; run += 1) starts.push(await start(scratch, port));
 
-    return [
-      measured('backend', 'backend: first start', first.answered),
-      measured('backend', 'backend: start', Math.min(...later.map(({ answered }) => answered))),
-      measured('backend', 'backend: first page', Math.min(...later.map(({ page }) => page))),
-    ];
+    return starts;
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
+};
+
+/**
+ * The backend's cold start: first starts, each in a new home, and later starts in one of them. The
+ * fastest of each is the start, since other work on the machine, like files not read since the
+ * build, only ever slows one.
+ */
+export const measureBackend = async (): Promise<Metric[]> => {
+  const port = freePort();
+  const first: Start[] = [];
+
+  for (let run = 1; run < RUNS; run += 1) first.push(...(await startsInNewHome(port, 0)));
+
+  const [newProfile, ...later] = await startsInNewHome(port, RUNS);
+
+  return [
+    measured('backend', 'backend: first start', fastest([...first, newProfile], 'answered')),
+    measured('backend', 'backend: start', fastest(later, 'answered')),
+    measured('backend', 'backend: first page', fastest(later, 'page')),
+  ];
 };
