@@ -1,0 +1,38 @@
+---
+title: Sites on iPhone
+description: Open your dev servers and other web pages in the iPhone app, in their phone or desktop layout.
+---
+
+The iPhone app opens the web servers running on your computer, and any other web page, inside the app. Your phone can't reach `localhost` on your computer, so Visor gives each running dev server an address on your network that the phone can open.
+
+## The Sites list
+
+Open **Sites** from the slide-out or the command palette, or pin it to the tab bar like Code or Terminal. The list shows:
+
+- Running dev servers first, each with the conversation whose worktree started it.
+- Servers a conversation started that have stopped, dimmed and marked **Stopped**. They open again once the server runs.
+- Pages you opened recently, which the phone remembers.
+
+Type or paste any address to open a page that isn't on the list, like a site on the web.
+
+In a conversation whose worktree runs a dev server, the server shows as a chip under the reply. Tap it to open the site.
+
+## Phone and Desktop
+
+A site opens under the app's own controls: back, forward, the address and a **Phone** / **Desktop** switch.
+
+- **Phone** shows the site's own mobile layout.
+- **Desktop** asks for the desktop version and lays the page out at desktop width, scaled to fit the screen. Pinch to zoom in.
+
+The **⋯** menu has the same switch, **Reload**, **Copy address** and **Open in Safari**.
+
+## Sites on your network
+
+Visor finds the web servers listening on your computer, like the dev servers your worktrees start, and the names its managed proxy gives them. For each one, Visor listens on your computer's network name, at the dev server's own port when it's free there, and passes requests on to the server. Each site gets its own address, like `https://visor-mac.local:5173`, so its sign-in, cookies, redirects and live reload work as they do on your computer.
+
+- [Share on this network](/docs/install/signing-in/#reach-visor-from-your-phone) has to be on. Without it the phone can't reach your computer.
+- Only devices signed in to Visor can open these addresses. Anything else gets "Sign in to Visor on this device to open its sites." Visor never passes its own sign-in on to the site, and a site can't set it.
+- When a dev server stops, its address goes with it.
+- Visor never offers its own ports or the desktop app's browser debugging port.
+
+A page that calls another server at a `localhost` address, like an API on its own port, can't reach that server from the phone.
