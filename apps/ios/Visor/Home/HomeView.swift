@@ -6,6 +6,7 @@ struct HomeView: View {
   @Environment(AppModel.self) private var app
   @State private var showsUsage = false
   @State private var eye = SentinelEye()
+  @State private var markShown = true
 
   var body: some View {
     ScrollView {
@@ -106,6 +107,11 @@ struct HomeView: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel("Talk to Visor")
+      .onScrollVisibilityChange { markShown = $0 }
+      // Sentinel watches the owner type in the new chat composer, which opens over Home.
+      .onChange(of: app.newChatCaret) { _, caret in
+        if let caret, markShown { eye.follow(caret.across) }
+      }
 
       // Sentinel reads its greeting as it types out, which is once a launch.
       TypedText(text: salutation, size: 32)

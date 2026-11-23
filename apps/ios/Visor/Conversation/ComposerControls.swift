@@ -72,15 +72,31 @@ struct ComposerCard<Chips: View>: View {
   let chips: Chips?
   let send: () -> Void
   var stop: () -> Void = {}
+  @Environment(\.composerCaret) private var caretMoved
+  @State private var selection: TextSelection?
+  @State private var fieldWidth: CGFloat = 0
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(Palette.dim), axis: .vertical)
-        .lineLimit(1...6)
-        .font(mono ? .mono(16) : .body)
-        .focused(focused)
-        .padding(.horizontal, 6)
-        .padding(.top, 8)
+      TextField(
+        placeholder, text: $text, selection: $selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
+        axis: .vertical
+      )
+      .lineLimit(2...6)
+      .font(mono ? .mono(16) : .body)
+      .focused(focused)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        fieldWidth = $0
+      }
+      .padding(.horizontal, 6)
+      .padding(.top, 12)
+      .padding(.bottom, 4)
+      // Focusing sets the caret for the first time, which isn't the owner moving it.
+      .onChange(of: selection) { before, _ in
+        if before != nil { reportCaret() }
+      }
 
       HStack(spacing: 2) {
         icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach)
@@ -118,6 +134,19 @@ struct ComposerCard<Chips: View>: View {
 
   private var mono: Bool {
     if case .shell = mode { true } else { false }
+  }
+
+  private func reportCaret() {
+    guard let caretMoved, focused.wrappedValue, case .selection(let range) = selection?.indices else { return }
+
+    // The UIKit faces of the field's `.body` and `.mono(16)`, which scale with the text size alike.
+    let font =
+      mono
+      ? UIFontMetrics(forTextStyle: .body).scaledFont(
+        for: UIFont(name: Fonts.monoFace, size: 16) ?? .monospacedSystemFont(ofSize: 16, weight: .regular))
+      : .preferredFont(forTextStyle: .body)
+
+    caretMoved(ComposerCaret.across(text, caret: range.upperBound, font: font, width: fieldWidth))
   }
 
   private func icon(_ glyph: ComposerGlyph, _ label: String, tint: Color, _ action: @escaping () -> Void) -> some View {

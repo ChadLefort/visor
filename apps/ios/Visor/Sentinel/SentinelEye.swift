@@ -8,9 +8,11 @@ final class SentinelEye {
   private(set) var look: CGPoint = .zero
   @ObservationIgnored private var target: CGPoint = .zero
   @ObservationIgnored private var walker: Task<Void, Never>?
+  /// Waits for the owner's typing to pause, then looks back up.
+  @ObservationIgnored private var resting: Task<Void, Never>?
 
   /// How far the pupil looks, in mark pixels, keeping it inside the lens.
-  static let reach: CGFloat = 3
+  static var reach: CGFloat { CGFloat(TypingPace.reach) }
   private static let step = Duration.milliseconds(50)
 
   var still: Bool { UIAccessibility.isReduceMotionEnabled }
@@ -45,14 +47,33 @@ final class SentinelEye {
     guard !still, letters > 0 else { return }
 
     for letter in 0..<letters {
-      look(-Self.reach + 2 * Self.reach * CGFloat(letter) / CGFloat(max(1, letters - 1)), Self.reach)
+      look(CGFloat(TypingPace.column(across: Double(letter) / Double(max(1, letters - 1)))), Self.reach)
       try? await Task.sleep(for: TypingPace.letter)
 
-      if Task.isCancelled { return }
+      // The owner's typing takes the eye from the greeting.
+      if Task.isCancelled || resting != nil { return }
     }
 
     try? await Task.sleep(for: TypingPace.idle)
-    look(0, 0)
+
+    if resting == nil { look(0, 0) }
+  }
+
+  /// Looks down at the owner's caret `across` the line they type, from 0 at its start to 1 at its end,
+  /// and back up once they pause, as the web's `watchTyping` does.
+  func follow(_ across: Double) {
+    look(CGFloat(TypingPace.column(across: across)), Self.reach)
+    resting?.cancel()
+    resting = Task { @MainActor [weak self] in
+      do {
+        try await Task.sleep(for: TypingPace.idle)
+      } catch {
+        return
+      }
+
+      self?.resting = nil
+      self?.look(0, 0)
+    }
   }
 
   /// Glances around while listening or talking, and scans side to side while thinking, until cancelled.
