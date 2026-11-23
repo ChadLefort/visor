@@ -3,7 +3,7 @@
 // checked over HTTP.
 
 import type { DevServer } from '@visor/shared/dev-servers';
-import { PROXY_DASHBOARD_HOST } from '@visor/shared/managed-protocol';
+import { PROXY_DASHBOARD_HOST } from '@visor/shared/managed-services';
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import * as z from 'zod/mini';
 

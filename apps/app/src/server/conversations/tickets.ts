@@ -25,7 +25,7 @@ import {
   type WorkflowOf,
 } from '@visor/shared/workflow-config';
 
-import { ownerQuestion } from '@/server/chats/turn';
+import { ownerQuestion } from '@/server/chats/turn-end';
 import { readableProviderError } from '@/server/models/provider-error';
 import { SplitDoc } from '@/server/orchestration/documents';
 import type { ConversationReuse } from '@/server/runtime/commits';

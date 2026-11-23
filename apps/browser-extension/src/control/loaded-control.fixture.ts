@@ -8,7 +8,7 @@ import type { ExtensionControlAction } from '@visor/shared/browser-extension-con
 import { expect, test as base } from '@visor/testing/browser.fixture';
 
 import { buildLoadedExtension, pressAction } from '../../loaded-extension.fixture';
-import { type PopupRequest, PopupResponseSchema } from '../protocol';
+import { type PopupRequest, PopupResponseSchema } from '../popup-protocol';
 import { controlBackend } from './control-backend.fixture';
 
 const openControl = async (

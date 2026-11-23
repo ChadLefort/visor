@@ -14,7 +14,8 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { abortTask } from '@/server/runtime/harness';
 import { BoardDoc, ItemDoc, type StoredItem } from '@/server/workflow/documents';
 
-import { type ChatTurn, pendingQuestion } from './turn';
+import type { ChatTurn } from './turn';
+import { pendingQuestion } from './turn-end';
 
 const logger = getLogger(['visor', 'chats', 'prune']);
 

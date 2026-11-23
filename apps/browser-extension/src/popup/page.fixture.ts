@@ -6,7 +6,8 @@ import { encodeExtensionCode } from '@visor/shared/browser-extension';
 import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
 
 import { buildExtension } from '../../build';
-import type { Binding, ConnectionState } from '../protocol';
+import type { ConnectionState } from '../popup-protocol';
+import type { Binding } from '../protocol';
 
 export const PAIRING = {
   id: '550e8400-e29b-41d4-a716-446655440000',

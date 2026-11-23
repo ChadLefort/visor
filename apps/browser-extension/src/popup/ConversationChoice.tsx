@@ -15,7 +15,8 @@ import {
   SelectValue,
 } from 'react-aria-components';
 
-import { conversationTitle, type DiscoveredConversation } from '../protocol';
+import type { DiscoveredConversation } from '../popup-protocol';
+import { conversationTitle } from '../protocol';
 
 const AVAILABILITY = {
   available: { label: 'Online', state: 'online' },

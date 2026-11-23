@@ -10,7 +10,7 @@ import { AppShell } from '@visor/cli-shared/app/AppShell';
 import { managedClient, type ManagedRunner } from '@visor/cli-shared/managed/client';
 import { genericProvider } from '@visor/cli-shared/managed/generic-provider';
 import { queryClient } from '@visor/cli-shared/query-client';
-import type { ManagedEndpoint } from '@visor/shared/managed-protocol';
+import type { ManagedEndpoint } from '@visor/shared/managed-services';
 import { execa } from 'execa';
 import { z } from 'zod';
 

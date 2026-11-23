@@ -7,8 +7,9 @@ import {
 } from '@visor/shared/browser-extension';
 import * as z from 'zod/mini';
 
-import type { Binding, PickerResult } from '../protocol';
+import type { Binding } from '../protocol';
 import { cropElementImage } from './crop';
+import type { PickerResult } from './picker-result';
 import { sameViewport, type Viewport } from './viewport';
 
 export const pageSnapshot = (expectedOrigin: string, titleLimit: number) => {

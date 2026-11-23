@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import type { ManagedEndpoint, ManagedPhone } from '@visor/shared/managed-protocol';
+import type { ManagedEndpoint, ManagedPhone } from '@visor/shared/managed-services';
 
 import type { AppDefinition } from '../../app/definition';
 import { buildRepo } from '../../features/github/api';

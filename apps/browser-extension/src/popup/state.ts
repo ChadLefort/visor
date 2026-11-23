@@ -7,7 +7,7 @@ import {
   POPUP_OPERATIONS,
   type PopupReply,
   type PopupRequest,
-} from '../protocol';
+} from '../popup-protocol';
 
 // Everything the popup reads, under one root; a pairing's own reads sit under its id.
 const ROOT = 'extension';

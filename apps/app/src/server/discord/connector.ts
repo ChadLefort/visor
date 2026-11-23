@@ -6,7 +6,8 @@ import type { Ticket } from '@visor/shared/types';
 
 import { askOnSurface, readSurfaceReplies, undelivered } from '@/server/chats/surface-replies';
 import { firstLine } from '@/server/chats/text';
-import { type ChatTurn, pendingQuestion } from '@/server/chats/turn';
+import type { ChatTurn } from '@/server/chats/turn';
+import { pendingQuestion } from '@/server/chats/turn-end';
 import { ownerDoc } from '@/server/database/owner-doc';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { startBackgroundTask } from '@/server/runtime/harness';

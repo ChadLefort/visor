@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { Message } from '@visor/shared/types';
 
-import { ownerQuestion, pendingQuestion } from './turn';
+import { ownerQuestion, pendingQuestion } from './turn-end';
 
 const asked: Message = {
   id: '2',

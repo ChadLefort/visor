@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 import { BrowserPartitionSchema } from './browser-partition';
 import { ImageAttachmentsSchema } from './images/attachments';
-import { ServiceIdSchema } from './managed-protocol';
+import { ServiceIdSchema } from './managed-services';
 import { ProjectColorSchema, ProjectIconSchema } from './projects';
 import { ShellCommandSchema } from './shell-command';
 import { isDateString } from './wire';

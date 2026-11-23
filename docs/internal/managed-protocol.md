@@ -220,7 +220,7 @@ Forced cancellation was checked with a throwaway Docker stack, including host pr
 
 ## Source and builds
 
-The authoritative [shared schemas](../../packages/shared/src/managed-protocol.ts) are `ManagedRequests`, `ManagedResults`, `ManagedReplySchema`, `ManagedServiceSchema`, `ManagedEndpointSchema` and `ManagedPhoneSchema`. Types derive from `z.infer`; Visor and the CLI parser validate requests and results with them.
+The authoritative [shared schemas](../../packages/shared/src/managed-protocol.ts) are `ManagedRequests`, `ManagedResults` and `ManagedReplySchema`, with the service, endpoint and phone shapes they carry in [`managed-services.ts`](../../packages/shared/src/managed-services.ts). Types derive from `z.infer`; Visor and the CLI parser validate requests and results with them.
 
 Shared implementation lives in `packages/cli-shared/src/managed/{workspaces,containers,proxy}`. visor supplies each provider's catalog and launcher: `packages/cli-shared/src/managed/generic-provider.ts` for Astro and other repositories. A visor of your own supplies its own providers, and the claims that pick them, in its entry.
 

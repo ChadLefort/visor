@@ -1,5 +1,5 @@
 import { TextAttributes } from '@opentui/core';
-import type { ManagedEndpoint } from '@visor/shared/managed-protocol';
+import type { ManagedEndpoint } from '@visor/shared/managed-services';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { usePaneFocused } from '../../app/focus';

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { ManagedPhoneSchema } from './managed-protocol';
+import { ManagedPhoneSchema } from './managed-services';
 import { PhoneInputSchema } from './types';
 
 test('service ids retain lowercase grammar and 128 character bound', () => {

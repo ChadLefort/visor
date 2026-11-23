@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
 import { useQueryClient } from '@tanstack/react-query';
-import type { ManagedService } from '@visor/shared/managed-protocol';
+import type { ManagedService } from '@visor/shared/managed-services';
 import { useEffect, useEffectEvent } from 'react';
 
 import { useApp } from '../../app/context';

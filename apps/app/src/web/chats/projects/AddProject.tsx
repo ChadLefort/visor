@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { type FoundRepository, MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects';
+import { MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects';
+import type { FoundRepository } from '@visor/shared/repositories';
 import type { Project } from '@visor/shared/types';
 import { call, errorText } from '@visor/ui/api';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';

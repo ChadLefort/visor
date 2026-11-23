@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 
-import type { ManagedEndpoint as Endpoint } from '@visor/shared/managed-protocol';
+import type { ManagedEndpoint as Endpoint } from '@visor/shared/managed-services';
 import { MAX_PORT, MIN_MANAGED_PORT } from '@visor/shared/network';
 import { singleQuote } from '@visor/shared/shell-quote';
 import { execa } from 'execa';

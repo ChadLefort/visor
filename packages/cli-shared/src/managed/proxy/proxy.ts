@@ -8,7 +8,7 @@ import { isMissing } from '@visor/shared/fs-errors';
 import {
   type ManagedEndpoint as Endpoint,
   PROXY_DASHBOARD_HOST,
-} from '@visor/shared/managed-protocol';
+} from '@visor/shared/managed-services';
 import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 

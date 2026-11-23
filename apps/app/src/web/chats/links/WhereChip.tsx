@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Worktree } from '@visor/shared/projects';
+import type { Worktree } from '@visor/shared/repositories';
 import type { Project } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';

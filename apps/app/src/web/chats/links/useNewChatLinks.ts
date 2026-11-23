@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { type ChatLink, parseChatLink } from '@visor/shared/chats';
 import { type GithubPull, PULL_REQUEST_URL } from '@visor/shared/github';
 import type { PlanningSource } from '@visor/shared/planning';
-import type { Worktree } from '@visor/shared/projects';
+import type { Worktree } from '@visor/shared/repositories';
 import type { Project } from '@visor/shared/types';
 import { useState } from 'react';
 

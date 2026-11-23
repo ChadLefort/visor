@@ -5,8 +5,8 @@ import { toolOutputText } from '@visor/shared/tool-output';
 import type { Message } from '@visor/shared/types';
 
 import { clip } from '@/server/chats/text';
-import type { Question } from '@/server/chats/turn';
-import { lastAssistantText } from '@/server/chats/turn';
+import type { Question } from '@/server/chats/turn-end';
+import { lastAssistantText } from '@/server/chats/turn-end';
 
 /** Discord rejects longer messages. */
 const LIMIT = 2000;

@@ -9,7 +9,7 @@ import { ticketNoticeId } from '@visor/shared/notices';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import { needsOwnerDecision, type TicketState, waitsOnOwner } from '@visor/shared/types';
 
-import { pendingQuestion } from '@/server/chats/turn';
+import { pendingQuestion } from '@/server/chats/turn-end';
 import { readTicketState } from '@/server/conversations/tickets';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { pinsDoc } from '@/server/pins/pins';

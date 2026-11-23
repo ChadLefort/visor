@@ -41,7 +41,7 @@ export const ProjectMetadataSchema = z.object({
 
 export type ProjectMetadata = z.infer<typeof ProjectMetadataSchema>;
 
-const FolderSchema = z.string().check(z.minLength(1), z.maxLength(4096));
+export const FolderSchema = z.string().check(z.minLength(1), z.maxLength(4096));
 
 /**
  * Where a project's worktrees go unless it names a folder of its own: beside it, as the `visor`
@@ -75,24 +75,3 @@ export const MAX_PROJECTS_AT_ONCE = 200;
 export const ProjectPathsSchema = z.strictObject({
   paths: z.array(FolderSchema).check(z.minLength(1), z.maxLength(MAX_PROJECTS_AT_ONCE)),
 });
-
-/** A folder to look for repositories in, directly inside it. */
-export const RepositoryFolderQuerySchema = z.object({ folder: FolderSchema });
-
-/** A repository a folder scan found. */
-export type FoundRepository = { path: string; name: string };
-
-/** The repository whose worktrees a new chat can start in. */
-export const WorktreesQuerySchema = z.object({
-  path: z.string().check(z.minLength(1), z.maxLength(4096)),
-});
-
-/** A repository's worktree: its branch, the Jira ticket the branch names, and when it was last used. */
-export const WorktreeSchema = z.object({
-  path: z.string(),
-  branch: z.string(),
-  ticket: z.optional(z.string()),
-  usedAt: z.optional(z.string()),
-});
-
-export type Worktree = z.infer<typeof WorktreeSchema>;

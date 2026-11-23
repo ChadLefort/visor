@@ -1,4 +1,4 @@
-import type { PickerResult } from '../protocol';
+import type { PickerResult } from './picker-result';
 
 // Chrome serializes this function without its imports into the isolated world.
 export const installPicker = (

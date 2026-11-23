@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { PopupRequestSchema } from '../protocol';
+import { PopupRequestSchema } from '../popup-protocol';
 import { BINDING, CODE, CROWDED_TITLES, expect, PAIRING, POPUP_VIEW, test } from './page.fixture';
 
 test.use(POPUP_VIEW);

@@ -5,7 +5,8 @@ import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
 import { linkDayChat, localDay, machineTimeZone } from '@/server/chats/day-chats';
 import { askOnSurface, failUnsettled, recordReplied } from '@/server/chats/surface-replies';
-import { type ChatTurn, pendingQuestion, turnFinished, turnMessages } from '@/server/chats/turn';
+import { type ChatTurn, turnFinished, turnMessages } from '@/server/chats/turn';
+import { pendingQuestion } from '@/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 

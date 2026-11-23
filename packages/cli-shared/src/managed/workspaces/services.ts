@@ -5,12 +5,12 @@ import { networkInterfaces } from 'node:os';
 import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import type { ManagedRequest } from '@visor/shared/managed-protocol';
 import {
   type ManagedEndpoint as Endpoint,
   ManagedEndpointSchema,
   type ManagedPhone as PhoneEndpoint,
-  type ManagedRequest,
-} from '@visor/shared/managed-protocol';
+} from '@visor/shared/managed-services';
 import { z } from 'zod';
 
 import { sharedStatePath } from '../../cli/state';

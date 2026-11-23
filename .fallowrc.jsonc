@@ -282,7 +282,7 @@
       ],
     },
     { "file": "packages/shared/src/json-shape.ts", "exports": ["list"] },
-    { "file": "packages/shared/src/managed-protocol.ts", "exports": ["ManagedEndpoint"] },
+    { "file": "packages/shared/src/managed-services.ts", "exports": ["ManagedEndpoint"] },
     { "file": "packages/shared/src/network.ts", "exports": ["LOOPBACK_HOSTS"] },
     { "file": "packages/shared/src/shell-quote.ts", "exports": ["shellWord", "singleQuote"] },
     { "file": "packages/testing/src/eventually.fixture.ts", "exports": ["eventually"] },

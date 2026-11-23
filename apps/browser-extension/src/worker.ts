@@ -9,6 +9,7 @@ import { MAX_PICK_HTML } from '@visor/shared/browser-pick';
 import manifest from '../manifest.json';
 import { prepareDomCapture } from './capture/dom';
 import { installPicker } from './capture/picker';
+import { type PickerResult, PickerResultSchema } from './capture/picker-result';
 import { createCapture } from './capture/screenshot';
 import { sameViewport } from './capture/viewport';
 import { createAuthority } from './connection/authority';
@@ -18,14 +19,12 @@ import { createPairingDraft } from './connection/draft';
 import { createControl } from './control/controller';
 import { logFailure } from './log';
 import {
-  type PickerResult,
-  PickerResultSchema,
   type PopupAction,
   type PopupCommand,
   type PopupRequest,
   PopupRequestSchema,
   type PopupResponse,
-} from './protocol';
+} from './popup-protocol';
 
 const isPopupSender = (
   sender: chrome.runtime.MessageSender,

@@ -13,7 +13,7 @@ import {
 import { fallbackStageName, findStage, type WorkflowOf } from '@visor/shared/workflow-config';
 
 import { clip } from '@/server/chats/text';
-import { lastAssistantText, pendingQuestion } from '@/server/chats/turn';
+import { lastAssistantText, pendingQuestion } from '@/server/chats/turn-end';
 import { abortTask } from '@/server/runtime/harness';
 import { requireItem, type StoredItem } from '@/server/workflow/documents';
 

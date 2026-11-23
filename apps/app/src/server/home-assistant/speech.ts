@@ -1,6 +1,6 @@
 import type { Message } from '@visor/shared/types';
 
-import { lastAssistantText, type Question } from '@/server/chats/turn';
+import { lastAssistantText, type Question } from '@/server/chats/turn-end';
 import { speakable } from '@/server/speech/speakable';
 
 /** What the voice says for a finished turn: its last reply, or the problem that ended it. */

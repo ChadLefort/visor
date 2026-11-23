@@ -5,7 +5,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
 import { renderComponent, restoreAfterTest } from '@visor/testing/render.fixture';
 
-import type { ConnectionState, PopupRequest } from '../protocol';
+import type { ConnectionState, PopupRequest } from '../popup-protocol';
 import { CapturePopup } from './CapturePopup';
 
 const PAIRING = {

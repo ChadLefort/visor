@@ -6,7 +6,8 @@ import { waitFor } from '@testing-library/react';
 import { encodeExtensionCode } from '@visor/shared/browser-extension';
 import { renderComponent, restoreAfterTest } from '@visor/testing/render.fixture';
 
-import type { PairingDraft, PopupRequest } from '../protocol';
+import type { PopupRequest } from '../popup-protocol';
+import type { PairingDraft } from '../protocol';
 import { CapturePopup } from './CapturePopup';
 import { pairingStep } from './onboarding';
 
