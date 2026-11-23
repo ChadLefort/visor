@@ -112,6 +112,22 @@ test('a ticket signs a device in once, then leaves the address', async () => {
   expect(seen).toEqual([]);
 });
 
+test('an address carrying two tickets is turned away without spending either', async () => {
+  seen.length = 0;
+
+  const fresh = new URL(mirror.address());
+  const older = new URL(mirror.address());
+
+  fresh.search += `&${older.search.slice(1)}`;
+
+  const response = await visit(fresh.href);
+
+  expect(response.status).toBe(400);
+  expect(response.headers.get('set-cookie')).toBeNull();
+  expect((await visit(older.href)).status).toBe(303);
+  expect(seen).toEqual([]);
+});
+
 test("a site's ticket or session doesn't open another site", async () => {
   const elsewhere = new URL(other.address());
 

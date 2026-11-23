@@ -196,11 +196,14 @@ const listen = (host: SiteHost, port: number, fetch: Handler) => {
 
 const TICKET = 'visor-site-ticket';
 
-const refused = () =>
-  new Response('Open this site from Visor on this device to sign in to it.', {
-    status: 401,
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-  });
+const refused = (why = '', status = 401) =>
+  new Response(
+    `${why ? `${why} ` : ''}Open this site from Visor on this device to sign in to it.`,
+    {
+      status,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    },
+  );
 
 // Cookies go by host, not port, so each site's session has a name of its own. The name is Visor's,
 // so the site never sees it and can't set it.
@@ -261,9 +264,12 @@ export const openMirror = (
 
   const answer = async (request: Request, bun: Server<Relay>) => {
     const url = new URL(request.url);
-    const ticket = url.searchParams.get(TICKET);
+    const [ticket, ...more] = url.searchParams.getAll(TICKET);
 
-    if (ticket !== null) return signIn(request, url, ticket);
+    // Each address is good once, so one carrying two was put together from an old one.
+    if (more.length) return refused('That address carries more than one ticket.', 400);
+
+    if (ticket !== undefined) return signIn(request, url, ticket);
 
     if (!signedIn(request)) return refused();
 

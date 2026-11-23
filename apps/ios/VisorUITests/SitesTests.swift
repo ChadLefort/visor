@@ -31,6 +31,22 @@ final class SitesTests: DemoTestCase {
     shot("sites-desktop")
   }
 
+  // A site opened from the list loads on the one ticket its fresh address carries. The mirror turns
+  // away an address carrying two, as the app once made by adding the fresh ticket to the listed one.
+  func testOpensAListedSiteOnOneTicket() {
+    visit("visor://browser")
+
+    let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
+
+    XCTAssertTrue(site.waitForExistence(timeout: 20))
+    site.tap()
+
+    XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
+    XCTAssertFalse(
+      app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Page problem'")).firstMatch
+        .exists)
+  }
+
   // The address field and the pill take an address the demo's Visor lists, without its scheme, and
   // open it through the site's own address; New opens a running site from its list.
   func testTypesAnAddressThenEditsItFromThePill() throws {

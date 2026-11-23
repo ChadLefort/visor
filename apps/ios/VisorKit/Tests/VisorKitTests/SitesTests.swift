@@ -27,7 +27,7 @@ private let listed = [
   ("http://localhost:5173/orders?page=2#top", "https://visor-mac.local:5173/orders?ticket=fresh&page=2#top"),
   ("http://127.0.0.1:5173/", "https://visor-mac.local:5173/?ticket=fresh"),
   ("https://localhost:5173/cart", "https://visor-mac.local:5173/cart?ticket=fresh"),
-  ("https://visor-mac.local:50412/board?ticket=stale", "https://visor-mac.local:50412/board?ticket=t&ticket=stale"),
+  ("https://visor-mac.local:50412/board?ticket=stale", "https://visor-mac.local:50412/board?ticket=t"),
   ("http://web.proj-12.shop.localhost/login", "https://visor-mac.local:50412/login?ticket=t"),
 ])
 func aLinkToAListedSiteOpensAtItsAddressOnThatPage(_ link: String, _ opened: String) throws {

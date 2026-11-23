@@ -91,13 +91,17 @@ extension Site {
 
 extension URL {
   /// This address at another one's page: its path, query and fragment, with this one's query first.
+  /// What this one's query names replaces the page's, so a site's fresh ticket takes the place of the
+  /// one an older address carried instead of joining it.
   public func page(of url: URL) -> URL {
     guard
       var parts = URLComponents(url: self, resolvingAgainstBaseURL: false),
       let page = URLComponents(url: url, resolvingAgainstBaseURL: false)
     else { return self }
 
-    let items = (parts.queryItems ?? []) + (page.queryItems ?? [])
+    let own = parts.queryItems ?? []
+    let named = Set(own.map(\.name))
+    let items = own + (page.queryItems ?? []).filter { !named.contains($0.name) }
 
     parts.percentEncodedPath = page.percentEncodedPath.isEmpty ? "/" : page.percentEncodedPath
     parts.queryItems = items.isEmpty ? nil : items
