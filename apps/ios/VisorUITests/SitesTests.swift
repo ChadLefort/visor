@@ -1,7 +1,7 @@
 import XCTest
 
-/// The demo's Enrichment Center: a client that signs in with a cookie, loads root-relative assets
-/// and lays out wider on a desktop.
+/// The demo's Enrichment Center: a client that signs in with a cookie, loads root-relative assets,
+/// calls its API at a `.localhost` address only its mirror reaches, and lays out wider on a desktop.
 final class SitesTests: DemoTestCase {
   private var page: XCUIElement { app.webViews.firstMatch }
 
@@ -24,6 +24,7 @@ final class SitesTests: DemoTestCase {
     logOn.tap()
     XCTAssertTrue(text("Chamber board").waitForExistence(timeout: 15))
     XCTAssertTrue(waitUntil { self.reading("Cookie").contains("chamber-session=chell") })
+    XCTAssertTrue(waitUntil { self.reading("API") == "Chamber 01, Chamber 04, Chamber 07" }, reading("API"))
     shot("sites-phone")
 
     // The bar names the page and its host; the layouts are in its menu.

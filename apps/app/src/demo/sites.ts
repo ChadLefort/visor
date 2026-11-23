@@ -1,5 +1,6 @@
-// Two fixture sites for the iPhone app's site browser: a signed-in web client and the API it
-// calls on a second origin, as a real dev server's client calls its API at its own localhost port.
+// Two fixture sites for the iPhone app's site browser: a signed-in web client and the API it calls
+// at its own address on the computer, a `.localhost` name a phone can't reach, as a client behind a
+// dev proxy does. The API lets in only the client's own origin, with credentials.
 import type { DevServer } from '@/server/browser/dev-servers';
 
 const SESSION = 'chamber-session';
@@ -20,7 +21,7 @@ const SCRIPT = (
 show('cookie', document.cookie || '(none)');
 show('width', String(window.innerWidth));
 show('agent', navigator.userAgent);
-fetch('${api}/chambers').then((response) => response.json()).then(
+fetch('${api}/chambers', { credentials: 'include' }).then((response) => response.json()).then(
   (body) => show('api', body.chambers.join(', ')),
   (error) => show('api', 'failed: ' + error),
 );`;
@@ -72,22 +73,31 @@ const client = (api: () => string) => (request: Request) => {
   return signedIn(request) ? page('Chamber board', BOARD) : redirect('/login');
 };
 
-const apiServer = () =>
+const apiServer = (client: () => string) =>
   Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
-    fetch: () =>
+    fetch: (request) =>
       Response.json(
         { chambers: ['Chamber 01', 'Chamber 04', 'Chamber 07'] },
-        { headers: { 'Access-Control-Allow-Origin': '*' } },
+        {
+          headers:
+            request.headers.get('origin') === client()
+              ? {
+                  'Access-Control-Allow-Origin': client(),
+                  'Access-Control-Allow-Credentials': 'true',
+                  Vary: 'Origin',
+                }
+              : { Vary: 'Origin' },
+        },
       ),
   });
 
 /** The fixture client and its API, as the dev servers the demo's Visor finds. */
 export const startDemoSites = () => {
-  const api = apiServer();
-  const apiUrl = `http://localhost:${api.port}`;
   const app = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: client(() => apiUrl) });
+  const api = apiServer(() => `http://localhost:${app.port}`);
+  const apiUrl = `http://chamber-api.localhost:${api.port}`;
 
   const servers: DevServer[] = [
     {

@@ -43,5 +43,12 @@
         "label": "chat-3f2a · Tidy the order emails"
       }
     }
-  ]
+  ],
+  "origins": {
+    "http://web.proj-12.shop.localhost": "https://visor-studio.local:50412",
+    "http://api.proj-12.shop.localhost": "https://visor-studio.local:50413",
+    "http://localhost:5173": "https://visor-studio.local:5173",
+    "http://127.0.0.1:5173": "https://visor-studio.local:5173",
+    "http://[::1]:5173": "https://visor-studio.local:5173"
+  }
 }

@@ -28,6 +28,12 @@ enum SiteLog {
     #endif
   }
 
+  static func rewrite(_ note: String) {
+    #if DEBUG
+      log.debug("rewrite \(note, privacy: .public)")
+    #endif
+  }
+
   static func trust(_ note: String) {
     #if DEBUG
       log.debug("trust \(note, privacy: .public)")
@@ -143,6 +149,10 @@ struct SiteWebView: UIViewRepresentable {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
       guard let text = message.body as? String else { return }
 
+      #if DEBUG
+        if message.name == SiteOrigins.rewriteHandler { return SiteLog.rewrite(text) }
+      #endif
+
       browser.notice = text
     }
 
@@ -209,6 +219,7 @@ struct SiteWebView: UIViewRepresentable {
     configuration.websiteDataStore = Self.storage
     #if DEBUG
       configuration.userContentController.add(context.coordinator, name: SiteBrowser.errorHandler)
+      configuration.userContentController.add(context.coordinator, name: SiteOrigins.rewriteHandler)
     #endif
 
     let web = WKWebView(frame: .zero, configuration: configuration)
@@ -239,6 +250,7 @@ struct SiteWebView: UIViewRepresentable {
   static func dismantleUIView(_ frame: SiteFrame, coordinator: Coordinator) {
     #if DEBUG
       frame.web.configuration.userContentController.removeScriptMessageHandler(forName: SiteBrowser.errorHandler)
+      frame.web.configuration.userContentController.removeScriptMessageHandler(forName: SiteOrigins.rewriteHandler)
     #endif
   }
 }

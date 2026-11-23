@@ -10,6 +10,13 @@ import Testing
   #expect(list.sites.contains { $0.running && $0.address != nil })
   #expect(list.sites.contains { !$0.running && $0.address == nil && $0.owner != nil })
   #expect(list.sites.contains { $0.owner?.service == "web" })
+  #expect(list.origins["http://127.0.0.1:5173"] == "https://visor-studio.local:5173")
+}
+
+@Test func readsAnAnswerWithoutOriginsAsNone() throws {
+  let list = try JSONDecoder().decode(SiteList.self, from: Data(#"{"sites":[]}"#.utf8))
+
+  #expect(list.origins.isEmpty)
 }
 
 private let listed = [

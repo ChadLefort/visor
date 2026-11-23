@@ -32,20 +32,18 @@ test("a forged or another Visor's ticket is refused", () => {
   expect(tickets.redeem('board', '')).toBe(false);
 });
 
-test('a session admits its own site until it expires', () => {
+test("a session admits every site of its Visor until it expires, and only its Visor's", () => {
   const time = clock();
   const tickets = createSiteTickets(time.now);
-  const session = tickets.session('board');
+  const session = tickets.session();
 
-  expect(tickets.admits('board', session)).toBe(true);
-  expect(tickets.admits('other', session)).toBe(false);
+  expect(tickets.admits(session)).toBe(true);
+  expect(createSiteTickets(time.now).admits(session)).toBe(false);
+  expect(tickets.admits(tickets.issue('board'))).toBe(false);
   expect(
-    tickets.admits(
-      'board',
-      `${Number(session.split('.')[0]) + 1}${session.slice(session.indexOf('.'))}`,
-    ),
+    tickets.admits(`${Number(session.split('.')[0]) + 1}${session.slice(session.indexOf('.'))}`),
   ).toBe(false);
 
   time.pass(SITE_SESSION_MS);
-  expect(tickets.admits('board', session)).toBe(false);
+  expect(tickets.admits(session)).toBe(false);
 });

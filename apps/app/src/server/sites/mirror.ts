@@ -14,6 +14,15 @@ const logger = getLogger(['visor', 'sites', 'mirror']);
  */
 export type SiteHost = { address: string; hostname: string; tls?: { cert: string; key: string } };
 
+/**
+ * Where this Visor's sites are, both ways: each mirror's origin by every local origin of the site it
+ * serves, and each site's own origin by its mirror's.
+ */
+export type SiteOrigins = {
+  mirrors: ReadonlyMap<string, string>;
+  locals: ReadonlyMap<string, string>;
+};
+
 // Hop-by-hop headers, and the length, which the body Bun hands over may no longer match.
 const HOP = [
   'connection',
@@ -37,31 +46,59 @@ const siteCookies = (cookie: string) =>
     .map((part) => part.trim())
     .join('; ');
 
-// The site sees requests as if made to its own address, so its origin and CSRF checks still pass.
-const atTarget = (value: string | null, mirror: string, target: string) =>
-  value?.startsWith(mirror) ? `${target}${value.slice(mirror.length)}` : value;
+// An address on one of the mirrors, at the site's own origin, or as it was when it's on none.
+const swapOrigin = (value: string, origins: ReadonlyMap<string, string>) => {
+  const { origin } = URL.parse(value) ?? {};
+  const swapped = origin && value.startsWith(origin) ? origins.get(origin) : undefined;
 
-const upstreamHeaders = (request: Request, mirror: string, target: string) => {
+  return swapped && origin ? `${swapped}${value.slice(origin.length)}` : value;
+};
+
+// A site sees requests as if made from the sites' own addresses, so its origin and CSRF checks, and
+// an API's CORS list naming its client, still pass.
+const upstreamHeaders = (request: Request, locals: SiteOrigins['locals'], withCookies: boolean) => {
   const headers = new Headers(request.headers);
 
   for (const name of [...HOP, 'host', 'accept-encoding', 'cookie']) headers.delete(name);
 
-  const cookie = siteCookies(request.headers.get('cookie') ?? '');
+  const cookie = withCookies ? siteCookies(request.headers.get('cookie') ?? '') : '';
 
   if (cookie) headers.set('cookie', cookie);
 
   for (const name of ['origin', 'referer']) {
-    const value = atTarget(headers.get(name), mirror, target);
+    const value = headers.get(name);
 
-    if (value) headers.set(name, value);
+    if (value) headers.set(name, swapOrigin(value, locals));
   }
 
   return headers;
 };
 
+// The phone's page script sends credentials with every call it moves to a mirror, which needs its
+// sign-in, so a site that lets the calling site's own origin in, or any, lets its mirror in with them.
+const allowMirror = (headers: Headers, asked: string, { mirrors, locals }: SiteOrigins) => {
+  const allowed = headers.get('access-control-allow-origin');
+
+  if (!locals.has(asked) || (allowed !== '*' && (!allowed || mirrors.get(allowed) !== asked)))
+    return;
+
+  headers.set('access-control-allow-origin', asked);
+  headers.set('access-control-allow-credentials', 'true');
+
+  const vary = headers.get('vary');
+
+  if (!vary?.split(',').some((name) => ['origin', '*'].includes(name.trim().toLowerCase())))
+    headers.set('vary', vary ? `${vary}, Origin` : 'Origin');
+};
+
 // Fetch has already decoded the body. A site can't set Visor's own cookies, and a cookie for its own
 // computer's name would match no address the phone has.
-const downstreamHeaders = (source: Headers, mirror: string, target: string) => {
+const downstreamHeaders = (
+  source: Headers,
+  request: Request,
+  target: string,
+  origins: SiteOrigins,
+) => {
   const headers = new Headers(source);
 
   for (const name of [...HOP, 'content-encoding', 'set-cookie']) headers.delete(name);
@@ -71,21 +108,28 @@ const downstreamHeaders = (source: Headers, mirror: string, target: string) => {
       headers.append('set-cookie', cookie.replace(/;\s*domain=[^;]*/gi, ''));
 
   const given = source.get('location');
-  const location = given === null ? null : URL.parse(given, target);
+  const location = given === null ? undefined : URL.parse(given, target)?.href;
+  const mirrored = location && swapOrigin(location, origins.mirrors);
 
-  if (location?.origin === target)
-    headers.set('location', `${mirror}${location.pathname}${location.search}${location.hash}`);
+  if (mirrored !== location && mirrored) headers.set('location', mirrored);
+
+  allowMirror(headers, request.headers.get('origin') ?? '', origins);
 
   return headers;
 };
 
-const forward = async (request: Request, mirror: string, target: string) => {
+const forward = async (
+  request: Request,
+  target: string,
+  origins: SiteOrigins,
+  signedIn: boolean,
+) => {
   const { pathname, search } = new URL(request.url);
 
   try {
     const response = await fetch(`${target}${pathname}${search}`, {
       method: request.method,
-      headers: upstreamHeaders(request, mirror, target),
+      headers: upstreamHeaders(request, origins.locals, signedIn),
       body: request.body,
       redirect: 'manual',
       signal: request.signal,
@@ -94,7 +138,7 @@ const forward = async (request: Request, mirror: string, target: string) => {
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
-      headers: downstreamHeaders(response.headers, mirror, target),
+      headers: downstreamHeaders(response.headers, request, target, origins),
     });
   } catch (error) {
     if (request.signal.aborted) throw error;
@@ -205,10 +249,10 @@ const refused = (why = '', status = 401) =>
     },
   );
 
-// Cookies go by host, not port, so each site's session has a name of its own. The name is Visor's,
-// so the site never sees it and can't set it.
-const sessionCookie = (id: string, secure: boolean) =>
-  `${secure ? '__Host-' : ''}${AUTH_COOKIE_PREFIX}.site.${encodeURIComponent(id)}`;
+// Cookies go by host, not port, so one session signs a device in to every mirror on the host, and
+// mirrors differ only by port, so they're one site and SameSite=Lax carries it between them while a
+// page from anywhere else can't send it. The name is Visor's, so a site never sees it and can't set it.
+const sessionCookie = (secure: boolean) => `${secure ? '__Host-' : ''}${AUTH_COOKIE_PREFIX}.site`;
 
 const cookieValue = (headers: Headers, name: string) =>
   (headers.get('cookie') ?? '')
@@ -225,23 +269,33 @@ const seeOther = (location: string, cookie?: string) =>
 
 type Opened = { id: string; port: number; localUrl: string };
 
+type Signing = { tickets: SiteTickets; origins: () => SiteOrigins };
+
+// A browser sends a CORS preflight without cookies, so one from another of these sites goes through
+// unsigned, and itself carries none to the site.
+const isPreflight = (request: Request, origins: SiteOrigins) =>
+  request.method === 'OPTIONS' &&
+  request.headers.has('access-control-request-method') &&
+  origins.locals.has(request.headers.get('origin') ?? '');
+
 /**
- * Serves a site's dev server at `localUrl` on the host, to devices that opened it from Visor's site
- * list: its address carries a ticket the mirror redeems once for a session cookie of its own.
+ * Serves a site's dev server at `localUrl` on the host, to devices that opened one of Visor's sites
+ * from its list: an address carries a ticket the mirror redeems once for the session all the mirrors
+ * share.
  */
 export const openMirror = (
   host: SiteHost,
   { id, port, localUrl }: Opened,
-  tickets: SiteTickets,
+  { tickets, origins }: Signing,
 ) => {
   const target = new URL(localUrl).origin;
   const mirror = { origin: '' };
-  const cookie = sessionCookie(id, Boolean(host.tls));
+  const cookie = sessionCookie(Boolean(host.tls));
 
   const signedIn = (request: Request) => {
     const session = cookieValue(request.headers, cookie);
 
-    return session !== undefined && tickets.admits(id, session);
+    return session !== undefined && tickets.admits(session);
   };
 
   // A redeemed ticket leaves the address, so a reload or a copied link never carries it.
@@ -255,7 +309,7 @@ export const openMirror = (
 
       return seeOther(
         clean,
-        `${cookie}=${tickets.session(id)}; ${attributes}${host.tls ? '; Secure' : ''}`,
+        `${cookie}=${tickets.session()}; ${attributes}${host.tls ? '; Secure' : ''}`,
       );
     }
 
@@ -271,12 +325,15 @@ export const openMirror = (
 
     if (ticket !== undefined) return signIn(request, url, ticket);
 
-    if (!signedIn(request)) return refused();
+    const signed = signedIn(request);
+    const now = origins();
+
+    if (!signed && !isPreflight(request, now)) return refused();
 
     if (request.headers.get('upgrade')?.toLowerCase() === 'websocket')
       return upgrade(request, bun, target);
 
-    return forward(request, mirror.origin, target);
+    return forward(request, target, now, signed);
   };
 
   const listener = listen(host, port, async (request, bun) => {
@@ -297,6 +354,7 @@ export const openMirror = (
   mirror.origin = `${host.tls ? 'https' : 'http'}://${host.hostname}:${listener.port}`;
 
   return {
+    origin: mirror.origin,
     /** Where a device opens the site, with a fresh ticket that signs it in there. */
     address: () => `${mirror.origin}/?${TICKET}=${tickets.issue(id)}`,
     stop: () => listener.stop(true),

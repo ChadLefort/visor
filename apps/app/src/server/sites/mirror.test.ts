@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 
-import { openMirror, type SiteHost } from './mirror';
+import { openMirror, type SiteHost, type SiteOrigins } from './mirror';
 import { createSiteTickets } from './tickets';
 
 type Seen = { url: string; method: string; headers: Headers; body: string };
@@ -53,11 +53,18 @@ const HERE: SiteHost = { address: '127.0.0.1', hostname: '127.0.0.1' };
 const localUrl = `http://localhost:${site.port}/`;
 
 const tickets = createSiteTickets();
-const mirror = openMirror(HERE, { id: 'board', port: site.port ?? 0, localUrl }, tickets);
-const origin = new URL(mirror.address()).origin;
+let origins: SiteOrigins = { mirrors: new Map(), locals: new Map() };
+const signing = { tickets, origins: () => origins };
+const mirror = openMirror(HERE, { id: 'board', port: site.port ?? 0, localUrl }, signing);
+const { origin } = mirror;
 
-// A second site on the same host, whose ticket and session are no good at the first.
-const other = openMirror(HERE, { id: 'other', port: site.port ?? 0, localUrl }, tickets);
+// A second site on the same host, whose ticket is no good at the first.
+const other = openMirror(HERE, { id: 'other', port: site.port ?? 0, localUrl }, signing);
+
+origins = {
+  mirrors: new Map([[`http://localhost:${site.port}`, origin]]),
+  locals: new Map([[origin, `http://localhost:${site.port}`]]),
+};
 
 afterAll(async () => {
   mirror.stop();
@@ -106,7 +113,7 @@ test('a ticket signs a device in once, then leaves the address', async () => {
   expect(response.status).toBe(303);
   expect(response.headers.get('location')).toBe(`${origin}/`);
   expect(response.headers.get('set-cookie')).toMatch(
-    /^visor\.site\.board=[^;]+; Path=\/; Max-Age=\d+; HttpOnly; SameSite=Lax$/,
+    /^visor\.site=[^;]+; Path=\/; Max-Age=\d+; HttpOnly; SameSite=Lax$/,
   );
   expect((await visit(address)).status).toBe(401);
   expect(seen).toEqual([]);
@@ -128,11 +135,29 @@ test('an address carrying two tickets is turned away without spending either', a
   expect(seen).toEqual([]);
 });
 
-test("a site's ticket or session doesn't open another site", async () => {
+test("a site's ticket doesn't open another site, but the session it gives opens them all", async () => {
   const elsewhere = new URL(other.address());
 
   expect((await visit(`${origin}/${elsewhere.search}`)).status).toBe(401);
-  expect((await visit(other.address().replace(/\/\?.*/, '/'), SESSION)).status).toBe(401);
+  expect((await visit(`${other.origin}/plain`, SESSION)).status).toBe(200);
+});
+
+test('only a preflight from one of the sites goes through without the session, and without cookies', async () => {
+  seen.length = 0;
+
+  const preflight = (from: string) =>
+    fetch(`${other.origin}/plain`, {
+      method: 'OPTIONS',
+      headers: { origin: from, 'access-control-request-method': 'POST', cookie: 'theme=dark' },
+    });
+
+  expect((await preflight('https://example.com')).status).toBe(401);
+  expect((await fetch(`${other.origin}/plain`, { method: 'OPTIONS' })).status).toBe(401);
+  expect(seen).toEqual([]);
+  expect((await preflight(origin)).status).toBe(200);
+  expect(seen).toHaveLength(1);
+  expect(seen[0]?.headers.get('cookie')).toBeNull();
+  expect(seen[0]?.headers.get('origin')).toBe(`http://localhost:${site.port}`);
 });
 
 test('a used ticket on a signed-in device just leaves the address', async () => {
@@ -257,7 +282,7 @@ test('each request is logged by its path and status, never its ticket or cookies
   expect(logged).not.toContain(SESSION.split('=')[1] ?? '');
 });
 
-test('over https the session cookie is host-only and secure', async () => {
+test('over https the session cookie is host-only, secure and kept to these sites', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-mirror-'));
 
   execFileSync(
@@ -287,7 +312,7 @@ test('over https the session cookie is host-only and secure', async () => {
     key: await readFile(join(folder, 'key.pem'), 'utf8'),
   };
 
-  const secure = openMirror({ ...HERE, tls }, { id: 'board', port: 0, localUrl }, tickets);
+  const secure = openMirror({ ...HERE, tls }, { id: 'board', port: 0, localUrl }, signing);
 
   try {
     const response = await fetch(secure.address(), {
@@ -296,7 +321,9 @@ test('over https the session cookie is host-only and secure', async () => {
     });
 
     expect(response.headers.get('location')).toStartWith('https://127.0.0.1:');
-    expect(response.headers.get('set-cookie')).toMatch(/^__Host-visor\.site\.board=.+; Secure$/);
+    expect(response.headers.get('set-cookie')).toMatch(
+      /^__Host-visor\.site=[^;]+; Path=\/; Max-Age=\d+; HttpOnly; SameSite=Lax; Secure$/,
+    );
   } finally {
     secure.stop();
     await rm(folder, { recursive: true, force: true });

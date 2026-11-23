@@ -14,5 +14,7 @@ test('an address to open is a web URL, never a path or another scheme', () => {
   const [site] = fixture.sites;
 
   for (const address of ['/api/sites/shop', 'javascript:alert(1)'])
-    expect(z.safeParse(SitesSchema, { sites: [{ ...site, address }] }).success).toBe(false);
+    expect(z.safeParse(SitesSchema, { ...fixture, sites: [{ ...site, address }] }).success).toBe(
+      false,
+    );
 });

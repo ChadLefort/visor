@@ -6,9 +6,10 @@ const TICKET_MS = 60_000;
 export const SITE_SESSION_MS = 12 * 60 * 60_000;
 
 /**
- * What lets a device into a mirrored site without Visor's own session: a ticket in the address the
- * site list hands out, redeemed once for a session the mirror keeps in a cookie of its own. Both are
- * bound to one site and signed with a key that lives as long as this Visor runs, as its mirrors do.
+ * What lets a device into the mirrored sites without Visor's own session: a ticket in the address the
+ * site list hands out, redeemed once at that site's mirror for a session the mirrors keep in a cookie
+ * of their own. The session opens every mirror of this Visor, so a site can call its API on another.
+ * Both are signed with a key that lives as long as this Visor runs, as its mirrors do.
  */
 export const createSiteTickets = (now = Date.now) => {
   const key = randomBytes(32);
@@ -48,8 +49,8 @@ export const createSiteTickets = (now = Date.now) => {
 
       return true;
     },
-    session: (id: string) => signed('session', id, now() + SITE_SESSION_MS),
-    admits: (id: string, session: string) => check('session', id, session) !== undefined,
+    session: () => signed('session', '', now() + SITE_SESSION_MS),
+    admits: (session: string) => check('session', '', session) !== undefined,
   };
 };
 

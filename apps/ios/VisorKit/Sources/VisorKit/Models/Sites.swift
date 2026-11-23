@@ -137,15 +137,31 @@ extension URL {
   }
 }
 
-struct SiteList: Decodable {
-  let sites: [Site]
+/// What Visor answers for its sites, `SitesSchema` in `packages/shared/src/sites.ts`.
+public struct SiteList: Decodable, Sendable {
+  public let sites: [Site]
+  /// Each running server's mirror origin by its local ones, like `http://localhost:3000`, for a page's
+  /// calls to another of them. Empty from a Visor too old to send it.
+  public let origins: [String: String]
+
+  enum CodingKeys: String, CodingKey { case sites, origins }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+
+    sites = try container.decode([Site].self, forKey: .sites)
+    origins = try container.decodeIfPresent([String: String].self, forKey: .origins) ?? [:]
+  }
 }
 
 extension VisorClient {
-  /// The sites Visor finds on its computer, each with where the phone opens it.
-  public func sites() async throws -> [Site] {
-    try await get("/api/sites", as: SiteList.self).sites
+  /// The sites Visor finds on its computer, each with where the phone opens it, and where their
+  /// servers are mirrored.
+  public func siteList() async throws -> SiteList {
+    try await get("/api/sites", as: SiteList.self)
   }
+
+  public func sites() async throws -> [Site] { try await siteList().sites }
 }
 
 /// The sites this iPhone opened lately, newest first, each as it was last seen.

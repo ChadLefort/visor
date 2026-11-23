@@ -78,6 +78,8 @@ final class SiteBrowser {
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var opening: Task<Void, Never>?
   @ObservationIgnored private var watching: [NSKeyValueObservation] = []
+  /// Where Visor mirrors its sites' servers, as its site list last said, for the page's calls.
+  @ObservationIgnored private var origins: [String: String] = [:]
 
   init(site: Site, start: URL, layout: SiteLayout) {
     self.site = site
@@ -121,7 +123,8 @@ final class SiteBrowser {
     typing = nil
     opening?.cancel()
     opening = Task { [weak self, site, client] in
-      let sites = (try? await client?.sites()) ?? []
+      let list = try? await client?.siteList()
+      let sites = list?.sites ?? []
       let own = sites.first { $0.id == site.id }?.address.map { $0.page(of: page) }
       let address = Site.listed(page, in: sites)?.address ?? (target == nil ? own : nil)
 
@@ -131,7 +134,11 @@ final class SiteBrowser {
 
       if SiteLoadFailure.isLocal(destination.host() ?? "") { Self.askForLocalNetwork() }
 
-      self?.web?.load(URLRequest(url: destination))
+      guard let self, let web = self.web else { return }
+
+      origins = list?.origins ?? origins
+      lay(web)
+      web.load(URLRequest(url: destination))
     }
   }
 
@@ -187,6 +194,8 @@ final class SiteBrowser {
     let scripts = web.configuration.userContentController
 
     scripts.removeAllUserScripts()
+
+    scripts.addUserScript(SiteOrigins.script(origins))
 
     #if DEBUG
       scripts.addUserScript(SiteLayout.pageErrors)
