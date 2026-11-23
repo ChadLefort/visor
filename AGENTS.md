@@ -27,6 +27,19 @@ Visor is your local development agent, a TanStack Start app on Bun built on Pi D
 - Validate wire data with shared Zod schemas, through the existing Hono middleware and typed clients.
 - New pages and sections use semantic structure and the shared layout components, so Vim navigation finds their panes. See keyboard navigation in `docs/internal/ui.md`.
 
+## Keep it untangled
+
+Build so no cleanup pass is needed later. For each piece, ask whether it changes together with what it's tied to.
+
+- One owner per rule or value. The server, the web and the iPhone app never each keep a copy: the server sends the answer, or `packages/shared` owns it and `tooling/ios-contract.ts` carries it to Swift. A rule both clients still run keeps a fixture beside it that both test suites read, listed in `packages/shared/shared-fixtures.json`.
+- No hidden links. A module doesn't read a global, saved default or file that another module sets, and callers never have to know a call order. Keep a feature's pieces together.
+- No needless links. Callers don't reach into internals, and stable code doesn't import code that changes more often. A general function takes no parameter only one caller understands.
+- No surplus. No wrappers that only pass through, no options for things that never vary, and delete what you replace.
+- As few special cases as possible: an `if` for one value, a swallowed error, a fixed sleep or retry, or a skipped test usually means the design is missing something.
+- Comments say what the code can't show, like a platform quirk or a library's behaviour. They never restate the code.
+- A test fails on a real regression and only then. Don't test the implementation against itself or test internals.
+- `bun run check` audits the files a branch changes with Fallow and fails on dead code, duplication or complexity the branch brings in. Fix what it reports.
+
 ## Safety
 
 - Preserve the workflow and isolation rules in the product docs. They govern agents running inside Visor and don't restrict work on this repository.
