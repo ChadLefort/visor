@@ -80,10 +80,10 @@ const xcodebuild = (action: string, device: string, derived: string, update: boo
   return { exitCode: ran.exitCode ?? 1, log: `${ran.stdout.toString()}\n${ran.stderr.toString()}` };
 };
 
-// Dark, and Reduce Motion on so the greeting shows whole and Sentinel's eye holds still.
+// Dark, and Reduce Motion on so the greeting shows whole and Sentinel's eye holds still. The
+// simulator reads Reduce Motion as it boots, so it boots again once it's written.
 const prepare = (device: string) => {
   simctl(['boot', device]);
-  simctl(['ui', device, 'appearance', 'dark']);
   simctl([
     'spawn',
     device,
@@ -94,6 +94,9 @@ const prepare = (device: string) => {
     '-bool',
     'true',
   ]);
+  simctl(['shutdown', device]);
+  simctl(['boot', device]);
+  simctl(['ui', device, 'appearance', 'dark']);
 };
 
 const run = (device: string, derived: string, update: boolean) => {
@@ -120,8 +123,12 @@ const run = (device: string, derived: string, update: boolean) => {
   if (update)
     console.log(git(ROOT, ['status', '--short', '--', REFERENCES]) || 'No reference changed.');
 
-  // Recording fails each test it records, so an update passes once the build has.
-  return update ? 0 : tested.exitCode;
+  if (!update) return tested.exitCode;
+
+  // Recording fails each test it records, so an update fails only on its other issues.
+  const issues = tested.log.split('\n').filter((line) => line.includes('recorded an issue'));
+
+  return issues.some((line) => !/recorded (a new )?snapshot/i.test(line)) ? 1 : 0;
 };
 
 const snapshots = (update: boolean) => {
