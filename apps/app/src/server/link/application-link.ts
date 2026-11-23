@@ -4,11 +4,7 @@ import type { LinkMember } from '@visor/shared/link';
 import { parseRequest } from '@visor/shared/responses';
 
 import { readWindowLook, writeWindowLook } from '@/desktop/window-look';
-import {
-  parseAppearanceInput,
-  readAppearance,
-  saveAppearance,
-} from '@/server/appearance/appearance';
+import { parseAppearanceInput } from '@/server/appearance/appearance';
 import {
   parseKeybindingsInput,
   readKeybindings,
@@ -70,9 +66,11 @@ const appFields = (input: ApplicationLinkInput): Partial<Record<Field, FieldStor
       },
     },
     appearance: {
-      read: async () => unlessDefault(await readAppearance(docs), DEFAULT_APPEARANCE),
+      read: async () => unlessDefault(await input.settings.appearance.read(), DEFAULT_APPEARANCE),
       write: async (value) => {
-        await saveAppearance(docs, parseAppearanceInput(value ?? DEFAULT_APPEARANCE));
+        const appearance = parseAppearanceInput(value ?? DEFAULT_APPEARANCE);
+
+        await input.settings.appearance.update(() => appearance);
       },
     },
     // The Mac app reads it when its window opens.

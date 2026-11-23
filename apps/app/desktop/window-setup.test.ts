@@ -17,7 +17,7 @@ const withProfile = async (run: (root: string) => Promise<void>) => {
 };
 
 const settings = (root: string, values: Record<string, unknown>) =>
-  writeFile(join(root, 'config.json'), JSON.stringify({ settings: values }));
+  writeFile(join(root, 'local.json'), JSON.stringify({ version: 1, settings: values }));
 
 const none = async () => undefined;
 

@@ -6,6 +6,7 @@ import {
   SettingsUpdateSchema,
   type SettingsValues,
 } from '@visor/shared/settings';
+import type { SettingsFile } from '@visor/shared/settings-file';
 import * as z from 'zod/mini';
 
 import type { OwnedStore } from '@/server/database/owned-store';
@@ -19,7 +20,7 @@ import {
   type FavoriteRepository,
 } from '@/server/models/settings/favorites';
 
-import { createSettingsFile, openFileSettings } from './file-settings';
+import { createSettingsFiles, openSettingsFiles, type SettingsFiles } from './file-settings';
 import { defaultSettings, parseSettings } from './settings';
 
 /** The settings as the profile holds them, without what this backend adds about itself. */
@@ -32,9 +33,13 @@ export type SettingsRepository = {
   chosenModels: ChosenModelRepository;
   /** The Projects folder the file still holds from before projects, until settings are saved. */
   retiredProjectsFolder: () => Promise<string | undefined>;
+  watch: SettingsFiles['watch'];
+  appearance: SettingsFiles['appearance'];
+  /** Where config.json is, and what's wrong with it while it doesn't read. */
+  file: () => Promise<SettingsFile>;
+  /** Stops watching the files. */
+  close: () => void;
 };
-
-type SettingsStore = Pick<OwnedStore, 'db' | 'access' | 'path'>;
 
 type SavedSettings = { revision: number; settings: SettingsValues };
 
@@ -64,40 +69,42 @@ export const parseSettingsUpdate = (input: unknown): SettingsUpdate => {
 };
 
 export const createSettingsRepository = async (
-  store: SettingsStore,
+  store: Pick<OwnedStore, 'db' | 'access' | 'path'>,
 ): Promise<SettingsRepository> => {
-  const { access } = store;
-  const file = await access.run(() => openFileSettings(store));
-  const active = await access.run(file.read);
-  const snapshot = () => settingsSnapshot(file.read, active);
+  const files = await openSettingsFiles(store);
+  const active = await files.read();
+  const snapshot = () => settingsSnapshot(files.read, active);
 
   return {
-    read: () => access.run(snapshot),
-    update: (input) =>
-      access.run(async () => {
-        await file.write(input.revision, parseSettings(input.settings));
+    read: snapshot,
+    update: async (input) => {
+      await files.write(input.revision, parseSettings(input.settings));
 
-        return snapshot();
-      }),
+      return snapshot();
+    },
     favorites: createFavoriteRepository(store),
     chosenModels: createChosenModelRepository(store),
-    retiredProjectsFolder: () => access.run(async () => (await file.read()).projectsFolder),
+    retiredProjectsFolder: async () => (await files.read()).projectsFolder,
+    watch: files.watch,
+    appearance: files.appearance,
+    file: files.status,
+    close: files.close,
   };
 };
 
-/** Seeds a new profile: its settings file and the row that tracks the file's revision. */
+/**
+ * Seeds a new profile: its settings files and the row that tracks their revision, which keeps the
+ * last values that read once the files are first opened.
+ */
 export const initializeSettings = async (
   store: Pick<OwnedStore, 'db' | 'path'>,
   initial?: SettingsValues,
 ) => {
-  const value = await createSettingsFile(
-    store.path,
-    initial ? parseSettings(initial) : defaultSettings(),
-  );
+  await createSettingsFiles(store.path, initial ? parseSettings(initial) : defaultSettings());
 
   store.db
     .insert(settings)
-    .values({ singleton: 1, revision: 1, value })
+    .values({ singleton: 1, revision: 1, value: 'null' })
     .onConflictDoNothing()
     .run();
 };

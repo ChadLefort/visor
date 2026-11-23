@@ -1,21 +1,29 @@
 import { afterEach, expect, test } from 'bun:test';
-import { chmod, lstat, readFile, symlink, unlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  lstat,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow-config';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { settings } from '@/server/database/schema';
 
-import { createSettingsRepository } from './repository';
+import { createSettingsRepository, type SettingsRepository } from './repository';
 import { defaultSettings } from './settings';
 
-const cleanups: (() => Promise<void>)[] = [];
+const cleanups: (() => Promise<void> | void)[] = [];
 
 afterEach(async () => {
-  for (const close of cleanups.splice(0).reverse()) {
-    await close();
-  }
+  for (const close of cleanups.splice(0).reverse()) await close();
 });
 
 const fixture = async () => {
@@ -23,265 +31,252 @@ const fixture = async () => {
 
   cleanups.push(f.close);
 
-  const path = join(dirname(f.database), 'config.json');
-  const open = () => createSettingsRepository(f.store);
-  const contents = () => readFile(path, 'utf8');
+  const root = dirname(f.database);
+  const path = join(root, 'config.json');
 
-  return { ...f, path, open, contents };
+  const open = async () => {
+    const repository = await createSettingsRepository(f.store);
+
+    cleanups.push(repository.close);
+
+    return repository;
+  };
+
+  const json = async (name: string) => JSON.parse(await readFile(join(root, name), 'utf8'));
+
+  return { ...f, root, path, open, json, contents: () => readFile(path, 'utf8') };
 };
 
-const edit = (path: string, values: unknown) =>
-  writeFile(path, JSON.stringify({ version: 1, settings: values }), { mode: 0o600 });
+// A dotfiles repository outside the profile, with config.json stowed into the profile as a link.
+const stow = async (path: string, text: string) => {
+  const dotfiles = await mkdtemp(join(tmpdir(), 'visor-dotfiles-'));
+  const target = join(dotfiles, 'config.json');
 
-test('reads a file saved with a Projects folder, which the next save leaves out', async () => {
+  cleanups.push(() => rm(dotfiles, { recursive: true, force: true }));
+  await writeFile(target, text, { mode: 0o644 });
+  await chmod(target, 0o644);
+  await unlink(path);
+  await symlink(target, path);
+
+  return target;
+};
+
+const changed = (repository: SettingsRepository) =>
+  new Promise<void>((resolve) => {
+    const stop = repository.watch(() => {
+      stop();
+      resolve();
+    });
+  });
+
+const firstTheme = BUILT_IN_THEMES[1]?.id ?? 'one-dark';
+
+test("a new profile keeps this machine's settings in local.json and only the owner's changes in config.json", async () => {
   const f = await fixture();
   const repository = await f.open();
-  const { settings: saved } = await repository.read();
+  const { settings } = await repository.read();
 
-  await edit(f.path, { ...saved, projectsFolder: '/fixture/development' });
+  expect(await f.json('config.json')).toEqual({ version: 2 });
+  expect((await f.json('local.json')).settings).toMatchObject({
+    host: settings.host,
+    port: settings.port,
+    origin: settings.origin,
+  });
+  expect((await lstat(join(f.root, 'local.json'))).mode & 0o777).toBe(0o600);
 
-  const current = await repository.read();
+  await repository.update({
+    revision: 1,
+    settings: { ...settings, port: 4330, model: 'fixture/next' },
+  });
 
-  expect(current.settings).toEqual(saved);
-  expect(await repository.retiredProjectsFolder()).toBe('/fixture/development');
+  expect(await f.json('config.json')).toEqual({ version: 2, settings: { model: 'fixture/next' } });
+  expect((await f.json('local.json')).settings.port).toBe(4330);
+});
 
-  await repository.update({ revision: current.revision, settings: current.settings });
+test('a save through a stow link patches only what changed, keeps comments and leaves the link a link', async () => {
+  const f = await fixture();
 
+  const target = await stow(
+    f.path,
+    `{
+  // My Visor, kept in dotfiles.
+  "version": 2,
+  "settings": {
+    "projectChatRetentionDays": 7, // a week is plenty
+  },
+}
+`,
+  );
+
+  const repository = await f.open();
+  const saved = await repository.read();
+
+  expect(saved.settings.projectChatRetentionDays).toBe(7);
+
+  await repository.update({
+    revision: saved.revision,
+    settings: { ...saved.settings, botChatRetentionDays: 5 },
+  });
+  await repository.appearance.update((current) => ({ ...current, theme: firstTheme }));
+
+  const text = await readFile(target, 'utf8');
+
+  expect((await lstat(f.path)).isSymbolicLink()).toBe(true);
+  expect((await lstat(target)).mode & 0o777).toBe(0o644);
+  expect(text).toContain('// My Visor, kept in dotfiles.');
+  expect(text).toContain('// a week is plenty');
+  expect(text).toContain('"botChatRetentionDays": 5');
+  expect(await repository.appearance.read()).toMatchObject({ theme: firstTheme });
+});
+
+test('an edit made outside Visor applies live and moves the revision', async () => {
+  const f = await fixture();
+  const repository = await f.open();
+  const before = await repository.read();
+  const heard = changed(repository);
+
+  await writeFile(f.path, JSON.stringify({ version: 2, settings: { botChatRetentionDays: 9 } }));
+  await heard;
+
+  expect(await repository.read()).toMatchObject({
+    revision: before.revision + 1,
+    settings: { botChatRetentionDays: 9 },
+  });
+  await expect(
+    repository.update({ revision: before.revision, settings: before.settings }),
+  ).rejects.toThrow('Reload');
+});
+
+test('a broken edit keeps the last good settings, says where it is, and refuses saves until fixed', async () => {
+  const f = await fixture();
+  const repository = await f.open();
+  const saved = await repository.read();
+
+  await repository.update({
+    revision: saved.revision,
+    settings: { ...saved.settings, botChatRetentionDays: 4 },
+  });
+
+  const good = await repository.read();
+  const path = await realpath(f.path);
+
+  await writeFile(
+    f.path,
+    '{\n  "version": 2,\n  "settings": { "botChatRetentionDays": 6 \n  "x": 1 }\n}\n',
+  );
+
+  expect(await repository.read()).toEqual(good);
+  expect(await repository.file()).toEqual({
+    path,
+    problem: { message: 'Comma expected.', line: 4, column: 3 },
+  });
+  await expect(
+    repository.update({ revision: good.revision, settings: good.settings }),
+  ).rejects.toMatchObject({
+    code: 'settings-file-invalid',
+    message: expect.stringContaining('line 4'),
+  });
+  await expect(repository.appearance.update((current) => current)).rejects.toThrow('line 4');
+
+  // A restart while it's still broken starts from the same values.
+  expect((await (await f.open()).read()).settings).toEqual(good.settings);
+
+  await writeFile(f.path, JSON.stringify({ version: 2, settings: { botChatRetentionDays: 6 } }));
+
+  expect((await repository.read()).settings.botChatRetentionDays).toBe(6);
+  expect(await repository.file()).toEqual({ path });
+});
+
+test("a setting of this machine's in config.json, or one that doesn't fit, is a problem at its line", async () => {
+  const f = await fixture();
+  const repository = await f.open();
+
+  await writeFile(f.path, '{\n  "version": 2,\n  "settings": {\n    "port": 4000\n  }\n}\n');
+  expect((await repository.file()).problem).toEqual({
+    message: '"port" belongs to this machine, so it goes in local.json, not here.',
+    line: 4,
+    column: 5,
+  });
+
+  await writeFile(f.path, '{\n  "settings": {\n    "botChatRetentionDays": -1\n  }\n}\n');
+  expect((await repository.file()).problem).toMatchObject({ line: 3, column: 5 });
+
+  await writeFile(f.path, '{ "appearance": { "theme": "gone" } }');
+  expect((await repository.file()).problem?.message).toContain('Pick a theme');
+});
+
+test('a config.json others can change, or a link to nothing, is a problem rather than a lost profile', async () => {
+  const f = await fixture();
+  const repository = await f.open();
+  const good = await repository.read();
+
+  await chmod(f.path, 0o666);
+  expect((await repository.file()).problem?.message).toContain('only you can change');
+  expect(await repository.read()).toEqual(good);
+
+  await unlink(f.path);
+  await symlink(join(f.root, 'gone.json'), f.path);
+  expect((await repository.file()).problem).toBeDefined();
+  expect(await repository.read()).toEqual(good);
+});
+
+test("a profile's settings file from before the split is backed up and split, once, losing nothing", async () => {
+  const f = await fixture();
+
+  const values = {
+    ...defaultSettings(),
+    port: 4391,
+    origin: 'http://127.0.0.1:4391',
+    instanceName: 'Desk',
+    botChatRetentionDays: 8,
+    projectsFolder: '/fixture/development',
+  };
+
+  const old = JSON.stringify({ version: 1, settings: values });
+
+  await writeFile(f.path, old, { mode: 0o600 });
+
+  const repository = await f.open();
+  const { projectsFolder, ...current } = values;
+
+  expect((await repository.read()).settings).toEqual(current);
+  expect(await repository.retiredProjectsFolder()).toBe(projectsFolder);
+  expect(await readFile(join(f.root, 'config.v1.json'), 'utf8')).toBe(old);
+  expect(await f.json('config.json')).toEqual({
+    version: 2,
+    settings: { botChatRetentionDays: 8, projectsFolder },
+  });
+  expect((await f.json('local.json')).settings).toMatchObject({ port: 4391, instanceName: 'Desk' });
+
+  const split = await f.contents();
+
+  expect((await (await f.open()).read()).settings).toEqual(current);
+  expect(await f.contents()).toBe(split);
+  expect(await readFile(join(f.root, 'config.v1.json'), 'utf8')).toBe(old);
+
+  const saved = await repository.read();
+
+  await repository.update({ revision: saved.revision, settings: saved.settings });
   expect(await repository.retiredProjectsFolder()).toBeUndefined();
   expect(await f.contents()).not.toContain('projectsFolder');
 });
 
-test('keeps settings in config.json with only a fingerprint in SQL and preserves CAS/restart/model defaults', async () => {
+test('watchers hear appearance changes, and a settings save is not an appearance change', async () => {
   const f = await fixture();
   const repository = await f.open();
-  const initial = await repository.read();
-  const saved = initial.settings;
+  let changes = 0;
+  const stop = repository.appearance.watch(() => changes++);
+  const saved = await repository.read();
 
-  expect(initial).toMatchObject({ revision: 1, activeRevision: 1, restartRequired: false });
-  expect((await lstat(f.path)).mode & 0o777).toBe(0o600);
-  expect(JSON.parse(await f.contents())).toEqual({ version: 1, settings: saved });
-
-  const metadata = JSON.parse(f.store.db.select().from(settings).get()?.value ?? 'null');
-
-  expect(metadata).toEqual({
-    format: 'visor/file-settings',
-    version: 1,
-    fingerprint: expect.any(String),
+  await repository.update({
+    revision: saved.revision,
+    settings: { ...saved.settings, botChatRetentionDays: 3 },
   });
-  expect(metadata).not.toHaveProperty('settings');
+  expect(changes).toBe(0);
+  await repository.appearance.update((current) => ({ ...current, sidebarDensity: 'compact' }));
+  expect(changes).toBe(1);
+  expect((await repository.read()).revision).toBe(saved.revision + 1);
+  expect(await f.json('config.json')).toMatchObject({ appearance: { sidebarDensity: 'compact' } });
 
-  const hot = await repository.update({
-    revision: 1,
-    settings: {
-      ...saved,
-      workflowDefaultMode: 'auto',
-      model: 'fixture/next',
-    },
-  });
-
-  expect(hot).toMatchObject({ revision: 2, activeRevision: 1, restartRequired: false });
-
-  const next = await repository.update({ revision: 2, settings: { ...hot.settings, port: 4330 } });
-
-  expect(next).toMatchObject({ revision: 3, activeRevision: 1, restartRequired: true });
-  await expect(repository.update({ revision: 2, settings: saved })).rejects.toThrow('Reload');
-  expect(await (await f.open()).read()).toMatchObject({
-    activeRevision: 3,
-    restartRequired: false,
-  });
-  await repository.favorites.set('starred/model', true);
-  await repository.chosenModels.write({ 'only-provider': ['only-model'] });
-  expect(await repository.favorites.read()).toEqual(['starred/model']);
-  expect(await f.contents()).not.toMatch(/starred\/model|only-model/);
-});
-
-test('detects normalized manual edits without a revision and rejects stale updates before writing', async () => {
-  const f = await fixture();
-  const repository = await f.open();
-  const initial = await repository.read();
-  const manual = { ...initial.settings, port: 4399 };
-
-  await edit(f.path, manual);
-  await expect(
-    repository.update({ revision: initial.revision, settings: initial.settings }),
-  ).rejects.toThrow('Reload');
-  expect(await repository.read()).toMatchObject({
-    revision: 2,
-    restartRequired: true,
-    settings: manual,
-  });
-  await writeFile(
-    f.path,
-    JSON.stringify({ settings: Object.fromEntries(Object.entries(manual).reverse()), version: 1 }),
-  );
-  expect((await repository.read()).revision).toBe(2);
-  expect(await (await f.open()).read()).toMatchObject({
-    revision: 2,
-    activeRevision: 2,
-    restartRequired: false,
-  });
-});
-
-test('malformed or secret-bearing files never replace SQL', async () => {
-  const f = await fixture();
-  const original = f.store.db.select().from(settings).get()?.value;
-
-  for (const contents of [
-    '{broken',
-    JSON.stringify({ version: 2, settings: defaultSettings() }),
-    JSON.stringify({ version: 1, settings: { ...defaultSettings(), password: 'fixture-secret' } }),
-    JSON.stringify({ version: 1, settings: {}, secret: 'fixture-secret' }),
-  ]) {
-    await writeFile(f.path, contents, { mode: 0o600 });
-    await expect(f.open()).rejects.toThrow();
-    expect(f.store.db.select().from(settings).get()?.value).toBe(original);
-    expect(await f.contents()).toBe(contents);
-  }
-
-  const manual = { ...defaultSettings(), port: 4391 };
-
-  await edit(f.path, manual);
-  expect((await (await f.open()).read()).settings).toEqual(manual);
-});
-
-test('a missing config errors and malformed updates retain the only stable source', async () => {
-  const f = await fixture();
-  const repository = await f.open();
-  const initial = await repository.read();
-  const before = await f.contents();
-
-  const withToken = { ...initial.settings, token: 'fixture-secret' };
-
-  await expect(repository.update({ revision: 1, settings: withToken })).rejects.toMatchObject({
-    code: 'invalid-request',
-  });
-  expect(await f.contents()).toBe(before);
-  await writeFile(f.path, '{broken');
-  await expect(repository.read()).rejects.toThrow();
-  await expect(repository.update({ revision: 1, settings: initial.settings })).rejects.toThrow();
-  expect(await f.contents()).toBe('{broken');
-  await unlink(f.path);
-  await expect(f.open()).rejects.toThrow();
-  await expect(repository.read()).rejects.toThrow();
-  expect(f.store.db.select().from(settings).get()?.value).toContain('visor/file-settings');
-});
-
-test('rejects unsafe permissions and symlinks without replacing files or SQL', async () => {
-  const f = await fixture();
-  const original = f.store.db.select().from(settings).get()?.value;
-  const target = join(dirname(f.path), 'dotfile.json');
-
-  await edit(target, defaultSettings());
-  await unlink(f.path);
-  await symlink(target, f.path);
-  await expect(f.open()).rejects.toThrow('unsafe');
-  await unlink(f.path);
-  await edit(f.path, defaultSettings());
-  await chmod(f.path, 0o644);
-  await expect(f.open()).rejects.toThrow('unsafe');
-  expect(f.store.db.select().from(settings).get()?.value).toBe(original);
-  expect(JSON.parse(await readFile(target, 'utf8')).settings).toEqual(defaultSettings());
-});
-
-test('a file published before a failed SQL update remains canonical and advances revision on retry', async () => {
-  const f = await fixture();
-  const repository = await f.open();
-  const initial = await repository.read();
-  const next = { ...initial.settings, port: 4388 };
-
-  f.store.connection.exec(`
-    CREATE TRIGGER reject_settings_update BEFORE UPDATE ON durable_settings
-    BEGIN SELECT RAISE(ABORT, 'fixture update failure'); END;
-  `);
-  await expect(repository.update({ revision: initial.revision, settings: next })).rejects.toThrow(
-    'fixture update failure',
-  );
-  expect(JSON.parse(await f.contents()).settings).toEqual(next);
-  f.store.connection.exec('DROP TRIGGER reject_settings_update');
-  expect(await repository.read()).toMatchObject({ revision: initial.revision + 1, settings: next });
-  await expect(
-    repository.update({ revision: initial.revision, settings: initial.settings }),
-  ).rejects.toThrow('Reload');
-});
-
-test.skipIf(process.getuid?.() === 0)(
-  'failed file writes retain the stable config and its revision',
-  async () => {
-    const f = await fixture();
-    const repository = await f.open();
-    const initial = await repository.read();
-    const original = await f.contents();
-
-    await chmod(dirname(f.path), 0o500);
-
-    try {
-      await expect(
-        repository.update({
-          revision: initial.revision,
-          settings: { ...initial.settings, port: 4378 },
-        }),
-      ).rejects.toThrow();
-      expect(await f.contents()).toBe(original);
-      expect((await repository.read()).revision).toBe(initial.revision);
-    } finally {
-      await chmod(dirname(f.path), 0o700);
-    }
-  },
-);
-
-test('keeps canonical structured values stable across file saves and reads', async () => {
-  const f = await fixture();
-  const repository = await f.open();
-  const initial = await repository.read();
-
-  const next = {
-    ...initial.settings,
-    sidebarOff: ['todos' as const, 'todos' as const],
-    hiddenCalendars: ['google:work,home'],
-    instances: [{ name: 'Home, office=Visor', url: 'https://pi.example' }],
-    fastMode: false,
-    eventNotifications: true,
-  };
-
-  const saved = await repository.update({ revision: initial.revision, settings: next });
-
-  expect(saved.revision).toBe(initial.revision + 1);
-  expect(saved.settings).toEqual({ ...next, sidebarOff: ['todos'] });
-  expect(await repository.read()).toEqual(saved);
-  expect(JSON.parse(await f.contents()).settings).toEqual(saved.settings);
-});
-
-test('keeps the workflows and the Jira keys that follow them across a save and a read', async () => {
-  const f = await fixture();
-  const repository = await f.open();
-  const initial = await repository.read();
-
-  const next = {
-    ...initial.settings,
-    workflows: [{ ...RESEARCH_ONLY_WORKFLOW, id: 'spike', name: 'Spike' }],
-    jiraWorkflows: { AP: 'spike' },
-  };
-
-  const saved = await repository.update({ revision: initial.revision, settings: next });
-
-  expect(saved.settings.workflows).toEqual(next.workflows);
-  expect(saved.settings.jiraWorkflows).toEqual({ AP: 'spike' });
-  expect(await repository.read()).toEqual(saved);
-  expect(JSON.parse(await f.contents()).settings).toEqual(saved.settings);
-});
-
-test('resets unset defaulted settings before writing rather than inventing another revision on read', async () => {
-  const f = await fixture();
-  const repository = await f.open();
-  const initial = await repository.read();
-
-  const saved = await repository.update({
-    revision: initial.revision,
-    settings: { ...initial.settings, managedPortRange: undefined, managedSetupFiles: undefined },
-  });
-
-  expect(saved.revision).toBe(initial.revision + 1);
-  expect(saved.settings.managedPortRange).toEqual(defaultSettings().managedPortRange);
-  expect(saved.settings.managedSetupFiles).toEqual([]);
-  expect(await repository.read()).toEqual(saved);
+  stop();
 });

@@ -8,6 +8,7 @@ import { mentionInstances } from '@visor/shared/mentions';
 import { type CreateTicket, type Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
+import { moveAppearanceToFile } from '@/server/appearance/appearance';
 import { createArchive } from '@/server/archive/archive';
 import { readArchivedPage } from '@/server/archive/page';
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -642,6 +643,7 @@ const openConnectors = (
     owner: options.owner,
     lanAddress: options.lanAddress,
     changed: services.calendarSources.clear,
+    appearance: options.settings.appearance,
   });
 
   const heartbeat = createHeartbeatService({
@@ -714,6 +716,7 @@ const openApplicationCore = async (
       createChatScopes(services.tools.extensions).work,
     );
     await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
+    await moveAppearanceToFile(late, settings.appearance);
   });
 
   const connectors = openConnectors(runtime, openedWith, services);

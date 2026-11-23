@@ -77,6 +77,7 @@ export const prepareLocalProfile = async (input: LocalProfileInput) => {
       configuration,
       auth,
       close: async () => {
+        settings.close();
         auth.close();
         await store.close();
       },

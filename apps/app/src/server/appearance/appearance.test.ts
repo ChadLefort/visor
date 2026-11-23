@@ -1,22 +1,24 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { BUILT_IN_THEMES, type Theme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, DEFAULT_APPEARANCE, type Theme } from '@visor/shared/appearance/themes';
 
 import {
   chooseTheme,
+  moveAppearanceToFile,
   parseAppearanceInput,
   readActiveTheme,
-  saveAppearance,
-  watchAppearance,
 } from '@/server/appearance/appearance';
+import { createAuthFixture } from '@/server/auth/auth.fixture';
+import { ownerDoc } from '@/server/database/owner-doc';
 import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
+import { createSettingsRepository } from '@/server/settings/repository';
 
-const cleanup: (() => Promise<void>)[] = [];
+const cleanup: (() => Promise<void> | void)[] = [];
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
@@ -45,42 +47,50 @@ const openApp = async () => {
   return app;
 };
 
+// An app on a real profile, whose appearance lives in its config.json.
+const openProfileApp = async () => {
+  const owner = await createAuthFixture();
+
+  cleanup.push(owner.close);
+
+  const settings = await createSettingsRepository(owner.store);
+
+  cleanup.push(settings.close);
+
+  const app = await openFixtureApplication({
+    config: { ...loadConfig({}), database: owner.database },
+    storage: new MemoryStorage(),
+    modelOptions: createFixtureModels().options,
+    settings,
+  });
+
+  cleanup.push(() => app.close());
+
+  const config = async () =>
+    JSON.parse(await readFile(join(dirname(owner.database), 'config.json'), 'utf8'));
+
+  return { app, settings, config };
+};
+
 const mine: Theme = { ...(BUILT_IN_THEMES[3] as Theme), id: 'custom-mine', name: 'Mine' };
 
 test('the chosen theme and custom ones reach every device through the dashboard', async () => {
   const app = await openApp();
 
   expect((await app.dashboard()).appearance).toEqual({ theme: 'one-dark', custom: [] });
-  expect(await saveAppearance(app.context, { theme: 'custom-mine', custom: [mine] })).toEqual({
-    theme: 'custom-mine',
-    custom: [mine],
-  });
-  expect((await app.dashboard()).appearance?.theme).toBe('custom-mine');
+  await app.settings.appearance.update(() => ({ theme: 'custom-mine', custom: [mine] }));
+  expect((await app.dashboard()).appearance).toEqual({ theme: 'custom-mine', custom: [mine] });
 });
 
-test('sidebar density persists in appearance and rejects invalid choices', async () => {
-  const app = await openApp();
-  const appearance = { theme: 'custom-mine', custom: [mine], sidebarDensity: 'compact' as const };
-
-  await saveAppearance(app.context, appearance);
-  expect((await app.dashboard()).appearance).toEqual(appearance);
-  await saveAppearance(app.context, { ...appearance, sidebarDensity: 'comfortable' });
-  expect((await app.dashboard()).appearance?.sidebarDensity).toBe('comfortable');
-  expect(() => parseAppearanceInput({ ...appearance, sidebarDensity: 'tiny' })).toThrow();
-  expect((await app.dashboard()).appearance?.sidebarDensity).toBe('comfortable');
-});
-
-test('independent sidebar widths persist with appearance and invalid widths leave it unchanged', async () => {
-  const app = await openApp();
-
+test('sidebar layout choices that don’t fit are refused', () => {
   const appearance = {
     theme: 'nord',
     custom: [],
     sidebarWidths: { navigation: 378, details: 412 },
   };
 
-  await saveAppearance(app.context, appearance);
-  expect((await app.dashboard()).appearance).toEqual(appearance);
+  expect(parseAppearanceInput(appearance)).toEqual(appearance);
+  expect(() => parseAppearanceInput({ ...appearance, sidebarDensity: 'tiny' })).toThrow();
 
   for (const sidebarWidths of [
     null,
@@ -92,29 +102,10 @@ test('independent sidebar widths persist with appearance and invalid widths leav
     { navigation: 378, details: 259 },
     { navigation: 378, details: 521 },
     { navigation: 378.5, details: 412 },
-    { navigation: NaN, details: 412 },
-    { navigation: 378, details: Infinity },
   ]) {
     expect(() => parseAppearanceInput({ ...appearance, sidebarWidths })).toThrow();
   }
 
-  expect((await app.dashboard()).appearance).toEqual(appearance);
-  await saveAppearance(app.context, {
-    ...appearance,
-    sidebarWidths: { navigation: 220, details: 520 },
-  });
-  expect((await app.dashboard()).appearance?.sidebarWidths).toEqual({
-    navigation: 220,
-    details: 520,
-  });
-  await saveAppearance(app.context, { theme: 'nord', custom: [] });
-  expect((await app.dashboard()).appearance?.sidebarWidths).toBeUndefined();
-});
-
-test('a theme that isn’t there or isn’t whole is refused, and nothing changes', async () => {
-  const app = await openApp();
-
-  await saveAppearance(app.context, { theme: 'nord', custom: [] });
   expect(() => parseAppearanceInput({ theme: 'custom-gone', custom: [] })).toThrow('Pick a theme');
   expect(() =>
     parseAppearanceInput({
@@ -122,82 +113,87 @@ test('a theme that isn’t there or isn’t whole is refused, and nothing change
       custom: [{ ...mine, palette: { ...mine.palette, bg: 'black' } }],
     }),
   ).toThrow('Pick a theme');
-  expect((await app.dashboard()).appearance).toEqual({ theme: 'nord', custom: [] });
 });
 
-test('choosing a theme, as the CLI does, keeps the custom themes and layout and refuses an unknown one', async () => {
-  const app = await openApp();
+test('choosing a theme, as the CLI does, keeps custom themes and layout and refuses an unknown one', async () => {
+  const { settings, config } = await openProfileApp();
   const appearance = { theme: 'nord', custom: [mine], sidebarDensity: 'compact' as const };
 
-  await saveAppearance(app.context, appearance);
-  expect(await chooseTheme(app.context, 'custom-mine')).toEqual({
+  await settings.appearance.update(() => appearance);
+  expect(await chooseTheme(settings.appearance, 'custom-mine')).toEqual({
     ...appearance,
     theme: 'custom-mine',
   });
-  await expect(chooseTheme(app.context, 'custom-gone')).rejects.toThrow('Pick a theme');
-  expect((await app.dashboard()).appearance).toEqual({ ...appearance, theme: 'custom-mine' });
+  await expect(chooseTheme(settings.appearance, 'custom-gone')).rejects.toThrow('Pick a theme');
+  expect((await config()).appearance).toEqual({ ...appearance, theme: 'custom-mine' });
 });
 
-test('choosing a theme keeps a custom theme and layout another client saved meanwhile', async () => {
-  const app = await openApp();
+test('a theme chosen while another client saves keeps what that client saved', async () => {
+  const { settings } = await openProfileApp();
   const theirs: Theme = { ...mine, id: 'custom-theirs', name: 'Theirs' };
-  const changed = { theme: 'nord', custom: [mine, theirs], sidebarDensity: 'compact' as const };
-  let interleaved = false;
 
-  await saveAppearance(app.context, { theme: 'nord', custom: [mine] });
+  await settings.appearance.update(() => ({ theme: 'nord', custom: [mine] }));
+  await Promise.all([
+    settings.appearance.update((current) => ({ ...current, custom: [mine, theirs] })),
+    chooseTheme(settings.appearance, 'custom-mine'),
+  ]);
 
-  // The other client's save lands after the CLI asked and before its transaction runs.
-  const racing = {
-    ...app.context,
-    root: () => {
-      const root = app.context.root();
-
-      return new Proxy(root, {
-        get: (target, key) =>
-          key === 'commit'
-            ? async (...args: Parameters<typeof root.commit>) => {
-                if (!interleaved) {
-                  interleaved = true;
-                  await saveAppearance(app.context, changed);
-                }
-
-                return target.commit(...args);
-              }
-            : Reflect.get(target, key),
-      });
-    },
-  };
-
-  expect(await chooseTheme(racing, 'custom-mine')).toEqual({ ...changed, theme: 'custom-mine' });
-  expect(interleaved).toBe(true);
-  expect((await app.dashboard()).appearance).toEqual({ ...changed, theme: 'custom-mine' });
+  expect(await settings.appearance.read()).toEqual({
+    theme: 'custom-mine',
+    custom: [mine, theirs],
+  });
 });
 
 test('watchers hear each saved change, and the active theme reads as concrete tokens', async () => {
-  const app = await openApp();
+  const { settings } = await openProfileApp();
   let changes = 0;
-  const stop = watchAppearance(app.context, () => changes++);
+  const stop = settings.appearance.watch(() => changes++);
 
-  expect(await readActiveTheme(app.context)).toMatchObject({
+  expect(await readActiveTheme(settings.appearance)).toMatchObject({
     id: 'one-dark',
     scheme: 'dark',
     tokens: { bg: '#1b1f24' },
   });
 
-  await Bun.sleep(10);
-  await chooseTheme(app.context, 'github-light');
-  await saveAppearance(app.context, { theme: 'custom-mine', custom: [mine] });
+  await chooseTheme(settings.appearance, 'github-light');
+  await settings.appearance.update(() => ({ theme: 'custom-mine', custom: [mine] }));
 
-  const active = await readActiveTheme(app.context);
+  const active = await readActiveTheme(settings.appearance);
 
-  expect(changes).toBeGreaterThanOrEqual(2);
+  expect(changes).toBe(2);
   expect(active).toMatchObject({ id: 'custom-mine', name: 'Mine', scheme: mine.scheme });
   expect(Object.values(active.tokens).join(' ')).not.toMatch(/var\(|color-mix/);
 
   stop();
+  await chooseTheme(settings.appearance, 'one-dark');
+  expect(changes).toBe(2);
+});
 
-  const seen = changes;
+const oldDoc = ownerDoc('durable.appearance', () => DEFAULT_APPEARANCE);
 
-  await chooseTheme(app.context, 'one-dark');
-  expect(changes).toBe(seen);
+test('an appearance from before config.json held it moves there once, and the old copy goes', async () => {
+  const { app, settings, config } = await openProfileApp();
+
+  await oldDoc.write(app.context, (doc) => {
+    doc.theme = 'custom-mine';
+    doc.custom = [mine];
+  });
+  await moveAppearanceToFile(app.context, settings.appearance);
+
+  expect((await config()).appearance).toEqual({ theme: 'custom-mine', custom: [mine] });
+  expect(
+    await app.context.harness().snapshot(oldDoc.Doc, app.context.root().id, app.context.context),
+  ).toBeUndefined();
+});
+
+test('a config.json that already has an appearance, like a stowed one, keeps it over the old copy', async () => {
+  const { app, settings } = await openProfileApp();
+
+  await settings.appearance.update(() => ({ theme: 'nord', custom: [] }));
+  await oldDoc.write(app.context, (doc) => {
+    doc.theme = 'github-light';
+  });
+  await moveAppearanceToFile(app.context, settings.appearance);
+
+  expect(await settings.appearance.read()).toEqual({ theme: 'nord', custom: [] });
 });

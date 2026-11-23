@@ -1,5 +1,3 @@
-import { join } from 'node:path';
-
 import {
   type Instance,
   type InstanceColor,
@@ -11,20 +9,17 @@ import {
 } from '@visor/shared/instances';
 import * as z from 'zod/mini';
 
+import { readMachineSettings } from '@/server/settings/local-file';
+
 import type { DesktopInstance } from './interactions';
 
-// The backend's settings file, read leniently: what isn't valid is left out.
-const ConfigSchema = z.catch(
-  z.object({
-    settings: z.object({
-      instanceName: z.catch(z.optional(InstanceNameSchema), undefined),
-      instanceColor: z.catch(z.optional(InstanceColorSchema), undefined),
-      instanceIcon: z.catch(z.optional(InstanceIconSchema), undefined),
-      instances: z.catch(z.array(z.unknown()), []),
-    }),
-  }),
-  { settings: { instances: [] } },
-);
+// This machine's settings, read leniently: what isn't valid is left out.
+const SettingsSchema = z.object({
+  instanceName: z.catch(z.optional(InstanceNameSchema), undefined),
+  instanceColor: z.catch(z.optional(InstanceColorSchema), undefined),
+  instanceIcon: z.catch(z.optional(InstanceIconSchema), undefined),
+  instances: z.catch(z.array(z.unknown()), []),
+});
 
 /** This instance's name and the others saved in Settings, read when the window opens. */
 export const readDesktopInstances = async (
@@ -35,24 +30,21 @@ export const readDesktopInstances = async (
   icon?: InstanceIcon;
   instances: Instance[];
 }> => {
-  try {
-    const config = ConfigSchema.parse(await Bun.file(join(root, 'config.json')).json());
+  const { instanceName, instanceColor, instanceIcon, instances } = z.parse(
+    SettingsSchema,
+    await readMachineSettings(root),
+  );
 
-    const { instanceName, instanceColor, instanceIcon, instances } = config.settings;
+  return {
+    ...(instanceName ? { name: instanceName } : {}),
+    ...(instanceColor ? { color: instanceColor } : {}),
+    ...(instanceIcon ? { icon: instanceIcon } : {}),
+    instances: instances.flatMap((item) => {
+      const instance = InstanceSchema.safeParse(item);
 
-    return {
-      ...(instanceName ? { name: instanceName } : {}),
-      ...(instanceColor ? { color: instanceColor } : {}),
-      ...(instanceIcon ? { icon: instanceIcon } : {}),
-      instances: instances.flatMap((item) => {
-        const instance = InstanceSchema.safeParse(item);
-
-        return instance.success ? [instance.data] : [];
-      }),
-    };
-  } catch {
-    return { instances: [] };
-  }
+      return instance.success ? [instance.data] : [];
+    }),
+  };
 };
 
 /** This Mac's backend first, so the window can always come home, then the others. */

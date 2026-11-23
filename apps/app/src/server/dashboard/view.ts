@@ -8,7 +8,6 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { isChat, type Ticket } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
-import { readAppearance } from '@/server/appearance/appearance';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { type Beszel } from '@/server/beszel/service';
 import { type ChatPanes } from '@/server/browser/panes';
@@ -39,7 +38,7 @@ import { type CommitCounts, conversationCache } from '@/server/runtime/commits';
 import type { Config } from '@/server/runtime/config';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { type Scripts } from '@/server/scripts/scripts';
-import { type ReadSettings } from '@/server/settings/repository';
+import { type ReadSettings, type SettingsRepository } from '@/server/settings/repository';
 import { speechReadiness } from '@/server/speech/actions';
 import { type Speech } from '@/server/speech/speech';
 import { dashboardTodos } from '@/server/todos/actions';
@@ -54,6 +53,7 @@ type DashboardSources = {
   root: Conversation;
   late: FeatureContext;
   readSettings: ReadSettings;
+  settings: Pick<SettingsRepository, 'appearance'>;
   options: { owner?: OwnerPrincipal };
   tools: { panes: ChatPanes };
   crons: Pick<CronActions, 'listCrons'>;
@@ -89,7 +89,7 @@ const readDashboardPreferences = async (core: DashboardSources) => {
     readCompletionViews(store),
     readKeybindings(store),
     readVim(store),
-    readAppearance(store),
+    core.settings.appearance.read(),
   ]);
 
   return {

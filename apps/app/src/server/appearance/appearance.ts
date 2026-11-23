@@ -1,3 +1,4 @@
+import { defineDoc } from '@earendil-works/pi-durable';
 import {
   type Appearance,
   AppearanceSchema,
@@ -8,16 +9,12 @@ import {
 import { parseRequest } from '@visor/shared/responses';
 import { themeTokens } from '@visor/ui/themes/theme-tokens';
 
-import { ownerDoc } from '@/server/database/owner-doc';
+import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { SettingsRepository } from '@/server/settings/repository';
 
-/** The owner's themes, sidebar layout and message sides, shared by every device and linked instance. */
-const appearanceDoc = ownerDoc<Appearance>('durable.appearance', () => DEFAULT_APPEARANCE);
-
-// Checked again, which also copies it so it still reads once the snapshot settles; a theme saved by
-// an older version that no longer fits falls back to the default rather than breaking the page.
-export const readAppearance = async (store: FeatureContext) =>
-  parseAppearance(await appearanceDoc.read(store)) ?? DEFAULT_APPEARANCE;
+/** The owner's themes, sidebar layout and message sides, kept in config.json. */
+type AppearanceStore = SettingsRepository['appearance'];
 
 export const parseAppearanceInput = (input: unknown) =>
   parseRequest(
@@ -26,55 +23,52 @@ export const parseAppearanceInput = (input: unknown) =>
     'Pick a theme there is, and give custom themes a name and full colors.',
   );
 
-export const saveAppearance = async (options: FeatureContext, appearance: Appearance) => {
-  await appearanceDoc.write(options, (doc) => {
-    doc.theme = appearance.theme;
-    doc.custom = appearance.custom;
-
-    if (appearance.sidebarDensity) doc.sidebarDensity = appearance.sidebarDensity;
-    else delete doc.sidebarDensity;
-
-    if (appearance.sidebarWidths) doc.sidebarWidths = appearance.sidebarWidths;
-    else delete doc.sidebarWidths;
-
-    if (appearance.messageSides) doc.messageSides = true;
-    else delete doc.messageSides;
-  });
-
-  return readAppearance(options);
-};
-
 /**
  * The owner's appearance with another theme chosen, checked as `POST /appearance` checks it. Only
- * the theme changes, inside the transaction, so a custom theme or sidebar layout another client
- * saved meanwhile stays.
+ * the theme changes, in the same step as reading it, so a custom theme or sidebar layout another
+ * client saved meanwhile stays.
  */
-export const chooseTheme = async (options: FeatureContext, theme: string) => {
-  await appearanceDoc.write(options, (doc) => {
-    parseAppearanceInput({ theme, custom: doc.custom });
-    doc.theme = theme;
+export const chooseTheme = (store: AppearanceStore, theme: string) =>
+  store.update((current) => {
+    parseAppearanceInput({ theme, custom: current.custom });
+
+    return { ...current, theme };
   });
 
-  return readAppearance(options);
-};
-
-/**
- * Calls `changed` after each saved change to the owner's appearance, from any device, a linked
- * instance or the app's menu: a theme chosen, a custom theme edited or the sidebar resized. Callers
- * read the appearance again and compare what they use. Returns what stops watching.
- */
-export const watchAppearance = appearanceDoc.watch;
-
 /** The Shiki theme the owner's Visor theme highlights code with. */
-export const readSyntaxTheme = async (store: FeatureContext) =>
-  resolveTheme(await readAppearance(store)).syntax;
+export const readSyntaxTheme = async (store: Pick<AppearanceStore, 'read'>) =>
+  resolveTheme(await store.read()).syntax;
 
 /**
  * The active theme with every color and shadow it draws as a concrete hex or `rgba()` value, for
  * what can't run the app's CSS: the wall frame, and the voice satellite's light ring.
  */
-export const readActiveTheme = async (store: FeatureContext) => {
-  const theme = resolveTheme(await readAppearance(store));
+export const readActiveTheme = async (store: Pick<AppearanceStore, 'read'>) => {
+  const theme = resolveTheme(await store.read());
 
   return { id: theme.id, name: theme.name, scheme: theme.scheme, tokens: themeTokens(theme) };
+};
+
+// Where the appearance lived before config.json held it.
+const RetiredAppearanceDoc = defineDoc<Appearance>({
+  kind: 'durable.appearance',
+  version: 1,
+  ...LATEST_DOC_OPTIONS,
+  initial: () => DEFAULT_APPEARANCE,
+});
+
+/**
+ * Moves an appearance the profile's documents still hold into config.json, once, then drops the
+ * document. A file that already has one, like a stowed file from another machine, keeps its own.
+ */
+export const moveAppearanceToFile = async (
+  { harness, root, context }: FeatureContext,
+  store: AppearanceStore,
+) => {
+  const conversation = root();
+  const saved = await harness().snapshot(RetiredAppearanceDoc, conversation.id, context);
+
+  if (!saved || !(await store.adopt(parseAppearance(saved) ?? DEFAULT_APPEARANCE))) return;
+
+  await conversation.commit((tx) => tx.retireDoc(RetiredAppearanceDoc, conversation.id), context);
 };

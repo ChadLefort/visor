@@ -37,19 +37,25 @@ export const createSettingsFeature = (
   changed: () => void,
   /** Checks the values a save changes, and gives what to save. */
   check: (next: SettingsValues, current: SettingsValues) => Promise<SettingsValues>,
-) => ({
-  read: readSettings,
-  snapshot: async (): Promise<SettingsSnapshot> => ({ ...(await settings.read()), sharing }),
-  update: async (input: SettingsUpdate): Promise<SettingsSnapshot> => {
-    const saved = await settings.update({
-      ...input,
-      settings: await check(input.settings, await readSettings()),
-    });
-
-    tools.applySettings(saved.settings);
-    promptCache.apply(saved.settings);
+) => {
+  // A save here and an edit of config.json, by hand or by a git pull, apply the same way.
+  settings.watch((saved) => {
+    tools.applySettings(saved);
+    promptCache.apply(saved);
     changed();
+  });
 
-    return { ...saved, sharing };
-  },
-});
+  return {
+    read: readSettings,
+    snapshot: async (): Promise<SettingsSnapshot> => ({ ...(await settings.read()), sharing }),
+    update: async (input: SettingsUpdate): Promise<SettingsSnapshot> => ({
+      ...(await settings.update({
+        ...input,
+        settings: await check(input.settings, await readSettings()),
+      })),
+      sharing,
+    }),
+    appearance: settings.appearance,
+    file: settings.file,
+  };
+};

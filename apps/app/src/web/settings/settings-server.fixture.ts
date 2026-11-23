@@ -1,4 +1,5 @@
 import { type SettingsSnapshot, SettingsUpdateSchema } from '@visor/shared/settings';
+import type { SettingsFile } from '@visor/shared/settings-file';
 import * as z from 'zod/mini';
 
 import { settingsFixture } from './fixtures.test-utils';
@@ -10,7 +11,10 @@ type Answer = { refuse?: string };
  * and one that's out of date is refused as changed elsewhere. `hold` keeps each save waiting until
  * the test releases it, which can turn it down with a reason.
  */
-export const fakeSettings = (initial: SettingsSnapshot = settingsFixture) => {
+export const fakeSettings = (
+  initial: SettingsSnapshot = settingsFixture,
+  settingsFile: SettingsFile = { path: '/fixture/config.json' },
+) => {
   let snapshot: SettingsSnapshot = { ...initial, restartRequired: false };
   let held = false;
   const saves: z.infer<typeof SettingsUpdateSchema>[] = [];
@@ -42,6 +46,8 @@ export const fakeSettings = (initial: SettingsSnapshot = settingsFixture) => {
     if (pathname === '/api/settings' && request.method === 'PUT') return save(request);
 
     if (pathname === '/api/settings') return Response.json(snapshot);
+
+    if (pathname === '/api/settings/file') return Response.json(settingsFile);
 
     return undefined;
   };

@@ -1,3 +1,4 @@
+import { type Appearance, DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import {
   type ChosenModels,
   ChosenModelsSchema,
@@ -45,6 +46,28 @@ const createMemoryChosenModels = (): ChosenModelRepository => {
   };
 };
 
+const createMemoryAppearance = (): SettingsRepository['appearance'] => {
+  const listeners = new Set<() => void>();
+  let saved: Appearance = DEFAULT_APPEARANCE;
+
+  return {
+    read: async () => structuredClone(saved),
+    update: async (change) => {
+      saved = structuredClone(change(saved));
+
+      for (const listener of listeners) listener();
+
+      return structuredClone(saved);
+    },
+    watch: (changed) => {
+      listeners.add(changed);
+
+      return () => listeners.delete(changed);
+    },
+    adopt: async () => true,
+  };
+};
+
 /**
  * Settings held in memory for tests that don't need the profile's settings file. A
  * `projectsFolder` stands for one a profile saved before projects, until settings are saved.
@@ -57,6 +80,7 @@ export const createMemorySettings = ({
   const active = { revision: 1, settings: parseSettings(initial) };
   let saved = active;
   let retired = projectsFolder;
+  const listeners = new Set<(values: SettingsValues) => void>();
 
   const read = async () => ({
     ...structuredClone(saved),
@@ -76,10 +100,20 @@ export const createMemorySettings = ({
       saved = { revision: revision + 1, settings: parseSettings(settings) };
       retired = undefined;
 
+      for (const listener of listeners) listener(saved.settings);
+
       return read();
     },
     favorites: createMemoryFavorites(),
     chosenModels: createMemoryChosenModels(),
     retiredProjectsFolder: async () => retired,
+    watch: (changed) => {
+      listeners.add(changed);
+
+      return () => listeners.delete(changed);
+    },
+    appearance: createMemoryAppearance(),
+    file: async () => ({ path: '/fixture/config.json' }),
+    close: () => {},
   };
 };

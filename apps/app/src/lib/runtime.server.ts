@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 
 import { createApiHandler } from '@/server/api';
-import { chooseTheme, readAppearance } from '@/server/appearance/appearance';
+import { chooseTheme } from '@/server/appearance/appearance';
 import {
   BrowserHandoffCleanupError,
   createBrowserHandoff,
@@ -555,8 +555,8 @@ const startControl = async (runtime: Runtime, root: string) => {
       status: () => state.sharing?.status() ?? { state: 'off' },
     },
     appearance: {
-      read: () => readAppearance(runtime.app.context),
-      choose: (theme) => chooseTheme(runtime.app.context, theme),
+      read: () => runtime.app.settings.appearance.read(),
+      choose: (theme) => chooseTheme(runtime.app.settings.appearance, theme),
     },
     instances: () =>
       checkInstances({ link: runtime.app.link, sharing: runtime.app.sharing, build: startupBuild }),

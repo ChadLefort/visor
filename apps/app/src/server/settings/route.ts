@@ -16,6 +16,7 @@ const settingsBody = parsedBody((input) => input);
 export const createSettingsRoutes = ({ actions, auth }: SettingsOptions) =>
   new Hono<ApiEnv>()
     .get('/settings', async (c) => c.json(await actions.snapshot()))
+    .get('/settings/file', async (c) => c.json(await actions.file()))
     .put('/settings', settingsBody, async (c) => {
       const update = parseSettingsUpdate(c.req.valid('json'));
 

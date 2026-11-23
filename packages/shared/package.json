@@ -158,6 +158,7 @@
     "./send-notes": "./src/send-notes.ts",
     "./signature": "./src/signature.ts",
     "./settings": "./src/settings.ts",
+    "./settings-file": "./src/settings-file.ts",
     "./search": "./src/search.ts",
     "./setup": "./src/setup.ts",
     "./stage-colors": "./src/stage-colors.ts",

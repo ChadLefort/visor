@@ -228,7 +228,7 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
     .route('/', createCouncilFileRoutes(app.councilFiles))
     .route('/', createPinRoutes(app.pins))
     .route('/', createArchiveRoutes(app.context, app.archived))
-    .route('/', createAppearanceRoutes(app.context))
+    .route('/', createAppearanceRoutes(app.settings.appearance))
     .route('/', createKeybindingRoutes(app.context))
     .route('/', createNoticeRoutes(app.notices))
     .route('/', createDiscordRoutes(app.discord))
@@ -291,7 +291,7 @@ const codeRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createCodeChangeRoutes(app.code, hooks))
     .route(
       '/',
-      createHighlightRoutes(() => readSyntaxTheme(app.context)),
+      createHighlightRoutes(() => readSyntaxTheme(app.settings.appearance)),
     )
     .route('/', createEditDiffRoutes())
     .route('/', createCodeRoutes(app.code));

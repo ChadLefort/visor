@@ -15,7 +15,7 @@ const profile = async (config: string) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-instances-'));
 
   roots.push(root);
-  await writeFile(join(root, 'config.json'), config);
+  await writeFile(join(root, 'local.json'), config);
 
   return root;
 };

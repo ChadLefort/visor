@@ -7,7 +7,7 @@ import {
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type AgentSettings } from '@visor/shared/types';
 
-import { readActiveTheme, watchAppearance } from '@/server/appearance/appearance';
+import { readActiveTheme } from '@/server/appearance/appearance';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { startDailyChat } from '@/server/chats/daily';
 import type { ChatTurn } from '@/server/chats/turn';
@@ -25,6 +25,7 @@ import { FastDoc } from '@/server/models/fast-mode';
 import { requireAgentSettings } from '@/server/models/ticket-agent-settings';
 import { type UnattendedAgent } from '@/server/models/unattended-model';
 import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { SettingsRepository } from '@/server/settings/repository';
 import { type Engine } from '@/server/workflow/engine';
 
 const context = BACKGROUND_CONTEXT;
@@ -88,7 +89,7 @@ const applyVoiceAgent = async (
 
 // Voice PE light rings follow the active theme while the owner has it on under Connectors.
 const openVoicePe = (
-  store: FeatureContext,
+  appearance: SettingsRepository['appearance'],
   live: HomeAssistantLive,
   client: HomeAssistantClient,
   config: HomeAssistantConfigStore,
@@ -97,8 +98,8 @@ const openVoicePe = (
     live,
     client,
     ring: async () => (await config.read()).voicePe ?? VOICE_PE_RING_DEFAULT,
-    tokens: async () => (await readActiveTheme(store)).tokens,
-    watchTheme: (changed) => watchAppearance(store, changed),
+    tokens: async () => (await readActiveTheme(appearance)).tokens,
+    watchTheme: appearance.watch,
   });
 
 // Home Assistant's chats come one a day, on the model chosen for them under Connectors.
@@ -114,13 +115,15 @@ export const openHomeAssistant = (
     owner?: OwnerPrincipal;
     lanAddress?: () => LanAddress | undefined;
     changed: () => void;
+    /** The owner's appearance, whose theme Voice PE light rings follow. */
+    appearance: SettingsRepository['appearance'];
   },
 ) => {
   const { engine, modelState, config } = dependencies;
   const voiceAgent = createVoiceAgent(config, dependencies.agent);
   const live = createHomeAssistantLive({ config: config.read });
   const frame = openHomeAssistantFrame({ live, client: dependencies.client });
-  const voicePe = openVoicePe(dependencies, live, dependencies.client, config);
+  const voicePe = openVoicePe(dependencies.appearance, live, dependencies.client, config);
 
   const voice = createVoice({
     harness: dependencies.harness,

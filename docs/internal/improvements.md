@@ -32,23 +32,6 @@ Agree on scope before starting each one.
 
 [Agent VMs with Boxery](experiments/boxery.md): not for coding isolation. Boxery fits parallel desktop work, on a Mac with room for a VM. Try it when a real task needs a GUI the Chrome tools can't drive.
 
-### Portable settings in dotfiles
-
-`~/.config/visor/config.json` should work as a stowed dotfile, edited by hand or by Visor. Agreed:
-
-- **Preferences only.** Theme, sidebar, workflow, models, retention and Jira. Machine-only settings (`host`, `port`, `origin`, the managed port range, setup flags, window look) move to a local file in the profile.
-- **A stow link is fine.** Follow one link to a file the owner owns that others can read but not write. Secrets stay in the database.
-- **JSONC, comments kept.** Patch only changed values. Write a temporary file and rename it onto the link's target, so the link survives.
-- **The backend stays the one owner.** It watches the file, so an edit or `git pull` applies live through the existing change events.
-
-In the way today:
-
-- `file-settings.ts` goes through `private-files.ts`, which requires a regular, single-link, owner-only file, so a stow link or a 0644 copy fails with "Private local storage is unsafe". Saving would replace a link.
-- The file mixes portable and machine-only settings under one key.
-- Appearance is the `durable.appearance` doc in the database, which the frame, Home Assistant and linked instances watch. Moving it needs a one-time copy and a file-backed store with the same events.
-
-It also fixes a launch flash: the window, launch page and intro paint One Dark's `LAUNCH_BACKGROUND` until the theme loads. A smaller fix without this work: the page sends the host its theme's panel and accent, saved beside `desktop-window.json` for the next launch.
-
 ### Basic Git in Visor
 
 Behind the iPhone sites viewer in priority.

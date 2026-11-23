@@ -7,21 +7,45 @@ Visor keeps everything on your machine. Its private profile is `~/.config/visor/
 
 ## The profile folder
 
-| Path                  | Contents                                                                   |
-| --------------------- | -------------------------------------------------------------------------- |
-| `config.json`         | Settings                                                                   |
-| `state.sqlite`        | Conversations, sign-ins, connector secrets and favorites                   |
-| `credentials/`        | Device sign-in keys, and `tls/` for the LAN certificate                    |
-| `uploads/`            | Files attached to messages, other than pictures                            |
-| `voice/`              | Whisper's model, Piper voices and recordings                               |
-| `memory/`, `scripts/` | The persona, the bot's and each project's memory, scripts                  |
-| `AGENTS.md`           | Your global instructions, from Settings, Instructions and subagents        |
-| `agents/`             | Your global [subagent definitions](/docs/using/subagents/), if you add any |
-| `backend.log`         | The backend's log, rotated to `backend.log.1` after 10 MB                  |
+| Path                  | Contents                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `config.json`         | Settings that follow you to each machine. See [settings in your dotfiles](#settings-in-your-dotfiles) |
+| `local.json`          | Settings for this machine only                                                                        |
+| `state.sqlite`        | Conversations, sign-ins, connector secrets and favorites                                              |
+| `credentials/`        | Device sign-in keys, and `tls/` for the LAN certificate                                               |
+| `uploads/`            | Files attached to messages, other than pictures                                                       |
+| `voice/`              | Whisper's model, Piper voices and recordings                                                          |
+| `memory/`, `scripts/` | The persona, the bot's and each project's memory, scripts                                             |
+| `AGENTS.md`           | Your global instructions, from Settings, Instructions and subagents                                   |
+| `agents/`             | Your global [subagent definitions](/docs/using/subagents/), if you add any                            |
+| `backend.log`         | The backend's log, rotated to `backend.log.1` after 10 MB                                             |
 
 Pictures attached in a composer go with the message. Visor saves other files in `uploads/` as soon as you attach them, up to 25 MB each and ten per message. The message gives Visor their paths. Removing a conversation deletes its files.
 
 Ordinary conversations run without a sandbox, so an agent can read your files like any program you run. A cron with **Run in a sandbox** on can't see the profile folder or model sign-ins. See [the sandbox](/docs/using/agent-tools/#sandbox).
+
+## Settings in your dotfiles
+
+`~/.config/visor/config.json` holds the settings that follow you: your theme and custom themes, the sidebar layout, workflows, models, how long chats are kept, Jira, notifications and the rest of what Settings saves. It holds no secrets, which stay in `state.sqlite`. Visor writes only the settings you've changed from its defaults, so a new profile's file is nearly empty.
+
+What only makes sense on one machine stays in `local.json`, which dotfiles leave alone: the listen address, port and browser address, the managed port range, whether setup has finished, the Chrome endpoint, the clone folder, the skills and agents folders, this instance's name and badge, and its linked instances. The Mac window's look and backup settings have their own files and stay on the machine too.
+
+The file is JSON with comments. Edit it by hand, or keep it in a dotfiles repo and stow it into place:
+
+```sh
+mkdir -p ~/dotfiles/visor/.config/visor
+mv ~/.config/visor/config.json ~/dotfiles/visor/.config/visor/
+cd ~/dotfiles && stow visor
+```
+
+`config.json` may be a link to a file you own that no one else can change. A file git checks out, readable by others, is fine. Visor follows the link, and a sandboxed chat can read the file but not change it.
+
+- **Edits apply as you save.** An edit in your editor or a `git pull` reaches open pages, the wall frame and Home Assistant within a few seconds, with no restart. Settings marked as needing a restart still need one.
+- **Visor keeps your comments.** A change from the app, the CLI or the Mac menu rewrites only the values it changes, in place, through the link. Your comments and order stay, and the dotfiles repo shows the change as a diff.
+- **Linked instances write their theme here.** In a [linked group](/docs/settings/instances/#link-instances), a theme or sidebar layout another instance sends goes into this file the same way, comments kept. The rest of `config.json` stays on each instance.
+- **A typo doesn't cost your settings.** While the file doesn't read, Visor keeps the last settings that did. Settings names the file, line and column of the problem, the log says the same, and Visor saves nothing over the file until you fix it. A machine-only setting, like `port`, in `config.json` is a problem too, since it belongs in `local.json`.
+
+The first start of this version splits the old `config.json` into the two files and keeps the original as `config.v1.json`.
 
 ## Outside the profile
 

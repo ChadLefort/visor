@@ -6,7 +6,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 375 |
+| MIT | 376 |
 | Apache-2.0 | 68 |
 | ISC | 30 |
 | BSD-3-Clause | 17 |
@@ -381,6 +381,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | jose (copied whole) | 6.2.17 | MIT | Copyright (c) 2018 Filip Skokan |
 | json-bigint (copied whole) | 1.0.0 | MIT | Copyright (c) 2013 Andrey Sidorov; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER |
 | json-schema-to-ts (copied whole) | 3.1.1 | MIT | Copyright (c) 2020 Thomas Aribart |
+| jsonc-parser | 3.3.1 | MIT | Copyright (c) Microsoft |
 | jwa (copied whole) | 2.0.1 | MIT | Copyright (c) 2013 Brian J. Brennan |
 | jws (copied whole) | 4.0.1 | MIT | Copyright (c) 2013 Brian J. Brennan |
 | kysely (copied whole) | 0.29.9 | MIT | Copyright (c) 2022 Sami Koskimäki |
@@ -10563,6 +10564,34 @@ LICENSE:
 MIT License
 
 Copyright (c) 2020 Thomas Aribart
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+### jsonc-parser 3.3.1
+
+LICENSE.md:
+
+~~~~text
+The MIT License (MIT)
+
+Copyright (c) Microsoft
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

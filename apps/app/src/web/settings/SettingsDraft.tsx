@@ -13,6 +13,7 @@ import { draftOver, editedSettings } from './draft';
 import { SettingsDraftContext } from './draft-context';
 import { type SectionProps, SECTIONS } from './sections';
 import { applySettingChange, usePendingSettings } from './setting-changes';
+import { SettingsFileNotice } from './SettingsFileNotice';
 import { useSettingsEditor } from './useSettingsEditor';
 
 type SettingsDraftProps = {
@@ -115,6 +116,7 @@ const SettingsNotices: FC<SettingsNoticesProps> = ({
 
   return (
     <>
+      <SettingsFileNotice />
       {restartRequired && (
         <div className="notice settings-notice" role="status">
           <span>

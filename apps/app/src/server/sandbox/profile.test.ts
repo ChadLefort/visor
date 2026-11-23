@@ -57,3 +57,21 @@ test("Linuxbrew's programs are read-only on Linux, and a Mac never looks for the
   expect(rulesOn('darwin').map(({ path }) => path)).not.toContain(linuxbrew);
   expect(rulesOn('darwin')).toContainEqual({ path: '/opt/homebrew', access: 'read' });
 });
+
+test('a config.json stowed from dotfiles can be read by a sandboxed chat but not rewritten, and the profile stays hidden', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-sandbox-config-')));
+  const database = join(root, 'profile', 'state.sqlite');
+  const target = join(root, 'dotfiles', 'config.json');
+
+  folders.push(root);
+  await mkdir(join(root, 'profile'));
+  await mkdir(join(root, 'dotfiles'));
+  await writeFile(target, '{}');
+  await symlink(target, join(root, 'profile', 'config.json'));
+
+  const rules = profileRules({ database }, {});
+
+  expect(accessTo(rules, target)).toBe('read');
+  expect(accessTo(rules, join(root, 'dotfiles', 'other'))).toBe('open');
+  expect(accessTo(rules, join(root, 'profile', 'config.json'))).toBe('hidden');
+});

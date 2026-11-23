@@ -1,13 +1,15 @@
 import { Hono } from 'hono';
 
 import { type ApiEnv, parsedBody } from '@/lib/http/middleware.server';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { SettingsRepository } from '@/server/settings/repository';
 
-import { parseAppearanceInput, saveAppearance } from './appearance';
+import { parseAppearanceInput } from './appearance';
 
-export const createAppearanceRoutes = (store: FeatureContext) =>
-  new Hono<ApiEnv>().post('/appearance', parsedBody(parseAppearanceInput), async (c) =>
-    c.json(await saveAppearance(store, c.req.valid('json'))),
-  );
+export const createAppearanceRoutes = (store: SettingsRepository['appearance']) =>
+  new Hono<ApiEnv>().post('/appearance', parsedBody(parseAppearanceInput), async (c) => {
+    const appearance = c.req.valid('json');
+
+    return c.json(await store.update(() => appearance));
+  });
 
 export type AppearanceApp = ReturnType<typeof createAppearanceRoutes>;

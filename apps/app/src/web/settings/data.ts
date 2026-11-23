@@ -6,6 +6,7 @@ import {
   type SettingsValues,
   SettingsValuesSchema,
 } from '@visor/shared/settings';
+import { SettingsFileSchema } from '@visor/shared/settings-file';
 import { ApiError, call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
@@ -34,6 +35,12 @@ export const getSettings = (signal?: AbortSignal) =>
 export const settingsOptions = queryOptions({
   queryKey: SETTINGS_KEY,
   queryFn: ({ signal }) => getSettings(signal),
+});
+
+// Under the settings' key, so whatever reads the settings again reads this too.
+export const settingsFileOptions = queryOptions({
+  queryKey: [...SETTINGS_KEY, 'file'],
+  queryFn: ({ signal }) => request('/api/settings/file', SettingsFileSchema, { signal }),
 });
 
 export const putSettings = (update: SettingsUpdate) => {

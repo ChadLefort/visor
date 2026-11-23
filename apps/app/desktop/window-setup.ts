@@ -12,9 +12,10 @@ import { ownedOrigin } from '../src/desktop/navigation';
 import { readWindowLook, writeWindowLook } from '../src/desktop/window-look';
 import { BACKEND_PORT } from '../src/lib/ports.server';
 import { type BackendClient, connectBackend } from '../src/server/local-backend/control';
+import { readMachineSettings } from '../src/server/settings/local-file';
 
-// Where the profile's settings say the backend listens, read leniently: anything else is no answer.
-const ConfigOriginSchema = z.object({ settings: z.object({ origin: z.string() }) });
+// Where this machine's settings say the backend listens, read leniently: anything else is no answer.
+const OriginSchema = z.object({ origin: z.string() });
 
 /** A loopback address with its own port, as the backend requires of the desktop's origin. */
 const loopbackOrigin = (origin: string) => {
@@ -29,13 +30,9 @@ const loopbackOrigin = (origin: string) => {
 };
 
 const configuredOrigin = async (root: string) => {
-  const config = ConfigOriginSchema.safeParse(
-    await Bun.file(join(root, 'config.json'))
-      .json()
-      .catch(() => undefined),
-  );
+  const settings = OriginSchema.safeParse(await readMachineSettings(root));
 
-  return config.success ? loopbackOrigin(config.data.settings.origin) : undefined;
+  return settings.success ? loopbackOrigin(settings.data.origin) : undefined;
 };
 
 const runningBackend = async (root: string) => {

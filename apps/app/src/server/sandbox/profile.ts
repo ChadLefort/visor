@@ -1,4 +1,4 @@
-import { delimiter } from 'node:path';
+import { delimiter, join } from 'node:path';
 
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { isLoopbackHost } from '@visor/shared/network';
@@ -16,6 +16,12 @@ import { searchPath } from '@/server/setup/search-path';
 export const visorCliRules = (named?: string): SandboxRule[] =>
   named ? [{ path: named, access: 'read' }] : [];
 
+// A config.json stowed from a dotfiles repo lives outside the hidden profile, maybe in a folder a
+// chat can write. It holds which tools and workflow a chat gets, so it stays read-only.
+const stowedConfigRules = (profile: string): SandboxRule[] => [
+  { path: join(profile, 'config.json'), access: 'read' },
+];
+
 // What the sandbox hides from a sandboxed conversation: the app's profile, beside the database,
 // and other agents' secrets, wherever their own variables put them. The owner's visor comes first,
 // like the other read-only rules, so that wherever it is, what's hidden stays so.
@@ -24,6 +30,7 @@ export const profileRules = (
   env: NodeJS.ProcessEnv = process.env,
 ) => [
   ...visorCliRules(namedCli(env)),
+  ...stowedConfigRules(profilePaths(config.database).root),
   ...sandboxRules({
     profile: profilePaths(config.database).root,
     home: homeDirectory(),

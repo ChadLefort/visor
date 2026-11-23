@@ -8,6 +8,8 @@ export const ERROR_STATUS = {
   'incorrect-password': 400,
   'authentication-required': 401,
   'settings-conflict': 400,
+  // config.json doesn't read, so nothing may be saved over it until the owner fixes it.
+  'settings-file-invalid': 422,
   'not-found': 404,
   'body-timeout': 408,
   stale: 409,

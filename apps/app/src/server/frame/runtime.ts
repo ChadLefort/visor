@@ -7,12 +7,13 @@ import type { LinkedNow, LinkView } from '@visor/shared/link';
 import { mentionInstances } from '@visor/shared/mentions';
 import type { Message } from '@visor/shared/types';
 
-import { readActiveTheme, watchAppearance } from '@/server/appearance/appearance';
+import { readActiveTheme } from '@/server/appearance/appearance';
 import { machineTimeZone } from '@/server/chats/day-chats';
 import type { SecretRows } from '@/server/database/secret-rows';
 import { snoozeConversation } from '@/server/notices/cleared';
 import { updateNeedDismissals } from '@/server/notices/need-dismissals';
 import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { SettingsRepository } from '@/server/settings/repository';
 import type { TodoActions } from '@/server/todos/actions';
 
 import type { FrameAuthoritiesSource } from './authorities';
@@ -55,8 +56,7 @@ export type FrameApplication = {
   };
   todos: Pick<TodoActions, 'completeTodo' | 'reopenTodo'>;
   notices: FeatureContext;
-  /** The profile's documents, where the appearance lives. */
-  context: FeatureContext;
+  settings: { appearance: SettingsRepository['appearance'] };
   homeAssistant: { weather: () => Promise<HomeWeather | null>; frame?: FrameHomeAssistant };
   immich?: FramePhotoLibrary;
   beszel?: { frame: FrameServersSource };
@@ -91,8 +91,8 @@ export const openFrame = (
     instances: () => mentionInstances(app.link.view()),
     timeZone: machineTimeZone,
     theme: {
-      read: () => readActiveTheme(app.context),
-      watch: (changed) => watchAppearance(app.context, changed),
+      read: () => readActiveTheme(app.settings.appearance),
+      watch: app.settings.appearance.watch,
     },
     ...app.homeAssistant.frame,
     ...(app.immich ? { photos: app.immich } : {}),

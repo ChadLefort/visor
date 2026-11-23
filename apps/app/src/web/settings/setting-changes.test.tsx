@@ -284,3 +284,16 @@ it('a switch refused as out of date twice gives up with one toast', async () => 
     },
   ]);
 });
+
+it("a config.json that doesn't read is named, with its line, above every section", async () => {
+  const settings = fakeSettings(undefined, {
+    path: '/fixture/config.json',
+    problem: { message: 'Comma expected.', line: 4, column: 3 },
+  });
+
+  await renderSettings('/settings/workflow', settings.handleRequest, settingsDashboard);
+
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    '/fixture/config.json line 4, column 3: Comma expected.',
+  );
+});
