@@ -86,8 +86,6 @@ const copySetupFiles = async (from: string, to: string, files: readonly string[]
   }
 };
 
-const VISOR = ['-c', 'user.name=Visor', '-c', 'user.email=visor@localhost'];
-
 const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 
 export type WorkerWorktree = {
@@ -98,6 +96,8 @@ export type WorkerWorktree = {
   setupFiles: readonly string[];
   /** A folder for the files made along the way. */
   scratch: string;
+  /** The profile folder of the owner's push passes, for the worktree's hook. */
+  passes: string;
 };
 
 /**
@@ -119,7 +119,6 @@ export const createWorkerWorktree = async (worktree: WorkerWorktree) => {
   await git([
     '-C',
     path,
-    ...VISOR,
     ...NO_HOOKS,
     '-c',
     'commit.gpgsign=false',
@@ -130,7 +129,7 @@ export const createWorkerWorktree = async (worktree: WorkerWorktree) => {
     '-m',
     'council base',
   ]);
-  await installPushHook(path);
+  await installPushHook(path, worktree.passes);
 
   return (await git(['-C', path, 'rev-parse', 'HEAD'])).trim();
 };

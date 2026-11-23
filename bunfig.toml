@@ -47,6 +47,7 @@ ignorePatterns = [
   "apps/ios/VisorKit/Sources/VisorKit/Resources/contract.json",
   # Captured from the demo as the server sent them.
   "apps/ios/VisorKit/Tests/VisorKitTests/Fixtures/**",
+  "packages/shared/src/git.fixtures.json",
   # Licence texts kept as their upstreams wrote them.
   "tooling/notices/texts/**",
 ]

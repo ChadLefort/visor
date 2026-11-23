@@ -19,11 +19,11 @@ export const shareChamberMockup = async (conversations: Application['conversatio
     [{ mimeType: 'image/png', data: (await Bun.file(CHAMBERS_MOCKUP).bytes()).toBase64() }],
   );
 
-const git = async (cwd: string, ...args: string[]) => {
+const gitWith = async (cwd: string, env: Record<string, string>, ...args: string[]) => {
   // Bun.spawn otherwise passes the environment Bun started with, not the demo's HOME and Git setup.
   const child = Bun.spawn(['git', ...args], {
     cwd,
-    env: process.env,
+    env: { ...process.env, ...env },
     stdout: 'pipe',
     stderr: 'pipe',
   });
@@ -36,6 +36,8 @@ const git = async (cwd: string, ...args: string[]) => {
 
   return output.trim();
 };
+
+const git = (cwd: string, ...args: string[]) => gitWith(cwd, {}, ...args);
 
 const FILES: Record<string, string> = {
   'README.md':
@@ -200,6 +202,175 @@ it('shows a chamber in test as In test', () => {
 `,
 };
 
+const PEOPLE = {
+  chell: ['Chell Johnson', 'chell.johnson@aperture.example'],
+  doug: ['Doug Rattmann', 'doug.rattmann@aperture.example'],
+  cave: ['Cave Johnson', 'cave.johnson@aperture.example'],
+} as const;
+
+type Change = {
+  on: string;
+  by: keyof typeof PEOPLE;
+  at: string;
+  message: string;
+  files: Record<string, string>;
+};
+
+// Fixed authors and dates, so the Git panel's history reads the same in every demo.
+const signed = ({ by, at }: Pick<Change, 'by' | 'at'>) => {
+  const [name, email] = PEOPLE[by];
+
+  return {
+    GIT_AUTHOR_NAME: name,
+    GIT_AUTHOR_EMAIL: email,
+    GIT_AUTHOR_DATE: at,
+    GIT_COMMITTER_NAME: name,
+    GIT_COMMITTER_EMAIL: email,
+    GIT_COMMITTER_DATE: at,
+  };
+};
+
+const commitOn = async (path: string, change: Change) => {
+  await git(path, 'switch', '--quiet', change.on);
+
+  for (const [file, content] of Object.entries(change.files)) {
+    await mkdir(join(path, file, '..'), { recursive: true });
+    await writeFile(join(path, file), content);
+  }
+
+  await git(path, 'add', '.');
+  await gitWith(path, signed(change), 'commit', '--quiet', '--message', change.message);
+};
+
+const turrets = (line: string) => `export const turretLine = () => '${line}';\n`;
+
+// main with a release tag, TEST-412 merged into it, TEST-440 still open, and TEST-431's branch
+// two commits on, one of them pushed: lanes, a merge, tags and remote branches to draw.
+const HISTORY: (
+  | Change
+  | { branch: string; from: string }
+  | { merge: string; at: string }
+  | { tag: string; at: string }
+)[] = [
+  {
+    on: 'main',
+    by: 'doug',
+    at: '2026-11-13T10:12:00Z',
+    message: 'TEST-419: Clean chamber 07 between test subjects',
+    files: {
+      'src/cleaning.ts':
+        "export const cleaningMinutes = (chamber: string) => (chamber === '07' ? 20 : 10);\n",
+    },
+  },
+  {
+    on: 'main',
+    by: 'chell',
+    at: '2026-11-14T15:40:00Z',
+    message: 'TEST-422: List the cake once on the rewards page',
+    files: { 'src/rewards.ts': "export const rewards = ['cake'];\n" },
+  },
+  {
+    on: 'main',
+    by: 'cave',
+    at: '2026-11-15T09:00:00Z',
+    message: 'Release 2.4.0',
+    files: { 'CHANGELOG.md': '# Changelog\n\n## 2.4.0\n\n- The cake is listed once.\n' },
+  },
+  { tag: 'v2.4.0', at: '2026-11-15T09:05:00Z' },
+  { branch: 'TEST-440-turret-voice-lines', from: 'main' },
+  {
+    on: 'TEST-440-turret-voice-lines',
+    by: 'doug',
+    at: '2026-11-16T11:05:00Z',
+    message: 'TEST-440: Turrets say sorry before they fire',
+    files: { 'src/turrets.ts': turrets('Sorry') },
+  },
+  {
+    on: 'main',
+    by: 'chell',
+    at: '2026-11-17T13:22:00Z',
+    message: 'TEST-428: Keep the companion cube in chamber 09 after a reset',
+    files: { 'src/cube.ts': "export const cubeChamber = '09';\n" },
+  },
+  { branch: 'TEST-412-show-saved-carts', from: 'main' },
+  {
+    on: 'TEST-412-show-saved-carts',
+    by: 'doug',
+    at: '2026-11-18T10:30:00Z',
+    message: 'TEST-412: Cache saved carts for five minutes',
+    files: { 'src/carts/cart-cache.ts': 'export const CART_TTL_MS = 5 * 60 * 1000;\n' },
+  },
+  {
+    on: 'TEST-412-show-saved-carts',
+    by: 'chell',
+    at: '2026-11-18T11:05:00Z',
+    message: 'TEST-412: Show saved carts on the account page',
+    files: { 'src/account/saved-carts.ts': "export const savedCartsTitle = 'Saved carts';\n" },
+  },
+  {
+    on: 'TEST-440-turret-voice-lines',
+    by: 'doug',
+    at: '2026-11-19T16:45:00Z',
+    message: 'TEST-440: Give each turret its own voice',
+    files: { 'src/turrets.ts': turrets('Are you still there?') },
+  },
+  {
+    on: 'main',
+    by: 'doug',
+    at: '2026-11-20T08:15:00Z',
+    message: 'TEST-426: Dim the lights in the observation room',
+    files: { 'src/lights.ts': 'export const observationLights = 0.4;\n' },
+  },
+  { merge: 'TEST-412-show-saved-carts', at: '2026-11-22T09:30:00Z' },
+  { branch: 'TEST-431-add-greeting-banner', from: 'main' },
+  {
+    on: 'TEST-431-add-greeting-banner',
+    by: 'chell',
+    at: '2026-11-22T14:10:00Z',
+    message: 'TEST-431: Add the banner styles',
+    files: { 'styles/banner.css': '.banner {\n  font-weight: 600;\n}\n' },
+  },
+  {
+    on: 'TEST-431-add-greeting-banner',
+    by: 'chell',
+    at: '2026-11-22T15:02:00Z',
+    message: 'TEST-431: Greet test subjects by name',
+    files: {
+      'src/greeting.ts':
+        "export const greeting = (name: string) => `Hello, ${name}`;\n\nexport const farewell = (name: string) => (name ? `Goodbye, ${name}` : 'Goodbye');\n",
+    },
+  },
+];
+
+// A bare repository beside the checkout stands in for GitHub, so branches have upstreams.
+const addOrigin = async (path: string) => {
+  const origin = `${path}.git`;
+
+  await git(join(path, '..'), 'init', '--quiet', '--bare', '--initial-branch=main', origin);
+  await git(path, 'remote', 'add', 'origin', origin);
+  await git(
+    path,
+    'push',
+    '--quiet',
+    '--follow-tags',
+    'origin',
+    'main',
+    'TEST-412-show-saved-carts',
+    'TEST-440-turret-voice-lines',
+    'TEST-431-add-greeting-banner~1:refs/heads/TEST-431-add-greeting-banner',
+  );
+  await git(path, 'fetch', '--quiet', 'origin');
+  await git(path, 'remote', 'set-head', 'origin', 'main');
+
+  for (const branch of [
+    'main',
+    'TEST-412-show-saved-carts',
+    'TEST-440-turret-voice-lines',
+    'TEST-431-add-greeting-banner',
+  ])
+    await git(path, 'branch', '--quiet', `--set-upstream-to=origin/${branch}`, branch);
+};
+
 // A real git repository, so worktrees, diffs and inline review behave like a real ticket.
 export const createDemoRepository = async (path: string) => {
   for (const [file, content] of Object.entries(FILES)) {
@@ -212,7 +383,44 @@ export const createDemoRepository = async (path: string) => {
 
   await git(path, 'init', '--quiet', '--initial-branch=main');
   await git(path, 'add', '.');
-  await git(path, 'commit', '--quiet', '--message', 'Add the chamber board');
+  await gitWith(
+    path,
+    signed({ by: 'chell', at: '2026-11-10T09:00:00Z' }),
+    'commit',
+    '--quiet',
+    '--message',
+    'Add the chamber board',
+  );
+
+  for (const step of HISTORY) {
+    if ('branch' in step) await git(path, 'branch', step.branch, step.from);
+    else if ('tag' in step)
+      await gitWith(
+        path,
+        signed({ by: 'cave', at: step.at }),
+        'tag',
+        '--annotate',
+        step.tag,
+        '--message',
+        `Release ${step.tag.slice(1)}`,
+      );
+    else if ('merge' in step) {
+      await git(path, 'switch', '--quiet', 'main');
+      await gitWith(
+        path,
+        signed({ by: 'chell', at: step.at }),
+        'merge',
+        '--quiet',
+        '--no-ff',
+        '--message',
+        `Merge pull request #124 from ${step.merge}`,
+        step.merge,
+      );
+    } else await commitOn(path, step);
+  }
+
+  await git(path, 'switch', '--quiet', 'main');
+  await addOrigin(path);
 };
 
 /** The demo's visor manages every repository with its generic provider, and no checkout's is asked. */
@@ -229,7 +437,16 @@ export const demoManagedCli = (): ManagedCli => ({
 
     if (!existsSync(workspace)) {
       await mkdir(root, { recursive: true });
-      await git(sourceRepo, 'worktree', 'add', '-b', branch, workspace, 'main');
+
+      // TEST-431's branch is already under way in the demo's history, so its worktree takes it as is.
+      const made = await git(sourceRepo, 'branch', '--list', branch);
+
+      await git(
+        sourceRepo,
+        'worktree',
+        'add',
+        ...(made ? [workspace, branch] : ['-b', branch, workspace, 'main']),
+      );
     }
 
     return { workspace, branch, baseCommit: await git(sourceRepo, 'rev-parse', 'main') };

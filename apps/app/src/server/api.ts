@@ -1,6 +1,7 @@
 import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser-extension-client';
 import { EDITOR_API_ROOT } from '@visor/shared/code/paths';
 import { linkedPullUrls } from '@visor/shared/dashboard';
+import { GIT_API_ROOT } from '@visor/shared/git';
 import { isLoopbackHost } from '@visor/shared/network';
 import { type Context, Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
@@ -49,6 +50,7 @@ import { createDeviceRoutes } from '@/server/devices/route';
 import { createDiscordRoutes } from '@/server/discord/route';
 import { createFolderRoutes } from '@/server/folders/route';
 import { createFrameClientRoutes, createFrameOwnerRoutes } from '@/server/frame/route';
+import { createGitRoutes } from '@/server/git/route';
 import { createGithubImageRoutes, createGithubRoutes } from '@/server/github/route';
 import { createGoogleRoutes } from '@/server/google/route';
 import { createHeartbeatRoutes } from '@/server/heartbeat/route';
@@ -379,6 +381,7 @@ const createApi = (context: ApiContext) => {
   api.route('/api', settingsRoutes(app, auth));
   api.route('/api', workRoutes(app, hooks));
   api.route(EDITOR_API_ROOT, codeRoutes(app, hooks));
+  api.route(GIT_API_ROOT, createGitRoutes(app.git));
   api.route('/api', conversationRoutes(app, events));
 
   return api;

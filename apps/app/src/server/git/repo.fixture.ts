@@ -1,0 +1,92 @@
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import type { GitAction, GitActionResult, GitTarget } from '@visor/shared/git';
+
+import { createGit } from './service';
+
+/** The owner's identity, which a test home's git doesn't have. */
+export const IDENTITY = {
+  GIT_AUTHOR_NAME: 'Owner',
+  GIT_AUTHOR_EMAIL: 'owner@example.com',
+  GIT_COMMITTER_NAME: 'Owner',
+  GIT_COMMITTER_EMAIL: 'owner@example.com',
+};
+
+const made: string[] = [];
+
+export const removeRepos = async () => {
+  await Promise.all(made.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+};
+
+/** Runs git in a folder, giving its output, and throws with git's words when it fails. */
+export const gitAt = (path: string, ...args: string[]) => {
+  const result = Bun.spawnSync(['git', '-C', path, '-c', 'commit.gpgsign=false', ...args], {
+    env: { ...process.env, ...IDENTITY },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+
+  if (result.exitCode) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
+
+  return result.stdout.toString().trim();
+};
+
+export const writeIn = async (path: string, file: string, content: string) => {
+  await mkdir(dirname(join(path, file)), { recursive: true });
+  await writeFile(join(path, file), content);
+};
+
+/** Commits files on the checked-out branch, and gives the commit. */
+export const commitIn = async (path: string, message: string, files: Record<string, string>) => {
+  for (const [file, content] of Object.entries(files)) await writeIn(path, file, content);
+
+  gitAt(path, 'add', '-A');
+  gitAt(path, 'commit', '-q', '-m', message);
+
+  return gitAt(path, 'rev-parse', 'HEAD');
+};
+
+/** A repository on main with one commit, in a folder of its own that `removeRepos` takes away. */
+export const makeRepo = async (files: Record<string, string> = { 'README.md': 'hello\n' }) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-git-')));
+  const path = join(root, 'repo');
+
+  made.push(root);
+  await mkdir(path);
+  gitAt(path, 'init', '-q', '-b', 'main');
+  await commitIn(path, 'First', files);
+
+  return { root, path };
+};
+
+/**
+ * The Git panel on folders named directly. `agents` are the conversations working there, and
+ * `asked` records what Ask Visor sent.
+ */
+export const gitPanel = (passes: string, agents: string[] = []) => {
+  const asked: { path: string; prompt: string }[] = [];
+
+  const git = createGit({
+    checkoutOf: async (target: GitTarget) => ({
+      path: 'folder' in target ? target.folder : target.key,
+    }),
+    agentsIn: async () => agents,
+    ask: async ({ path }, prompt) => {
+      asked.push({ path, prompt });
+
+      return 'chat-1';
+    },
+    passes,
+  });
+
+  /** Previews an action, then runs it with the preview's confirm. */
+  const confirmed = async (folder: string, action: GitAction): Promise<GitActionResult> => {
+    const { confirm } = await git.preview({ folder }, action);
+
+    return git.action({ folder }, { action, confirm, override: false });
+  };
+
+  return { git, asked, confirmed };
+};

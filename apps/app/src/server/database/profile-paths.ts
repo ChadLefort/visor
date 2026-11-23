@@ -26,6 +26,8 @@ export const profileFolders = (root: string) => ({
   copilotServer: join(root, 'copilot-language-server'),
   providerUsage: join(root, 'provider-usage.json'),
   ownerPhoto: join(root, 'owner-photo'),
+  /** One-use passes that let the owner's Git panel push the default branch from a worktree. */
+  pushPasses: join(root, 'push-passes'),
 });
 
 export const profilePaths = (database: string) => profileFolders(dirname(database));

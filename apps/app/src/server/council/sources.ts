@@ -24,6 +24,8 @@ export type CouncilDependencies = FeatureContext & {
   folders: CouncilFolders;
   /** Where each run of a council that makes changes saves its workers' changes. */
   patches: string;
+  /** The profile folder of the passes that let the owner's Git panel push the default branch. */
+  pushPasses: string;
   /** The `agents` folder in Visor's profile. */
   profileAgents: string;
   /** This instance's models, ready to read. */

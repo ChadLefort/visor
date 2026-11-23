@@ -1,0 +1,57 @@
+import { GIT_API_ROOT, GIT_ROUTES, GitTargetSchema } from '@visor/shared/git';
+import { parseRequest } from '@visor/shared/responses';
+import { Hono } from 'hono';
+
+import { type ApiEnv, jsonBody, queryOf } from '@/lib/http/middleware.server';
+
+import type { GitService } from './service';
+
+const at = (route: { path: string }) => route.path.slice(GIT_API_ROOT.length);
+
+// Every route names its checkout in the query, beside what the route itself reads there.
+const targetOf = (query: Record<string, string>) =>
+  parseRequest(
+    GitTargetSchema,
+    { key: query.key, folder: query.folder },
+    'Name a conversation key or a Code folder.',
+  );
+
+const { status, file, graph, refs, commit, commitFile, preview, action, undoList, undo, ask } =
+  GIT_ROUTES;
+
+/** The Git panel's routes, mounted at GIT_API_ROOT. */
+export const createGitRoutes = (git: GitService) =>
+  new Hono<ApiEnv>()
+    .get(at(status), async (c) => c.json(await git.status(targetOf(c.req.query()))))
+    .get(at(file), queryOf(file.query), async (c) => {
+      const { path, side } = c.req.valid('query');
+
+      return c.json(await git.file(targetOf(c.req.query()), path, side));
+    })
+    .get(at(graph), queryOf(graph.query), async (c) =>
+      c.json(await git.graph(targetOf(c.req.query()), c.req.valid('query'))),
+    )
+    .get(at(refs), queryOf(refs.query), async (c) =>
+      c.json(await git.refs(targetOf(c.req.query()), c.req.valid('query'))),
+    )
+    .get(at(commit), queryOf(commit.query), async (c) =>
+      c.json(await git.commit(targetOf(c.req.query()), c.req.valid('query').id)),
+    )
+    .get(at(commitFile), queryOf(commitFile.query), async (c) => {
+      const { id, path } = c.req.valid('query');
+
+      return c.json(await git.commitFile(targetOf(c.req.query()), id, path));
+    })
+    .post(at(preview), jsonBody(preview.body), async (c) =>
+      c.json(await git.preview(targetOf(c.req.query()), c.req.valid('json'))),
+    )
+    .post(at(action), jsonBody(action.body), async (c) =>
+      c.json(await git.action(targetOf(c.req.query()), c.req.valid('json'))),
+    )
+    .get(at(undoList), async (c) => c.json(await git.undoList(targetOf(c.req.query()))))
+    .post(at(undo), jsonBody(undo.body), async (c) =>
+      c.json(await git.undo(targetOf(c.req.query()), c.req.valid('json'))),
+    )
+    .post(at(ask), jsonBody(ask.body), async (c) =>
+      c.json(await git.ask(targetOf(c.req.query()), c.req.valid('json').intent)),
+    );

@@ -22,5 +22,27 @@ export const gitCommand = (args: readonly string[]) => [
   ...args,
 ];
 
-export const captureGit = (args: readonly string[], options: Omit<CaptureOptions, 'env'>) =>
-  capture(gitCommand(args), { ...options, env: gitEnvironment() });
+// Diff also applies clean filters; --no-textconv alone does not stop those helpers. These options
+// turn off every filter a checkout configures, read from `git config --null --name-only --list`.
+export const filterOverrides = (configKeys: string) => {
+  const filters = new Set(
+    configKeys.split('\0').flatMap((key) => {
+      const match = key.match(/^filter\.(.+)\.(?:clean|process|required)$/i);
+
+      return match ? [match[1]] : [];
+    }),
+  );
+
+  return [...filters].flatMap((filter) => [
+    '-c',
+    `filter.${filter}.clean=`,
+    '-c',
+    `filter.${filter}.process=`,
+    '-c',
+    `filter.${filter}.required=false`,
+  ]);
+};
+
+/** `env` adds to the environment Git gets, like one command's GIT_REFLOG_ACTION. */
+export const captureGit = (args: readonly string[], { env, ...options }: CaptureOptions) =>
+  capture(gitCommand(args), { ...options, env: { ...gitEnvironment(), ...env } });

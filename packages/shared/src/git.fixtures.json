@@ -1,0 +1,885 @@
+{
+  "status": {
+    "branch": "TEST-431-add-greeting-banner",
+    "head": "81458c876d2f68388097650e47fcf4f15fa402c5",
+    "defaultBranch": "main",
+    "upstream": {
+      "name": "origin/TEST-431-add-greeting-banner",
+      "ahead": 1,
+      "behind": 1
+    },
+    "main": {
+      "name": "main",
+      "ahead": 2,
+      "behind": 0
+    },
+    "forkPoint": "64fc19908182b6ae696affffef42e67b3cab62a9",
+    "remotes": [
+      "origin"
+    ],
+    "operation": null,
+    "staged": [
+      {
+        "path": "src/banner.ts",
+        "change": "added",
+        "added": 1,
+        "removed": 0
+      }
+    ],
+    "unstaged": [
+      {
+        "path": "index.html",
+        "change": "modified",
+        "added": 1,
+        "removed": 1
+      },
+      {
+        "path": "notes.md",
+        "change": "untracked"
+      }
+    ],
+    "agents": []
+  },
+  "stoppedStatus": {
+    "branch": null,
+    "head": "be8a9a5bb0a46a59006ba045fa67a57d283face3",
+    "defaultBranch": "main",
+    "upstream": null,
+    "main": {
+      "name": "main",
+      "ahead": 2,
+      "behind": 0
+    },
+    "forkPoint": "64fc19908182b6ae696affffef42e67b3cab62a9",
+    "remotes": [
+      "origin"
+    ],
+    "operation": {
+      "kind": "rebase",
+      "onto": "TEST-433-sign-in-copy",
+      "conflicts": [
+        "src/greeting.ts"
+      ],
+      "step": 2,
+      "total": 2
+    },
+    "staged": [],
+    "unstaged": [
+      {
+        "path": "src/greeting.ts",
+        "change": "conflicted",
+        "added": 6,
+        "removed": 0
+      }
+    ],
+    "agents": []
+  },
+  "file": {
+    "path": "index.html",
+    "patch": "diff --git a/index.html b/index.html\nindex 9d94512..7645a11 100644\n--- a/index.html\n+++ b/index.html\n@@ -5,7 +5,7 @@\n   </head>\n   <body>\n     <main>\n-      <h1>Welcome</h1>\n+      <h1>Welcome, test subject</h1>\n       <a href=\"/login\">Log on</a>\n     </main>\n   </body>\n",
+    "binary": false,
+    "hunks": [
+      {
+        "id": "64d5a6ae93a68e94",
+        "header": "@@ -5,7 +5,7 @@",
+        "oldStart": 5,
+        "oldLines": 7,
+        "newStart": 5,
+        "newLines": 7
+      }
+    ]
+  },
+  "graph": {
+    "rows": [
+      {
+        "id": "ef177b3d60ff5f194f743d7f13d859ff480cb5e4",
+        "short": "ef177b3",
+        "parents": [
+          "64fc19908182b6ae696affffef42e67b3cab62a9"
+        ],
+        "author": {
+          "name": "Chell Johnson",
+          "email": "chell.johnson@aperture.example"
+        },
+        "date": "2026-11-22T16:00:00Z",
+        "subject": "TEST-433: Say hi",
+        "pills": [
+          {
+            "kind": "branch",
+            "name": "TEST-433-sign-in-copy"
+          }
+        ],
+        "lane": 0,
+        "color": "blue",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "6663ff8148f12cfdfab16c2ba885888c01389b53",
+        "short": "6663ff8",
+        "parents": [
+          "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+        ],
+        "author": {
+          "name": "Chell Johnson",
+          "email": "chell.johnson@aperture.example"
+        },
+        "date": "2026-11-22T16:00:00Z",
+        "subject": "TEST-431: Tweak the banner styles",
+        "pills": [
+          {
+            "kind": "remote",
+            "name": "origin/TEST-431-add-greeting-banner"
+          }
+        ],
+        "lane": 1,
+        "color": "green",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "bottom",
+            "color": "green"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "81458c876d2f68388097650e47fcf4f15fa402c5",
+        "short": "81458c8",
+        "parents": [
+          "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+        ],
+        "author": {
+          "name": "Chell Johnson",
+          "email": "chell.johnson@aperture.example"
+        },
+        "date": "2026-11-22T15:02:00Z",
+        "subject": "TEST-431: Greet test subjects by name",
+        "pills": [
+          {
+            "kind": "head",
+            "name": "HEAD"
+          },
+          {
+            "kind": "branch",
+            "name": "TEST-431-add-greeting-banner",
+            "current": true
+          }
+        ],
+        "lane": 1,
+        "color": "orange",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "top",
+            "color": "green"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "bottom",
+            "color": "green"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 2,
+        "own": true
+      },
+      {
+        "id": "53e65e91dd07b9fed68f3d5febb19a777a7bb772",
+        "short": "53e65e9",
+        "parents": [
+          "64fc19908182b6ae696affffef42e67b3cab62a9"
+        ],
+        "author": {
+          "name": "Chell Johnson",
+          "email": "chell.johnson@aperture.example"
+        },
+        "date": "2026-11-22T14:10:00Z",
+        "subject": "TEST-431: Add the banner styles",
+        "pills": [],
+        "lane": 1,
+        "color": "green",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "top",
+            "color": "green"
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": true
+      },
+      {
+        "id": "64fc19908182b6ae696affffef42e67b3cab62a9",
+        "short": "64fc199",
+        "parents": [
+          "80e30aacc40285baa612c716b18cb2ace69d2a97",
+          "88f4470ce3d301e566d99314446bb6e3de413bb0"
+        ],
+        "author": {
+          "name": "Chell Johnson",
+          "email": "chell.johnson@aperture.example"
+        },
+        "date": "2026-11-22T09:30:00Z",
+        "subject": "Merge pull request #124 from TEST-412-show-saved-carts",
+        "pills": [
+          {
+            "kind": "branch",
+            "name": "main"
+          },
+          {
+            "kind": "remote",
+            "name": "origin/main"
+          }
+        ],
+        "lane": 0,
+        "color": "blue",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          },
+          {
+            "from": 0,
+            "to": 1,
+            "half": "bottom",
+            "color": "purple"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "88f4470ce3d301e566d99314446bb6e3de413bb0",
+        "short": "88f4470",
+        "parents": [
+          "13b18dadde4919bbf43b942b18cb09f315a28262"
+        ],
+        "author": {
+          "name": "Chell Johnson",
+          "email": "chell.johnson@aperture.example"
+        },
+        "date": "2026-11-18T11:05:00Z",
+        "subject": "TEST-412: Show saved carts on the account page",
+        "pills": [
+          {
+            "kind": "branch",
+            "name": "TEST-412-show-saved-carts"
+          },
+          {
+            "kind": "remote",
+            "name": "origin/TEST-412-show-saved-carts"
+          }
+        ],
+        "lane": 1,
+        "color": "purple",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "top",
+            "color": "purple"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "bottom",
+            "color": "purple"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "13b18dadde4919bbf43b942b18cb09f315a28262",
+        "short": "13b18da",
+        "parents": [
+          "1693bfd182fd016bef2040a6c7005ede72960d71"
+        ],
+        "author": {
+          "name": "Doug Rattmann",
+          "email": "doug.rattmann@aperture.example"
+        },
+        "date": "2026-11-18T10:30:00Z",
+        "subject": "TEST-412: Cache saved carts for five minutes",
+        "pills": [],
+        "lane": 1,
+        "color": "purple",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "top",
+            "color": "purple"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "bottom",
+            "color": "purple"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "80e30aacc40285baa612c716b18cb2ace69d2a97",
+        "short": "80e30aa",
+        "parents": [
+          "1693bfd182fd016bef2040a6c7005ede72960d71"
+        ],
+        "author": {
+          "name": "Doug Rattmann",
+          "email": "doug.rattmann@aperture.example"
+        },
+        "date": "2026-11-20T08:15:00Z",
+        "subject": "TEST-426: Dim the lights in the observation room",
+        "pills": [],
+        "lane": 0,
+        "color": "blue",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "top",
+            "color": "purple"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "half": "bottom",
+            "color": "purple"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "1693bfd182fd016bef2040a6c7005ede72960d71",
+        "short": "1693bfd",
+        "parents": [
+          "fcb3eceb4c095ab779dea93fb7cfd9a680429e50"
+        ],
+        "author": {
+          "name": "Chell Johnson",
+          "email": "chell.johnson@aperture.example"
+        },
+        "date": "2026-11-17T13:22:00Z",
+        "subject": "TEST-428: Keep the companion cube in chamber 09 after a reset",
+        "pills": [],
+        "lane": 0,
+        "color": "blue",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "ba55aae4306b0e8bb978b1f5f31ce9182104f9f4",
+        "short": "ba55aae",
+        "parents": [
+          "d76e2952626e480115e29d1444a9d2f6d578556e"
+        ],
+        "author": {
+          "name": "Doug Rattmann",
+          "email": "doug.rattmann@aperture.example"
+        },
+        "date": "2026-11-19T16:45:00Z",
+        "subject": "TEST-440: Give each turret its own voice",
+        "pills": [
+          {
+            "kind": "branch",
+            "name": "TEST-440-turret-voice-lines"
+          },
+          {
+            "kind": "remote",
+            "name": "origin/TEST-440-turret-voice-lines"
+          }
+        ],
+        "lane": 1,
+        "color": "teal",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "bottom",
+            "color": "teal"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "d76e2952626e480115e29d1444a9d2f6d578556e",
+        "short": "d76e295",
+        "parents": [
+          "fcb3eceb4c095ab779dea93fb7cfd9a680429e50"
+        ],
+        "author": {
+          "name": "Doug Rattmann",
+          "email": "doug.rattmann@aperture.example"
+        },
+        "date": "2026-11-16T11:05:00Z",
+        "subject": "TEST-440: Turrets say sorry before they fire",
+        "pills": [],
+        "lane": 1,
+        "color": "teal",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "half": "top",
+            "color": "teal"
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "fcb3eceb4c095ab779dea93fb7cfd9a680429e50",
+        "short": "fcb3ece",
+        "parents": [
+          "ac2cb61e0db1a3eebc39c952775de9f695ccd873"
+        ],
+        "author": {
+          "name": "Cave Johnson",
+          "email": "cave.johnson@aperture.example"
+        },
+        "date": "2026-11-15T09:00:00Z",
+        "subject": "Release 2.4.0",
+        "pills": [
+          {
+            "kind": "tag",
+            "name": "v2.4.0"
+          }
+        ],
+        "lane": 0,
+        "color": "blue",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "ac2cb61e0db1a3eebc39c952775de9f695ccd873",
+        "short": "ac2cb61",
+        "parents": [
+          "d1e08cb1aa8b497065e0debf10986dcf9017f882"
+        ],
+        "author": {
+          "name": "Chell Johnson",
+          "email": "chell.johnson@aperture.example"
+        },
+        "date": "2026-11-14T15:40:00Z",
+        "subject": "TEST-422: List the cake once on the rewards page",
+        "pills": [],
+        "lane": 0,
+        "color": "blue",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "d1e08cb1aa8b497065e0debf10986dcf9017f882",
+        "short": "d1e08cb",
+        "parents": [
+          "0f543914cc78f369cb4a7f6c8da27a902b082a08"
+        ],
+        "author": {
+          "name": "Doug Rattmann",
+          "email": "doug.rattmann@aperture.example"
+        },
+        "date": "2026-11-13T10:12:00Z",
+        "subject": "TEST-419: Clean chamber 07 between test subjects",
+        "pills": [],
+        "lane": 0,
+        "color": "blue",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      },
+      {
+        "id": "0f543914cc78f369cb4a7f6c8da27a902b082a08",
+        "short": "0f54391",
+        "parents": [],
+        "author": {
+          "name": "Chell Johnson",
+          "email": "chell.johnson@aperture.example"
+        },
+        "date": "2026-11-10T09:00:00Z",
+        "subject": "Add the chamber board",
+        "pills": [],
+        "lane": 0,
+        "color": "blue",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false
+      }
+    ],
+    "lanes": 2,
+    "overflow": 1,
+    "hidden": 2,
+    "cursor": null
+  },
+  "commit": {
+    "id": "64fc19908182b6ae696affffef42e67b3cab62a9",
+    "short": "64fc199",
+    "parents": [
+      "80e30aacc40285baa612c716b18cb2ace69d2a97",
+      "88f4470ce3d301e566d99314446bb6e3de413bb0"
+    ],
+    "author": {
+      "name": "Chell Johnson",
+      "email": "chell.johnson@aperture.example"
+    },
+    "date": "2026-11-22T09:30:00Z",
+    "committer": {
+      "name": "Chell Johnson",
+      "email": "chell.johnson@aperture.example"
+    },
+    "subject": "Merge pull request #124 from TEST-412-show-saved-carts",
+    "body": "",
+    "pills": [
+      {
+        "kind": "branch",
+        "name": "main"
+      },
+      {
+        "kind": "remote",
+        "name": "origin/main"
+      }
+    ],
+    "files": [
+      {
+        "path": "src/account/saved-carts.ts",
+        "change": "added",
+        "added": 1,
+        "removed": 0
+      },
+      {
+        "path": "src/carts/cart-cache.ts",
+        "change": "added",
+        "added": 1,
+        "removed": 0
+      }
+    ]
+  },
+  "refs": {
+    "refs": [
+      {
+        "kind": "branch",
+        "name": "TEST-431-add-greeting-banner",
+        "target": "81458c876d2f68388097650e47fcf4f15fa402c5",
+        "date": "2026-11-22T15:02:00.000Z",
+        "current": true,
+        "upstream": {
+          "name": "origin/TEST-431-add-greeting-banner",
+          "ahead": 1,
+          "behind": 0
+        }
+      },
+      {
+        "kind": "branch",
+        "name": "main",
+        "target": "64fc19908182b6ae696affffef42e67b3cab62a9",
+        "date": "2026-11-22T09:30:00.000Z",
+        "upstream": {
+          "name": "origin/main",
+          "ahead": 0,
+          "behind": 0
+        },
+        "worktree": "/private/demo/test-chambers"
+      },
+      {
+        "kind": "branch",
+        "name": "TEST-440-turret-voice-lines",
+        "target": "ba55aae4306b0e8bb978b1f5f31ce9182104f9f4",
+        "date": "2026-11-19T16:45:00.000Z",
+        "upstream": {
+          "name": "origin/TEST-440-turret-voice-lines",
+          "ahead": 0,
+          "behind": 0
+        }
+      },
+      {
+        "kind": "branch",
+        "name": "TEST-412-show-saved-carts",
+        "target": "88f4470ce3d301e566d99314446bb6e3de413bb0",
+        "date": "2026-11-18T11:05:00.000Z",
+        "upstream": {
+          "name": "origin/TEST-412-show-saved-carts",
+          "ahead": 0,
+          "behind": 0
+        }
+      }
+    ],
+    "cursor": null
+  },
+  "previews": {
+    "rebase": {
+      "summary": "Rebase TEST-431-add-greeting-banner (2 commits) onto TEST-433-sign-in-copy",
+      "lost": [
+        "1 pushed commit gets a new id, so origin/TEST-431-add-greeting-banner will need a push with force."
+      ],
+      "details": [],
+      "conflicts": [
+        "src/greeting.ts"
+      ],
+      "undoable": true,
+      "alternatives": [],
+      "confirm": "confirm-token"
+    },
+    "deleteBranch": {
+      "summary": "Delete branch TEST-433-sign-in-copy",
+      "lost": [
+        "ef177b3 TEST-433: Say hi, on no other branch"
+      ],
+      "details": [],
+      "undoable": true,
+      "alternatives": [],
+      "confirm": "confirm-token"
+    },
+    "pull": {
+      "summary": "Pull origin/TEST-431-add-greeting-banner into TEST-431-add-greeting-banner",
+      "refused": "TEST-431-add-greeting-banner and origin/TEST-431-add-greeting-banner have both moved on: 1 commit here and 1 commit there.",
+      "lost": [],
+      "details": [],
+      "undoable": false,
+      "alternatives": [
+        {
+          "label": "Rebase onto upstream",
+          "action": {
+            "kind": "rebase",
+            "onto": "origin/TEST-431-add-greeting-banner"
+          }
+        },
+        {
+          "label": "Merge upstream",
+          "action": {
+            "kind": "merge",
+            "branch": "origin/TEST-431-add-greeting-banner",
+            "into": "TEST-431-add-greeting-banner"
+          }
+        }
+      ]
+    }
+  },
+  "results": {
+    "done": {
+      "outcome": "done",
+      "message": "Committed TEST-431: Add the banner.",
+      "undo": "undo-id"
+    },
+    "refused": {
+      "outcome": "refused",
+      "reason": "agent-running",
+      "message": "Visor is working in this checkout (TEST-431), so this waits until it stops."
+    },
+    "stopped": {
+      "outcome": "stopped",
+      "message": "The rebase stopped on 1 conflicting file.",
+      "operation": {
+        "kind": "rebase",
+        "onto": "TEST-433-sign-in-copy",
+        "conflicts": [
+          "src/greeting.ts"
+        ],
+        "step": 2,
+        "total": 2
+      }
+    },
+    "failed": {
+      "outcome": "failed",
+      "message": "Git refused: Lint found 2 problems in src/banner.ts",
+      "output": "Lint found 2 problems in src/banner.ts"
+    }
+  },
+  "ask": {
+    "key": "TEST-431"
+  }
+}

@@ -50,6 +50,7 @@ export const createCouncils = ({ late, readSettings, modelState, database }: Cou
     folders: { piPrompts: join(getAgentDir(), 'prompts'), profileCouncils: profile.councils },
     profileAgents: profile.agents,
     patches: join(profile.root, 'council'),
+    pushPasses: profile.pushPasses,
     models: async () => {
       await modelState.initialize();
 

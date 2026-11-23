@@ -62,6 +62,8 @@ import { type DiscordService } from '@/server/discord/service';
 import { checkOwnerFolder } from '@/server/folders/owner-folders';
 import { readFrameChat } from '@/server/frame/chat';
 import { openFrame } from '@/server/frame/runtime';
+import { gitDependencies } from '@/server/git/checkouts';
+import { createGit } from '@/server/git/service';
 import { readJobLog } from '@/server/github/rest';
 import { createGoogleServices, openGoogle } from '@/server/google/runtime';
 import { createHeartbeat } from '@/server/heartbeat/runtime';
@@ -1366,6 +1368,10 @@ export const openApplication = async (options: ApplicationOptions) => {
 
     const needs = openNeeds(opened, core.integrations.ghInstalled);
 
+    const git = createGit(
+      gitDependencies(opened, profilePaths(options.config.database).pushPasses),
+    );
+
     lateServices.opened.needs = needs;
 
     return {
@@ -1373,6 +1379,7 @@ export const openApplication = async (options: ApplicationOptions) => {
       frame,
       lentPanes: parts.lentPanes,
       needs,
+      git,
       close: () => {
         frame.close();
         parts.sharing.close();

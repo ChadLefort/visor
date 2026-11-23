@@ -1,0 +1,77 @@
+import { realpath } from 'node:fs/promises';
+
+import type { NewChatInput } from '@visor/shared/chats';
+import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import type { GitTarget } from '@visor/shared/git';
+import { WorkflowControlError } from '@visor/shared/responses';
+
+import { workCheckout } from '@/server/workspaces/diff';
+
+import type { GitDependencies } from './service';
+
+/** What the Git panel reaches in the rest of Visor. */
+type GitSources = {
+  code: { allowed: (folder: string) => Promise<boolean> };
+  conversations: {
+    checkout: (key: string) => Promise<string | undefined>;
+    message: (
+      key: string,
+      content: string,
+      whenBusy: 'followUp',
+      requestId: string,
+    ) => Promise<unknown>;
+  };
+  chats: { createChat: (input: NewChatInput) => Promise<{ key: string }> };
+  dashboard: () => Promise<Dashboard>;
+};
+
+const canonical = (path: string) => realpath(path).catch(() => path);
+
+/** Wires the Git panel to conversations, Code's folders and the dashboard. */
+export const gitDependencies = (sources: GitSources, passes: string): GitDependencies => ({
+  checkoutOf: async (target: GitTarget) => {
+    if ('key' in target) {
+      const path = await sources.conversations.checkout(target.key);
+
+      if (!path)
+        throw new WorkflowControlError('invalid-request', 'This conversation has no checkout yet.');
+
+      return { path, key: target.key };
+    }
+
+    if (!(await sources.code.allowed(target.folder)))
+      throw new WorkflowControlError(
+        'invalid-request',
+        'Choose a project, repository or worktree.',
+      );
+
+    return { path: target.folder };
+  },
+  agentsIn: async (checkout) => {
+    const wanted = await canonical(checkout);
+
+    const running = conversationsOf(await sources.dashboard()).filter(
+      (item) => item.status === 'running',
+    );
+
+    const keys: string[] = [];
+
+    for (const item of running) {
+      const path = await workCheckout(item);
+
+      if (path && (await canonical(path)) === wanted) keys.push(item.key);
+    }
+
+    return keys;
+  },
+  ask: async ({ path, key }, prompt) => {
+    if (key) {
+      await sources.conversations.message(key, prompt, 'followUp', crypto.randomUUID());
+
+      return key;
+    }
+
+    return (await sources.chats.createChat({ content: prompt, folder: path, mode: 'folder' })).key;
+  },
+  passes,
+});

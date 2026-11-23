@@ -29,6 +29,14 @@ import { councilWait } from './coordinator';
 import { COUNCIL_REPORT_ENTRY } from './documents';
 import { createCouncilListRoutes, createCouncilRoutes } from './route';
 
+// Council worktrees commit as the owner, whom git in a test home doesn't know otherwise.
+Object.assign(process.env, {
+  GIT_AUTHOR_NAME: 'Owner',
+  GIT_AUTHOR_EMAIL: 'owner@example.com',
+  GIT_COMMITTER_NAME: 'Owner',
+  GIT_COMMITTER_EMAIL: 'owner@example.com',
+});
+
 const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];
 

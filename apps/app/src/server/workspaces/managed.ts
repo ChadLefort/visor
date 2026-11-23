@@ -11,6 +11,7 @@ import type { SettingsValues } from '@visor/shared/settings';
 import type { Ticket, TicketService, WorkspaceRuntime } from '@visor/shared/types';
 
 import { worktreeFolderOf } from '@/server/chats/projects';
+import { profilePaths } from '@/server/database/profile-paths';
 import { captureGit } from '@/server/processes/git';
 import type { Config } from '@/server/runtime/config';
 import { BoardDoc, ItemDoc, WorkspaceDoc } from '@/server/workflow/documents';
@@ -384,7 +385,7 @@ const createWorktree = async (
     .prepare(input, context.abortSignal)
     .catch((error: unknown) => abandon(state, owner, input, error, context));
 
-  await installPushHook(prepared.workspace);
+  await installPushHook(prepared.workspace, profilePaths(options.config.database).pushPasses);
   await commit(options, async (tx) => {
     Object.assign(await tx.doc(WorkspaceDoc, owner), {
       sourceRepo: request.sourceRepo,
@@ -416,7 +417,7 @@ const prepare = async (
     return createWorktree(state, owner, request, progress, context);
 
   // A worktree made before Visor had its hook gets it the next time it's prepared.
-  await installPushHook(existing.workspace);
+  await installPushHook(existing.workspace, profilePaths(state.options.config.database).pushPasses);
 
   if (request.services.length) {
     await commit(state.options, async (tx) => {

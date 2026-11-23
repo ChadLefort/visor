@@ -45,6 +45,7 @@ const makeWorktrees = async (
         setupFrom,
         setupFiles: managedSetupFiles,
         scratch,
+        passes: dependencies.pushPasses,
       });
 
       made.push({ ...entry, base });

@@ -10,6 +10,14 @@ import type { StoredCouncilRun } from './documents';
 import { readCouncilView } from './view';
 import { createWorkerWorktree, workerPath } from './worktrees';
 
+// Council worktrees commit as the owner, whom git in a test home doesn't know otherwise.
+Object.assign(process.env, {
+  GIT_AUTHOR_NAME: 'Owner',
+  GIT_AUTHOR_EMAIL: 'owner@example.com',
+  GIT_COMMITTER_NAME: 'Owner',
+  GIT_COMMITTER_EMAIL: 'owner@example.com',
+});
+
 const cleanup: string[] = [];
 
 afterEach(async () => {
@@ -88,6 +96,7 @@ test("a run whose coordinator faulted shows as failed, and its workers' worktree
     setupFrom: primary,
     setupFiles: [],
     scratch: join(root, 'scratch'),
+    passes: join(root, 'passes'),
   });
 
   const stored = run({

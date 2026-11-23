@@ -18,7 +18,7 @@ import type { ReadSettings } from '@/server/settings/repository';
 import { artifactResponse, readArtifact, removeArtifacts } from '@/server/workflow/artifacts';
 import { WorkspaceDoc } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
-import { chatCheckout, readWorkspaceDiff } from '@/server/workspaces/diff';
+import { readWorkspaceDiff, workCheckout } from '@/server/workspaces/diff';
 
 const context = BACKGROUND_CONTEXT;
 
@@ -124,12 +124,17 @@ export const createConversationViews = (
       // A chat working in its folder diffs that checkout until it moves into a worktree, or the
       // worktree its agent made for the linked ticket.
       if (isChat(ticket) && !ticket.workspace && ticket.repository)
-        return readWorkspaceDiff(
-          { ...ticket, workspace: await chatCheckout(ticket.repository, ticket.linkedTicket) },
-          scope,
-        );
+        return readWorkspaceDiff({ ...ticket, workspace: await workCheckout(ticket) }, scope);
 
       return readWorkspaceDiff(ticket, scope, workspace?.baseCommit);
+    },
+    /** The checkout the conversation works in, for its Git panel. */
+    checkout: async (key: string) => {
+      const conversation = await engine.conversationFor(key);
+
+      return workCheckout(
+        await harness.commit((tx) => readTicketState(tx, conversation.id), context),
+      );
     },
   };
 };

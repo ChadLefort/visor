@@ -5,7 +5,7 @@ import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { type DiffScope, isChat, type TicketState, type WorkspaceDiff } from '@visor/shared/types';
 
-import { captureGit } from '@/server/processes/git';
+import { captureGit, filterOverrides } from '@/server/processes/git';
 
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 
@@ -221,29 +221,6 @@ const branchComparison = async (
   return { base };
 };
 
-// Diff also applies clean filters; --no-textconv alone does not stop those helpers. These options
-// turn off every filter the checkout configures.
-const filterOverrides = async (git: Git) => {
-  const configKeys = (await git(['config', '--null', '--name-only', '--list'])).split('\0');
-
-  const filters = new Set(
-    configKeys.flatMap((key) => {
-      const match = key.match(/^filter\.(.+)\.(?:clean|process|required)$/i);
-
-      return match ? [match[1]] : [];
-    }),
-  );
-
-  return [...filters].flatMap((filter) => [
-    '-c',
-    `filter.${filter}.clean=`,
-    '-c',
-    `filter.${filter}.process=`,
-    '-c',
-    `filter.${filter}.required=false`,
-  ]);
-};
-
 const readChanges = async (git: Git, scope: DiffScope, base: string) => {
   const [patch, untracked] = await Promise.all([
     git([
@@ -334,6 +311,20 @@ export const linkedWorktree = async (repository: string, key: string) => {
 export const chatCheckout = async (repository: string, linkedTicket?: { key: string }) =>
   (linkedTicket && (await linkedWorktree(repository, linkedTicket.key))) || repository;
 
+/**
+ * The checkout a conversation works in: its worktree, or for a chat in a folder, that folder's
+ * checkout or its linked ticket's worktree. Undefined before a ticket has its worktree.
+ */
+export const workCheckout = async (
+  ticket: Pick<TicketState, 'kind' | 'workspace' | 'repository' | 'linkedTicket'>,
+) => {
+  if (ticket.workspace) return ticket.workspace;
+
+  return isChat(ticket) && ticket.repository
+    ? chatCheckout(ticket.repository, ticket.linkedTicket)
+    : undefined;
+};
+
 export const readWorkspaceDiff = async (
   ticket: TicketState,
   scope: DiffScope,
@@ -367,7 +358,11 @@ export const readWorkspaceDiff = async (
 
     if ('unavailable' in comparison) return unavailable(comparison.unavailable);
 
-    const unfiltered = gitRunner(workspace, await filterOverrides(git));
+    const unfiltered = gitRunner(
+      workspace,
+      filterOverrides(await git(['config', '--null', '--name-only', '--list'])),
+    );
+
     const { patch, untracked } = await readChanges(unfiltered, scope, comparison.base);
 
     if (await checkoutChanged(git, branch, head, comparison.main))

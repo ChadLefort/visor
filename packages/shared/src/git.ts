@@ -353,6 +353,8 @@ export const GitPreviewSchema = z.object({
   summary: z.string(),
   refused: z.optional(z.string()),
   lost: z.array(z.string()),
+  /** What it carries, one line each, like the commits a push sends up. */
+  details: z.array(z.string()),
   conflicts: z.optional(z.array(z.string())),
   undoable: z.boolean(),
   confirm: z.optional(z.string()),

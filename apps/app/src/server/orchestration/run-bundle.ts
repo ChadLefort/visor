@@ -5,41 +5,9 @@ import { BRANCH_NAME } from '@visor/shared/github';
 
 import { json, securityHeaders } from '@/lib/http/response.server';
 import { captureGit } from '@/server/processes/git';
+import { defaultBranch } from '@/server/workspaces/git-policy';
 
 const git = (args: readonly string[]) => captureGit(args, { stderr: 'pipe', timeout: 120_000 });
-
-// The branch the repository's work merges into, as a ref to compare against and by its name here:
-// origin's default, else a local main or master.
-const defaultBranch = async (repository: string) => {
-  const origin = await git([
-    '-C',
-    repository,
-    'symbolic-ref',
-    '--quiet',
-    'refs/remotes/origin/HEAD',
-  ]);
-
-  if (origin.code === 0) {
-    const ref = origin.stdout.trim();
-
-    return { ref, name: ref.replace(/^refs\/remotes\/origin\//, '') };
-  }
-
-  for (const name of ['main', 'master']) {
-    const local = await git([
-      '-C',
-      repository,
-      'rev-parse',
-      '--verify',
-      '--quiet',
-      `refs/heads/${name}`,
-    ]);
-
-    if (local.code === 0) return { ref: `refs/heads/${name}`, name };
-  }
-
-  return undefined;
-};
 
 // Where the branch left its default, so the bundle holds only the run's own commits.
 const mergeBase = async (repository: string, branch: string) => {
