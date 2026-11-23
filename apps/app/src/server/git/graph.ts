@@ -160,49 +160,48 @@ const search = async (
   const hash = HASH.test(query) ? wanted : undefined;
 
   const byMessage = new Set<string>();
+  // Each row's id, and whether its id or author already matches: the whole history in one pass,
+  // beside the message search, keeping ids only.
+  const rows: string[] = [];
+  const byPerson = new Set<number>();
 
-  await git.scan(
-    [
-      'rev-list',
-      '--fixed-strings',
-      '--regexp-ignore-case',
-      `--grep=${query}`,
-      ...walkArgs(from, settings),
-    ],
-    '\n',
-    (id) => byMessage.add(id),
+  await Promise.all([
+    git.scan(
+      [
+        'rev-list',
+        '--fixed-strings',
+        '--regexp-ignore-case',
+        `--grep=${query}`,
+        ...walkArgs(from, settings),
+      ],
+      '\n',
+      (id) => byMessage.add(id),
+    ),
+    git.scan(
+      ['log', '-z', '--format=%H%x1f%an%x1f%ae', ...walkArgs(from, settings)],
+      '\0',
+      (record) => {
+        const [id, name, email] = record.split('\x1f');
+
+        if (!id) return;
+
+        if (
+          (hash !== undefined && id.startsWith(hash)) ||
+          name.toLowerCase().includes(wanted) ||
+          email.toLowerCase().includes(wanted)
+        )
+          byPerson.add(rows.length);
+
+        rows.push(id);
+      },
+    ),
+  ]);
+
+  const found = rows.flatMap((id, row) =>
+    byPerson.has(row) || byMessage.has(id) ? [{ id, row }] : [],
   );
 
-  const matches: GitGraphSearch['matches'] = [];
-  let total = 0;
-  let row = 0;
-
-  // Only matches are kept, so a history of any length is searched in one pass.
-  await git.scan(
-    ['log', '-z', '--format=%H%x1f%an%x1f%ae', ...walkArgs(from, settings)],
-    '\0',
-    (record) => {
-      const [id, name, email] = record.split('\x1f');
-
-      if (!id) return;
-
-      const match =
-        (hash !== undefined && id.startsWith(hash)) ||
-        name.toLowerCase().includes(wanted) ||
-        email.toLowerCase().includes(wanted) ||
-        byMessage.has(id);
-
-      if (match) {
-        total++;
-
-        if (matches.length < GIT_SEARCH_MATCHES) matches.push({ id, row });
-      }
-
-      row++;
-    },
-  );
-
-  return { total, matches };
+  return { total: found.length, matches: found.slice(0, GIT_SEARCH_MATCHES) };
 };
 
 const readCommits = async (git: Git, from: Walk, settings: Settings, offset: number) => {
