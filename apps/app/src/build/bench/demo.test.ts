@@ -1,5 +1,6 @@
 import { expect, it, spyOn } from 'bun:test';
 
+import { DEMO_NOW } from '../../../e2e/clock';
 import { startDemo } from './demo';
 
 it.each([false, true])(
@@ -45,6 +46,8 @@ it.each([false, true])(
 
       // Jira intake would poll through the idle measurement and resend the dashboard each time.
       expect(spawned).toContain('--no-jira');
+      // On a clock of its own, so what's due and what's next read the same on every run.
+      expect(spawned[spawned.indexOf('--clock') + 1]).toBe(DEMO_NOW);
       expect(log).toContain('startup 0');
       expect(log).toContain('startup 99');
     } finally {

@@ -8,6 +8,7 @@ import { freePort } from '@/lib/ports.server';
 import { bundleEnvironment } from '@/server/runtime/app-bundle';
 
 import { DEMO_IDLE, DEMO_USAGE, demoArguments, demoBanner } from './demo/arguments';
+import { moveClock } from './demo/clock';
 import { demoIdle } from './demo/idle';
 
 // Parsed before anything starts, so help or a mistyped flag never takes the demo's port.
@@ -55,6 +56,10 @@ try {
       : undefined;
 
   const PORT = reserved?.port ?? options.port;
+
+  // Before the runtime loads, so the server, its stamps and the seeds all read the moved clock.
+  if (options.clock !== undefined) moveClock(options.clock - Date.now());
+
   // The calendar, todos and reminders are seeded around it, so end-to-end runs pass a fixed one.
   const startedAt = options.now ?? Date.now();
 

@@ -5,6 +5,8 @@ import { demoBanner } from '@/demo/arguments';
 import { BACKEND_PORT, DEMO_PORT, freePort } from '@/lib/ports.server';
 import { backendEnvironment } from '@/server/local-backend/launch';
 
+import { DEMO_NOW } from '../../../e2e/clock';
+import { movePageClock } from './browser';
 import { root } from './build';
 import { ownChild } from './process';
 
@@ -60,6 +62,10 @@ export const startDemo = async (log: string[]) => {
   const port = benchPort();
   const origin = `http://127.0.0.1:${port}`;
 
+  // The demo and the bench's pages run on one clock, from DEMO_NOW as the demo starts, so what's
+  // due, the calendar and each "In 10 min" read the same whenever the bench runs.
+  movePageClock(Date.parse(DEMO_NOW) - Date.now());
+
   const child = Bun.spawn(
     [
       process.execPath,
@@ -70,6 +76,8 @@ export const startDemo = async (log: string[]) => {
       '--no-open',
       // Intake polls would resend the dashboard during the idle measurement.
       '--no-jira',
+      '--clock',
+      DEMO_NOW,
       '--port',
       String(port),
     ],

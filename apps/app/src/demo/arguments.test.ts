@@ -34,6 +34,7 @@ test('reads the demo options, with 3142 as the default port', () => {
     chrome: true,
     port: 3142,
     now: undefined,
+    clock: undefined,
   });
   expect(
     demoArguments([
@@ -56,11 +57,16 @@ test('reads the demo options, with 3142 as the default port', () => {
     chrome: false,
     port: 3150,
     now: undefined,
+    clock: undefined,
   });
   expect(demoArguments(['--now', '2026-03-02T09:30:00Z']).now).toBe(
     Date.parse('2026-03-02T09:30:00Z'),
   );
   expect(() => demoArguments(['--now', 'soon'])).toThrow('The time must be');
+  expect(demoArguments(['--clock', '2036-03-03T09:30:00Z']).clock).toBe(
+    Date.parse('2036-03-03T09:30:00Z'),
+  );
+  expect(() => demoArguments(['--clock', 'soon'])).toThrow('The time must be');
   expect(demoArguments(['-h'])).toEqual({ help: true });
   expect(() => demoArguments(['--nope'])).toThrow('Unknown demo option.');
   expect(() => demoArguments(['--port'])).toThrow('Invalid demo options.');

@@ -1,8 +1,17 @@
 import { dashboardEventsPath } from '@visor/shared/transport';
 import { chromeExecutable } from '@visor/testing/chrome';
 import { ticketPath } from '@visor/ui/api';
-import { type Browser, type CDPSession, chromium, errors, type Page } from 'playwright';
+import {
+  type Browser,
+  type BrowserContextOptions,
+  type CDPSession,
+  chromium,
+  errors,
+  type Page,
+} from 'playwright';
 import * as z from 'zod/mini';
+
+import { moveClock } from '@/demo/clock';
 
 import { PAGES } from './build';
 import { measured, median, type Metric } from './metrics';
@@ -134,6 +143,23 @@ const benchBrowser = () => {
 /** The bench's one headless Chrome, launched on first use and closed by `closeBrowser`. */
 export const benchChrome = () => (launched ??= benchBrowser());
 
+// How far the bench's pages move their clock, which is the bench demo's once one has started.
+let pageClock = 0;
+
+/** Moves the clock of the pages the bench opens from now on `offset` ms from the real one. */
+export const movePageClock = (offset: number) => {
+  pageClock = offset;
+};
+
+/** A context of `browser` whose pages run on the bench's clock. */
+export const benchContext = async (browser: Browser, options: BrowserContextOptions) => {
+  const context = await browser.newContext(options);
+
+  await context.addInitScript(moveClock, pageClock);
+
+  return context;
+};
+
 type OpenOptions = { loadTimeout?: number; settleTimeout?: number; browser?: Browser };
 
 /**
@@ -146,7 +172,7 @@ export const openSettled = async (
 ): Promise<Settled> => {
   const owner = browser ?? (await benchChrome());
 
-  const context = await owner.newContext({ viewport: { width: 1440, height: 900 } });
+  const context = await benchContext(owner, { viewport: { width: 1440, height: 900 } });
 
   try {
     const page = await context.newPage();

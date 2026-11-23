@@ -26,7 +26,7 @@ it('removes the temp home and waits for Chrome after startup fails', async () =>
       preload,
       `
       Bun.plugin({ name: 'failed-demo-startup', setup(build) {
-        build.onResolve({ filter: /^(vite|\\.\\.?\\/)/ }, ({ path, importer }) => importer.endsWith('/src/dev-demo.ts') && !['./demo/arguments', './demo/idle'].includes(path) ? { path, namespace: 'probe' } : undefined);
+        build.onResolve({ filter: /^(vite|\\.\\.?\\/)/ }, ({ path, importer }) => importer.endsWith('/src/dev-demo.ts') && !['./demo/arguments', './demo/clock', './demo/idle'].includes(path) ? { path, namespace: 'probe' } : undefined);
         build.onLoad({ filter: /.*/, namespace: 'probe' }, () => ({ loader: 'js', contents: \`
           export default () => ({});
           export const closeRuntime = async () => {};

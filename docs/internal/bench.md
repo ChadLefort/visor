@@ -27,7 +27,8 @@ Groups are `micro,endpoints,frame,bundle,visor,backend,server,loads,shift,stream
 ## Gotchas
 
 - Micro runs first, while the machine is quiet. Endpoints run against a fixture backend of the bench's own ([`endpoint-backend.ts`](../../apps/app/src/build/bench/endpoint-backend.ts)), straight to the API handler. Frame runs `bun run --cwd apps/frame bench` on a CPU slowed six times, as on its board.
-- `backend` runs the daemon's source, not the app's bundle. The demo serves the production build through `production-preload.ts`, with `--no-jira` so intake polls stay out of idle traffic.
+- `backend` runs the daemon's source, not the app's bundle. Each of its metrics is the fastest of seven starts, because the first start after a build reads cold files. The demo serves the production build through `production-preload.ts`, with `--no-jira` so intake polls stay out of idle traffic.
+- The demo and every page the bench opens run on one clock. It starts at [`clock.ts`](../../apps/app/e2e/clock.ts)'s instant when the demo starts (`--clock`) and ticks from there, so what's due, the calendar and the times in Needs you read the same whenever the bench runs.
 - `shift`, `stream` and `idle` wait until nothing in the demo runs, and fail if work is still running after 180 seconds. Other deadlines: 90 seconds for stream quiet, 60 for page load, 30 for DOM settling.
 - Stream event counts and short-reply patches aren't metrics, because the 150 ms stream tick moves them 10 to 20%.
 - V8's optimized code grows the heap a few MB, so compare heap growth with the baseline, not zero.

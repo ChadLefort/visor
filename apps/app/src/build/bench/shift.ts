@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Browser, BrowserContext, Page, Route } from 'playwright';
 import * as z from 'zod/mini';
 
-import { benchChrome } from './browser';
+import { benchChrome, benchContext } from './browser';
 import { measured, type Metric } from './metrics';
 import {
   type Part,
@@ -239,7 +239,7 @@ export const measurePage = async (
   visit: Visit,
   { screenshots }: MeasureOptions = {},
 ): Promise<PageShift> => {
-  const context = await browser.newContext({
+  const context = await benchContext(browser, {
     viewport: { width: size.width, height: size.height },
     deviceScaleFactor: size.phone ? 2 : 1,
     isMobile: size.phone,
