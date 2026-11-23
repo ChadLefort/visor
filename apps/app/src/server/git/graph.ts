@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import {
   GIT_LANE_COLORS,
   type GitGraphPage,
@@ -8,9 +9,12 @@ import { WorkflowControlError } from '@visor/shared/responses';
 
 import { defaultBranch } from '@/server/workspaces/git-policy';
 
+import { startCommitGraph } from './commit-graph';
 import { emptyLanes, type LaneState, layOut } from './layout';
 import { pillsByCommit, readRefs, type RefMap } from './refs';
 import type { Git } from './run';
+
+const logger = getLogger(['visor', 'git', 'graph']);
 
 const PAGE = 200;
 const OWN_LIMIT = 1000;
@@ -168,6 +172,12 @@ export const readGraph = async (git: Git, query: GitGraphQuery): Promise<GitGrap
   };
 
   const offset = known?.offset ?? 0;
+
+  if (query.cursor === undefined)
+    void startCommitGraph(git).catch((error: unknown) => {
+      logger.debug('No commit-graph check: {error}', { error });
+    });
+
   const state: LaneState = structuredClone(known?.state ?? emptyLanes());
 
   const [commits, own] = await Promise.all([

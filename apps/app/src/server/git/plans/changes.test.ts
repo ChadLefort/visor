@@ -99,7 +99,7 @@ test("a preview's confirm stops working once what it would discard changes", asy
   expect(await readFile(join(path, 'notes.txt'), 'utf8')).toBe('written since the preview\n');
 });
 
-test('discarding a folder restores its tracked files and removes its untracked ones, never ignored ones', async () => {
+test('discarding a folder restores its tracked files and moves its untracked ones to the Trash, never ignored ones', async () => {
   const { path, panel } = await twoHunks();
 
   await commitIn(path, 'Docs', { 'docs/a.md': 'a\n' });
@@ -110,12 +110,11 @@ test('discarding a folder restores its tracked files and removes its untracked o
   const action: GitAction = { kind: 'discard', selection: { paths: ['docs'] } };
   const preview = await panel.git.preview({ folder: path }, action);
 
-  expect(preview.lost.toSorted()).toEqual([
-    'Unstaged changes to docs/a.md',
-    'docs/new.md, never committed',
-  ]);
+  expect(preview.lost).toEqual(['Unstaged changes to docs/a.md']);
+  expect(preview.details).toEqual(['docs/new.md is moved to the Trash']);
   expect(await panel.confirmed(path, action)).toMatchObject({ outcome: 'done' });
   expect(gitAt(path, 'status', '--porcelain', '--', 'docs')).toBe('');
+  expect(panel.trashed).toEqual([join(path, 'docs/new.md')]);
   expect(await Bun.file(join(path, 'secret.env')).exists()).toBe(true);
 
   const ignored = await panel.git.preview(

@@ -3,7 +3,15 @@ import { join } from 'node:path';
 
 import type { GitAction } from '@visor/shared/git';
 
-import { commitIn, gitAt, gitPanel, IDENTITY, makeRepo, removeRepos } from '../repo.fixture';
+import {
+  commitIn,
+  gitAt,
+  gitPanel,
+  IDENTITY,
+  makeRepo,
+  removeRepos,
+  writeIn,
+} from '../repo.fixture';
 
 beforeAll(() => {
   Object.assign(process.env, IDENTITY);
@@ -190,4 +198,56 @@ test('a rewrite reorders and squashes the branch, and the preview warns when pus
   expect(gitAt(path, 'show', '--format=', '--name-only', 'feature').split('\n').toSorted()).toEqual(
     ['feature.txt', 'other.txt'],
   );
+});
+
+test('a rebase refused for changed tracked files offers to stash them around it, and puts them back', async () => {
+  const { path, panel } = await parted(false);
+  const folder = { folder: path };
+
+  await writeIn(path, 'feature.txt', 'local edit\n');
+
+  const refused = await panel.git.preview(folder, { kind: 'rebase', onto: 'main' });
+
+  expect(refused.refused).toBe('Commit or discard the changes to tracked files first.');
+  expect(refused.alternatives).toEqual([
+    { label: 'Stash, rebase, restore', action: { kind: 'rebase', onto: 'main', autostash: true } },
+  ]);
+
+  const [{ action }] = refused.alternatives;
+  const preview = await panel.git.preview(folder, action);
+
+  expect(preview.refused).toBeUndefined();
+  expect(preview.details).toEqual([
+    'Your changes to tracked files are stashed first and put back after.',
+  ]);
+
+  const done = await panel.git.action(folder, { action, override: false });
+
+  expect(done).toMatchObject({ outcome: 'done', message: 'Rebased feature onto main.' });
+  expect(await Bun.file(join(path, 'feature.txt')).text()).toBe('local edit\n');
+  expect(gitAt(path, 'merge-base', '--is-ancestor', 'main', 'HEAD')).toBe('');
+  expect(gitAt(path, 'stash', 'list')).toBe('');
+});
+
+test('changes that conflict when put back after the rebase stay conflicted, kept in the stash, and the rebase still undoes', async () => {
+  const { path, panel } = await parted(false);
+  const folder = { folder: path };
+
+  await writeIn(path, 'shared.txt', 'local edit\n');
+
+  const done = await panel.git.action(folder, {
+    action: { kind: 'rebase', onto: 'main', autostash: true },
+    override: false,
+  });
+
+  expect(done).toMatchObject({
+    outcome: 'done',
+    message:
+      "Rebased feature onto main. Putting your changes back conflicted in shared.txt; they're kept in the stash.",
+  });
+  expect(gitAt(path, 'stash', 'list')).toContain('autostash');
+  expect((await panel.git.status(folder)).unstaged).toContainEqual(
+    expect.objectContaining({ path: 'shared.txt', change: 'conflicted' }),
+  );
+  expect(done.outcome === 'done' && done.undo).toBeTruthy();
 });

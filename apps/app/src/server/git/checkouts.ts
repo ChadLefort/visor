@@ -9,6 +9,7 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import { workCheckout } from '@/server/workspaces/diff';
 
 import type { GitDependencies } from './service';
+import { moveToTrash } from './trash';
 
 /** What the Git panel reaches in the rest of Visor. */
 type GitSources = {
@@ -29,7 +30,11 @@ type GitSources = {
 const canonical = (path: string) => realpath(path).catch(() => path);
 
 /** Wires the Git panel to conversations, Code's folders and the dashboard. */
-export const gitDependencies = (sources: GitSources, passes: string): GitDependencies => ({
+export const gitDependencies = (
+  sources: GitSources,
+  passes: string,
+  trash = moveToTrash,
+): GitDependencies => ({
   checkoutOf: async (target: GitTarget) => {
     if ('key' in target) {
       const path = await sources.conversations.checkout(target.key);
@@ -77,4 +82,5 @@ export const gitDependencies = (sources: GitSources, passes: string): GitDepende
     ).key;
   },
   passes,
+  trash,
 });

@@ -139,6 +139,10 @@ export const captureGitFixtures = async () => {
         agentsIn: async () => agents,
         ask: async ({ key }) => key ?? 'chat-1',
         passes: join(root, 'passes'),
+        // A throwaway repository's discards needn't be kept.
+        trash: async (paths) => {
+          await Promise.all(paths.map((path) => rm(path, { force: true })));
+        },
       });
 
     const git = panel([]);

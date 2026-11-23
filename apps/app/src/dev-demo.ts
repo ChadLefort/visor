@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { forgetOwnerEnvironment } from '@/lib/owner-environment.server';
 import { freePort } from '@/lib/ports.server';
@@ -298,6 +298,13 @@ try {
       gws: demoGoogle.gws,
       devices: createDemoDevices(),
       devServers: async () => sites.servers,
+      trash: async (paths) => {
+        // Git's discarded files go to the demo's own folder, never the owner's Trash.
+        await mkdir(join(root, 'trash'), { recursive: true });
+
+        for (const path of paths)
+          await rename(path, join(root, 'trash', `${crypto.randomUUID()}-${basename(path)}`));
+      },
       mdnsTools: demoMdnsTools,
       ...(linked ? { secrets: demoLinkedSecrets(profile.store) } : {}),
       setup: {

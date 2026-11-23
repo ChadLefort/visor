@@ -116,6 +116,8 @@ export type ApplicationOptions = {
   devices?: Devices;
   /** The web servers on this computer; the demo passes its fixture sites. */
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
+  /** Where Git's discarded files go: the system's Trash, or for the demo a folder of its own. */
+  trash?: (paths: readonly string[]) => Promise<void>;
   /** Where the phone reaches Visor while LAN sharing is on, where its sites are mirrored. */
   siteHost?: () => SiteHost | undefined;
 };

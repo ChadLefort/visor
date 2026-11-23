@@ -320,7 +320,8 @@ export const GitActionSchema = z.discriminatedUnion('kind', [
     /** --force-with-lease, for a branch whose pushed commits were rewritten. */
     force: z._default(z.boolean(), false),
   }),
-  z.object({ kind: z.literal('rebase'), onto: ref }),
+  /** `autostash` stashes changed tracked files first and puts them back after. */
+  z.object({ kind: z.literal('rebase'), onto: ref, autostash: z.optional(z.boolean()) }),
   z.object({ kind: z.literal('merge'), branch: ref, into: ref }),
   z.object({ kind: z.literal('fast-forward'), branch: ref, to: ref }),
   z.object({
@@ -335,6 +336,7 @@ export const GitActionSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('rewrite'),
     base: commitId,
+    autostash: z.optional(z.boolean()),
     steps: z
       .array(z.object({ commit: commitId, step: z.enum(REWRITE_STEPS) }))
       .check(z.minLength(1), z.maxLength(1000)),

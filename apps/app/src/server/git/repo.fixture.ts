@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import type { GitAction, GitActionResult, GitTarget } from '@visor/shared/git';
 
@@ -67,6 +67,9 @@ export const makeRepo = async (files: Record<string, string> = { 'README.md': 'h
  */
 export const gitPanel = (passes: string, agents: string[] = []) => {
   const asked: { path: string; prompt: string }[] = [];
+  // A stand-in for the system's Trash beside the passes, which a test must never reach.
+  const trash = join(dirname(passes), 'trash');
+  const trashed: string[] = [];
 
   const git = createGit({
     checkoutOf: async (target: GitTarget) => ({
@@ -79,6 +82,13 @@ export const gitPanel = (passes: string, agents: string[] = []) => {
       return 'chat-1';
     },
     passes,
+    trash: async (paths) => {
+      await mkdir(trash, { recursive: true });
+
+      for (const path of paths) await rename(path, join(trash, basename(path)));
+
+      trashed.push(...paths);
+    },
   });
 
   /** Previews an action, then runs it with the preview's confirm. */
@@ -88,5 +98,5 @@ export const gitPanel = (passes: string, agents: string[] = []) => {
     return git.action({ folder }, { action, confirm, override: false });
   };
 
-  return { git, asked, confirmed };
+  return { git, asked, confirmed, trashed };
 };

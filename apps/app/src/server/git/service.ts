@@ -43,6 +43,8 @@ export type GitDependencies = {
   ask: (checkout: GitCheckout, prompt: string, owner: OwnerPrincipal) => Promise<string>;
   /** The profile folder of the owner's push passes. */
   passes: string;
+  /** Moves files, by absolute path, to the system's Trash. */
+  trash: (paths: readonly string[]) => Promise<void>;
 };
 
 const PLANNERS: { [K in GitAction['kind']]: Planner<Extract<GitAction, { kind: K }>> } = {
@@ -103,7 +105,13 @@ const contextOf = async (dependencies: GitDependencies, target: GitTarget) => {
 
   return {
     checkout,
-    context: { git, status, refs, passes: dependencies.passes } satisfies PlanContext,
+    context: {
+      git,
+      status,
+      refs,
+      passes: dependencies.passes,
+      trash: dependencies.trash,
+    } satisfies PlanContext,
   };
 };
 

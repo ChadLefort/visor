@@ -12,6 +12,8 @@ export type PlanContext = {
   refs: RefMap;
   /** The profile folder of the owner's push passes. */
   passes: string;
+  /** Moves files, by absolute path, to the system's Trash. */
+  trash: (paths: readonly string[]) => Promise<void>;
 };
 
 /**

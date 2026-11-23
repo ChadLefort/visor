@@ -1,7 +1,6 @@
-import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { GitAction, GitFileChange, GitSelection } from '@visor/shared/git';
+import type { GitAction, GitSelection } from '@visor/shared/git';
 
 import { refuseIgnored } from '@/server/code/files/code-access';
 
@@ -102,11 +101,6 @@ export const unstage: Planner<Kind<'unstage'>> = async (context, action) => {
   });
 };
 
-const loses = (file: GitFileChange) =>
-  file.change === 'untracked'
-    ? `${file.path}, never committed`
-    : `Unstaged changes to ${file.path}`;
-
 export const discard: Planner<Kind<'discard'>> = async (context, action) => {
   const summary = describe('Discard', action.selection);
   const refused = await ignored(context.git.checkout, action.selection);
@@ -141,10 +135,12 @@ export const discard: Planner<Kind<'discard'>> = async (context, action) => {
     ? await context.git.read(['diff', '--no-ext-diff', '--', ...tracked])
     : '';
 
+  // A file Git never saw goes to the Trash, so it can be put back from there.
   return plan({
     summary,
-    destructive: true,
-    lost: files.map(loses),
+    destructive: tracked.length > 0,
+    lost: tracked.map((path) => `Unstaged changes to ${path}`),
+    details: untracked.map((path) => `${path} is moved to the Trash`),
     state: `${patch}\0${untracked.join('\0')}`,
     run: async () => {
       if (tracked.length) {
@@ -154,7 +150,14 @@ export const discard: Planner<Kind<'discard'>> = async (context, action) => {
       }
 
       // Only what Git lists as untracked, which never includes an ignored file.
-      for (const path of untracked) await rm(join(context.git.checkout, path), { force: true });
+      try {
+        if (untracked.length)
+          await context.trash(untracked.map((path) => join(context.git.checkout, path)));
+      } catch (error) {
+        const output = error instanceof Error ? error.message : String(error);
+
+        return { outcome: 'failed', message: output, output };
+      }
 
       return { outcome: 'done', message: `${summary}.` };
     },

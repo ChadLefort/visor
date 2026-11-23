@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import type { GitGraphPage, GitGraphRow } from '@visor/shared/git';
 
+import { commitGraphSettled } from './commit-graph';
 import { readGraph } from './graph';
 import { writeHistory } from './history.fixture';
 import { commitIn, gitAt, IDENTITY, makeRepo, removeRepos } from './repo.fixture';
@@ -12,6 +13,8 @@ import { gitIn } from './run';
 beforeAll(() => {
   Object.assign(process.env, IDENTITY);
 });
+
+afterEach(commitGraphSettled);
 
 afterEach(removeRepos);
 

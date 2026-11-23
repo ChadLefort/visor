@@ -1373,7 +1373,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     const needs = openNeeds(opened, core.integrations.ghInstalled);
 
     const git = createGit(
-      gitDependencies(opened, profilePaths(options.config.database).pushPasses),
+      gitDependencies(opened, profilePaths(options.config.database).pushPasses, options.trash),
     );
 
     lateServices.opened.needs = needs;

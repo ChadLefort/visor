@@ -6,6 +6,7 @@ import type { GitAction } from '@visor/shared/git';
 
 import { tag } from '../reflog';
 import type { RefEntry } from '../refs';
+import type { GitResult } from '../run';
 import {
   count,
   dirty,
@@ -24,22 +25,64 @@ import {
 
 type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
 
+const stashing = ({ autostash }: { autostash?: boolean | undefined }) =>
+  autostash ? ['--autostash'] : [];
+
 // Rebase and rewrite replay commits through the editor only when told to; these keep Git's own
 // messages without one.
 const NO_EDITOR = { GIT_EDITOR: 'true' };
 
 const DIRTY = 'Commit or discard the changes to tracked files first.';
 
+const STASHED = 'Your changes to tracked files are stashed first and put back after.';
+
 const where = (branch: RefEntry) =>
   branch.worktree ? `It's checked out in ${branch.worktree}.` : undefined;
 
-// Whether the branch can change history here: it must be the checked-out one, with nothing waiting.
-const checkedOutProblem = ({ status }: PlanContext) => {
+type Replay = Kind<'rebase'> | Kind<'rewrite'>;
+
+// Whether the branch can change history here: it must be the checked-out one, with nothing waiting,
+// and changed tracked files only when they're to be stashed around it.
+const checkedOutProblem = ({ status }: PlanContext, action: Replay) => {
   if (!status.branch) return 'Check out a branch first.';
 
   if (status.operation) return `Finish or abort the ${status.operation.kind} first.`;
 
-  return dirty(status) ? DIRTY : undefined;
+  return dirty(status) && !action.autostash ? DIRTY : undefined;
+};
+
+// A replay refused for changed files can stash them around itself instead.
+const refuseReplay = (action: Replay, summary: string, problem: string) =>
+  refusal(
+    summary,
+    problem,
+    problem === DIRTY
+      ? [{ label: 'Stash, rebase, restore', action: { ...action, autostash: true } }]
+      : [],
+  );
+
+// How a replay went. Putting the stash back can conflict after the replay itself finished: Git then
+// keeps the stash and leaves the files conflicted, and the replay still undoes.
+const replayOutcome = async (
+  context: PlanContext,
+  result: GitResult,
+  done: string,
+  undo: string,
+) => {
+  const finished = await outcome(context, result, done, undo);
+
+  if (finished.outcome !== 'done') return finished;
+
+  const conflicted = (await context.git.read(['diff', '--name-only', '-z', '--diff-filter=U']))
+    .split('\0')
+    .filter(Boolean);
+
+  return conflicted.length
+    ? {
+        ...finished,
+        message: `${done} Putting your changes back conflicted in ${conflicted.join(', ')}; they're kept in the stash.`,
+      }
+    : finished;
 };
 
 // Commits the branch already pushed that a rewrite would give new ids.
@@ -59,18 +102,19 @@ const pushedAmong = async (context: PlanContext, base: string) => {
     : [];
 };
 
-export const rebase: Planner<Kind<'rebase'>> = async (context, { onto }) => {
+export const rebase: Planner<Kind<'rebase'>> = async (context, action) => {
+  const { onto } = action;
   const { git, status } = context;
   const branch = status.branch ?? 'HEAD';
   const target = await git.commitOf(onto);
-  const problem = checkedOutProblem(context);
+  const problem = checkedOutProblem(context, action);
 
   if (!target) return refusal(`Rebase ${branch} onto ${onto}`, `There's nothing called ${onto}.`);
 
   const commits = await count(git, `${target}..HEAD`);
   const summary = `Rebase ${branch} (${plural(commits, 'commit')}) onto ${onto}`;
 
-  if (problem) return refusal(summary, problem);
+  if (problem) return refuseReplay(action, summary, problem);
 
   if (await isAncestor(git, target, 'HEAD'))
     return refusal(summary, `${branch} already has everything on ${onto}.`);
@@ -80,15 +124,19 @@ export const rebase: Planner<Kind<'rebase'>> = async (context, { onto }) => {
   return plan({
     summary,
     conflicts: (await mergeConflicts(git, target, 'HEAD'))?.conflicts,
+    details: action.autostash ? [STASHED] : [],
     undoable: true,
     destructive: lost.length > 0,
     lost,
     state: `${status.head} ${target}`,
     run: async () => {
       const tagged = tag('rebase', summary);
-      const result = await git.run(['rebase', target], { env: { ...tagged.env, ...NO_EDITOR } });
 
-      return outcome(context, result, `Rebased ${branch} onto ${onto}.`, tagged.id);
+      const result = await git.run(['rebase', ...stashing(action), target], {
+        env: { ...tagged.env, ...NO_EDITOR },
+      });
+
+      return replayOutcome(context, result, `Rebased ${branch} onto ${onto}.`, tagged.id);
     },
   });
 };
@@ -340,13 +388,14 @@ export const cherryPick: Planner<Kind<'cherry-pick'>> = async (context, { commit
 
 const STEP_WORDS = { squash: 'squash', fixup: 'fix up' } as const;
 
-export const rewrite: Planner<Kind<'rewrite'>> = async (context, { base, steps }) => {
+export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
+  const { base, steps } = action;
   const { git, status } = context;
   const branch = status.branch ?? 'HEAD';
   const summary = `Rewrite ${plural(steps.length, 'commit')} of ${branch}`;
-  const problem = checkedOutProblem(context);
+  const problem = checkedOutProblem(context, action);
 
-  if (problem) return refusal(summary, problem);
+  if (problem) return refuseReplay(action, summary, problem);
 
   const listed = (
     await git.run(['rev-list', '--reverse', '--parents', `${base}..HEAD`], { timeout: 15_000 })
@@ -373,6 +422,7 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, { base, steps }
     summary: joined.length
       ? `${summary}: ${joined.map((step) => `${STEP_WORDS[step.step as keyof typeof STEP_WORDS]} ${step.commit.slice(0, 7)}`).join(', ')}`
       : `Reorder ${plural(steps.length, 'commit')} of ${branch}`,
+    details: action.autostash ? [STASHED] : [],
     undoable: true,
     destructive: lost.length > 0,
     lost,
@@ -386,15 +436,18 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, { base, steps }
 
         const tagged = tag('rewrite', summary);
 
-        const result = await git.run(['rebase', '--interactive', '--no-autosquash', base], {
-          env: {
-            ...tagged.env,
-            ...NO_EDITOR,
-            GIT_SEQUENCE_EDITOR: `cp '${todo.replaceAll("'", "'\\''")}'`,
+        const result = await git.run(
+          ['rebase', '--interactive', '--no-autosquash', ...stashing(action), base],
+          {
+            env: {
+              ...tagged.env,
+              ...NO_EDITOR,
+              GIT_SEQUENCE_EDITOR: `cp '${todo.replaceAll("'", "'\\''")}'`,
+            },
           },
-        });
+        );
 
-        return outcome(context, result, `Rewrote ${branch}.`, tagged.id);
+        return replayOutcome(context, result, `Rewrote ${branch}.`, tagged.id);
       } finally {
         await rm(folder, { recursive: true, force: true });
       }

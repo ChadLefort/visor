@@ -21,7 +21,7 @@ Changes lists **Staged** and **Unstaged** files as a tree, or as one row per fil
 - In the tree, a row's action button or a right-click opens the same choices for that file, a folder or a whole side.
 - Picking a file opens its diff in a tab, each hunk with **Stage hunk** or **Unstage hunk** and **Discard**. The tab switches between the unstaged and staged diffs.
 
-Staging and unstaging run at once. Discarding asks first and says what would be lost.
+Staging and unstaging run at once. Discarding asks first and says what would be lost. A new file Git has never seen goes to the Trash, so you can put it back from there.
 
 **Ask Visor to commit** messages the chat working in the checkout, or starts one for a Code folder. The **⋯** menu has **Commit staged files**, which opens a message field, plus **Pull**, **Push**, **Rebase onto main** and **Discard all changes**.
 
@@ -31,13 +31,15 @@ A chat's panel also compares **Against main** and **Against base**. Those lists 
 
 If a rebase, merge or cherry-pick stops on conflicts, Changes shows the conflicted files with **Continue**, **Abort** and **Ask Visor to resolve**. Continue waits until no conflicts are left.
 
+A rebase or a rewrite of the branch's commits won't start while tracked files have changes. Instead, its dialog offers **Stash, rebase, restore**, which stashes the changes, runs it and puts them back. If putting them back conflicts, the files show as conflicted, the stash stays in Git's stash list, and the toast still offers **Undo**.
+
 ## History and the graph
 
-History shows the branch, its upstream and the default branch as a graph, with branch, remote, tag and HEAD labels on commits. Picking a commit opens it in a tab: who wrote it, when, its message, **Copy SHA**, its line counts, a file tree and each file's diff.
+History shows the branch, its upstream and the default branch as a graph, with branch, remote, tag and HEAD labels on commits. Picking a commit opens it in a tab: its subject, **Copy SHA**, its line counts, a file tree and each file's diff. The subject opens the rest of the message, who wrote it and when. On a phone or a narrow pane it starts as one line, and it scrolls away with the diff.
 
 **Full graph** opens the **Graph** tab with every branch. Choose branches to draw from the branch picker, which searches every branch the repository has. **Remotes** shows or hides remote branches. **Filter commits** searches messages.
 
-Both lists fetch 200 commits at a time as you scroll and draw only the rows on screen. When a graph has more lines than the panel has lanes for, the extra lines share the last lane, and its row shows how many.
+Both lists fetch 200 commits at a time as you scroll and draw only the rows on screen. The first time either opens on a repository without a commit-graph, Visor writes one in the background, which makes later history reads faster. It writes at most one a day for each repository and one at a time, and the lists work as usual meanwhile. When a graph has more lines than the panel has lanes for, the extra lines share the last lane, and its row shows how many.
 
 With Vim on, `j` and `k` move through commits and files, Enter opens one, and the menu key opens a row's menu.
 
