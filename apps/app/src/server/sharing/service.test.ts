@@ -136,6 +136,19 @@ test("Visor's own authority issues the certificate, keeping it until the name ch
   expect(new X509Certificate(renamed.cert).subjectAltName).toBe('DNS:visor-tower.local');
 });
 
+test('the phone is handed the authority behind the LAN certificate, with its hash, once there is one', async () => {
+  const { service } = fixture();
+
+  expect(await service.authority()).toEqual({ authority: null });
+
+  const leaf = await service.serverCertificate('visor-lab-mac.local');
+  const { authority } = await service.authority();
+  const der = Buffer.from(authority?.der ?? '', 'base64');
+
+  expect(new X509Certificate(leaf.cert).checkIssued(new X509Certificate(der))).toBe(true);
+  expect(authority?.sha256).toBe(new Bun.CryptoHasher('sha256').update(der).digest('hex'));
+});
+
 test("the owner's own certificate files win", async () => {
   const { service, shared } = fixture({ ownFiles: true });
 

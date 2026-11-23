@@ -233,6 +233,7 @@ final class AppModel {
     loading = Task {
       await loadSession()
       connecting = false
+      await adoptAuthority()
       await loadPhoto()
       await loadTools()
       await catalog.load()
@@ -286,6 +287,21 @@ final class AppModel {
     } catch let error as VisorError where error.signedOut {
       await renewSession()
     } catch {}
+  }
+
+  /// A phone signed in through an address it already trusts, rather than Add a phone, has no Visor
+  /// authority, which a linked instance's LAN address and the sites Visor mirrors are signed by. It
+  /// takes it from this phone's own Visor over the signed-in connection, checked against the hash it
+  /// came with, and keeps it with the sign-in.
+  private func adoptAuthority() async {
+    guard viewing == nil, let client, client.server.authority == nil,
+      let authority = try? await client.groupAuthority(), !Task.isCancelled
+    else { return }
+
+    let server = Server(origin: client.server.origin, authority: authority)
+
+    try? SavedSession.keep(server, cookie: client.cookie)
+    show(VisorClient(server: server, cookie: client.cookie))
   }
 
   /// Sessions last 30 days; this signs in again with the saved password, behind Face ID.

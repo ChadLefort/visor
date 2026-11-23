@@ -23,6 +23,7 @@ export const createSharingRoutes = (sharing: SharingService) =>
       c.json(await sharing.setName(c.req.valid('json').name)),
     )
     .get('/sharing/nearby', async (c) => c.json(await sharing.nearby()))
+    .get('/sharing/authority', async (c) => c.json(await sharing.authority()))
     .post('/sharing/phone', async (c) => c.json(await sharing.addPhone()))
     .post('/sharing/trust', async (c) => c.json(await sharing.trustOnThisMac()))
     .post('/sharing/address', jsonBody(SharingAddressSchema), async (c) =>

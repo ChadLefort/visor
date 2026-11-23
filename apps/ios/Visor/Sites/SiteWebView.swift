@@ -147,6 +147,15 @@ struct SiteWebView: UIViewRepresentable {
       SiteLog.trust(verdict.note)
       browser.trust = verdict.note
 
+      // WebKit may never report a certificate iOS turns down, and the page would just stay blank.
+      if verdict.rejected {
+        current = nil
+        waiting?.cancel()
+        browser.fail(SiteLoadFailure(untrusted: challenge.protectionSpace.host, because: verdict.note))
+
+        return (.cancelAuthenticationChallenge, nil)
+      }
+
       return (verdict.disposition, verdict.credential)
     }
   }

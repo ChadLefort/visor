@@ -20,6 +20,11 @@ public struct SiteLoadFailure: Equatable, Sendable {
       ? "Allow Visor on your local network in Settings › Privacy › Local Network. \(detail)" : detail
   }
 
+  public init(untrusted host: String, because note: String) {
+    message = "\(host)'s certificate isn't one Visor or this iPhone trusts. \(note)"
+    localNetwork = false
+  }
+
   public init(timedOutAt url: URL?) {
     message =
       "Couldn't reach \(url?.host() ?? "the site"): it didn't answer in \(Self.timeout.components.seconds) seconds."

@@ -16,6 +16,10 @@ final class LinkedGroup {
   /// Reads the group and what's on now every 15 seconds, as the web does, from the Visor shown.
   func follow(_ client: VisorClient) {
     poll?.cancel()
+
+    // Sessions made before the home's authority came trust the group's certificates without it.
+    if client.server.authority != self.client?.server.authority { sessions = [:] }
+
     self.client = client
     nowRead = Resource()
     poll = Task { [weak self] in

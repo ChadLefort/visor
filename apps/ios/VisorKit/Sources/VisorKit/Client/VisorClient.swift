@@ -341,6 +341,8 @@ public enum ServerTrust {
     public let disposition: URLSession.AuthChallengeDisposition
     public let credential: URLCredential?
     public let note: String
+    /// Whether iOS will turn the certificate down, which a web view may never report.
+    public var rejected = false
   }
 
   public static func judge(_ challenge: URLAuthenticationChallenge, authority: Data?) -> Verdict {
@@ -358,7 +360,20 @@ public enum ServerTrust {
     }
 
     guard let authority, let certificate = SecCertificateCreateWithData(nil, authority as CFData) else {
-      return Verdict(disposition: .performDefaultHandling, credential: nil, note: "\(place), \(held): left to iOS")
+      var error: CFError?
+
+      // Answered outright either way: a web view handed one back to iOS may never go on or fail.
+      guard SecTrustEvaluateWithError(trust, &error) else {
+        let why = error.map { CFErrorCopyDescription($0) as String } ?? "untrusted"
+
+        return Verdict(
+          disposition: .performDefaultHandling, credential: nil, note: "\(place), \(held): untrusted, \(why)",
+          rejected: true)
+      }
+
+      return Verdict(
+        disposition: .useCredential, credential: URLCredential(trust: trust),
+        note: "\(place), \(held): trusted by iOS")
     }
 
     // The CA joins the system's anchors rather than replacing them, so a proxy's public
@@ -374,11 +389,42 @@ public enum ServerTrust {
       let why = error.map { CFErrorCopyDescription($0) as String } ?? "untrusted"
 
       return Verdict(
-        disposition: .performDefaultHandling, credential: nil, note: "\(place), \(held): left to iOS, \(why)")
+        disposition: .performDefaultHandling, credential: nil, note: "\(place), \(held): left to iOS, \(why)",
+        rejected: true)
     }
 
     return Verdict(
       disposition: .useCredential, credential: URLCredential(trust: trust), note: "\(place), \(held): trusted")
+  }
+}
+
+/// `SharingAuthority` in packages/shared/src/sharing.ts: the authority behind a Visor's and its linked
+/// group's LAN certificates, DER as base64 with its SHA-256.
+struct SharingAuthority: Decodable {
+  struct Held: Decodable {
+    let der: String
+    let sha256: String
+  }
+
+  let authority: Held?
+
+  /// The certificate, once its SHA-256 is the one it came with; nil when the Visor has none yet.
+  func verified() throws -> Data? {
+    guard let authority else { return nil }
+
+    guard let der = Data(base64Encoded: authority.der), SHA256.hash(data: der).hex == authority.sha256.lowercased()
+    else { throw VisorError(status: 0, message: "Visor sent a certificate authority that doesn't match its hash.") }
+
+    return der
+  }
+}
+
+extension VisorClient {
+  /// The authority behind this Visor's and its linked group's LAN certificates, asked over this
+  /// signed-in connection, for a phone that signed in through an address it trusts already. A linked
+  /// instance's LAN address and the sites Visor mirrors carry certificates only it vouches for.
+  public func groupAuthority() async throws -> Data? {
+    try await get("/api/sharing/authority", as: SharingAuthority.self).verified()
   }
 }
 

@@ -40,6 +40,13 @@ export type SharingView = {
   problem?: string;
 };
 
+/**
+ * The certificate authority behind this instance's and its linked group's LAN certificates, for the
+ * iPhone app to pin when it signed in through an address the system already trusts: DER as base64,
+ * and its SHA-256 as lowercase hex. Null before Visor has one.
+ */
+export type SharingAuthority = { authority: { der: string; sha256: string } | null };
+
 /** Whether a network name is free on this network, and the next one that is when it isn't. */
 export type NameCheck = { available: boolean; suggestion?: string };
 

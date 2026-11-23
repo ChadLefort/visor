@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 
@@ -63,6 +64,22 @@ func aLinkToAnythingElseIsNotASite(_ link: String) throws {
   #expect(SiteLoadFailure(offline, url: URL(string: "http://192.168.86.124:5173/")).localNetwork)
   #expect(
     SiteLoadFailure(timedOutAt: mirror).message == "Couldn't reach visor-m3.local: it didn't answer in 15 seconds.")
+}
+
+@Test func takesTheGroupAuthorityOnlyWhenItMatchesItsHash() throws {
+  let der = Data("visor group authority".utf8)
+  let hash = SHA256.hash(data: der).hex
+  let held = try JSONDecoder().decode(
+    SharingAuthority.self,
+    from: Data(#"{"authority":{"der":"\#(der.base64EncodedString())","sha256":"\#(hash)"}}"#.utf8))
+  let forged = try JSONDecoder().decode(
+    SharingAuthority.self,
+    from: Data(#"{"authority":{"der":"\#(Data("another".utf8).base64EncodedString())","sha256":"\#(hash)"}}"#.utf8))
+  let none = try JSONDecoder().decode(SharingAuthority.self, from: Data(#"{"authority":null}"#.utf8))
+
+  #expect(try held.verified() == der)
+  #expect(throws: VisorError.self) { try forged.verified() }
+  #expect(try none.verified() == nil)
 }
 
 @Test func aTypedAddressWithoutASchemeOpensOverHTTPS() throws {

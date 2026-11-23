@@ -10,7 +10,7 @@ import {
   shortNameOf,
 } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type Nearby, type SharingView } from '@visor/shared/sharing';
+import { type Nearby, type SharingAuthority, type SharingView } from '@visor/shared/sharing';
 import type { Found } from '@visor/shared/sharing-adverts';
 import { renderSVG } from 'uqr';
 
@@ -503,6 +503,18 @@ export const createSharingService = (options: SharingServiceOptions) => {
   return {
     available: parts.available,
     view: () => viewOf(parts),
+    authority: async (): Promise<SharingAuthority> => {
+      const held = await trustedAuthority(parts);
+
+      return {
+        authority: held
+          ? {
+              der: Buffer.from(held.der).toString('base64'),
+              sha256: plainFingerprint(held.fingerprint),
+            }
+          : null,
+      };
+    },
     describe: () => describeSharing(parts),
     checkName: parts.checkName,
     ...createNearby(parts, options.members),
