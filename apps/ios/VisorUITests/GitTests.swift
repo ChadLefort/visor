@@ -56,7 +56,10 @@ final class GitTests: DemoTestCase {
     app.buttons["Discard"].firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Discard changes"].waitForExistence(timeout: 10), "Discard didn't preview")
     shot("git-ios-discard")
-    app.buttons["Throw away"].firstMatch.tap()
+    // A file Git never saw goes to the Trash, so nothing is lost and its preview just runs.
+    let throwAway = app.buttons["Throw away"].firstMatch
+
+    (throwAway.exists ? throwAway : app.buttons["Run"].firstMatch).tap()
     XCTAssertTrue(app.buttons[discarded].waitForNonExistence(timeout: 10), "Discarding left the file")
 
     let next = rows("unstaged").firstMatch
@@ -168,8 +171,9 @@ final class GitTests: DemoTestCase {
     shot("git-ios-commit-files")
   }
 
-  // Asking Visor from a Code folder starts a chat there, which opens.
-  func testAskFromAFolder() throws {
+  // Asking Visor from a Code folder starts a chat there, which opens. Its name sorts it after the
+  // tests that read the worktree's changes, since the chat may commit them.
+  func testVisorAskedFromAFolderOpensItsChat() throws {
     try requireWritableDemo()
     openFolder()
     show("Changes")

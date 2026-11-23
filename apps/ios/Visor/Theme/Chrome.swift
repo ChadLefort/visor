@@ -99,7 +99,7 @@ extension View {
         GlassEffectContainer {
           content
             .padding(4)
-            .glassEffect(Palette.glass.interactive(), in: .capsule)
+            .glassEffect(Palette.glass, in: .capsule)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
