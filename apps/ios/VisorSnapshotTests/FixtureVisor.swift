@@ -7,7 +7,7 @@ import VisorKit
 
 /// A Visor that answers from VisorKit's captured fixtures: the dashboard's, Needs you's and a
 /// conversation's streams, left open as live ones are, and 404 for everything else.
-final class FixtureVisor: URLProtocol, @unchecked Sendable {
+nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
   override class func canInit(with request: URLRequest) -> Bool { true }
   override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
@@ -33,7 +33,11 @@ final class FixtureVisor: URLProtocol, @unchecked Sendable {
       let url = request.url,
       let response = HTTPURLResponse(
         url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": type])
-    else { return client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse)) }
+    else {
+      client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+
+      return
+    }
 
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     client?.urlProtocol(self, didLoad: body)
@@ -62,6 +66,7 @@ final class FixtureVisor: URLProtocol, @unchecked Sendable {
   }
 
   /// The app showing this Visor, once its dashboard and Needs you have arrived.
+  @MainActor
   static func app() async throws -> AppModel {
     let configuration = URLSessionConfiguration.ephemeral
 

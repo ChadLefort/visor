@@ -79,7 +79,7 @@ const swiftlint = async (args: string[]) => {
 export const lintSwift = (files: string[]) => swiftlint(['lint', ...files]);
 
 /**
- * Runs the analyzer rules, unused declarations and imports, over `files`. They need each file's
+ * Runs the analyzer rule for unused declarations over `files`. They need each file's
  * compiler arguments, which SwiftLint reads from `log`: a full, verbose build's output. The log
  * names files by absolute path, and SwiftLint skips any it can't match there without a word.
  */

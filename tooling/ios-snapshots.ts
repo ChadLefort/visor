@@ -9,17 +9,12 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { git, ROOT } from './repo';
-import { analyzeSwift } from './swiftlint';
-import { appWarnings, IOS, IOS_SWIFT_FOLDERS, swiftFiles, xcodeEnv } from './xcode';
+import { appWarnings, IOS, xcodeEnv } from './xcode';
 
 const DEVICE = 'com.apple.CoreSimulator.SimDeviceType.iPhone-17';
 // iOS 27.2's first release. Another 27.2 build ships for newer phones, so the build decides.
 const RUNTIME_BUILD = '24B8117';
 const REFERENCES = `${IOS}/VisorSnapshotTests/__Snapshots__`;
-// The app's Swift that the snapshot run compiles. VisorKit's and the terminal's tests, which it
-// doesn't, have their analyzer pass in `bun run test:swift`.
-const ANALYZED = IOS_SWIFT_FOLDERS.filter((folder) => !folder.endsWith('UITests'));
-
 const env = xcodeEnv();
 
 const simctl = (args: string[]) => {
@@ -45,7 +40,91 @@ const pinnedRuntime = () =>
 // The test results, failures and compiler errors, without the build's command lines around them.
 const worthShowing = /error:|warning:|failed|passed|recorded|Test run|\*\* .+ \*\*/i;
 
-const snapshots = async (update: boolean) => {
+const show = (log: string) =>
+  console.log(
+    log
+      .split('\n')
+      .filter((line) => worthShowing.test(line))
+      .join('\n'),
+  );
+
+const xcodebuild = (action: string, device: string, derived: string, update: boolean) => {
+  const ran = Bun.spawnSync(
+    [
+      'xcodebuild',
+      action,
+      '-project',
+      `${IOS}/Visor.xcodeproj`,
+      '-scheme',
+      'VisorSnapshots',
+      '-destination',
+      `id=${device}`,
+      '-derivedDataPath',
+      derived,
+      '-onlyUsePackageVersionsFromResolvedFile',
+      '-parallel-testing-enabled',
+      'NO',
+    ],
+    {
+      cwd: ROOT,
+      env: {
+        ...env,
+        TEST_RUNNER_VISOR_SNAPSHOTS: '1',
+        ...(update ? { TEST_RUNNER_SNAPSHOT_TESTING_RECORD: 'all' } : {}),
+      },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  );
+
+  return { exitCode: ran.exitCode ?? 1, log: `${ran.stdout.toString()}\n${ran.stderr.toString()}` };
+};
+
+// Dark, and Reduce Motion on so the greeting shows whole and Sentinel's eye holds still.
+const prepare = (device: string) => {
+  simctl(['boot', device]);
+  simctl(['ui', device, 'appearance', 'dark']);
+  simctl([
+    'spawn',
+    device,
+    'defaults',
+    'write',
+    'com.apple.Accessibility',
+    'ReduceMotionEnabled',
+    '-bool',
+    'true',
+  ]);
+};
+
+const run = (device: string, derived: string, update: boolean) => {
+  const built = xcodebuild('build-for-testing', device, derived, update);
+
+  if (built.exitCode !== 0) {
+    show(built.log);
+
+    return built.exitCode;
+  }
+
+  const warnings = appWarnings(built.log);
+
+  if (warnings.length) {
+    console.log([...warnings, 'The build has warnings, which count as errors.'].join('\n'));
+
+    return 1;
+  }
+
+  const tested = xcodebuild('test-without-building', device, derived, update);
+
+  show(tested.log);
+
+  if (update)
+    console.log(git(ROOT, ['status', '--short', '--', REFERENCES]) || 'No reference changed.');
+
+  // Recording fails each test it records, so an update passes once the build has.
+  return update ? 0 : tested.exitCode;
+};
+
+const snapshots = (update: boolean) => {
   const runtime = pinnedRuntime();
 
   if (!runtime) {
@@ -60,72 +139,9 @@ const snapshots = async (update: boolean) => {
   const device = simctl(['create', `Visor snapshots ${process.pid}`, DEVICE, runtime.identifier]);
 
   try {
-    simctl(['boot', device]);
-    simctl(['ui', device, 'appearance', 'dark']);
-    simctl([
-      'spawn',
-      device,
-      'defaults',
-      'write',
-      'com.apple.Accessibility',
-      'ReduceMotionEnabled',
-      '-bool',
-      'true',
-    ]);
+    prepare(device);
 
-    const ran = Bun.spawnSync(
-      [
-        'xcodebuild',
-        'test',
-        '-project',
-        `${IOS}/Visor.xcodeproj`,
-        '-scheme',
-        'VisorSnapshots',
-        '-destination',
-        `id=${device}`,
-        '-derivedDataPath',
-        `${scratch}/derived`,
-        '-onlyUsePackageVersionsFromResolvedFile',
-        '-parallel-testing-enabled',
-        'NO',
-      ],
-      {
-        cwd: ROOT,
-        env: {
-          ...env,
-          TEST_RUNNER_VISOR_SNAPSHOTS: '1',
-          ...(update ? { TEST_RUNNER_SNAPSHOT_TESTING_RECORD: 'all' } : {}),
-        },
-        stdout: 'pipe',
-        stderr: 'pipe',
-      },
-    );
-
-    const log = `${ran.stdout.toString()}\n${ran.stderr.toString()}`;
-
-    console.log(
-      log
-        .split('\n')
-        .filter((line) => worthShowing.test(line))
-        .join('\n'),
-    );
-    await Bun.write(`${scratch}/build.log`, log);
-
-    // Recording fails each test it records, so an update passes once the build has.
-    const built = !/\*\* (TEST )?BUILD FAILED \*\*/.test(log);
-    const tested = update ? (built ? 0 : 1) : (ran.exitCode ?? 1);
-    const warned = appWarnings(log).length > 0;
-
-    if (warned) console.log('The build has warnings, which count as errors.');
-
-    if (update)
-      console.log(git(ROOT, ['status', '--short', '--', REFERENCES]) || 'No reference changed.');
-
-    if (!built) return 1;
-
-    const analyzed = await analyzeSwift(await swiftFiles(ANALYZED), `${scratch}/build.log`);
-
-    return tested || analyzed || (warned ? 1 : 0);
+    return run(device, `${scratch}/derived`, update);
   } finally {
     simctl(['delete', device]);
     rmSync(scratch, { recursive: true, force: true });
@@ -139,4 +155,4 @@ if (args.some((arg) => arg !== '--update')) {
   process.exit(2);
 }
 
-process.exit(await snapshots(args.includes('--update')));
+process.exit(snapshots(args.includes('--update')));

@@ -47,6 +47,8 @@ export const appWarnings = (log: string) => [
   ...new Set(
     log
       .split('\n')
+      // The compiler colours its words even into a pipe.
+      .map((line) => Bun.stripANSI(line))
       .filter((line) => line.startsWith(`${ROOT}/${IOS}/`) && line.includes(': warning: ')),
   ),
 ];

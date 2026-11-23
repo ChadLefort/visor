@@ -83,7 +83,7 @@ const lint = async () => {
 const compilerOutput = /: (error|warning|note):/;
 
 /**
- * Builds a package and its tests from scratch, runs the tests, then SwiftLint's analyzer rules. A
+ * Builds a package and its tests from scratch, runs the tests, then SwiftLint's analyzer rule. A
  * fresh build is what makes the verbose log name every file's compiler arguments for the analyzer.
  */
 const testPackage = async (path: string) => {
@@ -95,12 +95,12 @@ const testPackage = async (path: string) => {
     const log = `${built.stdout.toString()}\n${built.stderr.toString()}`;
 
     if (built.exitCode !== 0) {
-      console.log(
-        log
-          .split('\n')
-          .filter((line) => compilerOutput.test(line))
-          .join('\n'),
-      );
+      const lines = log.split('\n');
+      // The compiler colours its words even into a pipe.
+      const diagnostics = lines.filter((line) => compilerOutput.test(Bun.stripANSI(line)));
+
+      // A failure outside the compiler, like a package that won't resolve, ends the log instead.
+      console.log((diagnostics.length ? diagnostics : lines.slice(-30)).join('\n'));
       console.log(`${path} didn't build.`);
 
       return built.exitCode ?? 1;

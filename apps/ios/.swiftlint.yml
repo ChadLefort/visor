@@ -11,9 +11,9 @@ only_rules:
   - type_body_length
   - custom_rules
 
+# SwiftLint's unused_import reports imports a file needs, like Foundation for `exp`, so it's left out.
 analyzer_rules:
   - unused_declaration
-  - unused_import
 
 cyclomatic_complexity:
   warning: 35
