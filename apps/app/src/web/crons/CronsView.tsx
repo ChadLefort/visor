@@ -190,6 +190,14 @@ const FilterBarSkeleton: FC = () => (
   </div>
 );
 
+const CronsSkeleton: FC<{ heights: ReturnType<typeof useRememberedHeights> }> = ({ heights }) => (
+  <ul className="crons-list" {...skeleton('Loading crons')}>
+    {range(heights?.length || SKELETON_CRONS).map((index) => (
+      <CronCardSkeleton key={index} index={index} height={heightOf(heights, index)} />
+    ))}
+  </ul>
+);
+
 const useCronFilters = (crons: Cron[]) => {
   const { show, q = '' } = useSearch({ from: '/_workspace/bot/' });
   const navigate = useNavigate({ from: '/bot/' });
@@ -251,13 +259,7 @@ export const CronsView: FC = () => {
           }}
         />
       )}
-      {saved.isPending && (
-        <ul className="crons-list" {...skeleton('Loading crons')}>
-          {range(heights?.length || SKELETON_CRONS).map((index) => (
-            <CronCardSkeleton key={index} index={index} height={heightOf(heights, index)} />
-          ))}
-        </ul>
-      )}
+      {saved.isPending && <CronsSkeleton heights={heights} />}
       {saved.data && !crons.length && (
         <SuggestedCrons onCustomize={(template) => setEditing({ template })} />
       )}
