@@ -46,12 +46,17 @@ export const ConflictBanner: FC<ConflictBannerProps> = ({ operation, run, onAsk,
       )}
       <div className="git-conflict-actions">
         {count > 0 && (
-          <Button className="button" onPress={onAsk}>
+          <Button className="button button-primary" onPress={onAsk}>
             <Sparkles size={15} aria-hidden="true" />
             Ask Visor to resolve
           </Button>
         )}
-        <Button className="button" isDisabled={count > 0} onPress={() => run({ kind: 'continue' })}>
+        {/* Once nothing conflicts, continuing is the next step. */}
+        <Button
+          className={count ? 'button' : 'button button-primary'}
+          isDisabled={count > 0}
+          onPress={() => run({ kind: 'continue' })}
+        >
           Continue
         </Button>
         <Button className="button button-danger" onPress={() => run({ kind: 'abort' })}>

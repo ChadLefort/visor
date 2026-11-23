@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CodeTreeContext } from '@visor/editor/browser/code-tree';
 import type { EditorGit } from '@visor/editor/host';
 import type { GitFileChange } from '@visor/shared/git';
-import { Button } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls';
 import { ArrowLeft } from 'lucide-react';
 import { type FC, use } from 'react';
 import { createStore, useStore } from 'zustand';
@@ -26,13 +26,9 @@ type HeaderProps = { title: string; count: number; onBack: () => void };
 
 const FilesHeader: FC<HeaderProps> = ({ title, count, onBack }) => (
   <div className="git-files-header">
-    <Button
-      className="button button-quiet"
-      aria-label="Back to the project's files"
-      onPress={onBack}
-    >
-      <ArrowLeft size={16} aria-hidden="true" />
-    </Button>
+    <IconButton label="Back to the project's files" onPress={onBack}>
+      <ArrowLeft size={16} />
+    </IconButton>
     <span>
       {title} · {count === 1 ? '1 file' : `${count} files`}
     </span>

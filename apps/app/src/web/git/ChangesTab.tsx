@@ -8,6 +8,7 @@ import { ChangeList } from './ChangeList';
 import { changesLayout } from './changes-layout';
 import { ChangeTree } from './ChangeTree';
 import type { GitSide } from './git-api';
+import { GitEmpty } from './GitEmpty';
 
 type LayoutToggleProps = { layout: 'tree' | 'list' };
 
@@ -69,18 +70,14 @@ type NoChangesProps = { children: ReactNode; onHistory?: () => void };
 
 /** A checkout, or a comparison, with nothing to show: a line saying so, and the way to its history. */
 const NoChanges: FC<NoChangesProps> = ({ children, onHistory }) => (
-  <div className="git-empty">
-    <GitCommitHorizontal size={16} aria-hidden="true" />
-    <div>
-      <h3>No changes</h3>
-      <p>{children}</p>
-      {onHistory && (
-        <Button className="text-button" onPress={onHistory}>
-          View history
-        </Button>
-      )}
-    </div>
-  </div>
+  <GitEmpty icon={GitCommitHorizontal} title="No changes">
+    <p>{children}</p>
+    {onHistory && (
+      <Button className="text-button" onPress={onHistory}>
+        View history
+      </Button>
+    )}
+  </GitEmpty>
 );
 
 type ScopeChangesProps = {

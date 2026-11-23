@@ -122,6 +122,7 @@ const FooterMenu: FC<FooterMenuProps> = ({ status, run, onCommit }) => {
             <MenuItem
               id="rebase"
               textValue={`Rebase onto ${defaultBranch}`}
+              isDisabled={status.main?.behind === 0}
               onAction={() => void run({ kind: 'rebase', onto: defaultBranch })}
             >
               <GitPullRequestArrow size={16} aria-hidden="true" />
@@ -168,7 +169,8 @@ export const PanelFooter: FC<PanelFooterProps> = ({ status, run, onAsk }) => {
 
   return (
     <footer className="git-panel-footer">
-      {changed > 0 && (
+      {/* Stopped on conflicts, the banner's way out comes first. */}
+      {changed > 0 && !status.operation && (
         <Button className="button button-primary" onPress={onAsk}>
           <Sparkles size={15} aria-hidden="true" />
           Ask Visor to commit

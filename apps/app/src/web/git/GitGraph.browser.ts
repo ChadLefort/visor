@@ -155,7 +155,7 @@ test('a branch dropped on another opens its actions beside the target, previews 
   await expect(popover.getByRole('region', { name: 'It would stop on' })).toContainText(
     'src/greeting.ts',
   );
-  await popover.getByRole('button', { name: 'Confirm' }).click();
+  await popover.getByRole('button', { name: 'Rebase', exact: true }).click();
   await expect
     .poll(() => posted(backend, '/api/git/action'))
     .toEqual([

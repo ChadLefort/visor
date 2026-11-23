@@ -3,6 +3,7 @@ import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
 import type { FC } from 'react';
 
+import { actionVerb } from './action-names';
 import type { GitActions } from './git-actions';
 
 type ListProps = { label: string; items: readonly string[] | undefined };
@@ -51,8 +52,8 @@ export const GitDialogs: FC<GitDialogsProps> = ({ asking, pending, close, confir
   <ConfirmDialog
     isOpen={asking !== undefined}
     onOpenChange={close}
-    title={asking?.kind === 'agent' ? 'Visor is working here' : 'Confirm'}
-    confirmLabel={asking?.kind === 'agent' ? 'Run anyway' : 'Confirm'}
+    title={asking?.kind === 'preview' ? `${actionVerb(asking.action)}?` : 'Visor is working here'}
+    confirmLabel={asking?.kind === 'preview' ? actionVerb(asking.action) : 'Run anyway'}
     pendingLabel="Running…"
     pending={pending}
     confirmDisabled={asking?.kind === 'preview' && Boolean(asking.preview.refused)}

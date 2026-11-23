@@ -1,6 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { hasRepository, type Ticket } from '@visor/shared/types';
+import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
 import { Loading } from '@visor/ui/ui';
 import { type FC, lazy, Suspense, use } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
@@ -51,7 +51,12 @@ export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => 
         (['changes', 'history'] as const).map((id) => (
           <TabPanel key={id} id={id} className="run-panel-body git-panel-body">
             <Suspense fallback={<Loading label="Reading Git" />}>
-              <ChatGit ticketKey={ticket.key} tab={id} onTab={show} />
+              <ChatGit
+                ticketKey={ticket.key}
+                checkout={Boolean(ticket.workspace) || isChat(ticket)}
+                tab={id}
+                onTab={show}
+              />
             </Suspense>
           </TabPanel>
         ))}

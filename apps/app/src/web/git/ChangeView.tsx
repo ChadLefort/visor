@@ -5,13 +5,13 @@ import { HIGHLIGHT_OPTIONS, WORKER_OPTIONS } from '@visor/editor/code-view/pierr
 import { WorkerSyntaxTheme } from '@visor/editor/code-view/worker';
 import type { GitAction, GitHunk, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
+import { Button, SegmentToggle } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Minus, Plus, Undo2 } from 'lucide-react';
 import { type FC, use, useState } from 'react';
-import { Radio, RadioGroup } from 'react-aria-components';
+import { type Key, ToggleButtonGroup } from 'react-aria-components';
 
 import { ToolbarEnd } from '@/web/diff/toolbar-end';
 
@@ -58,6 +58,44 @@ const HunkBar: FC<HunkBarProps> = ({ path, side, hunk, run }) => {
   );
 };
 
+type ChoiceProps<Id extends string> = {
+  label: string;
+  value: Id;
+  choices: Record<Id, string>;
+  onChange: (value: Id) => void;
+};
+
+// One of a few, as the diff window's own toolbar picks its layout.
+const Choice = <Id extends string>({ label, value, choices, onChange }: ChoiceProps<Id>) => {
+  const ids = Object.keys(choices).filter((id): id is Id => id in choices);
+  const picked = (keys: Set<Key>) => ids.find((id) => keys.has(id));
+
+  return (
+    <ToggleButtonGroup
+      className="diff-layout-buttons"
+      aria-label={label}
+      selectionMode="single"
+      disallowEmptySelection
+      selectedKeys={[value]}
+      onSelectionChange={(keys) => {
+        const next = picked(keys);
+
+        if (next) onChange(next);
+      }}
+    >
+      {ids.map((id) => (
+        <SegmentToggle key={id} id={id}>
+          {choices[id]}
+        </SegmentToggle>
+      ))}
+    </ToggleButtonGroup>
+  );
+};
+
+const SIDES: Record<GitSide, string> = { unstaged: 'Unstaged', staged: 'Staged' };
+
+const LAYOUTS: Record<Layout, string> = { unified: 'Unified', split: 'Side by side' };
+
 type ChangeBarProps = {
   path: string;
   side: GitSide;
@@ -69,35 +107,11 @@ type ChangeBarProps = {
 
 const ChangeBar: FC<ChangeBarProps> = ({ path, side, onSide, layout, onLayout, run }) => (
   <header className="git-view-bar" role="toolbar" aria-label="Diff">
-    <span className="mono">{path}</span>
-    <RadioGroup
-      aria-label="Side"
-      orientation="horizontal"
-      className="segmented"
-      value={side}
-      onChange={(next) => onSide(next === 'staged' ? 'staged' : 'unstaged')}
-    >
-      <Radio value="unstaged" className="segment">
-        Unstaged
-      </Radio>
-      <Radio value="staged" className="segment">
-        Staged
-      </Radio>
-    </RadioGroup>
-    <RadioGroup
-      aria-label="Layout"
-      orientation="horizontal"
-      className="segmented"
-      value={layout}
-      onChange={(next) => onLayout(next === 'split' ? 'split' : 'unified')}
-    >
-      <Radio value="unified" className="segment">
-        Unified
-      </Radio>
-      <Radio value="split" className="segment">
-        Split
-      </Radio>
-    </RadioGroup>
+    <span className="mono git-view-path" title={path}>
+      {path}
+    </span>
+    <Choice label="Side" value={side} choices={SIDES} onChange={onSide} />
+    <Choice label="Diff layout" value={layout} choices={LAYOUTS} onChange={onLayout} />
     <Button
       className="button"
       onPress={() =>

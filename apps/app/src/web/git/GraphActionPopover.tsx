@@ -3,6 +3,7 @@ import { Button, Input } from '@visor/ui/controls';
 import { type FC, useRef, useState } from 'react';
 import { Dialog, Form, Heading, Menu, MenuItem, Popover, TextField } from 'react-aria-components';
 
+import { actionVerb } from './action-names';
 import { PreviewBody } from './GitDialogs';
 import type { PopoverState } from './graph-offers';
 import '@/web/runs/assets/toolbar.css';
@@ -93,7 +94,7 @@ const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm }
           autoFocus
           onPress={() => confirm(action, preview, agent)}
         >
-          {agent ? 'Run anyway' : 'Confirm'}
+          {agent ? 'Run anyway' : actionVerb(action)}
         </Button>
       </div>
     </>

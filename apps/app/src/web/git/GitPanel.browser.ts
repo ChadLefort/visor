@@ -59,11 +59,11 @@ test("discarding asks first, saying what it loses, and sends the preview's token
   await page.getByRole('row', { name: 'index.html' }).hover();
   await page.getByRole('button', { name: 'Discard changes to index.html' }).click();
 
-  const confirm = page.getByRole('alertdialog', { name: 'Confirm' });
+  const confirm = page.getByRole('alertdialog', { name: 'Discard changes?' });
 
   await expect(confirm.getByRole('region', { name: 'It would lose' })).toBeVisible();
   expect(actions(backend)).toEqual([]);
-  await confirm.getByRole('button', { name: 'Confirm' }).click();
+  await confirm.getByRole('button', { name: 'Discard changes' }).click();
   await expect(confirm).toBeHidden();
   expect(actions(backend)).toEqual([
     {
@@ -82,10 +82,10 @@ test('a pull whose branches diverged offers the rebase and merge the server sugg
   await panel(page).getByRole('button', { name: 'More Git actions' }).click();
   await page.getByRole('menuitem', { name: 'Pull' }).click();
 
-  const confirm = page.getByRole('alertdialog', { name: 'Confirm' });
+  const confirm = page.getByRole('alertdialog', { name: 'Pull?' });
 
   await expect(confirm.getByText(/have both moved on/)).toBeVisible();
-  await expect(confirm.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  await expect(confirm.getByRole('button', { name: 'Pull', exact: true })).toBeDisabled();
   await expect(confirm.getByRole('button', { name: 'Rebase onto upstream' })).toBeVisible();
 });
 
@@ -184,17 +184,25 @@ test("a row's ⋯ opens its menu: stage actions in the working tree, only open a
   expect(await rowMenu(page, 'index.html')).toEqual(['Open diff', 'Copy path']);
 });
 
+test("a branch with all of main can't rebase onto it", async ({ page, openFixture }) => {
+  await open(page, openFixture);
+  await panel(page).getByRole('button', { name: 'More Git actions' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Rebase onto main' })).toBeDisabled();
+});
+
 test('a rebase that ran offers Undo, which asks the server to undo it', async ({
   page,
   openFixture,
 }) => {
-  const backend = await open(page, openFixture);
+  const backend = await open(page, openFixture, '', {
+    status: { main: { name: 'main', ahead: 2, behind: 1 } },
+  });
 
   await panel(page).getByRole('button', { name: 'More Git actions' }).click();
   await page.getByRole('menuitem', { name: 'Rebase onto main' }).click();
   await page
-    .getByRole('alertdialog', { name: 'Confirm' })
-    .getByRole('button', { name: 'Confirm' })
+    .getByRole('alertdialog', { name: 'Rebase?' })
+    .getByRole('button', { name: 'Rebase', exact: true })
     .click();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect

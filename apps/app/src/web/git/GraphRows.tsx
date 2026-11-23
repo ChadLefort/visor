@@ -1,7 +1,10 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git';
+import { errorText } from '@visor/ui/api';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { relativeTime } from '@visor/ui/display-time';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Loading } from '@visor/ui/ui';
 import { GripVertical } from 'lucide-react';
 import {
   type CSSProperties,
@@ -312,6 +315,36 @@ const useGraphContext = (
   return { graph, popover };
 };
 
+// The table's column names, on the rows' own grid.
+const GraphColumns: FC = () => (
+  <div className="git-graph-columns" aria-hidden="true">
+    <span>Graph</span>
+    <span>Commit</span>
+    <span>Author</span>
+    <span>Date</span>
+    <span>SHA</span>
+  </div>
+);
+
+type GraphEmptyProps = {
+  graph: ReturnType<typeof useGraphPages>['graph'];
+  filters: GraphFilters;
+};
+
+// No rows yet: still reading, a read that failed, or a history or filter with nothing in it.
+const GraphEmpty: FC<GraphEmptyProps> = ({ graph, filters }) => {
+  if (graph.isPending) return <Loading label="Reading the history" />;
+
+  if (graph.error)
+    return <ErrorNotice retry={() => void graph.refetch()}>{errorText(graph.error)}</ErrorNotice>;
+
+  return (
+    <p className="git-note">
+      {filters.author || filters.focus ? 'No commits match these filters.' : 'No commits yet.'}
+    </p>
+  );
+};
+
 /** The commit graph, a page at a time as it scrolls, with only the rows in view drawn. */
 export const GraphRows: FC<GraphRowsProps> = ({
   target,
@@ -339,6 +372,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
         data-variant={variant}
         style={{ '--git-graph-width': `${lanes * LANE_WIDTH}px` } as CSSProperties}
       >
+        {variant === 'table' && <GraphColumns />}
         {hidden > 0 && (
           <p className="git-graph-overflow">
             +{hidden} {hidden === 1 ? 'branch' : 'branches'} folded into the last lane
@@ -355,7 +389,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
               if (row) onOpen(row);
             }}
             dragAndDropHooks={dragAndDropHooks}
-            renderEmptyState={() => (graph.isPending ? 'Reading the history…' : 'No commits')}
+            renderEmptyState={() => <GraphEmpty graph={graph} filters={filters} />}
           >
             <Collection
               items={rows}

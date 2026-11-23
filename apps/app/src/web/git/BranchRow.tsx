@@ -28,7 +28,9 @@ const Distance: FC<DistanceProps> = ({ distance }) => (
 
 type BranchActionsProps = { status: GitStatus; run: (action: GitAction) => unknown };
 
-/** Pull, Push and Rebase onto the default branch, as the branch stands. */
+type BranchRowProps = BranchActionsProps;
+
+/** Pull, Push and Rebase onto the default branch, as the branch stands: a branch with all of it can't. */
 const BranchActions: FC<BranchActionsProps> = ({ status, run }) => {
   const { branch, upstream, defaultBranch, remotes } = status;
   const remote = upstream?.name.split('/')[0] ?? remotes[0];
@@ -48,7 +50,11 @@ const BranchActions: FC<BranchActionsProps> = ({ status, run }) => {
         Push{upstream?.ahead ? ` ${upstream.ahead}` : ''}
       </Button>
       {defaultBranch && branch !== defaultBranch && (
-        <Button className="button" onPress={() => run({ kind: 'rebase', onto: defaultBranch })}>
+        <Button
+          className="button"
+          isDisabled={status.main?.behind === 0}
+          onPress={() => run({ kind: 'rebase', onto: defaultBranch })}
+        >
           <GitPullRequestArrow size={15} aria-hidden="true" />
           Rebase onto {defaultBranch}
         </Button>
@@ -56,8 +62,6 @@ const BranchActions: FC<BranchActionsProps> = ({ status, run }) => {
     </div>
   );
 };
-
-type BranchRowProps = BranchActionsProps;
 
 /** The checked-out branch, opening where it stands against its upstream and the default branch. */
 export const BranchRow: FC<BranchRowProps> = ({ status, run }) => {
@@ -73,24 +77,36 @@ export const BranchRow: FC<BranchRowProps> = ({ status, run }) => {
       </Button>
       <Popover className="popover git-branch-popover" placement="bottom start">
         <Dialog aria-label="Where this branch stands">
-          <Heading slot="title" className="mono git-branch-name">
-            {name}
-          </Heading>
-          <dl className="git-branch-distances">
-            {[status.upstream, status.main].map(
-              (distance) =>
-                distance && (
-                  <div key={distance.name}>
-                    <dt className="mono">{distance.name}</dt>
-                    <dd>
-                      <Distance distance={distance} />
-                    </dd>
-                  </div>
-                ),
-            )}
-          </dl>
-          {!status.upstream && <p>This branch has no upstream yet. Push sets one.</p>}
-          <BranchActions status={status} run={run} />
+          {({ close }) => (
+            <>
+              <Heading slot="title" className="mono git-branch-name">
+                {name}
+              </Heading>
+              <dl className="git-branch-distances">
+                {[status.upstream, status.main].map(
+                  (distance) =>
+                    distance && (
+                      <div key={distance.name}>
+                        <dt className="mono">{distance.name}</dt>
+                        <dd>
+                          <Distance distance={distance} />
+                        </dd>
+                      </div>
+                    ),
+                )}
+              </dl>
+              {!status.upstream && <p>This branch has no upstream yet. Push sets one.</p>}
+              {/* The popover gives way to the action's own preview or toast. */}
+              <BranchActions
+                status={status}
+                run={(action) => {
+                  close();
+
+                  return run(action);
+                }}
+              />
+            </>
+          )}
         </Dialog>
       </Popover>
     </DialogTrigger>

@@ -61,9 +61,15 @@ const placeOf = (path: string, files: Map<string, Entry>, compared: boolean) => 
 };
 
 // A clicked row keeps the tree's focus without the keyboard's ring, as the app's other controls do.
-const FOCUS_CSS = `
+// A narrow tree cuts the file's name before its line counts, which otherwise lose their start.
+const ROW_CSS = `
   [data-type='item'][data-item-focused='true']:not(:focus-visible)::before {
     outline: none;
+  }
+
+  [data-item-section='decoration'] {
+    flex: 0 0 auto;
+    margin-left: auto;
   }
 `;
 
@@ -89,7 +95,7 @@ export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen, compared 
     })),
     initialExpansion: 'open',
     flattenEmptyDirectories: true,
-    unsafeCSS: TREE_CSS + FOCUS_CSS,
+    unsafeCSS: TREE_CSS + ROW_CSS,
     composition: {
       contextMenu: {
         enabled: true,

@@ -33,8 +33,24 @@
   grid-template-columns: var(--git-graph-width) minmax(0, 1fr);
 }
 
+.git-graph[data-variant='table'] {
+  --git-graph-columns: var(--git-graph-width) minmax(0, 1fr) 11rem 5rem 5rem;
+}
+
 .git-graph[data-variant='table'] .git-graph-row {
-  grid-template-columns: var(--git-graph-width) minmax(0, 1fr) 11rem 5rem 5rem;
+  grid-template-columns: var(--git-graph-columns);
+}
+
+/* Beside Code's sidebar and Git, the author narrows to their avatar, so the subject keeps room. */
+@container git-graph-view (max-width: 720px) {
+  .git-graph[data-variant='table'] {
+    --git-graph-columns: var(--git-graph-width) minmax(0, 1fr) 1.5rem 3.5rem 4.5rem;
+  }
+
+  .git-graph-author > .git-graph-name,
+  .git-graph-columns > :nth-child(3) {
+    display: none;
+  }
 }
 
 .git-graph-row[data-hovered],
@@ -279,10 +295,12 @@ button.git-pill:focus-visible {
   width: 100%;
 }
 
+/* What to do instead, apart from Cancel and the action it can't take. */
 .git-preview-alternatives {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: var(--space-2);
+  margin-bottom: var(--space-4);
 }
 
 .git-preview-list h3 {
@@ -342,8 +360,7 @@ button.git-pill:focus-visible {
   outline: none;
 }
 
-/* The branch and, in a chat, its comparison, as one row of controls under the tabs. */
-/* The bar's height, as the hunk bar beside it in the Git window has, so the second rows line up. */
+/* The branch, under the tabs, as tall as the hunk bar beside it in the Git window, so the rows line up. */
 .git-panel-head {
   display: flex;
   align-items: center;
@@ -463,14 +480,38 @@ button.git-pill:focus-visible {
   font-size: var(--text-md);
 }
 
+.git-branch-distances {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 .git-branch-distances > div {
   display: flex;
   justify-content: space-between;
+  gap: var(--space-3);
   margin: 0;
 }
 
+.git-branch-distances dt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .git-branch-distances dd {
+  flex-shrink: 0;
   margin: 0;
+}
+
+.git-branch-popover p {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .git-branch-actions,
@@ -670,7 +711,7 @@ button.git-pill:focus-visible {
 
 .git-graph-search {
   display: flex;
-  flex: 1 1 14rem;
+  flex: 1 1 10rem;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
@@ -780,6 +821,10 @@ button.git-pill:focus-visible {
   justify-content: space-between;
 }
 
+.git-graph-view {
+  container: git-graph-view / inline-size;
+}
+
 .git-graph-view,
 .git-change-view,
 .git-commit-view {
@@ -790,9 +835,10 @@ button.git-pill:focus-visible {
   min-height: 0;
 }
 
-.git-graph-head {
+/* The table's column names, on the rows' own grid, so each sits over its column. */
+.git-graph-columns {
   display: grid;
-  grid-template-columns: var(--git-graph-width, 8rem) minmax(0, 1fr) 11rem 5rem 5rem;
+  grid-template-columns: var(--git-graph-columns);
   gap: var(--space-2);
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--border);
@@ -817,6 +863,13 @@ button.git-pill:focus-visible {
   background: var(--info-soft);
   color: var(--muted);
   font-size: var(--text-xs);
+}
+
+.git-view-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .git-hunk-bar code {
@@ -903,6 +956,8 @@ button.git-pill:focus-visible {
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .git-added {
@@ -924,12 +979,12 @@ button.git-pill:focus-visible {
   min-height: 0;
 }
 
-/* Git beside the diff, as wide as the conversation's panel, which it resizes with. */
 /* At the toolbar's far end, mirroring Files at its start. */
 .git-window-panel-toggle {
   margin-left: auto;
 }
 
+/* Git beside the diff, as wide as the conversation's panel, which it resizes with. */
 .git-window-side {
   position: relative;
   display: flex;
@@ -996,8 +1051,9 @@ button.git-pill:focus-visible {
   flex-shrink: 0;
 }
 
-/* In the narrow panel, labels give way before the author and date do. */
-.git-graph-meta > .git-pill:not([data-kind='head'], [data-kind='more']) {
+/* Labels give way before the author and date do, and in the table before the subject. */
+:is(.git-graph-meta, .git-graph[data-variant='table'] .git-graph-subject)
+  > .git-pill:not([data-kind='head'], [data-kind='more']) {
   flex-shrink: 1;
   min-width: 2.5rem;
 }

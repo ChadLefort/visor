@@ -117,13 +117,6 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit }) => {
           />
         </div>
       )}
-      <div className="git-graph-head" aria-hidden="true">
-        <span>Graph</span>
-        <span>Commit</span>
-        <span>Author</span>
-        <span>Date</span>
-        <span>SHA</span>
-      </div>
       <GraphRows
         target={target}
         filters={search.filters}
