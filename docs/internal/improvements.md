@@ -49,6 +49,16 @@ What stands in the way today:
 
 It also fixes a launch flash. The native window fill (`electrobun-host.ts`), the desktop launch page (`apps/app/src/desktop/launch-page.ts`) and the launch intro (`apps/app/src/web/pwa/launch-intro.ts`) paint One Dark's panel color, `LAUNCH_BACKGROUND`, until the app's cached theme loads, so an owner with a light theme sees dark first, then a fade through grey. With the theme in the file, the desktop host reads it as the window opens and paints the theme's panel and accent from the first frame. Without this work, a smaller fix: the page sends the host its theme's panel and accent whenever it draws a theme for real, and the host saves them beside `desktop-window.json` for the next launch.
 
+### Basic Git in Visor
+
+Some owners will want everyday Git without leaving Visor. Chad's own habit is lazygit or asking an agent, so this sits behind the iPhone sites viewer in priority.
+
+- **Changes:** this worktree's files as staged and unstaged, staged or unstaged per file or per change inside a file, then a commit message and Commit.
+- **History:** the branch's commits as a list with a simple graph. A commit opens in the diff viewer the app already has.
+- **Both apps:** a pane on the web, hosted by the iPhone app as the diff viewer is, with native chrome and sheets.
+
+Pierre has no Git package: `@pierre/diffs` and `@pierre/trees` draw what Visor's server reads from Git, which it already runs for diffs and worktrees. The server owns every Git action, through the same sandbox and owner checks as an agent's Git tools.
+
 ### Proactive agents
 
 Agents should be able to start useful work on their own instead of waiting to be told. Crons can already continue a chat, and a pause switch and daily spend cap cover crons and the heartbeat. What's left builds on the existing cron and conversation systems:
