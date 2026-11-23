@@ -1,10 +1,17 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git';
-import { type ContextMenuSections, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { relativeTime } from '@visor/ui/display-time';
-import { copyText } from '@visor/ui/useCopy';
-import { Copy, GitCommitHorizontal, GripVertical } from 'lucide-react';
-import { type CSSProperties, type FC, useEffect, useEffectEvent, useRef } from 'react';
+import { GripVertical } from 'lucide-react';
+import {
+  type CSSProperties,
+  type FC,
+  use,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import {
   Button,
   Collection,
@@ -21,19 +28,24 @@ import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 import type { GitActions } from './git-actions';
 import { type GraphFilters, graphQuery, graphStartsOver } from './git-api';
 import { LANE_WIDTH } from './graph-cell';
-import { COMMIT_TYPE, GraphDropsContext, joinCommit, reorderCommit } from './graph-drops';
+import {
+  GraphContext,
+  type GraphContextValue,
+  type GraphFocus,
+  type GraphOffer,
+  pointOf,
+} from './graph-context';
+import { COMMIT_TYPE, type Dragged, joinDrops, reorderCommit } from './graph-drops';
+import { commitMenu } from './graph-menus';
+import { useGraphOffers } from './graph-offers';
+import { type GraphVariant, variantFilters } from './graph-variant';
+import { GraphActionPopover } from './GraphActionPopover';
 import { GraphCell } from './GraphCell';
 import { RowPills } from './Pill';
 
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
-/** The panel's two-line rows, or the Graph tab's one-line table rows. */
-export type GraphVariant = 'panel' | 'table';
-
 const ROW_HEIGHT: Record<GraphVariant, number> = { panel: 58, table: 40 };
-
-/** Lanes each variant asks the server for; past them, lines fold into "+N". */
-const LANE_CAP: Record<GraphVariant, number> = { panel: 6, table: 16 };
 
 const useGraphPages = (
   target: GitTarget,
@@ -64,65 +76,111 @@ const useGraphPages = (
 
   return {
     graph,
+    search: pages[0]?.search,
     rows: pages.flatMap((page) => page.rows),
     lanes: Math.max(1, ...pages.map((page) => page.lanes)),
     hidden: Math.max(0, ...pages.map((page) => page.hidden)),
   };
 };
 
-const useCommitDrags = (
-  rows: readonly GitGraphRow[],
-  status: GitStatus | undefined,
-  actions: GitActions | undefined,
-) => {
-  const dragging = useRef<string>(undefined);
+const rowElement = (key: unknown) =>
+  document.querySelector(`.git-graph-row[data-key="${CSS.escape(String(key))}"]`);
+
+// The branch's own commits reorder or join by dragging one onto another; any commit drags onto a
+// branch's label to cherry-pick it there.
+const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue | undefined) => {
   const own = (id: unknown) => rows.some((row) => row.id === id && row.own);
+  const moving = graph?.dragging?.type === 'commit' ? graph.dragging.id : undefined;
 
   return useDragAndDrop<GitGraphRow>({
-    isDisabled: !status || !actions,
+    isDisabled: !graph,
     getItems: (keys) =>
       [...keys].map((key) => ({
         [COMMIT_TYPE]: String(key),
         'text/plain': String(key).slice(0, 7),
       })),
+    renderDragPreview: (items) => {
+      const id = items[0]?.[COMMIT_TYPE];
+      const row = rows.find((each) => each.id === id);
+
+      return (
+        <span className="git-drag-preview">
+          <span className="mono">{row?.short}</span> {row?.subject}
+        </span>
+      );
+    },
     onDragStart: ({ keys }) => {
-      dragging.current = String([...keys][0]);
+      const id = String([...keys][0]);
+
+      graph?.setDragging({ type: 'commit', id, short: id.slice(0, 7) });
     },
-    onDragEnd: () => {
-      dragging.current = undefined;
-    },
+    onDragEnd: () => graph?.setDragging(undefined),
     acceptedDragTypes: [COMMIT_TYPE],
     getDropOperation: (target) =>
-      target.type === 'item' && own(target.key) && own(dragging.current) ? 'move' : 'cancel',
+      target.type === 'item' && own(target.key) && own(moving) && target.key !== moving
+        ? 'move'
+        : 'cancel',
     onReorder: ({ keys, target }) => {
       const moved = String([...keys][0]);
 
       const action =
-        status && target.dropPosition !== 'on'
-          ? reorderCommit(rows, status, moved, String(target.key), target.dropPosition)
+        graph && target.dropPosition !== 'on'
+          ? reorderCommit(rows, graph.status, moved, String(target.key), target.dropPosition)
           : undefined;
 
-      if (action) void actions?.run(action);
+      if (action)
+        graph?.offer({
+          at: pointOf(rowElement(target.key)),
+          title: `Move ${moved.slice(0, 7)}`,
+          action,
+        });
     },
     onItemDrop: ({ target }) => {
-      const moved = dragging.current;
       const into = String(target.key);
 
-      if (!status || !moved || target.dropPosition !== 'on' || moved === into) return;
+      if (!graph || !moving || target.dropPosition !== 'on' || moving === into) return;
 
-      const squash = joinCommit(rows, status, moved, into, 'squash');
-      const fixup = joinCommit(rows, status, moved, into, 'fixup');
+      const options = joinDrops(rows, graph.status, moving, into);
 
-      if (squash && fixup)
-        actions?.choose({
-          title: 'Join these commits',
-          options: [
-            { label: 'Squash, keeping both messages', action: squash },
-            { label: 'Fix up, keeping only its message', action: fixup },
-          ],
+      if (options.length)
+        graph.offer({
+          at: pointOf(rowElement(target.key)),
+          title: `Join ${moving.slice(0, 7)} into ${into.slice(0, 7)}`,
+          options,
         });
     },
   });
+};
+
+// Brings a search's current match into view, reading pages until its row has come.
+const useJump = (
+  jump: { id: string; row: number } | undefined,
+  loaded: number,
+  graph: ReturnType<typeof useGraphPages>['graph'],
+  rowHeight: number,
+) => {
+  const list = useRef<HTMLDivElement>(null);
+
+  const more = useEffectEvent(() => {
+    if (graph.hasNextPage && !graph.isFetchingNextPage) void graph.fetchNextPage();
+  });
+
+  useEffect(() => {
+    if (!jump) return;
+
+    if (jump.row >= loaded) {
+      more();
+
+      return;
+    }
+
+    const scroller = list.current;
+
+    if (scroller)
+      scroller.scrollTop = Math.max(0, (jump.row + 0.5) * rowHeight - scroller.clientHeight / 2);
+  }, [jump, loaded, rowHeight]);
+
+  return list;
 };
 
 type GraphRowProps = { row: GitGraphRow; lanes: number; variant: GraphVariant };
@@ -163,12 +221,46 @@ const TableRow: FC<GraphRowProps> = ({ row, lanes }) => (
   </>
 );
 
-const rowMenu = (row: GitGraphRow, onOpen: (row: GitGraphRow) => void): ContextMenuSections => [
-  [
-    { id: 'open', label: 'Open commit', icon: GitCommitHorizontal, onAction: () => onOpen(row) },
-    { id: 'copy', label: 'Copy SHA', icon: Copy, onAction: () => void copyText(row.id) },
-  ],
-];
+type GraphRowItemProps = GraphRowProps & {
+  current: boolean;
+  match: boolean;
+  jumped: boolean;
+  onOpen: (row: GitGraphRow) => void;
+};
+
+const GraphRowItem: FC<GraphRowItemProps> = ({ current, match, jumped, onOpen, ...shown }) => {
+  const { row, variant } = shown;
+  const graph = use(GraphContext);
+  const openMenu = useContextMenu();
+  const Row = variant === 'panel' ? PanelRow : TableRow;
+
+  return (
+    <GridListItem
+      id={row.id}
+      textValue={row.subject}
+      className="git-graph-row"
+      data-current={current || undefined}
+      data-dim={row.dim || undefined}
+      data-match={match || undefined}
+      data-jump={jumped || undefined}
+      data-context-menu
+      onContextMenu={(event) => {
+        if (graph)
+          openMenu?.(
+            event,
+            commitMenu(row, { at: { x: event.clientX, y: event.clientY }, graph }, () =>
+              onOpen(row),
+            ),
+          );
+      }}
+    >
+      <Button slot="drag" className="git-drag" aria-label={`Move ${row.short}`} isDisabled={!graph}>
+        <GripVertical size={12} />
+      </Button>
+      <Row {...shown} />
+    </GridListItem>
+  );
+};
 
 type GraphRowsProps = {
   target: GitTarget;
@@ -177,9 +269,30 @@ type GraphRowsProps = {
   label: string;
   selected?: string;
   onOpen: (row: GitGraphRow) => void;
-  /** With these, pills and the branch's own commits take drops. */
+  /** With these, pills and the branch's own commits take drops, and rows and labels menus. */
   status?: GitStatus;
   actions?: GitActions;
+  /** A search's current match, brought into view. */
+  jump?: { id: string; row: number };
+  /** With this, a branch's menu focuses the graph on it. */
+  focus?: GraphFocus;
+};
+
+// What rows and labels share: the checkout's status, what's being dragged, and the popover.
+const useGraphContext = (
+  status: GitStatus | undefined,
+  actions: GitActions | undefined,
+  focus: GraphFocus | undefined,
+) => {
+  const [dragging, setDragging] = useState<Dragged>();
+  const { offer, popover } = useGraphOffers(actions);
+
+  const graph: GraphContextValue | undefined =
+    status && actions
+      ? { status, dragging, setDragging, offer: (asked: GraphOffer) => offer(asked), focus }
+      : undefined;
+
+  return { graph, popover };
 };
 
 /** The commit graph, a page at a time as it scrolls, with only the rows in view drawn. */
@@ -191,17 +304,19 @@ export const GraphRows: FC<GraphRowsProps> = ({
   onOpen,
   status,
   actions,
+  jump,
+  focus,
   ...props
 }) => {
-  const filters = { ...props.filters, lanes: LANE_CAP[variant] };
-  const { graph, rows, lanes, hidden } = useGraphPages(target, filters, status?.head);
-  const { dragAndDropHooks } = useCommitDrags(rows, status, actions);
-  const Row = variant === 'panel' ? PanelRow : TableRow;
-  const drops = status && actions ? { status, actions } : undefined;
-  const openMenu = useContextMenu();
+  const filters = variantFilters(props.filters, variant);
+  const { graph, search, rows, lanes, hidden } = useGraphPages(target, filters, status?.head);
+  const context = useGraphContext(status, actions, focus);
+  const { dragAndDropHooks } = useCommitDrags(rows, context.graph);
+  const list = useJump(jump, rows.length, graph, ROW_HEIGHT[variant]);
+  const matches = new Set(search?.matches.map(({ id }) => id));
 
   return (
-    <GraphDropsContext value={drops}>
+    <GraphContext value={context.graph}>
       <div
         className="git-graph"
         data-variant={variant}
@@ -214,6 +329,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
         )}
         <Virtualizer layout={ListLayout} layoutOptions={{ rowHeight: ROW_HEIGHT[variant] }}>
           <GridList
+            ref={list}
             aria-label={label}
             className="git-graph-rows"
             onAction={(key) => {
@@ -224,26 +340,20 @@ export const GraphRows: FC<GraphRowsProps> = ({
             dragAndDropHooks={dragAndDropHooks}
             renderEmptyState={() => (graph.isPending ? 'Reading the history…' : 'No commits')}
           >
-            <Collection items={rows}>
+            <Collection
+              items={rows}
+              dependencies={[jump?.id, selected, search, context.graph?.status]}
+            >
               {(row) => (
-                <GridListItem
-                  id={row.id}
-                  textValue={row.subject}
-                  className="git-graph-row"
-                  data-current={row.id === selected || undefined}
-                  data-context-menu
-                  onContextMenu={(event) => openMenu?.(event, rowMenu(row, onOpen))}
-                >
-                  <Button
-                    slot="drag"
-                    className="git-drag"
-                    aria-label={`Move ${row.short}`}
-                    isDisabled={!drops}
-                  >
-                    <GripVertical size={12} />
-                  </Button>
-                  <Row row={row} lanes={lanes} variant={variant} />
-                </GridListItem>
+                <GraphRowItem
+                  row={row}
+                  lanes={lanes}
+                  variant={variant}
+                  current={row.id === selected}
+                  match={matches.has(row.id)}
+                  jumped={row.id === jump?.id}
+                  onOpen={onOpen}
+                />
               )}
             </Collection>
             <GridListLoadMoreItem
@@ -256,7 +366,8 @@ export const GraphRows: FC<GraphRowsProps> = ({
             />
           </GridList>
         </Virtualizer>
+        {context.popover && <GraphActionPopover state={context.popover} />}
       </div>
-    </GraphDropsContext>
+    </GraphContext>
   );
 };

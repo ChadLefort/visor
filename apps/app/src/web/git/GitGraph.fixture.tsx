@@ -8,7 +8,8 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import './assets/git.css';
 
-import { GraphRows, type GraphVariant } from './GraphRows';
+import type { GraphVariant } from './graph-variant';
+import { GraphRows } from './GraphRows';
 
 const variant: GraphVariant =
   new URLSearchParams(location.search).get('variant') === 'table' ? 'table' : 'panel';

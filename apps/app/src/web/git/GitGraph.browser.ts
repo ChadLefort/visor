@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
@@ -81,4 +81,236 @@ test('a graph whose refs moved while it scrolled starts again from its first pag
     .poll(() => backend.graphPages.filter((search) => !search.includes('cursor')).length)
     .toBe(2);
   await expect(rows(page).first()).toBeVisible();
+});
+
+// The Graph tab as Code opens it, beside the panel, on the demo's shared answers.
+const openGraph = async (
+  page: Page,
+  openFixture: (url: URL, options?: { search?: string }) => Promise<void>,
+) => {
+  const backend = gitBackend();
+
+  await fakeBackend(page, backend.handle);
+  await openFixture(new URL('./GitPanel.fixture.tsx', import.meta.url), {
+    search: '?view=/git/graph',
+  });
+
+  const graph = page.getByRole('region', { name: 'Graph' });
+
+  await expect(graph.locator('.git-graph-row').first()).toBeVisible();
+
+  return { backend, graph };
+};
+
+const label = (graph: Locator, name: string) => graph.locator(`.git-pill[title="${name}"]`);
+
+const posted = (backend: ReturnType<typeof gitBackend>, path: string) =>
+  backend.requests.filter((request) => request.path === path).map(({ body }) => body);
+
+const graphQueries = (backend: ReturnType<typeof gitBackend>) =>
+  backend.graphPages.map((search) => new URLSearchParams(search));
+
+// A mouse drag, pressed off the middle: React Aria takes a press dead in the middle of an element
+// for a screen reader's, and starts its keyboard drag instead.
+const drag = async (page: Page, from: Locator, to: Locator) => {
+  const [start, end] = await Promise.all([from.boundingBox(), to.boundingBox()]);
+
+  if (!start || !end) throw new Error('What to drag isn’t showing.');
+
+  await page.mouse.move(start.x + 12, start.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(end.x + 12, end.y + 5, { steps: 4 });
+  await page.mouse.up();
+};
+
+test('a branch dropped on another opens its actions beside the target, previews one in place, and Confirm runs it', async ({
+  page,
+  openFixture,
+}) => {
+  const { backend, graph } = await openGraph(page, openFixture);
+  const target = label(graph, 'TEST-433-sign-in-copy');
+
+  await drag(page, label(graph, 'TEST-431-add-greeting-banner'), target);
+
+  const popover = page.getByRole('dialog', {
+    name: 'TEST-431-add-greeting-banner onto TEST-433-sign-in-copy',
+  });
+
+  await expect(popover.getByRole('menuitem')).toHaveText([
+    'Rebase onto TEST-433-sign-in-copy',
+    'Merge into TEST-433-sign-in-copy',
+    'Fast-forward TEST-433-sign-in-copy',
+  ]);
+
+  const [at, opened] = await Promise.all([target.boundingBox(), popover.boundingBox()]);
+
+  expect(Math.abs((opened?.x ?? 0) - (at?.x ?? 0))).toBeLessThan(24);
+  expect(Math.abs((opened?.y ?? 0) - ((at?.y ?? 0) + (at?.height ?? 0)))).toBeLessThan(24);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+  await popover.getByRole('menuitem', { name: 'Rebase onto TEST-433-sign-in-copy' }).click();
+  await expect(
+    popover.getByText('Rebase TEST-431-add-greeting-banner (2 commits) onto TEST-433-sign-in-copy'),
+  ).toBeVisible();
+  await expect(popover.getByRole('region', { name: 'It would stop on' })).toContainText(
+    'src/greeting.ts',
+  );
+  await popover.getByRole('button', { name: 'Confirm' }).click();
+  await expect
+    .poll(() => posted(backend, '/api/git/action'))
+    .toEqual([
+      {
+        action: { kind: 'rebase', onto: 'TEST-433-sign-in-copy' },
+        confirm: 'confirm-token',
+        override: false,
+      },
+    ]);
+  await expect(popover).toBeHidden();
+});
+
+test('a commit dropped on a branch offers cherry-picking it, and a branch on a remote branch a push', async ({
+  page,
+  openFixture,
+}) => {
+  const { backend, graph } = await openGraph(page, openFixture);
+
+  await drag(
+    page,
+    graph.getByText('TEST-431: Add the banner styles'),
+    label(graph, 'TEST-433-sign-in-copy'),
+  );
+  await page.getByRole('menuitem', { name: 'Cherry-pick onto TEST-433-sign-in-copy' }).click();
+  await expect.poll(() => posted(backend, '/api/git/preview').length).toBe(1);
+  await page.keyboard.press('Escape');
+  await drag(
+    page,
+    label(graph, 'TEST-431-add-greeting-banner'),
+    label(graph, 'origin/TEST-431-add-greeting-banner'),
+  );
+  await page.getByRole('menuitem', { name: 'Push to origin' }).click();
+  await expect.poll(() => posted(backend, '/api/git/preview').length).toBe(2);
+  expect(posted(backend, '/api/git/preview')).toEqual([
+    {
+      kind: 'cherry-pick',
+      commits: [expect.stringMatching(/^53e65e9/)],
+      onto: 'TEST-433-sign-in-copy',
+    },
+    { kind: 'push', branch: 'TEST-431-add-greeting-banner', remote: 'origin', force: false },
+  ]);
+});
+
+test('a branch drags from the keyboard: Enter picks it up, Tab finds a branch, Enter drops it there', async ({
+  page,
+  openFixture,
+}) => {
+  const { graph } = await openGraph(page, openFixture);
+  const target = label(graph, 'TEST-433-sign-in-copy');
+
+  await label(graph, 'TEST-431-add-greeting-banner').focus();
+  await page.keyboard.press('Enter');
+
+  for (let step = 0; step < 10; step++) {
+    await page.keyboard.press('Tab');
+
+    if (await target.evaluate((element) => element === document.activeElement)) break;
+  }
+
+  await expect(target).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page
+      .getByRole('dialog', { name: 'TEST-431-add-greeting-banner onto TEST-433-sign-in-copy' })
+      .getByRole('menuitem', { name: 'Rebase onto TEST-433-sign-in-copy' }),
+  ).toBeFocused();
+});
+
+test("a commit's menu offers what can be done with it, and its reset asks before it runs", async ({
+  page,
+  openFixture,
+}) => {
+  const { backend, graph } = await openGraph(page, openFixture);
+
+  await graph
+    .getByText('TEST-412: Show saved carts on the account page')
+    .click({ button: 'right' });
+  await expect(page.getByRole('menuitem')).toHaveText([
+    'Open commit',
+    'Check out this commit',
+    'Create branch here…',
+    'Merge into TEST-431-add-greeting-banner',
+    'Rebase TEST-431-add-greeting-banner onto 88f4470',
+    'Cherry-pick onto TEST-431-add-greeting-banner',
+    'Revert this commit',
+    'Reset TEST-431-add-greeting-banner to here',
+    'Copy SHA',
+  ]);
+  await page.getByRole('menuitem', { name: 'Reset TEST-431-add-greeting-banner to here' }).hover();
+  await page.getByRole('menuitem', { name: 'Hard, dropping changes' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Reset TEST-431-add-greeting-banner to 88f4470' }),
+  ).toBeVisible();
+  expect(posted(backend, '/api/git/preview')).toEqual([
+    { kind: 'reset', to: expect.stringMatching(/^88f4470/), mode: 'hard' },
+  ]);
+  expect(posted(backend, '/api/git/action')).toEqual([]);
+});
+
+test("a search by SHA counts the server's match, and Enter opens it", async ({
+  page,
+  openFixture,
+}) => {
+  const { graph } = await openGraph(page, openFixture);
+  const search = graph.getByRole('searchbox', { name: 'Search commits' });
+
+  await search.fill('nothing');
+  await expect(graph.getByRole('status')).toHaveText('No matches');
+  await search.fill('81458c8');
+  await expect(graph.getByRole('status')).toHaveText('1 of 1');
+  await search.press('Enter');
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
+    .toMatch(/^\/git\/commit\/81458c8/);
+});
+
+test('an author picked shows as a chip that asks the server for their commits, and goes when removed', async ({
+  page,
+  openFixture,
+}) => {
+  const { backend, graph } = await openGraph(page, openFixture);
+
+  await graph.getByRole('button', { name: 'All authors' }).click();
+  await page.getByRole('option', { name: /Doug Rattmann/ }).click();
+  await page.keyboard.press('Escape');
+
+  const chip = graph.getByRole('button', { name: 'Remove author Doug Rattmann' });
+
+  await expect(chip).toBeVisible();
+  await expect
+    .poll(() => graphQueries(backend).at(-1)?.getAll('author'))
+    .toEqual(['doug.rattmann@aperture.example']);
+  await chip.click();
+  await expect(chip).toBeHidden();
+  await expect.poll(() => graphQueries(backend).at(-1)?.has('author')).toBe(false);
+});
+
+test("a branch's menu focuses the graph on it, and Unfocus lets go", async ({
+  page,
+  openFixture,
+}) => {
+  const { backend, graph } = await openGraph(page, openFixture);
+
+  await label(graph, 'TEST-433-sign-in-copy').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Focus' }).click();
+  await expect(
+    graph.getByRole('button', { name: 'Remove focus TEST-433-sign-in-copy' }),
+  ).toBeVisible();
+  await expect
+    .poll(() => graphQueries(backend).at(-1)?.getAll('focus'))
+    .toEqual(['TEST-433-sign-in-copy']);
+  await label(graph, 'TEST-433-sign-in-copy').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Unfocus' }).click();
+  await expect(
+    graph.getByRole('button', { name: 'Remove focus TEST-433-sign-in-copy' }),
+  ).toBeHidden();
+  await expect.poll(() => graphQueries(backend).at(-1)?.has('focus')).toBe(false);
 });

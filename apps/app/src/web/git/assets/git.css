@@ -144,15 +144,140 @@
   font-weight: 600;
 }
 
-.git-pill[data-drop-target] {
-  outline: 2px solid var(--accent);
+button.git-pill {
+  background: transparent;
+  outline: none;
 }
 
-.git-pill[data-dragging] {
+button.git-pill:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* While something drags, each label it can land on says so, and the one under it says what for. */
+.git-pill[data-drop-valid] {
+  outline: 1px dashed var(--accent-border);
+  outline-offset: 1px;
+}
+
+.git-pill[data-drop-target] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  background: var(--accent-soft);
+}
+
+.git-drop-hint {
+  position: fixed;
+  z-index: 200;
+  transform: translateY(calc(-100% - 4px));
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.git-pill[data-dragging],
+.git-graph-row[data-dragging] {
   opacity: 0.5;
 }
 
-.git-choices,
+.git-drag-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 24rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.git-graph-row[data-dim] {
+  opacity: 0.45;
+}
+
+.git-graph-row[data-match] {
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
+}
+
+.git-graph-row[data-jump] {
+  background: color-mix(in srgb, var(--yellow) 22%, transparent);
+}
+
+/* The popover a drop or a menu opens, pinned where it was asked for. */
+.git-offer-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.git-offer {
+  width: min(360px, calc(100vw - 24px));
+}
+
+.git-offer-dialog {
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+.git-offer-title {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.git-offer-menu [role='menuitem'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.git-offer-note {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.git-offer-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.git-offer-preview p {
+  margin: 0;
+}
+
+.git-offer-actions,
+.git-offer-name {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.git-offer-name-field {
+  flex: 1;
+}
+
+.git-offer-name input {
+  width: 100%;
+}
+
 .git-preview-alternatives {
   display: flex;
   flex-direction: column;
@@ -535,6 +660,100 @@
   justify-content: flex-end;
 }
 
+.git-graph-search {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 32rem;
+}
+
+.git-graph-search > .search-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.git-search-count {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.git-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.git-filter-chip-label {
+  color: var(--dim);
+}
+
+.git-picker {
+  width: min(360px, calc(100vw - 24px));
+}
+
+.git-picker-list {
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.run-actions-menu.git-picker-list .git-ref-option {
+  grid-template-columns: 16px minmax(0, 1fr) auto 16px;
+}
+
+.run-actions-menu.git-picker-list .git-author-option {
+  grid-template-columns: 20px minmax(0, 1fr) auto 16px;
+}
+
+.git-author-option > :first-child {
+  grid-area: 1 / 1 / span 2;
+}
+
+.git-author-option > [slot='label'] {
+  grid-area: 1 / 2;
+}
+
+.git-author-option > [slot='description'] {
+  grid-area: 2 / 2;
+}
+
+.git-author-option > .filter-chip-count {
+  grid-area: 1 / 3 / span 2;
+}
+
+.git-author-option > .filter-option-check {
+  grid-area: 1 / 4 / span 2;
+}
+
+.git-ref-option [slot='label'],
+.git-author-option [slot='label'],
+.git-filter-chip > .mono {
+  min-width: 0;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.git-picker-list .filter-option-check {
+  display: flex;
+  color: var(--accent);
+}
+
+.git-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
 .git-history-bar,
 .git-view-bar {
   display: flex;
@@ -572,40 +791,6 @@
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 600;
-}
-
-.git-graph-search input {
-  width: 14rem;
-}
-
-.git-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.git-branch-picker {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: 22rem;
-  max-height: 26rem;
-  padding: var(--space-2);
-}
-
-.git-branch-picker [role='listbox'] {
-  overflow: auto;
-}
-
-.git-branch-option {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-}
-
-.git-branch-option[data-selected] {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 .git-change-hunks {

@@ -1,58 +1,120 @@
-import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useQuery } from '@tanstack/react-query';
 import type { GitGraphRow, GitTarget } from '@visor/shared/git';
-import { Button, Input } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls';
 import { X } from 'lucide-react';
 import { type FC, useState } from 'react';
-import { Checkbox, SearchField } from 'react-aria-components';
+import { ToggleButton } from 'react-aria-components';
 
+import { ClearFilters } from '@/web/shared/filters/FilterMenu';
+
+import { AuthorPicker, type PickedAuthor } from './AuthorPicker';
 import { BranchPicker } from './BranchPicker';
 import { useGitActions } from './git-actions';
 import { statusQuery } from './git-api';
 import { GitDialogs } from './GitDialogs';
+import { useGraphSearch } from './graph-search';
 import { GraphRows } from './GraphRows';
+import { GraphSearch } from './GraphSearch';
 import { useRowKeys } from './row-keys';
 import './assets/git.css';
 
+type FilterChipProps = { label: string; value: string; onRemove: () => void };
+
+const FilterChip: FC<FilterChipProps> = ({ label, value, onRemove }) => (
+  <Button
+    className="filter-chip git-filter-chip"
+    aria-label={`Remove ${label.toLowerCase()} ${value}`}
+    onPress={onRemove}
+  >
+    <span className="git-filter-chip-label">{label}</span>
+    <span className="mono">{value}</span>
+    <X size={13} aria-hidden="true" />
+  </Button>
+);
+
+const useGraphFilters = () => {
+  const [focus, setFocus] = useState<string[]>([]);
+  const [authors, setAuthors] = useState<PickedAuthor[]>([]);
+  const [remotes, setRemotes] = useState(true);
+  const [hide, setHide] = useState(false);
+
+  return {
+    focus,
+    setFocus,
+    toggleFocus: (name: string) =>
+      setFocus(focus.includes(name) ? focus.filter((other) => other !== name) : [...focus, name]),
+    authors,
+    setAuthors,
+    remotes,
+    setRemotes,
+    hide,
+    setHide,
+    filters: {
+      scope: 'all' as const,
+      remotes,
+      others: hide ? ('hide' as const) : ('dim' as const),
+      ...(focus.length ? { focus } : {}),
+      ...(authors.length ? { author: authors.map(({ email }) => email) } : {}),
+    },
+  };
+};
+
 type GraphViewProps = { target: GitTarget; onOpenCommit: (row: GitGraphRow) => void };
 
-/** Every branch's history in one graph, narrowed to some branches, without remotes, or by message. */
+/** Every branch's history in one graph: searched, focused on some branches, or by some authors. */
 export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit }) => {
-  const [refs, setRefs] = useState<string[]>([]);
-  const [remotes, setRemotes] = useState(true);
-  const [search, setSearch] = useState('');
-  const [query] = useDebouncedValue(search.trim(), { wait: 250 });
+  const graph = useGraphFilters();
+  const search = useGraphSearch(target, graph.filters, 'table');
   const status = useQuery(statusQuery(target));
   const actions = useGitActions(target);
   const rowKeys = useRowKeys();
+  const narrowed = graph.focus.length > 0 || graph.authors.length > 0;
 
   return (
     <section className="git-graph-view" aria-label="Graph" onKeyDown={rowKeys}>
       <header className="git-view-bar" role="toolbar" aria-label="Graph filters">
-        <BranchPicker target={target} selected={refs} onChange={setRefs} />
-        {refs.map((ref) => (
-          <Button
-            key={ref}
-            className="button git-chip mono"
-            aria-label={`Stop drawing ${ref}`}
-            onPress={() => setRefs(refs.filter((other) => other !== ref))}
-          >
-            {ref}
-            <X size={12} aria-hidden="true" />
-          </Button>
-        ))}
-        <SearchField
-          aria-label="Filter commits"
-          value={search}
-          onChange={setSearch}
-          className="git-graph-search"
+        <GraphSearch search={search} onOpen={onOpenCommit} />
+        <BranchPicker target={target} selected={graph.focus} onChange={graph.setFocus} />
+        <AuthorPicker target={target} selected={graph.authors} onChange={graph.setAuthors} />
+        <ToggleButton
+          className="filter-chip"
+          isSelected={graph.remotes}
+          onChange={graph.setRemotes}
         >
-          <Input placeholder="Filter commits" />
-        </SearchField>
-        <Checkbox isSelected={remotes} onChange={setRemotes} className="checkbox">
           Remotes
-        </Checkbox>
+        </ToggleButton>
       </header>
+      {narrowed && (
+        <div className="git-filter-chips" role="group" aria-label="Active filters">
+          <ToggleButton className="filter-chip" isSelected={graph.hide} onChange={graph.setHide}>
+            Hide others
+          </ToggleButton>
+          {graph.focus.map((name) => (
+            <FilterChip
+              key={name}
+              label="Focus"
+              value={name}
+              onRemove={() => graph.toggleFocus(name)}
+            />
+          ))}
+          {graph.authors.map((author) => (
+            <FilterChip
+              key={author.email}
+              label="Author"
+              value={author.name}
+              onRemove={() => graph.setAuthors(graph.authors.filter((other) => other !== author))}
+            />
+          ))}
+          <ClearFilters
+            active
+            onClear={() => {
+              graph.setFocus([]);
+              graph.setAuthors([]);
+              graph.setHide(false);
+            }}
+          />
+        </div>
+      )}
       <div className="git-graph-head" aria-hidden="true">
         <span>Graph</span>
         <span>Commit</span>
@@ -62,17 +124,14 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit }) => {
       </div>
       <GraphRows
         target={target}
-        filters={{
-          scope: 'all',
-          remotes,
-          ...(refs.length ? { ref: refs } : {}),
-          ...(query ? { query } : {}),
-        }}
+        filters={search.filters}
         variant="table"
         label="Commits"
         onOpen={onOpenCommit}
         status={status.data}
         actions={actions}
+        jump={search.jump}
+        focus={{ names: graph.focus, toggle: graph.toggleFocus }}
       />
       <GitDialogs {...actions.dialogs} />
     </section>

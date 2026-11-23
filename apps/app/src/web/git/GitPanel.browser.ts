@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
@@ -16,22 +16,6 @@ const open = async (
 
   return backend;
 };
-
-// A mouse drag, pressed off the middle: React Aria takes a press dead in the middle of an element
-// for a screen reader's, and starts its keyboard drag instead.
-const drag = async (page: Page, from: Locator, to: Locator) => {
-  const [start, end] = await Promise.all([from.boundingBox(), to.boundingBox()]);
-
-  if (!start || !end) throw new Error('What to drag isn’t showing.');
-
-  await page.mouse.move(start.x + 12, start.y + 5);
-  await page.mouse.down();
-  await page.mouse.move(end.x + 12, end.y + 5, { steps: 4 });
-  await page.mouse.up();
-};
-
-const previewed = (backend: ReturnType<typeof gitBackend>) =>
-  backend.requests.filter(({ path }) => path === '/api/git/preview').map(({ body }) => body);
 
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Git' });
 
@@ -103,31 +87,6 @@ test('a pull whose branches diverged offers the rebase and merge the server sugg
   await expect(confirm.getByText(/have both moved on/)).toBeVisible();
   await expect(confirm.getByRole('button', { name: 'Confirm' })).toBeDisabled();
   await expect(confirm.getByRole('button', { name: 'Rebase onto upstream' })).toBeVisible();
-});
-
-test("dragging the branch's pill onto another branch offers what it can do, then previews it", async ({
-  page,
-  openFixture,
-}) => {
-  const backend = await open(page, openFixture, '?tab=history');
-
-  const pill = (name: string) => panel(page).locator(`.git-pill[title="${name}"]`);
-
-  await drag(page, pill('TEST-431-add-greeting-banner'), pill('TEST-433-sign-in-copy'));
-  await page.getByRole('button', { name: 'Rebase onto TEST-433-sign-in-copy' }).click();
-
-  const confirm = page.getByRole('alertdialog', { name: 'Confirm' });
-
-  await expect(
-    confirm.getByText('Rebase TEST-431-add-greeting-banner (2 commits) onto TEST-433-sign-in-copy'),
-  ).toBeVisible();
-  await expect(confirm.getByRole('region', { name: 'It would stop on' })).toContainText(
-    'src/greeting.ts',
-  );
-  expect(backend.requests.find(({ path }) => path === '/api/git/preview')?.body).toEqual({
-    kind: 'rebase',
-    onto: 'TEST-433-sign-in-copy',
-  });
 });
 
 test('j and k move through the history, and Enter opens a commit in its tab', async ({
@@ -259,37 +218,6 @@ test('a merge stopped on conflicts waits for them, and Visor can be asked to res
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
     .toBe('chat:TEST-431');
-});
-
-test('a commit dropped on a branch previews cherry-picking it, and a branch on a remote branch a push', async ({
-  page,
-  openFixture,
-}) => {
-  const backend = await open(page, openFixture, '?tab=history');
-
-  const pill = (name: string) => panel(page).locator(`.git-pill[title="${name}"]`);
-
-  await drag(
-    page,
-    panel(page).getByText('TEST-431: Add the banner styles'),
-    pill('TEST-433-sign-in-copy'),
-  );
-  await expect.poll(() => previewed(backend).length).toBe(1);
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
-  await drag(
-    page,
-    pill('TEST-431-add-greeting-banner'),
-    pill('origin/TEST-431-add-greeting-banner'),
-  );
-  await expect.poll(() => previewed(backend).length).toBe(2);
-  expect(previewed(backend)).toEqual([
-    {
-      kind: 'cherry-pick',
-      commits: [expect.stringMatching(/^53e65e9/)],
-      onto: 'TEST-433-sign-in-copy',
-    },
-    { kind: 'push', branch: 'TEST-431-add-greeting-banner', remote: 'origin', force: false },
-  ]);
 });
 
 test('rows keep to their width: two labels at most, the subject always showing', async ({

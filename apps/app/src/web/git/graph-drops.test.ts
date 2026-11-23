@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { GitGraphRow } from '@visor/shared/git';
 
 import { fixtureStatus } from './git-backend.fixture';
-import { joinCommit, pillDrop, reorderCommit } from './graph-drops';
+import { joinCommit, pillDrops, reorderCommit } from './graph-drops';
 
 const row = (id: string, own: boolean): GitGraphRow => ({
   id,
@@ -48,34 +48,30 @@ test("a commit that is not one of the branch's own takes no rewrite", () => {
 });
 
 test('a branch dropped on a remote branch pushes it to that remote', () => {
-  const runs: unknown[] = [];
-
-  pillDrop(
-    { kind: 'remote', name: 'origin/main' },
-    { type: 'branch', name: 'TEST-431' },
-    fixtureStatus({ remotes: ['upstream', 'origin'] }),
-    { run: async (action) => void runs.push(action), choose: () => {} },
-  );
-
-  expect(runs).toEqual([{ kind: 'push', branch: 'TEST-431', remote: 'origin', force: false }]);
+  expect(
+    pillDrops(
+      { kind: 'remote', name: 'origin/main' },
+      { type: 'branch', name: 'TEST-431' },
+      fixtureStatus({ remotes: ['upstream', 'origin'] }),
+    ).map(({ action }) => action),
+  ).toEqual([{ kind: 'push', branch: 'TEST-431', remote: 'origin', force: false }]);
 });
 
 test("rebase is offered only for the checked-out branch, since it's the one a rebase moves", () => {
-  const titles: string[][] = [];
-
-  const actions = {
-    run: async () => {},
-    choose: ({ options }: { options: { label: string }[] }) =>
-      void titles.push(options.map(({ label }) => label)),
-  };
-
   const status = fixtureStatus({ branch: 'TEST-431' });
+  const main = { kind: 'branch', name: 'main' } as const;
 
-  pillDrop({ kind: 'branch', name: 'main' }, { type: 'branch', name: 'TEST-431' }, status, actions);
-  pillDrop({ kind: 'branch', name: 'main' }, { type: 'branch', name: 'TEST-433' }, status, actions);
+  const rebases = (name: string) =>
+    pillDrops(main, { type: 'branch', name }, status).some(
+      ({ action }) => action.kind === 'rebase',
+    );
 
-  expect(titles.map((labels) => labels.some((label) => label.startsWith('Rebase')))).toEqual([
-    true,
-    false,
-  ]);
+  expect([rebases('TEST-431'), rebases('TEST-433')]).toEqual([true, false]);
+});
+
+test('a tag, or a branch dropped on itself, takes no drop', () => {
+  const dragged = { type: 'branch', name: 'main' } as const;
+
+  expect(pillDrops({ kind: 'tag', name: 'v2.4.0' }, dragged, status)).toEqual([]);
+  expect(pillDrops({ kind: 'branch', name: 'main' }, dragged, status)).toEqual([]);
 });

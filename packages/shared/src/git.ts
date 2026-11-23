@@ -272,10 +272,15 @@ export type GitGraphPage = z.infer<typeof GitGraphPageSchema>;
 
 export const GIT_REF_KINDS = ['branch', 'remote', 'tag'] as const;
 
-export const GitRefsQuerySchema = z.object({
-  kind: z._default(z.enum(GIT_REF_KINDS), 'branch'),
+/** A searched list the server pages: what to look for, and where the last page ended. */
+export const GitAuthorsQuerySchema = z.object({
   query: z._default(z.string().check(z.maxLength(200)), ''),
   cursor: z.optional(z.string().check(z.maxLength(200))),
+});
+
+export const GitRefsQuerySchema = z.object({
+  kind: z._default(z.enum(GIT_REF_KINDS), 'branch'),
+  ...GitAuthorsQuerySchema.shape,
 });
 
 /** A branch, remote branch or tag, newest commit first. */
@@ -299,11 +304,6 @@ export const GitRefsPageSchema = z.object({
 });
 
 export type GitRefsPage = z.infer<typeof GitRefsPageSchema>;
-
-export const GitAuthorsQuerySchema = z.object({
-  query: z._default(z.string().check(z.maxLength(200)), ''),
-  cursor: z.optional(z.string().check(z.maxLength(200))),
-});
 
 /** Someone who authored commits on any branch, remote branch or tag, most commits first. */
 export const GitAuthorSchema = z.object({ ...GitPersonSchema.shape, commits: z.number() });

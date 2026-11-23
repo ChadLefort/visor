@@ -4,6 +4,7 @@ import {
   type GIT_SIDES,
   type GitAction,
   type GitActionRequest,
+  type GitAuthorsPage,
   type GitGraphQuery,
   type GitRefsPage,
   type GitTarget,
@@ -87,6 +88,15 @@ export const refsQuery = (target: GitTarget, kind: 'branch' | 'remote' | 'tag', 
     queryKey: [...gitKey(target), 'refs', kind, query],
     queryFn: ({ pageParam, signal }): Promise<GitRefsPage> =>
       read(GIT_ROUTES.refs, target, { kind, query, cursor: pageParam }, signal),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.cursor ?? undefined,
+  });
+
+export const authorsQuery = (target: GitTarget, query = '') =>
+  infiniteQueryOptions({
+    queryKey: [...gitKey(target), 'authors', query],
+    queryFn: ({ pageParam, signal }): Promise<GitAuthorsPage> =>
+      read(GIT_ROUTES.authors, target, { query, cursor: pageParam }, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.cursor ?? undefined,
   });

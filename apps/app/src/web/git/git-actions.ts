@@ -14,11 +14,7 @@ import { gitCalls, refreshGit } from './git-api';
 /** What runs without a preview: nothing is lost and history doesn't move. */
 const DIRECT = new Set<GitAction['kind']>(['stage', 'unstage', 'commit', 'continue']);
 
-/** A choice of actions to preview, like Merge or Rebase for a branch dropped on another. */
-export type GitChoice = { title: string; options: { label: string; action: GitAction }[] };
-
 type Asking =
-  | { kind: 'choice'; choice: GitChoice }
   | { kind: 'preview'; action: GitAction; preview: GitPreview }
   | { kind: 'agent'; request: GitActionRequest; message: string };
 
@@ -107,7 +103,14 @@ export const useGitActions = (target: GitTarget) => {
 
   return {
     run,
-    choose: (choice: GitChoice) => setAsking({ kind: 'choice', choice }),
+    /** What an action would do, for a preview shown in place, or nothing once a toast says why not. */
+    check: async (action: GitAction) =>
+      calls.preview(action).catch((error: unknown) => {
+        toast.error("Couldn't check what it would do", { error });
+      }),
+    /** Runs an action previewed in place, with that preview's confirm. */
+    confirmed: (action: GitAction, confirm: string | undefined) =>
+      act({ action, ...(confirm ? { confirm } : {}), override: false }),
     dialogs: { asking, pending, close: () => setAsking(undefined), confirm, run },
   };
 };

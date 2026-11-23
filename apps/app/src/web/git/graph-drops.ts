@@ -1,10 +1,10 @@
 import type { GitAction, GitGraphRow, GitPill, GitStatus } from '@visor/shared/git';
-import { createContext } from 'react';
-
-import type { GitActions } from './git-actions';
 
 export const COMMIT_TYPE = 'application/x-visor-git-commit';
 export const BRANCH_TYPE = 'application/x-visor-git-branch';
+
+/** An action a drop or a menu offers, with its label. */
+export type GraphOption = { label: string; action: GitAction };
 
 type Rewrite = Extract<GitAction, { kind: 'rewrite' }>;
 
@@ -58,58 +58,67 @@ export const joinCommit = (
   return rewrite(status, steps);
 };
 
+/** What a drag carries: a branch by its label, or a commit by its row. */
 export type Dragged =
   { type: 'branch'; name: string } | { type: 'commit'; id: string; short: string };
 
-/** What dropping a branch or a commit on a pill offers, or nothing when it means nothing there. */
-export const pillDrop = (
-  pill: GitPill,
-  dragged: Dragged,
-  status: GitStatus,
-  actions: Pick<GitActions, 'run' | 'choose'>,
-) => {
+/** What dropping a branch or a commit on a label offers, likeliest first; nothing where it means nothing. */
+export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): GraphOption[] => {
   if (pill.kind === 'remote' && dragged.type === 'branch') {
     const remote = status.remotes.find((name) => pill.name.startsWith(`${name}/`));
 
-    if (remote) void actions.run({ kind: 'push', branch: dragged.name, remote, force: false });
-
-    return;
+    return remote
+      ? [
+          {
+            label: `Push to ${remote}`,
+            action: { kind: 'push', branch: dragged.name, remote, force: false },
+          },
+        ]
+      : [];
   }
 
-  if (pill.kind !== 'branch') return;
+  if (pill.kind !== 'branch') return [];
 
-  if (dragged.type === 'commit') {
-    void actions.run({ kind: 'cherry-pick', commits: [dragged.id], onto: pill.name });
-
-    return;
-  }
-
-  if (dragged.name === pill.name) return;
-
-  actions.choose({
-    title: `${dragged.name} onto ${pill.name}`,
-    options: [
+  if (dragged.type === 'commit')
+    return [
       {
-        label: `Merge into ${pill.name}`,
-        action: { kind: 'merge', branch: dragged.name, into: pill.name },
+        label: `Cherry-pick onto ${pill.name}`,
+        action: { kind: 'cherry-pick', commits: [dragged.id], onto: pill.name },
       },
-      ...(dragged.name === status.branch
-        ? [
-            {
-              label: `Rebase onto ${pill.name}`,
-              action: { kind: 'rebase', onto: pill.name } as const,
-            },
-          ]
-        : []),
-      {
-        label: `Fast-forward ${pill.name}`,
-        action: { kind: 'fast-forward', branch: pill.name, to: dragged.name },
-      },
-    ],
-  });
+    ];
+
+  if (dragged.name === pill.name) return [];
+
+  return [
+    ...(dragged.name === status.branch
+      ? [
+          {
+            label: `Rebase onto ${pill.name}`,
+            action: { kind: 'rebase', onto: pill.name } as const,
+          },
+        ]
+      : []),
+    {
+      label: `Merge into ${pill.name}`,
+      action: { kind: 'merge', branch: dragged.name, into: pill.name },
+    },
+    {
+      label: `Fast-forward ${pill.name}`,
+      action: { kind: 'fast-forward', branch: pill.name, to: dragged.name },
+    },
+  ];
 };
 
-/** What the graph's pills need to take drops: the checkout's status and the actions to preview. */
-export type GraphDrops = { status: GitStatus; actions: Pick<GitActions, 'run' | 'choose'> };
-
-export const GraphDropsContext = createContext<GraphDrops | undefined>(undefined);
+/** What one of the branch's own commits dropped on another offers. */
+export const joinDrops = (
+  rows: readonly GitGraphRow[],
+  status: GitStatus,
+  moved: string,
+  into: string,
+): GraphOption[] =>
+  (
+    [
+      ['Squash, keeping both messages', joinCommit(rows, status, moved, into, 'squash')],
+      ['Fix up, keeping only its message', joinCommit(rows, status, moved, into, 'fixup')],
+    ] as const
+  ).flatMap(([label, action]) => (action ? [{ label, action }] : []));

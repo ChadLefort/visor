@@ -3,6 +3,7 @@ import {
   GIT_ROUTES,
   type GitAction,
   type GitActionRequest,
+  GitAuthorsPageSchema,
   GitCommitSchema,
   GitFileDiffSchema,
   GitGraphPageSchema,
@@ -31,6 +32,10 @@ const SHARED = {
   stopped: GitStatusSchema.parse(fixtures.stoppedStatus),
   file: GitFileDiffSchema.parse(fixtures.file),
   graph: GitGraphPageSchema.parse(fixtures.graph),
+  searched: GitGraphPageSchema.parse(fixtures.graphs.search),
+  focused: GitGraphPageSchema.parse(fixtures.graphs.focus),
+  byAuthor: GitGraphPageSchema.parse(fixtures.graphs.author),
+  authors: GitAuthorsPageSchema.parse(fixtures.authors),
   commit: GitCommitSchema.parse(fixtures.commit),
   refs: GitRefsPageSchema.parse(fixtures.refs),
   previews: {
@@ -46,20 +51,23 @@ export const fixtureStatus = (overrides: Partial<GitStatus> = {}, stopped = fals
   ...overrides,
 });
 
+/**
+ * The server's answer for the filters asked: its search for the demo's third commit by SHA, its
+ * focus on TEST-433, or Chell's commits alone. Other searches find nothing.
+ */
 const smallGraph = (url: URL) => {
-  const query = url.searchParams.get('query')?.toLowerCase();
+  const query = url.searchParams.get('query');
 
-  if (!query) return SHARED.graph;
+  if (query)
+    return SHARED.searched.search?.matches.some(({ id }) => id.startsWith(query))
+      ? SHARED.searched
+      : { ...SHARED.graph, search: { total: 0, matches: [] } };
 
-  return {
-    ...SHARED.graph,
-    lanes: 1,
-    overflow: null,
-    hidden: 0,
-    rows: SHARED.graph.rows
-      .filter((row) => row.subject.toLowerCase().includes(query))
-      .map((row) => ({ ...row, lane: 0, segments: [], hidden: 0 })),
-  };
+  if (url.searchParams.has('author')) return SHARED.byAuthor;
+
+  if (url.searchParams.has('focus')) return SHARED.focused;
+
+  return SHARED.graph;
 };
 
 const PAGE = 200;
@@ -215,6 +223,7 @@ export const gitBackend = ({
       return graph(url);
     },
     [GIT_ROUTES.refs.path]: (url) => refsPage(url, huge),
+    [GIT_ROUTES.authors.path]: () => SHARED.authors,
     [GIT_ROUTES.commit.path]: (url) => commitDetail(url.searchParams.get('id') ?? '', huge),
     [GIT_ROUTES.commitFile.path]: fileAt,
     [GIT_ROUTES.undoList.path]: () => ({ entries: [] }),
