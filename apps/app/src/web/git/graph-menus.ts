@@ -100,7 +100,7 @@ export const commitMenu = (row: GitGraphRow, menu: Menu, open: () => void): Cont
     [
       { id: 'open', label: 'Open commit', icon: GitCommitHorizontal, onAction: open },
       checkingOut(menu, row.id, 'Check out this commit'),
-      naming(menu, row.id, row.short),
+      naming(menu, row.short, row.short),
     ],
     [
       ...intoCurrent(menu, row.id, row.short),

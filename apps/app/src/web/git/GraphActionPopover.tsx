@@ -64,19 +64,24 @@ const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm }
 
   if (stage.kind === 'name') return <NameForm build={stage.build} choose={choose} />;
 
-  if (stage.kind === 'checking')
+  if (stage.kind === 'checking' || stage.kind === 'running')
     return (
       <p className="git-offer-note" role="status">
-        Checking what it would do…
+        {stage.kind === 'checking' ? 'Checking what it would do…' : 'Running…'}
       </p>
     );
 
   const { preview, action } = stage;
+  const agent = stage.kind === 'agent';
 
   return (
     <>
       <div className="git-offer-preview">
-        <PreviewBody preview={preview} onAlternative={choose} />
+        {agent ? (
+          <p className="git-preview-note">{stage.message}</p>
+        ) : (
+          <PreviewBody preview={preview} onAlternative={choose} />
+        )}
       </div>
       <div className="git-offer-actions">
         <Button className="button button-quiet" onPress={close}>
@@ -86,9 +91,9 @@ const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm }
           className={preview.lost.length ? 'button button-danger' : 'button button-primary'}
           isDisabled={Boolean(preview.refused)}
           autoFocus
-          onPress={() => confirm(action, preview)}
+          onPress={() => confirm(action, preview, agent)}
         >
-          Confirm
+          {agent ? 'Run anyway' : 'Confirm'}
         </Button>
       </div>
     </>

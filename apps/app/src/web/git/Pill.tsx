@@ -157,7 +157,7 @@ const RefPill: FC<RefPillProps> = ({ pill }) => {
         <span className="git-pill-name">{middleOut(pill.name)}</span>
       </button>
       {isDropTarget && hint && over && (
-        <Overlay>
+        <Overlay disableFocusManagement>
           <span className="git-drop-hint" style={{ left: over.x, top: over.y }} aria-hidden="true">
             {hint}
           </span>

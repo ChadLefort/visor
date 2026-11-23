@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
-import { HUGE_COMMITS } from './git-graph.fixture';
+import { HUGE_COMMITS, hugeCommit } from './git-graph.fixture';
 
 const rows = (page: Page) => page.locator('.git-graph-row');
 
@@ -326,4 +326,24 @@ test("a branch's menu focuses the graph on it, and Unfocus lets go", async ({
     graph.getByRole('button', { name: 'Remove focus TEST-433-sign-in-copy' }),
   ).toBeHidden();
   await expect.poll(() => graphQueries(backend).at(-1)?.has('focus')).toBe(false);
+});
+
+test('a SHA found pages deep reads history until its row comes, and brings it into view', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = gitBackend({ huge: true });
+  const found = hugeCommit(650);
+
+  await fakeBackend(page, backend.handle);
+  await openFixture(new URL('./GitPanel.fixture.tsx', import.meta.url), {
+    search: '?view=/git/graph',
+  });
+
+  const graph = page.getByRole('region', { name: 'Graph' });
+
+  await expect(graph.locator('.git-graph-row').first()).toBeVisible();
+  await graph.getByRole('searchbox', { name: 'Search commits' }).fill(found.short);
+  await expect(graph.getByRole('status')).toHaveText('1 of 1');
+  await expect(graph.getByRole('row', { name: found.subject })).toBeInViewport();
 });

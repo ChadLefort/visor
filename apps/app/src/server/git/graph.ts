@@ -154,6 +154,8 @@ const search = async (
   settings: Settings,
   query: string,
 ): Promise<GitGraphSearch> => {
+  if (!from.sets.length && !from.names.length) return { total: 0, matches: [] };
+
   const wanted = query.toLowerCase();
   const hash = HASH.test(query) ? wanted : undefined;
 

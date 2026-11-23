@@ -661,6 +661,11 @@ button.git-pill:focus-visible {
   justify-content: flex-end;
 }
 
+.git-graph-view > .git-view-bar {
+  min-height: var(--bar-height);
+  padding-block: 0;
+}
+
 .git-graph-search {
   display: flex;
   flex: 1 1 14rem;

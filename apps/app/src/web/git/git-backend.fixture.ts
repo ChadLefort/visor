@@ -98,8 +98,25 @@ const hugeGraph = () => {
       );
     }
 
-    return graphPage(pages[at] ?? [], cap, (at + 1) * PAGE < HUGE_COMMITS ? String(at + 1) : null);
+    const page = graphPage(
+      pages[at] ?? [],
+      cap,
+      (at + 1) * PAGE < HUGE_COMMITS ? String(at + 1) : null,
+    );
+
+    const query = url.searchParams.get('query');
+
+    return query && at === 0 ? { ...page, search: hugeSearch(query) } : page;
   };
+};
+
+// The server's search of the whole huge history by an id prefix, each match with its row.
+const hugeSearch = (query: string) => {
+  const matches = Array.from({ length: HUGE_COMMITS }, (_, row) => row)
+    .filter((row) => hugeCommit(row).id.startsWith(query))
+    .map((row) => ({ id: hugeCommit(row).id, row }));
+
+  return { total: matches.length, matches };
 };
 
 const refsPage = (url: URL, huge: boolean) => {

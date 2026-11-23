@@ -51,24 +51,28 @@ test('a hard reset needs a confirm, says the changes it drops, and undo puts the
   expect(gitAt(path, 'rev-parse', 'HEAD')).toBe(tip);
 });
 
-test("a soft reset's undo leaves the checkout as it was, its changes no longer staged", async () => {
-  const { root, path } = await makeRepo();
-  const panel = gitPanel(join(root, 'passes'));
-  const folder = { folder: path };
-  const first = gitAt(path, 'rev-parse', 'HEAD');
-  const tip = await commitIn(path, 'Add the cake', { 'cake.txt': 'cake\n' });
+for (const [mode, left] of [
+  ['soft', 'A  cake.txt'],
+  ['mixed', '?? cake.txt'],
+] as const)
+  test(`a ${mode} reset keeps the commit's changes, and its undo leaves the checkout as it was`, async () => {
+    const { root, path } = await makeRepo();
+    const panel = gitPanel(join(root, 'passes'));
+    const folder = { folder: path };
+    const first = gitAt(path, 'rev-parse', 'HEAD');
+    const tip = await commitIn(path, 'Add the cake', { 'cake.txt': 'cake\n' });
 
-  await panel.confirmed(path, { kind: 'reset', to: first, mode: 'soft' });
-  expect(gitAt(path, 'status', '--porcelain')).toBe('A  cake.txt');
+    await panel.confirmed(path, { kind: 'reset', to: first, mode });
+    expect(gitAt(path, 'status', '--porcelain')).toBe(left);
 
-  const [entry] = (await panel.git.undoList(folder)).entries;
+    const [entry] = (await panel.git.undoList(folder)).entries;
 
-  await panel.git.undo(folder, { id: entry.id, override: false });
-  expect([gitAt(path, 'rev-parse', 'HEAD'), gitAt(path, 'status', '--porcelain')]).toEqual([
-    tip,
-    '',
-  ]);
-});
+    await panel.git.undo(folder, { id: entry.id, override: false });
+    expect([gitAt(path, 'rev-parse', 'HEAD'), gitAt(path, 'status', '--porcelain')]).toEqual([
+      tip,
+      '',
+    ]);
+  });
 
 test('a revert adds a commit that undoes another, and undo takes it away', async () => {
   const { root, path } = await makeRepo();

@@ -27,6 +27,13 @@ const timeAll = async (path: string, label: string) => {
   await time('status', () => readStatus(git, []));
 
   const first = await time('graph, first page', () => readGraph(git, query));
+
+  await time('graph, first page and a message search', () =>
+    readGraph(git, { ...query, query: 'merge' }),
+  );
+  await time('graph, first page and a SHA search', () =>
+    readGraph(git, { ...query, query: first.rows[0]?.short ?? 'abcd' }),
+  );
   let page = first;
   let widest = Math.max(...first.rows.map((row) => row.hidden));
 

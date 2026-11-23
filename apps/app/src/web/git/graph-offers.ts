@@ -9,7 +9,9 @@ type Stage =
   | { kind: 'choose'; options: GraphOption[] }
   | { kind: 'name'; build: (name: string) => GitAction }
   | { kind: 'checking'; action: GitAction }
-  | { kind: 'preview'; action: GitAction; preview: GitPreview };
+  | { kind: 'preview'; action: GitAction; preview: GitPreview }
+  | { kind: 'running'; action: GitAction }
+  | { kind: 'agent'; action: GitAction; preview: GitPreview; message: string };
 
 type Open = { at: Point; title: string; stage: Stage };
 
@@ -35,6 +37,19 @@ export const useGraphOffers = (actions: Actions | undefined) => {
     });
   };
 
+  // Runs it, staying open while it does. An agent working there asks to run anyway, and a preview
+  // the checkout moved past is taken again.
+  const confirm = async (at: Open, action: GitAction, preview: GitPreview, override: boolean) => {
+    setOpen({ ...at, stage: { kind: 'running', action } });
+
+    const result = await actions?.confirmed(action, preview.confirm, override);
+
+    if (result?.outcome !== 'refused') setOpen(undefined);
+    else if (result.reason === 'agent-running')
+      setOpen({ ...at, stage: { kind: 'agent', action, preview, message: result.message } });
+    else await choose(at.at, at.title, action);
+  };
+
   const offer = (asked: GraphOffer) => {
     if ('action' in asked) void choose(asked.at, asked.title, asked.action);
     else
@@ -54,10 +69,8 @@ export const useGraphOffers = (actions: Actions | undefined) => {
       open,
       choose: (action: GitAction) => void choose(open.at, open.title, action),
       close: () => setOpen(undefined),
-      confirm: (action: GitAction, preview: GitPreview) => {
-        setOpen(undefined);
-        void actions?.confirmed(action, preview.confirm);
-      },
+      confirm: (action: GitAction, preview: GitPreview, override = false) =>
+        void confirm(open, action, preview, override),
     },
   };
 };

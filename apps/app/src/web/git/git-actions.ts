@@ -58,7 +58,9 @@ export const useGitActions = (target: GitTarget) => {
     else toast.warning(result.message);
   };
 
-  const act = async (request: GitActionRequest) => {
+  // In place, a refusal the caller can answer itself (an agent working, or a preview to take again)
+  // comes back to it instead of opening a dialog.
+  const act = async (request: GitActionRequest, inPlace = false) => {
     setPending(true);
 
     const result = await calls
@@ -68,9 +70,13 @@ export const useGitActions = (target: GitTarget) => {
       })
       .finally(() => setPending(false));
 
+    void refreshGit(client, target);
+
+    if (inPlace && result?.outcome === 'refused' && result.reason !== 'not-allowed') return result;
+
     if (result) settle(result, request);
 
-    void refreshGit(client, target);
+    return result;
   };
 
   const preview = async (action: GitAction) => {
@@ -108,9 +114,12 @@ export const useGitActions = (target: GitTarget) => {
       calls.preview(action).catch((error: unknown) => {
         toast.error("Couldn't check what it would do", { error });
       }),
-    /** Runs an action previewed in place, with that preview's confirm. */
-    confirmed: (action: GitAction, confirm: string | undefined) =>
-      act({ action, ...(confirm ? { confirm } : {}), override: false }),
+    /**
+     * Runs an action previewed in place, with that preview's confirm, past a working agent when
+     * `override`. Its refusals for a working agent or a stale preview come back to answer in place.
+     */
+    confirmed: (action: GitAction, confirm: string | undefined, override = false) =>
+      act({ action, ...(confirm ? { confirm } : {}), override }, true),
     dialogs: { asking, pending, close: () => setAsking(undefined), confirm, run },
   };
 };
