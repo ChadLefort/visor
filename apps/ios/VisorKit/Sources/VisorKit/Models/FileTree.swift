@@ -78,18 +78,13 @@ public struct FileTree: Sendable {
     return paths
   }
 
-  /// The rows to show as the owner left them.
+  /// The rows to show as the owner left them: the open folders open, or for a search only what
+  /// matches and the folders it sits in, open but for those closed during it. A search that matches
+  /// nothing shows nothing.
   public func rows(_ browsing: Browsing) -> [Row] {
-    rows(open: browsing.open, query: browsing.query, closedInSearch: browsing.closedInSearch)
-  }
+    let search = Self.normalize(browsing.query)
 
-  /// The rows to show: the folders in `open` open, or for a search only what matches and the
-  /// folders it sits in, open but for those in `closedInSearch`. A search that matches nothing shows
-  /// nothing.
-  func rows(open: Set<String>, query: String = "", closedInSearch: Set<String> = []) -> [Row] {
-    let search = Self.normalize(query)
-
-    guard !search.isEmpty else { return rows(shown: nil, open: open) }
+    guard !search.isEmpty else { return rows(shown: nil, open: browsing.open) }
 
     var shown = Set<String>()
 
@@ -104,7 +99,7 @@ public struct FileTree: Sendable {
       }
     }
 
-    return rows(shown: shown, open: shown.subtracting(closedInSearch))
+    return rows(shown: shown, open: shown.subtracting(browsing.closedInSearch))
   }
 
   /// How the web reads what's typed: trimmed, with backslashes as slashes, in lowercase.
@@ -202,7 +197,10 @@ extension FileTree {
     }
     fileprivate var closedInSearch: Set<String> = []
 
-    public init(open: Set<String> = []) { self.open = open }
+    public init(open: Set<String> = [], query: String = "") {
+      self.open = open
+      self.query = query
+    }
 
     public var searching: Bool { !FileTree.normalize(query).isEmpty }
 
