@@ -204,7 +204,7 @@ public final class Terminal {
 
   /// Reads what the program printed.
   public func write(_ bytes: some Collection<UInt8>) {
-    let written = bytes.withContiguousStorageIfAvailable { buffer in
+    let written: Void? = bytes.withContiguousStorageIfAvailable { buffer in
       ghostty_terminal_vt_write(handle, buffer.baseAddress, buffer.count)
     }
 
