@@ -175,9 +175,26 @@ const useJump = (
     }
 
     const scroller = list.current;
+    const content = scroller?.firstElementChild;
 
-    if (scroller)
-      scroller.scrollTop = Math.max(0, (jump.row + 0.5) * rowHeight - scroller.clientHeight / 2);
+    if (!scroller || !content) return;
+
+    const top = Math.max(0, (jump.row + 0.5) * rowHeight - scroller.clientHeight / 2);
+
+    // The virtualizer grows its content for a page just read after this runs, and until then the
+    // scroll stops short, so it's set again as the content grows.
+    const place = () => {
+      scroller.scrollTop = top;
+
+      if (Math.abs(scroller.scrollTop - top) < 1) grown.disconnect();
+    };
+
+    const grown = new ResizeObserver(place);
+
+    grown.observe(content);
+    place();
+
+    return () => grown.disconnect();
   }, [jump, loaded, rowHeight]);
 
   return list;
