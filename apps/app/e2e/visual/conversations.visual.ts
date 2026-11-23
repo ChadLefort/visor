@@ -124,8 +124,8 @@ test("a chat's changes", async ({ page }) => {
   await page.getByRole('button', { name: 'More conversation actions' }).click();
   await page.getByRole('menuitem', { name: 'Git' }).click();
 
-  // Beside the transcript on a wide window, as a panel rather than a dialog.
-  const changes = page.getByRole('complementary', { name: 'Git' });
+  // Beside the transcript on a wide window, on the conversation panel's Changes tab.
+  const changes = page.locator('.run-panel');
 
   await expect(changes.getByRole('treeitem', { name: 'login.ts' })).toBeVisible();
   await capturePart(changes, 'one-dark-chat-changes.png');
