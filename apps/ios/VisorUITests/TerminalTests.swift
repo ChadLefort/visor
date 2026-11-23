@@ -215,13 +215,13 @@ final class TerminalTests: DemoTestCase {
     return rexTitle.label.dropFirst("Rex: ".count).components(separatedBy: " · ")[0]
   }
 
-  /// Closes a session from its header's long-press menu in the terminal list, and checks it's gone.
+  /// Closes a session from its row's long-press menu in the terminal list, and checks it's gone.
   private func closeRexSession(_ name: String, shots: Bool = false) {
-    let header = app.staticTexts["Rex · \(name)"].firstMatch
+    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
 
     visit("visor://terminals")
-    XCTAssertTrue(header.waitForExistence(timeout: 10))
-    header.press(forDuration: 1)
+    XCTAssertTrue(row.waitForExistence(timeout: 10))
+    row.press(forDuration: 1.2)
 
     let close = app.buttons["Close session"].firstMatch
 
@@ -234,7 +234,7 @@ final class TerminalTests: DemoTestCase {
       app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Its '")).firstMatch.waitForExistence(timeout: 5))
     if shots { shot("rex-session-close-confirm") }
     app.buttons["Close session"].firstMatch.tap()
-    XCTAssertTrue(waitUntil(timeout: 10) { !header.exists }, "The closed session is still listed")
+    XCTAssertTrue(waitUntil(timeout: 10) { !row.exists }, "The closed session is still listed")
   }
 
   /// New agent terminals: the Agents group's tiles and the terminal list's +. It starts the first agent

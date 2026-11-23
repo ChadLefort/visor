@@ -11,8 +11,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let windows: [Window]
 
     public var name: String { label.isEmpty ? "Session" : label }
-    /// Its heading in the list of terminals.
-    public var heading: String { label.isEmpty ? "Rex" : "Rex · \(label)" }
   }
 
   /// A window, which Rex shows as a tab, with its panes in layout order.

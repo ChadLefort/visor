@@ -31,6 +31,8 @@ struct TerminalsView: View {
       } else if let rex = app.rex.sessions, rex.available {
         ForEach(rex.sessions) { session in
           Section {
+            sessionRow(session).rexSessionMenu(session)
+
             ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
               if let block = window.shown {
                 NavigationLink(value: Route.rexTerminal(session: session.id, block: block)) {
@@ -40,11 +42,7 @@ struct TerminalsView: View {
               }
             }
           } header: {
-            Text(session.heading)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .contentShape(.rect)
-              .rexSessionMenu(session)
-              .accessibilityHint("Touch and hold for the session's menu")
+            if session.id == rex.sessions.first?.id { Text("Rex") }
           }
           .listRowBackground(Palette.panel)
         }
@@ -82,6 +80,28 @@ struct TerminalsView: View {
     guard let client = app.client else { return }
 
     await app.rex.load(client)
+  }
+
+  /// A Rex session's own row, over its tabs: its name and how many tabs it has, opening the pane Rex
+  /// shows in it. A session with no tab has nothing to open.
+  @ViewBuilder
+  private func sessionRow(_ session: RexSessions.Session) -> some View {
+    let label = HStack(spacing: 12) {
+      Image(systemName: "rectangle.stack").foregroundStyle(Palette.accent).frame(width: 24)
+
+      VStack(alignment: .leading, spacing: 2) {
+        Text(session.name).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
+        Text(session.windows.count == 1 ? "1 tab" : "\(session.windows.count) tabs")
+          .font(.caption)
+          .foregroundStyle(Palette.muted)
+      }
+    }
+
+    if let block = app.rex.sessions?.focused(in: session.id) {
+      NavigationLink(value: Route.rexTerminal(session: session.id, block: block)) { label }
+    } else {
+      label
+    }
   }
 
   /// A Rex tab: its panes drawn small, its number and label, and how many panes it has.
