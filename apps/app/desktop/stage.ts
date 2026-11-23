@@ -204,15 +204,6 @@ for (const environment of Object.values(builder.environments)) {
 
 await builder.buildApp();
 
-const clientResources = await inspectResources(join(project, STAGED.client));
-
-const oversized = clientResources.find((file) => file.path.endsWith('.js') && file.bytes > 500_000);
-
-if (oversized)
-  throw new Error(
-    `${oversized.path} is ${oversized.bytes} bytes, over the default 500 kB bundle budget.`,
-  );
-
 // The wall frame's page ships beside the client, built here from the same source so it's never stale.
 await build({
   root: join(workspace, FRAME_APP),

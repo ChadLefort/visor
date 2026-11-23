@@ -173,7 +173,34 @@ export const firstLoadOverages = (chunks: BudgetChunk[]) => {
     : pages;
 };
 
-/** Fails a client build with a page over its budget, as staging the desktop app does. */
+/** The most any one JavaScript file the client ships may weigh, loaded first or later. */
+export const FILE_BUDGET = 500_000;
+
+type BuiltFile = { fileName: string; bytes: number };
+
+/** A message for each JavaScript file over the one-file budget, a chunk or an emitted script. */
+export const fileOverages = (files: BuiltFile[]) =>
+  files
+    .filter(({ fileName, bytes }) => fileName.endsWith('.js') && bytes > FILE_BUDGET)
+    .map(
+      ({ fileName, bytes }) =>
+        `${fileName} is ${bytes} bytes, over the ${FILE_BUDGET} byte budget for one file.`,
+    );
+
+const largestFile = (files: BuiltFile[]) => {
+  const largest = files
+    .filter(({ fileName }) => fileName.endsWith('.js'))
+    .toSorted((a, b) => b.bytes - a.bytes)[0];
+
+  return largest
+    ? [`largest file: ${largest.fileName} at ${largest.bytes} of ${FILE_BUDGET} bytes`]
+    : [];
+};
+
+/**
+ * Fails a client build with a page over its budget, or one file over the budget for any file, as
+ * staging the desktop app does.
+ */
 export const firstLoadBudget = (): Plugin => ({
   name: 'visor-desktop-first-load-budget',
   enforce: 'post',
@@ -184,9 +211,16 @@ export const firstLoadBudget = (): Plugin => ({
       item.type === 'chunk' ? [{ ...item, bytes: Buffer.byteLength(item.code) }] : [],
     );
 
-    const overages = firstLoadOverages(chunks);
+    const files = Object.values(bundle).map((item) => ({
+      fileName: item.fileName,
+      bytes: Buffer.byteLength(item.type === 'chunk' ? item.code : item.source),
+    }));
 
-    console.info(`First-load JavaScript:\n${firstLoadSummary(chunks).join('\n')}`);
+    const overages = [...firstLoadOverages(chunks), ...fileOverages(files)];
+
+    console.info(
+      `First-load JavaScript:\n${[...firstLoadSummary(chunks), ...largestFile(files)].join('\n')}`,
+    );
 
     if (overages.length) throw new Error(overages.join('\n'));
   },

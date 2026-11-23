@@ -214,7 +214,14 @@ export const GitGraphQuerySchema = z.object({
     GIT_DEFAULT_LANES,
   ),
   ref: z.optional(z.union([refName, z.array(refName).check(z.maxLength(100))])),
-  remotes: z._default(z.stringbool(), true),
+  // Not z.stringbool(): its parsing would come with this schema into the web app's entry chunk.
+  remotes: z._default(
+    z.pipe(
+      z.enum(['true', 'false']),
+      z.transform((value) => value === 'true'),
+    ),
+    true,
+  ),
   query: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
   cursor: z.optional(z.string().check(z.maxLength(200))),
 });

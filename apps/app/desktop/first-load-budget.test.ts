@@ -3,6 +3,8 @@ import { expect, it } from 'bun:test';
 import {
   type BudgetChunk,
   BUDGETED_CHUNKS,
+  FILE_BUDGET,
+  fileOverages,
   FIRST_LOAD_BUDGETS,
   firstLoadOverages,
   firstLoadSummary,
@@ -124,5 +126,17 @@ it('fails a build whose icon chunks add up past their budget, even ones loaded l
 
   expect(firstLoadOverages(build(['assets/react.js'], [all]))).toEqual([
     `The build's icon chunks add up to ${all.bytes} bytes, over their ${ICON_CHUNKS_BUDGET} byte budget.`,
+  ]);
+});
+
+it('fails any one script over the budget for one file, loaded first or later, and only scripts', () => {
+  expect(
+    fileOverages([
+      { fileName: 'assets/index.js', bytes: FILE_BUDGET + 1 },
+      { fileName: 'assets/later.js', bytes: FILE_BUDGET },
+      { fileName: 'assets/photo.png', bytes: FILE_BUDGET * 2 },
+    ]),
+  ).toEqual([
+    `assets/index.js is ${FILE_BUDGET + 1} bytes, over the ${FILE_BUDGET} byte budget for one file.`,
   ]);
 });
