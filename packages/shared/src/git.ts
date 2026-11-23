@@ -78,6 +78,10 @@ export const GitStatusSchema = z.object({
   upstream: z.nullable(GitDistanceSchema),
   /** Against the default branch; null on it or without one. */
   main: z.nullable(GitDistanceSchema),
+  /** Where the branch left the default branch, the base of a rewrite of its own commits. */
+  forkPoint: z.nullable(z.string()),
+  /** The remotes a branch can be pushed to. */
+  remotes: z.array(z.string()),
   operation: z.nullable(GitOperationSchema),
   staged: z.array(GitFileChangeSchema),
   unstaged: z.array(GitFileChangeSchema),
@@ -182,6 +186,11 @@ export const GitGraphRowSchema = z.object({
   color: z.enum(GIT_LANE_COLORS),
   segments: z.array(GitSegmentSchema),
   hidden: z.number(),
+  /**
+   * One of the checked-out branch's own commits, past where it left the default branch: the ones an
+   * interactive rewrite may reorder, squash or fix up, onto status's `forkPoint`.
+   */
+  own: z.boolean(),
 });
 
 export type GitGraphRow = z.infer<typeof GitGraphRowSchema>;
@@ -189,15 +198,28 @@ export type GitGraphRow = z.infer<typeof GitGraphRowSchema>;
 /** This branch with its upstream and the default branch, or every branch, remote and tag. */
 export const GIT_GRAPH_SCOPES = ['branch', 'all'] as const;
 
-/** `lanes` caps the columns, the overflow column included; a page asked for by cursor keeps its first page's. */
+const refName = z.string().check(z.minLength(1), z.maxLength(255));
+
+/**
+ * `lanes` caps the columns, the overflow column included. `ref`, given once or more, draws only
+ * those branches (with `all`'s tags and remotes left out unless named); `remotes` false leaves
+ * remote branches out of `all`. `query` lists only commits whose message holds it, newest first
+ * and unconnected, so its rows carry no lines. A page asked for by cursor keeps its first page's
+ * settings.
+ */
 export const GitGraphQuerySchema = z.object({
   scope: z._default(z.enum(GIT_GRAPH_SCOPES), 'branch'),
   lanes: z._default(
     z.coerce.number().check(z.int(), z.minimum(2), z.maximum(GIT_MAX_LANES)),
     GIT_DEFAULT_LANES,
   ),
+  ref: z.optional(z.union([refName, z.array(refName).check(z.maxLength(100))])),
+  remotes: z._default(z.stringbool(), true),
+  query: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
   cursor: z.optional(z.string().check(z.maxLength(200))),
 });
+
+export type GitGraphQuery = z.output<typeof GitGraphQuerySchema>;
 
 /**
  * One page of the graph, newest first. `lanes` is how many columns the page draws, the overflow
