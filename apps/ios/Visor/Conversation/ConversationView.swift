@@ -7,8 +7,8 @@ struct ConversationView: View {
   @State private var model: ConversationModel
   @State private var draft = ""
   @State private var showsProgress = false
-  @State private var showsDetails = false
-  @State private var showsGit = false
+  @State private var showsPanel = false
+  @AppStorage(ConversationTab.storageKey) private var panelTab = ConversationTab.details.rawValue
   @State private var sideChat: String?
   @FocusState private var composing: Bool
   @State private var composerOpen = false
@@ -17,6 +17,14 @@ struct ConversationView: View {
 
   init(key: String, instance: LinkMember? = nil) {
     _model = State(initialValue: ConversationModel(key: key, instance: instance))
+  }
+
+  /// Opens the conversation's panel on a tab; Git's button keeps whichever of its tabs was open.
+  private func openPanel(_ tab: ConversationTab) {
+    let current = ConversationTab(rawValue: panelTab) ?? .details
+
+    panelTab = (tab != .details && current != .details ? current : tab).rawValue
+    showsPanel = true
   }
 
   var body: some View {
@@ -138,11 +146,11 @@ struct ConversationView: View {
       }
       if model.ticket?.workspace != nil || model.ticket?.repository != nil {
         ToolbarItem(placement: .topBarTrailing) {
-          Button("Git", systemImage: "arrow.triangle.branch") { showsGit = true }
+          Button("Git", systemImage: "arrow.triangle.branch") { openPanel(.changes) }
         }
       }
       ToolbarItem(placement: .topBarTrailing) {
-        Button("Details", systemImage: "sidebar.right") { showsDetails = true }
+        Button("Details", systemImage: "sidebar.right") { openPanel(.details) }
       }
     }
     .overlay(alignment: .top) {
@@ -152,13 +160,9 @@ struct ConversationView: View {
           .transition(.move(edge: .top).combined(with: .opacity))
       }
     }
-    .navigationDestination(isPresented: $showsGit) {
-      if let folder = model.ticket?.workspace ?? model.ticket?.repository {
-        ChatGitScreen(key: model.key, folder: folder).environment(model)
-      }
-    }
-    .navigationDestination(isPresented: $showsDetails) {
-      if let ticket = model.ticket { TicketDetailsView(ticket: ticket).environment(model) }
+    .navigationDestination(isPresented: $showsPanel) {
+      ConversationPanelScreen(key: model.key, folder: model.ticket?.workspace ?? model.ticket?.repository)
+        .environment(model)
     }
     // The side chat said it was on screen while it was open, so this one says so again once it's gone.
     .sheet(
@@ -195,7 +199,7 @@ struct ConversationView: View {
 
         switch DemoMode.panel {
         case "progress": showsProgress = true
-        case "details": showsDetails = true
+        case "details": openPanel(.details)
         default: break
         }
       }

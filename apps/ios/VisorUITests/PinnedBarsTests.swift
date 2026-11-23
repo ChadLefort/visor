@@ -37,7 +37,7 @@ final class PinnedBarsTests: DemoTestCase {
     XCTAssertTrue(git.waitForExistence(timeout: 15))
     git.tap()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
-    scrolledUnder(app.segmentedControls["git-mode"], "chat-git")
+    scrolledUnder(app.segmentedControls["conversation-panel-tab"], "chat-git")
   }
 
   func testBrowserBar() {

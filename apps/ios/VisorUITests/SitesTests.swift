@@ -95,6 +95,33 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
   }
 
+  // The bar is the app's glass over the page as it scrolls under, a white page and a dark one (Visor's
+  // own Settings), in the dark theme and a light one.
+  func testBarIsGlassOverWhiteAndDarkPages() {
+    for theme in [nil, "github-light"] {
+      visit("visor://browser", theme.map { ["-themeOverride", $0] } ?? [])
+
+      let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
+
+      XCTAssertTrue(site.waitForExistence(timeout: 20))
+      site.tap()
+      XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
+      app.swipeUp(velocity: .slow)
+      shot("browser-glass-\(theme ?? "dark")-white-page")
+
+      app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address'")).firstMatch.tap()
+
+      let field = app.textFields["site-address"]
+
+      XCTAssertTrue(field.waitForExistence(timeout: 5))
+      shot("browser-glass-\(theme ?? "dark")-address")
+      field.typeText("\(Demo.server.replacingOccurrences(of: "http://", with: ""))/settings\n")
+      XCTAssertTrue(page.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 20))
+      app.swipeUp(velocity: .slow)
+      shot("browser-glass-\(theme ?? "dark")-dark-page")
+    }
+  }
+
   // The page writes what it read under a heading of its own.
   private func reading(_ heading: String) -> String {
     let labels = page.staticTexts.allElementsBoundByIndex.map { $0.label }

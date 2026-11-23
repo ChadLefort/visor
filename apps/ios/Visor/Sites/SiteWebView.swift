@@ -64,12 +64,20 @@ final class SiteFrame: UIView {
   override func layoutSubviews() {
     super.layoutSubviews()
 
-    let scale = desktop && bounds.width > 0 ? bounds.width / Self.desktopWidth : 1
+    // The phone layout runs under the glass bar and insets itself; a scaled page would scale those
+    // insets too, so the desktop one starts below the bar instead.
+    let area = desktop ? bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: 0, bottom: 0, right: 0)) : bounds
+    let scale = desktop && area.width > 0 ? area.width / Self.desktopWidth : 1
 
     web.transform = .identity
-    web.bounds = CGRect(x: 0, y: 0, width: bounds.width / scale, height: bounds.height / scale)
-    web.center = CGPoint(x: bounds.midX, y: bounds.midY)
+    web.bounds = CGRect(x: 0, y: 0, width: area.width / scale, height: area.height / scale)
+    web.center = CGPoint(x: area.midX, y: area.midY)
     web.transform = CGAffineTransform(scaleX: scale, y: scale)
+  }
+
+  override func safeAreaInsetsDidChange() {
+    super.safeAreaInsetsDidChange()
+    setNeedsLayout()
   }
 }
 

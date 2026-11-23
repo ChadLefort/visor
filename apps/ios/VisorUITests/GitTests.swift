@@ -12,8 +12,8 @@ final class GitTests: DemoTestCase {
     folder.tap()
   }
 
-  private func show(_ segment: String) {
-    let button = app.segmentedControls["git-mode"].buttons.matching(
+  private func show(_ segment: String, in picker: String = "git-mode") {
+    let button = app.segmentedControls[picker].buttons.matching(
       NSPredicate(format: "label BEGINSWITH %@", segment)
     ).firstMatch
 
@@ -198,16 +198,40 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(app.buttons["Send review to Visor"].waitForExistence(timeout: 5))
     shot("git-ios-chat-changes")
 
-    show("History")
+    show("History", in: "conversation-panel-tab")
     XCTAssertTrue(
       app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
         timeout: 15))
     shot("git-ios-chat-history")
 
     // Asking Visor to commit messages this chat, so the chat comes back.
-    show("Changes")
+    show("Changes", in: "conversation-panel-tab")
     app.buttons["Ask Visor to commit"].firstMatch.tap()
     XCTAssertTrue(app.buttons["Git"].waitForExistence(timeout: 15), "Asking Visor didn't go back to the chat")
     shot("git-ios-chat-asked")
+  }
+
+  /// The conversation's panel is one screen: Details opens it on its tab, Git on Changes, and its
+  /// switch moves between them.
+  func testConversationPanel() {
+    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
+    app.launch()
+
+    let details = app.buttons["Details"].firstMatch
+    let tabs = app.segmentedControls["conversation-panel-tab"]
+
+    XCTAssertTrue(details.waitForExistence(timeout: 15))
+    details.tap()
+    XCTAssertTrue(tabs.waitForExistence(timeout: 10))
+    XCTAssertTrue(waitUntil(tabs.buttons["Details"], "isSelected == true"))
+    shot("conversation-panel-details")
+
+    app.navigationBars.buttons.firstMatch.tap()
+    app.buttons["Git"].firstMatch.tap()
+    XCTAssertTrue(
+      waitUntil(
+        tabs.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Changes'")).firstMatch, "isSelected == true"))
+    show("Details", in: "conversation-panel-tab")
+    XCTAssertTrue(waitUntil(tabs.buttons["Details"], "isSelected == true"))
   }
 }

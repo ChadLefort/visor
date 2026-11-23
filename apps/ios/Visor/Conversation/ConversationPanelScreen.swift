@@ -1,36 +1,73 @@
 import SwiftUI
 import VisorKit
 
-/// A conversation's Git: Changes, its diff in the web app's page with its syntax colours under the
-/// app's own bar, the changed files' tree under Files, and Comments; and History, the branch's
-/// commits. Committing and the branch's moves sit in More, and the bar asks Visor to commit or sends
-/// the review.
-struct ChatGitScreen: View {
+/// The conversation panel's tabs, as the web's: its details, and for a checkout its Git's changes and
+/// history.
+enum ConversationTab: String, CaseIterable {
+  case details, changes, history
+
+  /// The tab the panel showed last, which it opens on next.
+  static let storageKey = "conversation.panel.tab"
+
+  var title: String {
+    switch self {
+    case .details: "Details"
+    case .changes: "Changes"
+    case .history: "History"
+    }
+  }
+}
+
+/// A conversation's panel, one screen with the web's tabs: Details; Changes, its diff in the web
+/// app's page with its syntax colours under the app's own bar, the changed files' tree under Files,
+/// and Comments; and History, the branch's commits. Committing and the branch's moves sit in More,
+/// and the bar asks Visor to commit or sends the review. Without a checkout it has Details alone.
+struct ConversationPanelScreen: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @AppStorage(ConversationTab.storageKey) private var stored = ConversationTab.details.rawValue
   @State private var diff: EditorBridge
   @State private var git: GitModel
-  @State private var mode = GitMode.changes
   @State private var picking = false
   @State private var sending = false
+  private let coding: Bool
 
-  init(key: String, folder: String) {
-    _diff = State(initialValue: EditorBridge(folder: folder, menu: []))
+  init(key: String, folder: String?) {
+    coding = folder != nil
+    _diff = State(initialValue: EditorBridge(folder: folder ?? "", menu: []))
     _git = State(initialValue: GitModel(target: .conversation(key)))
+  }
+
+  private var tab: ConversationTab {
+    let picked = ConversationTab(rawValue: stored) ?? .details
+
+    return coding ? picked : .details
   }
 
   var body: some View {
     Group {
-      switch mode {
+      switch tab {
+      case .details:
+        if let ticket = model.ticket { TicketDetailsView(ticket: ticket) } else { ProgressView() }
       case .changes: changes
-      default: GitHistoryList(git: git, client: model.client) { git.opening = .commit($0) }
+      case .history: GitHistoryList(git: git, client: model.client) { git.opening = .commit($0) }
       }
     }
     .screenBackground()
-    .navigationTitle("Git")
+    .navigationTitle(tab.title)
     .navigationSubtitle(model.ticket?.summary ?? "")
     .navigationBarTitleDisplayMode(.inline)
-    .pinnedBar(.top) { GitModePicker(mode: $mode, modes: [.changes, .history], git: git) }
+    .pinnedBar(.top) {
+      if coding {
+        Picker("Show", selection: $stored) {
+          ForEach(ConversationTab.allCases, id: \.self) { each in
+            Text(each == .changes ? changesTitle : each.title).tag(each.rawValue)
+          }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("conversation-panel-tab")
+      }
+    }
     .pinnedBar(.top, capsule: false) {
       VStack(spacing: 0) {
         if let operation = git.status.value?.operation {
@@ -53,7 +90,7 @@ struct ChatGitScreen: View {
     .toolbar(.hidden, for: .tabBar)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
-        if mode == .changes, diff.ready {
+        if tab == .changes, diff.ready {
           if diff.changes?.files.isEmpty == false {
             Button("Files", systemImage: "list.bullet.indent") { picking = true }
           }
@@ -62,15 +99,17 @@ struct ChatGitScreen: View {
             .badge(diff.threads.open)
         }
 
-        Menu("More", systemImage: "ellipsis") {
-          if mode == .changes, let changes = diff.changes {
-            Picker("Compare", selection: Binding(get: { changes.scope }, set: { diff.compare($0) })) {
-              ForEach(changes.scopes) { Text($0.label).tag($0.id) }
+        if tab != .details {
+          Menu("More", systemImage: "ellipsis") {
+            if tab == .changes, let changes = diff.changes {
+              Picker("Compare", selection: Binding(get: { changes.scope }, set: { diff.compare($0) })) {
+                ForEach(changes.scopes) { Text($0.label).tag($0.id) }
+              }
+              .pickerStyle(.inline)
             }
-            .pickerStyle(.inline)
-          }
 
-          GitMenuItems(git: git, client: model.client)
+            GitMenuItems(git: git, client: model.client)
+          }
         }
       }
     }
@@ -82,7 +121,13 @@ struct ChatGitScreen: View {
     .commentSheets(diff)
     .gitPrompts(git, client: model.client, isActive: git.opening == nil)
     .gitDestinations(git, client: model.client)
-    .task { await git.refresh(model.client) }
+    .task {
+      if coding { await git.refresh(model.client) }
+    }
+  }
+
+  private var changesTitle: String {
+    git.status.value.map { "Changes \($0.staged.count + $0.unstaged.count)" } ?? "Changes"
   }
 
   private var changes: some View {
