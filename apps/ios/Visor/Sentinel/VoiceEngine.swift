@@ -122,7 +122,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       }
     #endif
 
-    analyzing = Task { try await analyzer.analyzeSequence(stream) }
+    analyzing = Task { _ = try await analyzer.analyzeSequence(stream) }
   }
 
   private func listen(
@@ -135,9 +135,11 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     let hardware = engine.inputNode.outputFormat(forBus: 0)
     let converter = AVAudioConverter(from: hardware, to: format)
 
-    engine.connect(voice, to: engine.mainMixerNode, format: nil)
-    engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: hardware) { [weak self] buffer, _ in
+    try engine.connectNode(voice, to: engine.mainMixerNode, format: nil)
+    try engine.inputNode.installAudioTap(onBus: 0, bufferSize: 2048, format: hardware) { [weak self] tapped, _ in
       guard let self else { return }
+
+      let buffer = AVAudioPCMBuffer(copying: tapped)
 
       lock.withLock { sounded = true }
       update(Heard(text: heard, level: Self.level(buffer)))
@@ -198,11 +200,11 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     else { throw CocoaError(.fileReadCorruptFile) }
 
     try clip.read(into: buffer)
-    await play(buffer)
+    try await play(buffer)
   }
 
   /// Speaks with the phone's own voice, through the engine, when Visor can't.
-  func say(_ text: String) async {
+  func say(_ text: String) async throws {
     let synthesizer = AVSpeechSynthesizer()
     var buffers: [AVAudioPCMBuffer] = []
 
@@ -224,15 +226,15 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     }
 
     for buffer in buffers where voice.engine != nil && !Task.isCancelled {
-      await play(buffer)
+      try await play(buffer)
     }
   }
 
-  private func play(_ buffer: AVAudioPCMBuffer) async {
+  private func play(_ buffer: AVAudioPCMBuffer) async throws {
     let output = engine.mainMixerNode.outputFormat(forBus: 0)
     let ready = Self.convert(buffer, with: AVAudioConverter(from: buffer.format, to: output), to: output) ?? buffer
 
-    voice.play()
+    try voice.playAudio()
 
     await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
       voice.scheduleBuffer(ready, completionCallbackType: .dataPlayedBack) { _ in done.resume() }

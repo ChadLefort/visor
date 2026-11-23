@@ -18,7 +18,7 @@ struct ModelPickerSheet: View {
       List {
         if let levels = current?.thinkingLevels, levels.count > 1 {
           Section("Thinking") {
-            Picker("Thinking", selection: Binding(get: { thinking }, set: pickThinking)) {
+            Picker("Thinking", selection: Binding(get: { thinking }, set: { pickThinking($0) })) {
               ForEach(levels, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
             }
             .pickerStyle(.segmented)

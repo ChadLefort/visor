@@ -375,9 +375,11 @@ struct Sidebar: View {
     Button {
       go([route])
     } label: {
-      (Text(Image(systemName: symbol)).foregroundStyle(tint)
-        + Text(" \(number)").foregroundStyle(tint).fontWeight(.semibold)
-        + Text(" \(label)").foregroundStyle(Palette.text))
+      let icon = Text(Image(systemName: symbol)).foregroundStyle(tint)
+      let count = Text(" \(number)").foregroundStyle(tint).fontWeight(.semibold)
+      let name = Text(" \(label)").foregroundStyle(Palette.text)
+
+      Text("\(icon)\(count)\(name)")
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)

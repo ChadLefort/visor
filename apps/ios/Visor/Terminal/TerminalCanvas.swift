@@ -266,7 +266,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   // MARK: Gestures
 
   @objc private func tapped() {
-    if !isFirstResponder { becomeFirstResponder() }
+    if !isFirstResponder { _ = becomeFirstResponder() }
   }
 
   @objc private func dragged(_ pan: UIPanGestureRecognizer) {

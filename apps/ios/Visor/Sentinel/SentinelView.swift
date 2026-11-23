@@ -59,7 +59,10 @@ struct SentinelView: View {
         case .ready:
           Text("Hold the button and talk").font(.title3).foregroundStyle(Palette.muted)
         case .listening:
-          (Text(model.heard.isEmpty ? "Listening" : model.heard) + Text(" |").foregroundStyle(Palette.accent))
+          let heard = Text(model.heard.isEmpty ? "Listening" : model.heard)
+          let cursor = Text(" |").foregroundStyle(Palette.accent)
+
+          Text("\(heard)\(cursor)")
             .font(.title2.weight(.semibold))
             .foregroundStyle(model.heard.isEmpty ? Palette.muted : Palette.text)
         case .thinking:

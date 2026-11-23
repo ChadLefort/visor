@@ -166,7 +166,7 @@ private struct CardRow: View {
         }
       }
 
-      Toggle("Show \(card.kind.title) on Home", isOn: Binding(get: { on }, set: toggle)).labelsHidden()
+      Toggle("Show \(card.kind.title) on Home", isOn: Binding(get: { on }, set: { toggle($0) })).labelsHidden()
     }
   }
 }
