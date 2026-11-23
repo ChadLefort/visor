@@ -522,7 +522,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  /* The bar's height, as the Git panel's tabs beside it have. */
+  min-height: var(--bar-height);
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--border);
   color: var(--muted);
   font-size: var(--text-sm);

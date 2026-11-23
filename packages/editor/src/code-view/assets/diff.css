@@ -88,8 +88,9 @@
 .diff-toolbar {
   flex-wrap: wrap;
   justify-content: flex-start;
+  /* The bar's height, as the Git panel's tabs beside it have; only a wrapped toolbar grows. */
   min-height: var(--bar-height);
-  padding-block: var(--space-1);
+  padding-block: 0;
 }
 
 .diff-tabs,
