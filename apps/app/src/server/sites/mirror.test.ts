@@ -1,4 +1,10 @@
 import { afterAll, expect, test } from 'bun:test';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 
 import { openMirror, type SiteHost } from './mirror';
 import { createSiteTickets } from './tickets';
@@ -188,4 +194,95 @@ test('live reload carries both ways, with the protocol the page asked for', asyn
   expect(await reply).toBe('echo ping');
   expect(socket.protocol).toBe('vite-hmr');
   socket.close();
+});
+
+test('a ticket on a deeper page signs in there, keeping the rest of its query', async () => {
+  const address = new URL(mirror.address());
+
+  address.pathname = '/orders';
+  address.searchParams.append('page', '2');
+
+  const response = await visit(address.href);
+
+  expect(response.status).toBe(303);
+  expect(response.headers.get('location')).toBe(`${origin}/orders?page=2`);
+});
+
+test('each request is logged by its path and status, never its ticket or cookies', async () => {
+  const records: LogRecord[] = [];
+  const logging = getConfig();
+
+  await configure({
+    sinks: { capture: (record) => void records.push(record) },
+    loggers: [
+      { category: ['visor', 'sites', 'mirror'], sinks: ['capture'], lowestLevel: 'debug' },
+      { category: ['logtape', 'meta'], lowestLevel: 'warning' },
+    ],
+    reset: true,
+  });
+
+  try {
+    const address = mirror.address();
+
+    await visit(address);
+    await open('/plain');
+  } finally {
+    if (logging) await configure({ ...logging, reset: true });
+  }
+
+  expect(records.map(({ properties }) => properties)).toEqual([
+    expect.objectContaining({ id: 'board', method: 'GET', path: '/', status: 303 }),
+    expect.objectContaining({ id: 'board', method: 'GET', path: '/plain', status: 200 }),
+  ]);
+
+  const logged = JSON.stringify(records.map(({ properties }) => properties));
+
+  expect(logged).not.toContain('visor-site-ticket');
+  expect(logged).not.toContain(SESSION.split('=')[1] ?? '');
+});
+
+test('over https the session cookie is host-only and secure', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'visor-mirror-'));
+
+  execFileSync(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'ec',
+      '-pkeyopt',
+      'ec_paramgen_curve:P-256',
+      '-nodes',
+      '-days',
+      '1',
+      '-subj',
+      '/CN=localhost',
+      '-keyout',
+      join(folder, 'key.pem'),
+      '-out',
+      join(folder, 'cert.pem'),
+    ],
+    { stdio: 'ignore' },
+  );
+
+  const tls = {
+    cert: await readFile(join(folder, 'cert.pem'), 'utf8'),
+    key: await readFile(join(folder, 'key.pem'), 'utf8'),
+  };
+
+  const secure = openMirror({ ...HERE, tls }, { id: 'board', port: 0, localUrl }, tickets);
+
+  try {
+    const response = await fetch(secure.address(), {
+      redirect: 'manual',
+      tls: { rejectUnauthorized: false },
+    });
+
+    expect(response.headers.get('location')).toStartWith('https://127.0.0.1:');
+    expect(response.headers.get('set-cookie')).toMatch(/^__Host-visor\.site\.board=.+; Secure$/);
+  } finally {
+    secure.stop();
+    await rm(folder, { recursive: true, force: true });
+  }
 });
