@@ -1,3 +1,5 @@
+import { stat } from 'node:fs/promises';
+
 import type {
   GitAction,
   GitActionRequest,
@@ -7,6 +9,7 @@ import type {
   GitPreview,
   GitTarget,
 } from '@visor/shared/git';
+import { RequestError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 
@@ -73,8 +76,18 @@ const agentsWorking = (agents: string[]): GitActionResult => ({
   message: `Visor is working in this checkout (${agents.join(', ')}), so this waits until it stops.`,
 });
 
+const exists = (path: string) =>
+  stat(path).then(
+    (found) => found.isDirectory(),
+    () => false,
+  );
+
 const opener = (dependencies: GitDependencies) => async (target: GitTarget) => {
   const checkout = await dependencies.checkoutOf(target);
+
+  // Git run in a folder that's gone fails like a slow or broken Git, which is worth retrying; this isn't.
+  if (!(await exists(checkout.path)))
+    throw new RequestError('not-found', 'This checkout is gone. Its folder was moved or deleted.');
 
   return { checkout, git: gitIn(checkout.path) };
 };

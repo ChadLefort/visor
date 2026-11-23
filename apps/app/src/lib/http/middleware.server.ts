@@ -39,17 +39,20 @@ export const apiHeaders = createMiddleware(async (c, next) => {
   if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store');
 });
 
-/** Expected route errors return their public status and message; unexpected ones log only locations to avoid secrets. */
-export const failure: ErrorHandler = (error) => {
+/**
+ * Expected route errors return their public status and message. An unexpected one answers a fixed
+ * message and logs its own, with its stack, since a native failure like a spawn has no frame in
+ * Visor's code to point at.
+ */
+export const failure: ErrorHandler = (error, c) => {
   const { status, ...response } = publicFailure(error);
 
-  if (status === 500 && error instanceof Error) {
-    const locations = [...(error.stack ?? '').matchAll(/(?:src|dist)\/[A-Za-z0-9_./-]+:\d+:\d+/g)]
-      .map((match) => match[0])
-      .slice(0, 8);
-
-    logger.error('Visor request failed at {locations}', { locations });
-  }
+  if (status === 500)
+    logger.error('{method} {route} failed: {stack}', {
+      method: c.req.method,
+      route: c.req.routePath,
+      stack: error.stack ?? `${error.name}: ${error.message}`,
+    });
 
   return json(status, response);
 };

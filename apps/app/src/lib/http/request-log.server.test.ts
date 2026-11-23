@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 
 import { loggingConfig } from '@/server/logging/logging';
 
-import { requestLog } from './middleware.server';
+import { failure, requestLog } from './middleware.server';
 
 const lines: string[] = [];
 const write = (...args: unknown[]) => lines.push(args.map(String).join(' '));
@@ -76,4 +76,16 @@ it('stays quiet at the default level', async () => {
   await send('/api/auth/local-launch/x');
 
   expect(lines).toEqual([]);
+});
+
+it('logs what an unexpected failure said and where, by its route', async () => {
+  const failing = new Hono().onError(failure).get('/api/git/:part', () => {
+    throw new Error("ENOENT: no such file or directory, posix_spawn 'git'");
+  });
+
+  const response = await failing.request('http://127.0.0.1/api/git/status');
+
+  expect(response.status).toBe(500);
+  expect(lines[0]).toContain('GET /api/git/:part failed: Error: ENOENT');
+  expect(lines[0]).toContain('request-log.server.test.ts');
 });

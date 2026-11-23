@@ -281,3 +281,37 @@ test('rows keep to their width: two labels at most, the subject always showing',
 
   expect(overflows).toEqual([]);
 });
+
+test('a status that fails keeps its error up, without polling it away, until Try again loads it', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = gitBackend();
+  let failing = true;
+  let reads = 0;
+
+  await page.clock.install();
+  await fakeBackend(page, (request) => {
+    if (new URL(request.url).pathname !== '/api/git/status') return backend.handle(request);
+
+    reads += 1;
+
+    return failing
+      ? Response.json({ error: 'This checkout is gone.' }, { status: 404 })
+      : backend.handle(request);
+  });
+  await openFixture(new URL('./GitPanel.fixture.tsx', import.meta.url));
+
+  const notice = panel(page).getByText('This checkout is gone.');
+
+  await expect(notice).toBeVisible();
+  await page.clock.runFor(30_000);
+  await expect(notice).toBeVisible();
+  expect(reads).toBe(1);
+
+  failing = false;
+  await panel(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(panel(page).getByRole('tab', { name: /Changes/ })).toBeVisible();
+  await expect(notice).toBeHidden();
+  await expect(panel(page).getByRole('button', { name: /Ask Visor to commit/ })).toBeVisible();
+});

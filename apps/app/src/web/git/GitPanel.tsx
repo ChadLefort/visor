@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { type QueryState, useQuery } from '@tanstack/react-query';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
@@ -127,9 +127,23 @@ const HistoryBody: FC<PanelBodyProps> = ({
   </>
 );
 
+const POLL_MS = 4000;
+
+// A poll of a read with nothing to show puts the skeleton back over its error, so a status that
+// never loaded waits for Try again; one that has loaded backs off while it fails.
+const statusPoll = (state: QueryState<GitStatus>) => {
+  if (!state.fetchFailureCount) return POLL_MS;
+
+  return state.data ? Math.min(POLL_MS * 2 ** state.fetchFailureCount, 60_000) : false;
+};
+
 /** A checkout's Git: its changes to stage and commit, and its history, beside the code or a chat. */
 export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => {
-  const status = useQuery({ ...statusQuery(props.target), refetchInterval: 4000 });
+  const status = useQuery({
+    ...statusQuery(props.target),
+    refetchInterval: (query) => statusPoll(query.state),
+  });
+
   const actions = useGitActions(props.target);
   const rowKeys = useRowKeys();
   const count = status.data ? status.data.staged.length + status.data.unstaged.length : undefined;
