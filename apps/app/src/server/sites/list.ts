@@ -1,3 +1,4 @@
+import type { ManagedService } from '@visor/shared/managed-services';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import type { Site } from '@visor/shared/sites';
 import type { Ticket } from '@visor/shared/types';
@@ -22,25 +23,44 @@ const portOf = (address: string) => Number(URL.parse(address)?.port);
 
 // A service is the server at its proxy name, or the one on its port beside it.
 const serviceRun = (item: Ticket, id: string, port: number) =>
-  item.services?.find(({ origin, local }) => [origin, local].some((at) => at && siteId(at) === id))
-    ?.service ?? item.phone?.find(({ urls }) => urls.some((url) => portOf(url) === port))?.service;
+  item.services?.find(({ origin, local }) =>
+    [origin, local].some((at) => at && siteId(at) === id),
+  ) ?? item.phone?.find(({ urls }) => urls.some((url) => portOf(url) === port));
+
+/** Each managed service's kind, by its id, from the owner's repositories' catalogues. */
+export type ServiceKinds = ReadonlyMap<string, ManagedService['kind']>;
 
 // The owner never opens an API in a browser. A server nothing names as one, like a port Visor
-// found on its own, can't be told apart reliably, so it stays.
-const isApi = (id: string, items: Ticket[]) =>
-  items.some(({ services }) =>
-    services?.some(
-      ({ kind, origin, local }) =>
-        kind === 'api' && [origin, local].some((at) => at && siteId(at) === id),
-    ),
+// found on its own or a route to a service no catalogue lists, can't be told apart reliably, so it
+// stays.
+const isApi = (server: DevServer, items: Ticket[], kinds: ServiceKinds) => {
+  const id = siteId(server.url) ?? server.url;
+
+  return (
+    (server.service !== undefined && kinds.get(server.service) === 'api') ||
+    items.some(({ services }) =>
+      services?.some(
+        ({ kind, origin, local }) =>
+          kind === 'api' && [origin, local].some((at) => at && siteId(at) === id),
+      ),
+    )
   );
+};
 
-/** The servers that are sites: every one but the APIs a conversation's workspace runs. */
-export const shownServers = (servers: DevServer[], items: Ticket[]) =>
-  servers.filter((server) => !isApi(siteId(server.url) ?? server.url, items));
+/**
+ * The servers that are sites: every one but the APIs, whether a conversation's workspace runs them
+ * or the managed proxy routes to a service its catalogue calls one.
+ */
+export const shownServers = (servers: DevServer[], items: Ticket[], kinds: ServiceKinds) =>
+  servers.filter((server) => !isApi(server, items, kinds));
 
-const ownerOf = (item: Ticket, service: string) => ({
-  owner: { key: item.key, label: `${item.key} · ${item.summary}`, service },
+const ownerOf = (item: Ticket, service: string, local?: string) => ({
+  owner: {
+    key: item.key,
+    label: `${item.key} · ${item.summary}`,
+    service,
+    ...(local ? { localhost: local } : {}),
+  },
 });
 
 // A client a provider's phone mode serves on the network, which the phone reaches itself.
@@ -55,9 +75,14 @@ type Addresses = (id: string) => string | undefined;
 
 const owned = (id: string, port: number, items: Ticket[]) => {
   for (const item of items) {
-    const service = serviceRun(item, id, port);
+    const run = serviceRun(item, id, port);
 
-    if (service) return ownerOf(item, service);
+    if (!run) continue;
+
+    // A server found on its own port is already at its plain localhost address.
+    const local = 'local' in run && run.local && siteId(run.local) !== id ? run.local : undefined;
+
+    return ownerOf(item, run.service, local);
   }
 
   return {};
@@ -89,7 +114,9 @@ const stoppedSites = (items: Ticket[], running: Set<string>) =>
       if (!id || kind === 'api' || running.has(id) || (local && running.has(siteId(local) ?? '')))
         return [];
 
-      return [{ id, title: service, localUrl: origin, running: false, ...ownerOf(item, service) }];
+      return [
+        { id, title: service, localUrl: origin, running: false, ...ownerOf(item, service, local) },
+      ];
     }),
   );
 

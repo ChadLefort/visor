@@ -19,7 +19,13 @@ export const SiteSchema = z.object({
    * service it is, like `web`, which the conversation's header names it by.
    */
   owner: z.optional(
-    z.object({ key: z.string(), label: z.string(), service: z.optional(z.string()) }),
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      service: z.optional(z.string()),
+      /** Host mode's plain `localhost` address beside the site's proxy name, for what only localhost may load. */
+      localhost: z.optional(z.string()),
+    }),
   ),
 });
 

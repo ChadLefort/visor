@@ -14,6 +14,24 @@ export const ManagedServiceSchema = z.object({
 
 export type ManagedService = z.infer<typeof ManagedServiceSchema>;
 
+/** How many hex characters of a workspace's path hash key its proxy routes. */
+export const PROXY_ROUTE_KEY_LENGTH = 20;
+
+/** The proxy's router and service name for a workspace's service: its routing key, then the service. */
+export const proxyRouteName = (key: string, service: string) => `${key}-${service}`;
+
+const ROUTE_NAME = new RegExp(`^[a-f\\d]{${PROXY_ROUTE_KEY_LENGTH}}-([^@]+)(?:@[\\w-]+)?$`);
+
+/**
+ * The service a proxy router or service name routes to, like `teacher-api` from
+ * `397f595a494254ae3752-teacher-api@file`, or undefined for a name visor didn't make.
+ */
+export const proxyRouteService = (name: string) => {
+  const service = ROUTE_NAME.exec(name)?.[1];
+
+  return service && ServiceIdSchema.safeParse(service).success ? service : undefined;
+};
+
 /**
  * The managed proxy's Traefik dashboard, on port 80. Worktree hosts always have three labels before
  * `.localhost` (host, service and repository or domain), so none can take these two.

@@ -5,8 +5,23 @@ import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
 
 type Snapshot = ReturnType<typeof activitySnapshot>;
 
+// The server lists the chat's App as a site and leaves out its API.
+const sites = {
+  sites: [
+    {
+      id: 'proj-5011.app.example.localhost',
+      title: 'Bookshop',
+      localUrl: 'http://proj-5011.app.example.localhost/',
+      running: true,
+      owner: { key: 'chat-fixture', label: 'chat-fixture', service: 'App' },
+    },
+  ],
+};
+
 const resourceRequest = (snapshot: Snapshot, changes: unknown[]) => async (request: Request) => {
   const path = new URL(request.url).pathname;
+
+  if (path === '/api/sites') return Response.json(sites);
 
   if (path.endsWith('/phone')) {
     const input = (await request.json()) as { service: string };
@@ -122,17 +137,17 @@ const expectResourcesAtWidth = async (page: Page, width: number) => {
     'title',
     'bookshop-proj-5011',
   );
-  await expect(page.locator('.context-property a[target="_blank"]')).toHaveCount(3);
+  await expect(page.locator('.context-property a[target="_blank"]')).toHaveCount(2);
   await expect(evidence(page)).toContainText('extra-db');
 
   const menu = await linksMenu(page);
 
   await expect(menu.locator('[href="https://example.com/preview"]')).toBeAttached();
-  await expect(menu.locator('[href="http://proj-5011.app.example.localhost"]')).toHaveAttribute(
+  await expect(menu.locator('[href="http://proj-5011.app.example.localhost/"]')).toHaveAttribute(
     'target',
     '_blank',
   );
-  await expect(menu).toContainText('http://proj-5011.api.example.localhost');
+  await expect(menu).not.toContainText('proj-5011.api');
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
 };

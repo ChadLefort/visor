@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os';
 
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import { getLogger } from '@logtape/logtape';
 import type { ArchivedQuery } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
@@ -140,6 +140,7 @@ import { createSettingsFeature, openSettings } from '@/server/settings/runtime';
 import { createCapabilitiesReader } from '@/server/setup/capabilities';
 import { createSetup } from '@/server/setup/setup';
 import { createSharingService, type SharingService } from '@/server/sharing/service';
+import { createServiceKinds } from '@/server/sites/service-kinds';
 import { createSites } from '@/server/sites/sites';
 import { setSkillSlashOnly } from '@/server/skills/catalog';
 import { createSpeechActions } from '@/server/speech/actions';
@@ -885,6 +886,9 @@ const sitesOf = (core: ApplicationCore, dashboard: () => Promise<Dashboard>) =>
     dashboard,
     origin: core.config.origin,
     lan: core.options.siteHost,
+    serviceKinds: createServiceKinds((repo, signal) =>
+      core.workspaces.listServices(repo, withAbortSignal(signal, BACKGROUND_CONTEXT)),
+    ),
   });
 
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {

@@ -1,10 +1,12 @@
 import { expect, test } from 'bun:test';
 
+import type { ManagedService } from '@visor/shared/managed-services';
 import type { Ticket } from '@visor/shared/types';
 
-import type { DevServer } from '@/server/browser/dev-servers';
+import { type DevServer, proxyRoutes } from '@/server/browser/dev-servers';
 
 import { listSites, shownServers, siteId } from './list';
+import { createServiceKinds } from './service-kinds';
 
 const server = (url: string, port: number, title = ''): DevServer => ({
   port,
@@ -49,6 +51,7 @@ test('a running server says which conversation started it, by its proxy name or 
     ['localhost-3000', undefined, undefined],
   ]);
   expect(sites[0]?.address).toBe(mirrored('web.proj-12.shop.localhost'));
+  expect(sites[0]?.owner?.localhost).toBe('http://localhost:4100');
 });
 
 test('what a conversation started and no longer answers is listed once, stopped, with nowhere to open', () => {
@@ -117,11 +120,73 @@ test('an API a workspace runs is never a site, running or stopped, and an unname
       server('http://localhost:8080/', 8080),
     ],
     [item({ services })],
+    new Map(),
   );
 
   expect(servers.map(({ url }) => url)).toEqual(['http://localhost:8080/']);
   expect(listSites(servers, [item({ services })], mirrored).map(({ id }) => id)).toEqual([
     'localhost-8080',
     'web.proj-12.shop.localhost',
+  ]);
+});
+
+// Shaped like a running proxy's `/api/rawdata` for worktrees no conversation runs: each router and
+// service is named for the worktree's routing key and the managed service it reaches.
+const rawdata = () => {
+  const route = (key: string, service: string, host: string) => ({
+    [`${key}-${service}@file`]: {
+      rule: `Host(\`${host}\`)`,
+      service: `${key}-${service}`,
+      status: 'enabled',
+    },
+  });
+
+  return {
+    routers: {
+      ...route('397f595a494254ae3752', 'teacher-api', 'ap-5426.api.dessa.localhost'),
+      ...route('397f595a494254ae3752', 'teacher-client', 'ap-5426.teacher.dessa.localhost'),
+      ...route('8c1d0e2f3a4b5c6d7e8f', 'teacher-api', 'ap-5428.api.dessa.localhost'),
+      ...route('8c1d0e2f3a4b5c6d7e8f', 'worker', 'ap-5428.worker.dessa.localhost'),
+      ...route('8c1d0e2f3a4b5c6d7e8f', 'reports', 'ap-5428.reports.dessa.localhost'),
+      'hand-made@file': {
+        rule: 'Host(`notes.api.dessa.localhost`)',
+        service: 'hand-made',
+        status: 'enabled',
+      },
+    },
+  };
+};
+
+test("a proxied route to a service its repository's catalogue calls an API is never a site", async () => {
+  const catalogues: Record<string, ManagedService[]> = {
+    '/src/dessa': [
+      { id: 'teacher-api', kind: 'api', dependencies: [], setupFiles: [] },
+      { id: 'teacher-client', kind: 'client', dependencies: [], setupFiles: [] },
+      { id: 'worker', kind: 'api', dependencies: [], setupFiles: [] },
+    ],
+    '/src/reports': [{ id: 'worker', kind: 'client', dependencies: [], setupFiles: [] }],
+  };
+
+  const kinds = await createServiceKinds(async (repo) => {
+    const found = catalogues[repo];
+
+    if (!found) throw new Error('visor could not read it');
+
+    return found;
+  })(['/src/dessa', '/src/reports', '/src/gone']);
+
+  const servers = proxyRoutes(rawdata()).map(({ host, service }): DevServer => ({
+    port: 80,
+    url: `http://${host}/`,
+    title: '',
+    command: 'traefik',
+    ...(service ? { service } : {}),
+  }));
+
+  expect(shownServers(servers, [], kinds).map(({ url }) => url)).toEqual([
+    'http://ap-5426.teacher.dessa.localhost/',
+    'http://ap-5428.reports.dessa.localhost/',
+    'http://ap-5428.worker.dessa.localhost/',
+    'http://notes.api.dessa.localhost/',
   ]);
 });

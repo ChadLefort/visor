@@ -1,20 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { Site } from '@visor/shared/sites';
-import { call } from '@visor/ui/api';
-import { hc } from 'hono/client';
 import { useEffect } from 'react';
 
-import type { SitesApp } from '@/server/sites/route';
 import { useGoneConversations } from '@/web/archive/archive';
 import { desktopBridge, onAnotherInstance } from '@/web/shared/desktop-bridge';
 
 import { useOwnProfileKeys } from './profiles';
+import { sitesQuery } from './sites';
 import type { StartServer } from './start-page';
 import { viewHandlers } from './tabs';
 import { desktopBrowserSupport, syncDesktopBrowsers } from './views';
-
-const sites = hc<SitesApp>('/api');
 
 // A server a ticket's workspace started says which ticket, so the card reads as more than an
 // address: every worktree's client has the same title.
@@ -59,8 +55,7 @@ export const useDesktopBrowserSync = (
   const browsing = items.some((item) => item.browser);
 
   const servers = useQuery({
-    queryKey: ['sites'],
-    queryFn: ({ signal }) => call(sites.sites.$get(undefined, { init: { signal } })),
+    ...sitesQuery,
     enabled: desktop && browsing,
     refetchInterval: 15_000,
   });

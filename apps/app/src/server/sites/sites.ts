@@ -4,13 +4,17 @@ import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '@/server/browser/dev-servers';
 
-import { listSites, shownServers, siteId } from './list';
+import { listSites, type ServiceKinds, shownServers, siteId } from './list';
 import { type Mirror, openMirror, type SiteHost } from './mirror';
 import { createSiteTickets } from './tickets';
 
 const logger = getLogger(['visor', 'sites']);
 
-type Conversations = { tickets: readonly Ticket[]; chats?: readonly Ticket[] };
+type Conversations = {
+  tickets: readonly Ticket[];
+  chats?: readonly Ticket[];
+  projects?: readonly { path: string }[];
+};
 
 type SitesOptions = {
   devServers: (signal: AbortSignal) => Promise<DevServer[]>;
@@ -19,6 +23,8 @@ type SitesOptions = {
   origin: string;
   /** Where the phone reaches Visor while LAN sharing is on. */
   lan?: () => SiteHost | undefined;
+  /** The kinds of the managed services the repositories given run, for the proxy's routes. */
+  serviceKinds?: (repos: Iterable<string>) => Promise<ServiceKinds>;
 };
 
 type Mirrored = { host: SiteHost; localUrl: string; mirror: Mirror };
@@ -27,7 +33,18 @@ type Mirrored = { host: SiteHost; localUrl: string; mirror: Mirror };
  * The sites the owner can open, each running one mirrored where the phone reaches Visor, and the
  * mirrors kept in step with what each look finds.
  */
-export const createSites = ({ devServers, dashboard, origin, lan }: SitesOptions) => {
+const repositoriesOf = (conversations: Conversations, items: Ticket[]) => [
+  ...(conversations.projects ?? []).map(({ path }) => path),
+  ...items.flatMap(({ repository }) => (repository ? [repository] : [])),
+];
+
+export const createSites = ({
+  devServers,
+  dashboard,
+  origin,
+  lan,
+  serviceKinds = async () => new Map(),
+}: SitesOptions) => {
   const own = new URL(origin);
   const here: SiteHost = { address: own.hostname, hostname: own.hostname };
   const mirrors = new Map<string, Mirrored>();
@@ -62,10 +79,12 @@ export const createSites = ({ devServers, dashboard, origin, lan }: SitesOptions
   const look = async (signal: AbortSignal) => {
     const [all, conversations] = await Promise.all([devServers(signal), dashboard()]);
     const items = conversationsOf(conversations);
+    const kinds = await serviceKinds(repositoriesOf(conversations, items));
 
     const found = shownServers(
       all.filter(({ port }) => port !== Number(own.port)),
       items,
+      kinds,
     );
 
     servers = new Map(found.map((server) => [siteId(server.url) ?? server.url, server]));

@@ -8,12 +8,12 @@ import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { isGithubUrl } from '@/web/github/links';
 
 import { usePhone } from './phone';
-import { resourceContainers, resourceLinks } from './resources';
+import { resourceContainers, type resourceLinks, useResourceLinks } from './resources';
 
 type UrlsProps = { ticket: Ticket };
 
 const Urls: React.FC<UrlsProps> = ({ ticket }) => {
-  const links = resourceLinks(ticket);
+  const links = useResourceLinks(ticket);
   const phone = usePhone(ticket);
   const [only] = links;
 

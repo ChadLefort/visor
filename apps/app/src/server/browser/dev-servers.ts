@@ -2,7 +2,7 @@
 // project's dev server, found from the owner's listening ports and the managed proxy's routes, and
 // checked over HTTP.
 
-import { PROXY_DASHBOARD_HOST } from '@visor/shared/managed-services';
+import { PROXY_DASHBOARD_HOST, proxyRouteService } from '@visor/shared/managed-services';
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import * as z from 'zod/mini';
 
@@ -21,6 +21,8 @@ export type DevServer = {
   title: string;
   command: string;
   icon?: string;
+  /** The managed workspace service a proxy route reaches, like `teacher-api`. */
+  service?: string;
 };
 
 /**
@@ -229,8 +231,11 @@ const ProxyDataSchema = z.object({
 
 type ProxyData = z.infer<typeof ProxyDataSchema>;
 
-/** A name the managed proxy routes. `port` is the local port behind it, for a server on this machine. */
-export type ProxyRoute = { host: string; port?: number };
+/**
+ * A name the managed proxy routes. `port` is the local port behind it, for a server on this machine,
+ * and `service` the workspace service it reaches, when visor named the route.
+ */
+export type ProxyRoute = { host: string; port?: number; service?: string };
 
 // Workspace routes match one `.localhost` name each. A rule that matches more has no single address
 // to offer, and a name from a container's label that leaves this machine isn't a local server.
@@ -269,8 +274,9 @@ export const proxyRoutes = (data: unknown): ProxyRoute[] => {
       continue;
 
     const port = localPort(serviceOf(name, service, parsed.data)?.loadBalancer?.servers?.[0]?.url);
+    const managed = proxyRouteService(service || name);
 
-    routes.set(host, { host, ...(port ? { port } : {}) });
+    routes.set(host, { host, ...(port ? { port } : {}), ...(managed ? { service: managed } : {}) });
   }
 
   return [...routes.values()].sort((a, b) => a.host.localeCompare(b.host)).slice(0, MAX_SERVERS);
@@ -296,7 +302,7 @@ const UNREACHED = new Set([502, 503, 504]);
  * service. The site list leaves out the ones its workspace names as APIs.
  */
 export const probeRoute = async (
-  { host }: ProxyRoute,
+  { host, service }: ProxyRoute,
   signal: AbortSignal,
   request: Request = fetch,
 ): Promise<DevServer | undefined> => {
@@ -312,6 +318,7 @@ export const probeRoute = async (
     return {
       port: 80,
       command: 'traefik',
+      ...(service ? { service } : {}),
       ...(await describePage(response, `http://${host}/`, signal)),
     };
   } catch {

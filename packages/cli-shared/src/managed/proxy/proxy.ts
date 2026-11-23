@@ -8,6 +8,8 @@ import { isMissing } from '@visor/shared/fs-errors';
 import {
   type ManagedEndpoint as Endpoint,
   PROXY_DASHBOARD_HOST,
+  PROXY_ROUTE_KEY_LENGTH,
+  proxyRouteName,
 } from '@visor/shared/managed-services';
 import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
@@ -103,7 +105,7 @@ export const saveRouting = async (workspace: string, host?: string, sourceRepo?:
       key: createHash('sha256')
         .update(await realpath(workspace))
         .digest('hex')
-        .slice(0, 20),
+        .slice(0, PROXY_ROUTE_KEY_LENGTH),
     };
 
     if (!writeJsonFile(path, routing)) throw new ManagedError('Could not save workspace host.');
@@ -301,7 +303,7 @@ export const writeRoutes = async (
   const services: Record<string, { loadBalancer: { servers: { url: string }[] } }> = {};
 
   for (const endpoint of endpoints) {
-    const id = `${routing.key}-${endpoint.service}`;
+    const id = proxyRouteName(routing.key, endpoint.service);
 
     routers[id] = {
       rule: `Host(\`${new URL(endpoint.origin).hostname}\`)`,
@@ -493,7 +495,7 @@ export const routeCompose = (
   };
 
   for (const [service, port] of Object.entries(ports)) {
-    const id = `${routing.key}-${service}`;
+    const id = proxyRouteName(routing.key, service);
     const domain = new URL(serviceOrigin(provider, routing, service, port)).hostname;
 
     workspace.labels[`traefik.http.routers.${id}.rule`] = `Host(\`${domain}\`)`;

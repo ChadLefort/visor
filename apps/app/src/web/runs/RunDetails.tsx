@@ -35,7 +35,7 @@ import { ArtifactCard } from '@/web/artifacts/ArtifactsContext';
 import { pullOf } from '@/web/ci/link-targets';
 import { usePhone } from '@/web/ci/phone';
 import { ticketLinksOptions } from '@/web/ci/queries';
-import { resourceContainers, resourceLinks } from '@/web/ci/resources';
+import { resourceContainers, useResourceLinks } from '@/web/ci/resources';
 import { TicketLinks } from '@/web/ci/TicketLinks';
 import { isGithubUrl } from '@/web/github/links';
 import { GENERAL_SCOPE } from '@/web/local-tasks/scopes';
@@ -157,50 +157,54 @@ const TicketPhone: React.FC<TicketDetailsProps> = ({ ticket }) => {
   );
 };
 
-const TicketWorkspace = ({ ticket }: TicketDetailsProps) => (
-  <>
-    <TicketRepository ticket={ticket} />
-    <div className="context-property">
-      <span>Started</span>
-      <span>{displayTime(ticket.createdAt)}</span>
-    </div>
-    {ticket.workspace && (
-      <div className="workspace-path">
-        <FolderGit2 size={14} />
-        <code>{ticket.workspace}</code>
-      </div>
-    )}
-    {ticket.branch && (
+const TicketWorkspace = ({ ticket }: TicketDetailsProps) => {
+  const links = useResourceLinks(ticket);
+
+  return (
+    <>
+      <TicketRepository ticket={ticket} />
       <div className="context-property">
-        <span>Branch</span>
-        <span className="mono">{ticket.branch}</span>
+        <span>Started</span>
+        <span>{displayTime(ticket.createdAt)}</span>
       </div>
-    )}
-    {/* A folder that isn't a git repository has no worktree to run anywhere. */}
-    {!ticket.plainFolder && <TicketRuntime ticket={ticket} />}
-    {resourceContainers(ticket).map((container) => (
-      <div className="context-property context-property-copy" key={container.target}>
-        <span>{container.title}</span>
-        <span className="mono">{container.target}</span>
-        <CopyButton label={`Copy ${container.target}`} value={container.target} />
-      </div>
-    ))}
-    {resourceLinks(ticket).map((service) => (
-      <div className="context-property" key={service.target}>
-        <span>{service.title}</span>
-        <a className="mono" href={service.target} target="_blank" rel="noreferrer">
-          {isGithubUrl(service.target) && (
-            <>
-              <GithubIcon size={14} />{' '}
-            </>
-          )}
-          {service.target}
-        </a>
-      </div>
-    ))}
-    <TicketPhone ticket={ticket} />
-  </>
-);
+      {ticket.workspace && (
+        <div className="workspace-path">
+          <FolderGit2 size={14} />
+          <code>{ticket.workspace}</code>
+        </div>
+      )}
+      {ticket.branch && (
+        <div className="context-property">
+          <span>Branch</span>
+          <span className="mono">{ticket.branch}</span>
+        </div>
+      )}
+      {/* A folder that isn't a git repository has no worktree to run anywhere. */}
+      {!ticket.plainFolder && <TicketRuntime ticket={ticket} />}
+      {resourceContainers(ticket).map((container) => (
+        <div className="context-property context-property-copy" key={container.target}>
+          <span>{container.title}</span>
+          <span className="mono">{container.target}</span>
+          <CopyButton label={`Copy ${container.target}`} value={container.target} />
+        </div>
+      ))}
+      {links.map((service) => (
+        <div className="context-property" key={service.target}>
+          <span>{service.title}</span>
+          <a className="mono" href={service.target} target="_blank" rel="noreferrer">
+            {isGithubUrl(service.target) && (
+              <>
+                <GithubIcon size={14} />{' '}
+              </>
+            )}
+            {service.target}
+          </a>
+        </div>
+      ))}
+      <TicketPhone ticket={ticket} />
+    </>
+  );
+};
 
 const TicketDetails = ({ ticket }: TicketDetailsProps) => (
   <details className="context-section context-disclosure" open data-details-section="details">

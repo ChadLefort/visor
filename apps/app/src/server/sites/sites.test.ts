@@ -72,6 +72,28 @@ test('an API a workspace runs is neither listed nor mirrored', async () => {
   sites.close();
 });
 
+test("a proxy route to an API in a project's catalogue is neither listed nor mirrored", async () => {
+  const asked: string[][] = [];
+
+  const sites = createSites({
+    devServers: async () => [{ ...board, service: 'teacher-api' }],
+    dashboard: async () => ({ tickets: [], projects: [{ path: '/src/dessa' }] }),
+    origin: 'http://127.0.0.1:3141',
+    serviceKinds: async (repos) => {
+      asked.push([...repos]);
+
+      return new Map([['teacher-api', 'api']]);
+    },
+  });
+
+  const signal = AbortSignal.timeout(5000);
+
+  expect(await sites.list(signal)).toEqual([]);
+  expect(await sites.server(`localhost-${board.port}`, signal)).toBeUndefined();
+  expect(asked[0]).toEqual(['/src/dessa']);
+  sites.close();
+});
+
 test("Visor's own port is never a site", async () => {
   const { sites, signal } = fixture(`http://127.0.0.1:${site.port}`);
 
