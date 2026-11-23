@@ -48,6 +48,23 @@ const isApi = (server: DevServer, items: Ticket[], kinds: ServiceKinds) => {
 };
 
 /**
+ * The ids of the servers known as APIs, running or not, which no list shows, so a phone drops the
+ * ones it opened before they were known.
+ */
+export const apiIds = (servers: DevServer[], items: Ticket[], kinds: ServiceKinds) => [
+  ...new Set([
+    ...servers
+      .filter((server) => isApi(server, items, kinds))
+      .map((server) => siteId(server.url) ?? server.url),
+    ...items.flatMap(({ services }) =>
+      (services ?? []).flatMap(({ kind, origin, local }) =>
+        kind === 'api' ? [origin, local].flatMap((at) => (at && siteId(at)) || []) : [],
+      ),
+    ),
+  ]),
+];
+
+/**
  * The servers that are sites: every one but the APIs, whether a conversation's workspace runs them
  * or the managed proxy routes to a service its catalogue calls one.
  */

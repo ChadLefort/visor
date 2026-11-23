@@ -5,7 +5,7 @@ import type { Ticket } from '@visor/shared/types';
 
 import { type DevServer, proxyRoutes } from '@/server/browser/dev-servers';
 
-import { listSites, shownServers, siteId } from './list';
+import { apiIds, listSites, shownServers, siteId } from './list';
 import { createServiceKinds } from './service-kinds';
 
 const server = (url: string, port: number, title = ''): DevServer => ({
@@ -128,6 +128,16 @@ test('an API a workspace runs is never a site, running or stopped, and an unname
     'localhost-8080',
     'web.proj-12.shop.localhost',
   ]);
+
+  // The phone hears which they are, so it drops the ones it opened before they were known: every
+  // address of each, whether it runs or not.
+  expect(
+    apiIds(
+      [server('http://api.proj-12.shop.localhost/', 80), server('http://localhost:8080/', 8080)],
+      [item({ services })],
+      new Map(),
+    ),
+  ).toEqual(['api.proj-12.shop.localhost', 'admin.proj-12.shop.localhost', 'localhost-4200']);
 });
 
 // Shaped like a running proxy's `/api/rawdata` for worktrees no conversation runs: each router and

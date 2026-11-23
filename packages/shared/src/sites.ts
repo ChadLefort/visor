@@ -32,11 +32,12 @@ export const SiteSchema = z.object({
 export type Site = z.infer<typeof SiteSchema>;
 
 /**
- * The sites, and each running server's mirror origin by its local ones, like
- * `http://localhost:3000`, so the phone moves a page's calls to another of them, an API say, onto
- * its mirror.
+ * The sites, the ids of the servers known as APIs, which no list shows, and each running server's
+ * mirror origin by its local ones, like `http://localhost:3000`, so the phone moves a page's calls
+ * to another of them, an API say, onto its mirror.
  */
 export const SitesSchema = z.object({
   sites: z.array(SiteSchema),
+  apis: z.array(z.string()),
   origins: z.record(z.string(), z.url({ protocol: /^https?$/ })),
 });

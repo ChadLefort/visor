@@ -110,7 +110,7 @@ test("a proxy route to an API in a project's catalogue isn't listed", async () =
 test("Visor's own port is never a site", async () => {
   const { sites, signal } = fixture(`http://127.0.0.1:${site.port}`);
 
-  expect(await sites.list(signal)).toEqual({ sites: [], origins: {} });
+  expect(await sites.list(signal)).toEqual({ sites: [], apis: [], origins: {} });
   sites.close();
 });
 

@@ -5,7 +5,7 @@ import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '@/server/browser/dev-servers';
 
-import { listSites, type ServiceKinds, shownServers, siteId } from './list';
+import { apiIds, listSites, type ServiceKinds, shownServers, siteId } from './list';
 import { type Mirror, openMirror, type SiteHost, type SiteOrigins } from './mirror';
 import { createSiteTickets } from './tickets';
 
@@ -119,16 +119,22 @@ export const createSites = ({
     servers = new Map(running.map((server) => [siteId(server.url) ?? server.url, server]));
     mirrorAll(lan?.() ?? here);
 
-    return { running, found: shownServers(running, items, kinds), items };
+    return {
+      found: shownServers(running, items, kinds),
+      apis: apiIds(running, items, kinds),
+      running,
+      items,
+    };
   };
 
   return {
     /** The sites to list, and where each server's local origins are mirrored, for a page's calls. */
     list: async (signal: AbortSignal) => {
-      const { found, items } = await look(signal);
+      const { found, apis, items } = await look(signal);
 
       return {
         sites: listSites(found, items, (id) => mirrors.get(id)?.mirror.address()),
+        apis,
         origins: Object.fromEntries(origins.mirrors),
       };
     },

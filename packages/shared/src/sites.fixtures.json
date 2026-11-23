@@ -44,6 +44,7 @@
       }
     }
   ],
+  "apis": ["api.proj-12.shop.localhost", "api.proj-9.shop.localhost"],
   "origins": {
     "http://web.proj-12.shop.localhost": "https://visor-studio.local:50412",
     "http://api.proj-12.shop.localhost": "https://visor-studio.local:50413",
