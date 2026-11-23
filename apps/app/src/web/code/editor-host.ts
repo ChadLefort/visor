@@ -4,6 +4,8 @@ import type { EditorHost } from '@visor/editor/host';
 import { preloadable } from '@visor/ui/preloadable';
 import { lazy } from 'react';
 
+import { gitTabLabel } from '@/web/git/git-views';
+
 import { askAgent, askTarget, runningIn, startChatWith } from './ask-agent';
 import { FolderComments } from './comment-threads';
 import { watchFolderChanges } from './folder-changes';
@@ -79,9 +81,18 @@ export const editorHost: EditorHost = {
     import('@/web/terminal/TerminalPanel').then((module) => ({ default: module.TerminalPane })),
   ),
   DiffModal: lazy(() =>
-    import('@/web/diff/DiffDialog').then((module) => ({ default: module.DiffModal })),
+    import('@/web/git/GitWindow').then((module) => ({ default: module.GitModal })),
   ),
   MarkdownPreview,
   OpenInPi,
   SideChats,
+  git: {
+    Panel: lazy(() =>
+      import('@/web/git/CodeGit').then((module) => ({ default: module.CodeGitPanel })),
+    ),
+    View: lazy(() =>
+      import('@/web/git/CodeGit').then((module) => ({ default: module.CodeGitView })),
+    ),
+    label: gitTabLabel,
+  },
 };

@@ -4,6 +4,7 @@ import { type CSSProperties, type FC, type ReactNode, Suspense, useRef, useState
 import { TreeResize } from '../code-view/TreeResize';
 import { useEditorHost } from '../host';
 import { terminalClosed, terminalOpened } from '../run/terminal-typing';
+import { isViewTab } from '../tabs/view-tabs';
 import type { PaneName } from '../workspace/store';
 import { changeSplit } from './code-split';
 import { CodeFile } from './CodeFile';
@@ -16,6 +17,8 @@ const MAX_SIZE = 80;
 
 type CodeFileViewProps = {
   folder: string;
+  /** Opens a tab, as one of Git's views does for another. */
+  onOpen: (path: string) => void;
   truncated?: boolean;
   file?: string;
   line?: number;
@@ -26,6 +29,7 @@ type CodeFileViewProps = {
 
 const CodeFileView: FC<CodeFileViewProps> = ({
   folder,
+  onOpen,
   truncated,
   file,
   line,
@@ -34,7 +38,17 @@ const CodeFileView: FC<CodeFileViewProps> = ({
 }) => {
   useKeybindings();
 
+  const { git } = useEditorHost();
   const find = keyLabel('app.find-files');
+
+  if (file && isViewTab(file))
+    return (
+      git && (
+        <Suspense fallback={null}>
+          <git.View folder={folder} path={file} onOpen={onOpen} />
+        </Suspense>
+      )
+    );
 
   return (
     <>
@@ -119,7 +133,13 @@ const SecondPane: FC<SecondPaneProps> = ({ folder, panes, inCode }) => {
     );
 
   return (
-    <CodeFileView folder={folder} file={secondFile} line={split?.line} autoFocus={autoFocus} />
+    <CodeFileView
+      folder={folder}
+      onOpen={panes.showFile}
+      file={secondFile}
+      line={split?.line}
+      autoFocus={autoFocus}
+    />
   );
 };
 
@@ -181,6 +201,7 @@ export const CodePanes: FC<CodePanesProps> = ({ folder, truncated, file, line, i
       <Pane name="first" panes={panes}>
         <CodeFileView
           folder={folder}
+          onOpen={panes.showFile}
           truncated={truncated}
           file={file}
           line={line}

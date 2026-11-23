@@ -51,6 +51,7 @@ import { EditorTab } from './EditorTab';
 import { noteClosedTab } from './file-history';
 import { tabMenu } from './tab-menu';
 import { useTabFileCommands } from './useTabFileCommands';
+import { isViewTab } from './view-tabs';
 
 // Agents commit and move files without telling the view, so tabs look again this often.
 const CHECK_MS = 15_000;
@@ -386,6 +387,7 @@ const TabRow: FC<TabRowProps> = ({ folder, file, beside, onOpen, onReveal, paths
   const { dirty, close, closeSaved } = closing;
   const labels = tabLabels(paths);
   const openMenu = useContextMenu();
+  const { git } = useEditorHost();
 
   return (
     <ul>
@@ -393,7 +395,7 @@ const TabRow: FC<TabRowProps> = ({ folder, file, beside, onOpen, onReveal, paths
         <EditorTab
           key={path}
           path={path}
-          {...labels.get(path)}
+          {...(isViewTab(path) && git ? git.label(path) : labels.get(path))}
           active={path === file}
           beside={path === beside}
           dirty={dirty.has(draftKey(folder, path))}
@@ -465,11 +467,13 @@ const useNativeTabs = ({
   });
 
   useEffect(() => {
-    const labels = tabLabels(paths);
+    // The app's list has files only; Git's views stay on the web.
+    const files = paths.filter((path) => !isViewTab(path));
+    const labels = tabLabels(files);
 
     native?.show(
       folder,
-      paths.map((path) => ({ path, name: path, ...labels.get(path) })),
+      files.map((path) => ({ path, name: path, ...labels.get(path) })),
       file,
     );
   }, [native, folder, paths, file]);

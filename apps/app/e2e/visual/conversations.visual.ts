@@ -122,9 +122,9 @@ for (const [menu, typed] of [
 test("a chat's changes", async ({ page }) => {
   await openLoginChat(page);
   await page.getByRole('button', { name: 'More conversation actions' }).click();
-  await page.getByRole('menuitem', { name: 'View diff' }).click();
+  await page.getByRole('menuitem', { name: 'Git' }).click();
 
-  const changes = page.getByRole('dialog', { name: 'Changes' });
+  const changes = page.getByRole('dialog', { name: 'Git' });
 
   await expect(changes.getByText('export const redirectAfterLogin')).toHaveCount(2);
   // The chat's own key, made up as it started, and when the diff was read from disk.

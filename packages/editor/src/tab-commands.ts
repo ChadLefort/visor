@@ -49,6 +49,7 @@ export const ORGANIZE_IMPORTS = 'organize-imports';
 export const TOGGLE_INLAY_HINTS = 'toggle-inlay-hints';
 export const TOGGLE_COPILOT = 'toggle-copilot';
 export const SYMBOL_MAP = 'symbol-map';
+export const GIT_PANEL = 'git-panel';
 export const CALL_HIERARCHY = 'call-hierarchy';
 export const EXPAND_SELECTION = 'expand-selection';
 export const SHRINK_SELECTION = 'shrink-selection';

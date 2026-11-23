@@ -3,11 +3,12 @@ import { isArchived } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
 import { type Command, useCommands } from '@visor/ui/commands/registry';
-import { FileDiff, GitFork, Pencil } from 'lucide-react';
+import { GitBranch, GitFork, Pencil } from 'lucide-react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
 import { archiveMenuItem, useArchiveConversations } from '@/web/archive/archive';
 import { useOpenCode } from '@/web/code/hooks';
+import { toggleChatGit } from '@/web/git/chat-git';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 
 // The header's title on a wide screen, or the conversation's own heading in focus mode and on phones.
@@ -17,7 +18,6 @@ const shownTitle = (key: string) =>
   ) ?? null;
 
 export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
-  const [diffOpen, setDiffOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -52,13 +52,7 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
 
   const commands: Command[] = coding
     ? [
-        {
-          id: 'diff',
-          label: 'View diff',
-          icon: FileDiff,
-          keys: 'app.diff',
-          run: () => setDiffOpen(!diffOpen),
-        },
+        { id: 'git', label: 'Git', icon: GitBranch, keys: 'app.diff', run: toggleChatGit },
         { id: 'fork', label: 'Fork to Pi', icon: GitFork, run: () => setForkOpen(true) },
       ]
     : [];
@@ -76,8 +70,6 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
   ]);
 
   return {
-    diffOpen,
-    setDiffOpen,
     forkOpen,
     setForkOpen,
     deleteOpen,

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-q
 import type { CodeFolder, CodeTree } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 import { runCommand, useCommands } from '@visor/ui/commands/registry';
-import { Button } from '@visor/ui/controls';
+import { Button, IconButton } from '@visor/ui/controls';
 import { slidePanel } from '@visor/ui/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
@@ -15,6 +15,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import {
   FileSearch,
+  GitBranch,
   ListTree,
   PanelLeft,
   PanelLeftClose,
@@ -27,6 +28,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -44,7 +46,7 @@ import { editorSettings } from '../settings/store';
 import { focusSymbolPanel } from '../symbols/outline-feed';
 import { PathRevealContext } from '../symbols/path-reveal';
 import { SymbolMap } from '../symbols/SymbolMap';
-import { FIND_FILES, SEARCH_CODE, SYMBOL_MAP } from '../tab-commands';
+import { FIND_FILES, GIT_PANEL, SEARCH_CODE, SYMBOL_MAP } from '../tab-commands';
 import { openTab, useFolderTabs } from '../tabs/code-tabs';
 import { EditorTabs } from '../tabs/EditorTabs';
 import { noteRecentFile } from '../tabs/file-history';
@@ -104,18 +106,50 @@ type FolderControlsProps = {
   folders: CodeFolder[];
   folder: string;
   onFolder: (folder: string) => void;
+  git: CodeViewSearch['git'];
+  onGit: () => void;
 };
 
-const FolderControls: FC<FolderControlsProps> = ({ folders, folder, onFolder }) => {
-  const { SideChats } = useEditorHost();
+const FolderControls: FC<FolderControlsProps> = ({ folders, folder, onFolder, git, onGit }) => {
+  const host = useEditorHost();
 
   return (
     <>
       <FolderPicker folders={folders} value={folder} onChange={onFolder} />
       <OpenInEditor folder={folder} compact />
-      <SideChats folder={folder} />
+      <host.SideChats folder={folder} />
+      {host.git && (
+        <IconButton
+          label={git ? 'Hide Git' : 'Show Git'}
+          aria-pressed={Boolean(git)}
+          onPress={onGit}
+        >
+          <GitBranch size={18} />
+        </IconButton>
+      )}
     </>
   );
+};
+
+// The panel's tab is in the address, so a link opens Code with Git showing.
+const useGitPanel = (search: CodeViewSearch, navigate: (change: CodeViewSearch) => void) => {
+  const { git } = useEditorHost();
+  const toggle = () => navigate({ git: search.git ? undefined : 'changes' });
+
+  useCommands(
+    git
+      ? [
+          {
+            id: GIT_PANEL,
+            label: search.git ? 'Hide Git' : 'Show Git',
+            icon: GitBranch,
+            run: toggle,
+          },
+        ]
+      : [],
+  );
+
+  return { gitTab: git && search.git, toggleGit: toggle };
 };
 
 const useTreeToggle = (isMobile: boolean, linkedFile?: string) => {
@@ -399,7 +433,15 @@ const useCodeBrowser = (
     focusCode();
   };
 
-  return { ...props, ...files, file, panes, onKeyDownCapture, open };
+  return {
+    ...props,
+    ...files,
+    ...useGitPanel(search, props.navigate),
+    file,
+    panes,
+    onKeyDownCapture,
+    open,
+  };
 };
 
 type CodeBrowserState = ReturnType<typeof useCodeBrowser>;
@@ -475,6 +517,8 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
           folders={folders.data ?? []}
           folder={folder}
           onFolder={(next) => show({ folder: next, file: undefined })}
+          git={code.gitTab}
+          onGit={code.toggleGit}
         />
       </CodeToolbar>
       <CodeFolderContent code={code} panes={panes} folder={folder} />
@@ -581,6 +625,26 @@ const CodeFilePane: FC<CodeFilePaneProps> = ({ code, folder, data, pane, codePan
   );
 };
 
+type CodeGitPanelProps = { code: CodeBrowserState; folder: string; tab: 'changes' | 'history' };
+
+const CodeGitPanel: FC<CodeGitPanelProps> = ({ code, folder, tab }) => {
+  const { git } = useEditorHost();
+
+  return (
+    git && (
+      <Suspense fallback={null}>
+        <git.Panel
+          folder={folder}
+          tab={tab}
+          onTab={(next) => code.navigate({ git: next })}
+          onOpen={code.open}
+          showing={code.file}
+        />
+      </Suspense>
+    )
+  );
+};
+
 const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane, codePane }) => {
   const { commitNavigation } = useEditorLayout();
   const { search, isMobile, showTree, treeWidth, setTreeWidth, file, open, inApp } = code;
@@ -619,6 +683,7 @@ const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane,
       <div className="code-main">
         <CodeFilePane code={code} folder={folder} data={data} pane={pane} codePane={codePane} />
         {code.symbolsOpen && <SymbolMap panel={code.symbolPanel} />}
+        {code.gitTab && <CodeGitPanel code={code} folder={folder} tab={code.gitTab} />}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { latest } from '@visor/ui/state/persisted';
 
 import { workspace } from '../workspace/store';
+import { isViewTab } from './view-tabs';
 
 /** Per project and per device: the tabs closed, to reopen, and the files opened, to pick from. */
 type History = 'closed' | 'recent';
@@ -33,7 +34,9 @@ export const takeClosedTab = (folder: string, canOpen: (path: string) => boolean
   return paths[at];
 };
 
-export const noteRecentFile = (folder: string, path: string) => putFirst('recent', folder, path);
+export const noteRecentFile = (folder: string, path: string) => {
+  if (!isViewTab(path)) putFirst('recent', folder, path);
+};
 
 /** The files opened here, most recent first. */
 export const recentFiles = (folder: string) => listIn('recent', folder);

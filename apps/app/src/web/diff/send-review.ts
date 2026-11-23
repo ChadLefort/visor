@@ -42,9 +42,13 @@ export const useSendReview = ({ ticketKey, folder, summary }: ReviewTarget) => {
   });
 };
 
-/** Lets the iPhone app's own Send review button send what the diff holds when it's pressed. */
-export const usePhoneReview = (phone: PhoneDiff | undefined, send: () => void) => {
+/**
+ * Lets the iPhone app's own Send review button send what the diff holds when it's pressed, and tells
+ * it how many comments there are, so it's off with none.
+ */
+export const usePhoneReview = (phone: PhoneDiff | undefined, drafts: number, send: () => void) => {
   const sendNow = useEffectEvent(send);
 
   useEffect(() => phone?.handleReview({ sendReview: () => sendNow() }), [phone]);
+  useEffect(() => phone?.showReview(drafts), [phone, drafts]);
 };

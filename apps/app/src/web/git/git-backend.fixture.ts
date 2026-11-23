@@ -1,0 +1,234 @@
+import {
+  GIT_DEFAULT_LANES,
+  GIT_ROUTES,
+  type GitAction,
+  type GitActionRequest,
+  GitCommitSchema,
+  GitFileDiffSchema,
+  GitGraphPageSchema,
+  type GitGraphRow,
+  type GitPreview,
+  GitPreviewSchema,
+  GitRefsPageSchema,
+  type GitStatus,
+  GitStatusSchema,
+} from '@visor/shared/git';
+import fixtures from '@visor/shared/git.fixtures.json';
+
+import {
+  graphLayout,
+  graphPage,
+  HUGE_COMMITS,
+  HUGE_REFS,
+  hugeCommit,
+  hugeIndex,
+  hugeRef,
+} from './git-graph.fixture';
+
+// The server's own answers for the demo's Aperture checkout, shared with its tests and the iPhone's.
+const SHARED = {
+  status: GitStatusSchema.parse(fixtures.status),
+  stopped: GitStatusSchema.parse(fixtures.stoppedStatus),
+  file: GitFileDiffSchema.parse(fixtures.file),
+  graph: GitGraphPageSchema.parse(fixtures.graph),
+  commit: GitCommitSchema.parse(fixtures.commit),
+  refs: GitRefsPageSchema.parse(fixtures.refs),
+  previews: {
+    rebase: GitPreviewSchema.parse(fixtures.previews.rebase),
+    'branch-delete': GitPreviewSchema.parse(fixtures.previews.deleteBranch),
+    pull: GitPreviewSchema.parse(fixtures.previews.pull),
+  } as Partial<Record<GitAction['kind'], GitPreview>>,
+};
+
+/** The shared status, or the one stopped on conflicts, with these changes. */
+export const fixtureStatus = (overrides: Partial<GitStatus> = {}, stopped = false): GitStatus => ({
+  ...(stopped ? SHARED.stopped : SHARED.status),
+  ...overrides,
+});
+
+const smallGraph = (url: URL) => {
+  const query = url.searchParams.get('query')?.toLowerCase();
+
+  if (!query) return SHARED.graph;
+
+  return {
+    ...SHARED.graph,
+    lanes: 1,
+    overflow: null,
+    hidden: 0,
+    rows: SHARED.graph.rows
+      .filter((row) => row.subject.toLowerCase().includes(query))
+      .map((row) => ({ ...row, lane: 0, segments: [], hidden: 0 })),
+  };
+};
+
+const PAGE = 200;
+
+/** The huge repository's graph, laid out a page at a time as pages are asked for, in order. */
+const hugeGraph = () => {
+  const pages: GitGraphRow[][] = [];
+  let layout = graphLayout();
+  let cap = GIT_DEFAULT_LANES;
+
+  return (url: URL) => {
+    const lanes = Number(url.searchParams.get('lanes') ?? GIT_DEFAULT_LANES);
+    const at = Number(url.searchParams.get('cursor') ?? 0);
+
+    if (lanes !== cap) {
+      cap = lanes;
+      layout = graphLayout(cap);
+      pages.length = 0;
+    }
+
+    while (pages.length <= at) {
+      const start = pages.length * PAGE;
+
+      pages.push(
+        Array.from({ length: Math.min(PAGE, HUGE_COMMITS - start) }, (_, index) =>
+          layout(hugeCommit(start + index)),
+        ),
+      );
+    }
+
+    return graphPage(pages[at] ?? [], cap, (at + 1) * PAGE < HUGE_COMMITS ? String(at + 1) : null);
+  };
+};
+
+const refsPage = (url: URL, huge: boolean) => {
+  const kind = url.searchParams.get('kind') ?? 'branch';
+  const query = (url.searchParams.get('query') ?? '').toLowerCase();
+  const start = Number(url.searchParams.get('cursor') ?? 0);
+
+  const all = huge
+    ? Array.from({ length: HUGE_REFS }, (_, index) => hugeRef(index))
+    : SHARED.refs.refs;
+
+  const matching = all.filter((ref) => ref.kind === kind && ref.name.toLowerCase().includes(query));
+
+  return {
+    refs: matching.slice(start, start + 50),
+    cursor: start + 50 < matching.length ? String(start + 50) : null,
+  };
+};
+
+const commitDetail = (id: string, huge: boolean) => {
+  if (!huge) return { ...SHARED.commit, id, short: id.slice(0, 7) };
+
+  return { ...SHARED.commit, ...hugeCommit(hugeIndex(id)) };
+};
+
+/** The shared file's diff, as the file asked for. */
+const fileAt = (url: URL) => {
+  const path = url.searchParams.get('path') ?? SHARED.file.path;
+
+  return { ...SHARED.file, path, patch: SHARED.file.patch.replaceAll(SHARED.file.path, path) };
+};
+
+const preview = (action: GitAction): GitPreview =>
+  SHARED.previews[action.kind] ?? {
+    summary: `${action.kind[0]?.toUpperCase()}${action.kind.slice(1).replace('-', ' ')}`,
+    lost: action.kind === 'discard' ? ['Unstaged edits to the selected files'] : [],
+    details: action.kind === 'push' ? ['81458c8 TEST-431: Greet test subjects by name'] : [],
+    undoable: action.kind !== 'discard',
+    confirm: 'confirm-token',
+    alternatives: [],
+  };
+
+type GitBackendOptions = {
+  /** A repository of 100,000 commits and 2,000 refs in place of the demo's. */
+  huge?: boolean;
+  /** Stopped on conflicts, as the shared stopped status is. */
+  stopped?: boolean;
+  status?: Partial<GitStatus>;
+};
+
+const moved = (status: GitStatus, from: 'staged' | 'unstaged', paths: string[]) => {
+  const to = from === 'staged' ? 'unstaged' : 'staged';
+  const moving = status[from].filter(({ path }) => paths.includes(path));
+
+  return {
+    ...status,
+    [to]: [...status[to].filter(({ path }) => !paths.includes(path)), ...moving],
+    [from]: status[from].filter(({ path }) => !paths.includes(path)),
+  };
+};
+
+/**
+ * The Git routes as the server answers them, for one checkout, from the server's shared fixtures.
+ * `requests` keeps every preview, action, undo and ask, and `graphPages` every graph page served.
+ */
+export const gitBackend = ({
+  huge = false,
+  stopped = false,
+  status: overrides,
+}: GitBackendOptions = {}) => {
+  let status = fixtureStatus(overrides, stopped);
+  const requests: { path: string; body: unknown }[] = [];
+  const graphPages: string[] = [];
+  const graph = huge ? hugeGraph() : smallGraph;
+
+  const act = ({ action }: GitActionRequest) => {
+    const paths =
+      'selection' in action && 'paths' in action.selection ? action.selection.paths : [];
+
+    if (action.kind === 'stage') status = moved(status, 'unstaged', paths);
+
+    if (action.kind === 'unstage') status = moved(status, 'staged', paths);
+
+    if (action.kind === 'discard')
+      status = { ...status, unstaged: status.unstaged.filter(({ path }) => !paths.includes(path)) };
+
+    if (action.kind === 'commit') status = { ...status, staged: [] };
+
+    const history = !['stage', 'unstage', 'discard', 'commit', 'push'].includes(action.kind);
+
+    return {
+      outcome: 'done',
+      message: preview(action).summary,
+      ...(history ? { undo: 'undo-1' } : {}),
+    };
+  };
+
+  const posts: Record<string, (body: unknown) => unknown> = {
+    [GIT_ROUTES.preview.path]: (body) => preview(GIT_ROUTES.preview.body.parse(body)),
+    [GIT_ROUTES.action.path]: (body) => act(GIT_ROUTES.action.body.parse(body)),
+    [GIT_ROUTES.undo.path]: () => fixtures.results.done,
+    [GIT_ROUTES.ask.path]: () => fixtures.ask,
+  };
+
+  const gets: Record<string, (url: URL) => unknown> = {
+    [GIT_ROUTES.status.path]: () => status,
+    [GIT_ROUTES.file.path]: fileAt,
+    [GIT_ROUTES.graph.path]: (url) => {
+      graphPages.push(url.search);
+
+      return graph(url);
+    },
+    [GIT_ROUTES.refs.path]: (url) => refsPage(url, huge),
+    [GIT_ROUTES.commit.path]: (url) => commitDetail(url.searchParams.get('id') ?? '', huge),
+    [GIT_ROUTES.commitFile.path]: fileAt,
+    [GIT_ROUTES.undoList.path]: () => ({ entries: [] }),
+  };
+
+  const handle = async (request: Request) => {
+    const url = new URL(request.url);
+
+    if (request.method === 'POST') {
+      const answer = posts[url.pathname];
+
+      if (!answer) return;
+
+      const body: unknown = await request.json();
+
+      requests.push({ path: url.pathname, body });
+
+      return Response.json(answer(body));
+    }
+
+    const answer = gets[url.pathname]?.(url);
+
+    return answer === undefined ? undefined : Response.json(answer);
+  };
+
+  return { handle, requests, graphPages };
+};

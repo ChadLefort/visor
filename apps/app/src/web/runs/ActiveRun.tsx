@@ -1,6 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
 import { SHELL_COMMANDS } from '@visor/shared/web-shell';
 import { errorText } from '@visor/ui/api';
 import { type Command, useCommands } from '@visor/ui/commands/registry';
@@ -11,6 +11,7 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Globe, PanelRight, Smartphone } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { MenuItem, Separator, Text } from 'react-aria-components';
+import { useStore } from 'zustand';
 
 import { ArtifactsProvider } from '@/web/artifacts/ArtifactsContext';
 import { useStartNewChat } from '@/web/chats/hooks';
@@ -27,6 +28,7 @@ import { SidebarResize } from '@/web/dashboard/resize/SidebarResize';
 import { SideSheet } from '@/web/dashboard/sheet/SideSheet';
 import { TicketSheet } from '@/web/dashboard/sheet/TicketSheet';
 import { useLiveSnapshot } from '@/web/data/snapshots';
+import { chatGit } from '@/web/git/chat-git';
 import { useFramedInstance } from '@/web/instances/frame';
 import { useConversationSeen } from '@/web/notifications/useConversationSeen';
 import { useDetailsHidden } from '@/web/preferences/layout';
@@ -41,6 +43,10 @@ import { Conversation, EvidencePanel } from '@/web/views/preload';
 
 const BrowserPane = lazy(() =>
   import('@/web/browser/BrowserPane').then((module) => ({ default: module.BrowserPane })),
+);
+
+const ChatGit = lazy(() =>
+  import('@/web/git/ChatGit').then((module) => ({ default: module.ChatGit })),
 );
 
 const DevicePane = lazy(() =>
@@ -346,6 +352,22 @@ const RunControls = ({ ticket, snapshot, run, ...props }: RunControlsProps) => {
   );
 };
 
+type RunGitProps = { ticket: Ticket; column: boolean };
+
+// Only once it's open does a chat load its Git.
+const RunGit = ({ ticket, column }: RunGitProps) => {
+  const open = useStore(chatGit, (state) => state.open);
+
+  return (
+    open &&
+    hasRepository(ticket) && (
+      <Suspense fallback={null}>
+        <ChatGit ticketKey={ticket.key} column={column} />
+      </Suspense>
+    )
+  );
+};
+
 type RunBodyProps = ActiveRunProps & { ticket: Ticket; run: RunState };
 
 const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
@@ -400,6 +422,7 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
           </div>
         )}
       </Suspense>
+      <RunGit ticket={ticket} column={run.detailsColumn} />
       <SidePaneContext value={panes.layout}>
         {panes.showBrowser && panes.browser && (
           <Suspense fallback={null}>

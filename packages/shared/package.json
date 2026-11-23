@@ -80,6 +80,7 @@
     "./frame-weather-glyphs": "./src/frame-weather-glyphs.ts",
     "./fs-errors": "./src/fs-errors.ts",
     "./git": "./src/git.ts",
+    "./git.fixtures.json": "./src/git.fixtures.json",
     "./github": "./src/github.ts",
     "./greeting": "./src/greeting.ts",
     "./github-stage": "./src/github-stage.ts",

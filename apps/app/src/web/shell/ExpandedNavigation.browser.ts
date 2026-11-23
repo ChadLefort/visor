@@ -16,7 +16,7 @@ const test = base.extend<{ requests: string[] }>({
         return Response.json({ error: 'Not in this fixture.' }, { status: 404 });
       });
       await openFixture(new URL('./ExpandedNavigation.fixture.tsx', import.meta.url));
-      await expect(page.locator('[aria-label="View diff"]')).toBeAttached();
+      await expect(page.locator('[aria-label="Git"]')).toBeAttached();
       await page.evaluate(() =>
         Object.assign(window, {
           visorDesktop: {
@@ -55,7 +55,7 @@ const frameButtons = (page: Page) => page.locator('html');
 test('keeps the single rail interactive inside an expanded diff modal and closes it on navigation', async ({
   page,
 }) => {
-  await page.locator('[aria-label="View diff"]').click();
+  await page.locator('[aria-label="Git"]').click();
   await expect(
     page.locator('.diff-overlay-expanded .expanded-rail-slot .workspace-nav').first(),
   ).toBeAttached();
@@ -79,7 +79,7 @@ test('scrolls the diff with j and Ctrl+D after its header button is clicked', as
   const preview = page.locator('.diff-overlay .diff-preview');
   const scrollTop = () => preview.evaluate((element) => element.scrollTop);
 
-  await page.locator('[aria-label="View diff"]').click();
+  await page.locator('[aria-label="Git"]').click();
   await expect(preview).toBeAttached();
   await preview.evaluate((element) => {
     if (!(element instanceof HTMLElement)) return;
@@ -87,8 +87,8 @@ test('scrolls the diff with j and Ctrl+D after its header button is clicked', as
     element.style.height = '10px';
     element.style.flex = 'none';
   });
-  await page.locator('[aria-label="Restore diff size"]').click();
-  await expect(page.locator('[aria-label="Expand diff"]')).toBeAttached();
+  await page.locator('[aria-label="Restore Git size"]').click();
+  await expect(page.locator('[aria-label="Expand Git"]')).toBeAttached();
   await page.keyboard.press('j');
   await expect.poll(scrollTop).toBeGreaterThan(0);
 
@@ -161,7 +161,7 @@ test('shows the rail and moves native buttons for an expanded diff above rail-fr
   await button(page, 'Conversation zen').click();
   await expect(frameButtons(page)).toHaveAttribute('data-frame-buttons', 'heading');
   expect(await railWidth()).toBe(0);
-  await page.locator('[aria-label="View diff"]').click();
+  await page.locator('[aria-label="Git"]').click();
   await expect(
     page.locator('.diff-overlay-expanded .expanded-rail-slot .workspace-nav').first(),
   ).toBeAttached();
@@ -195,7 +195,7 @@ test('keeps the sidebar clear of the Mac window buttons beside its rail, expande
 
 test('retains the mobile file-tree drawer without a desktop rail', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('[aria-label="View diff"]').click();
+  await page.locator('[aria-label="Git"]').click();
   await expect(page.locator('.diff-overlay-expanded')).toBeAttached();
   await expect(page.locator('.expanded-rail-slot')).toHaveCount(0);
   await page.locator('.diff-overlay-expanded [aria-label="Show file tree"]').click();

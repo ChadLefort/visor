@@ -166,7 +166,7 @@ it('orders conversation tools before details and focus, with More last in normal
           'More conversation actions',
         ];
 
-        if (kind !== 'general') expected.unshift('View diff', 'Browse code');
+        if (kind !== 'general') expected.unshift('Git', 'Browse code');
 
         if (kind !== 'chat') expected.unshift('Workflow mode: Manual');
 

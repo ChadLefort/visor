@@ -1,28 +1,33 @@
 import { EditorIcon } from '@visor/editor/open-in/EditorIcon';
-import type { Ticket } from '@visor/shared/types';
 import { IconButton } from '@visor/ui/controls';
-import { FileDiff, FolderCode, GitFork } from 'lucide-react';
+import { FolderCode, GitBranch, GitFork } from 'lucide-react';
 import type { FC } from 'react';
 import { MenuItem, Text } from 'react-aria-components';
+import { useStore } from 'zustand';
 
-import { DiffDialog } from '@/web/diff/DiffDialog';
+import { chatGit, toggleChatGit } from '@/web/git/chat-git';
 
 import type { ToolbarState } from './toolbar-state';
 
-type DesktopCodeActionsProps = { ticket: Ticket; toolbar: ToolbarState };
+// The chat's Git, beside the transcript, or the whole window where there's no room.
+const GitToggle = () => {
+  const open = useStore(chatGit, (state) => state.open);
 
-export const DesktopCodeActions: FC<DesktopCodeActionsProps> = ({ ticket, toolbar }) => {
+  return (
+    <IconButton label="Git" aria-pressed={open} onPress={toggleChatGit}>
+      <GitBranch size={18} />
+    </IconButton>
+  );
+};
+
+type DesktopCodeActionsProps = { toolbar: ToolbarState };
+
+export const DesktopCodeActions: FC<DesktopCodeActionsProps> = ({ toolbar }) => {
   const { coding, folder, openCode } = toolbar;
 
   return (
     <div data-toolbar-action="code" className="run-toolbar-desktop run-toolbar-code">
-      {coding && (
-        <DiffDialog
-          ticketKey={ticket.key}
-          isOpen={toolbar.diffOpen}
-          onOpenChange={toolbar.setDiffOpen}
-        />
-      )}
+      {coding && <GitToggle />}
       {folder && (
         <IconButton label="Browse code" onPress={() => openCode(folder)}>
           <FolderCode size={18} />
@@ -49,9 +54,9 @@ export const CodeMenuItems: FC<CodeMenuItemsProps> = ({ toolbar, visible }) => {
   return (
     <>
       {coding && !visible && (
-        <MenuItem id="diff" textValue="View diff" onAction={() => toolbar.setDiffOpen(true)}>
-          <FileDiff size={16} aria-hidden="true" />
-          <Text slot="label">View diff</Text>
+        <MenuItem id="git" textValue="Git" onAction={toggleChatGit}>
+          <GitBranch size={16} aria-hidden="true" />
+          <Text slot="label">Git</Text>
         </MenuItem>
       )}
       {folder && !visible && (

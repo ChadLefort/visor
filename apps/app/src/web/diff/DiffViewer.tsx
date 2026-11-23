@@ -29,14 +29,25 @@ type DiffViewerProps = {
   fullScreen?: boolean;
   /** The iPhone app hosting the diff, which shows its comments, files and controls itself. */
   phone?: PhoneDiff;
+  /** The comparison, when the Git window's panel picks it too. */
+  scope?: DiffScope;
+  onScope?: (scope: DiffScope) => void;
 };
 
 type WorkspaceDiff = ReturnType<typeof useWorkspaceDiff>;
 
 type Snapshot = NonNullable<WorkspaceDiff['data']>['snapshot'];
 
-export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen, phone }) => {
-  const [scope, setScope] = useState(DEFAULT_SCOPE);
+export const DiffViewer: FC<DiffViewerProps> = ({
+  ticketKey,
+  file,
+  fullScreen,
+  phone,
+  ...picked
+}) => {
+  const [own, setOwn] = useState(DEFAULT_SCOPE);
+  const scope = picked.scope ?? own;
+  const setScope = picked.onScope ?? setOwn;
   const query = useWorkspaceDiff(ticketKey, scope);
   const data = query.data?.snapshot;
   const review = useReviewDraft(ticketKey);
@@ -58,7 +69,7 @@ export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen, p
 
   const sendReview = useSendReview({ ticketKey, folder, summary });
 
-  usePhoneReview(phone, () => {
+  usePhoneReview(phone, review.draft.comments.length, () => {
     if (review.draft.comments.length && !sendReview.isPending) sendReview.mutate(review.draft);
   });
 

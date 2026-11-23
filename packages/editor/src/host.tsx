@@ -83,6 +83,25 @@ export type NativeTabs = {
 /** What a hosting app shows in place of the comment cards, the comment box and the tab row. */
 export type EditorSurface = { comments: NativeComments; tabs: NativeTabs };
 
+type GitPanelProps = {
+  folder: string;
+  tab: 'changes' | 'history';
+  onTab: (tab: 'changes' | 'history') => void;
+  /** Opens one of its views in a tab. */
+  onOpen: (path: string) => void;
+  /** The view showing, so the panel can mark it. */
+  showing?: string;
+};
+
+type GitViewProps = { folder: string; path: string; onOpen: (path: string) => void };
+
+/** Git beside the code: its panel, and the views its tabs show, by paths that start with a slash. */
+export type EditorGit = {
+  Panel: ComponentType<GitPanelProps>;
+  View: ComponentType<GitViewProps>;
+  label: (path: string) => { name: string; title: string };
+};
+
 type TerminalPaneProps = {
   id: string;
   folder: string;
@@ -121,6 +140,7 @@ export type EditorHost = {
   OpenInPi: ComponentType<OpenInPiProps>;
   /** Reopens the folder's side chats beside the code, and shows nothing while it has none. */
   SideChats: ComponentType<{ folder: string }>;
+  git?: EditorGit;
   /** An app that shows comments and the open files itself, like the iPhone app's sheets and title menu. */
   surface?: EditorSurface;
 };

@@ -125,13 +125,18 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     files: z.array(ChangedFileSchema),
     active: z.optional(z.string()),
   }),
-  /** The changed file a Code folder's diff shows, which side of the index it's on and its hunks. */
+  /**
+   * The changed file `/git/file` shows, for a Code folder's `folder=` or a conversation's `key=`:
+   * which side of the index it's on and how many hunks it has.
+   */
   z.object({
     type: z.literal('gitFile'),
     path: z.string(),
     side: GitSideSchema,
     hunks: z.int(),
   }),
+  /** How many comments the diff's review holds, so the app's Send review button can wait for one. */
+  z.object({ type: z.literal('review'), drafts: z.int() }),
   /** The page's errors, which the app's debug builds post for tours to read. */
   z.object({ type: z.literal('log'), text: z.string() }),
 ]);

@@ -20,8 +20,8 @@ import '@visor/ui/assets/styles/components.css';
 import '@/web/assets/styles/desktop-frame.css';
 import type { GithubPull } from '@visor/shared/github';
 
-import { DiffDialog } from '@/web/diff/DiffDialog';
 import { parsePatch } from '@/web/diff/parse-patch';
+import { GitModal } from '@/web/git/GitWindow';
 import { PullFiles } from '@/web/github/PullFiles';
 import { useReviewDraft } from '@/web/shared/review/draft';
 import '@/web/github/assets/github.css';
@@ -121,7 +121,10 @@ const Fixture = () => {
           <Button onPress={() => setSidebarWidth('navigation', 360)}>Custom width</Button>
           <Button onPress={() => setExpanded(true)}>Expand PR files</Button>
           <Button onPress={() => setZen(!zen)}>Conversation zen</Button>
-          <DiffDialog ticketKey="local-fixture" isOpen={diff} onOpenChange={setDiff} />
+          <Button aria-label="Git" onPress={() => setDiff(true)}>
+            Git
+          </Button>
+          <GitModal ticketKey="local-fixture" isOpen={diff} onOpenChange={setDiff} />
           <PullFiles
             query={query}
             review={review}

@@ -80,7 +80,6 @@ export const RunToolbar: FC<RunToolbarProps> = ({
         ticket={ticket}
         toolbar={toolbar}
         overflowRef={overflowRef}
-        codeVisible={visible.code}
         onLocalTaskDeleted={onLocalTaskDeleted}
       />
       <ToolbarFeedback toolbar={toolbar} />
@@ -119,7 +118,7 @@ const ToolbarTools: FC<ToolbarToolsProps> = ({
         className={`run-toolbar-tools${trailingActions ? ' run-toolbar-group' : ''}`}
         data-has-actions={Boolean(actions) || undefined}
       >
-        <DesktopCodeActions ticket={ticket} toolbar={toolbar} />
+        <DesktopCodeActions toolbar={toolbar} />
         {actions}
       </div>
     )}

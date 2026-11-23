@@ -198,6 +198,10 @@
       "hunks": 2
     },
     {
+      "type": "review",
+      "drafts": 2
+    },
+    {
       "type": "log",
       "text": "host true run object hydrated true"
     }

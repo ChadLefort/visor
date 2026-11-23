@@ -75,7 +75,7 @@ const APP_ACTIONS = {
   'app.focus': { group: 'app', label: 'Focus conversation', keys: ['Mod+f'], page: 'runs' },
   'app.details': { group: 'app', label: 'Toggle run details', keys: ['Mod+d'], page: 'runs' },
   'app.browser': { group: 'app', label: 'Toggle browser', keys: ['Mod+b'], page: 'runs' },
-  'app.diff': { group: 'app', label: 'View diff', keys: ['Mod+g'], page: 'runs' },
+  'app.diff': { group: 'app', label: 'Toggle Git', keys: ['Mod+g'], page: 'runs' },
 } as const;
 
 type ShortcutAction = keyof typeof APP_ACTIONS;
@@ -244,7 +244,7 @@ const KEY_ACTIONS = {
   },
   'leader.diff': {
     group: 'leader',
-    label: 'View diff',
+    label: 'Toggle Git',
     keys: ['Space g'],
     page: 'runs',
     runs: 'app.diff',

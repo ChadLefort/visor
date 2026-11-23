@@ -2,6 +2,7 @@ import { latest } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
 import { type FolderTabs, workspace } from '../workspace/store';
+import { isViewTab } from './view-tabs';
 
 const NONE: FolderTabs = { paths: [] };
 
@@ -119,5 +120,7 @@ export const missingTabs = (
 ) => {
   const exists = new Set(files.map(({ path }) => path));
 
-  return folderTabs(folder).paths.filter((path) => !exists.has(path) && !isDirty(path));
+  return folderTabs(folder).paths.filter(
+    (path) => !isViewTab(path) && !exists.has(path) && !isDirty(path),
+  );
 };

@@ -1,0 +1,100 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
+import { Toasts } from '@visor/ui/Toasts';
+import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import { setVimMode } from '@/web/keys/vim-preference';
+import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { useVimNavigation } from '@/web/vim/useVimNavigation';
+
+import '@/web/assets/styles/styles.css';
+import '@visor/ui/assets/styles/typography.css';
+import '@visor/ui/assets/styles/tokens.css';
+import '@visor/ui/assets/styles/components.css';
+
+import { ChatGitPanel } from './ChatGitPanel';
+import { gitViewPath } from './git-views';
+import { GitPanel } from './GitPanel';
+import { GitView } from './GitView';
+
+const search = new URLSearchParams(location.search);
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+// `?vim` turns on Vim navigation, mounted as the app's root mounts it.
+if (search.has('vim')) setVimMode(true);
+
+/** What the panel opened last, for a test to read. */
+const opened: string[] = [];
+
+Object.assign(window, { opened });
+
+const CodePanel = () => {
+  const [tab, setTab] = useState<'changes' | 'history'>(
+    search.get('tab') === 'history' ? 'history' : 'changes',
+  );
+
+  const [view, setView] = useState(search.get('view') ?? undefined);
+
+  const open = (path: string) => {
+    opened.push(path);
+    setView(path);
+  };
+
+  return (
+    <>
+      <section className="git-window-center" aria-label="Code">
+        {view ? (
+          <GitView target={{ folder: '/repo' }} path={view} onOpen={open} />
+        ) : (
+          <p>No tab open</p>
+        )}
+      </section>
+      <GitPanel
+        target={{ folder: '/repo' }}
+        tab={tab}
+        onTab={setTab}
+        onOpenFile={(path, side) => open(gitViewPath({ kind: 'change', side, path }))}
+        onOpenCommit={(row) => open(gitViewPath({ kind: 'commit', id: row.id }))}
+        onOpenGraph={() => open(gitViewPath({ kind: 'graph' }))}
+      />
+    </>
+  );
+};
+
+const ChatPanel = () => {
+  const [tab, setTab] = useState<'changes' | 'history'>('changes');
+  const [scope, setScope] = useState<'working' | 'branch' | 'base'>('working');
+
+  return (
+    <ChatGitPanel
+      ticketKey="TEST-431"
+      scope={scope}
+      onScope={setScope}
+      tab={tab}
+      onTab={setTab}
+      onOpen={(view) => opened.push(JSON.stringify(view))}
+    />
+  );
+};
+
+const Fixture = () => {
+  useVimNavigation();
+
+  return (
+    <main id="main-content" style={{ display: 'flex', height: '100dvh' }}>
+      {search.get('panel') === 'chat' ? <ChatPanel /> : <CodePanel />}
+    </main>
+  );
+};
+
+createRoot(document.getElementById('root')!).render(
+  <PreferencesProvider>
+    <QueryClientProvider client={client}>
+      <ContextMenuProvider>
+        <Fixture />
+        <Toasts />
+      </ContextMenuProvider>
+    </QueryClientProvider>
+  </PreferencesProvider>,
+);

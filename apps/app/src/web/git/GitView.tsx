@@ -1,0 +1,40 @@
+import type { GitTarget } from '@visor/shared/git';
+import type { FC } from 'react';
+
+import { ChangeView } from './ChangeView';
+import { CommitView } from './CommitView';
+import { type GitView as View, gitViewPath, parseGitView } from './git-views';
+import { GraphView } from './GraphView';
+
+type GitViewProps = {
+  target: GitTarget;
+  /** The view's tab path. */
+  path: string;
+  /** Opens another view, in place of this one or beside it as the host does. */
+  onOpen: (path: string) => void;
+};
+
+/** Git's Graph, a commit or a changed file, in a tab of its own. */
+export const GitView: FC<GitViewProps> = ({ target, path, onOpen }) => {
+  const view = parseGitView(path);
+  const open = (next: View) => onOpen(gitViewPath(next));
+
+  if (view?.kind === 'graph')
+    return (
+      <GraphView target={target} onOpenCommit={(row) => open({ kind: 'commit', id: row.id })} />
+    );
+
+  if (view?.kind === 'commit') return <CommitView target={target} id={view.id} />;
+
+  if (view?.kind === 'change')
+    return (
+      <ChangeView
+        target={target}
+        path={view.path}
+        side={view.side}
+        onSide={(side) => open({ ...view, side })}
+      />
+    );
+
+  return <p className="code-unavailable">Visor can't show this tab.</p>;
+};

@@ -12,7 +12,6 @@ type ToolbarDialogsProps = {
   ticket: Ticket;
   onLocalTaskDeleted?: (id: string) => void;
   toolbar: ToolbarState;
-  codeVisible: boolean;
   overflowRef: RefObject<HTMLDivElement | null>;
 };
 
@@ -38,15 +37,10 @@ export const ToolbarDialogs: FC<ToolbarDialogsProps> = ({
   ticket,
   onLocalTaskDeleted,
   toolbar,
-  codeVisible,
   overflowRef,
 }) => {
   const dialogOpen =
-    toolbar.forkOpen ||
-    toolbar.deleteOpen ||
-    toolbar.removeOpen ||
-    toolbar.renameOpen ||
-    (toolbar.diffOpen && !codeVisible);
+    toolbar.forkOpen || toolbar.deleteOpen || toolbar.removeOpen || toolbar.renameOpen;
 
   useFocusOverflowOnClose(dialogOpen, overflowRef);
 

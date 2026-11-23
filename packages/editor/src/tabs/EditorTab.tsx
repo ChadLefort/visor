@@ -1,9 +1,10 @@
 import { Button, IconButton } from '@visor/ui/controls';
-import { X } from 'lucide-react';
+import { GitBranch, X } from 'lucide-react';
 import { type FC, type MouseEvent, useRef } from 'react';
 import { isTextDropItem, useDrag, useDrop } from 'react-aria-components';
 
 import { FileTypeIcon } from '../tree/FileTypeIcon';
+import { isViewTab } from './view-tabs';
 
 const TAB_TYPE = 'application/x-visor-code-tab';
 
@@ -35,6 +36,8 @@ const useTabDrag = (path: string, onDrop: (dragged: string) => void) => {
 type EditorTabProps = {
   path: string;
   name?: string;
+  /** The tooltip, when the path isn't what it should say. */
+  title?: string;
   folder?: string;
   active: boolean;
   /** Showing in the other pane, with a split. */
@@ -49,13 +52,13 @@ type EditorTabProps = {
 
 type TabButtonProps = Pick<
   EditorTabProps,
-  'path' | 'name' | 'folder' | 'active' | 'dirty' | 'onOpen'
+  'path' | 'name' | 'title' | 'folder' | 'active' | 'dirty' | 'onOpen'
 >;
 
-const TabButton: FC<TabButtonProps> = ({ path, name, folder, active, dirty, onOpen }) => (
+const TabButton: FC<TabButtonProps> = ({ path, name, title, folder, active, dirty, onOpen }) => (
   <Button className="code-tab" aria-current={active ? 'page' : undefined} onPress={onOpen}>
-    <FileTypeIcon path={path} />
-    <span className="code-tab-name" title={path}>
+    {isViewTab(path) ? <GitBranch size={14} aria-hidden="true" /> : <FileTypeIcon path={path} />}
+    <span className="code-tab-name" title={title ?? path}>
       {name}
     </span>
     {folder && <small>{folder}</small>}

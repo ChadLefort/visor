@@ -106,6 +106,8 @@ export const phoneDiff = (
     handle: view.handle,
     /** Sending the review, which the app's own button asks for in place of the page's footer. */
     handleReview: review.handle,
+    /** How many comments the review holds, each time that changes. */
+    showReview: (drafts: number) => host.report({ type: 'review', drafts }),
     serve: () => host.serve(served),
   };
 };

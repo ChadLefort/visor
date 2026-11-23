@@ -133,7 +133,7 @@ const checkMenuGroups = async (page: Page, width: number) => {
       ? ['Fork to Pi', 'Continue as chat', 'Archive', 'Remove']
       : [
           'Search',
-          'View diff',
+          'Git',
           'Browse code',
           'Open in editor',
           'Fork to Pi',
@@ -374,13 +374,13 @@ const toolbarGroups = (width: number) => {
 const checkResponsiveActions = async (page: Page, width: number) => {
   const expanded = width > 900;
 
-  await expect(item(page, 'diff')).toHaveCount(expanded ? 0 : 1);
+  await expect(item(page, 'git')).toHaveCount(expanded ? 0 : 1);
   await expect(item(page, 'manual')).toHaveCount(expanded ? 0 : 1);
   await expect(item(page, 'focus')).toHaveCount(width <= 760 ? 1 : 0);
   await expect(item(page, 'details')).toHaveCount(0);
   expect(
     await page.evaluate(`(() => {
-      const actions = ['View diff', 'Browse code', 'Open in editor', 'Focus conversation', 'Run details'];
+      const actions = ['Git', 'Browse code', 'Open in editor', 'Focus conversation', 'Run details'];
       const elements = Array.from(document.querySelectorAll('.run-toolbar button, [role="menuitem"]'))
         .filter(element => element.getClientRects().length);
       return actions.map(label => elements.filter(element => (element.getAttribute('aria-label') || element.textContent.trim()).replace('Open run details', 'Run details') === label).length);
