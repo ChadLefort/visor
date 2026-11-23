@@ -54,8 +54,8 @@ extension XCTestCase {
   }
 }
 
-/// A UI test against the demo: the app signs in to `Demo.server`, and system alerts asking for a
-/// permission get Allow.
+/// A UI test against the demo: the app signs in to `Demo.server`, system alerts asking for a
+/// permission get Allow, and the note that the icon followed a change of theme gets OK.
 class DemoTestCase: XCTestCase {
   var app: XCUIApplication!
 
@@ -66,7 +66,9 @@ class DemoTestCase: XCTestCase {
     app = XCUIApplication()
     app.launchArguments = ["-VisorServer", Demo.server]
     addUIInterruptionMonitor(withDescription: "Permissions") { alert in
-      alert.buttons["Allow"].firstMatch.tap()
+      let allow = alert.buttons["Allow"].firstMatch
+
+      (allow.exists ? allow : alert.buttons["OK"].firstMatch).tap()
 
       return true
     }
