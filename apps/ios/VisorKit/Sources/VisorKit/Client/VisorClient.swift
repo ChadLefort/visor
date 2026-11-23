@@ -330,21 +330,55 @@ public enum ServerTrust {
   public static func answer(
     _ challenge: URLAuthenticationChallenge, authority: Data?
   ) -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-    guard
-      challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
-      let trust = challenge.protectionSpace.serverTrust,
-      let authority, let certificate = SecCertificateCreateWithData(nil, authority as CFData)
-    else { return (.performDefaultHandling, nil) }
+    let verdict = judge(challenge, authority: authority)
+
+    return (verdict.disposition, verdict.credential)
+  }
+
+  /// An answer to a server's certificate, and what it was based on, for a page that stays blank to
+  /// say: the host, the CA it was checked against by its SHA-256, and how it went.
+  public struct Verdict {
+    public let disposition: URLSession.AuthChallengeDisposition
+    public let credential: URLCredential?
+    public let note: String
+  }
+
+  public static func judge(_ challenge: URLAuthenticationChallenge, authority: Data?) -> Verdict {
+    let space = challenge.protectionSpace
+    let held = authority.map { "CA \(SHA256.hash(data: $0).hex.prefix(12))" } ?? "no CA held"
+    let place = "\(space.host):\(space.port)"
+
+    guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust else {
+      return Verdict(
+        disposition: .performDefaultHandling, credential: nil, note: "\(place) asked \(space.authenticationMethod)")
+    }
+
+    guard let trust = space.serverTrust else {
+      return Verdict(disposition: .performDefaultHandling, credential: nil, note: "\(place) sent no certificate")
+    }
+
+    guard let authority, let certificate = SecCertificateCreateWithData(nil, authority as CFData) else {
+      return Verdict(disposition: .performDefaultHandling, credential: nil, note: "\(place), \(held): left to iOS")
+    }
 
     // The CA joins the system's anchors rather than replacing them, so a proxy's public
     // certificate still works.
     SecTrustSetAnchorCertificates(trust, [certificate] as CFArray)
     SecTrustSetAnchorCertificatesOnly(trust, false)
 
+    var error: CFError?
+
     // A certificate the CA didn't issue goes to the system, which turns it down as untrusted.
     // Cancelling here would make it look like the owner cancelled.
-    return SecTrustEvaluateWithError(trust, nil)
-      ? (.useCredential, URLCredential(trust: trust)) : (.performDefaultHandling, nil)
+    guard SecTrustEvaluateWithError(trust, &error) else {
+      let why = error.map { CFErrorCopyDescription($0) as String } ?? "untrusted"
+
+      return Verdict(
+        disposition: .performDefaultHandling, credential: nil, note: "\(place), \(held): left to iOS, \(why)")
+    }
+
+    return Verdict(
+      disposition: .useCredential, credential: URLCredential(trust: trust), note: "\(place), \(held): trusted")
   }
 }
 

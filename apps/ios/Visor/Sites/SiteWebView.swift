@@ -28,13 +28,12 @@ enum SiteLog {
     #endif
   }
 
-  static func trust(_ host: String, _ disposition: URLSession.AuthChallengeDisposition) {
+  static func trust(_ note: String) {
     #if DEBUG
-      log.debug(
-        "trust \(host, privacy: .public) \(disposition == .useCredential ? "accepted" : "left to the system", privacy: .public)"
-      )
+      log.debug("trust \(note, privacy: .public)")
     #endif
   }
+
 }
 
 /// A site in a web view of its own, laid out as the browser's layout asks.
@@ -66,6 +65,7 @@ struct SiteWebView: UIViewRepresentable {
     // A page that doesn't answer in time says so, instead of staying blank.
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
       current = navigation
+      browser.trust = nil
       SiteLog.step("start", webView.url)
       waiting?.cancel()
       waiting = Task { [weak self, weak webView] in
@@ -142,11 +142,12 @@ struct SiteWebView: UIViewRepresentable {
     func webView(
       _ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge
     ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-      let answer = ServerTrust.answer(challenge, authority: authority)
+      let verdict = ServerTrust.judge(challenge, authority: authority)
 
-      SiteLog.trust(challenge.protectionSpace.host, answer.0)
+      SiteLog.trust(verdict.note)
+      browser.trust = verdict.note
 
-      return answer
+      return (verdict.disposition, verdict.credential)
     }
   }
 

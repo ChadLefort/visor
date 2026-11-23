@@ -76,6 +76,8 @@ final class SiteBrowser {
   private(set) var canGoForward = false
   private(set) var loading = false
   var problem: String?
+  /// The latest certificate answer for this page, for a debug build to show beside a problem.
+  var trust: String?
   /// Whether the problem may be iOS keeping Visor off the local network, which Settings can fix.
   var localNetwork = false
   /// Whether the site's last page was its mirror turning away a device not signed in there.

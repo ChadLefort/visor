@@ -33,6 +33,9 @@ private struct SitePage: View {
             Label("Can't open \(browser.site.title)", systemImage: "globe")
           } description: {
             Text(problem)
+            #if DEBUG
+              Text("TLS: \(browser.trust ?? "no certificate challenge for this load")").font(.mono(11))
+            #endif
           } actions: {
             if browser.localNetwork {
               Button("Open Settings") {
