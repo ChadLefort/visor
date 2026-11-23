@@ -4,7 +4,7 @@ import { IconButton } from '@visor/ui/controls';
 import { useCopy } from '@visor/ui/useCopy';
 import { Clipboard, ClipboardCheck } from 'lucide-react';
 import type * as React from 'react';
-import { Children, createElement } from 'react';
+import { Children, createElement, useContext } from 'react';
 
 import {
   MarkdownImage,
@@ -15,7 +15,7 @@ import {
 import { CodeOutput } from './CodeOutput';
 import { InlineCode } from './FileReference';
 import { sanitizedHtml } from './html';
-import { CURSOR_MARK, withoutCursor } from './stream-cursor';
+import { CURSOR_MARK, StreamRun, withoutCursor } from './stream-cursor';
 import { parseOptions } from './syntax';
 
 import '@/web/shared/assets/typed-text.css';
@@ -105,6 +105,12 @@ const HIGHLIGHTED_COMPONENTS = { ...COMPONENTS, ...HIGHLIGHTED_CODE };
 /** The streaming reply's cursor, where its mark is: after the newest letter, in its block. */
 export const StreamCursor = () => <span className="stream-cursor" aria-hidden="true" />;
 
+const TypingRun = ({ before }: { before: string }) => {
+  const run = useContext(StreamRun);
+
+  return run ? <span ref={run(before)} /> : before;
+};
+
 // A streaming reply's text with the cursor drawn where its mark is.
 const marked = (children: React.ReactNode) =>
   Children.map(children, (child) => {
@@ -112,7 +118,7 @@ const marked = (children: React.ReactNode) =>
 
     const [before, after] = child.split(CURSOR_MARK);
 
-    return [before, <StreamCursor key="cursor" />, after];
+    return [<TypingRun key="run" before={before ?? ''} />, <StreamCursor key="cursor" />, after];
   });
 
 const CURSOR_TAGS = [

@@ -15,7 +15,11 @@ const safeUrl: UrlTransform = (_url, _kind, screened) =>
   /^(?:https?|mailto):/i.test(screened) || !/^[\w+.-]+:/.test(screened) ? screened : '';
 
 const WORD_BEFORE = /[\p{L}\p{N}_]/u;
-const BARE_URL = /https?:\/\/[^\s<>`"]+/iy;
+
+/** What starts a bare web address, which reads as a link once anything follows it. */
+export const LINK_SCHEME = /https?:\/\//i;
+
+const BARE_URL = new RegExp(`${LINK_SCHEME.source}[^\\s<>\`"]+`, 'iy');
 const ANGLE_URL = /<(https?:\/\/[^\s<>]+)>/iy;
 const TRAILING = /[.,:;!?*_~'"]+$/;
 

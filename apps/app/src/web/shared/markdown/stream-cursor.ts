@@ -1,3 +1,5 @@
+import { createContext, type RefCallback } from 'react';
+
 /**
  * Where a streaming reply's cursor goes, as a character the parser keeps as text and the streaming
  * components draw as the cursor. A private use character, so no reply has one of its own.
@@ -32,3 +34,12 @@ export const withCursor = (text: string) => {
 
 /** `text` without the cursor's mark, for what isn't drawn as words, like code and link targets. */
 export const withoutCursor = (text: string) => text.replace(CURSOR_MARK, '');
+
+/**
+ * Where a typing reply adds the letters it types between renders: an element holding the text
+ * before the cursor's mark, so they show before the cursor without the reply drawing again
+ * (`useRevealedText`).
+ */
+export const StreamRun = createContext<
+  ((before: string) => RefCallback<HTMLSpanElement>) | undefined
+>(undefined);

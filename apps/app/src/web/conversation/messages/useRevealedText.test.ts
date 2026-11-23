@@ -6,6 +6,7 @@ import {
   BASE_PACE,
   DEADLINE_MS,
   followText,
+  lengthensLine,
   MAX_PACE,
   REST_MS,
   type Reveal,
@@ -214,4 +215,21 @@ it.each(fixtures.reveals)('types as the phone does: $name', ({ text, shown, ende
   });
 
   expect(typed).toEqual(steps.map((step) => step.shown));
+});
+
+it('types onto a line without parsing it again only while what types is plain words', () => {
+  const text = 'The cake is a lie.\n\nRun **it** at https://example.com now';
+  const from = (part: string) => text.indexOf(part);
+  const to = (part: string) => text.indexOf(part) + part.length;
+
+  expect(lengthensLine(text, from(' cake'), to('a lie.'))).toBe(true);
+  // A new line, Markdown or a heading's closing mark changes what the text before it is.
+  expect(lengthensLine(text, from(' lie'), to('Run'))).toBe(false);
+  expect(lengthensLine(text, from(' **'), to('**it'))).toBe(false);
+  expect(lengthensLine('## Issue', 8, 10)).toBe(true);
+  expect(lengthensLine('## Issue #4', 8, 10)).toBe(false);
+  // A web address turns into a link as it grows, so none of its letters, or what follows it, can.
+  expect(lengthensLine(text, from(' https'), to('https'))).toBe(true);
+  expect(lengthensLine(text, to('https://'), to('https://ex'))).toBe(false);
+  expect(lengthensLine(text, to('example.com'), to('now'))).toBe(false);
 });

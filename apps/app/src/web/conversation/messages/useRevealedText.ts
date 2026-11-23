@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+
+import { LINK_SCHEME } from '@/web/shared/markdown/syntax';
 
 import { splitStreaming } from './streaming-markdown';
 import { type Progress, type TypingUnit, typingUnits } from './typing-units';
@@ -203,6 +205,54 @@ export const followText = (reveal: Reveal, text: string, ended = false): Reveal 
   };
 };
 
+// Letters, digits, spaces and plain punctuation: nothing that starts a line or Markdown.
+const PLAIN = /^[\p{L}\p{M}\p{N}\p{Zs}\p{Pd}\p{Pi}\p{Pf},.;:?'"()]*$/u;
+
+const wordBefore = (text: string, end: number) => {
+  let start = end;
+
+  while (start > 0 && !/\s/.test(text[start - 1] ?? '')) start--;
+
+  return text.slice(start, end);
+};
+
+/**
+ * Whether what types from `from` to `to` of `text` only lengthens the line before it, so the reply
+ * shows it the same without parsing it again: plain letters, and not a web address, which becomes a
+ * link as it grows.
+ */
+export const lengthensLine = (text: string, from: number, to: number) =>
+  PLAIN.test(text.slice(from, to)) &&
+  !LINK_SCHEME.test(wordBefore(text, from)) &&
+  !LINK_SCHEME.test(wordBefore(text, to));
+
+/** What React draws of a reply: its text and how much of it showed when it last rendered. */
+type Drawn = { text: string; shown: number };
+
+// The letters typed since React drew the cursor's mark, as they show before the cursor.
+const typedAfter = (text: string, mark: number, shown: number) => text.slice(mark, shown).trimEnd();
+
+/**
+ * The element a reply's newest letters go in (`StreamRun`), the text before the cursor's mark that
+ * React gave it, and the letters typed since.
+ */
+type Run = { element?: HTMLSpanElement; before: string; typed: string };
+
+const paint = (run: Run) => {
+  if (run.element) run.element.textContent = run.before + run.typed;
+};
+
+// Puts the run in `element` after `before`, until React takes the element away.
+const attachRun = (run: Run, before: string, element: HTMLSpanElement) => {
+  run.element = element;
+  run.before = before;
+  paint(run);
+
+  return () => {
+    if (run.element === element) run.element = undefined;
+  };
+};
+
 const prefersStill = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -211,33 +261,75 @@ const prefersStill = () =>
  * this types it out a letter at a time at an even pace from where the reader is. A `fresh` reply
  * starts from nothing; one that was already there when the page opened shows whole and types only
  * what comes after. Once it has `ended`, its last word types without waiting for more. With motion
- * reduced, it all shows at once.
+ * reduced, it all shows at once. `shown` is what React draws; `run` takes the letters typed onto
+ * its last line since (`StreamRun`).
  */
 export const useRevealedText = (text: string, fresh: boolean, ended: boolean) => {
   const [still] = useState(prefersStill);
 
-  const [reveal, setReveal] = useState(() =>
-    startReveal(text, fresh && !still ? 0 : text.length, ended),
-  );
+  const [drawn, setDrawn] = useState<Drawn>(() => ({
+    text,
+    shown: fresh && !still ? 0 : text.length,
+  }));
 
-  let next = reveal.text === text ? reveal : followText(reveal, text, ended);
+  const reveal = useRef<Reveal>(null);
+  const run = useRef<Run>({ before: '', typed: '' });
 
-  if (still && next.shown < text.length) next = startReveal(text, text.length, ended);
+  let next =
+    drawn.text === text
+      ? drawn
+      : { text, shown: commonLength(text, drawn.text.slice(0, drawn.shown)) };
 
-  if (next !== reveal) setReveal(next);
+  if (still && next.shown < text.length) next = { text, shown: text.length };
 
-  const waiting = next.shown < text.length;
+  if (next !== drawn) setDrawn(next);
 
-  useEffect(() => {
-    if (!waiting) return;
+  // A frame at a time, letters that only lengthen the line where React drew the cursor go in the
+  // run, before it, so a line types without the reply drawing again. Anything else draws it again,
+  // as does catching up with the text, so the reply is whole the moment it ends.
+  useLayoutEffect(() => {
+    if (still) return;
+
+    const { text: drawnText } = drawn;
+    const start = reveal.current ?? startReveal(drawnText, drawn.shown, ended);
+    const mark = drawnText.slice(0, drawn.shown).trimEnd().length;
+    let current = start.text === drawnText ? start : followText(start, drawnText, ended);
+
+    reveal.current = current;
+
+    run.current.typed = typedAfter(drawnText, mark, current.shown);
+    paint(run.current);
+
+    if (drawn.shown >= drawnText.length) return;
 
     let frame = requestAnimationFrame(function step(now) {
-      setReveal((current) => stepReveal(current, now, ended));
+      current = stepReveal(current, now, ended);
+      reveal.current = current;
+
+      const { shown } = current;
+
+      if (
+        shown !== drawn.shown &&
+        (shown === drawnText.length ||
+          !run.current.element ||
+          !lengthensLine(drawnText, mark, shown))
+      ) {
+        setDrawn({ text: drawnText, shown });
+
+        return;
+      }
+
+      run.current.typed = typedAfter(drawnText, mark, shown);
+      paint(run.current);
+
       frame = requestAnimationFrame(step);
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [waiting, ended]);
+  }, [drawn, ended, still]);
 
-  return { shown: text.slice(0, next.shown), still };
+  const attach = (before: string) => (element: HTMLSpanElement) =>
+    attachRun(run.current, before, element);
+
+  return { shown: text.slice(0, next.shown), still, run: attach };
 };

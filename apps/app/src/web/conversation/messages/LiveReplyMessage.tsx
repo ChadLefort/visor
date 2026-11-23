@@ -3,7 +3,7 @@ import type * as React from 'react';
 import { useEffect, useState } from 'react';
 
 import { MarkdownBlocks, StreamCursor } from '@/web/shared/markdown/Markdown';
-import { withCursor } from '@/web/shared/markdown/stream-cursor';
+import { StreamRun, withCursor } from '@/web/shared/markdown/stream-cursor';
 
 import { splitStreaming } from './streaming-markdown';
 import type { LiveReply } from './useLiveReplies';
@@ -56,7 +56,7 @@ const useCursorEnd = (done: boolean, cursor: boolean) => {
 // whole reply has once it's done.
 const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, cursor, children }) => {
   const ended = Boolean(children);
-  const { shown, still } = useRevealedText(text, fresh, ended);
+  const { shown, still, run } = useRevealedText(text, fresh, ended);
   const drawn = cursor && !still;
   const done = ended && shown.length === text.length;
   const gone = useCursorEnd(done, drawn);
@@ -80,7 +80,9 @@ const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, cursor, ch
         <div className="message-text" data-cursor-end={done ? '' : undefined}>
           <div className="markdown-body">
             {head && <MarkdownBlocks text={head} />}
-            {tail && <MarkdownBlocks text={marked ?? tail} streaming />}
+            <StreamRun value={run}>
+              {tail && <MarkdownBlocks text={marked ?? tail} streaming />}
+            </StreamRun>
             {drawn && marked === undefined && <StreamCursor />}
           </div>
         </div>
