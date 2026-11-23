@@ -103,28 +103,3 @@ struct AgentTiles: View {
     .accessibilityHint("Asks where it starts, then opens a terminal running it")
   }
 }
-
-/// The terminal list's +: a new terminal running an agent, at home or in a project.
-struct NewAgentMenu: View {
-  @Environment(AppModel.self) private var app
-  @State private var agents = TerminalAgents.shared
-
-  var body: some View {
-    Menu("New", systemImage: "plus") {
-      ForEach(agents.installed) { agent in
-        Menu {
-          AgentPlaces { place in agents.start(agent, in: place, from: nil, app) }
-        } label: {
-          Label {
-            Text("New \(agent.name)")
-          } icon: {
-            AgentMark.image(agent)
-          }
-        }
-      }
-
-      Button("New shell at home", systemImage: "apple.terminal") { app.path.append(.terminal("home")) }
-    }
-    .task { await agents.load(app) }
-  }
-}

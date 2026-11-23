@@ -114,3 +114,13 @@ test('a new agent tab runs an installed agent in one of the owner’s projects, 
   expect((await post({ agent: 'codex', place: { kind: 'home' } })).status).toBe(400);
   expect((await post({ agent: 'pi', place: { kind: 'project', path: '/etc' } })).status).toBe(400);
 });
+
+test('starts a session and says which pane to show, or that Rex didn’t answer', async () => {
+  await using rex = await rexFixture();
+  const start = (socket: string) => routes(socket).request('/api/rex/sessions', { method: 'POST' });
+
+  expect(await (await start(rex.socket)).json()).toEqual({
+    focus: { session: rex.newSession, block: rex.created },
+  });
+  expect((await start('/nonexistent/rex.sock')).status).toBe(502);
+});

@@ -100,6 +100,9 @@ private struct TerminalContent: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .principal) { heading }
+        if case .rex(let workspace) = host.place {
+          ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu(workspace: workspace) }
+        }
         ToolbarItem(placement: .topBarTrailing) { menu }
       }
       .overlay(alignment: .top) {

@@ -53,6 +53,15 @@ test("gives the owner's keys behind the prefix, the config's last, and the popup
   expect(popups).toEqual(['lazygit']);
 });
 
+test('lists no sessions when Rex leaves its empty list out', async () => {
+  await using rex = await rexFixture({ sparse: true });
+
+  expect(await createRexBridge(rex.socket).sessions()).toMatchObject({
+    available: true,
+    sessions: [],
+  });
+});
+
 test('says Rex is unavailable when nothing listens', async () => {
   const unavailable = { available: false, sessions: [], keys: {}, popups: [] };
 

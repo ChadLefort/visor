@@ -22,7 +22,12 @@ struct TerminalsView: View {
       }
       .listRowBackground(Palette.panel)
 
-      if let rex = app.rex.sessions, rex.available {
+      if let rex = app.rex.sessions, rex.available, rex.sessions.isEmpty {
+        Section("Rex") {
+          Text("No Rex sessions yet. New starts one.").font(.subheadline).foregroundStyle(Palette.muted)
+        }
+        .listRowBackground(Palette.panel)
+      } else if let rex = app.rex.sessions, rex.available {
         ForEach(rex.sessions) { session in
           Section(session.heading) {
             ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
@@ -60,7 +65,7 @@ struct TerminalsView: View {
     }
     .listScreen()
     .navigationTitle("Terminals")
-    .toolbar { ToolbarItem(placement: .topBarTrailing) { NewAgentMenu() } }
+    .toolbar { ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu() } }
     .task { await load() }
     .refreshable { await load() }
   }

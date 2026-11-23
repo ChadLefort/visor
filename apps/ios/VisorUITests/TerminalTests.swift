@@ -105,6 +105,49 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(panes(2).waitForExistence(timeout: 10))
   }
 
+  /// The +, against a Visor whose Rex server starts with no sessions: `VISOR_REX_EMPTY=1` says the
+  /// demo was started with `REX_SERVER` naming a throwaway one. From the list it starts a session,
+  /// then in that session's terminal opens a window, and from the list again another.
+  func testNewRexTerminals() throws {
+    guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
+      throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
+    }
+
+    visit("visor://terminals")
+    XCTAssertTrue(app.staticTexts["No Rex sessions yet. New starts one."].waitForExistence(timeout: 10))
+
+    let newWindow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New window in'")).firstMatch
+
+    app.buttons["New"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["New Rex session"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["New Visor shell"].exists)
+    XCTAssertFalse(newWindow.exists)
+    shot("rex-new-empty")
+    app.buttons["New Rex session"].firstMatch.tap()
+
+    let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
+
+    XCTAssertTrue(waitUntil(title, "label CONTAINS 'tab 1'", timeout: 15))
+    shot("rex-new-session")
+
+    app.buttons["New"].firstMatch.tap()
+    XCTAssertTrue(newWindow.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Split right"].exists)
+    XCTAssertTrue(app.buttons["Split down"].exists)
+    shot("rex-new-in-terminal")
+    newWindow.tap()
+    XCTAssertTrue(waitUntil(title, "label CONTAINS 'tab 2'", timeout: 10))
+
+    visit("visor://terminals")
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tab 2'")).firstMatch.waitForExistence(timeout: 10))
+    app.buttons["New"].firstMatch.tap()
+    XCTAssertTrue(newWindow.waitForExistence(timeout: 5))
+    shot("rex-new-with-session")
+    newWindow.tap()
+    XCTAssertTrue(waitUntil(title, "label CONTAINS 'tab 3'", timeout: 15))
+  }
+
   /// New agent terminals: the Agents group's tiles and the terminal list's +. It starts the first agent
   /// at home, without typing to it, and ends that shell after its screenshot.
   func testAgents() throws {
@@ -115,7 +158,7 @@ final class TerminalTests: DemoTestCase {
     guard new.waitForExistence(timeout: 10) else { throw XCTSkip("The Visor has no agent CLIs to start.") }
 
     new.tap()
-    XCTAssertTrue(app.buttons["New shell at home"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["New Visor shell"].waitForExistence(timeout: 5))
     shot("agents-new-menu")
 
     visit("visor://terminal/home")

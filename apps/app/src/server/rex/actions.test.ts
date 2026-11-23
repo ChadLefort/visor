@@ -102,3 +102,42 @@ test("runs the owner's config actions, and follows a new session to it", async (
     { action: 'popup', session_id: rex.session, block_id: rex.block, args: { name: 'lazygit' } },
   ]);
 });
+
+test('starts a session with one window holding a shell, and shows it', async () => {
+  await using rex = await rexFixture();
+
+  expect(await createRexBridge(rex.socket).create()).toEqual({
+    focus: { session: rex.newSession, block: rex.created },
+  });
+  expect(rex.called('session.create')).toEqual([
+    { initial_windows: [{ layout: { block: { flavor: 'com.superlogical.terminal.shell' } } }] },
+  ]);
+});
+
+test('opens a window in a session from the list, where no pane says where to start', async () => {
+  await using rex = await rexFixture();
+
+  expect(await createRexBridge(rex.socket).act(rex.session, { action: 'new-tab' })).toEqual({
+    focus: { session: rex.session, block: rex.created },
+  });
+  expect(rex.called('session.new_window')).toEqual([
+    {
+      session_id: rex.session,
+      layout: { block: { flavor: 'com.superlogical.terminal.shell' } },
+      focus: true,
+    },
+  ]);
+});
+
+test('shows what Rex focused when its answer leaves out the new panes', async () => {
+  await using rex = await rexFixture({ sparse: true });
+  const bridge = createRexBridge(rex.socket);
+
+  expect(await bridge.create()).toEqual({ focus: { session: rex.newSession, block: rex.created } });
+  expect(await bridge.act(rex.session, { action: 'new-tab' })).toEqual({
+    focus: { session: rex.session, block: rex.block },
+  });
+  expect(await bridge.act(rex.session, { action: 'split-right', block: rex.block })).toEqual({
+    focus: { session: rex.session, block: rex.block },
+  });
+});

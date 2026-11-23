@@ -83,6 +83,28 @@ final class RexWorkspace {
   }
 
   func run(_ action: RexAction) {
+    let (session, block) = (self.session, self.block)
+
+    perform(action) { client in try await RexConnection.act(client, session: session, block: block, action) }
+  }
+
+  /// A new window in a session, shown here. In this pane's session it starts where the pane works.
+  func newWindow(in session: String) {
+    let block = session == self.session ? self.block : nil
+
+    perform(.command(.newTab)) { client in
+      try await RexConnection.act(client, session: session, block: block, .command(.newTab))
+    }
+  }
+
+  /// A new session with one shell, shown here.
+  func startSession() {
+    perform(nil, RexConnection.startSession)
+  }
+
+  private func perform(
+    _ action: RexAction?, _ call: @escaping (VisorClient) async throws -> (session: String, block: String)?
+  ) {
     acting = action
     failure = nil
 
@@ -90,7 +112,7 @@ final class RexWorkspace {
       defer { acting = nil }
 
       do {
-        let focus = try await RexConnection.act(client, session: session, block: block, action)
+        let focus = try await call(client)
 
         await load()
 

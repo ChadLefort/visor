@@ -12,6 +12,7 @@ const BESIDE = 'block:00000000-0000-4000-8000-000000000004';
 const TAB = 'block:00000000-0000-4000-8000-000000000005';
 const NEW = 'block:00000000-0000-4000-8000-000000000009';
 const OTHER_SESSION = 'session:00000000-0000-4000-8000-000000000007';
+const NEW_SESSION = 'session:00000000-0000-4000-8000-000000000008';
 const TUNNEL = 'block:00000000-0000-4000-8000-000000000003';
 
 const terminal = (block_id: string, label = 'shell') => ({
@@ -63,6 +64,21 @@ const VIEW = {
   ],
 };
 
+// A session just made, with the one shell it started with.
+const NEW_VIEW = {
+  session_id: NEW_SESSION,
+  label: 'tidal-steppe',
+  active_window_id: 'window:3',
+  windows: [
+    {
+      window_id: 'window:3',
+      label: 'Window 3',
+      focused_block_id: NEW,
+      layers: [{ kind: 'tiled', layout: leaf(NEW, [0, 0, 1, 1]), blocks: [terminal(NEW)] }],
+    },
+  ],
+};
+
 // Some of the owner's bindings, as client.keymap gives them, with the line each comes from.
 const KEYMAP = {
   bindings: [
@@ -88,7 +104,7 @@ const KEYMAP = {
 const TICKET = Buffer.alloc(DATA.ticketBytes, 7).toString('base64url');
 const NONCE = 99n;
 
-type Socket = ServerWebSocket<{ path: string }>;
+type Socket = ServerWebSocket<{ path: string; attached: Set<string> }>;
 
 /** A request the fake Rex answered, for tests to check what the bridge asked of it. */
 type Call = { method: string; payload: Record<string, unknown> };
@@ -102,21 +118,32 @@ const welcome = () => {
   return bytes;
 };
 
-type Payload = { args?: { data?: string }; action?: string };
+type Payload = { args?: { data?: string }; action?: string; session_id?: string };
 
-const respond = (written: string[], method: string, payload: Payload) => {
+/**
+ * `sparse` answers as a Rex server may: with no sessions and the keys it can leave out left out, like
+ * the new blocks' ids.
+ */
+const respond = (written: string[], method: string, payload: Payload, sparse: boolean) => {
   switch (method) {
     case 'session.list':
-      return { sessions: [{ session_id: SESSION, label: 'fixture' }] };
+      return sparse ? {} : { sessions: [{ session_id: SESSION, label: 'fixture' }] };
     case 'session.view':
-      return VIEW;
+      return payload.session_id === NEW_SESSION ? NEW_VIEW : VIEW;
+    case 'session.create':
+      return sparse
+        ? { session_id: NEW_SESSION }
+        : {
+            session_id: NEW_SESSION,
+            initial_windows: [{ window_id: 'window:3', block_ids: [NEW] }],
+          };
     case 'client.keymap':
       return KEYMAP;
     case TERMINAL.process:
       return { foreground: { cwd: '/work/visor' } };
     case 'session.new_split':
     case 'session.new_window':
-      return { block_ids: [NEW], split_ids: [], revision: 2 };
+      return sparse ? { revision: 2 } : { block_ids: [NEW], split_ids: [], revision: 2 };
     case 'client.action':
       return payload.action === 'session_new_numbered'
         ? { client_actions: [{ action: 'session.select', args: { session_id: OTHER_SESSION } }] }
@@ -132,7 +159,9 @@ const respond = (written: string[], method: string, payload: Payload) => {
   }
 };
 
-const control = (socket: Socket, raw: string, written: string[], calls: Call[]) => {
+type Recorded = { written: string[]; calls: Call[]; sparse: boolean };
+
+const control = (socket: Socket, raw: string, { written, calls, sparse }: Recorded) => {
   const message = JSON.parse(raw);
 
   if (message.type === 'hello')
@@ -141,12 +170,27 @@ const control = (socket: Socket, raw: string, written: string[], calls: Call[]) 
     );
 
   calls.push({ method: message.method, payload: message.payload });
+
+  const { session_id } = message.payload ?? {};
+
+  if (message.method === 'session.attach') socket.data.attached.add(session_id);
+
+  // Rex shows a session only to a connection attached to it.
+  if (message.method === 'session.view' && !socket.data.attached.has(session_id))
+    return socket.send(
+      JSON.stringify({
+        type: 'response',
+        id: message.id,
+        error: { code: 'conflict', message: 'stream is not attached to session' },
+      }),
+    );
+
   socket.send(
     JSON.stringify({
       type: 'response',
       id: message.id,
       seq: 0,
-      payload: respond(written, message.method, message.payload),
+      payload: respond(written, message.method, message.payload, sparse),
     }),
   );
 };
@@ -164,20 +208,20 @@ const data = (socket: Socket, raw: Uint8Array) => {
 };
 
 /** A stand-in Rex server on a temporary socket: one session with one shell that prints hello. */
-export const rexFixture = async () => {
+export const rexFixture = async ({ sparse = false } = {}) => {
   const folder = await mkdtemp(join(tmpdir(), 'rex-fixture-'));
   const socket = join(folder, 'server.sock');
   const written: string[] = [];
   const calls: Call[] = [];
 
-  const server = Bun.serve<{ path: string }>({
+  const server = Bun.serve<{ path: string; attached: Set<string> }>({
     unix: socket,
     fetch: (request, bun) => {
       const path = new URL(request.url).pathname;
       const protocol = path === DATA.path ? DATA.subprotocol : CONTROL.subprotocol;
 
       return bun.upgrade(request, {
-        data: { path },
+        data: { path, attached: new Set() },
         headers: { 'Sec-WebSocket-Protocol': protocol },
       })
         ? undefined
@@ -187,7 +231,7 @@ export const rexFixture = async () => {
       message: (ws, raw) => {
         if (ws.data.path === DATA.path)
           data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
-        else control(ws, String(raw), written, calls);
+        else control(ws, String(raw), { written, calls, sparse });
       },
     },
   });
@@ -200,6 +244,7 @@ export const rexFixture = async () => {
     tab: TAB,
     created: NEW,
     otherSession: OTHER_SESSION,
+    newSession: NEW_SESSION,
     written,
     calls,
     /** The calls to one method, in order. */

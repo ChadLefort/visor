@@ -159,7 +159,7 @@ public enum RexAction: Sendable, Equatable {
 
   /// The request for it. A pane's action acts on `block`, the pane the phone shows; a tab's
   /// doesn't take one.
-  func request(block: String) -> some Encodable {
+  func request(block: String?) -> some Encodable {
     nonisolated struct Request: Encodable {
       let action: String
       var block: String?
@@ -247,25 +247,34 @@ public struct RexConnection: TerminalTransport {
     try await client.get("/api/rex/sessions")
   }
 
-  /// Does what one of the owner's Rex keys does, and gives the pane to show after, if any.
-  public static func act(
-    _ client: VisorClient, session: String, block: String, _ action: RexAction
-  ) async throws -> (
-    session: String, block: String
-  )? {
-    nonisolated struct Result: Decodable {
-      struct Focus: Decodable {
-        let session: String
-        let block: String
-      }
-
-      let focus: Focus?
+  /// The pane to show once Rex did what was asked, if any.
+  private nonisolated struct Shown: Decodable {
+    struct Focus: Decodable {
+      let session: String
+      let block: String
     }
 
-    let result: Result = try await client.post(
+    let focus: Focus?
+
+    var pane: (session: String, block: String)? { focus.map { ($0.session, $0.block) } }
+  }
+
+  /// Does what one of the owner's Rex keys does, and gives the pane to show after, if any. With no
+  /// `block`, as from the terminal list, a new window or pane starts in Rex's default folder.
+  public static func act(
+    _ client: VisorClient, session: String, block: String?, _ action: RexAction
+  ) async throws -> (session: String, block: String)? {
+    let shown: Shown = try await client.post(
       "/api/rex/sessions/\(session)/actions", action.request(block: block))
 
-    return result.focus.map { ($0.session, $0.block) }
+    return shown.pane
+  }
+
+  /// Starts a Rex session with one window holding a shell, and gives its pane.
+  public static func startSession(_ client: VisorClient) async throws -> (session: String, block: String)? {
+    let shown: Shown = try await client.post("/api/rex/sessions")
+
+    return shown.pane
   }
 
   private func path(_ action: String) -> String { "/api/rex/blocks/\(session)/\(block)/\(action)" }

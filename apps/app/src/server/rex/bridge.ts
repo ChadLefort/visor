@@ -7,7 +7,7 @@ import * as z from 'zod/mini';
 
 import type { AgentLaunch } from '@/server/terminals/agents';
 
-import { runAction, typeInto } from './actions';
+import { createSession, runAction, typeInto } from './actions';
 import {
   AnySchema,
   callTerminal,
@@ -26,7 +26,9 @@ import { ViewSchema, windowsOf } from './view';
 const logger = getLogger(['visor', 'rex']);
 
 const SessionListSchema = z.object({
-  sessions: z.nullable(z.array(z.object({ session_id: z.string(), label: z.string() }))),
+  sessions: z.optional(
+    z.nullable(z.array(z.object({ session_id: z.string(), label: z.string() }))),
+  ),
 });
 
 const TicketSchema = z.object({ ticket: z.string() });
@@ -252,6 +254,8 @@ export const createRexBridge = (socket: string | undefined) => {
     /** Sizes a terminal to the phone reading it, the newest stream of it. */
     fit: (session: string, block: string, size: TerminalSize) =>
       following.get(`${session} ${block}`)?.at(-1)?.fit(size),
+    /** Starts a session with one shell, and says which pane to show. */
+    create: (): Promise<RexActionResult> => withControl(createSession),
     /** Does what one of the owner's Rex keys does, and says which pane to show after. */
     act: (session: string, action: RexAction, launch?: AgentLaunch): Promise<RexActionResult> =>
       withControl((control) => runAction(control, session, action, launch), session),

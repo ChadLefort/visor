@@ -14,7 +14,15 @@ const ProcessSchema = z.object({
   foreground: z.optional(z.nullable(z.object({ cwd: z.optional(z.string()) }))),
 });
 
-const CreatedSchema = z.object({ block_ids: z.nullable(z.array(z.nullable(z.string()))) });
+// Rex lists the new blocks, but an answer without them still made them, so it isn't a failure.
+const blockIds = z.optional(z.nullable(z.array(z.nullable(z.string()))));
+
+const CreatedSchema = z.object({ block_ids: blockIds });
+
+const SessionCreatedSchema = z.object({
+  session_id: z.string(),
+  initial_windows: z.optional(z.nullable(z.array(z.object({ block_ids: blockIds })))),
+});
 
 const PerformedSchema = z.object({
   client_actions: z.nullable(
@@ -68,6 +76,10 @@ const focus = (session: string, block: string | null | undefined): RexActionResu
 const focusedNow = async (context: Context) =>
   focus(context.session, focusedOf(await view(context)));
 
+/** The new pane Rex named, or the one it focused when its answer left the new one out. */
+const created = (context: Context, block: string | null | undefined) =>
+  block ? focus(context.session, block) : focusedNow(context);
+
 const newWindow = async (context: Context, layout: object) => {
   const { block_ids } = await context.control.call(
     'session.new_window',
@@ -80,14 +92,14 @@ const newWindow = async (context: Context, layout: object) => {
 
 // A new tab with a shell that starts the agent, so the shell is still there when the agent ends.
 const newAgentTab = async (context: Context, block: string | undefined, launch: AgentLaunch) => {
-  const created = await newWindow(
+  const opened = await newWindow(
     context,
     launch.folder ? shell(launch.folder) : await shellBeside(context, block),
   );
 
-  if (created) await typeInto(context, created, launch.line);
+  if (opened) await typeInto(context, opened, launch.line);
 
-  return focus(context.session, created);
+  return created(context, opened);
 };
 
 const split = async (context: Context, block: string | undefined, direction: string) => {
@@ -104,7 +116,7 @@ const split = async (context: Context, block: string | undefined, direction: str
     CreatedSchema,
   );
 
-  return focus(context.session, block_ids?.[0]);
+  return created(context, block_ids?.[0]);
 };
 
 const onBlock = async (context: Context, method: string, block: string | undefined) => {
@@ -234,7 +246,7 @@ export const REX_ACTIONS: { [N in RexActionName]: Entry<N> } = {
   'new-tab': {
     keys: { action: 'client.tab.new' },
     run: async (context, { block }) =>
-      focus(context.session, await newWindow(context, await shellBeside(context, block))),
+      created(context, await newWindow(context, await shellBeside(context, block))),
   },
   'next-tab': {
     keys: { action: 'client.tab.next' },
@@ -265,6 +277,22 @@ const run = <N extends RexActionName>(
   action: ActionOf<N>,
   launch?: AgentLaunch,
 ) => (REX_ACTIONS[action.action] as Entry<N>).run(context, action, launch);
+
+/**
+ * A new session with one window holding a shell. Rex doesn't attach the connection that creates a
+ * session, and a view needs it attached.
+ */
+export const createSession = async (control: RexControl) => {
+  const { session_id, initial_windows } = await control.call(
+    'session.create',
+    { initial_windows: [{ layout: shell() }] },
+    SessionCreatedSchema,
+  );
+
+  await control.attach(session_id);
+
+  return created({ control, session: session_id }, initial_windows?.[0]?.block_ids?.[0]);
+};
 
 /** Does what one of the owner's Rex keys does, on the phone's pane, and says which pane to show. */
 export const runAction = (

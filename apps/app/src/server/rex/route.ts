@@ -116,6 +116,13 @@ export const createRexRoutes = (
       await next();
     })
     .get('/sessions', async (c) => c.json(await rex.sessions()))
+    .post('/sessions', async (c) => {
+      try {
+        return c.json(await rex.create());
+      } catch (error) {
+        return rexFailed(c, error);
+      }
+    })
     .post(
       '/sessions/:session/actions',
       jsonBody(RexActionSchema, { message: "That isn't a Rex action." }),
