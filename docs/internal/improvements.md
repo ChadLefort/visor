@@ -53,9 +53,9 @@ It also fixes a launch flash: the window, launch page and intro paint One Dark's
 
 Behind the iPhone sites viewer in priority.
 
-- **Changes:** staged and unstaged files, staging per file or per change, then Commit.
-- **History:** commits with a simple graph, each opening in the existing diff viewer.
-- **Both apps:** a web pane the iPhone app hosts, as it does the diff viewer.
+- **Changes.** staged and unstaged files, staging per file or per change, then Commit.
+- **History.** commits with a simple graph, each opening in the existing diff viewer.
+- **Both apps.** a web pane the iPhone app hosts, as it does the diff viewer.
 
 The server owns every Git action, through the same sandbox and owner checks as an agent's Git tools. Pierre has no Git package.
 
@@ -74,9 +74,9 @@ Todos never start themselves; that would break the [product contract](north-star
 
 Drawn on the [Visor iOS canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf#artboard-Widgets).
 
-- **Interactive widgets:** Needs you with Approve (behind Face ID) and Answer, a run with its stage ring, and Ask Visor.
-- **More controls:** a Needs you count and New chat.
-- **Shortcuts:** Siri intents' results handed to the next action, and parameter summaries.
+- **Interactive widgets.** Needs you with Approve (behind Face ID) and Answer, a run with its stage ring, and Ask Visor.
+- **More controls.** a Needs you count and New chat.
+- **Shortcuts.** Siri intents' results handed to the next action, and parameter summaries.
 
 ## Explorations
 

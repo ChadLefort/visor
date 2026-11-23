@@ -33,7 +33,7 @@ The backend owns the LAN listener. Dev servers, tests and the demo have none, so
 
 - A frame's setup code carries the server certificate's SHA-256 and `ca`, the authority's (`frame/pairing.ts`).
 - `GET /api/frame/authorities` is public. It lists the group's authority while linked, then this instance's own, and answers even while the owner's files serve, so a frame paired to those files learns the authority early.
-- The app (`apps/frame/android`, `Trust.kt`) fetches the list at each start and every six hours over a connection it already trusts. It checks only the issuer and signature, with no dates or names, since it reaches Visor by address. So any certificate from the authority passes, a group member's included.
+- The app (`apps/frame/android`, `Trust.kt`) fetches the list at each start and every six hours over a connection it already trusts. It keeps a fetched list only when its setup code's `ca` is in it. It checks only the issuer and signature, with no dates or names, since it reaches Visor by address. So any certificate from the authority passes, a group member's included.
 
 To move from the owner's files to Visor's own certificate without losing a frame paired to the files:
 

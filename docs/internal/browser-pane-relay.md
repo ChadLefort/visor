@@ -11,7 +11,7 @@ The examples call the instance that owns the chat Cake, and the computer whose w
 - **Relay page operations, never CDP.** A CDP connection reaches every target and context (cookies, storage, new contexts, downloads), and a filter would have to get all of that right forever. Cake sends a short list of operations over the link's signed `post`, as the browser extension's relay does, and the Mac's backend runs them on its own pane. Cake never sees a CDP socket, a debugger address or a cookie.
 - **Three parties.** Cake's backend owns the chat and sends operations. Cake's page, in the Mac's window, makes the `electrobun-webview` views. The Mac's backend finds those views over loopback CDP and runs the operations.
 - **The route table is the allowlist.** A path not in `PANE_OPERATIONS` is a 404. There's no operation for credential filling, `screen_boot`, `screen_swipe`, `screen_press`, picking or popup frame messages.
-- **Placement.** A chat keeps the host its pane is on while that host's window stays connected; with no pane it uses the window that connected last. When Cake has its own desktop window, its own pane wins.
+- **Placement.** A chat keeps the host its pane is on while that host's window stays connected; with no pane it uses the window that connected last. When Cake has its own desktop window, its own pane wins, unless the chat already has a relayed pane.
 - **Fallback.** With no pane on the host (`pane-missing`), Cake's tools fall back to its configured Chrome.
 
 ## Security rules
@@ -26,6 +26,8 @@ The examples call the instance that owns the chat Cake, and the computer whose w
   - The check route mounts before `signedIn` in `api.ts`, since a refusal page there would replace the marked start page.
 - **No loopback, no files.** A relayed pane opens only `http` and `https`, never `file:`, loopback or `.localhost`. On the Mac those are the Mac's files and its own Visor, which trusts loopback. The `webUrl` check runs before and after every operation.
 - **Credential tools refuse on linked panes.** `screen_fill_credential` and `screen_fill_login` throw before any call leaves Cake. Visor never fills credentials on another computer.
+- **Each member sees only its own panes.** The owner key comes from the caller's key hash plus the conversation, so a screen id from the wire only looks up that member's pages. This computer's own page ignores a board's `browser.partition`.
+- **Log with LogTape, never an address's query or a page's text.**
 - **Cake trusts the Mac no more than before.** Replies are size bounded and schema parsed, page text stays untrusted tool output, and a host is only ever a current member.
 
 ## Gotchas

@@ -32,7 +32,7 @@ All in the worktree's Git directory (`git rev-parse --absolute-git-dir`), never 
 - `managed.json`, the services, ports and phone servers
 - `managed-<service>.log` and `managed-phone-<service>.log`
 - `managed-routing.json`, the saved host and source repository name
-- `managed-container.json`, the mode and Compose project
+- `managed-container.json`, the container's Compose project
 - `managed-compose.json` and the generic provider's fallback `devcontainer.json`
 - `managed-container.log`, a failed infrastructure or install command's output, with secrets dropped
 
@@ -83,7 +83,7 @@ Machine-wide, under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`): `manag
 ## Container mode
 
 - `mode: "container"` on `prepare` saves the mode, and later operations follow it, even after stop or removal. `start` may assert it but can't change it.
-- Prerequisites: Docker Desktop with Compose; Node 20 or newer for the generic provider; the pinned `@devcontainers/cli` beside Visor's CLI, never `npx` or a global one; and `bash`, `setsid` and `base64` in the image.
+- Prerequisites: Docker Desktop with Compose; Node 20 or newer for the generic provider; the pinned `@devcontainers/cli` beside Visor's CLI, never `npx` or a global one; and `bash`, `setsid` and `base64` in the image. Start from a fresh worktree without host `node_modules`.
 - Each worktree is its own Compose project, `visor-devcontainer-<host or hash>`, since a project's `down` removes all its containers. Every container carries `pi.workspace=<worktree path>`, and commands refuse projects with foreign or unlabelled containers. A shared lock serializes mutations.
 - A provider can generate its own plan (`ContainerPlan` in `packages/cli-shared/src/managed/provider.ts`) with a `check` that `prepare` and `doctor` run, plus `restore`, `refresh` and `notes`.
 - Docker assigns ports on `127.0.0.1`. Changing a running service set needs stop first.
