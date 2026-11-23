@@ -15,6 +15,7 @@ import {
 import { CodeOutput } from './CodeOutput';
 import { InlineCode } from './FileReference';
 import { sanitizedHtml } from './html';
+import { MarkdownMore } from './markdown-more';
 import { CURSOR_MARK, StreamRun, withoutCursor } from './stream-cursor';
 import { parseOptions } from './syntax';
 
@@ -178,17 +179,27 @@ export const MarkdownBlocks: React.FC<Omit<MarkdownProps, 'className'>> = ({
   streaming = false,
   mentions,
 }) => {
-  const options = parseOptions({ breaks, streaming, html, mentions: mentions?.files });
+  // Text still arriving waits for what's added, which could read each word as it grows.
+  const more = useContext(MarkdownMore);
+  const added = streaming || html ? undefined : more;
+  const parsed = parseOptions({ breaks, streaming, html, mentions: mentions?.files });
   const blocks = highlightCode ? HIGHLIGHTED_COMPONENTS : COMPONENTS;
   const shown = streaming ? { ...blocks, ...STREAMING_CURSOR } : blocks;
   const components = mentions ? { ...shown, 'pi-mention': mentions.Chip } : shown;
+
+  const options = added
+    ? { ...parsed, extensions: [...(parsed.extensions ?? []), ...added.extensions] }
+    : parsed;
 
   return (
     <MarkdownImageProvider policy={imagePolicy}>
       {html ? (
         sanitizedHtml(text, options, components)
       ) : (
-        <MarkdownRenderer {...options} components={components}>
+        <MarkdownRenderer
+          {...options}
+          components={added ? added.components(components) : components}
+        >
           {text}
         </MarkdownRenderer>
       )}

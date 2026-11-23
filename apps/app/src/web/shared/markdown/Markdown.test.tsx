@@ -2,7 +2,8 @@ import { expect, it } from 'bun:test';
 
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { Markdown, TicketDescription } from './Markdown';
+import { Markdown, MarkdownBlocks, TicketDescription } from './Markdown';
+import { MarkdownMore } from './markdown-more';
 import { CURSOR_MARK } from './stream-cursor';
 
 it('renders GFM headings, tables, task lists, code and links', () => {
@@ -282,4 +283,43 @@ it('keeps HTML links in GitHub text to web, mail and relative addresses', () => 
   expect(html).not.toContain('javascript:');
   expect(html).not.toContain('xmpp:');
   expect(html).toContain('<a href="/todos" rel="noreferrer noopener">ok</a>');
+});
+
+// Adds a word that draws as `<b>`, as commit ids would draw as chips.
+const MORE = {
+  extensions: [
+    {
+      name: 'bold-word',
+      inlineParser: {
+        markers: 'w',
+        parse: ({ source, index }: { source: string; index: number }) =>
+          source.startsWith('word', index)
+            ? {
+                node: {
+                  type: 'inlineComponent' as const,
+                  name: 'word',
+                  tagName: 'pi-word',
+                  attributes: {},
+                  properties: {},
+                  children: [{ type: 'text' as const, value: 'word' }],
+                },
+                length: 4,
+              }
+            : undefined,
+      },
+    },
+  ],
+  components: (shown: Record<string, unknown>) => ({ ...shown, 'pi-word': 'b' }),
+};
+
+it('draws with what the page adds, once the text has finished arriving', () => {
+  const more = (streaming: boolean) =>
+    renderToStaticMarkup(
+      <MarkdownMore value={MORE}>
+        <MarkdownBlocks text="A word here." streaming={streaming} />
+      </MarkdownMore>,
+    );
+
+  expect(more(false)).toContain('<b>word</b>');
+  expect(more(true)).not.toContain('<b>');
 });

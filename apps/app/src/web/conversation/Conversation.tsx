@@ -24,6 +24,8 @@ import { useFolderComments } from '@/web/code/comment-threads';
 import { useEarlierMessages } from '@/web/conversation/useEarlierMessages';
 import { CouncilCard } from '@/web/council/CouncilCard';
 import { useDashboardPart } from '@/web/data/dashboard';
+import { hasCheckout } from '@/web/git/checkout';
+import { commitMarkdown } from '@/web/git/commit-markdown';
 import { SplitCard } from '@/web/orchestration/SplitCard';
 import { useAddRun } from '@/web/orchestration/useAddRun';
 import { PiForkButton } from '@/web/pi-handoff/PiForkButton';
@@ -31,6 +33,7 @@ import { runHeaderProps } from '@/web/runs/header-pane';
 import { StageActivity } from '@/web/runs/StageActivity';
 import { RunStatusline } from '@/web/runs/statusline/RunStatusline';
 import { useTicketAction, useWithdrawMessage } from '@/web/runs/ticket-actions';
+import { MarkdownMore } from '@/web/shared/markdown/markdown-more';
 import { ToolFolder } from '@/web/shared/markdown/tool-folder';
 import { useConversationVoice } from '@/web/speech/voice-preference';
 import { voiceRoles } from '@/web/speech/voice-roles';
@@ -188,37 +191,41 @@ export const Conversation = ({
   return (
     <QuoteProvider key={snapshot.ticket.key}>
       <ToolFolder value={conversationFolder(snapshot.ticket)}>
-        <section
-          className="conversation-panel"
-          aria-labelledby={titleId}
-          data-conversation-panel
-          data-heading-hidden={heading.hidden || undefined}
+        <MarkdownMore
+          value={hasCheckout(snapshot.ticket) ? commitMarkdown(snapshot.ticket.key) : undefined}
         >
-          <ConversationHeading
-            titleId={titleId}
-            snapshot={snapshot}
-            focusControl={focusControl}
-            controls={controls}
-            navigation={navigation}
-            title={title}
-          />
-          <TimelineRegion
-            snapshot={snapshot}
-            activity={activity}
-            viewport={viewport}
-            timeline={timeline}
-            earlier={earlier}
-            heading={heading}
-          />
-          <ConversationBottom
-            snapshot={snapshot}
-            activity={activity}
-            atBottom={timeline.atBottom}
-            onJumpToLatest={timeline.jumpToLatest}
-            onScroll={timeline.scroll}
-            onNewChat={onNewChat}
-          />
-        </section>
+          <section
+            className="conversation-panel"
+            aria-labelledby={titleId}
+            data-conversation-panel
+            data-heading-hidden={heading.hidden || undefined}
+          >
+            <ConversationHeading
+              titleId={titleId}
+              snapshot={snapshot}
+              focusControl={focusControl}
+              controls={controls}
+              navigation={navigation}
+              title={title}
+            />
+            <TimelineRegion
+              snapshot={snapshot}
+              activity={activity}
+              viewport={viewport}
+              timeline={timeline}
+              earlier={earlier}
+              heading={heading}
+            />
+            <ConversationBottom
+              snapshot={snapshot}
+              activity={activity}
+              atBottom={timeline.atBottom}
+              onJumpToLatest={timeline.jumpToLatest}
+              onScroll={timeline.scroll}
+              onNewChat={onNewChat}
+            />
+          </section>
+        </MarkdownMore>
       </ToolFolder>
     </QuoteProvider>
   );

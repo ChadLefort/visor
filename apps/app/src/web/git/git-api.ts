@@ -111,7 +111,6 @@ export const gitCalls = (target: GitTarget) => ({
   act: (body: GitActionRequest) => send(GIT_ROUTES.action, target, body),
   undo: (id: string, override = false) => send(GIT_ROUTES.undo, target, { id, override }),
   ask: (asked: GitAsk) => send(GIT_ROUTES.ask, target, asked),
-  resolve: (hashes: readonly string[]) => send(GIT_ROUTES.resolve, target, { hashes }),
 });
 
 /** Reads everything about the checkout again, after something here or elsewhere changed it. */

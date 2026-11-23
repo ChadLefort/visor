@@ -10,6 +10,7 @@
     "./appearance/window-look": "./src/appearance/window-look.ts",
     "./app-manifest": "./src/app-manifest.ts",
     "./archive": "./src/archive.ts",
+    "./commit-ids": "./src/commit-ids.ts",
     "./artifacts": "./src/artifacts.ts",
     "./auth": "./src/auth.ts",
     "./background": "./src/background.ts",

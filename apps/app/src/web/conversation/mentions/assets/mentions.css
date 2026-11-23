@@ -59,6 +59,40 @@
   outline-offset: 1px;
 }
 
+/* A commit id in a message, drawn as the conversation's other chips are, opening the commit. */
+.git-commit-chip {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Lucide's commit mark, drawn by the stylesheet so a conversation's first load carries no icon for it. */
+.git-commit-chip::before {
+  content: '';
+  flex-shrink: 0;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cline x1='3' x2='9' y1='12' y2='12'/%3E%3Cline x1='15' x2='21' y1='12' y2='12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.git-commit-chip .inline-mention-name {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+.git-commit-chip[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--accent);
+}
+
+.git-commit-chip[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
 /* The list scrolls inside the menu's cap, so the hint under it always shows. */
 .slash-menu.mention-menu {
   display: flex;

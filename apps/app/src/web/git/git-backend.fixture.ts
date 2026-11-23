@@ -223,6 +223,18 @@ export const gitBackend = ({
     [GIT_ROUTES.action.path]: (body) => act(GIT_ROUTES.action.body.parse(body)),
     [GIT_ROUTES.undo.path]: () => fixtures.results.done,
     [GIT_ROUTES.ask.path]: () => fixtures.ask,
+    // The server's answer for the ids it was asked about, and nothing for any others.
+    [GIT_ROUTES.resolve.path]: (body) => {
+      const known: Record<string, unknown> = fixtures.resolve.answer.commits;
+
+      return {
+        commits: Object.fromEntries(
+          GIT_ROUTES.resolve.body
+            .parse(body)
+            .hashes.map((hash) => [hash, known[hash] ?? { state: 'missing' }]),
+        ),
+      };
+    },
   };
 
   const gets: Record<string, (url: URL) => unknown> = {

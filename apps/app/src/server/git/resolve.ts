@@ -1,4 +1,4 @@
-import type { GitResolved, GitResolvedCommit } from '@visor/shared/git';
+import type { GitResolved, GitResolvedCommit } from '@visor/shared/commit-ids';
 
 import type { Git } from './run';
 

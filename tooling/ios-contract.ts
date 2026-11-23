@@ -15,9 +15,10 @@ import {
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import { COMMIT_IN_TEXT } from '@visor/shared/commit-ids';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
-import { COMMIT_IN_TEXT, GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
+import { GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
 import { GREETING_HOURS } from '@visor/shared/greeting';

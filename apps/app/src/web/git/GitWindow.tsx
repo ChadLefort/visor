@@ -232,6 +232,25 @@ type GitModalProps = {
   onOpenChange: (open: boolean) => void;
 };
 
+type CommitModalProps = { ticketKey: string; id: string; onClose: () => void };
+
+/** The Git window at a commit, as a commit chip in the conversation opens it. */
+export const CommitModal: FC<CommitModalProps> = ({ ticketKey, id, onClose }) => {
+  const [view, setView] = useState<ChatGitView>({ kind: 'commit', id });
+
+  return (
+    <GitWindow
+      ticketKey={ticketKey}
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      view={view}
+      onView={setView}
+    />
+  );
+};
+
 /** The Git window at a file's diff, as the editor opens it from a changed line. */
 export const GitModal: FC<GitModalProps> = ({ ticketKey, file, isOpen, onOpenChange }) => {
   const [view, setView] = useState<ChatGitView>({ kind: 'diff', scope: DEFAULT_SCOPE, file });
