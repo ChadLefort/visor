@@ -7,6 +7,7 @@ import { type CSSProperties, Suspense, useEffect } from 'react';
 
 import { useConversationRow } from '@/web/archive/archive';
 import { HostedCodeFinder } from '@/web/code/HostedCodeFinder';
+import { useOpenGit } from '@/web/git/open-git';
 import { usePresence } from '@/web/notifications/usePresence';
 import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { RoutePending } from '@/web/router/RouteStates';
@@ -90,6 +91,7 @@ const WorkspaceTerminal = ({ workspace }: WorkspaceTerminalProps) => {
 
 export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
   usePresence();
+  useOpenGit();
 
   const workspace = useWorkspace();
   const detailsWidth = useSidebarWidth('details');

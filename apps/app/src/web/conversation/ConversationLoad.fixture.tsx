@@ -4,21 +4,26 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { Keybindings } from '@visor/shared/keybindings';
 import {
   type ProviderUsageSnapshot,
   providerUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 import type { Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import { setKeybindings } from '@visor/ui/keys/keymap';
 import { createRoot } from 'react-dom/client';
 
 import { ticketLinksOptions } from '@/web/ci/queries';
+import { CommandPalette } from '@/web/commands/CommandPalette';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '@/web/data/query-keys';
 import { issueOptions } from '@/web/jira/queries';
+import { setVimMode } from '@/web/keys/vim-preference';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import '@/web/assets/styles/styles.css';
@@ -30,6 +35,7 @@ import { App } from '@/web/dashboard/App';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { AppKeys } from '@/web/vim/LeaderKeys';
 
 import { activitySnapshot } from './activity-data.fixture';
 
@@ -182,7 +188,15 @@ class QuietSource extends EventTarget {
   close() {}
 }
 
-Object.assign(window, { EventSource: QuietSource, release, releaseDashboard });
+Object.assign(window, {
+  EventSource: QuietSource,
+  release,
+  releaseDashboard,
+  remap: (bindings: Keybindings) => setKeybindings(bindings),
+});
+
+// `?vim` turns Vim mode on; `remap` takes keys as the owner's saved bindings do.
+if (params.has('vim')) setVimMode(true);
 
 const viewport = document.createElement('meta');
 
@@ -190,7 +204,20 @@ viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
 document.head.append(viewport);
 
-const root = createRootRoute();
+// `?keys` mounts the app's shortcut and leader keys, as the real root does.
+const root = createRootRoute({
+  component: () => (
+    <>
+      {params.has('keys') && (
+        <>
+          <AppKeys />
+          <CommandPalette />
+        </>
+      )}
+      <Outlet />
+    </>
+  ),
+});
 
 const workspace = createRoute({
   getParentRoute: () => root,

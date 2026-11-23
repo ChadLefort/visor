@@ -46,7 +46,7 @@ import { editorSettings } from '../settings/store';
 import { focusSymbolPanel } from '../symbols/outline-feed';
 import { PathRevealContext } from '../symbols/path-reveal';
 import { SymbolMap } from '../symbols/SymbolMap';
-import { FIND_FILES, GIT_PANEL, SEARCH_CODE, SYMBOL_MAP } from '../tab-commands';
+import { FIND_FILES, GIT_PANEL, OPEN_GIT, SEARCH_CODE, SYMBOL_MAP } from '../tab-commands';
 import { openTab, useFolderTabs } from '../tabs/code-tabs';
 import { EditorTabs } from '../tabs/EditorTabs';
 import { noteRecentFile } from '../tabs/file-history';
@@ -150,6 +150,14 @@ const useGitPanel = (
             label: search.git ? 'Hide Git' : 'Show Git',
             icon: GitBranch,
             run: toggle,
+          },
+          {
+            id: `${OPEN_GIT}-code`,
+            label: 'Open Git',
+            icon: GitBranch,
+            leader: 'leader.diff',
+            replaces: OPEN_GIT,
+            run: () => navigate({ git: search.git ?? 'changes' }),
           },
         ]
       : [],

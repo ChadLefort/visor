@@ -242,12 +242,11 @@ const KEY_ACTIONS = {
     page: 'outside-code',
     runs: 'app.terminal',
   },
+  // Opens rather than toggles: a chat's panel on Changes, Code's Git, or elsewhere Code with Git.
   'leader.diff': {
     group: 'leader',
-    label: 'Toggle Git',
-    keys: ['Space g'],
-    page: 'runs',
-    runs: 'app.diff',
+    label: 'Open Git',
+    keys: ['Space g g'],
   },
   'leader.details': {
     group: 'leader',

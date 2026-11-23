@@ -1,4 +1,5 @@
 import { useEditorLaunch } from '@visor/editor/open-in/useEditorLaunch';
+import { OPEN_GIT } from '@visor/editor/tab-commands';
 import { isArchived } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
@@ -8,7 +9,7 @@ import { type RefObject, use, useEffect, useRef, useState } from 'react';
 
 import { archiveMenuItem, useArchiveConversations } from '@/web/archive/archive';
 import { useOpenCode } from '@/web/code/hooks';
-import { RunPanelContext } from '@/web/runs/run-panel';
+import { RunPanelContext, type RunPanelControl } from '@/web/runs/run-panel';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 
 // The header's title on a wide screen, or the conversation's own heading in focus mode and on phones.
@@ -16,6 +17,25 @@ const shownTitle = (key: string) =>
   Array.from(document.querySelectorAll(`[data-run-title="${CSS.escape(key)}"]`)).find(
     (title) => title.getClientRects().length > 0,
   ) ?? null;
+
+// Mod+G toggles the panel's Git; Space g g opens it, in place of opening Code with Git.
+const gitCommands = (panel: RunPanelControl): Command[] => [
+  {
+    id: 'git',
+    label: 'Git',
+    icon: GitBranch,
+    keys: 'app.diff',
+    run: () => panel.toggle('changes'),
+  },
+  {
+    id: `${OPEN_GIT}-chat`,
+    label: 'Open Git',
+    icon: GitBranch,
+    leader: 'leader.diff',
+    replaces: OPEN_GIT,
+    run: () => panel.show('changes'),
+  },
+];
 
 export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
   const [forkOpen, setForkOpen] = useState(false);
@@ -53,13 +73,7 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
 
   const commands: Command[] = coding
     ? [
-        {
-          id: 'git',
-          label: 'Git',
-          icon: GitBranch,
-          keys: 'app.diff',
-          run: () => panel.toggle('changes'),
-        },
+        ...gitCommands(panel),
         { id: 'fork', label: 'Fork to Pi', icon: GitFork, run: () => setForkOpen(true) },
       ]
     : [];

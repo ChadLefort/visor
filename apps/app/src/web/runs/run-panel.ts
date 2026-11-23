@@ -25,10 +25,13 @@ export type RunPanelControl = {
   tab: RunPanelTab;
   /** Opens the panel on `tab`, or closes it when that tab's button is pressed while it shows. */
   toggle: (tab: RunPanelTab) => void;
+  /** Opens the panel on `tab`, whatever it showed. */
+  show: (tab: RunPanelTab) => void;
 };
 
 export const RunPanelContext = createContext<RunPanelControl>({
   open: false,
   tab: 'details',
   toggle: () => {},
+  show: () => {},
 });

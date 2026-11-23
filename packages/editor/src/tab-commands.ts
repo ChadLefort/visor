@@ -50,6 +50,8 @@ export const TOGGLE_INLAY_HINTS = 'toggle-inlay-hints';
 export const TOGGLE_COPILOT = 'toggle-copilot';
 export const SYMBOL_MAP = 'symbol-map';
 export const GIT_PANEL = 'git-panel';
+/** `<leader> g g` anywhere: Code with Git open, which a chat's panel and Code's own Git stand in for. */
+export const OPEN_GIT = 'open-git';
 export const CALL_HIERARCHY = 'call-hierarchy';
 export const EXPAND_SELECTION = 'expand-selection';
 export const SHRINK_SELECTION = 'shrink-selection';

@@ -164,21 +164,30 @@ const useRunPanel = (zen: boolean, column: boolean, workspace: HTMLElement | nul
   const passing = zen || !column;
   const open = passing ? sheetOpen : !hidden;
 
-  const toggle = (pressed: RunPanelTab) => {
-    const next = tabFor(pressed, tab);
-
-    runPanelTab.setState({ tab: next });
-
-    // Another tab's button moves the open panel to it; its own closes the panel.
-    if (open && next !== tab) return;
-
+  // Opens a closed panel or closes an open one, sliding its column.
+  const flip = () => {
     const change = passing ? () => setSheetOpen(!open) : toggleHidden;
 
     if (column) slideSideColumn(workspace, open, change);
     else change();
   };
 
-  return { sheetOpen, setSheetOpen, panel: { open, tab, toggle } };
+  const toggle = (pressed: RunPanelTab) => {
+    const next = tabFor(pressed, tab);
+
+    runPanelTab.setState({ tab: next });
+
+    // Another tab's button moves the open panel to it; its own closes the panel.
+    if (!open || next === tab) flip();
+  };
+
+  const show = (next: RunPanelTab) => {
+    runPanelTab.setState({ tab: next });
+
+    if (!open) flip();
+  };
+
+  return { sheetOpen, setSheetOpen, panel: { open, tab, toggle, show } };
 };
 
 const useActiveRun = ({

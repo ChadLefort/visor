@@ -4,9 +4,9 @@ import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/brow
 // The conversation's one panel on the right: Details, Changes and History as tabs, opened and
 // closed by the toolbar's details and Git buttons, at one width it keeps.
 
-const open = async (page: Page, openFixture: OpenFixture) => {
+const open = async (page: Page, openFixture: OpenFixture, search = '') => {
   await fakeBackend(page, () => undefined);
-  await openFixture(new URL('./ConversationLoad.fixture.tsx', import.meta.url));
+  await openFixture(new URL('./ConversationLoad.fixture.tsx', import.meta.url), { search });
   await page.evaluate('window.release()');
   await expect(page.locator('.composer .cm-content')).toBeVisible();
 };
@@ -87,4 +87,57 @@ test('the panel keeps its width and its last tab through a reload', async ({
   await expect
     .poll(() => column.evaluate((element) => element.getBoundingClientRect().width))
     .toBe(after);
+});
+
+// Leader keys come from normal mode, away from the message box.
+const leave = async (page: Page) => {
+  await page.locator('.timeline').click({ position: { x: 20, y: 20 } });
+  await page.keyboard.press('Escape');
+};
+
+test('Space g g opens the panel on Changes, and keeps it open; remapped, only its new keys do', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?vim&keys');
+  await details(page).click();
+  await expect(panel(page)).toHaveCount(0);
+
+  await leave(page);
+  await page.keyboard.type(' gg');
+  await expect(tab(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
+
+  await tab(page, 'Details').click();
+  await leave(page);
+  await page.keyboard.type(' gg');
+  await expect(panel(page)).toHaveCount(1);
+  await expect(tab(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
+
+  // Details' button moves the open panel to its tab.
+  await details(page).click();
+  await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');
+  await page.evaluate(`window.remap({ 'leader.diff': ['Space y g'] })`);
+  await leave(page);
+  await page.keyboard.type(' gg');
+  await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.type(' yg');
+  await expect(tab(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('Mod+G toggles Git in the panel, and remapped, only its new keys do', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?keys');
+  await leave(page);
+  await page.keyboard.press('ControlOrMeta+g');
+  await expect(tab(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ControlOrMeta+g');
+  await expect(panel(page)).toHaveCount(0);
+
+  await page.evaluate(`window.remap({ 'app.diff': ['Mod+j'] })`);
+  await page.keyboard.press('ControlOrMeta+g');
+  await expect(panel(page)).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+j');
+  await expect(tab(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
 });
