@@ -19,7 +19,8 @@ test("finds Rex's own socket on a Mac and in the runtime folder on Linux", () =>
   expect(rexSocket({ XDG_RUNTIME_DIR: '/run/user/1000' }, '/home/owner', 'linux')).toBe(
     '/run/user/1000/rex/server.sock',
   );
-  expect(rexSocket({}, '/home/owner', 'linux')).toBeUndefined();
+  expect(rexSocket({}, '/home/owner', 'linux', 1000)).toBe('/run/user/1000/rex/server.sock');
+  expect(rexSocket({}, '/home/owner', 'linux', undefined)).toBeUndefined();
 });
 
 test('links a socket whose path has a space from one without', async () => {

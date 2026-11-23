@@ -11,6 +11,7 @@ export const rexSocket = (
   environment: Record<string, string | undefined>,
   home: string,
   platform: NodeJS.Platform = process.platform,
+  uid = process.getuid?.(),
 ) => {
   const named = environment.REX_SERVER;
 
@@ -19,9 +20,11 @@ export const rexSocket = (
 
   if (platform === 'darwin') return join(home, 'Library/Application Support/rex/server.sock');
 
-  return environment.XDG_RUNTIME_DIR
-    ? join(environment.XDG_RUNTIME_DIR, 'rex/server.sock')
-    : undefined;
+  // A service Visor runs under systemd may not inherit XDG_RUNTIME_DIR; the folder is still the uid's.
+  const runtime =
+    environment.XDG_RUNTIME_DIR ?? (uid === undefined ? undefined : `/run/user/${uid}`);
+
+  return runtime ? join(runtime, 'rex/server.sock') : undefined;
 };
 
 /**
