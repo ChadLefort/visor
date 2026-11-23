@@ -26,6 +26,7 @@ export const pullsOptions = queryOptions({
   queryFn: ({ signal }) => call(github.pulls.$get({ query: {} }, { init: { signal } })),
   staleTime: 30_000,
   refetchInterval: 60_000,
+  meta: { links: true },
 });
 
 // Read only when chosen and never polled, under a key the open list's invalidations miss.
@@ -35,6 +36,7 @@ export const pullHistoryOptions = (state: 'merged' | 'closed') =>
     queryFn: ({ signal }) => call(github.pulls.$get({ query: { state } }, { init: { signal } })),
     staleTime: 10 * 60_000,
     refetchInterval: false,
+    meta: { links: true },
   });
 
 // The command palette's search, which keeps the last answer on screen while the next one runs.

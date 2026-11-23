@@ -5,11 +5,15 @@ final class GitHubTests: DemoTestCase {
     visit("visor://github")
     XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 15))
     XCTAssertTrue(labelled("Loading pull requests").waitForNonExistence(timeout: 15))
-    shot("github-pulls")
 
     // The demo's three web pull requests stack, gathered under their stack's heading.
     XCTAssertTrue(labelled("Stack #7").exists, "The stack wasn't gathered")
     XCTAssertTrue(labelled("2 of 3 in stack #7").exists, "A part doesn't say its place in the stack")
+    // The title settles after the list lands, drawing the filter's field empty while it moves.
+    XCTAssertTrue(
+      waitUntil(app.searchFields.firstMatch, "placeholderValue == 'Filter pull requests' AND isHittable == true"),
+      "The filter never settled")
+    shot("github-pulls")
 
     let reviews = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reviews'")).firstMatch
 
