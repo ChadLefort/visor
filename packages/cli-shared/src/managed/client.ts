@@ -8,6 +8,7 @@ import { execa } from 'execa';
 import type * as z from 'zod/mini';
 
 import type { ProviderSelect } from './cli';
+import { contextEnv } from './containers/context';
 import { ManagedError, type ManagedProvider, WORKSPACE_LABEL } from './provider';
 
 /** Runs one managed command and resolves with its JSON reply, still unchecked. */
@@ -70,8 +71,8 @@ const inProcess =
   async (command, input) =>
     (await import('./cli')).managedReply(select, command, input);
 
-const docker = (args: string[]) =>
-  execa('docker', args, { reject: false, timeout: DOCKER_TIMEOUT_MS });
+const docker = async (args: string[]) =>
+  execa('docker', args, { reject: false, timeout: DOCKER_TIMEOUT_MS, env: await contextEnv() });
 
 const localDocker: ManagedDocker = {
   ready: async () => (await docker(['info', '--format', '{{.ServerVersion}}'])).exitCode === 0,

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { advanceTime } from '../../timers.fixture';
 
 await mock.module('execa', () => ({ execa: mock() }));
+await mock.module('./context', () => ({ contextEnv: async () => ({}) }));
 
 const { execa } = await import('execa');
 const { ContainerFailure, installCredentials, runContainer } = await import('./run');
@@ -119,6 +120,7 @@ it.each(['SIGINT', 'SIGTERM'] as const)(
         heartbeat: true,
       });
 
+      await advanceTime(0);
       expect(mockedExeca.mock.calls[0][2]).toMatchObject({ stdin: 'pipe', input: undefined });
       expect(stdin.write).toHaveBeenCalledWith(`${Buffer.from('secret\n').toString('base64')}\n`);
       await advanceTime(1_000);

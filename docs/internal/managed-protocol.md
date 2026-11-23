@@ -75,6 +75,7 @@ Machine-wide, under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`): `manag
 ### Shared proxy
 
 - One Docker container, `visor-managed-proxy` (`traefik:v3.7.15`), started under a machine-wide lock when a start has a host. Managed stop and remove never stop it or its network.
+- Its Docker context is the one whose engine holds it, running before stopped, so a current context on another engine can't make port 80 look taken. Without it anywhere, the current context while its engine answers, then any that does. Every managed docker and Dev Containers command runs there, since stacks join the proxy's networks. A `DOCKER_CONTEXT` or `DOCKER_HOST` in the environment wins.
 - It binds `127.0.0.1:80`, except on Kiri, which publishes `80:80` on every interface: Kiri's engine runs as the user, and only root can bind a low port to one address.
 - The dashboard is `http://proxy.visor.localhost/dashboard/`. Worktree hosts always have three labels, so none can take it. No TLS.
 - Host services bind on all interfaces so Docker Desktop reaches them. Only requested apps and their dependencies get routes.

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { execa } from 'execa';
 
 import { ManagedError } from '../provider';
+import { contextEnv } from './context';
 
 type ContainerRunOptions = {
   env?: Record<string, string>;
@@ -122,7 +123,7 @@ export const runContainer: ContainerRun = async (command, args, options = {}) =>
 
     const child = execa(executable, argv, {
       cwd: options.cwd,
-      env: options.env,
+      env: command === 'gh' ? options.env : { ...(await contextEnv()), ...options.env },
       input: options.heartbeat ? undefined : options.input,
       stdin: options.heartbeat || options.input !== undefined ? 'pipe' : 'ignore',
       stdout: 'pipe',
