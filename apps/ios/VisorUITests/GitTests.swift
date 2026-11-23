@@ -183,7 +183,8 @@ final class GitTests: DemoTestCase {
     let search = app.textFields["git-history-search"]
 
     search.tap()
-    search.typeText("Doug")
+    // Return searches and puts the keyboard away.
+    search.typeText("Doug\n")
     XCTAssertTrue(
       app.staticTexts.matching(NSPredicate(format: "label MATCHES '1 of [0-9]+'")).firstMatch.waitForExistence(
         timeout: 10), "The search counted nothing")
@@ -204,10 +205,18 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(app.buttons["Remove author Doug Rattmann"].waitForExistence(timeout: 10), "No author chip")
     shot("git-ios-history-author")
     app.buttons["Remove author Doug Rattmann"].tap()
+    XCTAssertTrue(
+      app.buttons["Remove author Doug Rattmann"].waitForNonExistence(timeout: 10), "The author chip stayed")
 
-    // A branch's menu focuses the history on it, and its chip lets go.
+    // A branch's menu focuses the history on it, and its chip lets go. Stepping scrolled the list, so
+    // it goes back to the top for the branch row.
+    app.collectionViews.firstMatch.swipeDown()
     app.buttons["git-branch"].tap()
-    app.buttons["Focus"].firstMatch.tap()
+
+    let focus = app.buttons["Focus"].firstMatch
+
+    XCTAssertTrue(focus.waitForExistence(timeout: 5), "The branch menu has no Focus")
+    focus.tap()
 
     let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove focus'")).firstMatch
 

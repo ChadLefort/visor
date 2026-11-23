@@ -36,7 +36,7 @@ struct GitHistorySearch: View {
         .accessibilityIdentifier("git-authors")
     }
     .labelStyle(.iconOnly)
-    .buttonStyle(.borderless)
+    .buttonStyle(GitSearchButtonStyle())
     // Waits for typing to stop before asking the server.
     .task(id: text) {
       try? await Task.sleep(for: .milliseconds(300))
@@ -155,5 +155,18 @@ struct GitAuthorsSheet: View {
     authors += page?.authors ?? []
     cursor = page?.cursor
     ended = page?.cursor == nil
+  }
+}
+
+/// An icon button in the search row, with a whole touch target around its small glyph.
+private struct GitSearchButtonStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(isEnabled ? Palette.accent : Palette.dim)
+      .opacity(configuration.isPressed ? 0.5 : 1)
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(.rect)
   }
 }

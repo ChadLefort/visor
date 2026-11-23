@@ -203,10 +203,23 @@ test('a branch drags from the keyboard: Enter picks it up, Tab finds a branch, E
   page,
   openFixture,
 }) => {
-  const { graph } = await openGraph(page, openFixture);
-  const target = label(graph, 'TEST-433-sign-in-copy');
+  await openGraph(page, openFixture);
 
-  await label(graph, 'TEST-431-add-greeting-banner').focus();
+  // A keyboard drag hides all but its drop targets from assistive tech, so the Graph region with them.
+  const view = page.locator('.git-graph-view');
+  const target = label(view, 'TEST-433-sign-in-copy');
+
+  const source = label(view, 'TEST-431-add-greeting-banner');
+
+  // From its row, as a keyboard reaches it: past the row's drag handle to the label.
+  await view
+    .locator('.git-graph-row', {
+      has: page.locator('.git-pill[title="TEST-431-add-greeting-banner"]'),
+    })
+    .focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(source).toBeFocused();
   await page.keyboard.press('Enter');
 
   for (let step = 0; step < 10; step++) {

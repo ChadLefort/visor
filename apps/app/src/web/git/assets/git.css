@@ -251,6 +251,7 @@ button.git-pill:focus-visible {
 }
 
 .git-offer-preview {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

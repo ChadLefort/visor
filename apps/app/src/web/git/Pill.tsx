@@ -1,8 +1,8 @@
 import type { GitPill } from '@visor/shared/git';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Cloud, GitBranch, Tag } from 'lucide-react';
-import { type DragEvent, type FC, use, useRef, useState } from 'react';
-import { DragPreview } from 'react-aria';
+import { type DragEvent, type FC, type KeyboardEvent, use, useRef, useState } from 'react';
+import { DragPreview, Overlay } from 'react-aria';
 import { type DropItem, isTextDropItem, useDrag, useDrop } from 'react-aria-components';
 
 import { GraphContext, type Point, pointOf } from './graph-context';
@@ -38,9 +38,10 @@ const usePillDrops = (pill: LabelPill) => {
   const ref = useRef<HTMLButtonElement>(null);
   const preview = useRef(null);
   const options = graph?.dragging ? pillDrops(pill, graph.dragging, graph.status) : [];
-  // Where the hint goes, above the label, while a drag is over it. It's fixed there, since rows
-  // clip what overflows them.
+  // Where the hint goes, above the label, while a drag is over it. It's drawn outside the rows,
+  // which clip what overflows them and place fixed children against themselves.
   const [over, setOver] = useState<Point>();
+  const pressed = useRef(false);
 
   const { dragProps, isDragging } = useDrag({
     isDisabled: !graph || pill.kind !== 'branch',
@@ -88,6 +89,20 @@ const usePillDrops = (pill: LabelPill) => {
       onDragStart: (event: DragEvent<HTMLButtonElement>) => {
         event.stopPropagation();
         dragProps.onDragStart?.(event);
+      },
+      // React Aria starts a keyboard drag as Enter comes up. Only an Enter pressed here counts, not
+      // the one that dropped another drag on this label. The row takes Enter's keydown, so it's
+      // noted on the way down.
+      onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
+        dragProps.onKeyDownCapture?.(event);
+
+        if (event.key === 'Enter' && !graph?.dragging) pressed.current = true;
+      },
+      onKeyUpCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
+        if (event.key === 'Enter' && !pressed.current) return;
+
+        pressed.current = false;
+        dragProps.onKeyUpCapture?.(event);
       },
     },
     isDragging,
@@ -142,9 +157,11 @@ const RefPill: FC<RefPillProps> = ({ pill }) => {
         <span className="git-pill-name">{middleOut(pill.name)}</span>
       </button>
       {isDropTarget && hint && over && (
-        <span className="git-drop-hint" style={{ left: over.x, top: over.y }} aria-hidden="true">
-          {hint}
-        </span>
+        <Overlay>
+          <span className="git-drop-hint" style={{ left: over.x, top: over.y }} aria-hidden="true">
+            {hint}
+          </span>
+        </Overlay>
       )}
       <DragPreview ref={preview}>
         {() => (

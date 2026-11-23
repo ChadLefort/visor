@@ -37,7 +37,16 @@ A rebase or a rewrite of the branch's commits won't start while tracked files ha
 
 History shows the branch, its upstream and the default branch as a graph, with branch, remote, tag and HEAD labels on commits. Picking a commit opens it in a tab: its subject, **Copy SHA**, its line counts, a file tree and each file's diff. The subject opens the rest of the message, who wrote it and when. On a phone or a narrow pane it starts as one line, and it scrolls away with the diff.
 
-**Full graph** opens the **Graph** tab with every branch. Choose branches to draw from the branch picker, which searches every branch the repository has. **Remotes** shows or hides remote branches. **Filter commits** searches messages.
+**Full graph** opens the **Graph** tab with every branch. Its toolbar has:
+
+- **Search**, which finds commits by SHA (four or more characters), message, or author name or email. It hides nothing. The graph highlights each match and the field counts them. The up and down arrows step through them, loading more history until the next one shows, and Enter opens the current one.
+- The branch picker, which searches every branch, remote branch and tag, grouped under Current, Local, Remote and Tags. Checking one focuses the graph on it: its history takes the leftmost lanes and the rest fades. A branch label's menu has **Focus** and **Unfocus** too.
+- The author picker, which lists everyone who committed, with counts, and fades other authors' commits.
+- **Remotes**, which shows or hides remote branches.
+
+Each focus and author shows as a chip below the toolbar, and **Hide others** there leaves out what would fade. Hiding other authors lists their commits newest first, without lanes.
+
+On iPhone, History has the same search, an **Authors** sheet, and **Focus** in the branch menu and in a commit's long-press menu.
 
 Both lists fetch 200 commits at a time as you scroll and draw only the rows on screen. The first time either opens on a repository without a commit-graph, Visor writes one in the background, which makes later history reads faster. It writes at most one a day for each repository and one at a time, and the lists work as usual meanwhile. When a graph has more lines than the panel has lanes for, the extra lines share the last lane, and its row shows how many.
 
@@ -45,7 +54,9 @@ With Vim on, `j` and `k` move through commits and files, Enter opens one, and th
 
 ## Drag and drop
 
-With a mouse or trackpad:
+Dragging a branch label or a commit marks it, and every label it can land on gets an outline. The label under it says what a drop would do, like "Rebase onto main". Dropping opens a menu right there with each action it offers. Choosing one shows the server's preview in the same place, with **Confirm** and **Cancel**. Esc or a click elsewhere cancels.
+
+From the keyboard, move to a branch label with the arrow keys and press Enter to pick it up, Tab to a label to drop it on, and press Enter again.
 
 | Drag                                    | Onto                   | Offers                                                            |
 | --------------------------------------- | ---------------------- | ----------------------------------------------------------------- |
@@ -54,6 +65,12 @@ With a mouse or trackpad:
 | One of the checked-out branch's commits | Above or below another | Reorder                                                           |
 | One of the checked-out branch's commits | Another of its commits | Squash or Fix up                                                  |
 | A branch label                          | A remote branch label  | Push to that remote                                               |
+
+## Menus
+
+Right-click a commit to open its menu. On a phone, press and hold it; with Vim on, use the menu key. The menu can open the commit, check it out, start a branch there, merge it into the checked-out branch or rebase that branch onto it, cherry-pick or revert it, reset the branch to it (soft, mixed or hard) and copy its SHA. A branch label's menu checks it out, starts a branch, focuses on it, merges, rebases, pushes or deletes it.
+
+Each one previews where you opened it before it runs. A hard reset's preview says which uncommitted changes Undo can't bring back.
 
 ## Confirm and undo
 
