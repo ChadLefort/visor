@@ -270,36 +270,36 @@ struct PullView: View {
   }
 }
 
-/// A pull request's diff, file by file, with its review threads under the lines they're on.
+/// A pull request's diff, one file at a time, with its review threads under the lines they're on, and
+/// the changed files' tree under Files to show another.
 struct PullFilesView: View {
   @Environment(AppModel.self) private var app
   let repository: String
   let number: Int
   @State private var diff = Resource<Diff>()
-  @State private var folded: Set<String> = []
+  @State private var showing: String?
+  @State private var picking = false
   /// Each file's diff lines in Visor's syntax colors, by path, as they're read.
   @State private var colors: [String: CodeHighlight] = [:]
 
   var body: some View {
     ScrollView([.vertical, .horizontal]) {
       LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-        ForEach(files ?? []) { file in
+        if let file {
           Section {
-            if !folded.contains(file.path) {
-              ForEach(rows(file), id: \.id) { row in
-                switch row.content {
-                case .hunk(let header):
-                  Text(header).font(.mono(12)).foregroundStyle(Palette.cyan)
-                    .padding(.horizontal, 12).padding(.vertical, 4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.blue.opacity(0.08))
-                case .line(let line, let index):
-                  CodeLine(
-                    number: line.new, text: line.text, kind: line.kind,
-                    highlighted: colors[file.path]?.attributed(line: index, text: line.text))
-                case .thread(let thread):
-                  ThreadCard(thread: thread, images: .github(repository: repository, number: number))
-                }
+            ForEach(rows(file), id: \.id) { row in
+              switch row.content {
+              case .hunk(let header):
+                Text(header).font(.mono(12)).foregroundStyle(Palette.cyan)
+                  .padding(.horizontal, 12).padding(.vertical, 4)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .background(Palette.blue.opacity(0.08))
+              case .line(let line, let index):
+                CodeLine(
+                  number: line.new, text: line.text, kind: line.kind,
+                  highlighted: colors[file.path]?.attributed(line: index, text: line.text))
+              case .thread(let thread):
+                ThreadCard(thread: thread, images: .github(repository: repository, number: number))
               }
             }
           } header: {
@@ -309,10 +309,22 @@ struct PullFilesView: View {
       }
       .padding(.bottom, 24)
     }
+    // Another file starts at its top.
+    .id(file?.path)
     .screenBackground()
     .navigationTitle("Files")
     .navigationSubtitle(files.map { "\($0.count) changed" } ?? "")
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if files?.isEmpty == false {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Files", systemImage: "list.bullet.indent") { picking = true }
+        }
+      }
+    }
+    .sheet(isPresented: $picking) {
+      ChangedFilesSheet(files: files ?? [], current: file?.path) { showing = $0 }
+    }
     .overlay {
       if files == nil {
         ResourceStatus(resource: diff, failure: "Can't read the diff")
@@ -322,33 +334,28 @@ struct PullFilesView: View {
       }
     }
     .task { await load() }
+    .task(id: file?.path) { if let file { await color(file) } }
   }
 
+  /// The file picked last, or the patch's first.
+  private var file: PatchFile? { files?.first { $0.path == showing } ?? files?.first }
+
   private func fileHeader(_ file: PatchFile) -> some View {
-    Button {
-      withAnimation(.snappy) {
-        if folded.contains(file.path) { folded.remove(file.path) } else { folded.insert(file.path) }
+    HStack(spacing: 8) {
+      FileTypeIcon(path: file.path, size: 16)
+      VStack(alignment: .leading, spacing: 1) {
+        Text(file.path).font(.mono(13, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+        if let previous = file.from { Text("from \(previous)").font(.caption).foregroundStyle(Palette.dim) }
       }
-    } label: {
-      HStack(spacing: 8) {
-        Image(systemName: folded.contains(file.path) ? "chevron.right" : "chevron.down").font(
-          .caption.weight(.semibold))
-        FileTypeIcon(path: file.path, size: 16)
-        VStack(alignment: .leading, spacing: 1) {
-          Text(file.path).font(.mono(13, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
-          if let previous = file.oldPath { Text("from \(previous)").font(.caption).foregroundStyle(Palette.dim) }
-        }
-        Spacer(minLength: 12)
-        Text("+\(file.added)").foregroundStyle(Palette.green)
-        Text("−\(file.removed)").foregroundStyle(Palette.red)
-      }
-      .font(.mono(12))
-      .padding(.horizontal, 12)
-      .padding(.vertical, 10)
-      .containerRelativeFrame(.horizontal, alignment: .leading)
-      .background(Palette.panel)
+      Spacer(minLength: 12)
+      Text("+\(file.added)").foregroundStyle(Palette.green)
+      Text("−\(file.removed)").foregroundStyle(Palette.red)
     }
-    .buttonStyle(.plain)
+    .font(.mono(12))
+    .padding(.horizontal, 12)
+    .padding(.vertical, 10)
+    .containerRelativeFrame(.horizontal, alignment: .leading)
+    .background(Palette.panel)
   }
 
   private struct Row {
@@ -403,17 +410,15 @@ struct PullFilesView: View {
 
       return Diff(files: files, threads: (try? await detail)?.threads ?? [])
     }
-
-    if let files { await color(files) }
   }
 
-  private func color(_ files: [PatchFile]) async {
-    for file in files where !file.hunks.isEmpty {
-      let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
+  private func color(_ file: PatchFile) async {
+    guard colors[file.path] == nil, !file.hunks.isEmpty else { return }
 
-      if let highlight = await Highlighter.highlight(.init(text: text, path: file.path), client: app.client) {
-        colors[file.path] = highlight
-      }
+    let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
+
+    if let highlight = await Highlighter.highlight(.init(text: text, path: file.path), client: app.client) {
+      colors[file.path] = highlight
     }
   }
 }

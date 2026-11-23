@@ -34,6 +34,18 @@ final class GitHubTests: DemoTestCase {
     XCTAssertTrue(app.navigationBars["Files"].waitForExistence(timeout: 10))
     shot("github-files")
 
+    let account = app.buttons["file:src/account/AccountPage.tsx"]
+
+    app.buttons["Files"].firstMatch.tap()
+    XCTAssertTrue(account.waitForExistence(timeout: 5))
+    account.tap()
+    XCTAssertTrue(
+      app.staticTexts["src/account/AccountPage.tsx"].waitForExistence(timeout: 5), "The picked file isn't showing")
+    app.buttons["Files"].firstMatch.tap()
+    XCTAssertTrue(waitUntil(account, "isSelected == true"))
+    shot("github-files-tree")
+    app.buttons["Close"].firstMatch.tap()
+
     visit("visor://github/aperture/test-chambers/runs/9001")
 
     let log = app.buttons["Show the log"].firstMatch
