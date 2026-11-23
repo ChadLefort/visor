@@ -21,7 +21,7 @@ const time = async <T>(name: string, run: () => Promise<T>) => {
 
 const timeAll = async (path: string, label: string) => {
   const git = gitIn(path);
-  const query = { scope: 'all', lanes: 12, remotes: true } as const;
+  const query = { scope: 'all', lanes: 12, remotes: true, others: 'dim' } as const;
 
   console.log(`\n${label}`);
   await time('status', () => readStatus(git, []));

@@ -55,7 +55,13 @@ test('only one commit-graph is written at a time', async () => {
 
 test("the graph's first page starts the write and answers without waiting for it", async () => {
   const { path } = await makeRepo();
-  const page = await readGraph(gitIn(path), { scope: 'all', lanes: 12, remotes: true });
+
+  const page = await readGraph(gitIn(path), {
+    scope: 'all',
+    lanes: 12,
+    remotes: true,
+    others: 'dim',
+  });
 
   expect(page.rows.map(({ subject }) => subject)).toEqual(['First']);
   await eventually(() => graphFile(path).exists());

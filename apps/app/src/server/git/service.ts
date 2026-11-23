@@ -13,11 +13,13 @@ import { RequestError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 
+import { authorsPage } from './authors';
 import { confirms, confirmToken } from './confirm';
 import { readCommit, readCommitFile, readFileDiff } from './diffs';
 import { readGraph } from './graph';
 import { branchCreate, branchDelete } from './plans/branches';
 import { commit, discard, stage, unstage } from './plans/changes';
+import { checkout, reset, revert } from './plans/head';
 import { cherryPick, fastForward, merge, rebase, rewrite } from './plans/history';
 import { abortOperation, continueOperation } from './plans/operation';
 import type { Plan, PlanContext, Planner } from './plans/plan';
@@ -61,6 +63,9 @@ const PLANNERS: { [K in GitAction['kind']]: Planner<Extract<GitAction, { kind: K
   rewrite,
   'branch-create': branchCreate,
   'branch-delete': branchDelete,
+  checkout,
+  revert,
+  reset,
   continue: continueOperation,
   abort: abortOperation,
 };
@@ -136,6 +141,11 @@ const createReads = (dependencies: GitDependencies) => {
       const { git } = await open(target);
 
       return refsPage(git, await readRefs(git), query);
+    },
+    authors: async (target: GitTarget, query: Parameters<typeof authorsPage>[2]) => {
+      const { git } = await open(target);
+
+      return authorsPage(git, await readRefs(git), query);
     },
     commit: async (target: GitTarget, id: string) => readCommit((await open(target)).git, id),
     commitFile: async (target: GitTarget, id: string, path: string) =>

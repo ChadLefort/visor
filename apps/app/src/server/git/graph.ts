@@ -1,9 +1,11 @@
 import { getLogger } from '@logtape/logtape';
 import {
   GIT_LANE_COLORS,
+  GIT_SEARCH_MATCHES,
   type GitGraphPage,
   type GitGraphQuery,
   type GitGraphRow,
+  type GitGraphSearch,
 } from '@visor/shared/git';
 import { WorkflowControlError } from '@visor/shared/responses';
 
@@ -60,12 +62,25 @@ const named = (refs: RefMap, names: readonly string[]) =>
     return found.ref;
   });
 
-// What the graph walks from: the refs asked for, or the scope's. Git's own ref sets go before
-// --end-of-options, which takes everything after it for a name.
-const tips = async (git: Git, refs: RefMap, { scope, ref, remotes }: Settings) => {
-  if (ref !== undefined)
-    return { sets: [], names: named(refs, typeof ref === 'string' ? [ref] : ref) };
+const listOf = (value: string | string[] | undefined) =>
+  value === undefined ? [] : typeof value === 'string' ? [value] : value;
 
+type Walk = { sets: string[]; names: string[] };
+
+// What the graph walks from: the focused branches alone when the rest is hidden, else the scope's
+// with them. Git's own ref sets go before --end-of-options, which takes everything after it for a
+// name.
+const tips = async (git: Git, refs: RefMap, settings: Settings): Promise<Walk> => {
+  const focus = named(refs, listOf(settings.focus));
+
+  if (focus.length && settings.others === 'hide') return { sets: [], names: focus };
+
+  const from = await scopeTips(git, refs, settings);
+
+  return { sets: from.sets, names: [...new Set([...from.names, ...focus])] };
+};
+
+const scopeTips = async (git: Git, refs: RefMap, { scope, remotes }: Settings) => {
   if (scope === 'all')
     return {
       sets: ['--branches', '--tags', ...(remotes ? ['--remotes'] : [])],
@@ -110,29 +125,79 @@ const ownCommits = async (git: Git, refs: RefMap) => {
   return new Set(listed.ok ? listed.stdout.split('\n').filter(Boolean) : []);
 };
 
-const readCommits = async (
-  git: Git,
-  from: { sets: string[]; names: string[] },
-  settings: Settings,
-  offset: number,
-) => {
-  if (!from.sets.length && !from.names.length) return [];
+// Hiding other authors leaves commits whose parents aren't drawn, so they list newest first, with
+// no lanes.
+const isFlat = (settings: Settings) =>
+  settings.others === 'hide' && listOf(settings.author).length > 0;
 
-  const order = settings.query
-    ? ['--fixed-strings', '--regexp-ignore-case', `--grep=${settings.query}`]
-    : ['--topo-order'];
+// Which commits, in which order, the rows are: the same for a page and for a search over them all.
+// An author matches by the exact email in its brackets, taken as a fixed string.
+const walkArgs = (from: Walk, settings: Settings) => [
+  ...(isFlat(settings)
+    ? ['--fixed-strings', ...listOf(settings.author).map((email) => `--author=<${email}>`)]
+    : ['--topo-order']),
+  ...from.sets,
+  '--end-of-options',
+  ...from.names,
+  '--',
+];
+
+const HASH = /^[\da-f]{4,64}$/i;
+
+/**
+ * The commits the query finds among all the graph's rows, not only a page's: by an id prefix, by
+ * author name or email, or by message, in row order.
+ */
+const search = async (
+  git: Git,
+  from: Walk,
+  settings: Settings,
+  query: string,
+): Promise<GitGraphSearch> => {
+  const wanted = query.toLowerCase();
+  const hash = HASH.test(query) ? wanted : undefined;
+
+  const [listed, messages] = await Promise.all([
+    git.read(['log', '-z', '--format=%H%x1f%an%x1f%ae', ...walkArgs(from, settings)]),
+    git.read([
+      'rev-list',
+      '--fixed-strings',
+      '--regexp-ignore-case',
+      `--grep=${query}`,
+      ...walkArgs(from, settings),
+    ]),
+  ]);
+
+  const byMessage = new Set(messages.split('\n'));
+
+  const found = listed
+    .split('\0')
+    .filter(Boolean)
+    .flatMap((record, row) => {
+      const [id, name, email] = record.split('\x1f');
+
+      const match =
+        (hash !== undefined && id.startsWith(hash)) ||
+        name.toLowerCase().includes(wanted) ||
+        email.toLowerCase().includes(wanted) ||
+        byMessage.has(id);
+
+      return match ? [{ id, row }] : [];
+    });
+
+  return { total: found.length, matches: found.slice(0, GIT_SEARCH_MATCHES) };
+};
+
+const readCommits = async (git: Git, from: Walk, settings: Settings, offset: number) => {
+  if (!from.sets.length && !from.names.length) return [];
 
   const output = await git.read([
     'log',
     '-z',
     `--format=${FIELDS}`,
-    ...order,
     `--skip=${offset}`,
     `--max-count=${PAGE + 1}`,
-    ...from.sets,
-    '--end-of-options',
-    ...from.names,
-    '--',
+    ...walkArgs(from, settings),
   ]);
 
   return output
@@ -152,54 +217,77 @@ const readCommits = async (
     });
 };
 
+// The focused branches' commits, where a layout's walk down their history starts.
+const focusedTips = (refs: RefMap, settings: Settings) =>
+  settings.others === 'dim'
+    ? named(refs, listOf(settings.focus)).flatMap(
+        (ref) => refs.refs.find((entry) => entry.ref === ref)?.target ?? [],
+      )
+    : [];
+
+// Faded: outside the focused history, or by an author not picked, while the rest is dimmed.
+const dimmer = (settings: Settings) => {
+  const focus = settings.others === 'dim' && listOf(settings.focus).length > 0;
+  const authors = new Set(listOf(settings.author).map((email) => email.toLowerCase()));
+  const byAuthor = settings.others === 'dim' && authors.size > 0;
+
+  return (focused: boolean, email: string) =>
+    (focus && !focused) || (byAuthor && !authors.has(email.toLowerCase()));
+};
+
 /**
  * One page of history, newest first, laid out with lanes that carry on from the page before. The
  * first page needs no cursor; each page's `cursor` asks for the next.
  */
 export const readGraph = async (git: Git, query: GitGraphQuery): Promise<GitGraphPage> => {
+  const { cursor, ...asked } = query;
   const refs = await readRefs(git);
   const key = `${git.checkout}\0${refs.fingerprint}`;
-  const known = query.cursor === undefined ? undefined : cursors.get(query.cursor);
+  const known = cursor === undefined ? undefined : cursors.get(cursor);
 
-  if (query.cursor !== undefined && known?.key !== key) throw restart();
+  if (cursor !== undefined && known?.key !== key) throw restart();
 
-  const settings: Settings = known?.settings ?? {
-    scope: query.scope,
-    lanes: query.lanes,
-    ref: query.ref,
-    remotes: query.remotes,
-    query: query.query,
-  };
-
+  const settings: Settings = known?.settings ?? asked;
   const offset = known?.offset ?? 0;
 
-  if (query.cursor === undefined)
+  if (cursor === undefined)
     void startCommitGraph(git).catch((error: unknown) => {
       logger.debug('No commit-graph check: {error}', { error });
     });
 
-  const state: LaneState = structuredClone(known?.state ?? emptyLanes());
+  const state: LaneState = structuredClone(known?.state ?? emptyLanes(focusedTips(refs, settings)));
+  const from = await tips(git, refs, settings);
 
-  const [commits, own] = await Promise.all([
-    tips(git, refs, settings).then((from) => readCommits(git, from, settings, offset)),
+  const [commits, own, found] = await Promise.all([
+    readCommits(git, from, settings, offset),
     ownCommits(git, refs),
+    cursor === undefined && settings.query ? search(git, from, settings, settings.query) : null,
   ]);
 
   const page = commits.slice(0, PAGE);
   const pills = pillsByCommit(refs);
+  const dim = dimmer(settings);
+  const flat = isFlat(settings);
 
   const rows: GitGraphRow[] = page.map((commit) => {
-    const laid = settings.query
-      ? { lane: 0, color: GIT_LANE_COLORS[0], segments: [], hidden: 0 }
+    const { focused, ...laid } = flat
+      ? { lane: 0, color: GIT_LANE_COLORS[0], segments: [], hidden: 0, focused: false }
       : layOut(state, commit, settings.lanes);
 
-    return { ...commit, pills: pills.get(commit.id) ?? [], ...laid, own: own.has(commit.id) };
+    return {
+      ...commit,
+      pills: pills.get(commit.id) ?? [],
+      ...laid,
+      own: own.has(commit.id),
+      dim: !flat && dim(focused, commit.author.email),
+    };
   });
 
   const folded = rows.some((row) => row.hidden > 0);
 
   return {
     rows,
+    search: found,
     lanes: Math.max(
       1,
       ...rows.flatMap((row) => [

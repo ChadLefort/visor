@@ -30,9 +30,9 @@ const stashing = ({ autostash }: { autostash?: boolean | undefined }) =>
 
 // Rebase and rewrite replay commits through the editor only when told to; these keep Git's own
 // messages without one.
-const NO_EDITOR = { GIT_EDITOR: 'true' };
+export const NO_EDITOR = { GIT_EDITOR: 'true' };
 
-const DIRTY = 'Commit or discard the changes to tracked files first.';
+export const DIRTY = 'Commit or discard the changes to tracked files first.';
 
 const STASHED = 'Your changes to tracked files are stashed first and put back after.';
 

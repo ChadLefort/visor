@@ -16,8 +16,20 @@ const targetOf = (query: Record<string, string>) =>
     'Name a conversation key or a Code folder.',
   );
 
-const { status, file, graph, refs, commit, commitFile, preview, action, undoList, undo, ask } =
-  GIT_ROUTES;
+const {
+  status,
+  file,
+  graph,
+  refs,
+  authors,
+  commit,
+  commitFile,
+  preview,
+  action,
+  undoList,
+  undo,
+  ask,
+} = GIT_ROUTES;
 
 /** The Git panel's routes, mounted at GIT_API_ROOT. */
 export const createGitRoutes = (git: GitService) =>
@@ -33,6 +45,9 @@ export const createGitRoutes = (git: GitService) =>
     )
     .get(at(refs), queryOf(refs.query), async (c) =>
       c.json(await git.refs(targetOf(c.req.query()), c.req.valid('query'))),
+    )
+    .get(at(authors), queryOf(authors.query), async (c) =>
+      c.json(await git.authors(targetOf(c.req.query()), c.req.valid('query'))),
     )
     .get(at(commit), queryOf(commit.query), async (c) =>
       c.json(await git.commit(targetOf(c.req.query()), c.req.valid('query').id)),

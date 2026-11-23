@@ -5846,6 +5846,10 @@
         "method": "GET",
         "path": "/api/git/refs"
       },
+      "authors": {
+        "method": "GET",
+        "path": "/api/git/authors"
+      },
       "commit": {
         "method": "GET",
         "path": "/api/git/commit"

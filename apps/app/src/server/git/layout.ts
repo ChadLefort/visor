@@ -9,20 +9,46 @@ export type LaneState = {
   lanes: (string | null)[];
   colors: number[];
   nextColor: number;
+  /** Commits still to come in a focused branch's history: its tips, then each one's parents. */
+  focused: Set<string>;
 };
 
-export const emptyLanes = (): LaneState => ({ lanes: [], colors: [], nextColor: 0 });
+export const emptyLanes = (focused: Iterable<string> = []): LaneState => ({
+  lanes: [],
+  colors: [],
+  nextColor: 0,
+  focused: new Set(focused),
+});
 
 type Line = { from: number; to: number; half: 'top' | 'bottom'; color: number };
 
-export type LaidOut = { lane: number; color: GitLaneColor; segments: GitSegment[]; hidden: number };
+export type LaidOut = {
+  lane: number;
+  color: GitLaneColor;
+  segments: GitSegment[];
+  hidden: number;
+  focused: boolean;
+};
 
 const colorName = (color: number) => GIT_LANE_COLORS[color % GIT_LANE_COLORS.length];
 
-const freeLane = (lanes: (string | null)[]) => {
-  const free = lanes.indexOf(null);
+const freeLane = (lanes: (string | null)[], from: number) => {
+  while (lanes.length < from) lanes.push(null);
+
+  const free = lanes.indexOf(null, from);
 
   return free < 0 ? lanes.length : free;
+};
+
+// A focused commit takes the first free lane; any other opens right of every focused lane, and of
+// one kept for each focused tip still to come, so focused history keeps to the left.
+const firstLane = ({ lanes, focused }: LaneState, isFocused: boolean) => {
+  if (isFocused || !focused.size) return 0;
+
+  const waited = new Set(lanes);
+  const coming = [...focused].filter((id) => !waited.has(id)).length;
+
+  return lanes.findLastIndex((waiting) => waiting !== null && focused.has(waiting)) + 1 + coming;
 };
 
 // Lanes past the cap fold into its last column, but only on a row that has more than fit.
@@ -62,9 +88,14 @@ export const layOut = (
   commit: { id: string; parents: readonly string[] },
   cap: number,
 ): LaidOut => {
-  const { lanes, colors } = state;
+  const { lanes, colors, focused } = state;
   const lines: Line[] = [];
+  const isFocused = focused.delete(commit.id);
   let node = lanes.indexOf(commit.id);
+
+  if (isFocused) for (const parent of commit.parents) focused.add(parent);
+
+  const from = firstLane(state, isFocused);
 
   for (const [lane, waiting] of lanes.entries())
     if (waiting !== null)
@@ -76,7 +107,7 @@ export const layOut = (
       });
 
   if (node < 0) {
-    node = freeLane(lanes);
+    node = freeLane(lanes, from);
     colors[node] = state.nextColor++;
   }
 
@@ -108,7 +139,7 @@ export const layOut = (
     let lane = lanes.indexOf(parent);
 
     if (lane < 0) {
-      lane = freeLane(lanes);
+      lane = freeLane(lanes, from);
       lanes[lane] = parent;
       colors[lane] = state.nextColor++;
     }
@@ -126,5 +157,11 @@ export const layOut = (
 
   const { column, hidden } = fold(lines, node, cap);
 
-  return { lane: column(node), color: colorName(color), segments: drawn(lines, column), hidden };
+  return {
+    lane: column(node),
+    color: colorName(color),
+    segments: drawn(lines, column),
+    hidden,
+    focused: isFocused,
+  };
 };

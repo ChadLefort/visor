@@ -3,6 +3,14 @@ import type { GitActionResult } from '@visor/shared/git';
 import { DELETED, tag, type UndoEntry } from '../reflog';
 import { outcome, type PlanContext } from './plan';
 
+// How the checked-out branch goes back: a commit's undo, or a soft reset's, keeps its changes
+// staged, and a mixed reset's leaves them unstaged; anything else refuses rather than touch them.
+const RESETS: Record<string, string> = {
+  commit: '--soft',
+  'reset-soft': '--soft',
+  'reset-mixed': '--mixed',
+};
+
 /**
  * Puts each ref an action moved back where it was. The checked-out branch goes back with
  * `reset --keep`, which refuses rather than touch uncommitted changes; a commit's undo keeps its
@@ -26,7 +34,7 @@ export const runUndo = async (context: PlanContext, entry: UndoEntry): Promise<G
   for (const { ref, before, after } of entry.moves) {
     const result =
       ref === here && before
-        ? await git.run(['reset', entry.kind === 'commit' ? '--soft' : '--keep', before], {
+        ? await git.run(['reset', RESETS[entry.kind] ?? '--keep', before], {
             env: tagged.env,
           })
         : await git.run(

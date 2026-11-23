@@ -90,6 +90,7 @@ export const graphLayout = (cap = GIT_DEFAULT_LANES) => {
       segments: [...folded.values()],
       hidden: lanes.length > cap ? Math.max(0, open - (cap - 1)) : 0,
       own,
+      dim: false,
     };
   };
 };
@@ -112,6 +113,7 @@ export const graphPage = (
 
   return {
     rows,
+    search: null,
     lanes: Math.min(widest, cap),
     overflow: hidden ? cap - 1 : null,
     hidden,

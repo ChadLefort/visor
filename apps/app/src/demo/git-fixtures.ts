@@ -154,7 +154,17 @@ export const captureGitFixtures = async () => {
     pushElsewhere(repository);
     await conflictingBranch(repository, worktree);
 
-    const graph = await git.graph(target, { scope: 'all', lanes: 2, remotes: true });
+    const all = { scope: 'all', lanes: 2, remotes: true, others: 'dim' } as const;
+    const graph = await git.graph(target, all);
+    const found = graph.rows[2];
+
+    const graphs = {
+      search: await git.graph(target, { ...all, query: found.short }),
+      focus: await git.graph(target, { ...all, focus: 'TEST-433-sign-in-copy' }),
+      author: await git.graph(target, { ...all, author: found.author.email, others: 'hide' }),
+    };
+
+    const authors = await git.authors(target, { query: '' });
 
     const previews = {
       rebase: await git.preview(target, { kind: 'rebase', onto: 'TEST-433-sign-in-copy' }),
@@ -186,6 +196,8 @@ export const captureGitFixtures = async () => {
       stoppedStatus,
       file: changes.file,
       graph,
+      graphs,
+      authors,
       commit,
       refs,
       previews,

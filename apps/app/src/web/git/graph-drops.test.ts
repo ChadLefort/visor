@@ -18,6 +18,7 @@ const row = (id: string, own: boolean): GitGraphRow => ({
   segments: [],
   hidden: 0,
   own,
+  dim: false,
 });
 
 // Newest first, as the graph draws them: c is the branch's newest commit, a its oldest.

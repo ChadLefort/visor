@@ -191,6 +191,8 @@ export const GitGraphRowSchema = z.object({
    * interactive rewrite may reorder, squash or fix up, onto status's `forkPoint`.
    */
   own: z.boolean(),
+  /** Outside the focused branches' history or by another author, drawn faded. */
+  dim: z.boolean(),
 });
 
 export type GitGraphRow = z.infer<typeof GitGraphRowSchema>;
@@ -199,13 +201,19 @@ export type GitGraphRow = z.infer<typeof GitGraphRowSchema>;
 export const GIT_GRAPH_SCOPES = ['branch', 'all'] as const;
 
 const refName = z.string().check(z.minLength(1), z.maxLength(255));
+const email = z.string().check(z.minLength(1), z.maxLength(320));
+
+/** What a focus or author filter does to the rest: fades it, or leaves it out. */
+export const GIT_GRAPH_OTHERS = ['dim', 'hide'] as const;
 
 /**
- * `lanes` caps the columns, the overflow column included. `ref`, given once or more, draws only
- * those branches (with `all`'s tags and remotes left out unless named); `remotes` false leaves
- * remote branches out of `all`. `query` lists only commits whose message holds it, newest first
- * and unconnected, so its rows carry no lines. A page asked for by cursor keeps its first page's
- * settings.
+ * `lanes` caps the columns, the overflow column included. `remotes` false leaves remote branches
+ * out of `all`. `focus` names branches whose history takes the leftmost lanes, with the rest
+ * faded, or with `others: 'hide'` left out (tags and remotes too, unless named). `author`, by
+ * email, given once or more, fades other authors' commits, or hides them, which leaves a list
+ * newest first with no lines. `query` changes no rows: it finds commits by an id prefix of 4 or
+ * more hex digits, their message, or their author's name or email, for the first page's
+ * `search`. A page asked for by cursor keeps its first page's settings.
  */
 export const GitGraphQuerySchema = z.object({
   scope: z._default(z.enum(GIT_GRAPH_SCOPES), 'branch'),
@@ -213,7 +221,9 @@ export const GitGraphQuerySchema = z.object({
     z.coerce.number().check(z.int(), z.minimum(2), z.maximum(GIT_MAX_LANES)),
     GIT_DEFAULT_LANES,
   ),
-  ref: z.optional(z.union([refName, z.array(refName).check(z.maxLength(100))])),
+  focus: z.optional(z.union([refName, z.array(refName).check(z.maxLength(100))])),
+  others: z._default(z.enum(GIT_GRAPH_OTHERS), 'dim'),
+  author: z.optional(z.union([email, z.array(email).check(z.maxLength(50))])),
   // Not z.stringbool(): its parsing would come with this schema into the web app's entry chunk.
   remotes: z._default(
     z.pipe(
@@ -228,14 +238,30 @@ export const GitGraphQuerySchema = z.object({
 
 export type GitGraphQuery = z.output<typeof GitGraphQuerySchema>;
 
+/** The most matches a search lists; `total` counts them all. */
+export const GIT_SEARCH_MATCHES = 1000;
+
+/**
+ * The commits a query found, in graph order, each with its row counting from the first page's
+ * first, so a client loads pages until that row has come.
+ */
+export const GitGraphSearchSchema = z.object({
+  total: z.number(),
+  matches: z.array(z.object({ id: z.string(), row: z.number() })),
+});
+
+export type GitGraphSearch = z.infer<typeof GitGraphSearchSchema>;
+
 /**
  * One page of the graph, newest first. `lanes` is how many columns the page draws, the overflow
  * column included; `overflow` is that column, when lines were folded into it, and `hidden` the most
- * lines it held on one row, for "+N branches". `cursor` asks for the next page; a server that no
- * longer knows it, or whose refs have moved, answers 409 and the graph starts again.
+ * lines it held on one row, for "+N branches". `search` answers the query on the first page, and
+ * is null on the others and without one. `cursor` asks for the next page; a server that no longer
+ * knows it, or whose refs have moved, answers 409 and the graph starts again.
  */
 export const GitGraphPageSchema = z.object({
   rows: z.array(GitGraphRowSchema),
+  search: z.nullable(GitGraphSearchSchema),
   lanes: z.number(),
   overflow: z.nullable(z.number()),
   hidden: z.number(),
@@ -274,6 +300,23 @@ export const GitRefsPageSchema = z.object({
 
 export type GitRefsPage = z.infer<typeof GitRefsPageSchema>;
 
+export const GitAuthorsQuerySchema = z.object({
+  query: z._default(z.string().check(z.maxLength(200)), ''),
+  cursor: z.optional(z.string().check(z.maxLength(200))),
+});
+
+/** Someone who authored commits on any branch, remote branch or tag, most commits first. */
+export const GitAuthorSchema = z.object({ ...GitPersonSchema.shape, commits: z.number() });
+
+export type GitAuthor = z.infer<typeof GitAuthorSchema>;
+
+export const GitAuthorsPageSchema = z.object({
+  authors: z.array(GitAuthorSchema),
+  cursor: z.nullable(z.string()),
+});
+
+export type GitAuthorsPage = z.infer<typeof GitAuthorsPageSchema>;
+
 export const GitCommitQuerySchema = z.object({ id: commitId });
 
 export const GitCommitFileQuerySchema = z.object({ id: commitId, path });
@@ -298,6 +341,8 @@ export const GitSelectionSchema = z.union([
 export type GitSelection = z.infer<typeof GitSelectionSchema>;
 
 export const REWRITE_STEPS = ['pick', 'squash', 'fixup'] as const;
+
+export const GIT_RESET_MODES = ['soft', 'mixed', 'hard'] as const;
 
 /**
  * Everything the panel can ask of a checkout. Rebase, rewrite, pull and commit work on the checked-out
@@ -342,6 +387,12 @@ export const GitActionSchema = z.discriminatedUnion('kind', [
       .check(z.minLength(1), z.maxLength(1000)),
   }),
   z.object({ kind: z.literal('branch-create'), name: ref, at: ref }),
+  /** A local branch, a remote branch (through a local one of its name), or a tag or commit detached. */
+  z.object({ kind: z.literal('checkout'), ref }),
+  /** A new commit on the checked-out branch that undoes this one. */
+  z.object({ kind: z.literal('revert'), commit: commitId }),
+  /** Moves the checked-out branch to `to`: `soft` keeps changes staged, `mixed` unstaged, `hard` drops them. */
+  z.object({ kind: z.literal('reset'), to: commitId, mode: z.enum(GIT_RESET_MODES) }),
   z.object({ kind: z.literal('branch-delete'), name: ref }),
   z.object({ kind: z.literal('continue') }),
   z.object({ kind: z.literal('abort') }),
@@ -453,6 +504,11 @@ export const GIT_ROUTES = {
   file: { ...route('GET', '/file'), query: GitFileQuerySchema, answer: GitFileDiffSchema },
   graph: { ...route('GET', '/graph'), query: GitGraphQuerySchema, answer: GitGraphPageSchema },
   refs: { ...route('GET', '/refs'), query: GitRefsQuerySchema, answer: GitRefsPageSchema },
+  authors: {
+    ...route('GET', '/authors'),
+    query: GitAuthorsQuerySchema,
+    answer: GitAuthorsPageSchema,
+  },
   commit: { ...route('GET', '/commit'), query: GitCommitQuerySchema, answer: GitCommitSchema },
   commitFile: {
     ...route('GET', '/commit/file'),
