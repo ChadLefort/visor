@@ -208,6 +208,8 @@ private struct SiteTitle: View {
       .frame(maxWidth: .infinity, minHeight: 34)
       .glassEffect(Palette.glass, in: .capsule)
       .accessibilityIdentifier("site-address")
+      // The bar puts the field in after the tap, so it takes the focus once it's there.
+      .onAppear { focused = true }
       .onSubmit {
         if browser.go(typed) {
           editing = false
