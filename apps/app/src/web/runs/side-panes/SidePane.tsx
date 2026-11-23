@@ -14,7 +14,7 @@ import {
 } from './state';
 import '../assets/side-pane.css';
 
-type PaneResizeProps = {
+export type PaneResizeProps = {
   kind: SidePaneKind;
   ticketKey: string;
   label: string;
@@ -22,7 +22,7 @@ type PaneResizeProps = {
 };
 
 /** The divider along a side pane's start edge: drag it, or step it with the resize keys. */
-const PaneResize: FC<PaneResizeProps> = ({ kind, ticketKey, label, space }) => {
+export const PaneResize: FC<PaneResizeProps> = ({ kind, ticketKey, label, space }) => {
   const handle = useRef<HTMLDivElement>(null);
   const { width, max } = space;
 

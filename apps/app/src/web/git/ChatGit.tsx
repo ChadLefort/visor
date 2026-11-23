@@ -1,8 +1,15 @@
 import type { DiffScope } from '@visor/shared/types';
-import { type FC, useState } from 'react';
+import { type FC, type ReactNode, useState } from 'react';
 import { useStore } from 'zustand';
 
 import { DEFAULT_SCOPE } from '@/web/diff/scopes';
+import { PaneResize } from '@/web/runs/side-panes/SidePane';
+import {
+  fitPaneWidth,
+  SIDE_PANE_MIN,
+  sidePaneRoom,
+  useSidePaneWidth,
+} from '@/web/runs/side-panes/state';
 
 import { chatGit, chatGitAsked } from './chat-git';
 import { ChatGitPanel, type ChatGitView } from './ChatGitPanel';
@@ -12,13 +19,31 @@ type ChatGitProps = {
   ticketKey: string;
   /** Room for a column beside the transcript; without it, Git takes the whole window. */
   column: boolean;
+  /** The width the column shares with the transcript, which keeps its own room. */
+  room: number;
+};
+
+type GitColumnProps = { ticketKey: string; room: number; children: ReactNode };
+
+/** The column at the width the owner dragged it to, resized like the conversation's other panes. */
+const GitColumn: FC<GitColumnProps> = ({ ticketKey, room, children }) => {
+  const max = Math.max(SIDE_PANE_MIN, sidePaneRoom(room));
+  const preferred = fitPaneWidth(useSidePaneWidth('git'), room) ?? SIDE_PANE_MIN;
+  const width = Math.min(Math.max(preferred, SIDE_PANE_MIN), max);
+
+  return (
+    <div className="desktop-run-git" style={{ width }}>
+      <PaneResize kind="git" ticketKey={ticketKey} label="Resize Git" space={{ width, max }} />
+      {children}
+    </div>
+  );
 };
 
 /**
  * A chat's Git beside its transcript, opening the Git window on a diff, a commit or a changed file.
  * Without room for the column, Git opens as the window itself.
  */
-export const ChatGit: FC<ChatGitProps> = ({ ticketKey, column }) => {
+export const ChatGit: FC<ChatGitProps> = ({ ticketKey, column, room }) => {
   const [scope, setScope] = useState<DiffScope>(DEFAULT_SCOPE);
   const [tab, setTab] = useState<'changes' | 'history'>('changes');
   const [view, setView] = useState<ChatGitView>();
@@ -28,7 +53,7 @@ export const ChatGit: FC<ChatGitProps> = ({ ticketKey, column }) => {
   return (
     <>
       {column && (
-        <div className="desktop-run-git">
+        <GitColumn ticketKey={ticketKey} room={room}>
           <ChatGitPanel
             ticketKey={ticketKey}
             scope={scope}
@@ -37,7 +62,7 @@ export const ChatGit: FC<ChatGitProps> = ({ ticketKey, column }) => {
             onTab={setTab}
             onOpen={setView}
           />
-        </div>
+        </GitColumn>
       )}
       {shown && (
         <GitWindow

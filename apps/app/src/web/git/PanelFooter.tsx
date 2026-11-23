@@ -168,10 +168,12 @@ export const PanelFooter: FC<PanelFooterProps> = ({ status, run, onAsk }) => {
 
   return (
     <footer className="git-panel-footer">
-      <Button className="button button-primary" isDisabled={!changed} onPress={onAsk}>
-        <Sparkles size={15} aria-hidden="true" />
-        Ask Visor to commit
-      </Button>
+      {changed > 0 && (
+        <Button className="button button-primary" onPress={onAsk}>
+          <Sparkles size={15} aria-hidden="true" />
+          Ask Visor to commit
+        </Button>
+      )}
       <FooterMenu status={status} run={run} onCommit={() => setCommitting(true)} />
     </footer>
   );

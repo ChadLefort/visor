@@ -3,8 +3,8 @@ import { useStore } from 'zustand';
 
 import { CONVERSATION_ROOM } from '@/web/dashboard/resize/divider';
 
-/** The panes that open beside a conversation: its browser and its device. */
-export type SidePaneKind = 'browser' | 'device';
+/** The panes that open beside a conversation: its browser, its device and its Git. */
+export type SidePaneKind = 'browser' | 'device' | 'git';
 
 /** What a side pane's toggle in the run's toolbar shows and does. */
 export type SidePaneVisibility = {
@@ -18,7 +18,11 @@ export type SidePaneVisibility = {
 export const SIDE_PANE_MIN = 320;
 
 // The device panel starts at a phone's width; the browser takes half the space until dragged.
-const DEFAULT_WIDTH: Record<SidePaneKind, number | undefined> = { browser: undefined, device: 400 };
+const DEFAULT_WIDTH: Record<SidePaneKind, number | undefined> = {
+  browser: undefined,
+  device: 400,
+  git: 380,
+};
 
 type SidePanes = {
   /** The width the owner dragged each pane to, which every conversation's pane takes. */

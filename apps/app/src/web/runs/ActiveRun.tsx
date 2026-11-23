@@ -1,3 +1,4 @@
+import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
@@ -215,7 +216,11 @@ const useActiveRun = ({
     ...details,
   });
 
-  return { snapshot, listed, panes, ...details, detailsColumn };
+  // The details column keeps at least its default width beside Git.
+  const gitRoom =
+    width - (detailsColumn && !details.detailsHidden ? SIDEBAR_LIMITS.details.default : 0);
+
+  return { snapshot, listed, panes, ...details, detailsColumn, gitRoom };
 };
 
 type RunState = ReturnType<typeof useActiveRun>;
@@ -352,17 +357,17 @@ const RunControls = ({ ticket, snapshot, run, ...props }: RunControlsProps) => {
   );
 };
 
-type RunGitProps = { ticket: Ticket; column: boolean };
+type RunGitProps = { ticket: Ticket; column: boolean; room: number };
 
 // Only once it's open does a chat load its Git.
-const RunGit = ({ ticket, column }: RunGitProps) => {
+const RunGit = ({ ticket, column, room }: RunGitProps) => {
   const open = useStore(chatGit, (state) => state.open);
 
   return (
     open &&
     hasRepository(ticket) && (
       <Suspense fallback={null}>
-        <ChatGit ticketKey={ticket.key} column={column} />
+        <ChatGit ticketKey={ticket.key} column={column} room={room} />
       </Suspense>
     )
   );
@@ -422,7 +427,7 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
           </div>
         )}
       </Suspense>
-      <RunGit ticket={ticket} column={run.detailsColumn} />
+      <RunGit ticket={ticket} column={run.detailsColumn} room={run.gitRoom} />
       <SidePaneContext value={panes.layout}>
         {panes.showBrowser && panes.browser && (
           <Suspense fallback={null}>

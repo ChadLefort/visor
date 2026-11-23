@@ -1,7 +1,6 @@
 import type { GitAction, GitStatus } from '@visor/shared/git';
 import { Button, IconButton } from '@visor/ui/controls';
-import { Empty } from '@visor/ui/ui';
-import { List, ListTree } from 'lucide-react';
+import { GitCommitHorizontal, List, ListTree } from 'lucide-react';
 import type { FC } from 'react';
 import { useStore } from 'zustand';
 
@@ -68,12 +67,19 @@ export const ChangesTab: FC<ChangesTabProps> = ({ status, run, onOpen, onHistory
 
   if (!status.staged.length && !status.unstaged.length)
     return (
-      <Empty title="No changes">
-        This checkout matches its last commit{status.head ? `, ${status.head.slice(0, 7)}` : ''}.
-        <Button className="button" onPress={onHistory}>
-          View history
-        </Button>
-      </Empty>
+      <div className="git-empty">
+        <GitCommitHorizontal size={16} aria-hidden="true" />
+        <div>
+          <h3>No changes</h3>
+          <p>
+            This checkout matches its last commit
+            {status.head && <span className="mono"> {status.head.slice(0, 7)}</span>}.
+          </p>
+          <Button className="text-button" onPress={onHistory}>
+            View history
+          </Button>
+        </div>
+      </div>
     );
 
   return (

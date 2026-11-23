@@ -319,3 +319,20 @@ test('a status that fails keeps its error up, without polling it away, until Try
   await expect(notice).toBeHidden();
   await expect(panel(page).getByRole('button', { name: /Ask Visor to commit/ })).toBeVisible();
 });
+
+test('a clean checkout says so in a line, links its history, and offers no commit to ask for', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '', { status: { staged: [], unstaged: [] } });
+
+  await expect(panel(page).getByRole('heading', { name: 'No changes' })).toBeVisible();
+  await expect(panel(page).getByRole('button', { name: /Ask Visor to commit/ })).toHaveCount(0);
+  await expect(panel(page).getByRole('button', { name: 'More Git actions' })).toBeVisible();
+
+  await panel(page).getByRole('button', { name: 'View history' }).click();
+  await expect(panel(page).getByRole('tab', { name: 'History' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});

@@ -33,7 +33,7 @@ type GitPanelProps = {
   selectedCommit?: string;
   /** In place of the working tree's changes, like a conversation's diff against main. */
   changes?: ReactNode;
-  /** Above the changes, like a conversation's choice of comparison. */
+  /** Beside the branch on the Changes tab, like a conversation's choice of comparison. */
   changesBar?: ReactNode;
   /** Opens the conversation Visor was asked in, for a panel with none of its own, like a Code folder's. */
   onAsked?: (key: string) => void;
@@ -67,14 +67,12 @@ const ChangesBody: FC<PanelBodyProps> = ({
   onOpenFile,
   onTab,
   changes,
-  changesBar,
   onAsked,
 }) => {
   const ask = useAsk(target, onAsked);
 
   return (
     <>
-      {changesBar}
       {status.agents.length > 0 && (
         <p className="git-agent-note">
           Visor is working in this checkout. A commit now can include its unfinished edits.
@@ -145,7 +143,7 @@ const statusPoll = (state: QueryState<GitStatus>) => {
 };
 
 /** A checkout's Git: its changes to stage and commit, and its history, beside the code or a chat. */
-export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => {
+export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, changesBar, ...props }) => {
   const status = useQuery({
     ...statusQuery(props.target),
     refetchInterval: (query) => statusPoll(query.state),
@@ -158,6 +156,7 @@ export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => {
   return (
     <aside className="git-panel" aria-label="Git" onKeyDown={rowKeys}>
       <Tabs
+        className="git-panel-frame"
         selectedKey={tab}
         onSelectionChange={(key) => onTab(key === 'history' ? 'history' : 'changes')}
       >
@@ -167,7 +166,12 @@ export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => {
           </Tab>
           <Tab id="history">History</Tab>
         </TabList>
-        {status.data && <BranchRow status={status.data} run={actions.run} />}
+        {status.data && (
+          <div className="git-panel-head">
+            <BranchRow status={status.data} run={actions.run} />
+            {tab === 'changes' && changesBar}
+          </div>
+        )}
         {status.isPending && <Loading label="Reading Git" />}
         {status.error && !status.data && (
           <ErrorNotice retry={() => void status.refetch()}>{errorText(status.error)}</ErrorNotice>

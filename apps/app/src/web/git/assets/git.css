@@ -185,11 +185,21 @@
   background: var(--sidebar);
 }
 
-.git-panel > div {
+.git-panel-frame {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
+}
+
+/* React Aria marks the tabs' frame focus-visible while a control in it has focus, which draws its
+   own ring, so the frame draws none around the whole panel. */
+.git-panel-frame[data-focus-visible] {
+  outline: none;
+}
+
+.git-panel-frame > :is(.loading, .notice) {
+  margin: var(--space-3) var(--space-4);
 }
 
 .git-panel-tabs {
@@ -199,10 +209,13 @@
 }
 
 .git-panel-tabs [role='tab'] {
-  padding: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
   color: var(--muted);
-  font-weight: 600;
-  text-align: center;
+  font-weight: 500;
   cursor: default;
   outline: none;
 }
@@ -230,17 +243,71 @@
   outline: none;
 }
 
-.git-branch-row {
+/* The branch and, in a chat, its comparison, as one row of controls under the tabs. */
+.git-panel-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: 100%;
   padding: var(--space-2) var(--space-3);
-  border: 0;
   border-bottom: 1px solid var(--border);
+}
+
+.git-branch-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--accent);
   text-align: left;
+}
+
+.git-branch-row:is([data-hovered], [data-pressed]) {
+  background: var(--surface-hover);
+}
+
+.git-scope {
+  flex-shrink: 0;
+}
+
+.git-scope .button {
+  height: var(--control-height);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.git-empty {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  color: var(--muted);
+}
+
+.git-empty > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.git-empty h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.git-empty p {
+  margin: 0 0 var(--space-2);
+}
+
+.git-empty .text-button {
+  font-size: var(--text-sm);
 }
 
 .git-branch-name,
@@ -299,7 +366,7 @@
 .git-layout-toggle {
   display: flex;
   justify-content: flex-end;
-  padding: var(--space-1) var(--space-2) 0;
+  padding: var(--space-1) var(--space-3) 0;
 }
 
 .git-layout-toggle [aria-pressed='true'] {
@@ -441,21 +508,17 @@
 
 .git-panel-footer {
   display: flex;
+  justify-content: flex-end;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
-}
-
-.git-panel-footer > .button-primary {
-  flex: 1;
-  justify-content: center;
 }
 
 .git-commit-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
 }
 
@@ -669,6 +732,7 @@
 }
 
 .desktop-run-git {
+  position: relative;
   display: flex;
   align-self: stretch;
   height: 100%;
@@ -689,7 +753,7 @@
 }
 
 .desktop-run-git > .git-panel {
-  width: 380px;
+  width: 100%;
 }
 
 .git-graph-row .git-drag {
