@@ -28,14 +28,15 @@
           "description": "Cart, payment and orders"
         }
       ],
-      "updatedAt": "2026-11-21T00:38:03.996Z",
+      "updatedAt": "2026-11-22T20:36:37.955Z",
       "stack": {
         "number": 7,
         "position": 3,
         "size": 3
       },
       "stage": "approved",
-      "statusLabel": "Approved"
+      "statusLabel": "Approved",
+      "linked": false
     },
     {
       "repository": "aperture/test-chambers",
@@ -64,14 +65,15 @@
           "description": "Cart, payment and orders"
         }
       ],
-      "updatedAt": "2026-11-21T03:38:03.996Z",
+      "updatedAt": "2026-11-22T23:36:37.955Z",
       "stack": {
         "number": 7,
         "position": 2,
         "size": 3
       },
       "stage": "review",
-      "statusLabel": "Review required"
+      "statusLabel": "Review required",
+      "linked": false
     },
     {
       "repository": "aperture/test-chambers",
@@ -89,14 +91,15 @@
       "mergeable": "mergeable",
       "checks": "running",
       "labels": [],
-      "updatedAt": "2026-11-20T23:38:03.996Z",
+      "updatedAt": "2026-11-22T19:36:37.955Z",
       "stack": {
         "number": 7,
         "position": 1,
         "size": 3
       },
       "stage": "new",
-      "statusLabel": "Draft"
+      "statusLabel": "Draft",
+      "linked": false
     },
     {
       "repository": "aperture/gel-mobile",
@@ -120,9 +123,10 @@
           "description": "Updates a dependency"
         }
       ],
-      "updatedAt": "2026-11-21T02:38:03.996Z",
+      "updatedAt": "2026-11-22T22:36:37.955Z",
       "stage": "review",
-      "statusLabel": "Open"
+      "statusLabel": "Open",
+      "linked": false
     }
   ],
   "reviewing": [
@@ -148,9 +152,10 @@
           "description": "Faster pages and builds"
         }
       ],
-      "updatedAt": "2026-11-21T03:38:03.996Z",
+      "updatedAt": "2026-11-22T23:36:37.955Z",
       "stage": "changes",
-      "statusLabel": "Changes requested"
+      "statusLabel": "Changes requested",
+      "linked": false
     }
   ]
 }

@@ -26,7 +26,7 @@
         "description": "Cart, payment and orders"
       }
     ],
-    "updatedAt": "2026-11-21T03:38:03.996Z",
+    "updatedAt": "2026-11-22T23:36:37.955Z",
     "stack": {
       "number": 7,
       "position": 2,
@@ -74,7 +74,7 @@
         {
           "author": "clindqvist",
           "body": "Could this read from the cart cache instead? It saves a round trip on every page.",
-          "createdAt": "2026-11-21T03:44:49.214Z"
+          "createdAt": "2026-11-22T21:36:55.680Z"
         }
       ]
     }
@@ -106,7 +106,7 @@
     {
       "author": "chayes",
       "body": "Looks good once CI is green. Greg can take it in QA tomorrow.",
-      "createdAt": "2026-11-21T02:44:49.214Z"
+      "createdAt": "2026-11-22T20:36:55.680Z"
     }
   ],
   "stack": {
@@ -120,7 +120,9 @@
         "state": "open",
         "draft": true,
         "position": 1,
-        "status": "unknown"
+        "status": "unknown",
+        "stage": "new",
+        "statusLabel": "Draft"
       },
       {
         "number": 121,
@@ -129,7 +131,9 @@
         "state": "open",
         "draft": false,
         "position": 2,
-        "status": "unknown"
+        "status": "unknown",
+        "stage": "review",
+        "statusLabel": "Open"
       },
       {
         "number": 124,
@@ -138,7 +142,9 @@
         "state": "open",
         "draft": false,
         "position": 3,
-        "status": "unknown"
+        "status": "unknown",
+        "stage": "review",
+        "statusLabel": "Open"
       }
     ]
   }
