@@ -2,11 +2,12 @@ import SwiftUI
 import VisorKit
 
 /// What a conversation changed, in the web app's diff with its syntax colours, under the app's own
-/// bar: the changed files in the title's menu, Comments, and the comparison under More. Lines picked
-/// on the diff and its comments open in the app's own sheets.
+/// bar: the changed files' tree under Files, Comments, and the comparison under More. Lines picked on
+/// the diff and its comments open in the app's own sheets.
 struct DiffScreen: View {
   @Environment(ConversationModel.self) private var model
   @State private var diff: EditorBridge
+  @State private var picking = false
 
   init(folder: String) {
     _diff = State(initialValue: EditorBridge(folder: folder, menu: []))
@@ -29,10 +30,11 @@ struct DiffScreen: View {
     }
     .bridgeProbes(diff)
     .navigationTitle("Changes")
+    .navigationSubtitle(diff.changes.map { "\($0.files.count) changed" } ?? "")
     .navigationBarTitleDisplayMode(.inline)
-    .toolbarTitleMenu {
-      if diff.ready, let changes = diff.changes, !changes.files.isEmpty {
-        ChangedFilesMenu(diff: diff, changes: changes)
+    .sheet(isPresented: $picking) {
+      if let changes = diff.changes {
+        ChangedFilesSheet(files: changes.files, current: changes.active, pick: diff.showFile)
       }
     }
     .toolbar(.hidden, for: .tabBar)
@@ -40,6 +42,10 @@ struct DiffScreen: View {
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
         if diff.ready {
+          if diff.changes?.files.isEmpty == false {
+            Button("Files", systemImage: "list.bullet.indent") { picking = true }
+          }
+
           Button("Comments", systemImage: "text.bubble") { diff.listing = true }
             .badge(diff.threads.open)
 
@@ -66,30 +72,5 @@ struct DiffScreen: View {
     parts?.queryItems = [.init(name: "phone", value: "true")]
 
     return parts?.url
-  }
-}
-
-/// The changed files, in the title's menu in place of the page's file tree: the one picked last is
-/// checked, and a pick shows another.
-private struct ChangedFilesMenu: View {
-  let diff: EditorBridge
-  let changes: DiffChangesReport
-
-  var body: some View {
-    Picker("Changed files", selection: Binding(get: { changes.active }, set: { $0.map(diff.showFile) })) {
-      ForEach(changes.files) { file in
-        VStack {
-          Text(file.name)
-          Text(detail(file))
-        }
-        .tag(Optional(file.path))
-      }
-    }
-    .pickerStyle(.inline)
-  }
-
-  private func detail(_ file: DiffChangesReport.File) -> String {
-    [file.from.map { "from \($0)" } ?? file.folder, "+\(file.added) -\(file.removed)"].compactMap { $0 }
-      .joined(separator: " · ")
   }
 }

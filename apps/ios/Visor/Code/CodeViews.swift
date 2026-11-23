@@ -48,16 +48,12 @@ struct FolderView: View {
   let folder: CodeFolder
   @State private var tree = Resource<CodeTree>()
   @State private var layout: FileTree?
-  @State private var open: Set<String> = []
-  @State private var closedInSearch: Set<String> = []
-  @State private var query = ""
-  @Environment(\.dynamicTypeSize) private var typeSize
-  @ScaledMetric(relativeTo: .body) private var chevron = 14
-  @ScaledMetric(relativeTo: .body) private var icon = 22
+  @State private var browsing = FileTree.Browsing()
+  private var columns = TreeColumns()
 
   var body: some View {
-    let search = FileTree.normalize(query)
-    let rows = layout?.rows(open: open, query: query, closedInSearch: closedInSearch) ?? []
+    let search = FileTree.normalize(browsing.query)
+    let rows = layout?.rows(browsing) ?? []
     let changed = (tree.value?.files ?? []).filter {
       $0.status != nil && (search.isEmpty || $0.path.lowercased().contains(search))
     }
@@ -72,9 +68,7 @@ struct FolderView: View {
 
       if !rows.isEmpty {
         Section("Files") {
-          ForEach(rows) { row in
-            if row.kind == .folder { folderRow(row, searching: !search.isEmpty) } else { fileRow(row) }
-          }
+          FileTreeRows(rows: rows, browsing: $browsing) { fileRow($0) }
         }
         .listRowBackground(Palette.panel)
       }
@@ -82,88 +76,35 @@ struct FolderView: View {
     .listScreen()
     .navigationTitle(folder.name)
     .navigationBarTitleDisplayMode(.inline)
-    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Files")
-    .onChange(of: query) { closedInSearch = [] }
+    .searchable(text: $browsing.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Files")
+    .onChange(of: browsing.open) { OpenFolders.keep(browsing.open, for: folder.path) }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
-        Button("Collapse all", systemImage: "rectangle.compress.vertical") { remember([]) }
-          .disabled(open.isEmpty || !search.isEmpty)
+        Button("Collapse all", systemImage: "rectangle.compress.vertical") { browsing.open = [] }
+          .disabled(browsing.open.isEmpty || browsing.searching)
       }
     }
     .overlay {
-      if layout != nil, !search.isEmpty, rows.isEmpty, changed.isEmpty {
-        ContentUnavailableView.search(text: query)
+      if layout != nil, browsing.searching, rows.isEmpty, changed.isEmpty {
+        ContentUnavailableView.search(text: browsing.query)
       } else {
         ResourceStatus(resource: tree, failure: "Can't read \(folder.name)")
       }
     }
     .task {
-      open = OpenFolders.read(folder.path)
+      browsing.open = OpenFolders.read(folder.path)
       await load()
     }
     .refreshable { await load() }
   }
 
-  // A tap opens or closes it. During a search that only lasts until the search changes.
-  private func folderRow(_ row: FileTree.Row, searching: Bool) -> some View {
-    Button {
-      withAnimation(.snappy(duration: 0.2)) {
-        if searching {
-          closedInSearch.formSymmetricDifference([row.path])
-        } else {
-          remember(open.symmetricDifference([row.path]))
-        }
-      }
-    } label: {
-      HStack(spacing: 6) {
-        Image(systemName: "chevron.right")
-          .font(.system(size: columns.chevron * 0.85, weight: .semibold))
-          .foregroundStyle(Palette.dim)
-          .rotationEffect(.degrees(row.isOpen ? 90 : 0))
-          .frame(width: columns.chevron)
-
-        // As big as a file's icon, so names line up.
-        Image(systemName: row.isOpen ? "folder.fill" : "folder")
-          .resizable()
-          .scaledToFit()
-          .foregroundStyle(Palette.muted)
-          .frame(width: 18, height: 18)
-          .frame(width: columns.icon)
-
-        Text(row.name).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(lines).truncationMode(.middle)
-
-        Spacer(minLength: 8)
-
-        if row.holdsChanges {
-          Circle().fill(Palette.yellow).frame(width: 7, height: 7).accessibilityHidden(true)
-        }
-      }
-      .padding(.leading, depth(row))
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(row.holdsChanges ? "\(row.name), folder, changed inside" : "\(row.name), folder")
-    .accessibilityValue(row.isOpen ? "Expanded" : "Collapsed")
-    .accessibilityIdentifier("folder:\(row.path)")
-  }
-
   private func fileRow(_ row: FileTree.Row) -> some View {
     NavigationLink(value: Route.editor(folder, row.path)) {
-      HStack(spacing: 6) {
-        Color.clear.frame(width: columns.chevron, height: 1)
-
-        FileTypeIcon(path: row.name).frame(width: columns.icon)
-
-        Text(row.name).font(.mono(14)).foregroundStyle(FileIcon.tint(row.status, base: Palette.text))
-          .lineLimit(lines).truncationMode(.middle)
-
-        Spacer(minLength: 8)
-
+      FileTreeLabel(row: row) {
         if let status = row.status {
           Text(FileIcon.letter(status)).font(.mono(12, weight: .bold)).foregroundStyle(FileIcon.tint(status))
         }
       }
-      .padding(.leading, depth(row))
     }
     .accessibilityIdentifier("file:\(row.path)")
   }
@@ -187,19 +128,6 @@ struct FolderView: View {
         }
       }
     }
-  }
-
-  // The chevron and icon grow with the text only so far, and each level steps in the same small
-  // amount at every size, stopping after eight, so a deep name still fits on a phone.
-  private var columns: (chevron: CGFloat, icon: CGFloat) { (min(chevron, 22), min(icon, 30)) }
-
-  private var lines: Int { typeSize.isAccessibilitySize ? 3 : 1 }
-
-  private func depth(_ row: FileTree.Row) -> CGFloat { CGFloat(min(row.depth, 8)) * 12 }
-
-  private func remember(_ folders: Set<String>) {
-    open = folders
-    OpenFolders.keep(folders, for: folder.path)
   }
 
   private func load() async {

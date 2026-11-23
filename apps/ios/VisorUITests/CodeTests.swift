@@ -39,7 +39,7 @@ final class CodeTests: DemoTestCase {
   }
 
   func testChanges() {
-    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-428"]
+    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
     app.launch()
 
     let changes = app.buttons["Changes"].firstMatch
@@ -48,6 +48,23 @@ final class CodeTests: DemoTestCase {
     changes.tap()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The diff never said it's hosted")
     shot("changes-diff")
+
+    // The changed files' tree: a pick shows that file, which is checked the next time it opens.
+    let files = app.buttons["Files"].firstMatch
+    let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'file:'"))
+
+    files.tap()
+    XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5), "The tree lists no changed files")
+
+    let picked = rows.element(boundBy: rows.count - 1)
+    let path = picked.identifier
+
+    picked.tap()
+    XCTAssertTrue(picked.waitForNonExistence(timeout: 5), "Picking a file didn't close the tree")
+    files.tap()
+    XCTAssertTrue(waitUntil(app.buttons[path], "isSelected == true", timeout: 10), "The picked file isn't checked")
+    shot("changes-files")
+    app.buttons["Close"].firstMatch.tap()
 
     let branch = app.buttons["Against main"]
 
