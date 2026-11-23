@@ -26,7 +26,7 @@ The app never asks which visor it has, only what it offers, through `visor capab
 
 `VISOR_CLI_PATH` in the backend's environment names a visor built elsewhere, and `cliExecutable` (`apps/app/src/server/cli/executable.ts`) returns it in place of the bundled or checkout copy.
 
-- It must be an absolute path to an existing executable. Anything else throws: no fallback, no PATH lookup, no `~` expansion.
+- It must be an absolute path to an existing executable. Anything else throws, with no fallback, PATH lookup or `~` expansion.
 - Every caller goes through `cliExecutable` or `cliBuild`, so capabilities, providers, deploys, usage and managed workspaces all use it.
 - `BACKEND_ONLY_ENVIRONMENT` (`apps/app/src/server/processes/environment.ts`) unsets it, `VISOR_CLI_ENTRY` and `VISOR_CLI_OUT` in chats' shells and `visor managed` runs, and the sandbox never passes them. The sandbox may only read the file (`visorCliRules` in `apps/app/src/server/sandbox/profile.ts`), since the backend runs it outside the sandbox.
 - In a container workspace, a command that runs it with `managed` stays on the host whatever the file is called.
@@ -46,17 +46,11 @@ bun run cli:install
 - `cli:install` links the binary into `~/.local/bin/visor`, or `BIN_DIR`. It refuses to overwrite a regular file or another checkout's link and changes no shell startup files. `bun run cli:uninstall` removes only this checkout's link; use the same `BIN_DIR`.
 - These links are for your terminal. Visor runs its own checkout-built or bundled binary, never one from PATH.
 - Source `apps/cli/bin/visor-wrapper.sh` so `visor wt create` can move you into the new worktree outside Herdr or tmux. If the shell defines `visor_prerun`, the wrapper calls it with the arguments before each run.
+- Install completions with `visor completions > "$ZSH_CACHE_DIR/completions/_visor"` and regenerate them when commands change.
 
 ## Worktrees and dev containers
 
-`visor wt create PROJ-123`, `visor wt create PROJ-123 PROJ-123-fix` (ref, then name), `visor wt create origin PROJ-123` and `visor wt remove PROJ-123-fix`. Without arguments both open the TUI. A new worktree opens as a Herdr workspace or tmux session with nvim, a shell and pi.
-
-Worktrees › Dev containers (`w d`) runs a worktree in a [dev container](dev-containers.md) through `visor managed`, the way Visor does.
-
-- Setting one up runs `managed prepare` as a container, without `wt create`'s host install or checkout hooks, then `managed start`.
-- A repository without `.devcontainer/devcontainer.json` or `.devcontainer.json` gets the generic Node 24 container after you agree.
-- Remove dev container runs `managed remove`, which deletes containers and volumes and keeps the worktree and branch.
-- A worktree that already ran on the host can't become a container.
+The [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) covers `visor wt` and the TUI. Worktrees › Dev containers runs a worktree in a [dev container](dev-containers.md) through `visor managed`, the way Visor does, without `wt create`'s host install or checkout hooks. A repository without `.devcontainer/devcontainer.json` or `.devcontainer.json` gets the generic Node 24 container after you agree, and a worktree that already ran on the host can't become a container.
 
 ## Machine interfaces
 

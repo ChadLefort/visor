@@ -26,22 +26,10 @@ Use TanStack Form with React Aria fields and the [draft helpers](../../packages/
 
 Raise one with `toast` from [`toast.ts`](../../packages/ui/src/toast.ts). The app root mounts `Toasts` once, so a toast outlives its component.
 
-```tsx
-toast.error(`Couldn't ask ${login} to review`, {
-  error,
-  action: { label: 'Try again', onPress: retry },
-});
-toast.promise(save(), {
-  working: 'Importing',
-  success: 'Workflow imported',
-  error: "Couldn't import it",
-});
-```
-
 - Kinds are `show`, `success`, `info`, `warning` and `error`; warnings and errors stay until closed.
 - Text is plain. Pass `error` to show a failure through `errorText`, or `detail` for your own words. At most one action; `retry` is shorthand for Try again.
 - Repeating the same plain toast refreshes it. A toast with an action never merges, so each Undo keeps its row; pass `id` to refresh one on purpose.
-- Three show at once, and timers pause on hover, focus or a hidden page. F6 reaches the region.
+- Three show at once, and timers pause on hover, focus or a hidden page. F6 reaches the region. It sits above popovers and dialogs, and `--toast-inset-top` keeps it below the top bar.
 - `useOptimisticChanges` takes `failed`, like `move PROJ-1 to Done`, and rolls back a refused change with "Couldn't move PROJ-1 to Done". `retry: true` adds Try again, for changes that are safe to repeat.
 
 ## Client state and persistence

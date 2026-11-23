@@ -39,7 +39,7 @@ Packages are TypeScript source with no build step. Each has a README.
 
 ### HTTP and wire data
 
-- [`apps/app/src/server/api.ts`](../../apps/app/src/server/api.ts) is the composition root: one Hono app behind TanStack Start's `/api/$` route. Keep its admission limit, aborts and shutdown drain.
+- [`apps/app/src/server/api.ts`](../../apps/app/src/server/api.ts) is the composition root, one Hono app behind TanStack Start's `/api/$` route. Keep its admission limit, aborts and shutdown drain. [`apps/app/src/lib/http`](../../apps/app/src/lib/http) is the toolkit features import, and it imports no feature code beyond types.
 - Middleware order is logging, security headers, Host checks, keyed routes, Origin checks, sign-in and sign-out, then the owner's session. Keep it and the central error handler; don't repeat those checks in features. [`request-policy.ts`](../../apps/app/src/server/auth/request-policy.ts) is the one Host, Origin and Sec-Fetch-Site policy, and [`keyed-routes.ts`](../../apps/app/src/server/keyed-routes.ts) mounts key-authenticated routes.
 - Each feature's `route.ts` owns its full paths under `/api`, so a client is always `hc<FeatureApp>('/api')`. The root passes a feature the narrow services it needs, not `Application`.
 - Validate HTTP, linked-instance and URL data with `zod/mini` schemas in `packages/shared`, and derive types with `z.infer`.
