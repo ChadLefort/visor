@@ -68,7 +68,7 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Install Fallow
-        run: bun add --global fallow@3.34.1
+        run: bun add --global fallow@3.46.0
 
       # The desktop typecheck reads only the TypeScript `electrobun prepare` projects into
       # .hutch/devkit, about 2 MB, so that's what's cached. A miss downloads the whole release once.

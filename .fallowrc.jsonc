@@ -296,7 +296,7 @@
     },
     { "file": "apps/app/e2e/visual/screen.fixture.ts", "exports": ["test", "expect"] },
   ],
-  "minimumVersion": "3.31.0",
+  "minimumVersion": "3.46.0",
   // apps/app/src/build and apps/frame/build are hand-written tooling, not output, so lift them out of
   // the default **/build/** ignore.
   // apps/app/perf/ holds the bench's build output and results.
@@ -316,6 +316,8 @@
     // calls, so Fallow's policy check has nothing to run.
     "policy-violation": "off",
   },
+  // System tools the build and dev scripts call by name; no package provides them. Fallow is installed globally.
+  "ignoreBinaries": ["fallow", "loginctl", "pipx", "uvx", "zig"],
   "ignoreDependencies": [
     // Copilot's language server ships as each platform's native binary, found by name at runtime.
     "@github/copilot-language-server-*",
