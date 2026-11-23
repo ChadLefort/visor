@@ -1,9 +1,10 @@
 import type { DiffScope } from '@visor/shared/types';
 import { type FC, useState } from 'react';
+import { useStore } from 'zustand';
 
 import { DEFAULT_SCOPE } from '@/web/diff/scopes';
 
-import { chatGit } from './chat-git';
+import { chatGit, chatGitAsked } from './chat-git';
 import { ChatGitPanel, type ChatGitView } from './ChatGitPanel';
 import { GitWindow } from './GitWindow';
 
@@ -21,7 +22,8 @@ export const ChatGit: FC<ChatGitProps> = ({ ticketKey, column }) => {
   const [scope, setScope] = useState<DiffScope>(DEFAULT_SCOPE);
   const [tab, setTab] = useState<'changes' | 'history'>('changes');
   const [view, setView] = useState<ChatGitView>();
-  const shown = view ?? (column ? undefined : { kind: 'diff', scope });
+  const asked = useStore(chatGitAsked, (state) => state.asked) && !column;
+  const shown = view ?? (asked ? { kind: 'diff', scope } : undefined);
 
   return (
     <>
@@ -48,7 +50,10 @@ export const ChatGit: FC<ChatGitProps> = ({ ticketKey, column }) => {
 
             setView(undefined);
 
-            if (!column) chatGit.setState({ open: false });
+            if (!asked) return;
+
+            chatGit.setState({ open: false });
+            chatGitAsked.setState({ asked: false });
           }}
         />
       )}

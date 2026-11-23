@@ -7,7 +7,7 @@ The Git panel shows one checkout, either a Code folder or the worktree or reposi
 
 ## Open it
 
-In Code, the branch button in the toolbar shows or hides the panel on the right. The address keeps it, so a link to Code opens with Git showing.
+In Code on a wider screen than a phone's, the branch button in the toolbar shows or hides the panel on the right. The address keeps it, so a link to Code opens with Git showing.
 
 In a chat with a repository, the **Git** button in the conversation's toolbar, or Mod+G, shows the panel beside the transcript. A narrow window opens Git as a window instead. It took the place of View diff.
 

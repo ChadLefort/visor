@@ -17,17 +17,21 @@ const open = async (
   return backend;
 };
 
-// Playwright's mouse reads to React Aria as a screen reader's virtual pointer, which starts its
-// keyboard drag instead, so the drag goes as the browser's own events.
+// A mouse drag, pressed off the middle: React Aria takes a press dead in the middle of an element
+// for a screen reader's, and starts its keyboard drag instead.
 const drag = async (page: Page, from: Locator, to: Locator) => {
-  const data = await page.evaluateHandle(() => new DataTransfer());
+  const [start, end] = await Promise.all([from.boundingBox(), to.boundingBox()]);
 
-  await from.dispatchEvent('dragstart', { dataTransfer: data });
-  await to.dispatchEvent('dragenter', { dataTransfer: data });
-  await to.dispatchEvent('dragover', { dataTransfer: data });
-  await to.dispatchEvent('drop', { dataTransfer: data });
-  await from.dispatchEvent('dragend', { dataTransfer: data });
+  if (!start || !end) throw new Error('What to drag isn’t showing.');
+
+  await page.mouse.move(start.x + 12, start.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(end.x + 12, end.y + 5, { steps: 4 });
+  await page.mouse.up();
 };
+
+const previewed = (backend: ReturnType<typeof gitBackend>) =>
+  backend.requests.filter(({ path }) => path === '/api/git/preview').map(({ body }) => body);
 
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Git' });
 
@@ -146,4 +150,105 @@ test('j and k move through the history, and Enter opens a commit in its tab', as
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
     .toMatch(/^\/git\/commit\/6663ff8/);
   await expect(page.getByRole('region', { name: /^Commit 6663ff8/ })).toBeVisible();
+});
+
+test('in a Vim scope view, as in Code, j and k still move through the history', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?vim&scope&tab=history');
+
+  const rows = panel(page).locator('.git-graph-row');
+
+  await rows.first().focus();
+  await page.keyboard.press('j');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('k');
+  await expect(rows.first()).toBeFocused();
+});
+
+test("the tree's row menu stages a file, and a folder's menu its whole folder", async ({
+  page,
+  openFixture,
+}) => {
+  const backend = await open(page, openFixture);
+  const row = (path: string) => page.locator(`[data-item-path="${path}"]`);
+
+  await row('Unstaged/index.html').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Stage' }).click();
+  await expect(row('Staged/index.html')).toBeVisible();
+  await row('Staged/').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Unstage' }).click();
+  await expect.poll(() => actions(backend).length).toBe(2);
+  expect(actions(backend)).toEqual([
+    { action: { kind: 'stage', selection: { paths: ['index.html'] } }, override: false },
+    {
+      action: { kind: 'unstage', selection: { paths: ['src/banner.ts', 'index.html'] } },
+      override: false,
+    },
+  ]);
+});
+
+test('a rebase that ran offers Undo, which asks the server to undo it', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = await open(page, openFixture);
+
+  await panel(page).getByRole('button', { name: 'More Git actions' }).click();
+  await page.getByRole('menuitem', { name: 'Rebase onto main' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Confirm' })
+    .getByRole('button', { name: 'Confirm' })
+    .click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect
+    .poll(() => backend.requests.find(({ path }) => path === '/api/git/undo')?.body)
+    .toEqual({ id: 'undo-1', override: false });
+});
+
+test('a merge stopped on conflicts waits for them, and Visor can be asked to resolve them', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = await open(page, openFixture, '', { stopped: true });
+  const conflicts = panel(page).getByRole('region', { name: 'Conflicts' });
+
+  await expect(conflicts.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await conflicts.getByRole('button', { name: 'Ask Visor to resolve' }).click();
+  await expect
+    .poll(() => backend.requests.find(({ path }) => path === '/api/git/ask')?.body)
+    .toEqual({ intent: 'resolve' });
+});
+
+test('a commit dropped on a branch previews cherry-picking it, and a branch on a remote branch a push', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = await open(page, openFixture, '?tab=history');
+
+  const pill = (name: string) =>
+    panel(page).locator('.git-pill', { hasText: new RegExp(`^${name}$`) });
+
+  await drag(
+    page,
+    panel(page).getByText('TEST-431: Add the banner styles'),
+    pill('TEST-433-sign-in-copy'),
+  );
+  await expect.poll(() => previewed(backend).length).toBe(1);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+  await drag(
+    page,
+    pill('TEST-431-add-greeting-banner'),
+    pill('origin/TEST-431-add-greeting-banner'),
+  );
+  await expect.poll(() => previewed(backend).length).toBe(2);
+  expect(previewed(backend)).toEqual([
+    {
+      kind: 'cherry-pick',
+      commits: [expect.stringMatching(/^53e65e9/)],
+      onto: 'TEST-433-sign-in-copy',
+    },
+    { kind: 'push', branch: 'TEST-431-add-greeting-banner', remote: 'origin', force: false },
+  ]);
 });

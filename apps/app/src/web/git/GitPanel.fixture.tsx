@@ -83,7 +83,14 @@ const Fixture = () => {
 
   return (
     <main id="main-content" style={{ display: 'flex', height: '100dvh' }}>
-      {search.get('panel') === 'chat' ? <ChatPanel /> : <CodePanel />}
+      {/* `?scope` puts it in a Vim scope view, as Code's own section is. */}
+      <section
+        aria-label="Code view"
+        data-vim-scope={search.has('scope') || undefined}
+        style={{ display: 'flex', flex: 1 }}
+      >
+        {search.get('panel') === 'chat' ? <ChatPanel /> : <CodePanel />}
+      </section>
     </main>
   );
 };

@@ -4,7 +4,7 @@ import { type ContextMenuSections, useContextMenu } from '@visor/ui/context-menu
 import { relativeTime } from '@visor/ui/display-time';
 import { copyText } from '@visor/ui/useCopy';
 import { Copy, GitCommitHorizontal, GripVertical } from 'lucide-react';
-import { type CSSProperties, type FC, useRef } from 'react';
+import { type CSSProperties, type FC, useEffect, useEffectEvent, useRef } from 'react';
 import {
   Button,
   Collection,
@@ -35,24 +35,38 @@ const ROW_HEIGHT: Record<GraphVariant, number> = { panel: 58, table: 40 };
 /** Lanes each variant asks the server for; past them, lines fold into "+N". */
 const LANE_CAP: Record<GraphVariant, number> = { panel: 6, table: 16 };
 
-const useGraphPages = (target: GitTarget, filters: GraphFilters) => {
+const useGraphPages = (
+  target: GitTarget,
+  filters: GraphFilters,
+  head: string | null | undefined,
+) => {
   const client = useQueryClient();
   const options = graphQuery(target, filters);
   const graph = useInfiniteQuery(options);
+  const shown = useRef(head);
+  const startOver = useEffectEvent(() => client.resetQueries({ queryKey: options.queryKey }));
+
+  // A commit, here or by an agent, moves HEAD, and the history it drew is out of date.
+  useEffect(() => {
+    if (shown.current !== undefined && shown.current !== head) void startOver();
+
+    shown.current = head;
+  }, [head]);
+
   const pages = graph.data?.pages ?? [];
 
-  const loadMore = async () => {
-    const result = await graph.fetchNextPage();
+  const { error } = graph;
 
-    if (graphStartsOver(result.error)) await client.resetQueries({ queryKey: options.queryKey });
-  };
+  // A cursor the server no longer knows, or refs that moved, means the graph starts again.
+  useEffect(() => {
+    if (graphStartsOver(error)) void startOver();
+  }, [error]);
 
   return {
     graph,
     rows: pages.flatMap((page) => page.rows),
     lanes: Math.max(1, ...pages.map((page) => page.lanes)),
     hidden: Math.max(0, ...pages.map((page) => page.hidden)),
-    loadMore,
   };
 };
 
@@ -182,7 +196,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
   ...props
 }) => {
   const filters = { ...props.filters, lanes: LANE_CAP[variant] };
-  const { graph, rows, lanes, hidden, loadMore } = useGraphPages(target, filters);
+  const { graph, rows, lanes, hidden } = useGraphPages(target, filters, status?.head);
   const { dragAndDropHooks } = useCommitDrags(rows, status, actions);
   const Row = variant === 'panel' ? PanelRow : TableRow;
   const drops = status && actions ? { status, actions } : undefined;
@@ -222,17 +236,24 @@ export const GraphRows: FC<GraphRowsProps> = ({
                   data-context-menu
                   onContextMenu={(event) => openMenu?.(event, rowMenu(row, onOpen))}
                 >
-                  {drops && (
-                    <Button slot="drag" className="git-drag" aria-label={`Move ${row.short}`}>
-                      <GripVertical size={12} />
-                    </Button>
-                  )}
+                  <Button
+                    slot="drag"
+                    className="git-drag"
+                    aria-label={`Move ${row.short}`}
+                    isDisabled={!drops}
+                  >
+                    <GripVertical size={12} />
+                  </Button>
                   <Row row={row} lanes={lanes} variant={variant} />
                 </GridListItem>
               )}
             </Collection>
             <GridListLoadMoreItem
-              onLoadMore={graph.hasNextPage ? () => void loadMore() : undefined}
+              onLoadMore={
+                graph.hasNextPage && !graph.isError
+                  ? () => void graph.fetchNextPage({ cancelRefetch: false })
+                  : undefined
+              }
               isLoading={graph.isFetchingNextPage}
             />
           </GridList>

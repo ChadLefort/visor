@@ -107,18 +107,18 @@ type FolderControlsProps = {
   folder: string;
   onFolder: (folder: string) => void;
   git: CodeViewSearch['git'];
-  onGit: () => void;
+  onGit: (() => void) | undefined;
 };
 
 const FolderControls: FC<FolderControlsProps> = ({ folders, folder, onFolder, git, onGit }) => {
-  const host = useEditorHost();
+  const { SideChats } = useEditorHost();
 
   return (
     <>
       <FolderPicker folders={folders} value={folder} onChange={onFolder} />
       <OpenInEditor folder={folder} compact />
-      <host.SideChats folder={folder} />
-      {host.git && (
+      <SideChats folder={folder} />
+      {onGit && (
         <IconButton
           label={git ? 'Hide Git' : 'Show Git'}
           aria-pressed={Boolean(git)}
@@ -132,8 +132,14 @@ const FolderControls: FC<FolderControlsProps> = ({ folders, folder, onFolder, gi
 };
 
 // The panel's tab is in the address, so a link opens Code with Git showing.
-const useGitPanel = (search: CodeViewSearch, navigate: (change: CodeViewSearch) => void) => {
-  const { git } = useEditorHost();
+// Phones show the tree or the code, as with the symbol map; the panel would take the code's width.
+const useGitPanel = (
+  search: CodeViewSearch,
+  navigate: (change: CodeViewSearch) => void,
+  isMobile: boolean,
+) => {
+  const host = useEditorHost();
+  const git = isMobile ? undefined : host.git;
   const toggle = () => navigate({ git: search.git ? undefined : 'changes' });
 
   useCommands(
@@ -149,7 +155,7 @@ const useGitPanel = (search: CodeViewSearch, navigate: (change: CodeViewSearch) 
       : [],
   );
 
-  return { gitTab: git && search.git, toggleGit: toggle };
+  return { gitTab: git && search.git, toggleGit: git && toggle };
 };
 
 const useTreeToggle = (isMobile: boolean, linkedFile?: string) => {
@@ -436,7 +442,7 @@ const useCodeBrowser = (
   return {
     ...props,
     ...files,
-    ...useGitPanel(search, props.navigate),
+    ...useGitPanel(search, props.navigate, files.isMobile),
     file,
     panes,
     onKeyDownCapture,

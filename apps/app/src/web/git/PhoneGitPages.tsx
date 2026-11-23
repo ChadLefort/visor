@@ -9,6 +9,7 @@ import { ChangeView } from './ChangeView';
 import { CommitView } from './CommitView';
 import { commitQuery, fileDiffQuery, type GitSide } from './git-api';
 import { phoneFile, phoneGit } from './phone-git';
+import '@/web/diff/assets/phone-changes.css';
 
 type PhoneGitFileProps = {
   target: GitTarget;

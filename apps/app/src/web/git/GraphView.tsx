@@ -11,6 +11,7 @@ import { useGitActions } from './git-actions';
 import { statusQuery } from './git-api';
 import { GitDialogs } from './GitDialogs';
 import { GraphRows } from './GraphRows';
+import { useRowKeys } from './row-keys';
 import './assets/git.css';
 
 type GraphViewProps = { target: GitTarget; onOpenCommit: (row: GitGraphRow) => void };
@@ -23,9 +24,10 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit }) => {
   const [query] = useDebouncedValue(search.trim(), { wait: 250 });
   const status = useQuery(statusQuery(target));
   const actions = useGitActions(target);
+  const rowKeys = useRowKeys();
 
   return (
-    <section className="git-graph-view" aria-label="Graph">
+    <section className="git-graph-view" aria-label="Graph" onKeyDown={rowKeys}>
       <header className="git-view-bar" role="toolbar" aria-label="Graph filters">
         <BranchPicker target={target} selected={refs} onChange={setRefs} />
         {refs.map((ref) => (

@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import type { GitCommit, GitTarget } from '@visor/shared/git';
+import type { GitCommit, GitFileDiff, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
 import { CopyButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -14,6 +14,17 @@ import { useReviewDraft } from '@/web/shared/review/draft';
 import { commitFileQuery, commitQuery } from './git-api';
 import { Pill } from './Pill';
 import './assets/git.css';
+
+// A binary file has no lines to draw, and a patch the parser can't read leaves the rest showing.
+const drawable = (diff: GitFileDiff) => {
+  if (diff.binary) return [];
+
+  try {
+    return parsePatch(diff.patch);
+  } catch {
+    return [];
+  }
+};
 
 const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -73,9 +84,7 @@ export const CommitView: FC<CommitViewProps> = ({ target, id, fullScreen, file }
 
   const ready = commit.isSuccess && patches.every((patch) => patch.isSuccess);
 
-  const files = ready
-    ? patches.flatMap((patch) => (patch.data ? parsePatch(patch.data.patch) : []))
-    : [];
+  const files = ready ? patches.flatMap((patch) => (patch.data ? drawable(patch.data) : [])) : [];
 
   return (
     <section className="git-commit-view" aria-label={`Commit ${id.slice(0, 7)}`}>

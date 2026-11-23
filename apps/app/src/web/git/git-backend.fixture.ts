@@ -137,6 +137,8 @@ const preview = (action: GitAction): GitPreview =>
 type GitBackendOptions = {
   /** A repository of 100,000 commits and 2,000 refs in place of the demo's. */
   huge?: boolean;
+  /** The first page asked for by cursor answers 409, as when the refs moved. */
+  expireCursor?: boolean;
   /** Stopped on conflicts, as the shared stopped status is. */
   stopped?: boolean;
   status?: Partial<GitStatus>;
@@ -159,9 +161,11 @@ const moved = (status: GitStatus, from: 'staged' | 'unstaged', paths: string[]) 
  */
 export const gitBackend = ({
   huge = false,
+  expireCursor = false,
   stopped = false,
   status: overrides,
 }: GitBackendOptions = {}) => {
+  let expired = !expireCursor;
   let status = fixtureStatus(overrides, stopped);
   const requests: { path: string; body: unknown }[] = [];
   const graphPages: string[] = [];
@@ -202,6 +206,12 @@ export const gitBackend = ({
     [GIT_ROUTES.graph.path]: (url) => {
       graphPages.push(url.search);
 
+      if (!expired && url.searchParams.has('cursor')) {
+        expired = true;
+
+        return Response.json({ error: 'The graph moved.' }, { status: 409 });
+      }
+
       return graph(url);
     },
     [GIT_ROUTES.refs.path]: (url) => refsPage(url, huge),
@@ -226,6 +236,8 @@ export const gitBackend = ({
     }
 
     const answer = gets[url.pathname]?.(url);
+
+    if (answer instanceof Response) return answer;
 
     return answer === undefined ? undefined : Response.json(answer);
   };

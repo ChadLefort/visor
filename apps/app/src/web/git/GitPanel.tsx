@@ -17,6 +17,7 @@ import { gitCalls, type GitSide, statusQuery } from './git-api';
 import { GitDialogs } from './GitDialogs';
 import { GraphRows } from './GraphRows';
 import { PanelFooter } from './PanelFooter';
+import { useRowKeys } from './row-keys';
 import './assets/git.css';
 
 type GitPanelTab = 'changes' | 'history';
@@ -130,10 +131,11 @@ const HistoryBody: FC<PanelBodyProps> = ({
 export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => {
   const status = useQuery({ ...statusQuery(props.target), refetchInterval: 4000 });
   const actions = useGitActions(props.target);
+  const rowKeys = useRowKeys();
   const count = status.data ? status.data.staged.length + status.data.unstaged.length : undefined;
 
   return (
-    <aside className="git-panel" aria-label="Git">
+    <aside className="git-panel" aria-label="Git" onKeyDown={rowKeys}>
       <Tabs
         selectedKey={tab}
         onSelectionChange={(key) => onTab(key === 'history' ? 'history' : 'changes')}

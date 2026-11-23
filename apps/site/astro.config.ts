@@ -106,6 +106,7 @@ export default defineConfig({
             'docs/using/code-editing',
             'docs/using/code-intelligence',
             'docs/using/code-review',
+            'docs/using/git',
             'docs/using/planning',
             'docs/using/bot',
             'docs/using/memory',

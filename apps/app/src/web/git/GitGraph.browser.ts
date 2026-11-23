@@ -64,3 +64,21 @@ for (const variant of ['panel', 'table']) {
       );
   });
 }
+
+test('a graph whose refs moved while it scrolled starts again from its first page', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = gitBackend({ huge: true, expireCursor: true });
+
+  await fakeBackend(page, backend.handle);
+  await openFixture(new URL('./GitGraph.fixture.tsx', import.meta.url));
+  await expect(rows(page).first()).toBeVisible();
+  await page
+    .locator('.git-graph-rows')
+    .evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await expect
+    .poll(() => backend.graphPages.filter((search) => !search.includes('cursor')).length)
+    .toBe(2);
+  await expect(rows(page).first()).toBeVisible();
+});
