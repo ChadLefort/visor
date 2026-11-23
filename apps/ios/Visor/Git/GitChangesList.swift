@@ -46,7 +46,7 @@ struct GitChangesList: View {
         }
 
         if !status.unstaged.isEmpty {
-          section("Changes", status.unstaged, side: $unstaged, isStaged: false)
+          section("Unstaged", status.unstaged, side: $unstaged, isStaged: false)
         }
       }
     }
@@ -86,6 +86,8 @@ struct GitChangesList: View {
         }
         .font(.subheadline.weight(.medium))
         .textCase(nil)
+        .frame(minHeight: 44)
+        .contentShape(.rect)
         .disabled(git.working)
       }
     }

@@ -58,15 +58,13 @@ struct GitFilterChips: View {
   var body: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 6) {
-        Toggle(
-          "Hide others",
-          isOn: Binding(
-            get: { git.filters.hideOthers },
-            set: { hide in
-              Task { await git.hideOthers(hide, client) }
-            })
-        )
-        .toggleStyle(.button)
+        let hiding = git.filters.hideOthers
+
+        Button("Hide others", systemImage: hiding ? "checkmark" : "eye.slash") {
+          Task { await git.hideOthers(!hiding, client) }
+        }
+        .buttonStyle(GitChipStyle(selected: hiding))
+        .accessibilityAddTraits(hiding ? .isSelected : [])
 
         ForEach(git.filters.focus, id: \.self) { branch in
           chip("Focus", branch) { await git.toggle(focus: branch, client) }
@@ -77,7 +75,6 @@ struct GitFilterChips: View {
         }
       }
       .font(.caption)
-      .controlSize(.small)
     }
     .scrollIndicators(.hidden)
   }
@@ -92,7 +89,7 @@ struct GitFilterChips: View {
         Image(systemName: "xmark").font(.caption2)
       }
     }
-    .buttonStyle(.bordered)
+    .buttonStyle(GitChipStyle())
     .accessibilityLabel("Remove \(kind.lowercased()) \(name)")
   }
 }
@@ -155,6 +152,24 @@ struct GitAuthorsSheet: View {
     authors += page?.authors ?? []
     cursor = page?.cursor
     ended = page?.cursor == nil
+  }
+}
+
+/// A filter chip: a slim capsule, picked ones tinted, inside a whole touch target.
+private struct GitChipStyle: ButtonStyle {
+  var selected = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .labelStyle(.titleAndIcon)
+      .foregroundStyle(selected ? Palette.accent : Palette.text)
+      .padding(.horizontal, 10)
+      .frame(height: 32)
+      .background(Capsule().fill(selected ? Palette.accentSoft : Palette.panel))
+      .overlay(Capsule().strokeBorder(selected ? Palette.accent.opacity(0.5) : Palette.border))
+      .opacity(configuration.isPressed ? 0.6 : 1)
+      .frame(minHeight: 44)
+      .contentShape(.rect)
   }
 }
 

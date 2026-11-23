@@ -91,8 +91,10 @@ struct GitBranchActions: View {
       }
     }
 
+    // A branch with everything on main has nothing to rebase onto it.
     if let main = status.main {
       Button("Rebase onto \(main.name)", systemImage: "arrow.triangle.pull") { ask(.rebase(onto: main.name)) }
+        .disabled(main.behind == 0)
     }
   }
 
@@ -150,15 +152,20 @@ struct GitOperationBanner: View {
       }
 
       HStack(spacing: 8) {
-        Button("Ask Visor to resolve", systemImage: "sparkles") {
-          Task { await git.askVisor(.resolve, client) }
-        }
-        .buttonStyle(.glassProminent)
-        .disabled(operation.conflicts.isEmpty)
+        // Whichever comes next is the prominent one: resolving, then continuing once nothing conflicts.
+        if operation.conflicts.isEmpty {
+          Button("Continue") { Task { await git.ask(.continue, client) } }
+            .buttonStyle(.glassProminent)
+        } else {
+          Button("Ask Visor to resolve", systemImage: "sparkles") {
+            Task { await git.askVisor(.resolve, client) }
+          }
+          .buttonStyle(.glassProminent)
 
-        Button("Continue") { Task { await git.ask(.continue, client) } }
-          .buttonStyle(.glass)
-          .disabled(!operation.conflicts.isEmpty)
+          Button("Continue") {}
+            .buttonStyle(.glass)
+            .disabled(true)
+        }
 
         Button("Abort", role: .destructive) { Task { await git.ask(.abort, client) } }
           .buttonStyle(.glass)

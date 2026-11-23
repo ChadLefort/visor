@@ -41,9 +41,11 @@ final class GitTests: DemoTestCase {
     let rebase = app.buttons["Rebase onto main"]
 
     XCTAssertTrue(rebase.waitForExistence(timeout: 5), "The branch menu has no Rebase onto main")
+    // The demo's branch has everything on main, so there's nothing to rebase onto it.
+    XCTAssertFalse(rebase.isEnabled, "Rebase onto main is offered with nothing to rebase")
     shot("git-ios-branch-menu")
-    rebase.tap()
-    XCTAssertTrue(app.navigationBars["Rebase onto main"].waitForExistence(timeout: 10), "Rebase didn't preview")
+    app.buttons["Pull"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Pull"].waitForExistence(timeout: 10), "Pull didn't preview")
     shot("git-ios-preview")
     app.buttons["Cancel"].firstMatch.tap()
 
