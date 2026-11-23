@@ -4,18 +4,9 @@ import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '@/server/browser/dev-servers';
 
-const SITES_PATH = '/api/sites';
-
-/** Where the phone reaches a site through Visor. */
-const sitePath = (id: string) => `${SITES_PATH}/${encodeURIComponent(id)}/proxy`;
-
-/** Whether a request is for a site's pages through Visor, which carry the site's own headers. */
-export const isSiteProxyPath = (path: string) =>
-  new RegExp(`^${SITES_PATH}/[^/]+/proxy(?:/|$)`).test(path);
-
 /**
  * A site's id, from any of its addresses: its proxy name, or `localhost-<port>` for one on a port,
- * so it can stand as a hostname in the phone's site URLs.
+ * so it can stand as a hostname.
  */
 export const siteId = (address: string) => {
   const url = URL.parse(address);
@@ -47,18 +38,21 @@ const phoneAddress = (port: number, items: Ticket[]) =>
     .flatMap(({ urls }) => urls)
     .find((url) => portOf(url) === port);
 
-const runningSite = (server: DevServer, items: Ticket[]): Site => {
+/** Where a phone opens a running site, by its id, when Visor has somewhere for it. */
+type Addresses = (id: string) => string | undefined;
+
+const runningSite = (server: DevServer, items: Ticket[], addressOf: Addresses): Site => {
   const id = siteId(server.url) ?? server.url;
-  const phone = phoneAddress(server.port, items);
+  const address = phoneAddress(server.port, items) ?? addressOf(id);
 
   return {
     id,
     title: server.title,
-    url: server.url,
-    open: phone ? { kind: 'direct', url: phone } : { kind: 'proxied', path: sitePath(id) },
+    ...(address ? { address } : {}),
+    localUrl: server.url,
     running: true,
     ...(server.icon
-      ? { icon: `${SITES_PATH}/${encodeURIComponent(id)}/icon`, localIcon: server.icon }
+      ? { icon: `/api/sites/${encodeURIComponent(id)}/icon`, localIcon: server.icon }
       : {}),
     ...ownerOf(items.find((item) => runs(item, id, server.port))),
   };
@@ -72,22 +66,13 @@ const stoppedSites = (items: Ticket[], running: Set<string>) =>
 
       if (!id || running.has(id) || (local && running.has(siteId(local) ?? ''))) return [];
 
-      return [
-        {
-          id,
-          title: service,
-          url: origin,
-          open: { kind: 'proxied', path: sitePath(id) },
-          running: false,
-          ...ownerOf(item),
-        },
-      ];
+      return [{ id, title: service, localUrl: origin, running: false, ...ownerOf(item) }];
     }),
   );
 
 /** The servers running, each with the conversation that started it, then the ones stopped since. */
-export const listSites = (servers: DevServer[], items: Ticket[]) => {
-  const running = servers.map((server) => runningSite(server, items));
+export const listSites = (servers: DevServer[], items: Ticket[], addressOf: Addresses) => {
+  const running = servers.map((server) => runningSite(server, items, addressOf));
   const stopped = stoppedSites(items, new Set(running.map(({ id }) => id)));
 
   return [...running, ...new Map(stopped.map((site) => [site.id, site])).values()];

@@ -206,5 +206,8 @@ export const createSharingRuntime = (input: RuntimeInput) => {
     };
   };
 
-  return { share, unshare, status, address, close, options: () => state.options };
+  const siteHost = () =>
+    state.resource?.status() === 'advertising' ? state.resource.siteHost() : undefined;
+
+  return { share, unshare, status, address, siteHost, close, options: () => state.options };
 };

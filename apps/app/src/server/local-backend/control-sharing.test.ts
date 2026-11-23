@@ -33,6 +33,7 @@ const sharingFixture = async () => {
         url: 'https://visor.local:3141',
         fingerprint: 'AA:BB',
         status: () => 'advertising',
+        siteHost: () => ({ address: '192.168.1.20', hostname: 'visor.local' }),
         close: async () => {
           if (state.failClose) throw new Error('cleanup failed');
         },

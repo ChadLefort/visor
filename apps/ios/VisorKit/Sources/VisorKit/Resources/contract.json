@@ -5739,9 +5739,6 @@
     "windy-variant": "windy",
     "exceptional": "unusual weather"
   },
-  "sites": {
-    "requestHeader": "x-visor-site"
-  },
   "search": {
     "waitMs": 300,
     "min": 2,

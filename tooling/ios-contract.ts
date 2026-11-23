@@ -67,7 +67,6 @@ import {
   SUGGESTED,
 } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
-import { SITE_REQUEST_HEADER } from '@visor/shared/sites';
 import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/snooze';
 import { VOICE_MARKER } from '@visor/shared/speech';
@@ -221,7 +220,6 @@ export const iosContract = () =>
         divider: DIVIDER,
       },
       weatherWords: WEATHER_WORDS,
-      sites: { requestHeader: SITE_REQUEST_HEADER },
       search: search(),
       snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
       greetingHours: GREETING_HOURS,

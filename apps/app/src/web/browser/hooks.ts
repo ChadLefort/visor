@@ -21,8 +21,8 @@ const sites = hc<SitesApp>('/api');
 const startServers = (found: Site[]): StartServer[] =>
   found
     .filter(({ running }) => running)
-    .map(({ url, title, owner, localIcon }) => ({
-      url,
+    .map(({ localUrl, title, owner, localIcon }) => ({
+      url: localUrl,
       title,
       ...(owner ? { owner: owner.label } : {}),
       ...(localIcon ? { icon: localIcon } : {}),

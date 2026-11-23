@@ -464,6 +464,28 @@ it('rejects foreign Host, Origin, Fetch-Site and originless mutations before the
   expect(f.requests).toHaveLength(0);
 });
 
+it("refuses a site Visor mirrors on another port, though the owner's cookie rides along", async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  // What a dev page at https://visor.local:5173 sends to Visor's own port.
+  const mirrored = {
+    origin: 'https://visor.local:5173',
+    'sec-fetch-site': 'same-site',
+    cookie: 'session=fixture',
+  };
+
+  const attempts = [
+    f.request('/api/dashboard', { headers: mirrored }),
+    f.request('/api/chats', { method: 'POST', headers: mirrored, body: '{}' }),
+  ];
+
+  for (const response of await Promise.all(attempts)) expect(response.status).toBe(403);
+
+  expect(f.requests).toHaveLength(0);
+});
+
 it("lets a wall frame reach only the frame's page and API by the LAN address", async () => {
   const f = await fixture();
   const sharing = await f.start();
@@ -632,31 +654,6 @@ it('opens pages linked from other sites but keeps their other requests out', asy
     '/development',
     '/chat',
   ]);
-});
-
-it("passes a site's own headers through to its pages, and only there", async () => {
-  const f = await fixture();
-
-  await f.start();
-
-  const site = {
-    'user-agent': 'Desktop Safari',
-    authorization: 'Bearer site-token',
-    'x-csrf-token': 'site-csrf',
-    'x-visor-client': 'forged 10.0.0.9',
-  };
-
-  await f.request('/api/sites/localhost-5173/proxy/orders', { headers: site });
-  await f.request('/api/dashboard', { headers: site });
-
-  const [page, dashboard] = f.requests;
-
-  expect(page?.headers.get('user-agent')).toBe('Desktop Safari');
-  expect(page?.headers.get('authorization')).toBe('Bearer site-token');
-  expect(page?.headers.get('x-csrf-token')).toBe('site-csrf');
-  expect(page?.headers.get('x-visor-client')).not.toBe('forged 10.0.0.9');
-  expect(dashboard?.headers.get('user-agent')).toBeNull();
-  expect(dashboard?.headers.get('authorization')).toBeNull();
 });
 
 it("passes Home Assistant's voice key through only on its originless voice route", async () => {

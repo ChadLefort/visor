@@ -871,6 +871,17 @@ const ownerFolderRules = (options: ApplicationOptions) => () => ({
   profile: profilePaths(options.config.database).root,
 });
 
+// The phone's sites: the dev servers by the conversations that started them, mirrored where it
+// reaches Visor.
+const sitesOf = (core: ApplicationCore, dashboard: () => Promise<Dashboard>) =>
+  createSites({
+    devServers: core.browser.devServers,
+    dashboard,
+    origin: core.config.origin,
+    lan: core.options.siteHost,
+    signedIn: core.options.signedIn ?? (async () => false),
+  });
+
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
   const { harness, engine, options, late } = core;
   const usage = createUsageReader(core.config, options.modelOptions);
@@ -960,7 +971,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     browserExtension,
     lentPanes,
     homepage,
-    sites: createSites(core.browser.devServers, dashboard, core.config.origin),
+    sites: sitesOf(core, dashboard),
   };
 };
 
@@ -975,6 +986,7 @@ const closeApplication = async (
   beszel.close();
   parts.browserExtension.close();
   parts.devices.close();
+  parts.sites.close();
   parts.instanceStatus.close();
   parts.terminals.closeAll();
   parts.lspSessions.closeAll();

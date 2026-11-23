@@ -14,7 +14,7 @@ import { atHost, isApiPath, isOfflineProbe, requestOrigin } from '@/server/auth/
 import { privateStat, readPrivateFile } from '@/server/files/private-files';
 import { isFramePagePath } from '@/server/frame/page';
 import { KEYED_PATHS } from '@/server/keyed-paths';
-import { isSiteProxyPath } from '@/server/sites/list';
+import type { SiteHost } from '@/server/sites/mirror';
 
 import { bonjourPublisher } from './mdns';
 import { isLanAddress, LOCAL_HOSTNAME } from './rules';
@@ -27,6 +27,8 @@ export type LanSharingResource = {
   fingerprint: string;
   close: () => Promise<void>;
   status: () => 'starting' | 'advertising' | 'failed' | 'closed';
+  /** Where a phone reaches sites Visor mirrors: this listener's address, name and certificate. */
+  siteHost: () => SiteHost;
 };
 
 export class LanSharingCleanupError extends Error {
@@ -231,23 +233,6 @@ const rejectedRequest = (request: Request, url: URL, publicOrigin: string) => {
   );
 };
 
-const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'te', 'trailer'];
-
-// A site the phone opens through Visor gets what its own pages send, like the user agent that picks
-// its desktop or phone layout and its own authorization, but never a client name it was sent.
-const siteHeaders = (request: Request) =>
-  [...request.headers.keys()].filter(
-    (name) => !HOP_BY_HOP.includes(name) && name !== SHARING_CLIENT_HEADER,
-  );
-
-const forwardedNames = (request: Request, url: URL) => {
-  if (isSiteProxyPath(url.pathname)) return siteHeaders(request);
-
-  return url.pathname.startsWith(`${FRAME_API_PATH}/`)
-    ? [...requestHeaders, ...frameHeaders]
-    : requestHeaders;
-};
-
 const upstreamHeaders = (
   request: Request,
   url: URL,
@@ -256,8 +241,9 @@ const upstreamHeaders = (
 ) => {
   const headers = new Headers();
   const keyed = isKeyed(request, url);
+  const frame = url.pathname.startsWith(`${FRAME_API_PATH}/`);
 
-  for (const name of forwardedNames(request, url)) {
+  for (const name of frame ? [...requestHeaders, ...frameHeaders] : requestHeaders) {
     const value = request.headers.get(name);
 
     if (value !== null) {
@@ -685,6 +671,7 @@ export const startLanSharing = async (
     fingerprint,
     close,
     status: () => session.state,
+    siteHost: () => ({ address: input.address, hostname, tls: { cert, key } }),
   };
 
   // Linux has no dns-sd; a reverse proxy and local DNS give the server its name, so it serves at once.

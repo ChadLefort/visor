@@ -32,6 +32,7 @@ const fixture = (start?: typeof startLanSharing) => {
     url,
     fingerprint: 'AA:BB',
     status: () => 'advertising',
+    siteHost: () => ({ address: '192.168.1.20', hostname: 'visor.local' }),
     close: async () => {
       closes++;
 
@@ -113,6 +114,7 @@ test('unshare and shutdown wait for pending startup and shutdown blocks queued/n
       url,
       fingerprint: 'AA:BB',
       status: () => 'advertising',
+      siteHost: () => ({ address: '192.168.1.20', hostname: 'visor.local' }),
       close: async () => {
         closes++;
       },

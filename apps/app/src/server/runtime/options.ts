@@ -28,6 +28,7 @@ import type { Config } from '@/server/runtime/config';
 import { type SettingsRepository } from '@/server/settings/repository';
 import { type SetupOptions } from '@/server/setup/setup';
 import { type SharingControl } from '@/server/sharing/listener';
+import type { SignedIn, SiteHost } from '@/server/sites/mirror';
 import { type Speech } from '@/server/speech/speech';
 import type { ManagedCli } from '@/server/workspaces/managed-cli';
 
@@ -112,4 +113,8 @@ export type ApplicationOptions = {
   devices?: Devices;
   /** The web servers on this computer; the demo passes its fixture sites. */
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
+  /** Where the phone reaches Visor while LAN sharing is on, where its sites are mirrored. */
+  siteHost?: () => SiteHost | undefined;
+  /** Whether a request carries the owner's session; without it no mirrored site opens. */
+  signedIn?: SignedIn;
 };
