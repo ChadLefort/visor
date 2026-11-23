@@ -89,6 +89,7 @@
 			membershipExceptions = (
 				ActivityViews.swift,
 				Bars.swift,
+				RunsActivityViews.swift,
 				SentinelMark.swift,
 				StatusLook.swift,
 				VisorActivity.swift,

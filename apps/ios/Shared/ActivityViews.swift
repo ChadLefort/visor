@@ -2,6 +2,9 @@ import SwiftUI
 import VisorKit
 
 extension RunsActivity {
+  /// Whether the island turns to a run waiting on the owner, as it does until they answer.
+  var asksOwner: Bool { lead?.status.needsOwner == true }
+
   var needsLine: String { "\(needs) need\(needs == 1 ? "s" : "") you" }
 }
 
