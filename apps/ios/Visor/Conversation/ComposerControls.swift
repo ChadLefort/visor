@@ -72,7 +72,7 @@ struct ComposerCard<Chips: View>: View {
   let chips: Chips?
   let send: () -> Void
   var stop: () -> Void = {}
-  @Environment(\.composerCaret) private var caretMoved
+  @Environment(\.composerCaret) private var caretEye
   @State private var selection: TextSelection?
   @State private var fieldWidth: CGFloat = 0
 
@@ -137,9 +137,9 @@ struct ComposerCard<Chips: View>: View {
   }
 
   private func reportCaret() {
-    guard let caretMoved, focused.wrappedValue, case .selection(let range) = selection?.indices else { return }
+    guard let caretEye, focused.wrappedValue, case .selection(let range) = selection?.indices else { return }
 
-    caretMoved(
+    caretEye.follow(
       ComposerCaret.across(text, caret: range.upperBound, font: .preferredFont(forTextStyle: .body), width: fieldWidth))
   }
 

@@ -2,9 +2,9 @@ import SwiftUI
 import UIKit
 
 extension EnvironmentValues {
-  /// Hears where a message composer's caret sits across its line as the owner types or moves it, from 0
-  /// at the line's start to 1 at its end.
-  @Entry var composerCaret: ((Double) -> Void)?
+  /// The eye that follows a message composer's caret across its line as the owner types or moves it. An
+  /// object rather than a closure, which SwiftUI can't compare, so a new one would redraw every reader.
+  @Entry var composerCaret: SentinelEye? = nil
 }
 
 enum ComposerCaret {
