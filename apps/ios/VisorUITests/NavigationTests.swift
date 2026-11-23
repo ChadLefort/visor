@@ -106,8 +106,9 @@ final class NavigationTests: DemoTestCase {
     settings.tap()
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
 
-    // Customize Home lives in Settings, not on Home.
-    let home = app.collectionViews.staticTexts["Home"].firstMatch
+    // Customize Home lives in Settings, on its Home row; the tab bar has a Home too.
+    let home = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Home' AND label CONTAINS 'cards'"))
+      .firstMatch
 
     XCTAssertTrue(reveal(home), "Settings has no Home")
     home.tap()

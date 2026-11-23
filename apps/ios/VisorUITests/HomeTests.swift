@@ -118,7 +118,9 @@ final class HomeTests: DemoTestCase {
     settings.tap()
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
 
-    let home = app.collectionViews.staticTexts["Home"].firstMatch
+    // Settings' Home row, which shows how many cards Home has; the tab bar has a Home too.
+    let home = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Home' AND label CONTAINS 'cards'"))
+      .firstMatch
 
     XCTAssertTrue(reveal(home), "Settings has no Home")
     home.tap()
