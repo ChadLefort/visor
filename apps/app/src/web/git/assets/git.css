@@ -343,11 +343,13 @@ button.git-pill:focus-visible {
 }
 
 /* The branch and, in a chat, its comparison, as one row of controls under the tabs. */
+/* The bar's height, as the hunk bar beside it in the Git window has, so the second rows line up. */
 .git-panel-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  min-height: var(--bar-height);
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--border);
 }
 
@@ -805,11 +807,13 @@ button.git-pill:focus-visible {
   overflow: auto;
 }
 
+/* The bar's height, as the Git panel's branch row beside it has. */
 .git-hunk-bar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
+  min-height: var(--bar-height);
+  padding: 0 var(--space-3);
   background: var(--info-soft);
   color: var(--muted);
   font-size: var(--text-xs);
