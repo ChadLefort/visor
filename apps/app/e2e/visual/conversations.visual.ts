@@ -124,14 +124,11 @@ test("a chat's changes", async ({ page }) => {
   await page.getByRole('button', { name: 'More conversation actions' }).click();
   await page.getByRole('menuitem', { name: 'Git' }).click();
 
-  const changes = page.getByRole('dialog', { name: 'Git' });
+  // Beside the transcript on a wide window, as a panel rather than a dialog.
+  const changes = page.getByRole('complementary', { name: 'Git' });
 
-  await expect(changes.getByText('export const redirectAfterLogin')).toHaveCount(2);
-  // The chat's own key, made up as it started, and when the diff was read from disk.
-  await capturePart(changes, 'one-dark-chat-changes.png', [
-    changes.getByText(/^chat-[0-9a-f-]+$/),
-    changes.getByText(/^Captured /),
-  ]);
+  await expect(changes.getByRole('treeitem', { name: 'login.ts' })).toBeVisible();
+  await capturePart(changes, 'one-dark-chat-changes.png');
 });
 
 test('an artifact', async ({ page }) => {
