@@ -42,13 +42,15 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
 
-    // The … menu holds Customize Home and the usage.
-    app.buttons["home-more"].firstMatch.tap()
-    XCTAssertTrue(app.buttons["Customize Home"].waitForExistence(timeout: 5))
-    shot("nav-home-more")
-    app.buttons["Customize Home"].tap()
-    XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
-    app.navigationBars.buttons.firstMatch.tap()
+    // Home's usage ring opens the account limits.
+    let usage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usage'")).firstMatch
+
+    XCTAssertTrue(hittable(usage))
+    shot("nav-home-usage")
+    usage.tap()
+    XCTAssertTrue(app.navigationBars["Account limits"].waitForExistence(timeout: 5))
+    app.buttons["Close"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Account limits"].waitForNonExistence(timeout: 5))
 
     app.buttons["Sidebar"].firstMatch.tap()
     XCTAssertTrue(hittable(app.buttons["place-todos"]))
@@ -102,6 +104,15 @@ final class NavigationTests: DemoTestCase {
 
     XCTAssertTrue(hittable(settings))
     settings.tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+
+    // Customize Home lives in Settings, not on Home.
+    let home = app.collectionViews.staticTexts["Home"].firstMatch
+
+    XCTAssertTrue(reveal(home), "Settings has no Home")
+    home.tap()
+    XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
+    app.navigationBars["Customize Home"].buttons.firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
 
     let navigation = app.staticTexts["Navigation"].firstMatch

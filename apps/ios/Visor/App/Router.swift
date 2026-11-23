@@ -29,7 +29,6 @@ enum Route: Hashable {
   case pullFiles(String, Int)
   case run(String, Int)
   case settings
-  case customizeHome
   case servers
   /// The sites Visor finds running and the ones opened lately, and one site in a layout.
   case sites

@@ -75,25 +75,28 @@ struct HomeView: View {
         }
       }
 
-      // Ahead of the palette's search in the toolbar, which puts it at the bar's end.
-      ToolbarSpacer(.fixed, placement: .topBarTrailing)
-      ToolbarItem(placement: .topBarTrailing) { more }
+      if let percent = app.catalog.defaultUsage?.primary?.percentage {
+        ToolbarItem(placement: .topBarTrailing) {
+          // A plain view keeps its number; a toolbar button would draw it as a one-color symbol.
+          Ring(percent: percent, color: RingChip.usage(percent))
+            .overlay {
+              Text("\(Int(percent.rounded()))")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(Palette.text)
+            }
+            .frame(width: 28, height: 28)
+            .frame(width: 44, height: 44)
+            .glassEffect(Palette.glass.interactive(), in: .circle)
+            .onTapGesture { showsUsage = true }
+            .accessibilityElement()
+            .accessibilityLabel("Usage \(Int(percent))%")
+            .accessibilityAddTraits(.isButton)
+        }
+        .sharedBackgroundVisibility(.hidden)
+      }
     }
     .toolbarTitleDisplayMode(.inline)
     .paletteButton()
-  }
-
-  private var more: some View {
-    Menu("More", systemImage: "ellipsis") {
-      Button("Customize Home", systemImage: "slider.horizontal.3") { app.path.append(.customizeHome) }
-        .disabled(app.dashboard == nil)
-
-      if let percent = app.catalog.defaultUsage?.primary?.percentage {
-        Button("Usage · \(Int(percent))%", systemImage: "gauge.with.dots.needle.33percent") { showsUsage = true }
-      }
-    }
-    .tint(Palette.text)
-    .accessibilityIdentifier("home-more")
   }
 
   private var greeting: some View {

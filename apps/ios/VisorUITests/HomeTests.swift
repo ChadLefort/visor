@@ -38,8 +38,7 @@ final class HomeTests: DemoTestCase {
     app.swipeDown()
     shot("home-customize-added")
 
-    app.navigationBars.buttons.firstMatch.tap()
-    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
+    leaveCustomizeHome()
 
     var seen: Set<String> = []
 
@@ -93,8 +92,7 @@ final class HomeTests: DemoTestCase {
       app.buttons[shows].firstMatch.tap()
     }
 
-    app.navigationBars.buttons.firstMatch.tap()
-    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
+    leaveCustomizeHome()
 
     for index in 1...3 {
       app.swipeUp()
@@ -110,16 +108,29 @@ final class HomeTests: DemoTestCase {
     reset.tap()
   }
 
-  /// Customize Home, from Home's menu.
+  /// Customize Home, from Settings.
   private func customizeHome() {
-    let more = app.buttons["home-more"].firstMatch
-    let customize = app.buttons["Customize Home"].firstMatch
+    app.buttons["Sidebar"].firstMatch.tap()
 
-    XCTAssertTrue(hittable(more))
-    more.tap()
-    XCTAssertTrue(waitUntil(customize, "isEnabled == true"), "Home's menu can't customize Home")
-    customize.tap()
+    let settings = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch
+
+    XCTAssertTrue(hittable(settings))
+    settings.tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+
+    let home = app.collectionViews.staticTexts["Home"].firstMatch
+
+    XCTAssertTrue(reveal(home), "Settings has no Home")
+    home.tap()
     XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
+  }
+
+  /// Back out of Customize Home and Settings to Home.
+  private func leaveCustomizeHome() {
+    app.navigationBars["Customize Home"].buttons.firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    app.navigationBars["Settings"].buttons.firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
   }
 
   /// The running bar above Home's tab bar: one run opens its conversation, several open the list of

@@ -592,7 +592,6 @@ struct RouteScreen: View {
     case .pullFiles(let repository, let number): PullFilesView(repository: repository, number: number)
     case .run(let repository, let id): RunView(repository: repository, id: id)
     case .settings: SettingsView()
-    case .customizeHome: CustomizeHomeView()
     case .servers: ServersView()
     case .server(let id, let name): ServerDetailView(id: id, name: name)
     case .sites: SitesView()
