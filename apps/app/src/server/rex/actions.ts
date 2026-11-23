@@ -266,6 +266,46 @@ export const REX_ACTIONS: { [N in RexActionName]: Entry<N> } = {
   },
   // A popup's keys are the owner's per name, so they're read from the keymap by name instead.
   popup: { run: (context, { block, name }) => configAction(context, block, 'popup', { name }) },
+  'close-session': {
+    run: async ({ control, session }) => {
+      await control.call('session.destroy', { session_id: session }, AnySchema);
+
+      return focus(session, null);
+    },
+  },
+  'rename-session': {
+    run: async (context, { label }) => {
+      await context.control.call(
+        'session.set_label',
+        { session_id: context.session, label },
+        AnySchema,
+      );
+
+      return focusedNow(context);
+    },
+  },
+  'close-window': {
+    run: async (context, { window }) => {
+      await context.control.call(
+        'session.close_window',
+        { session_id: context.session, window_id: window },
+        AnySchema,
+      );
+
+      return focusedNow(context);
+    },
+  },
+  'rename-window': {
+    run: async (context, { window, label }) => {
+      await context.control.call(
+        'session.set_window_label',
+        { session_id: context.session, window_id: window, label },
+        AnySchema,
+      );
+
+      return focusedNow(context);
+    },
+  },
   'new-agent': {
     run: (context, { block }, launch) =>
       launch ? newAgentTab(context, block, launch) : Promise.resolve(focus(context.session, block)),

@@ -139,6 +139,14 @@ public enum RexAction: Sendable, Equatable {
   case popup(String)
   /// The agent a new tab runs, and where it starts.
   case newAgent(agent: String, place: AgentPlace)
+  /// The session goes, with every window in it.
+  case closeSession
+  /// A new name for the session; an empty one gives back the name Rex chose.
+  case renameSession(String)
+  /// A window goes, by its id, with every pane in it.
+  case closeWindow(String)
+  /// A new name for a window, by its id.
+  case renameWindow(String, label: String)
 
   /// Its name on the wire.
   public var name: String {
@@ -147,6 +155,10 @@ public enum RexAction: Sendable, Equatable {
     case .goToTab: "go-to-tab"
     case .popup: "popup"
     case .newAgent: "new-agent"
+    case .closeSession: "close-session"
+    case .renameSession: "rename-session"
+    case .closeWindow: "close-window"
+    case .renameWindow: "rename-window"
     }
   }
 
@@ -167,6 +179,8 @@ public enum RexAction: Sendable, Equatable {
       var name: String?
       var agent: String?
       var place: AgentPlace?
+      var window: String?
+      var label: String?
     }
 
     switch self {
@@ -174,6 +188,10 @@ public enum RexAction: Sendable, Equatable {
     case .goToTab(let index): return Request(action: name, index: index)
     case .popup(let popup): return Request(action: name, block: block, name: popup)
     case .newAgent(let agent, let place): return Request(action: name, block: block, agent: agent, place: place)
+    case .closeSession: return Request(action: name)
+    case .renameSession(let label): return Request(action: name, label: label)
+    case .closeWindow(let window): return Request(action: name, window: window)
+    case .renameWindow(let window, let label): return Request(action: name, window: window, label: label)
     }
   }
 }

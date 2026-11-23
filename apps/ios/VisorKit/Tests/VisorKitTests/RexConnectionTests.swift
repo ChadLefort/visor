@@ -77,6 +77,11 @@ private func action(_ body: JSONValue) throws -> RexAction {
       }
 
     return .newAgent(agent: try #require(body["agent"]?.string), place: at)
+  case "close-session": return .closeSession
+  case "rename-session": return .renameSession(try #require(body["label"]?.string))
+  case "close-window": return .closeWindow(try #require(body["window"]?.string))
+  case "rename-window":
+    return .renameWindow(try #require(body["window"]?.string), label: try #require(body["label"]?.string))
   default: return .command(try #require(RexCommand(rawValue: name)))
   }
 }

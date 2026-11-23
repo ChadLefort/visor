@@ -141,3 +141,36 @@ test('shows what Rex focused when its answer leaves out the new panes', async ()
     focus: { session: rex.session, block: rex.block },
   });
 });
+
+test('renames and closes a window by its id, and shows what Rex focuses after', async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  await bridge.act(rex.session, { action: 'rename-window', window: 'window:2', label: 'build' });
+
+  expect(await bridge.act(rex.session, { action: 'close-window', window: 'window:2' })).toEqual({
+    focus: { session: rex.session, block: rex.block },
+  });
+  expect(rex.called('session.set_window_label')).toEqual([
+    { session_id: rex.session, window_id: 'window:2', label: 'build' },
+  ]);
+  expect(rex.called('session.close_window')).toEqual([
+    { session_id: rex.session, window_id: 'window:2' },
+  ]);
+});
+
+test('renames a session, and closes it on a connection attached to it, leaving nothing to show', async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  await bridge.act(rex.session, { action: 'rename-session', label: 'work' });
+
+  expect(await bridge.act(rex.session, { action: 'close-session' })).toEqual({ focus: null });
+  expect(rex.called('session.set_label')).toEqual([{ session_id: rex.session, label: 'work' }]);
+
+  const methods = rex.calls.map((call) => call.method);
+
+  // Rex refuses to destroy a session the connection isn't attached to.
+  expect(methods.lastIndexOf('session.attach')).toBeLessThan(methods.indexOf('session.destroy'));
+  expect(rex.called('session.destroy')).toEqual([{ session_id: rex.session }]);
+});

@@ -18,6 +18,10 @@ test('refuses an action without the field it needs', () => {
     { action: 'new-agent', agent: 'pi' },
     { action: 'new-agent', place: { kind: 'home' } },
     { action: 'format-disk' },
+    { action: 'close-window' },
+    { action: 'close-window', window: 'session:1' },
+    { action: 'rename-window', window: 'window:1' },
+    { action: 'rename-session', label: 'x'.repeat(129) },
   ])
     expect(RexActionSchema.safeParse(body).success).toBe(false);
 });

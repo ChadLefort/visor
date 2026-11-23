@@ -149,49 +149,92 @@ final class TerminalTests: DemoTestCase {
   }
 
   /// An agent from the terminal list's + runs where it's asked to: a new window in a Rex session, on a
-  /// demo whose `REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`). It starts a session first when
-  /// there's none, and doesn't type to the agent.
+  /// demo whose `REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`). It starts the session, doesn't
+  /// type to the agent, and closes the session after, leaving Rex as empty as it found it.
   func testAgentInRexWindow() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
       throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
     }
 
-    visit("visor://terminals")
-
-    let new = app.buttons["New"].firstMatch
-    let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
-
-    XCTAssertTrue(new.waitForExistence(timeout: 10))
-
-    if app.staticTexts["No Rex sessions yet. New starts one."].waitForExistence(timeout: 5) {
-      new.tap()
-      app.buttons["New Rex session"].firstMatch.tap()
-      XCTAssertTrue(waitUntil(title, "label CONTAINS 'tab 1'", timeout: 15))
-      visit("visor://terminals")
-    }
-
+    let name = startRexSession()
     let agent = app.buttons.matching(
       NSPredicate(
-        format:
-          "label BEGINSWITH 'New ' AND NOT label BEGINSWITH 'New window' AND NOT label BEGINSWITH 'New Rex' AND NOT label BEGINSWITH 'New Visor'"
-      )
+        format: "label BEGINSWITH 'New ' AND NOT (label BEGINSWITH 'New window' OR label BEGINSWITH 'New Rex' "
+          + "OR label BEGINSWITH 'New Visor')")
     ).firstMatch
 
-    new.tap()
-    guard agent.waitForExistence(timeout: 5) else { throw XCTSkip("The Visor has no agent CLIs to start.") }
+    visit("visor://terminals")
+    app.buttons["New"].firstMatch.tap()
+
+    guard agent.waitForExistence(timeout: 5) else {
+      closeRexSession(name)
+      throw XCTSkip("The Visor has no agent CLIs to start.")
+    }
 
     agent.tap()
     app.buttons["Home"].firstMatch.tap()
 
-    let window = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New window in'")).firstMatch
+    let window = app.buttons["New window in \(name)"].firstMatch
 
     XCTAssertTrue(window.waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["Visor shell"].exists)
     XCTAssertTrue(app.buttons["New Rex session"].exists)
     shot("agent-where")
     window.tap()
-    XCTAssertTrue(waitUntil(title, "NOT label CONTAINS 'tab 1'", timeout: 15))
+    XCTAssertTrue(waitUntil(rexTitle, "label CONTAINS 'tab 2'", timeout: 15))
     shot("agent-in-rex-window")
+    closeRexSession(name)
+  }
+
+  /// A Rex session's long-press menu in the terminal list closes it after saying how many windows go,
+  /// on a demo whose `REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`).
+  func testCloseRexSession() throws {
+    guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
+      throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
+    }
+
+    closeRexSession(startRexSession(), shots: true)
+  }
+
+  private var rexTitle: XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
+  }
+
+  /// Starts a Rex session from the terminal list's + and gives its name, from the title of the
+  /// terminal it opens, like "Rex: quiet-meadow · tab 1 · shell".
+  private func startRexSession() -> String {
+    visit("visor://terminals")
+
+    let new = app.buttons["New"].firstMatch
+
+    XCTAssertTrue(new.waitForExistence(timeout: 10))
+    new.tap()
+    app.buttons["New Rex session"].firstMatch.tap()
+    XCTAssertTrue(waitUntil(rexTitle, "label CONTAINS 'tab 1'", timeout: 15))
+
+    return rexTitle.label.dropFirst("Rex: ".count).components(separatedBy: " · ")[0]
+  }
+
+  /// Closes a session from its header's long-press menu in the terminal list, and checks it's gone.
+  private func closeRexSession(_ name: String, shots: Bool = false) {
+    let header = app.staticTexts["Rex · \(name)"].firstMatch
+
+    visit("visor://terminals")
+    XCTAssertTrue(header.waitForExistence(timeout: 10))
+    header.press(forDuration: 1)
+
+    let close = app.buttons["Close session"].firstMatch
+
+    XCTAssertTrue(close.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["New window here"].exists)
+    XCTAssertTrue(app.buttons["Rename"].exists)
+    if shots { shot("rex-session-menu") }
+    close.tap()
+    XCTAssertTrue(
+      app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Its '")).firstMatch.waitForExistence(timeout: 5))
+    if shots { shot("rex-session-close-confirm") }
+    app.buttons["Close session"].firstMatch.tap()
+    XCTAssertTrue(waitUntil(timeout: 10) { !header.exists }, "The closed session is still listed")
   }
 
   /// New agent terminals: the Agents group's tiles and the terminal list's +. It starts the first agent

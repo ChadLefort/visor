@@ -19,6 +19,7 @@ struct TerminalsView: View {
             }
           }
         }
+        .visorShellMenu("home")
       }
       .listRowBackground(Palette.panel)
 
@@ -29,14 +30,21 @@ struct TerminalsView: View {
         .listRowBackground(Palette.panel)
       } else if let rex = app.rex.sessions, rex.available {
         ForEach(rex.sessions) { session in
-          Section(session.heading) {
+          Section {
             ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
               if let block = window.shown {
                 NavigationLink(value: Route.rexTerminal(session: session.id, block: block)) {
                   tab(window, number: index + 1)
                 }
+                .rexWindowMenu(window, in: session)
               }
             }
+          } header: {
+            Text(session.heading)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .contentShape(.rect)
+              .rexSessionMenu(session)
+              .accessibilityHint("Touch and hold for the session's menu")
           }
           .listRowBackground(Palette.panel)
         }

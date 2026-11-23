@@ -55,6 +55,12 @@ export type RexSessions = z.infer<typeof RexSessionsSchema>;
 
 const block = z.optional(RexBlockIdSchema);
 
+/** A window's id as Rex gives it, like `window:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c`. */
+const window = z.string().check(z.regex(/^window:[0-9a-f-]{1,36}$/));
+
+/** A name for a session or a window; an empty one gives back the name Rex chose. */
+const label = z.string().check(z.maxLength(128));
+
 /**
  * What the phone can ask Rex to do on a session, as the owner's key bindings do on the Mac. A pane's
  * actions act on `block`, the pane the phone shows.
@@ -79,6 +85,12 @@ export const RexActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('go-to-tab'), index: z.int().check(z.gte(1), z.lte(99)) }),
   /** The popup to open or close, by its name in the owner's config. */
   z.object({ action: z.literal('popup'), block, name: z.string().check(z.regex(/^[\w-]{1,40}$/)) }),
+  /** The session goes, with every window in it. */
+  z.object({ action: z.literal('close-session') }),
+  z.object({ action: z.literal('rename-session'), label }),
+  /** A window goes, with every pane in it. */
+  z.object({ action: z.literal('close-window'), window }),
+  z.object({ action: z.literal('rename-window'), window, label }),
   /** The agent a new tab runs, and where it starts; `here` is where the pane is working. */
   z.object({
     action: z.literal('new-agent'),

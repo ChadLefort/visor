@@ -76,6 +76,22 @@
       "place": {
         "kind": "here"
       }
+    },
+    {
+      "action": "close-session"
+    },
+    {
+      "action": "rename-session",
+      "label": "work"
+    },
+    {
+      "action": "close-window",
+      "window": "window:01a1fa04-c956-7f23-b7e7-0c10b13e4b0d"
+    },
+    {
+      "action": "rename-window",
+      "window": "window:01a1fa04-c956-7f23-b7e7-0c10b13e4b0d",
+      "label": "build"
     }
   ]
 }

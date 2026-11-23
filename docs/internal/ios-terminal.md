@@ -47,6 +47,7 @@ Rex documents its API at `/llms.txt` on its socket: a control WebSocket (`rex.co
 
 - **Pasting images into agent CLIs.** Claude Code turns a pasted image path into `[Image #1]` only when that paste arrives alone, so the composer's Send writes each photo path, then the text, as separate writes 150 ms apart (`TerminalSession.send(apart:)`). Those uploads belong to no conversation, so deleting a chat doesn't remove them.
 - **New agent CLIs.** `GET /api/terminals/agents` lists the agent CLIs `which` finds on the owner's PATH, Pi first. They start at home or in a project, never in a folder the phone names. Once a Visor in the linked group has Rex, the + asks where the agent runs: a Visor shell, a new Rex session, or a new window in a session, on each machine with Rex. All three take the agent's line and folder from the same launcher. One that starts on another Visor switches the app there.
+- **Long-press menus in the terminal list.** A session's header opens, adds a window, renames, or closes it after saying how many windows go. A tab opens, renames, splits its shown pane, or closes. Home opens or ends its shell. Rex's server does each one, `session.destroy`, `set_label`, `close_window` and `set_window_label`, and the list reads Rex again after, even when one fails.
 - **Links.** `visor://terminal/<id>`, `visor://terminals` and `visor://rex/<session>/<block>`.
 - **Reconnects** wait a second, double up to 30, and reset once a connection holds. A stream Visor refuses stops with Visor's message.
 

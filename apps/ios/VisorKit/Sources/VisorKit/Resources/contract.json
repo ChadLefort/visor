@@ -4871,6 +4871,10 @@
       "previous-tab",
       "go-to-tab",
       "popup",
+      "close-session",
+      "rename-session",
+      "close-window",
+      "rename-window",
       "new-agent"
     ],
     "fromPalette": {

@@ -101,7 +101,10 @@ private func inkCases() throws -> InkCases {
 }
 
 @Test func theRexActionsAreTheServers() {
-  let carrying: [RexAction] = [.goToTab(1), .popup("lazygit"), .newAgent(agent: "pi", place: .home)]
+  let carrying: [RexAction] = [
+    .goToTab(1), .popup("lazygit"), .newAgent(agent: "pi", place: .home), .closeSession, .renameSession("work"),
+    .closeWindow("window:1"), .renameWindow("window:1", label: "build"),
+  ]
   let names = RexCommand.allCases.map { RexAction.command($0).name } + carrying.map(\.name)
 
   #expect(names.count == Contract.shared.terminal.rexActions.count)
