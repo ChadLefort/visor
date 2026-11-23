@@ -159,24 +159,32 @@ const search = async (
   const wanted = query.toLowerCase();
   const hash = HASH.test(query) ? wanted : undefined;
 
-  const [listed, messages] = await Promise.all([
-    git.read(['log', '-z', '--format=%H%x1f%an%x1f%ae', ...walkArgs(from, settings)]),
-    git.read([
+  const byMessage = new Set<string>();
+
+  await git.scan(
+    [
       'rev-list',
       '--fixed-strings',
       '--regexp-ignore-case',
       `--grep=${query}`,
       ...walkArgs(from, settings),
-    ]),
-  ]);
+    ],
+    '\n',
+    (id) => byMessage.add(id),
+  );
 
-  const byMessage = new Set(messages.split('\n'));
+  const matches: GitGraphSearch['matches'] = [];
+  let total = 0;
+  let row = 0;
 
-  const found = listed
-    .split('\0')
-    .filter(Boolean)
-    .flatMap((record, row) => {
+  // Only matches are kept, so a history of any length is searched in one pass.
+  await git.scan(
+    ['log', '-z', '--format=%H%x1f%an%x1f%ae', ...walkArgs(from, settings)],
+    '\0',
+    (record) => {
       const [id, name, email] = record.split('\x1f');
+
+      if (!id) return;
 
       const match =
         (hash !== undefined && id.startsWith(hash)) ||
@@ -184,10 +192,17 @@ const search = async (
         email.toLowerCase().includes(wanted) ||
         byMessage.has(id);
 
-      return match ? [{ id, row }] : [];
-    });
+      if (match) {
+        total++;
 
-  return { total: found.length, matches: found.slice(0, GIT_SEARCH_MATCHES) };
+        if (matches.length < GIT_SEARCH_MATCHES) matches.push({ id, row });
+      }
+
+      row++;
+    },
+  );
+
+  return { total, matches };
 };
 
 const readCommits = async (git: Git, from: Walk, settings: Settings, offset: number) => {

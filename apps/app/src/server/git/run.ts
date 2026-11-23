@@ -1,9 +1,10 @@
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { captureGit } from '@/server/processes/git';
+import { captureGit, captureGitRecords } from '@/server/processes/git';
 
 const READ_TIMEOUT_MS = 15_000;
 const WRITE_TIMEOUT_MS = 120_000;
+const SCAN_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 
 export type GitRun = { env?: Record<string, string>; input?: string; timeout?: number };
@@ -29,18 +30,37 @@ export const gitIn = (checkout: string) => {
       maxBuffer: MAX_OUTPUT_BYTES,
     });
 
+  const failed = (result: GitResult) => {
+    if (result.overLimit)
+      return new WorkflowControlError('unavailable', 'Git answered with more than Visor reads.');
+
+    return new WorkflowControlError(
+      'unavailable',
+      result.signal ? 'Git could not answer in time.' : `Git could not answer: ${gitWords(result)}`,
+    );
+  };
+
   const read = async (args: readonly string[], options: GitRun = {}) => {
     const result = await run(args, { timeout: READ_TIMEOUT_MS, ...options });
 
     if (result.ok) return result.stdout;
 
-    if (result.overLimit)
-      throw new WorkflowControlError('unavailable', 'Git answered with more than Visor reads.');
+    throw failed(result);
+  };
 
-    throw new WorkflowControlError(
-      'unavailable',
-      result.signal ? 'Git could not answer in time.' : `Git could not answer: ${gitWords(result)}`,
-    );
+  /** Reads output too big to keep, like a whole history's, one record at a time. */
+  const scan = async (
+    args: readonly string[],
+    separator: string,
+    each: (record: string) => void,
+  ) => {
+    const result = await captureGitRecords(['--literal-pathspecs', ...args], separator, each, {
+      cwd: checkout,
+      timeout: SCAN_TIMEOUT_MS,
+      maxBuffer: MAX_OUTPUT_BYTES,
+    });
+
+    if (!result.ok) throw failed(result);
   };
 
   /** The commit a name resolves to, or undefined when it names none. */
@@ -55,7 +75,7 @@ export const gitIn = (checkout: string) => {
     return result.ok ? result.stdout.trim() : undefined;
   };
 
-  return { checkout, run, read, commitOf };
+  return { checkout, run, read, scan, commitOf };
 };
 
 export type Git = ReturnType<typeof gitIn>;

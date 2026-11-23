@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import type { GitGraphRow, GitTarget } from '@visor/shared/git';
 import { Button } from '@visor/ui/controls';
 import { X } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { type FC, use, useState } from 'react';
 import { ToggleButton } from 'react-aria-components';
 
+import { ToolbarEnd } from '@/web/diff/toolbar-end';
 import { ClearFilters } from '@/web/shared/filters/FilterMenu';
 
 import { AuthorPicker, type PickedAuthor } from './AuthorPicker';
@@ -83,6 +84,7 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit }) => {
         >
           Remotes
         </ToggleButton>
+        {use(ToolbarEnd)}
       </header>
       {narrowed && (
         <div className="git-filter-chips" role="group" aria-label="Active filters">

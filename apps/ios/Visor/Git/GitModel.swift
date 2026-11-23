@@ -15,7 +15,8 @@ final class GitModel {
   private(set) var historyProblem: String?
   private var cursor: String?
   private(set) var historyEnded = false
-  private var readingHistory = false
+  /// The page being read, which a change of filters cancels so its answer for the old ones is dropped.
+  private var reading: Task<GitGraphPage, any Error>?
   /// What the history searches for and narrows to; changing it reads the history again.
   private(set) var filters = GitHistoryFilters()
   /// The authors picked, by name for their chips.
@@ -73,33 +74,45 @@ final class GitModel {
   }
 
   /// Reads the next page of history, the first when nothing's read; a graph whose cursor the server
-  /// no longer knows starts again.
+  /// no longer knows starts again. A read already under way is waited for rather than repeated.
   func readHistory(_ client: VisorClient?) async {
-    guard let client, !readingHistory, !historyEnded else { return }
+    guard let client, !historyEnded else { return }
 
-    readingHistory = true
-    defer { readingHistory = false }
+    if let reading {
+      _ = try? await reading.value
+      return
+    }
+
+    let (filters, cursor) = (filters, cursor)
+    let task = Task { [target] in try await client.gitGraph(target, filters: filters, cursor: cursor) }
+
+    reading = task
+    defer { if reading == task { reading = nil } }
 
     do {
-      let page = try await client.gitGraph(target, filters: filters, cursor: cursor)
+      let page = try await task.value
+
+      guard !task.isCancelled else { return }
 
       if cursor == nil { found = page.search }
 
       history += page.rows
       lanes = page.lanes
       overflow = page.overflow ?? overflow
-      cursor = page.cursor
+      self.cursor = page.cursor
       historyEnded = page.cursor == nil
       historyProblem = nil
-    } catch let error as VisorError where error.status == 409 && cursor != nil {
-      readingHistory = false
+    } catch let error as VisorError where error.status == 409 && cursor != nil && !task.isCancelled {
+      reading = nil
       await reloadHistory(client)
     } catch {
-      historyProblem = VisorError.reaching(client.host, failed: error)?.message
+      if !task.isCancelled { historyProblem = VisorError.reaching(client.host, failed: error)?.message }
     }
   }
 
   private func restartHistory() {
+    reading?.cancel()
+    reading = nil
     history = []
     found = nil
     matchIndex = 0

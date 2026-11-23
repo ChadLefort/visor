@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { capture, captureBytes } from './capture';
+import { capture, captureBytes, captureRecords } from './capture';
 
 const sh = (script: string) => ['/bin/sh', '-c', script];
 
@@ -127,4 +127,29 @@ it('gives a command the environment as it is now, not as Visor started', async (
   } finally {
     delete process.env.VISOR_CAPTURE_PROBE;
   }
+});
+
+it('hands over each record of output bigger than any buffer whole, across chunks, keeping none', async () => {
+  const records: string[] = [];
+  let last = '';
+
+  // 300,000 NUL-ended records of 70 bytes: about 21 MB, more than a captured read keeps.
+  const result = await captureRecords(
+    [
+      process.execPath,
+      '-e',
+      "await Bun.write(Bun.stdout, Array.from({ length: 300000 }, (_, i) => `${String(i).padStart(7, '0')}-${'0'.repeat(62)}\\0`).join(''))",
+    ],
+    '\0',
+    (record) => {
+      if (records.length < 3) records.push(record);
+
+      last = record;
+    },
+    { maxBuffer: 1024 },
+  );
+
+  expect(result).toMatchObject({ ok: true, overLimit: false, stdout: '' });
+  expect(records.map((record) => record.slice(0, 7))).toEqual(['0000000', '0000001', '0000002']);
+  expect(last).toBe(`0299999-${'0'.repeat(62)}`);
 });

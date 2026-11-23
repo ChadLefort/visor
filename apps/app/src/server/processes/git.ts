@@ -1,4 +1,4 @@
-import { capture, type CaptureOptions } from './capture';
+import { capture, type CaptureOptions, captureRecords } from './capture';
 
 // Settings injected for one command go, as a hook's would; where the owner's own config lives
 // (GIT_CONFIG_GLOBAL, GIT_CONFIG_SYSTEM and GIT_CONFIG_NOSYSTEM) stays.
@@ -46,3 +46,15 @@ export const filterOverrides = (configKeys: string) => {
 /** `env` adds to the environment Git gets, like one command's GIT_REFLOG_ACTION. */
 export const captureGit = (args: readonly string[], { env, ...options }: CaptureOptions) =>
   capture(gitCommand(args), { ...options, env: { ...gitEnvironment(), ...env } });
+
+/** `captureRecords` for Git, as `captureGit` runs it. */
+export const captureGitRecords = (
+  args: readonly string[],
+  separator: string,
+  each: (record: string) => void,
+  { env, ...options }: CaptureOptions,
+) =>
+  captureRecords(gitCommand(args), separator, each, {
+    ...options,
+    env: { ...gitEnvironment(), ...env },
+  });

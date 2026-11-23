@@ -151,6 +151,77 @@ export const captureBytes = async (
   }
 };
 
+/**
+ * Runs a command to the end like `captureBytes`, handing `each` its stdout one record at a time, as
+ * `separator` ends them, so output of any size is read without being kept. `stdout` stays empty.
+ */
+export const captureRecords = async (
+  command: readonly string[],
+  separator: string,
+  each: (record: string) => void,
+  {
+    stderr = 'pipe',
+    env = process.env,
+    cwd,
+    timeout,
+    signal,
+    maxBuffer = Infinity,
+  }: CaptureOptions = {},
+) => {
+  const child: Child = Bun.spawn([...command], {
+    cwd,
+    env,
+    detached: true,
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr,
+  });
+
+  const control = controlProcess(child, timeout, signal);
+  let overLimit = false;
+
+  const err = collect(child.stderr, maxBuffer, () => {
+    overLimit = true;
+    control.stop();
+  });
+
+  const decoder = new TextDecoder();
+
+  // A record split across chunks waits for the rest of it.
+  const read = async () => {
+    let rest = '';
+
+    for await (const chunk of child.stdout) {
+      const records = (rest + decoder.decode(chunk, { stream: true })).split(separator);
+
+      rest = records.pop() ?? '';
+
+      for (const record of records) each(record);
+    }
+
+    rest += decoder.decode();
+
+    if (rest) each(rest);
+  };
+
+  try {
+    const [code] = await Promise.all([child.exited, read()]);
+
+    control.releaseAfterExit(() => void err.release?.());
+
+    return {
+      code,
+      signal: child.signalCode,
+      overLimit,
+      ok: code === 0 && !control.stopped(),
+      stdout: '',
+      stderr: new TextDecoder().decode(await err.bytes),
+    };
+  } finally {
+    control.dispose();
+  }
+};
+
 /** `captureBytes` with both streams as text. */
 export const capture = async (command: readonly string[], options?: CaptureOptions) => {
   const result = await captureBytes(command, options);
