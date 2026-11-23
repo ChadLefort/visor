@@ -425,36 +425,34 @@ test('keeps hidden actions reachable and keyboard focus stable during conversati
 
   await clickText(page, 'Narrow conversation');
   await openMenu(page);
-  await expect(item(page, 'diff')).toBeAttached();
+  await expect(item(page, 'git')).toBeAttached();
   await expect(item(page, 'focus')).toHaveCount(0);
   await expect(item(page, 'manual')).toHaveCount(1);
   await captureToolbar(page, 'toolbar-desktop-collapsed-more');
   await page.keyboard.press('Escape');
   await clickText(page, 'Expand conversation');
   await openMenu(page);
-  await expect(item(page, 'diff')).toHaveCount(0);
+  await expect(item(page, 'git')).toHaveCount(0);
   await expect(item(page, 'manual')).toHaveCount(0);
   await item(page, 'fork').focus();
   await panelWidth('700px');
-  await expect(item(page, 'diff')).toBeAttached();
+  await expect(item(page, 'git')).toBeAttached();
   await expect(item(page, 'manual')).toHaveCount(1);
   await focusedKey(page, 'fork');
   await panelWidth('100%');
-  await expect(item(page, 'diff')).toHaveCount(0);
+  await expect(item(page, 'git')).toHaveCount(0);
   await expect(item(page, 'manual')).toHaveCount(0);
 });
 
-test('restores More focus after a narrow-screen diff and invokes hidden layout actions', async ({
+test('restores More focus after toggling Git on a narrow screen and invokes hidden layout actions', async ({
   page,
 }) => {
   await atWidth(page, 320, 740);
   await openMenu(page);
-  await item(page, 'diff').focus();
-  await focusedKey(page, 'diff');
+  await item(page, 'git').focus();
+  await focusedKey(page, 'git');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.diff-dialog')).toBeAttached();
-  await page.getByLabel('Close diff', { exact: true }).click();
-  await expect(page.locator('.diff-dialog')).toHaveCount(0);
+  await expect(page.getByRole('menu')).toHaveCount(0);
   await moreFocused(page);
   await openMenu(page);
   await item(page, 'focus').focus();

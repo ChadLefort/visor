@@ -514,12 +514,6 @@
   gap: var(--space-1);
 }
 
-.git-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
 .git-branch-picker {
   display: flex;
   flex-direction: column;
@@ -637,8 +631,22 @@
 
 .desktop-run-git {
   display: flex;
-  flex-shrink: 0;
+  align-self: stretch;
+  height: 100%;
   min-height: 0;
+}
+
+/* The chat's Git takes a column of its own at the run's right edge, after the details. */
+.run-workspace[data-details='hidden']:has(> .desktop-run-git) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.app-shell
+  .active-run
+  .run-workspace:has(> .desktop-run-git):not([data-side-panes], [data-details='hidden']) {
+  grid-template-columns:
+    minmax(0, 1fr) clamp(260px, var(--run-details-width, 335px), min(520px, calc(100% - 820px)))
+    auto;
 }
 
 .desktop-run-git > .git-panel {

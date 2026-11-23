@@ -1,10 +1,10 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useQuery } from '@tanstack/react-query';
 import type { GitGraphRow, GitTarget } from '@visor/shared/git';
-import { Input } from '@visor/ui/controls';
+import { Button, Input } from '@visor/ui/controls';
 import { X } from 'lucide-react';
 import { type FC, useState } from 'react';
-import { Button, Checkbox, SearchField, Tag, TagGroup, TagList } from 'react-aria-components';
+import { Checkbox, SearchField } from 'react-aria-components';
 
 import { BranchPicker } from './BranchPicker';
 import { useGitActions } from './git-actions';
@@ -28,23 +28,17 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit }) => {
     <section className="git-graph-view" aria-label="Graph">
       <header className="git-view-bar" role="toolbar" aria-label="Graph filters">
         <BranchPicker target={target} selected={refs} onChange={setRefs} />
-        {refs.length > 0 && (
-          <TagGroup
-            aria-label="Branches drawn"
-            onRemove={(keys) => setRefs(refs.filter((ref) => !keys.has(ref)))}
+        {refs.map((ref) => (
+          <Button
+            key={ref}
+            className="button git-chip mono"
+            aria-label={`Stop drawing ${ref}`}
+            onPress={() => setRefs(refs.filter((other) => other !== ref))}
           >
-            <TagList className="git-chips">
-              {refs.map((ref) => (
-                <Tag key={ref} id={ref} textValue={ref} className="git-chip mono">
-                  {ref}
-                  <Button slot="remove" aria-label={`Stop drawing ${ref}`}>
-                    <X size={12} />
-                  </Button>
-                </Tag>
-              ))}
-            </TagList>
-          </TagGroup>
-        )}
+            {ref}
+            <X size={12} aria-hidden="true" />
+          </Button>
+        ))}
         <SearchField
           aria-label="Filter commits"
           value={search}

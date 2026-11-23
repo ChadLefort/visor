@@ -171,7 +171,7 @@ test('shows the rail and moves native buttons for an expanded diff above rail-fr
     width: 60,
   });
   expect(await headingStart(page)).toBeGreaterThanOrEqual(154);
-  await page.locator('[aria-label="Close diff"]').click();
+  await page.locator('[aria-label="Close Git"]').click();
   await expect(frameButtons(page)).toHaveAttribute('data-frame-buttons', 'heading');
   await expect(page.locator('.expanded-rail-slot')).toHaveCount(0);
   expect(await railWidth()).toBe(0);

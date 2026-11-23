@@ -1,6 +1,7 @@
 import type { DiffScope } from '@visor/shared/types';
 import { IconButton, Modal } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
+import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Maximize2, Minimize2, X } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
@@ -73,6 +74,8 @@ export const GitWindow: FC<GitWindowProps> = ({
   onView,
 }) => {
   const [expanded, setExpanded] = useState(true);
+  // A phone has room for the diff alone, which has its own comparisons.
+  const isMobile = useIsMobile();
 
   const [tab, setTab] = useState<'changes' | 'history'>(
     view.kind === 'commit' ? 'history' : 'changes',
@@ -120,15 +123,17 @@ export const GitWindow: FC<GitWindowProps> = ({
               <div className="git-window-center">
                 <Center ticketKey={ticketKey} view={view} onView={onView} fullScreen={expanded} />
               </div>
-              <ChatGitPanel
-                ticketKey={ticketKey}
-                scope={scope}
-                onScope={(next) => onView({ kind: 'diff', scope: next })}
-                tab={tab}
-                onTab={setTab}
-                onOpen={onView}
-                showing={view}
-              />
+              {!isMobile && (
+                <ChatGitPanel
+                  ticketKey={ticketKey}
+                  scope={scope}
+                  onScope={(next) => onView({ kind: 'diff', scope: next })}
+                  tab={tab}
+                  onTab={setTab}
+                  onOpen={onView}
+                  showing={view}
+                />
+              )}
             </div>
           </div>
         </Dialog>
