@@ -100,6 +100,9 @@ struct ConversationView: View {
           } else if let activity = snapshot.responseActivity, snapshot.tools.isEmpty {
             ThinkingRow(activity: activity)
           }
+
+          // Sites come from this phone's own Visor, so a linked instance's worktree has none here.
+          if model.instance == nil, model.ticket?.workspace != nil { SiteChips(key: model.key) }
         }
       }
       .padding(.horizontal, 16)

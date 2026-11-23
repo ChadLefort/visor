@@ -14,6 +14,7 @@ final class AppModel {
   let live = LiveDashboard()
   let group = LinkedGroup()
   let homeSources = HomeSources()
+  let sites = SitesStore()
   let catalog = ModelCatalog()
   /// The Rex sessions on Visor's machine, kept between the terminal list and its panes.
   let rex = RexList()
@@ -163,7 +164,11 @@ final class AppModel {
     group.forget()
     show(nil)
     SpotlightIndex.clear()
-    Task { await EditorWebView.forgetStorage() }
+    sites.forget()
+    Task {
+      await EditorWebView.forgetStorage()
+      await SiteWebView.forgetStorage()
+    }
     signedOut = true
   }
 

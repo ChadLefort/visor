@@ -223,7 +223,7 @@ private struct AppTabs: View {
   // The screens that hide the tab bar for bars of their own hide Sentinel's button with it.
   private var barHidden: Bool {
     switch app.path.last {
-    case .conversation, .linked, .terminal, .rexTerminal, .editor: true
+    case .conversation, .linked, .terminal, .rexTerminal, .editor, .site: true
     default: false
     }
   }
@@ -595,6 +595,8 @@ struct RouteScreen: View {
     case .customizeHome: CustomizeHomeView()
     case .servers: ServersView()
     case .server(let id, let name): ServerDetailView(id: id, name: name)
+    case .sites: SitesView()
+    case .site(let site, let layout): SiteScreen(site: site, layout: layout)
     case .editor(let folder, let path): EditorScreen(folder: folder, path: path)
     case .terminal(let id): TerminalScreen.shell(id)
     case .terminals: TerminalsView()

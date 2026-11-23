@@ -1,6 +1,6 @@
-/// The web's rail as Settings, Sidebar arranges it, ported from `packages/shared/src/views.ts`:
-/// its views in the owner's order, split into groups by dividers. `rail.fixtures.json` holds both to
-/// the same cases.
+/// The rail as Settings, Sidebar arranges it, ported from `packages/shared/src/views.ts`: the web's
+/// views and the phone's own places in the owner's order, split into groups by dividers.
+/// `rail.fixtures.json` holds both to the same cases.
 public enum Rail {
   /// A view as the rail lists it: always on when it's locked, and offered only where what it reads is.
   struct View: Decodable, Sendable {
@@ -41,14 +41,22 @@ public enum Rail {
     return groups.filter { !$0.isEmpty }
   }
 
-  /// The owner's order without what this build doesn't know, each view once, then any it never listed.
+  /// The owner's order without what this build doesn't know, each view once, and any it never listed
+  /// right after the nearest one before it in menu order, or first when none is.
   static func arranged(_ order: [String]?) -> [String] {
-    let known = (order ?? defaultOrder).filter { $0 == divider || views.contains($0) }
-    var listed: [String] = []
+    var arranged: [String] = []
 
-    for entry in known where entry == divider || !listed.contains(entry) { listed.append(entry) }
+    for entry in order ?? defaultOrder where entry == divider || (views.contains(entry) && !arranged.contains(entry)) {
+      arranged.append(entry)
+    }
 
-    return listed + views.filter { !listed.contains($0) }
+    for (index, id) in views.enumerated() where !arranged.contains(id) {
+      let before = views[..<index].last { arranged.contains($0) }
+
+      arranged.insert(id, at: before.flatMap { arranged.firstIndex(of: $0) }.map { $0 + 1 } ?? 0)
+    }
+
+    return arranged
   }
 }
 

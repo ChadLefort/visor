@@ -31,6 +31,9 @@ enum Route: Hashable {
   case settings
   case customizeHome
   case servers
+  /// The sites Visor finds running and the ones opened lately, and one site in a layout.
+  case sites
+  case site(Site, SiteLayout)
   /// A Beszel system's charts, by its id and name.
   case server(String, String)
   /// A file in the web app's editor.
@@ -54,6 +57,7 @@ extension DeepLink {
     case .code: [.code]
     case .work: [.work]
     case .servers: [.servers]
+    case .sites: [.sites]
     case .jira(let key): [.jira] + (key.map { [.jiraIssue($0)] } ?? [])
     case .github: [.github]
     case .pull(let repository, let number): [.github, .pull(repository, number)]

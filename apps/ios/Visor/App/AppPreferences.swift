@@ -24,6 +24,8 @@ enum AppPreferences {
     UserDefaults.standard.object(forKey: speakReplies) as? Bool ?? speaksRepliesByDefault
   }
   static let handsFree = "sentinelHandsFree"
+  /// The sites this iPhone opened lately, which `SitesStore` keeps.
+  static let siteRecents = "siteRecents"
   /// The folders left open in each Code folder's file tree.
   static let openFolders = "codeOpenFolders"
 }

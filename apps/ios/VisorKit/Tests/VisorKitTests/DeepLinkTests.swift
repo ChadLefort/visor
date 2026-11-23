@@ -4,7 +4,8 @@ import Testing
 @testable import VisorKit
 
 @Test(arguments: [
-  DeepLink.home, .needs, .sentinel, .search, .servers, .chat("chat-79c4f538"), .chat("TEST-428"), .reply("TEST-429"),
+  DeepLink.home, .needs, .sentinel, .search, .servers, .sites, .chat("chat-79c4f538"), .chat("TEST-428"),
+  .reply("TEST-429"),
   .terminal("home"),
   .rex(session: "session:01a1", block: "block:01a2"), .jira(nil), .jira("TEST-428"), .github,
   .pull(repository: "aperture/test-chambers", number: 12), .run(repository: "aperture/test-chambers", id: 99),

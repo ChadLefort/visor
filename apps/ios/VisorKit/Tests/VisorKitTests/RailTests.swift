@@ -8,7 +8,8 @@ private struct RailCase: Decodable {
   let off: [String]
   let gh: Bool
   let jira: Bool
-  let groups: [[String]]
+  /// The groups with the phone's own places, which the web leaves out.
+  let phone: [[String]]
 }
 
 @Test func groupsTheRailLikeTheWeb() throws {
@@ -19,6 +20,6 @@ private struct RailCase: Decodable {
   for item in cases {
     let groups = Rail.groups(item.order) { Rail.shown($0, off: item.off, gh: item.gh, jira: item.jira) }
 
-    #expect(groups == item.groups, "\(item.name)")
+    #expect(groups == item.phone, "\(item.name)")
   }
 }

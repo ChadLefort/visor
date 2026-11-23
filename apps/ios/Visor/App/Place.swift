@@ -4,7 +4,7 @@ import VisorKit
 /// The app's places: Home and three more in the tab bar, the rest in the slide-out. The owner picks,
 /// orders and hides them in Settings, Navigation.
 enum Place: String, CaseIterable, Codable, Identifiable {
-  case home, needs, work, chats, todos, calendar, code, terminal, jira, github, servers
+  case home, needs, work, chats, todos, calendar, code, terminal, sites, jira, github, servers
 
   var id: String { rawValue }
 
@@ -18,6 +18,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: "Calendar"
     case .code: "Code"
     case .terminal: "Terminal"
+    case .sites: "Sites"
     case .github: "GitHub"
     case .jira: "Jira"
     case .servers: "Servers"
@@ -34,6 +35,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: "calendar"
     case .code: "chevron.left.forwardslash.chevron.right"
     case .terminal: "apple.terminal"
+    case .sites: "globe"
     case .github: "arrow.triangle.pull"
     case .jira: "rectangle.split.3x1"
     case .servers: "server.rack"
@@ -51,6 +53,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: Palette.red
     case .code: Palette.orange
     case .terminal: Palette.cyan
+    case .sites: Palette.teal
     case .github: Palette.text
     case .jira: Palette.blue
     case .servers: Palette.blue
@@ -67,6 +70,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: .calendar
     case .code: .code
     case .terminal: .terminals
+    case .sites: .sites
     case .github: .github
     case .jira: .jira(nil)
     case .servers: .servers
@@ -91,7 +95,8 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     }
   }
 
-  /// The web's view this place shows, so one turned off in Visor's settings stays off here too.
+  /// The rail's view this place shows, so one turned off in Visor's settings stays off here too. Terminal
+  /// and Sites are the phone's own entries in the rail.
   var view: String? {
     switch self {
     case .work: "conversation"
@@ -99,6 +104,8 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .todos: "todos"
     case .calendar: "calendar"
     case .code: "code"
+    case .terminal: "terminal"
+    case .sites: "sites"
     case .github: "github"
     case .jira: "jira"
     case .servers: "servers"
@@ -117,6 +124,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
   var caption: String? {
     switch self {
     case .terminal: "Shells and Rex"
+    case .sites: "Dev servers and any address"
     case .github: "Pull requests and checks"
     case .jira: "The team board"
     default: nil
@@ -131,15 +139,6 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     guard let view else { return true }
 
     return Rail.shown(view, off: dashboard?.sidebar?.off ?? [], gh: gh, jira: dashboard?.jira?.panel == true)
-  }
-
-  /// The places in the order of the web's rail, which has no view for Terminal, so it follows Code.
-  static func railOrder(_ views: [String]) -> [Place] {
-    var places = views.compactMap(Place.init(view:))
-
-    places.insert(.terminal, at: places.firstIndex(of: .code).map { $0 + 1 } ?? places.endIndex)
-
-    return places
   }
 }
 

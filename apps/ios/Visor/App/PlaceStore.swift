@@ -28,7 +28,7 @@ final class PlaceStore {
   /// The places that aren't tabs, in the owner's order: the one set in Settings, Navigation, or the web
   /// rail's until then.
   func arranged(_ rail: Dashboard.Sidebar?, shown: (String) -> Bool = { _ in true }) -> [Place] {
-    let places = Place.railOrder(Rail.groups(rail?.order, shown: shown).flatMap(\.self))
+    let places = Rail.groups(rail?.order, shown: shown).flatMap(\.self).compactMap(Place.init(view:))
     let rest = places.filter { $0 != .home && !tabs.contains($0) }
 
     guard let order else { return rest }
