@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { LINK_SCHEME } from '@/web/shared/markdown/syntax';
 
@@ -239,7 +239,9 @@ const typedAfter = (text: string, mark: number, shown: number) => text.slice(mar
 type Run = { element?: HTMLSpanElement; before: string; typed: string };
 
 const paint = (run: Run) => {
-  if (run.element) run.element.textContent = run.before + run.typed;
+  const text = run.before + run.typed;
+
+  if (run.element && run.element.textContent !== text) run.element.textContent = text;
 };
 
 // Puts the run in `element` after `before`, until React takes the element away.
@@ -266,14 +268,11 @@ const prefersStill = () =>
  */
 export const useRevealedText = (text: string, fresh: boolean, ended: boolean) => {
   const [still] = useState(prefersStill);
-
-  const [drawn, setDrawn] = useState<Drawn>(() => ({
-    text,
-    shown: fresh && !still ? 0 : text.length,
-  }));
-
-  const reveal = useRef<Reveal>(null);
+  const [start] = useState(() => startReveal(text, fresh && !still ? 0 : text.length, ended));
+  const [drawn, setDrawn] = useState<Drawn>({ text, shown: start.shown });
+  const reveal = useRef(start);
   const run = useRef<Run>({ before: '', typed: '' });
+  const base = useRef({ drawn, mark: 0 });
 
   let next =
     drawn.text === text
@@ -284,49 +283,49 @@ export const useRevealedText = (text: string, fresh: boolean, ended: boolean) =>
 
   if (next !== drawn) setDrawn(next);
 
+  // What React drew is where typing goes on from, with its letters since in the run.
+  useLayoutEffect(() => {
+    const mark = drawn.text.slice(0, drawn.shown).trimEnd().length;
+
+    if (reveal.current.text !== drawn.text)
+      reveal.current = followText(reveal.current, drawn.text, ended);
+
+    base.current = { drawn, mark };
+    run.current.typed = typedAfter(drawn.text, mark, reveal.current.shown);
+    paint(run.current);
+  }, [drawn, ended]);
+
+  const waiting = next.shown < text.length;
+
   // A frame at a time, letters that only lengthen the line where React drew the cursor go in the
   // run, before it, so a line types without the reply drawing again. Anything else draws it again,
-  // as does catching up with the text, so the reply is whole the moment it ends.
-  useLayoutEffect(() => {
-    if (still) return;
-
-    const { text: drawnText } = drawn;
-    const start = reveal.current ?? startReveal(drawnText, drawn.shown, ended);
-    const mark = drawnText.slice(0, drawn.shown).trimEnd().length;
-    let current = start.text === drawnText ? start : followText(start, drawnText, ended);
-
-    reveal.current = current;
-
-    run.current.typed = typedAfter(drawnText, mark, current.shown);
-    paint(run.current);
-
-    if (drawn.shown >= drawnText.length) return;
+  // as does catching up with the text, so the reply is whole the moment it ends. Each step shows on
+  // the frame after it, as it does once React draws it.
+  useEffect(() => {
+    if (!waiting) return;
 
     let frame = requestAnimationFrame(function step(now) {
-      current = stepReveal(current, now, ended);
-      reveal.current = current;
+      const { drawn: from, mark } = base.current;
 
-      const { shown } = current;
+      paint(run.current);
+      reveal.current = stepReveal(reveal.current, now, ended);
+
+      const { shown } = reveal.current;
 
       if (
-        shown !== drawn.shown &&
-        (shown === drawnText.length ||
+        shown !== from.shown &&
+        (shown === from.text.length ||
           !run.current.element ||
-          !lengthensLine(drawnText, mark, shown))
-      ) {
-        setDrawn({ text: drawnText, shown });
-
-        return;
-      }
-
-      run.current.typed = typedAfter(drawnText, mark, shown);
-      paint(run.current);
+          !lengthensLine(from.text, mark, shown))
+      )
+        setDrawn({ text: from.text, shown });
+      else run.current.typed = typedAfter(from.text, mark, shown);
 
       frame = requestAnimationFrame(step);
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [drawn, ended, still]);
+  }, [waiting, ended]);
 
   const attach = (before: string) => (element: HTMLSpanElement) =>
     attachRun(run.current, before, element);
