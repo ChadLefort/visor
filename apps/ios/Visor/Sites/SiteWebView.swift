@@ -7,7 +7,7 @@ struct SiteWebView: UIViewRepresentable {
   let browser: SiteBrowser
   let client: VisorClient
 
-  final class Coordinator: NSObject, WKNavigationDelegate {
+  final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     let browser: SiteBrowser
     let authority: Data?
 
@@ -22,6 +22,27 @@ struct SiteWebView: UIViewRepresentable {
       preferences.preferredContentMode = browser.layout.contentMode
 
       return (.allow, preferences)
+    }
+
+    // A site's error page still shows, under a banner that says what went wrong.
+    func webView(
+      _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse
+    ) async -> WKNavigationResponsePolicy {
+      guard response.isForMainFrame, let http = response.response as? HTTPURLResponse else { return .allow }
+
+      let status = http.statusCode
+
+      browser.refused = status == 401
+      browser.notice =
+        status >= 400 ? "It answered \(status), \(HTTPURLResponse.localizedString(forStatusCode: status))." : nil
+
+      return .allow
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+      guard let text = message.body as? String else { return }
+
+      browser.notice = text
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
@@ -64,6 +85,9 @@ struct SiteWebView: UIViewRepresentable {
     let configuration = WKWebViewConfiguration()
 
     configuration.websiteDataStore = Self.storage
+    #if DEBUG
+      configuration.userContentController.add(context.coordinator, name: SiteBrowser.errorHandler)
+    #endif
 
     let web = WKWebView(frame: .zero, configuration: configuration)
 
@@ -78,4 +102,10 @@ struct SiteWebView: UIViewRepresentable {
   }
 
   func updateUIView(_ web: WKWebView, context: Context) {}
+
+  static func dismantleUIView(_ web: WKWebView, coordinator: Coordinator) {
+    #if DEBUG
+      web.configuration.userContentController.removeScriptMessageHandler(forName: SiteBrowser.errorHandler)
+    #endif
+  }
 }

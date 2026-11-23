@@ -9,7 +9,7 @@ The iPhone app opens the web servers running on your computer, and any other web
 
 Open **Sites** from the slide-out or the command palette, or pin it to the tab bar like Code or Terminal. The list shows:
 
-- Running dev servers first, each with the conversation whose worktree started it.
+- Running dev servers first, each with the conversation whose worktree started it. APIs a conversation's worktree runs are left out, since you don't open them in a browser. A server Visor finds on its own is listed even when it's an API, because Visor can't tell.
 - Servers a conversation started that have stopped, dimmed and marked **Stopped**. They open again once the server runs.
 - Pages you opened recently, which the phone remembers.
 
@@ -26,12 +26,14 @@ A site opens under the app's own controls: back, forward, the address and a **Ph
 
 The **⋯** menu has the same switch, **Reload**, **Copy address** and **Open in Safari**.
 
+When a page fails to load, the app says why instead of showing a blank page. An error status from the site shows in a banner above its page.
+
 ## Sites on your network
 
 Visor finds the web servers listening on your computer, like the dev servers your worktrees start, and the names its managed proxy gives them. For each one, Visor listens on your computer's network name, at the dev server's own port when it's free there, and passes requests on to the server. Each site gets its own address, like `https://visor-mac.local:5173`, so its sign-in, cookies, redirects and live reload work as they do on your computer.
 
 - [Share on this network](/docs/install/signing-in/#reach-visor-from-your-phone) has to be on. Without it the phone can't reach your computer.
-- Only devices signed in to Visor can open these addresses. Anything else gets "Sign in to Visor on this device to open its sites." Visor never passes its own sign-in on to the site, and a site can't set it.
+- Only the app opens these addresses. Each time you open a site, Visor gives the app an address with a one-time ticket that's good for a minute. Opening it signs the app in to that site alone. This works the same for a linked instance's sites. Anything else gets "Open this site from Visor on this device to sign in to it.", so a copied address or Safari won't open the site. Visor never passes its sign-in on to the site, and a site can't set it.
 - When a dev server stops, its address goes with it.
 - Visor never offers its own ports or the desktop app's browser debugging port.
 

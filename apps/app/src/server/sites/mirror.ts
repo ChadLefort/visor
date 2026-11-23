@@ -4,6 +4,8 @@ import type { Server, ServerWebSocket } from 'bun';
 import { AUTH_COOKIE_PREFIX } from '@/server/auth/engine';
 import { isThisComputer } from '@/server/browser/local-address';
 
+import { SITE_SESSION_MS, type SiteTickets } from './tickets';
+
 const logger = getLogger(['visor', 'sites', 'mirror']);
 
 /**
@@ -11,9 +13,6 @@ const logger = getLogger(['visor', 'sites', 'mirror']);
  * the certificate for that name when it serves https.
  */
 export type SiteHost = { address: string; hostname: string; tls?: { cert: string; key: string } };
-
-/** Whether a request carries the owner's Visor session. */
-export type SignedIn = (headers: Headers, signal: AbortSignal) => Promise<boolean>;
 
 // Hop-by-hop headers, and the length, which the body Bun hands over may no longer match.
 const HOP = [
@@ -71,7 +70,8 @@ const downstreamHeaders = (source: Headers, mirror: string, target: string) => {
     if (!OWN_COOKIE.test(cookie))
       headers.append('set-cookie', cookie.replace(/;\s*domain=[^;]*/gi, ''));
 
-  const location = URL.parse(source.get('location') ?? '', target);
+  const given = source.get('location');
+  const location = given === null ? null : URL.parse(given, target);
 
   if (location?.origin === target)
     headers.set('location', `${mirror}${location.pathname}${location.search}${location.hash}`);
@@ -99,7 +99,12 @@ const forward = async (request: Request, mirror: string, target: string) => {
   } catch (error) {
     if (request.signal.aborted) throw error;
 
-    logger.warn('A site at {target} did not answer: {error}', { target, error });
+    logger.warn('A site at {target} did not answer {method} {path}: {error}', {
+      target,
+      method: request.method,
+      path: pathname,
+      error,
+    });
 
     return new Response(`${target} isn't answering.`, { status: 502 });
   }
@@ -160,12 +165,6 @@ const upgrade = (request: Request, bun: Server<Relay>, target: string) => {
   return new Response('That connection could not be upgraded.', { status: 400 });
 };
 
-const refused = () =>
-  new Response('Sign in to Visor on this device to open its sites.', {
-    status: 401,
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-  });
-
 const inUse = (error: unknown) =>
   error instanceof Error && 'code' in error && error.code === 'EADDRINUSE';
 
@@ -195,27 +194,107 @@ const listen = (host: SiteHost, port: number, fetch: Handler) => {
   }
 };
 
-/** Serves a site's dev server at `localUrl` on the host, to the owner's signed-in devices only. */
+const TICKET = 'visor-site-ticket';
+
+const refused = () =>
+  new Response('Open this site from Visor on this device to sign in to it.', {
+    status: 401,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+
+// Cookies go by host, not port, so each site's session has a name of its own. The name is Visor's,
+// so the site never sees it and can't set it.
+const sessionCookie = (id: string, secure: boolean) =>
+  `${secure ? '__Host-' : ''}${AUTH_COOKIE_PREFIX}.site.${encodeURIComponent(id)}`;
+
+const cookieValue = (headers: Headers, name: string) =>
+  (headers.get('cookie') ?? '')
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+
+const seeOther = (location: string, cookie?: string) =>
+  new Response(null, {
+    status: 303,
+    headers: { Location: location, ...(cookie ? { 'Set-Cookie': cookie } : {}) },
+  });
+
+type Opened = { id: string; port: number; localUrl: string };
+
+/**
+ * Serves a site's dev server at `localUrl` on the host, to devices that opened it from Visor's site
+ * list: its address carries a ticket the mirror redeems once for a session cookie of its own.
+ */
 export const openMirror = (
   host: SiteHost,
-  { port, localUrl }: { port: number; localUrl: string },
-  signedIn: SignedIn,
+  { id, port, localUrl }: Opened,
+  tickets: SiteTickets,
 ) => {
   const target = new URL(localUrl).origin;
   const mirror = { origin: '' };
+  const cookie = sessionCookie(id, Boolean(host.tls));
 
-  const listener = listen(host, port, async (request, bun) => {
-    if (!(await signedIn(request.headers, request.signal))) return refused();
+  const signedIn = (request: Request) => {
+    const session = cookieValue(request.headers, cookie);
+
+    return session !== undefined && tickets.admits(id, session);
+  };
+
+  // A redeemed ticket leaves the address, so a reload or a copied link never carries it.
+  const signIn = (request: Request, url: URL, ticket: string) => {
+    url.searchParams.delete(TICKET);
+
+    const clean = `${mirror.origin}${url.pathname}${url.search}`;
+
+    if (tickets.redeem(id, ticket)) {
+      const attributes = `Path=/; Max-Age=${SITE_SESSION_MS / 1000}; HttpOnly; SameSite=Lax`;
+
+      return seeOther(
+        clean,
+        `${cookie}=${tickets.session(id)}; ${attributes}${host.tls ? '; Secure' : ''}`,
+      );
+    }
+
+    return signedIn(request) ? seeOther(clean) : refused();
+  };
+
+  const answer = async (request: Request, bun: Server<Relay>) => {
+    const url = new URL(request.url);
+    const ticket = url.searchParams.get(TICKET);
+
+    if (ticket !== null) return signIn(request, url, ticket);
+
+    if (!signedIn(request)) return refused();
 
     if (request.headers.get('upgrade')?.toLowerCase() === 'websocket')
       return upgrade(request, bun, target);
 
     return forward(request, mirror.origin, target);
+  };
+
+  const listener = listen(host, port, async (request, bun) => {
+    const started = performance.now();
+    const response = await answer(request, bun);
+
+    logger.debug('{id} {method} {path} {status} {ms}ms', {
+      id,
+      method: request.method,
+      path: new URL(request.url).pathname,
+      status: response?.status ?? 101,
+      ms: Math.round(performance.now() - started),
+    });
+
+    return response;
   });
 
   mirror.origin = `${host.tls ? 'https' : 'http'}://${host.hostname}:${listener.port}`;
 
-  return { url: `${mirror.origin}/`, stop: () => listener.stop(true) };
+  return {
+    /** Where a device opens the site, with a fresh ticket that signs it in there. */
+    address: () => `${mirror.origin}/?${TICKET}=${tickets.issue(id)}`,
+    stop: () => listener.stop(true),
+  };
 };
 
 export type Mirror = ReturnType<typeof openMirror>;

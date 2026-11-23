@@ -293,7 +293,7 @@ const UNREACHED = new Set([502, 503, 504]);
 
 /**
  * A proxied name whose server answers, page or not: the proxy routes it, so it's a workspace's
- * service, and an API belongs beside its client.
+ * service. The site list leaves out the ones its workspace names as APIs.
  */
 export const probeRoute = async (
   { host }: ProxyRoute,

@@ -40,6 +40,19 @@ enum SiteLayout: String, CaseIterable, Hashable {
         new MutationObserver(fit).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] });
       })();
       """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+
+  #if DEBUG
+    /// The page's uncaught errors, for the banner over it, since a site that fails in its scripts
+    /// shows nothing at all.
+    static let pageErrors = WKUserScript(
+      source: """
+        (() => {
+          const post = (text) => window.webkit.messageHandlers.\(SiteBrowser.errorHandler).postMessage(String(text));
+          window.addEventListener('error', (event) => post(event.message + (event.filename ? ' (' + event.filename + ':' + event.lineno + ')' : '')));
+          window.addEventListener('unhandledrejection', (event) => post(event.reason));
+        })();
+        """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+  #endif
 }
 
 /// A site open in the app's web view: where it is, what it can go back and forward to, how it lays
@@ -63,7 +76,17 @@ final class SiteBrowser {
   private(set) var canGoForward = false
   private(set) var loading = false
   var problem: String?
+  /// Whether the site's last page was its mirror turning away a device not signed in there.
+  @ObservationIgnored var refused = false
+  /// What's wrong with the page showing: the error status it came with, or in debug builds its latest
+  /// uncaught script error, either of which can leave it blank.
+  var notice: String?
+  #if DEBUG
+    static let errorHandler = "visorSiteError"
+  #endif
   @ObservationIgnored private weak var web: WKWebView?
+  @ObservationIgnored private var client: VisorClient?
+  @ObservationIgnored private var opening: Task<Void, Never>?
   @ObservationIgnored private var watching: [NSKeyValueObservation] = []
 
   init(site: Site, start: URL, layout: SiteLayout) {
@@ -73,9 +96,10 @@ final class SiteBrowser {
     address = start
   }
 
-  /// Shows the first page, signed in to Visor when Visor serves it, as its mirrored dev servers need.
+  /// Shows the first page.
   func attach(_ web: WKWebView, client: VisorClient) {
     self.web = web
+    self.client = client
     watching = [
       web.observe(\.title) { [weak self] web, _ in MainActor.assumeIsolated { self?.title = web.title } },
       web.observe(\.url) { [weak self] web, _ in
@@ -88,30 +112,37 @@ final class SiteBrowser {
       web.observe(\.isLoading) { [weak self] web, _ in MainActor.assumeIsolated { self?.loading = web.isLoading } },
     ]
     lay(web)
+    open()
+  }
 
-    let request = URLRequest(url: start)
+  /// Opens the site at the address Visor lists for it now. A mirrored site's address carries a
+  /// ticket that signs this web view in there, good once and only for a minute, so an older one
+  /// would be turned away.
+  func open() {
+    problem = nil
+    opening?.cancel()
+    opening = Task { [weak self, site, start, client] in
+      let fresh = try? await client?.sites().first { $0.id == site.id }?.address
 
-    // Only Visor's own host gets its session: a typed address is someone else's site.
-    guard start.host() == client.server.origin.host(), let cookie = client.webCookie(for: start) else {
-      web.load(request)
+      guard !Task.isCancelled else { return }
 
-      return
+      self?.web?.load(URLRequest(url: fresh ?? start))
     }
-
-    web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) { web.load(request) }
   }
 
   func back() { web?.goBack() }
 
   func forward() { web?.goForward() }
 
-  /// Loads the page again, or the first page when it never loaded.
+  /// Loads the page again, or opens the site afresh when it never loaded or the site turned this
+  /// web view away.
   func reload() {
     guard let web else { return }
 
     problem = nil
+    notice = nil
 
-    if web.url == nil { web.load(URLRequest(url: start)) } else { web.reload() }
+    if web.url == nil || refused { open() } else { web.reload() }
   }
 
   private func lay(_ web: WKWebView) {
@@ -120,5 +151,9 @@ final class SiteBrowser {
     scripts.removeAllUserScripts()
 
     if layout == .desktop { scripts.addUserScript(SiteLayout.desktopViewport) }
+
+    #if DEBUG
+      scripts.addUserScript(SiteLayout.pageErrors)
+    #endif
   }
 }

@@ -40,6 +40,11 @@ private struct SitePage: View {
           .background(Palette.bg)
         }
       }
+      .safeAreaInset(edge: .top) {
+        if let notice = browser.notice, browser.problem == nil {
+          NoticeBanner(notice: notice) { browser.notice = nil }
+        }
+      }
       .safeAreaInset(edge: .bottom) { SiteBar(browser: browser) }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.hidden, for: .tabBar)
@@ -73,6 +78,25 @@ private struct SitePage: View {
 
       Button("Open in Safari", systemImage: "safari") { openURL(browser.address) }
     }
+  }
+}
+
+/// What's wrong with the page showing, over it, so a page left blank still says why.
+private struct NoticeBanner: View {
+  let notice: String
+  let dismiss: () -> Void
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 8) {
+      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.yellow)
+      Text(notice).font(.mono(11)).lineLimit(4).frame(maxWidth: .infinity, alignment: .leading)
+      Button("Dismiss", systemImage: "xmark", action: dismiss).labelStyle(.iconOnly)
+    }
+    .padding(10)
+    .glassEffect(Palette.glass, in: .rect(cornerRadius: 12))
+    .padding(.horizontal, 12)
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel("Page problem: \(notice)")
   }
 }
 

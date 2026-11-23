@@ -4,8 +4,9 @@ import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '@/server/browser/dev-servers';
 
-import { listSites, siteId } from './list';
-import { type Mirror, openMirror, type SignedIn, type SiteHost } from './mirror';
+import { listSites, shownServers, siteId } from './list';
+import { type Mirror, openMirror, type SiteHost } from './mirror';
+import { createSiteTickets } from './tickets';
 
 const logger = getLogger(['visor', 'sites']);
 
@@ -18,7 +19,6 @@ type SitesOptions = {
   origin: string;
   /** Where the phone reaches Visor while LAN sharing is on. */
   lan?: () => SiteHost | undefined;
-  signedIn: SignedIn;
 };
 
 type Mirrored = { host: SiteHost; localUrl: string; mirror: Mirror };
@@ -27,10 +27,11 @@ type Mirrored = { host: SiteHost; localUrl: string; mirror: Mirror };
  * The sites the owner can open, each running one mirrored where the phone reaches Visor, and the
  * mirrors kept in step with what each look finds.
  */
-export const createSites = ({ devServers, dashboard, origin, lan, signedIn }: SitesOptions) => {
+export const createSites = ({ devServers, dashboard, origin, lan }: SitesOptions) => {
   const own = new URL(origin);
   const here: SiteHost = { address: own.hostname, hostname: own.hostname };
   const mirrors = new Map<string, Mirrored>();
+  const tickets = createSiteTickets();
   let servers = new Map<string, DevServer>();
 
   const stop = (id: string) => {
@@ -43,7 +44,7 @@ export const createSites = ({ devServers, dashboard, origin, lan, signedIn }: Si
       mirrors.set(id, {
         host,
         localUrl: server.url,
-        mirror: openMirror(host, { port: server.port, localUrl: server.url }, signedIn),
+        mirror: openMirror(host, { id, port: server.port, localUrl: server.url }, tickets),
       });
     } catch (error) {
       logger.warn('{id} could not be mirrored for the phone: {error}', { id, error });
@@ -59,24 +60,29 @@ export const createSites = ({ devServers, dashboard, origin, lan, signedIn }: Si
   };
 
   const look = async (signal: AbortSignal) => {
-    const found = (await devServers(signal)).filter(({ port }) => port !== Number(own.port));
+    const [all, conversations] = await Promise.all([devServers(signal), dashboard()]);
+    const items = conversationsOf(conversations);
+
+    const found = shownServers(
+      all.filter(({ port }) => port !== Number(own.port)),
+      items,
+    );
 
     servers = new Map(found.map((server) => [siteId(server.url) ?? server.url, server]));
     mirrorAll(lan?.() ?? here);
 
-    return found;
+    return { found, items };
   };
 
   return {
-    list: async (signal: AbortSignal) =>
-      listSites(
-        await look(signal),
-        conversationsOf(await dashboard()),
-        (id) => mirrors.get(id)?.mirror.url,
-      ),
+    list: async (signal: AbortSignal) => {
+      const { found, items } = await look(signal);
+
+      return listSites(found, items, (id) => mirrors.get(id)?.mirror.address());
+    },
     /** A site's server from the latest look, looking again when that one didn't list it. */
     server: async (id: string, signal: AbortSignal) =>
-      servers.get(id) ?? (await look(signal)).find((server) => siteId(server.url) === id),
+      servers.get(id) ?? (await look(signal)).found.find((server) => siteId(server.url) === id),
     close: () => {
       for (const id of [...mirrors.keys()]) stop(id);
     },

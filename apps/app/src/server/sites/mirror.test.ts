@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from 'bun:test';
 
 import { openMirror, type SiteHost } from './mirror';
+import { createSiteTickets } from './tickets';
 
 type Seen = { url: string; method: string; headers: Headers; body: string };
 
@@ -23,6 +24,8 @@ const site = Bun.serve<undefined>({
       body: await request.text(),
     });
 
+    if (new URL(request.url).pathname === '/plain') return new Response('plain');
+
     return new Response('ok', {
       status: 303,
       headers: [
@@ -43,17 +46,30 @@ const site = Bun.serve<undefined>({
 const HERE: SiteHost = { address: '127.0.0.1', hostname: '127.0.0.1' };
 const localUrl = `http://localhost:${site.port}/`;
 
-const signedIn = async (headers: Headers) =>
-  (headers.get('cookie') ?? '').includes('visor.session_token=');
+const tickets = createSiteTickets();
+const mirror = openMirror(HERE, { id: 'board', port: site.port ?? 0, localUrl }, tickets);
+const origin = new URL(mirror.address()).origin;
 
-const mirror = openMirror(HERE, { port: site.port ?? 0, localUrl }, signedIn);
-const origin = new URL(mirror.url).origin;
-const SESSION = 'visor.session_token=owner';
+// A second site on the same host, whose ticket and session are no good at the first.
+const other = openMirror(HERE, { id: 'other', port: site.port ?? 0, localUrl }, tickets);
 
 afterAll(async () => {
   mirror.stop();
+  other.stop();
   await site.stop(true);
 });
+
+const visit = (address: string, cookie = '') =>
+  fetch(address, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+
+// Opens the address the site list gives, as a device would, for the session cookie it sets.
+const signIn = async (address = mirror.address()) => {
+  const response = await visit(address);
+
+  return response.headers.get('set-cookie')?.split(';')[0] ?? '';
+};
+
+const SESSION = await signIn();
 
 const open = (path: string, init: RequestInit = {}) =>
   fetch(`${origin}${path}`, {
@@ -63,16 +79,50 @@ const open = (path: string, init: RequestInit = {}) =>
   });
 
 test("on this computer a mirror never takes the dev server's own port", () => {
-  expect(new URL(mirror.url).port).not.toBe(String(site.port));
+  expect(new URL(mirror.address()).port).not.toBe(String(site.port));
 });
 
-test("a device without the owner's session is refused, and the site never hears of it", async () => {
+test("a device without the site's session is refused, even with Visor's, and the site never hears of it", async () => {
   seen.length = 0;
 
-  const response = await fetch(`${origin}/`, { headers: { cookie: 'theme=dark' } });
+  const response = await visit(`${origin}/`, 'theme=dark; visor.session_token=owner');
 
   expect(response.status).toBe(401);
   expect(seen).toEqual([]);
+});
+
+test('a ticket signs a device in once, then leaves the address', async () => {
+  seen.length = 0;
+
+  const address = mirror.address();
+  const response = await visit(address);
+
+  expect(response.status).toBe(303);
+  expect(response.headers.get('location')).toBe(`${origin}/`);
+  expect(response.headers.get('set-cookie')).toMatch(
+    /^visor\.site\.board=[^;]+; Path=\/; Max-Age=\d+; HttpOnly; SameSite=Lax$/,
+  );
+  expect((await visit(address)).status).toBe(401);
+  expect(seen).toEqual([]);
+});
+
+test("a site's ticket or session doesn't open another site", async () => {
+  const elsewhere = new URL(other.address());
+
+  expect((await visit(`${origin}/${elsewhere.search}`)).status).toBe(401);
+  expect((await visit(other.address().replace(/\/\?.*/, '/'), SESSION)).status).toBe(401);
+});
+
+test('a used ticket on a signed-in device just leaves the address', async () => {
+  const address = mirror.address();
+
+  await visit(address);
+
+  const response = await visit(address, SESSION);
+
+  expect(response.status).toBe(303);
+  expect(response.headers.get('location')).toBe(`${origin}/`);
+  expect(response.headers.get('set-cookie')).toBeNull();
 });
 
 test("a request reaches the site with its own cookies and headers, and none of Visor's", async () => {
@@ -80,7 +130,7 @@ test("a request reaches the site with its own cookies and headers, and none of V
 
   await open('/orders?page=2', {
     headers: {
-      cookie: `${SESSION}; theme=dark; __Secure-visor.session_token=owner`,
+      cookie: `${SESSION}; theme=dark; __Secure-visor.session_token=owner; visor.session_token=owner`,
       'user-agent': 'Desktop Safari',
       authorization: 'Bearer site-token',
     },
@@ -114,6 +164,13 @@ test("the site's redirects stay on the mirror, and it can't set Visor's cookies"
 
   expect(response.headers.get('location')).toBe(`${origin}/board?tab=1`);
   expect(response.headers.getSetCookie()).toEqual(['session=chell; Path=/; HttpOnly']);
+});
+
+test("a page that doesn't redirect gets no address to go to", async () => {
+  const response = await open('/plain');
+
+  expect(await response.text()).toBe('plain');
+  expect(response.headers.get('location')).toBeNull();
 });
 
 test('live reload carries both ways, with the protocol the page asked for', async () => {

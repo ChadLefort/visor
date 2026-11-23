@@ -28,6 +28,20 @@ const runs = (item: Ticket, id: string, port: number) =>
     ) || item.phone?.some(({ urls }) => urls.some((url) => portOf(url) === port)),
   );
 
+// The owner never opens an API in a browser. A server nothing names as one, like a port Visor
+// found on its own, can't be told apart reliably, so it stays.
+const isApi = (id: string, items: Ticket[]) =>
+  items.some(({ services }) =>
+    services?.some(
+      ({ kind, origin, local }) =>
+        kind === 'api' && [origin, local].some((at) => at && siteId(at) === id),
+    ),
+  );
+
+/** The servers that are sites: every one but the APIs a conversation's workspace runs. */
+export const shownServers = (servers: DevServer[], items: Ticket[]) =>
+  servers.filter((server) => !isApi(siteId(server.url) ?? server.url, items));
+
 const ownerOf = (item: Ticket | undefined) =>
   item ? { owner: { key: item.key, label: `${item.key} · ${item.summary}` } } : {};
 
@@ -61,10 +75,11 @@ const runningSite = (server: DevServer, items: Ticket[], addressOf: Addresses): 
 // What a conversation's worktree started that isn't answering now.
 const stoppedSites = (items: Ticket[], running: Set<string>) =>
   items.flatMap((item) =>
-    (item.services ?? []).flatMap(({ service, origin, local }): Site[] => {
+    (item.services ?? []).flatMap(({ service, origin, local, kind }): Site[] => {
       const id = siteId(origin);
 
-      if (!id || running.has(id) || (local && running.has(siteId(local) ?? ''))) return [];
+      if (!id || kind === 'api' || running.has(id) || (local && running.has(siteId(local) ?? '')))
+        return [];
 
       return [{ id, title: service, localUrl: origin, running: false, ...ownerOf(item) }];
     }),

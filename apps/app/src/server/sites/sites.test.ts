@@ -1,5 +1,7 @@
 import { afterAll, expect, test } from 'bun:test';
 
+import type { Ticket, TicketService } from '@visor/shared/types';
+
 import type { DevServer } from '@/server/browser/dev-servers';
 
 import { createSites } from './sites';
@@ -15,30 +17,58 @@ const board: DevServer = {
   command: 'bun',
 };
 
-const fixture = (origin = 'http://127.0.0.1:3141') => {
+const item = (services: TicketService[]) =>
+  ({ key: 'PROJ-12', summary: 'Checkout keeps the cart', services }) as Ticket;
+
+const fixture = (origin = 'http://127.0.0.1:3141', tickets: Ticket[] = []) => {
   let running = [board];
 
   const sites = createSites({
     devServers: async () => running,
-    dashboard: async () => ({ tickets: [] }),
+    dashboard: async () => ({ tickets }),
     origin,
-    signedIn: async () => true,
   });
 
   return { sites, stopAll: () => (running = []), signal: AbortSignal.timeout(5000) };
 };
 
-test('a running site opens at its mirror, which serves it until the server stops', async () => {
+// A phone holds no session on the Visor that lists the site when it views it as a linked instance,
+// or none the mirror's host would get: the address alone signs it in, once, and then the cookie does.
+const openListed = async (address: string) => {
+  const signIn = await fetch(address, { redirect: 'manual' });
+  const cookie = signIn.headers.get('set-cookie')?.split(';')[0] ?? '';
+  const page = await fetch(signIn.headers.get('location') ?? '', { headers: { cookie } });
+
+  return { page, cookie };
+};
+
+test('a listed address opens its site with no other session, which serves it until it stops', async () => {
   const { sites, stopAll, signal } = fixture();
   const [listed] = await sites.list(signal);
   const address = listed?.address ?? '';
+  const { page, cookie } = await openListed(address);
 
-  expect(await (await fetch(address)).text()).toBe('board');
+  expect(await page.text()).toBe('board');
+  expect((await fetch(address, { redirect: 'manual' })).status).toBe(401);
+
+  const [again] = await sites.list(signal);
+
+  expect(again?.address).not.toBe(address);
+  expect((await openListed(again?.address ?? '')).page.status).toBe(200);
 
   stopAll();
   await sites.list(signal);
 
-  await expect(fetch(address)).rejects.toThrow();
+  await expect(fetch(new URL(address).origin, { headers: { cookie } })).rejects.toThrow();
+  sites.close();
+});
+
+test('an API a workspace runs is neither listed nor mirrored', async () => {
+  const api = item([{ service: 'api', kind: 'api', origin: board.url }]);
+  const { sites, signal } = fixture('http://127.0.0.1:3141', [api]);
+
+  expect(await sites.list(signal)).toEqual([]);
+  expect(await sites.server(`localhost-${board.port}`, signal)).toBeUndefined();
   sites.close();
 });
 
@@ -57,7 +87,6 @@ test('the phone opens sites where it reaches Visor, its LAN name when sharing is
     dashboard: async () => ({ tickets: [] }),
     origin: 'http://127.0.0.1:3141',
     lan: () => lan,
-    signedIn: async () => true,
   });
 
   const [listed] = await sites.list(AbortSignal.timeout(5000));

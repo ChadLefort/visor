@@ -883,7 +883,6 @@ const sitesOf = (core: ApplicationCore, dashboard: () => Promise<Dashboard>) =>
     dashboard,
     origin: core.config.origin,
     lan: core.options.siteHost,
-    signedIn: core.options.signedIn ?? (async () => false),
   });
 
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {

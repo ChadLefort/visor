@@ -4,7 +4,7 @@ import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '@/server/browser/dev-servers';
 
-import { listSites, siteId } from './list';
+import { listSites, shownServers, siteId } from './list';
 
 const server = (url: string, port: number, title = ''): DevServer => ({
   port,
@@ -96,4 +96,32 @@ test('an icon loads through Visor for the phone, and at its own address on this 
 
   expect(site?.icon).toBe('/api/sites/localhost-5173/icon');
   expect(site?.localIcon).toBe('http://localhost:5173/favicon.svg');
+});
+
+test('an API a workspace runs is never a site, running or stopped, and an unnamed server stays', () => {
+  const services = [
+    { service: 'api', kind: 'api' as const, origin: 'http://api.proj-12.shop.localhost' },
+    { service: 'web', kind: 'client' as const, origin: 'http://web.proj-12.shop.localhost' },
+    {
+      service: 'admin-api',
+      kind: 'api' as const,
+      origin: 'http://admin.proj-12.shop.localhost',
+      local: 'http://localhost:4200',
+    },
+  ];
+
+  const servers = shownServers(
+    [
+      server('http://api.proj-12.shop.localhost/', 80),
+      server('http://localhost:4200/', 4200),
+      server('http://localhost:8080/', 8080),
+    ],
+    [item({ services })],
+  );
+
+  expect(servers.map(({ url }) => url)).toEqual(['http://localhost:8080/']);
+  expect(listSites(servers, [item({ services })], mirrored).map(({ id }) => id)).toEqual([
+    'localhost-8080',
+    'web.proj-12.shop.localhost',
+  ]);
 });
