@@ -207,7 +207,7 @@ private struct IslandRunRow: View {
 }
 
 /// One run among several: its ring, title, key and stage, and its time or what it needs.
-private struct RunRow: View {
+private struct LockScreenRunRow: View {
   let run: RunsActivity.Run
   let colors: SurfaceColors
 
@@ -266,7 +266,7 @@ struct ActivityLockScreen: View {
         }
 
         ForEach(state.runs) { run in
-          RunRow(run: run, colors: .theme)
+          LockScreenRunRow(run: run, colors: .theme)
         }
 
         MoreRuns(count: state.more, color: Palette.muted)
