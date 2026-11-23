@@ -32,7 +32,7 @@ final class GitHubTests: DemoTestCase {
 
     XCTAssertTrue(pull.waitForExistence(timeout: 15), "The pull request never loaded")
     shot("github-pull")
-    XCTAssertTrue(reveal(files), "The pull request has no Files changed")
+    XCTAssertTrue(reveal(files, swipes: 8), "The pull request has no Files changed")
     shot("github-pull-checks")
     files.tap()
     XCTAssertTrue(app.navigationBars["Files"].waitForExistence(timeout: 10))
