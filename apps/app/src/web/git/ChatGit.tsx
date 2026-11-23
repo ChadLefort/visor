@@ -4,12 +4,7 @@ import { useStore } from 'zustand';
 
 import { DEFAULT_SCOPE } from '@/web/diff/scopes';
 import { PaneResize } from '@/web/runs/side-panes/SidePane';
-import {
-  fitPaneWidth,
-  SIDE_PANE_MIN,
-  sidePaneRoom,
-  useSidePaneWidth,
-} from '@/web/runs/side-panes/state';
+import { SIDE_PANE_MIN, sidePaneRoom, useSidePaneWidth } from '@/web/runs/side-panes/state';
 
 import { chatGit, chatGitAsked } from './chat-git';
 import { ChatGitPanel, type ChatGitView } from './ChatGitPanel';
@@ -27,9 +22,10 @@ type GitColumnProps = { ticketKey: string; room: number; children: ReactNode };
 
 /** The column at the width the owner dragged it to, resized like the conversation's other panes. */
 const GitColumn: FC<GitColumnProps> = ({ ticketKey, room, children }) => {
-  const max = Math.max(SIDE_PANE_MIN, sidePaneRoom(room));
-  const preferred = fitPaneWidth(useSidePaneWidth('git'), room) ?? SIDE_PANE_MIN;
-  const width = Math.min(Math.max(preferred, SIDE_PANE_MIN), max);
+  const preferred = Math.max(useSidePaneWidth('git') ?? SIDE_PANE_MIN, SIDE_PANE_MIN);
+  // Until the workspace is measured there's nothing to fit, so the column opens at its own width.
+  const max = room > 0 ? Math.max(SIDE_PANE_MIN, sidePaneRoom(room)) : preferred;
+  const width = Math.min(preferred, max);
 
   return (
     <div className="desktop-run-git" style={{ width }}>

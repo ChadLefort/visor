@@ -134,12 +134,14 @@ const HistoryBody: FC<PanelBodyProps> = ({
 
 const POLL_MS = 4000;
 
+const FAILING_POLL_MS = 30_000;
+
 // A poll of a read with nothing to show puts the skeleton back over its error, so a status that
-// never loaded waits for Try again; one that has loaded backs off while it fails.
+// never loaded waits for Try again; one that has loaded polls slowly while it fails.
 const statusPoll = (state: QueryState<GitStatus>) => {
   if (!state.fetchFailureCount) return POLL_MS;
 
-  return state.data ? Math.min(POLL_MS * 2 ** state.fetchFailureCount, 60_000) : false;
+  return state.data ? FAILING_POLL_MS : false;
 };
 
 /** A checkout's Git: its changes to stage and commit, and its history, beside the code or a chat. */
