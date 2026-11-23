@@ -26,8 +26,13 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(waitUntil { self.reading("Cookie").contains("chamber-session=chell") })
     shot("sites-phone")
 
+    // The bar names the page and its host; the layouts are in its menu.
+    XCTAssertTrue(
+      app.navigationBars.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address '")).firstMatch.exists)
+    app.buttons["More"].tap()
     app.buttons["Desktop"].tap()
-    XCTAssertTrue(waitUntil(timeout: 15) { (Int(self.reading("Width")) ?? 0) >= 1000 })
+    // A laptop's window, which the page measures as its own width.
+    XCTAssertTrue(waitUntil(timeout: 15) { self.reading("Width") == "1440" }, "The page measured \(reading("Width"))")
     shot("sites-desktop")
   }
 

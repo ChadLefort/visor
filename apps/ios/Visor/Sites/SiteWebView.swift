@@ -36,6 +36,37 @@ enum SiteLog {
 
 }
 
+/// Holds the site's web view: the screen's size for the phone layout, and for the desktop one a
+/// laptop's width, scaled down to fit the screen's, so the page measures and lays out as on a laptop.
+final class SiteFrame: UIView {
+  static let desktopWidth: CGFloat = 1440
+
+  let web: WKWebView
+  var desktop = false {
+    didSet { if desktop != oldValue { setNeedsLayout() } }
+  }
+
+  init(web: WKWebView) {
+    self.web = web
+    super.init(frame: .zero)
+    addSubview(web)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+
+    let scale = desktop && bounds.width > 0 ? bounds.width / Self.desktopWidth : 1
+
+    web.transform = .identity
+    web.bounds = CGRect(x: 0, y: 0, width: bounds.width / scale, height: bounds.height / scale)
+    web.center = CGPoint(x: bounds.midX, y: bounds.midY)
+    web.transform = CGAffineTransform(scaleX: scale, y: scale)
+  }
+}
+
 /// A site in a web view of its own, laid out as the browser's layout asks.
 struct SiteWebView: UIViewRepresentable {
   let browser: SiteBrowser
@@ -172,7 +203,7 @@ struct SiteWebView: UIViewRepresentable {
 
   func makeCoordinator() -> Coordinator { Coordinator(browser: browser, authority: client.server.authority) }
 
-  func makeUIView(context: Context) -> WKWebView {
+  func makeUIView(context: Context) -> SiteFrame {
     let configuration = WKWebViewConfiguration()
 
     configuration.websiteDataStore = Self.storage
@@ -184,19 +215,30 @@ struct SiteWebView: UIViewRepresentable {
 
     web.navigationDelegate = context.coordinator
     web.allowsBackForwardNavigationGestures = true
+    // The theme's background until the page paints its own, instead of a white flash while it loads.
+    web.isOpaque = false
+    web.backgroundColor = UIColor(Palette.bg)
+    web.scrollView.backgroundColor = UIColor(Palette.bg)
+    web.underPageBackgroundColor = UIColor(Palette.bg)
     #if DEBUG
       web.isInspectable = true
     #endif
     browser.attach(web, client: client)
 
-    return web
+    let frame = SiteFrame(web: web)
+
+    frame.backgroundColor = UIColor(Palette.bg)
+
+    return frame
   }
 
-  func updateUIView(_ web: WKWebView, context: Context) {}
+  func updateUIView(_ frame: SiteFrame, context: Context) {
+    frame.desktop = browser.layout == .desktop
+  }
 
-  static func dismantleUIView(_ web: WKWebView, coordinator: Coordinator) {
+  static func dismantleUIView(_ frame: SiteFrame, coordinator: Coordinator) {
     #if DEBUG
-      web.configuration.userContentController.removeScriptMessageHandler(forName: SiteBrowser.errorHandler)
+      frame.web.configuration.userContentController.removeScriptMessageHandler(forName: SiteBrowser.errorHandler)
     #endif
   }
 }

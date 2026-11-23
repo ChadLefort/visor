@@ -3,7 +3,8 @@ import UIKit
 import VisorKit
 import WebKit
 
-/// How a site lays out: its own phone layout, or its desktop one at desktop width, scaled to fit.
+/// How a site lays out: its own phone layout, or its desktop one in a laptop-sized window scaled to
+/// fit, as `SiteFrame` lays it out.
 enum SiteLayout: String, CaseIterable, Hashable {
   case phone, desktop
 
@@ -20,26 +21,6 @@ enum SiteLayout: String, CaseIterable, Hashable {
     case .desktop: .desktop
     }
   }
-
-  /// WebKit's desktop mode on an iPhone only changes the user agent, so a page asking for the device's
-  /// width would still lay out narrow. This holds its viewport at a desktop width instead.
-  static let desktopViewport = WKUserScript(
-    source: """
-      (() => {
-        const content = 'width=1280';
-        const fit = () => {
-          const metas = document.querySelectorAll('meta[name="viewport"]');
-          if (metas.length === 0 && document.head) {
-            const meta = document.createElement('meta');
-            meta.name = 'viewport';
-            meta.content = content;
-            document.head.append(meta);
-          }
-          metas.forEach((meta) => { if (meta.content !== content) meta.content = content; });
-        };
-        new MutationObserver(fit).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] });
-      })();
-      """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
 
   #if DEBUG
     /// The page's uncaught errors, for the banner over it, since a site that fails in its scripts
@@ -63,9 +44,8 @@ final class SiteBrowser {
   let start: URL
   var layout: SiteLayout {
     didSet {
-      guard layout != oldValue, let web else { return }
+      guard layout != oldValue else { return }
 
-      lay(web)
       reload()
     }
   }
@@ -75,6 +55,8 @@ final class SiteBrowser {
   private(set) var canGoBack = false
   private(set) var canGoForward = false
   private(set) var loading = false
+  /// How far the page has loaded, from 0 to 1, for the line under the bar.
+  private(set) var progress = 0.0
   var problem: String?
   /// The latest certificate answer for this page, for a debug build to show beside a problem.
   var trust: String?
@@ -116,6 +98,9 @@ final class SiteBrowser {
         MainActor.assumeIsolated { self?.canGoForward = web.canGoForward }
       },
       web.observe(\.isLoading) { [weak self] web, _ in MainActor.assumeIsolated { self?.loading = web.isLoading } },
+      web.observe(\.estimatedProgress) { [weak self] web, _ in
+        MainActor.assumeIsolated { self?.progress = web.estimatedProgress }
+      },
     ]
     lay(web)
     open()
@@ -199,8 +184,6 @@ final class SiteBrowser {
     let scripts = web.configuration.userContentController
 
     scripts.removeAllUserScripts()
-
-    if layout == .desktop { scripts.addUserScript(SiteLayout.desktopViewport) }
 
     #if DEBUG
       scripts.addUserScript(SiteLayout.pageErrors)

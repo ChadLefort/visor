@@ -1,8 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// A site inside the app under its own bar: back and forward, the address, which takes another to
-/// open, and the Phone and Desktop layouts, with New, reload, copy and Safari in the menu.
+/// A site inside the app under the navigation bar: its title and host, which take another address to
+/// open, and a menu with back, forward and reload, the Phone and Desktop layouts, New, copy and Safari.
 struct SiteScreen: View {
   @Environment(AppModel.self) private var app
   let site: Site
@@ -54,49 +54,54 @@ private struct SitePage: View {
       .overlay {
         if browser.starting { SiteStart(browser: browser) }
       }
-      .pinnedBar(.top, capsule: false) {
-        if let notice = browser.notice, browser.problem == nil {
-          NoticeBanner(notice: notice) { browser.notice = nil }
+      .overlay(alignment: .top) {
+        VStack(spacing: 8) {
+          if browser.loading {
+            ProgressView(value: browser.progress)
+              .progressViewStyle(.linear)
+              .tint(Palette.accent)
+              .frame(height: 2)
+              .accessibilityLabel("Loading")
+          }
+
+          if let notice = browser.notice, browser.problem == nil {
+            NoticeBanner(notice: notice) { browser.notice = nil }
+          }
         }
       }
-      .pinnedBar(.bottom, capsule: false) { SiteBar(browser: browser) }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.hidden, for: .tabBar)
       .toolbar {
-        ToolbarItem(placement: .principal) {
-          VStack(spacing: 0) {
-            Text(browser.title.flatMap { $0.isEmpty ? nil : $0 } ?? browser.site.title)
-              .font(.subheadline.weight(.semibold)).lineLimit(1)
-
-            if let owner = browser.site.owner {
-              Text(owner.label).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1)
-            }
-          }
-        }
-
+        ToolbarItem(placement: .principal) { SiteTitle(browser: browser) }
         ToolbarItem(placement: .topBarTrailing) { menu }
       }
   }
 
   private var menu: some View {
     Menu("More", systemImage: "ellipsis") {
-      let other: SiteLayout = browser.layout == .phone ? .desktop : .phone
-
-      Button("New", systemImage: "plus") { browser.starting = true }
-
-      Button("View as \(other.title)", systemImage: other == .desktop ? "desktopcomputer" : "iphone") {
-        browser.layout = other
+      ControlGroup {
+        Button("Back", systemImage: "chevron.backward") { browser.back() }.disabled(!browser.canGoBack)
+        Button("Forward", systemImage: "chevron.forward") { browser.forward() }.disabled(!browser.canGoForward)
+        Button("Reload", systemImage: "arrow.clockwise") { browser.reload() }
       }
 
-      Button("Reload", systemImage: "arrow.clockwise") { browser.reload() }
-
-      // The page at the site's own address, which a ticket the mirror spends once would only spoil.
-      Button("Copy address", systemImage: "doc.on.doc") {
-        UIPasteboard.general.url = browser.site.shareable(browser.address)
+      Picker("Layout", systemImage: "rectangle.on.rectangle", selection: $browser.layout) {
+        ForEach(SiteLayout.allCases, id: \.self) { layout in
+          Label(layout.title, systemImage: layout == .desktop ? "desktopcomputer" : "iphone").tag(layout)
+        }
       }
 
-      // Past the app's own link handling, which would open a site's address here again.
-      Button("Open in Safari", systemImage: "safari") { UIApplication.shared.open(browser.address) }
+      Section {
+        Button("New", systemImage: "plus") { browser.starting = true }
+
+        // The page at the site's own address, which a ticket the mirror spends once would only spoil.
+        Button("Copy address", systemImage: "doc.on.doc") {
+          UIPasteboard.general.url = browser.site.shareable(browser.address)
+        }
+
+        // Past the app's own link handling, which would open a site's address here again.
+        Button("Open in Safari", systemImage: "safari") { UIApplication.shared.open(browser.address) }
+      }
     }
   }
 }
@@ -152,56 +157,39 @@ private struct SiteStart: View {
   }
 }
 
-/// Back and forward, where the page is, which a tap turns into a field to type another, and the
-/// layout switch.
-private struct SiteBar: View {
+/// The page's title with its host beneath, in the bar; a tap, or New, turns it into a field to type
+/// another address.
+private struct SiteTitle: View {
   @Bindable var browser: SiteBrowser
   @State private var typed = ""
   @State private var editing = false
   @FocusState private var focused: Bool
 
   var body: some View {
-    HStack(spacing: 8) {
+    Group {
       if editing {
-        field
+        HStack(spacing: 8) {
+          field
 
-        Button("Cancel") { stopEditing() }.labelStyle(.titleOnly)
+          Button("Cancel") { stopEditing() }.font(.subheadline)
+        }
       } else {
-        Button("Back", systemImage: "chevron.backward") { browser.back() }
-          .disabled(!browser.canGoBack)
-
-        Button("Forward", systemImage: "chevron.forward") { browser.forward() }
-          .disabled(!browser.canGoForward)
-
         Button {
           edit(browser.address.absoluteString)
         } label: {
-          HStack(spacing: 6) {
-            Circle().fill(browser.loading ? Palette.yellow : Palette.green).frame(width: 6, height: 6)
+          VStack(spacing: 0) {
+            Text(browser.title.flatMap { $0.isEmpty ? nil : $0 } ?? browser.site.title)
+              .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
             Text(shown).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
           }
-          .padding(.horizontal, 10)
-          .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-          .contentShape(.capsule)
+          .padding(.horizontal, 12)
+          .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .glassEffect(Palette.glass.interactive(), in: .capsule)
         .accessibilityLabel("Address \(shown)")
         .accessibilityHint("Type another address")
-
-        Picker("Layout", selection: $browser.layout) {
-          ForEach(SiteLayout.allCases, id: \.self) { Text($0.title).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .fixedSize()
-        .padding(3)
-        .glassEffect(Palette.glass.interactive(), in: .capsule)
       }
     }
-    .labelStyle(.iconOnly)
-    .buttonStyle(.glass)
-    .padding(.horizontal, 12)
-    .padding(.bottom, 6)
     .onChange(of: browser.starting, initial: true) { _, starting in
       if starting { edit("") }
     }
