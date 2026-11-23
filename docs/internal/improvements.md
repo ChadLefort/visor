@@ -32,16 +32,6 @@ Agree on scope before starting each one.
 
 [Agent VMs with Boxery](experiments/boxery.md): not for coding isolation. Boxery fits parallel desktop work, on a Mac with room for a VM. Try it when a real task needs a GUI the Chrome tools can't drive.
 
-### Basic Git in Visor
-
-Behind the iPhone sites viewer in priority.
-
-- **Changes.** staged and unstaged files, staging per file or per change, then Commit.
-- **History.** commits with a simple graph, each opening in the existing diff viewer.
-- **Both apps.** a web pane the iPhone app hosts, as it does the diff viewer.
-
-The server owns every Git action, through the same sandbox and owner checks as an agent's Git tools. Pierre has no Git package.
-
 ### Proactive agents
 
 Builds on crons and conversations. The pause switch and daily spend cap already cover crons and the heartbeat.
