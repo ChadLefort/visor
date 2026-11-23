@@ -2,19 +2,7 @@
 
 Visor's in-app code editor and Code view, for contributors. It uses CodeMirror 6, Vim bindings, language servers and the app's themes, menus and keys. The app compiles this package's TypeScript source directly; there is no separate build step.
 
-## What it does
-
-| Area         | What you get                                                                                                                                              |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Navigate     | File tree, fuzzy finder, project search and replace, symbol map, breadcrumbs, go to definition, references, call hierarchy, recent files                  |
-| Point agents | Comments on lines or a whole file, sent as one review, with replies and resolving in place. Explain this and Fix this ask about the code under the cursor |
-| Review       | Agent edits show live, with Accept and Reject per change. Compare handles a conflict with what's on disk                                                  |
-| Edit         | Vim, surround, tag renaming, multi-file undo, autosave, format on save, `.editorconfig`, per-language settings, your own Vim mappings                     |
-| Languages    | TypeScript, Rust, Python, Go, JSON, CSS and HTML through language servers, plus `bun lint` errors in the same marks                                       |
-| Layout       | Tabs, two panes, a terminal beside the code, and tests and project tasks run in it                                                                        |
-| Git          | Change markers, preview and revert a change, blame the line, diff the file                                                                                |
-
-The [Code view docs](https://visor.chadlefort.com/docs/using/code/) describe each of these and its keys. Space `?` lists every key in the app.
+The [Code view docs](https://visor.chadlefort.com/docs/using/code/) describe its features and keys. Space `?` lists every key in the app.
 
 ## Where things are
 
@@ -60,33 +48,11 @@ import { EditorHostContext } from '@visor/editor/host';
 </EditorHostContext>;
 ```
 
-The app's host is [`apps/app/src/web/code/editor-host.ts`](../../apps/app/src/web/code/editor-host.ts). It supplies:
-
-| Host field                                              | What it's for                                                   |
-| ------------------------------------------------------- | --------------------------------------------------------------- |
-| `navigation`                                            | Explicit ownership of file opening, arrivals and editor dialogs |
-| `agent`                                                 | Which conversation to ask, asking it, or starting a new chat    |
-| `CommentEditor`, `CommentCard`                          | Writing and showing a comment                                   |
-| `SentCommentCard`, `AgentCommentCard`, `FolderComments` | Comments that have gone to an agent or come from one            |
-| `DiffModal`, `MarkdownPreview`, `OpenInPi`              | A diff, Markdown, and getting to the Code view                  |
-| `watchFolderChanges`                                    | Hearing what changes on disk                                    |
-| `TerminalPane`                                          | A shell in the place of a second editor                         |
+The app's host is [`apps/app/src/web/code/editor-host.ts`](../../apps/app/src/web/code/editor-host.ts). `EditorHost` in `host.tsx` lists what it supplies: navigation, the agent, comment components, diff and Markdown views, folder watching and the terminal pane.
 
 ### Routing and backend
 
-`CodeBrowser` receives view state as props, keeping the router in the app. [`apps/app/src/web/code/CodeRoute.tsx`](../../apps/app/src/web/code/CodeRoute.tsx) drives it from the URL:
-
-```tsx
-<CodeBrowser
-  search={search}
-  navigate={(change) => void navigate({ search: (previous) => ({ ...previous, ...change }) })}
-  folder={folder}
-  folders={folders}
-  close={close}
-  docked={Boolean(docked)}
-  closeDocked={() => setDocked(undefined)}
-/>
-```
+`CodeBrowser` receives view state as props, keeping the router in the app. [`apps/app/src/web/code/CodeRoute.tsx`](../../apps/app/src/web/code/CodeRoute.tsx) drives it from the URL.
 
 The app's `apps/app/src/server/code` backend owns file reads and saves, FFF search and language server processes. It serves only files FFF lists, so Git-ignored files stay out of reach.
 
