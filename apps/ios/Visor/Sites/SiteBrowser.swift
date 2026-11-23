@@ -76,6 +76,8 @@ final class SiteBrowser {
   private(set) var canGoForward = false
   private(set) var loading = false
   var problem: String?
+  /// Whether the problem may be iOS keeping Visor off the local network, which Settings can fix.
+  var localNetwork = false
   /// Whether the site's last page was its mirror turning away a device not signed in there.
   @ObservationIgnored var refused = false
   /// Set while the screen shows its start, an address to type above the sites to open, as New does.
@@ -124,6 +126,7 @@ final class SiteBrowser {
     let page = target ?? start
 
     problem = nil
+    localNetwork = false
     notice = nil
     starting = false
     opening?.cancel()
@@ -134,7 +137,23 @@ final class SiteBrowser {
 
       guard !Task.isCancelled else { return }
 
-      self?.web?.load(URLRequest(url: address ?? page))
+      let destination = address ?? page
+
+      if SiteLoadFailure.isLocal(destination.host() ?? "") { Self.askForLocalNetwork() }
+
+      self?.web?.load(URLRequest(url: destination))
+    }
+  }
+
+  @ObservationIgnored private static let nearby = NearbyBrowser()
+
+  /// iOS asks for Local Network the first time the app itself looks on the network, which reaching
+  /// Visor through another address may never have done. A web view's loads alone may not ask.
+  private static func askForLocalNetwork() {
+    nearby.start()
+    Task {
+      try? await Task.sleep(for: .seconds(5))
+      nearby.stop()
     }
   }
 
@@ -147,6 +166,12 @@ final class SiteBrowser {
     return true
   }
 
+  /// Shows why the page didn't load, over it.
+  func fail(_ failure: SiteLoadFailure) {
+    problem = failure.message
+    localNetwork = failure.localNetwork
+  }
+
   func back() { web?.goBack() }
 
   func forward() { web?.goForward() }
@@ -157,6 +182,7 @@ final class SiteBrowser {
     guard let web else { return }
 
     problem = nil
+    localNetwork = false
     notice = nil
 
     if web.url == nil || refused { open(web.url) } else { web.reload() }

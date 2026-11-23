@@ -34,6 +34,15 @@ private struct SitePage: View {
           } description: {
             Text(problem)
           } actions: {
+            if browser.localNetwork {
+              Button("Open Settings") {
+                if let settings = URL(string: UIApplication.openSettingsURLString) {
+                  UIApplication.shared.open(settings)
+                }
+              }
+              .buttonStyle(.glassProminent)
+            }
+
             Button("Try again") { browser.reload() }.buttonStyle(.glass)
           }
           .background(Palette.bg)

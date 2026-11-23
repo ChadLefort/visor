@@ -1,6 +1,41 @@
+import OSLog
 import SwiftUI
 import VisorKit
 import WebKit
+
+/// Each step of a site's load, in debug builds, for `log stream` against the phone.
+enum SiteLog {
+  #if DEBUG
+    private static let log = Logger(subsystem: "visor", category: "browser")
+  #endif
+
+  // The host and path only: a mirror's address carries a ticket.
+  private static func place(_ url: URL?) -> String {
+    url.map { "\($0.host() ?? "")\($0.port.map { ":\($0)" } ?? "")\($0.path())" } ?? "-"
+  }
+
+  static func step(_ name: String, _ url: URL?) {
+    #if DEBUG
+      log.debug("\(name, privacy: .public) \(place(url), privacy: .public)")
+    #endif
+  }
+
+  static func failed(_ error: NSError, _ url: URL?) {
+    #if DEBUG
+      log.error(
+        "fail \(place(url), privacy: .public) \(error.domain, privacy: .public) \(error.code) \(error.localizedDescription, privacy: .public)"
+      )
+    #endif
+  }
+
+  static func trust(_ host: String, _ disposition: URLSession.AuthChallengeDisposition) {
+    #if DEBUG
+      log.debug(
+        "trust \(host, privacy: .public) \(disposition == .useCredential ? "accepted" : "left to the system", privacy: .public)"
+      )
+    #endif
+  }
+}
 
 /// A site in a web view of its own, laid out as the browser's layout asks.
 struct SiteWebView: UIViewRepresentable {
@@ -10,6 +45,9 @@ struct SiteWebView: UIViewRepresentable {
   final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     let browser: SiteBrowser
     let authority: Data?
+    /// The navigation under way. A cancelled one counts as a failure unless a newer one replaced it.
+    private var current: WKNavigation?
+    private var waiting: Task<Void, Never>?
 
     init(browser: SiteBrowser, authority: Data?) {
       self.browser = browser
@@ -20,8 +58,40 @@ struct SiteWebView: UIViewRepresentable {
       _ webView: WKWebView, decidePolicyFor action: WKNavigationAction, preferences: WKWebpagePreferences
     ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
       preferences.preferredContentMode = browser.layout.contentMode
+      SiteLog.step("decide", action.request.url)
 
       return (.allow, preferences)
+    }
+
+    // A page that doesn't answer in time says so, instead of staying blank.
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+      current = navigation
+      SiteLog.step("start", webView.url)
+      waiting?.cancel()
+      waiting = Task { [weak self, weak webView] in
+        try? await Task.sleep(for: SiteLoadFailure.timeout)
+
+        guard let self, let webView, !Task.isCancelled, current === navigation else { return }
+
+        current = nil
+        webView.stopLoading()
+        SiteLog.step("timed out", webView.url)
+        browser.fail(SiteLoadFailure(timedOutAt: webView.url))
+      }
+    }
+
+    func webView(_ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!) {
+      SiteLog.step("redirect", webView.url)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+      waiting?.cancel()
+      SiteLog.step("commit", webView.url)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+      waiting?.cancel()
+      SiteLog.step("finish", webView.url)
     }
 
     // A site's error page still shows, under a banner that says what went wrong.
@@ -46,26 +116,37 @@ struct SiteWebView: UIViewRepresentable {
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
-      failed(error)
+      failed(navigation, error, webView)
     }
 
     func webView(
       _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error
     ) {
-      failed(error)
+      failed(navigation, error, webView)
     }
 
-    // A load the page itself replaced, like a link tapped while another loads, isn't a failure.
-    private func failed(_ error: any Error) {
-      guard (error as NSError).code != NSURLErrorCancelled else { return }
+    // Only a load a newer one replaced, like a link tapped while another loads, isn't a failure.
+    private func failed(_ navigation: WKNavigation?, _ error: any Error, _ webView: WKWebView) {
+      let error = error as NSError
+      let url = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL) ?? webView.url
 
-      browser.problem = error.localizedDescription
+      SiteLog.failed(error, url)
+
+      guard navigation === current else { return }
+
+      waiting?.cancel()
+      current = nil
+      browser.fail(SiteLoadFailure(error, url: url))
     }
 
     func webView(
       _ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge
     ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-      ServerTrust.answer(challenge, authority: authority)
+      let answer = ServerTrust.answer(challenge, authority: authority)
+
+      SiteLog.trust(challenge.protectionSpace.host, answer.0)
+
+      return answer
     }
   }
 
