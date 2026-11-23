@@ -1,7 +1,7 @@
 import Foundation
 
-/// One file in a unified diff: where it was and is, and its hunks.
-public struct PatchFile: Sendable, Hashable, Identifiable {
+/// One file in a unified diff: where it was and is, how it changed, and its hunks.
+public struct PatchFile: Sendable, Hashable, ChangedFile {
   public struct Line: Sendable, Hashable {
     public enum Kind: Sendable { case context, added, removed, note }
 
@@ -17,7 +17,8 @@ public struct PatchFile: Sendable, Hashable, Identifiable {
   }
 
   public var path: String
-  public var oldPath: String?
+  public var from: String?
+  public var change = "modified"
   public var hunks: [Hunk] = []
 
   public var id: String { path }
@@ -57,7 +58,12 @@ public struct PatchFile: Sendable, Hashable, Identifiable {
         || (file.hunks.isEmpty && (line.hasPrefix("+++ ") || line.hasPrefix("--- ")))
       {
         if line.hasPrefix("rename from ") {
-          file.oldPath = String(line.dropFirst("rename from ".count))
+          file.from = String(line.dropFirst("rename from ".count))
+          file.change = "renamed"
+        } else if line.hasPrefix("new file mode ") {
+          file.change = "added"
+        } else if line.hasPrefix("deleted file mode ") {
+          file.change = "deleted"
         } else if line.hasPrefix("rename to ") {
           file.path = String(line.dropFirst("rename to ".count))
         } else if line.hasPrefix("+++ "), file.hunks.isEmpty, let to = path(line.dropFirst(4), dropping: "b/") {

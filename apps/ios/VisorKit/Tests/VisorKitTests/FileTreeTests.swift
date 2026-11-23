@@ -72,6 +72,44 @@ private func tree(_ paths: [String], changed: [String: String] = [:], folders: [
   #expect(built.rows(open: [], query: "   ").map(\.path) == ["docs", "src"])
 }
 
+@Test func aNewSearchOpensWhatTheLastOneClosed() {
+  let built = tree(["src/lib/x.ts", "src/a.ts", "docs/b.md"])
+  var browsing = FileTree.Browsing(open: ["docs"])
+
+  browsing.query = "x.ts"
+  browsing.toggle("src/lib")
+  #expect(built.rows(browsing).map(\.path) == ["src", "src/lib"])
+  #expect(browsing.open == ["docs"])
+
+  browsing.query = "x.t"
+  #expect(built.rows(browsing).map(\.path) == ["src", "src/lib", "src/lib/x.ts"])
+
+  browsing.query = ""
+  browsing.toggle("src")
+  #expect(browsing.open == ["docs", "src"])
+  #expect(built.rows(browsing).map(\.path) == ["docs", "docs/b.md", "src", "src/lib", "src/a.ts"])
+}
+
+@Test func listsAPatchsFilesByHowTheyChanged() {
+  let patch = """
+    diff --git a/src/a.ts b/src/a.ts
+    new file mode 100644
+    --- /dev/null
+    +++ b/src/a.ts
+    @@ -0,0 +1 @@
+    +a
+    diff --git a/old.md b/docs/new.md
+    rename from old.md
+    rename to docs/new.md
+    """
+  let built = FileTree(changed: PatchFile.parse(patch))
+  let rows = built.rows(FileTree.Browsing(open: built.allFolders))
+
+  #expect(rows.map(\.path) == ["docs", "docs/new.md", "src", "src/a.ts"])
+  #expect(rows.map(\.status) == [nil, "renamed", nil, "added"])
+  #expect(rows.allSatisfy { $0.holdsChanges })
+}
+
 @Test func readsTheEmptyFoldersTheServerLists() throws {
   let read = try JSONDecoder().decode(
     CodeTree.self,

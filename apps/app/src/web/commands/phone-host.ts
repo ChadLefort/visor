@@ -21,8 +21,8 @@ export const PhoneHostSearchSchema = searchSchema({ phone: param(z.literal(true)
  * The iPhone app's editor shows the Code view in a web view under its own bar, and its Changes a
  * conversation's diff (`diff/phone-diff.ts`). There, the page hides the rows that bar stands in for
  * (phone-host.css), lets the app run what the page offers, like Comment on these lines from the
- * iPhone's edit menu, hands comments to the app's own sheets (`code/phone-comments.ts`) and the open
- * or changed files to its title menu (`code/phone-tabs.ts`). Nothing changes anywhere else. The app adds its handler before the page loads, so anything told reaches it.
+ * iPhone's edit menu, hands comments to the app's own sheets (`code/phone-comments.ts`), the open
+ * files to its title menu (`code/phone-tabs.ts`) and the changed ones to its Files sheet. Nothing changes anywhere else. The app adds its handler before the page loads, so anything told reaches it.
  */
 export const createPhoneHost = (win: PhoneWindow) => {
   const bridge = () => win.webkit?.messageHandlers?.visorEditor;

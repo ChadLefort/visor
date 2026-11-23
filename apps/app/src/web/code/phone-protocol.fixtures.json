@@ -157,15 +157,12 @@
       "files": [
         {
           "path": "src/cart.ts",
-          "name": "cart.ts",
-          "folder": "src",
           "change": "modified",
           "added": 3,
           "removed": 2
         },
         {
           "path": "README.md",
-          "name": "README.md",
           "from": "docs/README.md",
           "change": "renamed",
           "added": 0,

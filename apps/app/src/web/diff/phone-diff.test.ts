@@ -59,14 +59,12 @@ const hosted = () => {
   return { ...phone, diff: phoneDiff(client, 'TEST-2', phone.host) };
 };
 
-test('lists each changed file with its folder and how many lines came and went', () => {
+test('lists each changed file with how it changed and how many lines came and went', () => {
   const files = parsePatchFiles(PATCH, { throwOnError: true }).flatMap((item) => item.files);
 
   expect(files.map(changedFile)).toEqual([
     {
       path: 'src/app.ts',
-      name: 'app.ts',
-      folder: 'src',
       from: undefined,
       change: 'modified',
       added: 2,
@@ -74,8 +72,6 @@ test('lists each changed file with its folder and how many lines came and went',
     },
     {
       path: 'docs/new.md',
-      name: 'new.md',
-      folder: 'docs',
       from: 'old.md',
       change: 'renamed',
       added: 0,

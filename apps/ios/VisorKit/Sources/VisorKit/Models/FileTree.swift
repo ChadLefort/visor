@@ -42,6 +42,11 @@ public struct FileTree: Sendable {
     self.init(files: tree.files.map { ($0.path, $0.status) }, folders: tree.folders ?? [])
   }
 
+  /// A diff's changed files, each with how it changed as its status.
+  public init(changed files: [some ChangedFile]) {
+    self.init(files: files.map { ($0.path, $0.change) }, folders: [])
+  }
+
   init(files: [(path: String, status: String?)], folders: [String]) {
     let root = Builder(path: "")
 
@@ -58,7 +63,7 @@ public struct FileTree: Sendable {
   }
 
   /// Every folder's row, as if each were open.
-  var allFolders: Set<String> {
+  public var allFolders: Set<String> {
     var paths = Set<String>()
 
     func walk(_ nodes: [Node]) {
@@ -73,10 +78,15 @@ public struct FileTree: Sendable {
     return paths
   }
 
+  /// The rows to show as the owner left them.
+  public func rows(_ browsing: Browsing) -> [Row] {
+    rows(open: browsing.open, query: browsing.query, closedInSearch: browsing.closedInSearch)
+  }
+
   /// The rows to show: the folders in `open` open, or for a search only what matches and the
   /// folders it sits in, open but for those in `closedInSearch`. A search that matches nothing shows
   /// nothing.
-  public func rows(open: Set<String>, query: String = "", closedInSearch: Set<String> = []) -> [Row] {
+  func rows(open: Set<String>, query: String = "", closedInSearch: Set<String> = []) -> [Row] {
     let search = Self.normalize(query)
 
     guard !search.isEmpty else { return rows(shown: nil, open: open) }
@@ -178,6 +188,31 @@ public struct FileTree: Sendable {
       }
 
       return Node(path: path, name: name, kind: .folder, status: nil, holdsChanges: holdsChanges, children: children)
+    }
+  }
+}
+
+extension FileTree {
+  /// How the owner left a tree: the folders open, what's typed in its search, and the folders closed
+  /// during that search, which open again once the search changes.
+  public struct Browsing: Sendable {
+    public var open: Set<String>
+    public var query = "" {
+      didSet { if query != oldValue { closedInSearch = [] } }
+    }
+    fileprivate var closedInSearch: Set<String> = []
+
+    public init(open: Set<String> = []) { self.open = open }
+
+    public var searching: Bool { !FileTree.normalize(query).isEmpty }
+
+    /// Opens or closes a folder, during a search only until the search changes.
+    public mutating func toggle(_ folder: String) {
+      if searching {
+        closedInSearch.formSymmetricDifference([folder])
+      } else {
+        open.formSymmetricDifference([folder])
+      }
     }
   }
 }

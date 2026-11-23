@@ -28,20 +28,14 @@ const CHANGE: Record<FileDiffMetadata['type'], ChangedFile['change']> = {
   'rename-changed': 'renamed',
 };
 
-/** A changed file as the app lists it: its name over its folder, and how many lines came and went. */
-export const changedFile = (file: FileDiffMetadata): ChangedFile => {
-  const slash = file.name.lastIndexOf('/');
-
-  return {
-    path: file.name,
-    name: file.name.slice(slash + 1),
-    folder: slash > 0 ? file.name.slice(0, slash) : undefined,
-    from: file.prevName === file.name ? undefined : file.prevName,
-    change: CHANGE[file.type],
-    added: file.hunks.reduce((sum, hunk) => sum + hunk.additionLines, 0),
-    removed: file.hunks.reduce((sum, hunk) => sum + hunk.deletionLines, 0),
-  };
-};
+/** A changed file as the app's tree shows it: how it changed and how many lines came and went. */
+export const changedFile = (file: FileDiffMetadata): ChangedFile => ({
+  path: file.name,
+  from: file.prevName === file.name ? undefined : file.prevName,
+  change: CHANGE[file.type],
+  added: file.hunks.reduce((sum, hunk) => sum + hunk.additionLines, 0),
+  removed: file.hunks.reduce((sum, hunk) => sum + hunk.deletionLines, 0),
+});
 
 /** What the diff does at the app's asking: show a file or a thread's lines, compare another way. */
 type DiffActions = {
@@ -53,7 +47,7 @@ type DiffActions = {
 
 /**
  * A conversation's diff as the iPhone app hosts it, one for the page: the app's sheets in place of the
- * comment cards and box, its title menu in place of the file tree, and its own menu for the
+ * comment cards and box, its changed files' tree in place of the page's, and its own menu for the
  * comparison, with the calls the app makes, served once the page is in it.
  */
 export const phoneDiff = (

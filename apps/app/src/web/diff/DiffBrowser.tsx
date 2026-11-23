@@ -99,7 +99,7 @@ export type DiffThread = {
 };
 
 /**
- * An app that draws comments and lists the files itself, like the iPhone app's sheets and title menu.
+ * An app that draws comments and lists the files itself, like the iPhone app's sheets.
  * The diff then marks the lines threads are on, and hands writing and reading them to the app.
  */
 export type DiffSurface = {

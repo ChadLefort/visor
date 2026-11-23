@@ -55,7 +55,8 @@ struct PatchTests {
     #expect(files[0].added == 2)
     #expect(files[0].removed == 1)
     #expect(files[2].hunks.isEmpty)
-    #expect(files[3].oldPath == "a.txt")
+    #expect(files[3].from == "a.txt")
+    #expect(files.map(\.change) == ["modified", "added", "deleted", "renamed"])
 
     let lines = try #require(files[0].hunks.first?.lines)
 

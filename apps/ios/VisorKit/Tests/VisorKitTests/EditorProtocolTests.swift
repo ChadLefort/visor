@@ -37,7 +37,8 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
   case .changes(let report):
     #expect(report.scope == raw["scope"]?.string)
     #expect(report.scopes.map(\.id) == each(raw, "scopes", "id"))
-    #expect(report.files.map(\.name) == each(raw, "files", "name"))
+    #expect(report.files.map(\.path) == each(raw, "files", "path"))
+    #expect(report.files.map(\.change) == each(raw, "files", "change"))
     #expect(report.files.map(\.from) == raw["files"]?.array?.map { $0["from"]?.string })
   case .log(let text): #expect(text == raw["text"]?.string)
   }

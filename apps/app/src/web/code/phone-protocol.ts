@@ -54,11 +54,9 @@ const DiffSideFields = {
   scope: z.optional(DiffScopeSchema),
 };
 
-/** A file the diff changed, for the app's list of them. */
+/** A file the diff changed, for the app's tree of them. */
 const ChangedFileSchema = z.object({
   path: z.string(),
-  name: z.string(),
-  folder: z.optional(z.string()),
   /** Where a renamed file was. */
   from: z.optional(z.string()),
   change: z.enum(['added', 'deleted', 'renamed', 'modified']),
