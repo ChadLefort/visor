@@ -37,6 +37,15 @@ public enum PullReview: String, OpenEnum, Sendable {
   case approved, changes, required, none
 
   public init(unknown: String) { self = .none }
+
+  /// A review's badge as `PULL_REVIEWS` words and colours it.
+  public struct Badge: Decodable, Sendable {
+    public let label: String
+    public let stage: String
+  }
+
+  /// The lists' badge for it; an unreviewed pull request has none.
+  public var badge: Badge? { Contract.shared.pullReviews[rawValue] }
 }
 
 public struct GithubLabel: Decodable, Sendable, Hashable {
@@ -73,10 +82,17 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   public let labels: [GithubLabel]
   public let updatedAt: String
   public let stack: StackPlace?
+  /// A conversation points at it, which only the lists' answer says.
+  public let linked: Bool?
 
   public var id: String { "\(repository)#\(number)" }
   public var updated: Date { ISO8601.date(updatedAt) ?? .distantPast }
   public var conflicts: Bool { state == .open && mergeable == "conflicting" }
+
+  /// Changes requested, failing checks or conflicts, as the web's `needsAttention` reads them.
+  public var needsAttention: Bool {
+    state == .open && !draft && (review == .changes || checks == .failed || conflicts)
+  }
 
   /// Its stage in Visor's colours and what that says, as the server reads them.
   public let stage: String
@@ -103,6 +119,73 @@ public struct GithubPulls: Decodable, Sendable, Hashable {
 
     return order.map { ($0, groups[$0] ?? []) }
   }
+}
+
+/// A row of a pull request list: a pull request, or a stack's gathered under one heading.
+public enum PullEntry: Sendable, Hashable, Identifiable {
+  case pull(GithubPull)
+  case stack(PullStackGroup)
+
+  public var id: String {
+    switch self {
+    case .pull(let pull): pull.id
+    case .stack(let stack): stack.id
+    }
+  }
+}
+
+/// A stack's pull requests in view, top of the stack first.
+public struct PullStackGroup: Sendable, Hashable {
+  public let id: String
+  public let number: Int
+  public let size: Int
+  public let pulls: [GithubPull]
+  /// How its checks stand together, so a failing part shows while it's folded.
+  public let checks: GithubCheckState
+  /// A part needs work, so it opens at first.
+  public let attention: Bool
+}
+
+extension GithubPulls {
+  /// The list with each stack's pull requests gathered where its most recent one would be, top of the
+  /// stack first, as the web's `stackEntries` does; a stack with only one part in view stays a row.
+  public static func entries(_ pulls: [GithubPull]) -> [PullEntry] {
+    let stackId = { (pull: GithubPull) in pull.stack.map { "\(pull.repository)#\($0.number)" } }
+    let members = Dictionary(grouping: pulls.filter { stackId($0) != nil }) { stackId($0) ?? "" }
+    var placed = Set<String>()
+
+    return pulls.compactMap { pull in
+      guard let id = stackId(pull), let stack = pull.stack, let parts = members[id], parts.count > 1 else {
+        return .pull(pull)
+      }
+
+      guard placed.insert(id).inserted else { return nil }
+
+      return .stack(
+        PullStackGroup(
+          id: id, number: stack.number, size: stack.size,
+          pulls: parts.sorted { ($0.stack?.position ?? 0) > ($1.stack?.position ?? 0) },
+          checks: .together(parts.map(\.checks)), attention: parts.contains(where: \.needsAttention)))
+    }
+  }
+}
+
+extension GithubCheckState {
+  /// Several pull requests at once, as the web's `pullsCiState`: a failure or a run still going shows
+  /// first, and one with no runs means the rest can't be called passed.
+  public static func together(_ states: [GithubCheckState]) -> GithubCheckState {
+    let seen = states.filter { $0 != .none }.min { $0.order < $1.order } ?? .none
+
+    if seen == .failed || seen == .running { return seen }
+
+    return states.contains(.none) ? .none : seen
+  }
+}
+
+extension Int {
+  /// A pull request's or issue's number as GitHub writes it, "#1387"; SwiftUI's `Text` would group
+  /// its digits like a count's.
+  public var issueReference: String { "#\(self)" }
 }
 
 /// A check on the head commit. Actions jobs carry their run and job, whose steps and log Visor reads.
@@ -182,6 +265,8 @@ public struct GithubStack: Decodable, Sendable, Hashable {
     public let state: PullState
     public let draft: Bool
     public let position: Int
+    public let stage: String
+    public let statusLabel: String
 
     public var id: Int { number }
   }

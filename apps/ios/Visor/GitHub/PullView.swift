@@ -18,7 +18,7 @@ struct PullView: View {
       if let detail {
         header(detail)
 
-        if let stack = detail.stack, stack.pulls.count > 1 { stackSection(stack) }
+        if let stack = detail.stack { stackSection(stack) }
 
         if !detail.reviewers.isEmpty { reviewers(detail) }
 
@@ -55,7 +55,7 @@ struct PullView: View {
       }
     }
     .listScreen()
-    .navigationTitle(detail.map { "#\(number) \($0.pull.title)" } ?? "#\(number)")
+    .navigationTitle(detail.map { "\(number.issueReference) \($0.pull.title)" } ?? number.issueReference)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
@@ -73,7 +73,7 @@ struct PullView: View {
       }
     }
     .overlay {
-      ResourceStatus(resource: pull, failure: "Can't read #\(number)", ghosted: true)
+      ResourceStatus(resource: pull, failure: "Can't read \(number.issueReference)", ghosted: true)
     }
     .refreshable { await load() }
     .task { await load() }
@@ -115,24 +115,32 @@ struct PullView: View {
   }
 
   private func stackSection(_ stack: GithubStack) -> some View {
-    Section("Stack #\(stack.number) on \(stack.base)") {
-      ForEach(stack.pulls.sorted { $0.position > $1.position }) { part in
+    Section("Stack \(stack.number.issueReference)") {
+      ForEach(stack.pulls.reversed()) { part in
         let current = part.number == number
 
         NavigationLink(value: Route.pull(repository, part.number)) {
-          HStack(spacing: 10) {
-            Text("\(part.position)").font(.mono(12, weight: .bold)).foregroundStyle(
-              current ? Palette.accent : Palette.dim
-            )
-            .frame(width: 18)
+          HStack(alignment: .top, spacing: 10) {
+            StackStep { Text("\(part.position)").font(.mono(11, weight: .bold)) }
+              .accessibilityLabel("Part \(part.position) of \(stack.pulls.count)")
+            PullIcon(part: part).padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
-              Text(part.title).foregroundStyle(Palette.text).lineLimit(1)
-              Text("#\(part.number)\(part.draft ? " · Draft" : "")").font(.caption).foregroundStyle(Palette.dim)
+              Text(part.title).foregroundStyle(current ? Palette.accent : Palette.text).lineLimit(2)
+              (Text(part.number.issueReference) + Text(" · ") + Text(part.branch).font(.mono(11)))
+                .font(.caption).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
             }
           }
         }
         .disabled(current)
+        .accessibilityAddTraits(current ? .isSelected : [])
       }
+
+      HStack(spacing: 10) {
+        StackStep { Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .semibold)) }
+        Text(stack.base).font(.mono(12)).foregroundStyle(Palette.muted)
+      }
+      .accessibilityElement(children: .combine)
+      .accessibilityLabel("Based on \(stack.base)")
     }
     .listRowBackground(Palette.panel)
   }

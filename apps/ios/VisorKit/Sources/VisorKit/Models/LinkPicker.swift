@@ -140,7 +140,9 @@ public struct PullResult: Decodable, Sendable, Hashable {
   }
 
   /// Its repository's name and number, like `bookshop#12`.
-  public var name: String { "\(repository.split(separator: "/").last.map(String.init) ?? repository)#\(number)" }
+  public var name: String {
+    (repository.split(separator: "/").last.map(String.init) ?? repository) + number.issueReference
+  }
 
   /// Its stage and what that says, once GitHub has said where it stands.
   public var status: (label: String, stage: String)? {

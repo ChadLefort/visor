@@ -7,6 +7,10 @@ final class GitHubTests: DemoTestCase {
     XCTAssertTrue(labelled("Loading pull requests").waitForNonExistence(timeout: 15))
     shot("github-pulls")
 
+    // The demo's three web pull requests stack, gathered under their stack's heading.
+    XCTAssertTrue(labelled("Stack #7").exists, "The stack wasn't gathered")
+    XCTAssertTrue(labelled("2 of 3 in stack #7").exists, "A part doesn't say its place in the stack")
+
     let reviews = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reviews'")).firstMatch
 
     reviews.tap()
@@ -45,6 +49,18 @@ final class GitHubTests: DemoTestCase {
     XCTAssertTrue(waitUntil(account, "isSelected == true"))
     shot("github-files-tree")
     app.buttons["Close"].firstMatch.tap()
+
+    // Each of the stack's parts opens its own page.
+    visit("visor://github/aperture/test-chambers/pull/121")
+
+    let top = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Show saved carts")).firstMatch
+
+    XCTAssertTrue(reveal(top), "The pull request's stack is missing")
+    shot("github-pull-stack")
+    top.tap()
+    XCTAssertTrue(
+      app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH '#124 '")).firstMatch
+        .waitForExistence(timeout: 15), "The stack's top part never opened")
 
     visit("visor://github/aperture/test-chambers/runs/9001")
 

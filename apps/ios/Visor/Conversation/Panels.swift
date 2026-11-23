@@ -320,7 +320,8 @@ struct TicketDetailsView: View {
 
         ForEach(ticket.pulls, id: \.url) { pull in
           let repository = PullRequestURL.parts(pull.url).map { "\($0.owner)/\($0.name)" }
-          let row = linkRow(LinkKind.pull.symbol, LinkKind.pull.tint, "#\(pull.number)", repository, mono: true)
+          let row = linkRow(
+            LinkKind.pull.symbol, LinkKind.pull.tint, pull.number.issueReference, repository, mono: true)
 
           if let page = pullPage(pull.url) {
             NavigationLink(value: page) { row }

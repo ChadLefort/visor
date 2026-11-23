@@ -44,6 +44,7 @@ struct Contract: Decodable, Sendable {
   let jiraInterval: JiraInterval
   let slashCommands: [String: SlashCommandWords]
   let reviewerStates: [String]
+  let pullReviews: [String: PullReview.Badge]
   let shimmer: ThinkingLabel.Shimmer
   let instanceIcons: [String]
   let notifications: NotificationButtons

@@ -30,45 +30,39 @@ struct GithubView: View {
 
       if tab == .actions ? runsRead.loading : pullsRead.loading {
         Section {
-          if tab == .actions {
-            ForEach(Array(GhostSamples.runs.enumerated()), id: \.offset) { index, run in
-              ActionsRunRow(run: run).ghostRow(index, label: "Loading runs")
-            }
-          } else {
-            ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
-              PullRow(pull: pull).ghostRow(index, label: "Loading pull requests")
+          RepositoryHeading(name: "visor/app", count: 5).ghost()
+
+          Group {
+            if tab == .actions {
+              ForEach(Array(GhostSamples.runs.enumerated()), id: \.offset) { index, run in
+                ActionsRunRow(run: run).ghostRow(index, label: "Loading runs")
+              }
+            } else {
+              ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
+                PullRow(pull: pull).ghostRow(index, label: "Loading pull requests")
+              }
             }
           }
-        } header: {
-          RepositoryHeader(name: "visor/app", count: 5).ghost()
+          .listRowBackground(Palette.panel)
         }
-        .listRowBackground(Palette.panel)
       }
 
       if tab == .actions {
         ForEach(byRepository(shownRuns), id: \.repository) { group in
-          Section {
+          RepositoryCard(name: group.repository, count: group.runs.count) {
             ForEach(group.runs) { ActionsRunRow(run: $0) }
-          } header: {
-            RepositoryHeader(name: group.repository, count: group.runs.count)
           }
-          .listRowBackground(Palette.panel)
         }
       } else {
         ForEach(GithubPulls.byRepository(shownPulls), id: \.repository) { group in
-          Section {
-            ForEach(group.pulls) { pull in
-              NavigationLink(value: Route.pull(pull.repository, pull.number)) { PullRow(pull: pull) }
-                .swipeActions {
-                  if let link = URL(string: pull.url) {
-                    Link(destination: link) { Label("GitHub", systemImage: "safari") }.tint(Palette.blue)
-                  }
-                }
+          RepositoryCard(name: group.repository, count: group.pulls.count) {
+            ForEach(GithubPulls.entries(group.pulls)) { entry in
+              switch entry {
+              case .pull(let pull): PullLink(pull: pull)
+              case .stack(let stack): StackRows(stack: stack)
+              }
             }
-          } header: {
-            RepositoryHeader(name: group.repository, count: group.pulls.count)
           }
-          .listRowBackground(Palette.panel)
         }
       }
     }
@@ -99,7 +93,7 @@ struct GithubView: View {
     return typed.isEmpty
       ? source
       : source.filter { pull in
-        ([pull.title, pull.repository, pull.branch, "#\(pull.number)"] + pull.labels.map(\.name))
+        ([pull.title, pull.repository, pull.branch, pull.number.issueReference] + pull.labels.map(\.name))
           .contains { $0.localizedStandardContains(typed) }
       }
   }
@@ -164,39 +158,145 @@ struct GithubView: View {
   }
 }
 
-/// A repository's heading over its pull requests or runs.
-private struct RepositoryHeader: View {
+/// A repository's card, as the web's: its name and count heading the card, its rows below.
+private struct RepositoryCard<Rows: View>: View {
+  let name: String
+  let count: Int
+  @ViewBuilder let rows: Rows
+
+  var body: some View {
+    Section {
+      RepositoryHeading(name: name, count: count)
+      rows.listRowBackground(Palette.panel)
+    }
+  }
+}
+
+/// A repository's name and count, the first row of its card.
+private struct RepositoryHeading: View {
   let name: String
   let count: Int
 
   var body: some View {
-    HStack(spacing: 6) {
-      Image(systemName: "book.closed")
-      Text(name).font(.mono(13)).textCase(nil)
+    HStack(spacing: 8) {
+      Image(systemName: "book.closed").foregroundStyle(Palette.muted)
+      Text(name).font(.mono(13)).foregroundStyle(Palette.text).lineLimit(1)
       Text("\(count)").font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
     }
+    .font(.subheadline)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
+    .listRowBackground(Palette.panelDark)
   }
 }
 
 /// A pull request's state as GitHub draws it: open in its review's colour, a draft grey, merged
 /// purple, closed or conflicting red.
 struct PullIcon: View {
-  let pull: GithubPull
+  let state: PullState
+  let stage: String
+  let label: String
+
+  init(pull: GithubPull) {
+    state = pull.state
+    stage = pull.conflicts ? "stopped" : pull.stage
+    label = pull.conflicts ? "\(pull.statusLabel), conflicts with the base branch" : pull.statusLabel
+  }
+
+  init(part: GithubStack.Part) {
+    state = part.state
+    stage = part.stage
+    label = part.statusLabel
+  }
 
   var body: some View {
     Image(
-      systemName: pull.state == .merged
-        ? "arrow.triangle.merge" : pull.state == .closed ? "xmark.circle" : "arrow.triangle.pull"
+      systemName: state == .merged ? "arrow.triangle.merge" : state == .closed ? "xmark.circle" : "arrow.triangle.pull"
     )
     .font(.system(size: 16, weight: .semibold))
-    .foregroundStyle(Palette.stage(pull.conflicts ? "stopped" : pull.stage))
+    .foregroundStyle(Palette.stage(stage))
     .frame(width: 22)
-    .accessibilityLabel(pull.conflicts ? "\(pull.statusLabel), conflicts with the base branch" : pull.statusLabel)
+    .accessibilityLabel(label)
   }
 }
 
-/// A pull request as the lists show it: its state, title, number, author and branch, labels, and its
-/// review and checks on the right.
+/// A pull request's row, opening its page, with GitHub a swipe away.
+private struct PullLink: View {
+  let pull: GithubPull
+
+  var body: some View {
+    NavigationLink(value: Route.pull(pull.repository, pull.number)) { PullRow(pull: pull) }
+      .swipeActions {
+        if let link = URL(string: pull.url) {
+          Link(destination: link) { Label("GitHub", systemImage: "safari") }.tint(Palette.blue)
+        }
+      }
+  }
+}
+
+/// A stack's pull requests under one heading, as the web's `StackGroup`: folded unless a part needs
+/// work, and opened, each part with its place in the stack, top first, down to the branch it targets.
+private struct StackRows: View {
+  let stack: PullStackGroup
+  @State private var expanded: Bool
+
+  init(stack: PullStackGroup) {
+    self.stack = stack
+    _expanded = State(initialValue: stack.attention)
+  }
+
+  var body: some View {
+    DisclosureGroup(isExpanded: $expanded.animation(.snappy)) {
+      ForEach(stack.pulls) { pull in
+        HStack(alignment: .top, spacing: 8) {
+          if let position = pull.stack?.position {
+            StackStep { Text("\(position)").font(.mono(11, weight: .bold)) }
+              .accessibilityLabel("Part \(position) of \(stack.size)")
+          }
+
+          PullLink(pull: pull)
+        }
+      }
+
+      if stack.pulls.last?.stack?.position == 1, let base = stack.pulls.last?.base {
+        HStack(spacing: 8) {
+          StackStep { Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .semibold)) }
+          Text(base).font(.mono(12)).foregroundStyle(Palette.muted)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Palette.panelLight, in: .rect(cornerRadius: 4))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Based on \(base)")
+      }
+    } label: {
+      HStack(spacing: 8) {
+        Image(systemName: "square.stack.3d.up").foregroundStyle(Palette.muted)
+        Text("Stack \(stack.number.issueReference)").foregroundStyle(Palette.text)
+        Text(stack.pulls.count == stack.size ? "\(stack.size)" : "\(stack.pulls.count) of \(stack.size)")
+          .font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
+        CheckMark(state: stack.checks, size: 13)
+      }
+      .font(.subheadline.weight(.medium))
+    }
+    .tint(Palette.dim)
+  }
+}
+
+/// A stop on a stack's timeline: a part's place, or the base branch at its foot.
+struct StackStep<Mark: View>: View {
+  @ViewBuilder let mark: Mark
+
+  var body: some View {
+    mark.foregroundStyle(Palette.muted)
+      .frame(width: 20, height: 20)
+      .background(Palette.panelLight, in: .circle)
+      .padding(.top, 2)
+  }
+}
+
+/// A pull request as the web's list rows show it: its state, title, number, author and branch, when
+/// it changed and its place in a stack, its labels, then whether a chat links it, its review and its
+/// checks.
 struct PullRow: View {
   let pull: GithubPull
 
@@ -205,37 +305,29 @@ struct PullRow: View {
       PullIcon(pull: pull).padding(.top, 2)
 
       VStack(alignment: .leading, spacing: 4) {
-        Text(pull.title).foregroundStyle(Palette.text).lineLimit(2)
+        Text(pull.title).fontWeight(.medium).foregroundStyle(Palette.text).lineLimit(2)
 
-        HStack(spacing: 6) {
-          Text("#\(pull.number)").font(.mono(12))
-          Text(pull.author)
+        (Text(pull.number.issueReference) + Text(" · \(pull.author) · ") + Text(pull.branch).font(.mono(11)))
+          .font(.caption)
+          .foregroundStyle(Palette.muted)
+          .lineLimit(1)
+          .truncationMode(.middle)
+
+        HStack(spacing: 8) {
+          Text("updated \(pull.updated.ago)")
 
           if let stack = pull.stack {
-            HStack(spacing: 2) {
-              Image(systemName: "square.stack.3d.up")
-              Text("\(stack.position)/\(stack.size)")
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(stack.position) of \(stack.size) in stack #\(stack.number)")
+            Label("Stack \(stack.position) of \(stack.size)", systemImage: "square.stack.3d.up")
+              .labelStyle(.titleAndIcon)
+              .accessibilityLabel("\(stack.position) of \(stack.size) in stack \(stack.number.issueReference)")
           }
-
-          Text(pull.updated.ago)
         }
         .font(.caption)
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
 
-        Text(pull.branch).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
-
-        if review != nil || !pull.labels.isEmpty {
+        if !pull.labels.isEmpty {
           WrappingRow(spacing: 6) {
-            if let review {
-              Text(review.text).font(.caption2.weight(.semibold)).foregroundStyle(Palette.stage(review.stage))
-                .lineLimit(1).fixedSize()
-                .padding(.vertical, 2)
-            }
-
             ForEach(pull.labels, id: \.name) { label in
               HStack(spacing: 4) {
                 Circle().fill(label.color.flatMap { Color(hexString: $0) } ?? Palette.dim).frame(width: 7, height: 7)
@@ -250,20 +342,28 @@ struct PullRow: View {
             }
           }
         }
+
+        HStack(spacing: 10) {
+          if pull.linked == true {
+            Image(systemName: "link").foregroundStyle(Palette.accent).accessibilityLabel("Linked to a chat")
+          }
+
+          if pull.mergeable == "conflicting" { badge("Conflicts", stage: "stopped") }
+
+          if let review = pull.review.badge { badge(review.label, stage: review.stage) }
+
+          CheckMark(state: pull.checks)
+        }
+        .padding(.top, 2)
       }
-
-      Spacer(minLength: 4)
-
-      CheckMark(state: pull.checks).padding(.top, 2)
     }
     .padding(.vertical, 2)
   }
 
-  // Conflicts block the merge whatever the review says, so they show first.
-  private var review: (text: String, stage: String)? {
-    if pull.conflicts { return ("Conflicts", "stopped") }
-
-    return pull.state == .open && !pull.draft && pull.review != .none ? (pull.statusLabel, pull.stage) : nil
+  private func badge(_ label: String, stage: String) -> some View {
+    Text(label).font(.caption.weight(.semibold)).lineLimit(1)
+      .padding(.horizontal, 8).padding(.vertical, 3)
+      .stageColors(stage)
   }
 }
 

@@ -5888,6 +5888,20 @@
     "changes",
     "commented"
   ],
+  "pullReviews": {
+    "required": {
+      "label": "Review required",
+      "stage": "review"
+    },
+    "changes": {
+      "label": "Changes requested",
+      "stage": "changes"
+    },
+    "approved": {
+      "label": "Approved",
+      "stage": "approved"
+    }
+  },
   "shimmer": {
     "periodMs": 2800,
     "staggerMs": 60,

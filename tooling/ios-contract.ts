@@ -18,6 +18,7 @@ import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
+import { PULL_REVIEWS } from '@visor/shared/github-stage';
 import { GREETING_HOURS } from '@visor/shared/greeting';
 import {
   HEARTBEAT_DEFAULTS,
@@ -240,6 +241,7 @@ export const iosContract = () =>
       jiraInterval: jiraInterval(),
       slashCommands: SLASH_COMMANDS,
       reviewerStates: GithubReviewerSchema.shape.state.options,
+      pullReviews: PULL_REVIEWS,
       shimmer: WORKING_SHIMMER,
       // What the app reads for itself before any Visor answers: the badges a nearby one may advertise,
       // the buttons on each kind of notification the server sends, and where generate_image says it

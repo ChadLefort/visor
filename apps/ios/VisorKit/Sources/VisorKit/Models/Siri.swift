@@ -57,7 +57,8 @@ public enum SearchItems {
 
         return SearchItem(
           kind: .pullRequest, id: id, title: ticket.summary,
-          subtitle: (["\(name)#\(pull.number)"] + [ticket.shownKey].compactMap { $0 }).joined(separator: " · "),
+          subtitle: ([name + pull.number.issueReference] + [ticket.shownKey].compactMap { $0 }).joined(
+            separator: " · "),
           text: [ticket.branch, pull.url].compactMap { $0 }.joined(separator: "\n"),
           synonyms: ["pull request \(pull.number)", "PR \(pull.number)"],
           link: .pull(repository: repository, number: pull.number), due: nil)

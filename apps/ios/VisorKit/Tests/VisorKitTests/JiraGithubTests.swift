@@ -144,3 +144,46 @@ private struct BacklogCase: Decodable {
   #expect(highlight.tokens(line: 1, text: "added later") == [.init(text: "added later", color: "#abb2bf", style: 0)])
   #expect(highlight.tokens(line: 9, text: "x") == nil)
 }
+
+private struct StackEntriesCase: Decodable {
+  struct Entry: Decodable, Equatable {
+    var pull: Int?
+    var stack: Int?
+    var size: Int?
+    var pulls: [Int]?
+    var checks: String?
+    var attention: Bool?
+  }
+
+  let name: String
+  let pulls: [GithubPull]
+  let entries: [Entry]
+}
+
+@Test func gathersStacksAsTheWebDoes() throws {
+  let file = try sharedFixture(
+    "apps/app/src/web/github/stack-entries.fixtures.json", as: [String: [StackEntriesCase]].self)
+  let cases = try #require(file["cases"])
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    let entries = GithubPulls.entries(item.pulls).map { entry -> StackEntriesCase.Entry in
+      switch entry {
+      case .pull(let pull): .init(pull: pull.number)
+      case .stack(let stack):
+        .init(
+          stack: stack.number, size: stack.size, pulls: stack.pulls.map(\.number), checks: stack.checks.rawValue,
+          attention: stack.attention)
+      }
+    }
+
+    #expect(entries == item.entries, "\(item.name)")
+  }
+}
+
+@Test func writesPullNumbersAsGitHubDoesNotAsCounts() {
+  #expect(1387.issueReference == "#1387")
+  #expect(PullReview.approved.badge?.label == "Approved")
+  #expect(PullReview.none.badge == nil)
+}
