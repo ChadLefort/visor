@@ -12,7 +12,7 @@ final class CodeTests: DemoTestCase {
 
     let changed = app.buttons.matching(NSPredicate(format: "label CONTAINS 'index.html'")).firstMatch
 
-    XCTAssertTrue(changed.waitForExistence(timeout: 5))
+    XCTAssertTrue(reveal(changed).waitForExistence(timeout: 10))
     shot("code-files")
     changed.tap()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 20))
@@ -101,8 +101,7 @@ final class CodeTests: DemoTestCase {
     let source = app.buttons["folder:src"]
     let nested = app.buttons["file:src/greeting.ts"]
 
-    XCTAssertTrue(app.staticTexts["Files"].waitForExistence(timeout: 10))
-    reveal(source)
+    XCTAssertTrue(reveal(source).waitForExistence(timeout: 10))
     // Closed until the owner opens it, unless an earlier run left it open.
     if source.value as? String == "Expanded" { source.tap() }
     XCTAssertFalse(nested.waitForExistence(timeout: 1))

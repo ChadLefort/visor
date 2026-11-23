@@ -444,7 +444,7 @@ enum FileIcon {
     switch status {
     case "modified", "renamed": Palette.yellow
     case "untracked", "added": Palette.green
-    case "deleted": Palette.red
+    case "deleted", "conflicted": Palette.red
     default: base
     }
   }
@@ -456,6 +456,7 @@ enum FileIcon {
     case "added": "A"
     case "deleted": "D"
     case "renamed": "R"
+    case "conflicted": "!"
     default: String(status.prefix(1)).uppercased()
     }
   }

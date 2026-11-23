@@ -59,6 +59,7 @@ struct GitFileScreen: View {
         .padding(.bottom, 6)
       }
       .onChange(of: side) { page.showSide(side) }
+      .onChange(of: page.gitFile) { Task { await git.refresh(client) } }
       .safeAreaInset(edge: .bottom) {
         GitActionBar {
           if !isStaged {
@@ -77,7 +78,6 @@ struct GitFileScreen: View {
         }
         .disabled(git.working)
       }
-      .gitPrompts(git, client: client)
   }
 
   private var subtitle: String {

@@ -18,7 +18,7 @@ final class GitModel {
   private var readingHistory = false
   /// An action waiting on the owner: its preview to confirm, or an agent working in the checkout.
   var pending: Pending?
-  /// The last action that moved history, until the toast goes.
+  /// What the last action did, with its undo entry when it moved history, until the toast goes.
   var undo: Undone?
   /// Why the last action didn't happen, for an alert.
   var failure: String?
@@ -40,12 +40,9 @@ final class GitModel {
 
     let id = UUID()
     let action: GitAction
+    /// The preview's token, which a run past a working agent still needs.
+    let confirm: String?
     let reason: Reason
-    var confirm: String? {
-      if case .preview(let preview) = reason { return preview.confirm }
-
-      return nil
-    }
   }
 
   enum Opening: Hashable, Identifiable {
@@ -56,8 +53,10 @@ final class GitModel {
   }
 
   struct Undone: Identifiable, Equatable {
-    let id: String
+    let id = UUID()
     let message: String
+    /// The undo entry, when the action moved history.
+    let entry: String?
   }
 
   init(target: GitTarget) { self.target = target }
@@ -108,7 +107,7 @@ final class GitModel {
     await send(GitActionRequest(action: action), client)
   }
 
-  /// Previews an action, then runs it at once when it loses nothing and stops nowhere, or asks first.
+  /// Previews an action for the owner to confirm.
   func ask(_ action: GitAction, _ client: VisorClient?) async {
     guard let client else { return }
 
@@ -118,13 +117,7 @@ final class GitModel {
     do {
       let preview = try await client.gitPreview(target, action)
 
-      if preview.refused == nil, preview.confirm == nil, preview.lost.isEmpty, preview.conflicts?.isEmpty ?? true,
-        preview.alternatives.isEmpty
-      {
-        await send(GitActionRequest(action: action), client)
-      } else {
-        pending = Pending(action: action, reason: .preview(preview))
-      }
+      pending = Pending(action: action, confirm: preview.confirm, reason: .preview(preview))
     } catch {
       failure = VisorError.reaching(client.host, failed: error)?.message
     }
@@ -143,7 +136,21 @@ final class GitModel {
     defer { working = false }
 
     do {
-      handle(try await client.gitRun(target, request), of: request)
+      switch try await client.gitRun(target, request) {
+      case .done(let message, let entry):
+        undo = Undone(message: message, entry: entry)
+      case .refused("agent-running", _):
+        pending = Pending(action: request.action, confirm: request.confirm, reason: .agents)
+      case .refused("confirm", _), .refused("changed", _):
+        // The checkout moved since its preview, or it needs one: preview it afresh.
+        working = false
+        await ask(request.action, client)
+      case .refused(_, let message), .failed(let message, _):
+        failure = message
+      case .stopped:
+        // The status shows the operation and its conflicts.
+        break
+      }
     } catch {
       failure = VisorError.reaching(client.host, failed: error)?.message
     }
@@ -151,27 +158,13 @@ final class GitModel {
     await moved(client)
   }
 
-  private func handle(_ result: GitActionResult, of request: GitActionRequest) {
-    switch result {
-    case .done(let message, let entry):
-      undo = entry.map { Undone(id: $0, message: message) }
-    case .refused("agent-running", _):
-      pending = Pending(action: request.action, reason: .agents)
-    case .refused(_, let message), .failed(let message, _):
-      failure = message
-    case .stopped:
-      // The status shows the operation and its conflicts.
-      break
-    }
-  }
-
   func undo(_ client: VisorClient?) async {
-    guard let client, let entry = undo else { return }
+    guard let client, let entry = undo?.entry else { return }
 
     undo = nil
 
     do {
-      switch try await client.gitUndo(target, entry: entry.id) {
+      switch try await client.gitUndo(target, entry: entry) {
       case .done: break
       case let result: failure = result.message
       }

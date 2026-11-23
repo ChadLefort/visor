@@ -7,6 +7,7 @@ import VisorKit
 /// the review.
 struct ChatGitScreen: View {
   @Environment(ConversationModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
   @State private var diff: EditorBridge
   @State private var git: GitModel
   @State private var mode = GitMode.changes
@@ -29,7 +30,27 @@ struct ChatGitScreen: View {
     .navigationTitle("Git")
     .navigationSubtitle(model.ticket?.summary ?? "")
     .navigationBarTitleDisplayMode(.inline)
-    .safeAreaInset(edge: .top) { GitModePicker(mode: $mode, modes: [.changes, .history], git: git) }
+    .safeAreaInset(edge: .top) {
+      VStack(spacing: 0) {
+        GitModePicker(mode: $mode, modes: [.changes, .history], git: git)
+
+        if let operation = git.status.value?.operation {
+          GitOperationBanner(git: git, operation: operation, client: model.client)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(Palette.panel, in: .rect(cornerRadius: 16))
+            .padding(.horizontal, 16)
+            .padding(.bottom, 6)
+        }
+      }
+    }
+    // Asking Visor messages this chat, so the chat shows what it does.
+    .onChange(of: git.asked) {
+      guard git.asked != nil else { return }
+
+      git.asked = nil
+      dismiss()
+    }
     .toolbar(.hidden, for: .tabBar)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
@@ -54,6 +75,12 @@ struct ChatGitScreen: View {
         }
       }
     }
+    .sheet(isPresented: $picking) {
+      if let changes = diff.changes {
+        ChangedFilesSheet(files: changes.files, current: changes.active, pick: diff.showFile)
+      }
+    }
+    .commentSheets(diff)
     .gitPrompts(git, client: model.client)
     .gitDestinations(git, client: model.client)
     .task { await git.refresh(model.client) }
@@ -74,12 +101,6 @@ struct ChatGitScreen: View {
       }
     }
     .bridgeProbes(diff)
-    .sheet(isPresented: $picking) {
-      if let changes = diff.changes {
-        ChangedFilesSheet(files: changes.files, current: changes.active, pick: diff.showFile)
-      }
-    }
-    .commentSheets(diff)
     .safeAreaInset(edge: .bottom) {
       if diff.ready {
         GitActionBar {
@@ -94,6 +115,7 @@ struct ChatGitScreen: View {
       }
     }
     .onChange(of: git.status.value) { Task { await diff.refresh() } }
+    .onChange(of: diff.changes) { Task { await git.refresh(model.client) } }
   }
 
   private func sendReview() {

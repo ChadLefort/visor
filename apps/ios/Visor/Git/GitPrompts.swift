@@ -262,7 +262,9 @@ private struct GitUndoToast: View {
   var body: some View {
     HStack(spacing: 12) {
       Text(undo.message).font(.subheadline).foregroundStyle(Palette.text).lineLimit(2)
-      Button("Undo", action: action).font(.subheadline.weight(.semibold)).tint(Palette.accent)
+      if undo.entry != nil {
+        Button("Undo", action: action).font(.subheadline.weight(.semibold)).tint(Palette.accent)
+      }
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 12)

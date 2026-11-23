@@ -80,7 +80,7 @@ struct GitHistoryRow: View {
 
   private var byline: String {
     let first = row.author.name.split(separator: " ").first.map(String.init) ?? row.author.name
-    let date = (try? Date(row.date, strategy: .iso8601)).map {
+    let date = ISO8601.date(row.date).map {
       $0.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
     }
 
