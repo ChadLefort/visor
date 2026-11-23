@@ -494,7 +494,7 @@ export const fixtureSheetEntities = (now = Date.now()): FrameEntity[] => {
     entity({
       id: 'person.resident',
       kind: 'person',
-      name: 'Chad',
+      name: 'Chell',
       state: 'home',
       since: ago(150),
       battery: 76,

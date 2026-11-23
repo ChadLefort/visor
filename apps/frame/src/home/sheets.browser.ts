@@ -99,9 +99,9 @@ test('a door, a person and a scene show their state, and the scene runs', async 
   await page.mouse.click(40, 760);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await expect(card(page, 'Chad')).toContainText(/Home since 12:30\sPM/);
-  await card(page, 'Chad').getByRole('button', { name: 'Chad settings' }).tap();
-  await expect(page.getByRole('dialog', { name: 'Chad' })).toContainText('76% battery');
+  await expect(card(page, 'Chell')).toContainText(/Home since 12:30\sPM/);
+  await card(page, 'Chell').getByRole('button', { name: 'Chell settings' }).tap();
+  await expect(page.getByRole('dialog', { name: 'Chell' })).toContainText('76% battery');
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).tap();
 
   await card(page, 'Movie Night').getByRole('button', { name: 'Movie Night settings' }).tap();

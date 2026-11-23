@@ -90,7 +90,7 @@ class SheetsTest {
     waitFor("the door's sheet") { text { it.startsWith("Outside, open for ") } != null }
     capture("door")
     close()
-    tapDescribed("Chad settings")
+    tapDescribed("Chell settings")
     waitFor("the person's sheet") { text("76% battery") != null && text { it.startsWith("Home since ") } != null }
     capture("person")
     close()
