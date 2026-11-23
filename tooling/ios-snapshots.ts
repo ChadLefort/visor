@@ -112,9 +112,9 @@ const run = (device: string, derived: string, update: boolean) => {
   if (!update) return tested.exitCode;
 
   // Recording fails each test it records, so an update fails only on its other issues.
-  const issues = tested.log.split('\n').filter((line) => line.includes('recorded an issue'));
+  const count = (text: string) => tested.log.split(text).length - 1;
 
-  return issues.some((line) => !/recorded (a new )?snapshot/i.test(line)) ? 1 : 0;
+  return count('recorded an issue') > count('Automatically recorded snapshot') ? 1 : 0;
 };
 
 const snapshots = (update: boolean) => {

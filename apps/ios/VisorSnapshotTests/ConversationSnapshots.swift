@@ -23,7 +23,7 @@ extension Snapshots {
     #expect(model.items.contains { if case .batch = $0 { true } else { false } }, "The fixture has no tool call.")
 
     try assertLook(
-      LazyVStack(alignment: .leading, spacing: 18) {
+      VStack(alignment: .leading, spacing: 18) {
         ForEach(model.items) { item in TimelineRow(item: item, lastBatch: false) }
       }
       .padding(16)
@@ -38,8 +38,7 @@ extension Snapshots {
     defer { model.stop() }
 
     try assertLook(
-      ComposerHost(open: open).frame(maxHeight: .infinity, alignment: .bottom).environment(model).environment(app),
-      named: open ? "open" : "slim")
+      ComposerHost(open: open).environment(model).environment(app), named: open ? "open" : "slim", screen: false)
   }
 
   @Test func newChatComposer() async throws {

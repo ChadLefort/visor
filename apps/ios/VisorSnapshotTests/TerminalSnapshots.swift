@@ -23,7 +23,6 @@ extension Snapshots {
     let (app, host) = try terminal()
 
     try assertLook(
-      TerminalComposer(host: host).frame(maxHeight: .infinity, alignment: .bottom).environment(app),
-      named: "terminal-composer")
+      TerminalComposer(host: host).environment(app), named: "terminal-composer", screen: false)
   }
 }
