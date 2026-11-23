@@ -12,7 +12,7 @@ import { ownedOrigin } from '../src/desktop/navigation';
 import { readWindowLook, writeWindowLook } from '../src/desktop/window-look';
 import { BACKEND_PORT } from '../src/lib/ports.server';
 import { type BackendClient, connectBackend } from '../src/server/local-backend/control';
-import { readMachineSettings } from '../src/server/settings/local-file';
+import { readMachineSettings } from '../src/server/settings/machine-settings';
 
 // Where this machine's settings say the backend listens, read leniently: anything else is no answer.
 const OriginSchema = z.object({ origin: z.string() });

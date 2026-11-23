@@ -9,7 +9,7 @@ import {
 } from '@visor/shared/instances';
 import * as z from 'zod/mini';
 
-import { readMachineSettings } from '@/server/settings/local-file';
+import { readMachineSettings } from '@/server/settings/machine-settings';
 
 import type { DesktopInstance } from './interactions';
 

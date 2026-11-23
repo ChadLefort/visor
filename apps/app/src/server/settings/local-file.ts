@@ -6,12 +6,9 @@ import { privateFilePath, readPrivateFile } from '@/server/files/private-files';
 import { writeFileAtomic } from '@/server/files/write-atomic';
 
 import { ConfigFileError, parseSettingsJson } from './config-file';
+import { isObject, LOCAL_FILE } from './machine-settings';
 
-const FILE = 'local.json';
 const LIMIT = 128 * 1024;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const settingsOf = (text: string) => {
   const value = parseSettingsJson(text);
@@ -27,7 +24,7 @@ const settingsOf = (text: string) => {
  * problem names local.json, and the line when it has one.
  */
 export const readLocalFile = async (root: string, uid: number) => {
-  const path = join(root, FILE);
+  const path = join(root, LOCAL_FILE);
 
   try {
     return settingsOf(await readPrivateFile(path, uid, LIMIT));
@@ -51,26 +48,6 @@ export const writeLocalFile = async (
   settings: Record<string, unknown>,
 ) =>
   writeFileAtomic(
-    await privateFilePath(join(root, FILE), uid),
+    await privateFilePath(join(root, LOCAL_FILE), uid),
     `${JSON.stringify({ version: 1, settings }, null, 2)}\n`,
   );
-
-const readJson = (path: string): Promise<unknown> =>
-  Bun.file(path)
-    .json()
-    .catch(() => undefined);
-
-/**
- * This machine's settings for a reader that can't wait for the backend, like the Mac app as its
- * window opens. Before the backend first splits a profile's settings, they're still in the old
- * config.json. Whatever doesn't read is none, and each field is the caller's to check.
- */
-export const readMachineSettings = async (root: string): Promise<Record<string, unknown>> => {
-  const local = await readJson(join(root, FILE));
-
-  if (isObject(local)) return isObject(local.settings) ? local.settings : {};
-
-  const old = await readJson(join(root, 'config.json'));
-
-  return isObject(old) && old.version === 1 && isObject(old.settings) ? old.settings : {};
-};
