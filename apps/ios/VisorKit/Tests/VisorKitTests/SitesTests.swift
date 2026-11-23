@@ -22,8 +22,9 @@ func refusesWhatIsNotAWebAddress(_ text: String) {
   #expect(Site.typed(text) == nil)
 }
 
-@Test func recentsKeepTheNewestFirstOnceEach() {
-  let recents = SiteRecents(defaults: UserDefaults(suiteName: "sites-\(UUID().uuidString)")!, key: "recents")
+@Test func recentsKeepTheNewestFirstOnceEach() throws {
+  let defaults = try #require(UserDefaults(suiteName: "sites-\(UUID().uuidString)"))
+  let recents = SiteRecents(defaults: defaults, key: "recents")
   let sites = (0..<(SiteRecents.limit + 2)).compactMap { Site.typed("site\($0).example.com") }
 
   for site in sites { recents.remember(site) }

@@ -52,7 +52,7 @@ Tests never touch the owner's config, credentials, CLIs or network: Git config, 
 - `check` ([`tooling/check.ts`](../../tooling/check.ts)) takes about 20 seconds: types, format, generated files, lint, Fallow, the React Compiler, size budgets and the `bun run` commands docs name. It checks the working tree, not the index, and runs no tests.
 - Run by hand: `bun run frame:test:kotlin` after Android changes, end-to-end and visual tests, `bun run storybook:test`, `bun run build`, the bench and `bun run health:coverage`. Nothing checks paths and links in docs. `health:coverage` writes `coverage/`, which later health runs reuse until you delete it.
 - Fallow fails on any finding: `fallow:affected` on what a branch adds, `health` on complexity or a score under 92, `dead-code` on unused code or more than 55% entry points. Fix a false finding with the narrowest `.fallowrc.jsonc` setting or a reasoned `fallow-ignore-next-line`.
-- `bun run lint` fails on any warning, React Doctor's rules included. Turn a rule off per folder in `bunfig.toml` with the reason, not per line. `max-lines-per-function` allows 80 lines; split a function when its parts do separate jobs, not to fit.
+- `bun run lint` fails on any warning, React Doctor's rules included, and runs swift-format and SwiftLint over the iPhone app. Turn a rule off per folder in `bunfig.toml` with the reason, not per line. `max-lines-per-function` allows 80 lines; split a function when its parts do separate jobs, not to fit.
 - `app:compiler` and `cli:compiler` fail on any React Compiler diagnostic, a skipped component included.
 - Storybook's axe audit allows only the contrast failures in [`contrast.ts`](../../apps/app/.storybook/contrast.ts), and doesn't replace keyboard and screen reader review.
 
@@ -122,6 +122,14 @@ Never edit a shipped migration or use `drizzle-kit push`. Inspect a profile only
 - Baselines are made only in the pinned `linux/arm64` container ([`container.ts`](../../apps/app/e2e/container.ts)). Never commit ones made elsewhere. A Playwright upgrade changes the image tag in `container.ts`, the `Dockerfile` and docs, then renews every baseline.
 - To add a screen, call `capture` from [`screen.fixture.ts`](../../apps/app/e2e/visual/screen.fixture.ts), run `bun run e2e:visual:update`, look at the PNG and commit it. Mask new live areas there instead of raising tolerance.
 - The [E2E workflow](../../.github/workflows/e2e.yml) runs visual tests only when started by hand.
+
+### iPhone snapshots
+
+- `apps/ios/VisorSnapshotTests` draws key views with Point-Free's swift-snapshot-testing, at the exact version the Xcode project and `Package.resolved` pin, and compares them with the PNGs in its `__Snapshots__` folder. It covers Home's greeting and cards, each kind of Needs you row, a transcript with a tool call, the chat composer at rest and open, the new chat composer, the terminal's composer and key bar, the runs' Live Activity on the Lock Screen and in the island, and the usage sheet.
+- The data is VisorKit's captured fixtures, which `FixtureVisor` serves in place of the server, and the debug build's stand-in Live Activity runs. A view that reads the clock takes its time from the test, so Home always greets for 10 in the morning.
+- `bun run ios:snapshots` compares and `--update` records. [`ios-snapshots.ts`](../../tooling/ios-snapshots.ts) makes an iPhone 17 on iOS 27.2 (24B8117) in dark mode for each run and deletes it after, since simulators and iOS builds draw text and glass differently. The tests draw in One Dark at the screen's scale with Reduce Motion on, and fail outside that script.
+- Make and compare references on the same Mac, and look at each changed PNG before committing it. A failed run leaves the images it drew in `test-results/ios-snapshots`.
+- The run builds the app from scratch, and a warning in that build fails it, since the compiler still lets a few concurrency warnings through.
 
 ## Performance
 

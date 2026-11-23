@@ -65,6 +65,43 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(app.navigationBars["Todos"].waitForExistence(timeout: 5))
     app.navigationBars.buttons.firstMatch.tap()
 
+    opensNewChatFromChatsAndGoTo()
+    swapsATabInSettings()
+  }
+
+  /// A link to a tab's place picks that tab; any other opens on the tab shown.
+  func testLinksPickTabs() {
+    visit("visor://chats")
+    XCTAssertTrue(waitUntil(app.tabBars.buttons["Chats"], "isSelected == true", timeout: 15))
+    shot("nav-link-chats")
+    visit("visor://github")
+    XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
+    shot("nav-link-github")
+    visit("visor://search")
+    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 15))
+    shot("nav-go-to")
+  }
+
+  func testPaletteFromALink() {
+    app.launchArguments += ["-VisorOpen", "visor://search"]
+    app.launch()
+    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 15))
+    shot("palette-link")
+  }
+
+  func testTitles() {
+    for (link, title, name) in [
+      ("visor://needs", "Needs you", "titles-needs"), ("visor://chats", "Chats", "titles-chats"),
+      ("visor://settings", "Settings", "titles-settings"),
+    ] {
+      visit(link)
+      XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15), "\(link) isn't titled \(title)")
+      shot(name)
+    }
+  }
+
+  private func opensNewChatFromChatsAndGoTo() {
     // Chats' New chat opens the composer over Chats, and a tap outside it puts it away.
     app.tabBars.buttons["Chats"].tap()
     app.buttons["New chat"].firstMatch.tap()
@@ -97,7 +134,10 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(app.buttons["place-todos"].isHittable)
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     app.tabBars.buttons["Home"].tap()
+  }
 
+  /// Customize Home and Navigation in Settings, swapping a place into the tab bar and back.
+  private func swapsATabInSettings() {
     app.buttons["Sidebar"].firstMatch.tap()
 
     let settings = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch
@@ -142,37 +182,5 @@ final class NavigationTests: DemoTestCase {
 
     reset.tap()
     XCTAssertTrue(app.tabBars.buttons["Terminal"].waitForExistence(timeout: 5))
-  }
-
-  /// A link to a tab's place picks that tab; any other opens on the tab shown.
-  func testLinksPickTabs() {
-    visit("visor://chats")
-    XCTAssertTrue(waitUntil(app.tabBars.buttons["Chats"], "isSelected == true", timeout: 15))
-    shot("nav-link-chats")
-    visit("visor://github")
-    XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 15))
-    XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
-    shot("nav-link-github")
-    visit("visor://search")
-    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 15))
-    shot("nav-go-to")
-  }
-
-  func testPaletteFromALink() {
-    app.launchArguments += ["-VisorOpen", "visor://search"]
-    app.launch()
-    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 15))
-    shot("palette-link")
-  }
-
-  func testTitles() {
-    for (link, title, name) in [
-      ("visor://needs", "Needs you", "titles-needs"), ("visor://chats", "Chats", "titles-chats"),
-      ("visor://settings", "Settings", "titles-settings"),
-    ] {
-      visit(link)
-      XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15), "\(link) isn't titled \(title)")
-      shot(name)
-    }
   }
 }

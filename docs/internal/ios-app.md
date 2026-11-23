@@ -96,3 +96,11 @@ Keep Xcode's derived data outside the checkout while the demo runs, or its dev s
 Siri by voice, the share extension's memory limit with a large file, the Keychain group on a signed build, the echo canceller and talking over Visor, the Action button's background intent and island update rate and signing in to a real linked instance.
 
 Backend changes for the app follow the [testing guidance](testing.md), with bun tests beside each new route.
+
+The iPhone app's Swift checks:
+
+- `bun run lint` runs swift-format and SwiftLint 0.65.1. `tooling/swiftlint.ts` downloads SwiftLint's portable build from its GitHub release into `.cache/swiftlint` and checks its SHA-256, so nothing is installed. A lint that can't fetch it fails and names `bun run swift:lint:fetch`.
+- `apps/ios/.swiftlint.yml` uses the TypeScript side's limits: function bodies of 80 lines and a cyclomatic complexity of 35, plus types of 400 lines and files of 600. It also forbids force unwraps, casts and tries, `print` and its kin, and leftover TODOs. A `swiftlint:disable:next` needs its reason beside it.
+- `bun run test:swift` builds VisorKit and the terminal package from scratch, runs their tests, then runs SwiftLint's analyzer for unused declarations, which needs that build's compiler arguments. The app's own Swift gets no analyzer pass, because Shared's files compile into the app and both extensions and SwiftLint can't tie their uses to one declaration. `unused_import` stays off, since it reported imports files need, like Foundation for `exp`.
+- Compiler warnings are errors in the app, its extensions, VisorKit and the terminal package, and a warning in the build logs fails `test:swift` and the snapshot run. The UI tests keep `nonisolated` default isolation and build with about 1,600 concurrency warnings, which XCTest's own isolation causes.
+- Snapshot tests compare key views with reference images on one pinned simulator: see [iPhone snapshots](testing.md#iphone-snapshots).
