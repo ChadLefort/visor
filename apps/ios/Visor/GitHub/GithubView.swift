@@ -70,7 +70,10 @@ struct GithubView: View {
     .navigationTitle("GitHub")
     .navigationSubtitle(pulls.map { "@\($0.login)" } ?? "")
     .toolbarTitleDisplayMode(.large)
-    .searchable(text: $filter, prompt: tab == .actions ? "Filter runs" : "Filter pull requests")
+    .searchable(
+      text: $filter, placement: .navigationBarDrawer(displayMode: .always),
+      prompt: tab == .actions ? "Filter runs" : "Filter pull requests"
+    )
     .paletteButton()
     .overlay { overlay }
     .refreshable { await load() }

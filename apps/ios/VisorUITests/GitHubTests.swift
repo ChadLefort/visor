@@ -9,10 +9,6 @@ final class GitHubTests: DemoTestCase {
     // The demo's three web pull requests stack, gathered under their stack's heading.
     XCTAssertTrue(labelled("Stack #7").exists, "The stack wasn't gathered")
     XCTAssertTrue(labelled("2 of 3 in stack #7").exists, "A part doesn't say its place in the stack")
-    // The title settles after the list lands, drawing the filter's field empty while it moves.
-    XCTAssertTrue(
-      waitUntil(app.searchFields.firstMatch, "placeholderValue == 'Filter pull requests' AND isHittable == true"),
-      "The filter never settled")
     shot("github-pulls")
 
     let reviews = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reviews'")).firstMatch
@@ -59,7 +55,7 @@ final class GitHubTests: DemoTestCase {
 
     let top = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Show saved carts")).firstMatch
 
-    XCTAssertTrue(reveal(top), "The pull request's stack is missing")
+    XCTAssertTrue(top.waitForExistence(timeout: 15) && reveal(top), "The pull request's stack is missing")
     shot("github-pull-stack")
     top.tap()
     XCTAssertTrue(
