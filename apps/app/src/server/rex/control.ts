@@ -85,7 +85,17 @@ const connect = (socket: string) =>
         new Promise((settled, failed) => {
           const id = String(++next);
 
-          pending.set(id, { resolve: (value) => settled(schema.parse(value)), reject: failed });
+          pending.set(id, {
+            // An answer that doesn't fit fails this call; thrown from the socket's handler, it
+            // would take the whole backend down.
+            resolve: (value) => {
+              const answer = schema.safeParse(value);
+
+              if (answer.success) settled(answer.data);
+              else failed(new RexError('unexpected', "Rex's answer isn't one Visor understands."));
+            },
+            reject: failed,
+          });
           ws.send(JSON.stringify({ type: 'request', id, method, payload }));
         }),
       attach: (session) => control.call('session.attach', { session_id: session }, AnySchema),

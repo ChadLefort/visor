@@ -49,7 +49,7 @@ export const ViewSchema = z.object({
   session_id: z.nullable(z.string()),
   label: z.optional(z.string()),
   active_window_id: z.optional(z.nullable(z.string())),
-  windows: z.nullable(z.array(WindowSchema)),
+  windows: z.optional(z.nullable(z.array(WindowSchema))),
 });
 
 export type View = z.infer<typeof ViewSchema>;
