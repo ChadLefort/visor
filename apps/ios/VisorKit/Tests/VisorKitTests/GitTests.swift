@@ -19,9 +19,17 @@ private struct GitCases: Decodable {
     let failed: GitActionResult
   }
 
+  struct Graphs: Decodable {
+    let search: GitGraphPage
+    let focus: GitGraphPage
+    let author: GitGraphPage
+  }
+
   let status: GitStatus
   let stoppedStatus: GitStatus
   let graph: GitGraphPage
+  let graphs: Graphs
+  let authors: GitAuthorsPage
   let refs: GitRefsPage
   let previews: Previews
   let results: Results
@@ -74,6 +82,47 @@ private func raw() throws -> JSONValue { try sharedFixture(fixturePath) }
   #expect(graph.rows.map(\.color) == rows.map { $0["color"]?.string })
   #expect(graph.rows.flatMap(\.segments).allSatisfy { $0.half != .unknown })
   #expect(graph.rows.map(\.hidden).max() == graph.hidden)
+}
+
+@Test func readsASearchsMatchesByTheirRowsWithoutChangingTheRows() throws {
+  let cases = try cases()
+  let found = try #require(cases.graphs.search.search)
+
+  #expect(cases.graph.search == nil)
+  #expect(cases.graphs.search.rows == cases.graph.rows)
+  #expect(found.total == found.matches.count)
+  #expect(found.matches.allSatisfy { cases.graph.rows[$0.row].id == $0.id })
+}
+
+@Test func readsAFocusAsFadedRowsAndAnAuthorFilterAsAList() throws {
+  let graphs = try cases().graphs
+
+  #expect(graphs.focus.rows.contains { $0.dim })
+  #expect(graphs.focus.rows.contains { !$0.dim })
+  #expect(graphs.author.rows.allSatisfy { $0.segments.isEmpty && !$0.dim })
+  #expect(Set(graphs.author.rows.map(\.author.email)).count == 1)
+}
+
+@Test func readsTheAuthorsMostCommitsFirst() throws {
+  let authors = try cases().authors.authors
+
+  #expect(!authors.isEmpty)
+  #expect(authors.map(\.commits) == authors.map(\.commits).sorted(by: >))
+  #expect(Set(authors.map(\.email)).count == authors.count)
+}
+
+@Test func asksTheServerForASearchAuthorsAndFocus() {
+  var filters = GitHistoryFilters()
+
+  filters.query = " cake "
+  filters.authors = ["chell@aperture.example"]
+  filters.focus = ["main"]
+  filters.hideOthers = true
+
+  #expect(
+    filters.pairs.map { "\($0.0)=\($0.1)" } == [
+      "query=cake", "author=chell@aperture.example", "focus=main", "others=hide",
+    ])
 }
 
 @Test func readsTheBranchesAndWhereTheyreCheckedOut() throws {

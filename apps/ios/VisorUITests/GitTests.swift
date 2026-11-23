@@ -171,6 +171,52 @@ final class GitTests: DemoTestCase {
     shot("git-ios-commit-files")
   }
 
+  func testHistorySearchAuthorsAndFocus() {
+    openFolder()
+    show("History")
+
+    let commits = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'"))
+
+    XCTAssertTrue(commits.firstMatch.waitForExistence(timeout: 15), "History lists no commits")
+
+    // The server counts what a search finds and leaves the history as it was.
+    let search = app.textFields["git-history-search"]
+
+    search.tap()
+    search.typeText("Doug")
+    XCTAssertTrue(
+      app.staticTexts.matching(NSPredicate(format: "label MATCHES '1 of [0-9]+'")).firstMatch.waitForExistence(
+        timeout: 10), "The search counted nothing")
+    app.buttons["Next match"].tap()
+    XCTAssertTrue(
+      app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '2 of'")).firstMatch.waitForExistence(
+        timeout: 5), "Next didn't step")
+    shot("git-ios-history-search")
+
+    // An author picked shows as a chip.
+    app.buttons["git-authors"].tap()
+
+    let doug = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Doug Rattmann'")).firstMatch
+
+    XCTAssertTrue(doug.waitForExistence(timeout: 10), "The authors sheet lists nobody")
+    doug.tap()
+    app.buttons["Done"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["Remove author Doug Rattmann"].waitForExistence(timeout: 10), "No author chip")
+    shot("git-ios-history-author")
+    app.buttons["Remove author Doug Rattmann"].tap()
+
+    // A branch's menu focuses the history on it, and its chip lets go.
+    app.buttons["git-branch"].tap()
+    app.buttons["Focus"].firstMatch.tap()
+
+    let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove focus'")).firstMatch
+
+    XCTAssertTrue(chip.waitForExistence(timeout: 10), "Focusing showed no chip")
+    shot("git-ios-history-focus")
+    chip.tap()
+    XCTAssertTrue(chip.waitForNonExistence(timeout: 10), "The focus chip stayed")
+  }
+
   // Asking Visor from a Code folder starts a chat there, which opens. Its name sorts it after the
   // tests that read the worktree's changes, since the chat may commit them.
   func testVisorAskedFromAFolderOpensItsChat() throws {

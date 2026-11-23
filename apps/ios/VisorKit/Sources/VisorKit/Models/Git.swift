@@ -103,11 +103,26 @@ public struct GitGraphRow: Decodable, Sendable, Hashable, Identifiable {
   public let color: String
   public let segments: [GitSegment]
   public let hidden: Int
+  /// Outside the focused branches' history or by an author not picked, drawn faded.
+  public let dim: Bool
+}
+
+/// The commits a search found, in graph order, each with its row counting from the first page's first.
+public struct GitGraphSearch: Decodable, Sendable, Hashable {
+  public struct Match: Decodable, Sendable, Hashable {
+    public let id: String
+    public let row: Int
+  }
+
+  public let total: Int
+  public let matches: [Match]
 }
 
 /// One page of the graph, newest first, and the cursor for the next.
 public struct GitGraphPage: Decodable, Sendable, Hashable {
   public let rows: [GitGraphRow]
+  /// What the query found, on the first page only.
+  public let search: GitGraphSearch?
   public let lanes: Int
   public let overflow: Int?
   public let hidden: Int
@@ -128,6 +143,40 @@ public struct GitRef: Decodable, Sendable, Hashable, Identifiable {
 public struct GitRefsPage: Decodable, Sendable, Hashable {
   public let refs: [GitRef]
   public let cursor: String?
+}
+
+/// Someone who authored commits on any branch, remote branch or tag, and how many.
+public struct GitAuthor: Decodable, Sendable, Hashable, Identifiable {
+  public let name: String
+  public let email: String
+  public let commits: Int
+
+  public var id: String { email }
+}
+
+public struct GitAuthorsPage: Decodable, Sendable, Hashable {
+  public let authors: [GitAuthor]
+  public let cursor: String?
+}
+
+/// What the history searches for and narrows to, as the server reads it: a search by SHA, message or
+/// author, authors by email, and branches to focus on, with the rest faded or left out.
+public struct GitHistoryFilters: Sendable, Hashable {
+  public var query = ""
+  public var authors: [String] = []
+  public var focus: [String] = []
+  public var hideOthers = false
+
+  public init() {}
+
+  public var isNarrowed: Bool { !authors.isEmpty || !focus.isEmpty }
+
+  var pairs: [(String, String)] {
+    let query = query.trimmingCharacters(in: .whitespaces)
+
+    return (query.isEmpty ? [] : [("query", query)]) + authors.map { ("author", $0) } + focus.map { ("focus", $0) }
+      + [("others", hideOthers ? "hide" : "dim")]
+  }
 }
 
 /// Something the panel asks of a checkout, as the JSON the server reads, so an alternative a preview
@@ -242,7 +291,7 @@ public struct GitAsked: Decodable, Sendable, Hashable {
 /// The Git panel's routes, each with its method, from `GIT_ROUTES` in the contract.
 struct GitContract: Decodable, Sendable {
   struct Routes: Decodable, Sendable {
-    let status, graph, refs, preview, action, undo, ask: Route
+    let status, graph, refs, authors, preview, action, undo, ask: Route
   }
 
   struct Route: Decodable, Sendable {
@@ -272,11 +321,21 @@ extension VisorClient {
 
   public func gitStatus(_ target: GitTarget) async throws -> GitStatus { try await git(\.status, target) }
 
-  /// A page of this branch's graph, or every branch's, after `cursor`. A 409 means start again.
-  public func gitGraph(_ target: GitTarget, all: Bool = false, cursor: String? = nil) async throws -> GitGraphPage {
+  /// A page of this branch's graph, or every branch's, after `cursor`, searched and narrowed by
+  /// `filters`. A 409 means start again.
+  public func gitGraph(
+    _ target: GitTarget, all: Bool = false, filters: GitHistoryFilters = .init(), cursor: String? = nil
+  ) async throws -> GitGraphPage {
     try await git(
       \.graph, target,
-      [("scope", all ? "all" : "branch"), ("lanes", String(Self.gitLanes))] + (cursor.map { [("cursor", $0)] } ?? []))
+      [("scope", all ? "all" : "branch"), ("lanes", String(Self.gitLanes))] + filters.pairs
+        + (cursor.map { [("cursor", $0)] } ?? []))
+  }
+
+  /// A page of the authors whose name or email holds `query`, most commits first.
+  public func gitAuthors(_ target: GitTarget, query: String = "", cursor: String? = nil) async throws -> GitAuthorsPage
+  {
+    try await git(\.authors, target, [("query", query)] + (cursor.map { [("cursor", $0)] } ?? []))
   }
 
   public func gitBranches(_ target: GitTarget, cursor: String? = nil) async throws -> GitRefsPage {

@@ -11,6 +11,14 @@ struct GitBranchRow: View {
   var body: some View {
     Menu {
       GitBranchActions(git: git, status: status, client: client)
+
+      if let branch = status.branch {
+        let focused = git.filters.focus.contains(branch)
+
+        Button(focused ? "Unfocus" : "Focus", systemImage: "scope") {
+          Task { await git.toggle(focus: branch, client) }
+        }
+      }
     } label: {
       HStack(spacing: 10) {
         Image(systemName: "arrow.triangle.branch").foregroundStyle(Palette.accent)

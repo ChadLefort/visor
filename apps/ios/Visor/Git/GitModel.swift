@@ -16,6 +16,13 @@ final class GitModel {
   private var cursor: String?
   private(set) var historyEnded = false
   private var readingHistory = false
+  /// What the history searches for and narrows to; changing it reads the history again.
+  private(set) var filters = GitHistoryFilters()
+  /// The authors picked, by name for their chips.
+  private(set) var authors: [GitAuthor] = []
+  /// What the search found, and which of its matches is current.
+  private(set) var found: GitGraphSearch?
+  private(set) var matchIndex = 0
   /// An action waiting on the owner: its preview to confirm, or an agent working in the checkout.
   var pending: Pending?
   /// What the last action did, with its undo entry when it moved history, until the toast goes.
@@ -74,7 +81,9 @@ final class GitModel {
     defer { readingHistory = false }
 
     do {
-      let page = try await client.gitGraph(target, cursor: cursor)
+      let page = try await client.gitGraph(target, filters: filters, cursor: cursor)
+
+      if cursor == nil { found = page.search }
 
       history += page.rows
       lanes = page.lanes
@@ -92,6 +101,8 @@ final class GitModel {
 
   private func restartHistory() {
     history = []
+    found = nil
+    matchIndex = 0
     overflow = nil
     cursor = nil
     historyEnded = false
@@ -100,6 +111,53 @@ final class GitModel {
   func reloadHistory(_ client: VisorClient?) async {
     restartHistory()
     await readHistory(client)
+  }
+
+  /// The search's current match, once a search found any.
+  var match: GitGraphSearch.Match? {
+    found.flatMap { $0.matches.indices.contains(matchIndex) ? $0.matches[matchIndex] : nil }
+  }
+
+  /// Searches the history by SHA, message or author, or stops searching for an empty one.
+  func search(_ query: String, _ client: VisorClient?) async {
+    guard query != filters.query else { return }
+
+    filters.query = query
+    await reloadHistory(client)
+    await reachMatch(client)
+  }
+
+  /// Moves to the next match, or back, reading pages until its row has come.
+  func step(by offset: Int, _ client: VisorClient?) async {
+    guard let count = found?.matches.count, count > 0 else { return }
+
+    matchIndex = (matchIndex + offset + count) % count
+    await reachMatch(client)
+  }
+
+  private func reachMatch(_ client: VisorClient?) async {
+    while let match, history.count <= match.row, !historyEnded, historyProblem == nil {
+      await readHistory(client)
+    }
+  }
+
+  /// Picks or drops an author to show.
+  func toggle(author: GitAuthor, _ client: VisorClient?) async {
+    authors = authors.contains(author) ? authors.filter { $0 != author } : authors + [author]
+    filters.authors = authors.map(\.email)
+    await reloadHistory(client)
+  }
+
+  /// Focuses on a branch, or lets it go.
+  func toggle(focus branch: String, _ client: VisorClient?) async {
+    filters.focus = filters.focus.contains(branch) ? filters.focus.filter { $0 != branch } : filters.focus + [branch]
+    await reloadHistory(client)
+  }
+
+  /// Leaves the rest out, or only fades it.
+  func hideOthers(_ hide: Bool, _ client: VisorClient?) async {
+    filters.hideOthers = hide
+    await reloadHistory(client)
   }
 
   /// Runs an action that loses nothing, like staging or a commit.

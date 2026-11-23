@@ -9,25 +9,38 @@ struct GitHistoryList: View {
   let open: (GitGraphRow) -> Void
 
   var body: some View {
-    List {
-      if let status = git.status.value {
-        GitBranchRow(git: git, status: status, client: client).listRowBackground(Palette.panel)
-      }
+    ScrollViewReader { reader in
+      List {
+        if let status = git.status.value {
+          GitBranchRow(git: git, status: status, client: client).listRowBackground(Palette.panel)
+        }
 
-      Section {
-        ForEach(git.history) { row in
-          Button {
-            open(row)
-          } label: {
-            GitHistoryRow(row: row, lanes: git.lanes, overflow: git.overflow)
+        Section {
+          GitHistorySearch(git: git, client: client)
+
+          if git.filters.isNarrowed { GitFilterChips(git: git, client: client) }
+        }
+        .listRowBackground(Palette.panel)
+
+        Section {
+          ForEach(git.history) { row in
+            Button {
+              open(row)
+            } label: {
+              GitHistoryRow(row: row, lanes: git.lanes, overflow: git.overflow)
+            }
+            .buttonStyle(.plain)
+            .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 16))
+            .listRowBackground(background(row))
+            .contextMenu { GitFocusItems(git: git, row: row, client: client) }
+            .onAppear { if row == git.history.last { Task { await git.readHistory(client) } } }
+            .accessibilityIdentifier("commit:\(row.short)")
           }
-          .buttonStyle(.plain)
-          .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 16))
-          .onAppear { if row == git.history.last { Task { await git.readHistory(client) } } }
-          .accessibilityIdentifier("commit:\(row.short)")
         }
       }
-      .listRowBackground(Palette.panel)
+      .onChange(of: git.match) {
+        if let match = git.match { withAnimation { reader.scrollTo(match.id, anchor: .center) } }
+      }
     }
     .listScreen()
     .overlay {
@@ -45,6 +58,34 @@ struct GitHistoryList: View {
     .task { if git.history.isEmpty { await git.readHistory(client) } }
     .refreshable { await git.reloadHistory(client) }
   }
+
+  // A search's matches are tinted, the current one more.
+  private func background(_ row: GitGraphRow) -> Color {
+    if git.match?.id == row.id { return Palette.yellow.opacity(0.22) }
+
+    if git.found?.matches.contains(where: { $0.id == row.id }) == true { return Palette.yellow.opacity(0.1) }
+
+    return Palette.panel
+  }
+}
+
+/// Focus or Unfocus for each branch a commit is labelled with.
+struct GitFocusItems: View {
+  let git: GitModel
+  let row: GitGraphRow
+  let client: VisorClient?
+
+  var body: some View {
+    ForEach(row.pills.filter { $0.kind == "branch" || $0.kind == "remote" }, id: \.name) { pill in
+      let focused = git.filters.focus.contains(pill.name)
+
+      Button(focused ? "Unfocus \(pill.name)" : "Focus \(pill.name)", systemImage: "scope") {
+        Task { await git.toggle(focus: pill.name, client) }
+      }
+    }
+
+    Button("Copy commit ID", systemImage: "doc.on.doc") { UIPasteboard.general.string = row.id }
+  }
 }
 
 /// A commit's row: its slice of the graph, its subject, labels, author and age.
@@ -56,6 +97,7 @@ struct GitHistoryRow: View {
   var body: some View {
     HStack(spacing: 10) {
       GitGraphGutter(row: row, lanes: lanes, overflow: overflow)
+        .opacity(row.dim ? 0.45 : 1)
 
       VStack(alignment: .leading, spacing: 4) {
         Text(row.subject).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
@@ -69,6 +111,7 @@ struct GitHistoryRow: View {
         }
       }
       .padding(.vertical, 9)
+      .opacity(row.dim ? 0.45 : 1)
 
       Spacer(minLength: 0)
     }
