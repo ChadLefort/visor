@@ -172,6 +172,32 @@
       "active": "src/cart.ts"
     },
     {
+      "type": "commit",
+      "id": "4ab2f90c1d2e3f405162738495a6b7c8d9e0f1a2",
+      "files": [
+        {
+          "path": "src/greeting.ts",
+          "change": "modified",
+          "added": 5,
+          "removed": 1
+        },
+        {
+          "path": "src/subjects.ts",
+          "from": "src/people.ts",
+          "change": "renamed",
+          "added": 2,
+          "removed": 0
+        }
+      ],
+      "active": "src/greeting.ts"
+    },
+    {
+      "type": "gitFile",
+      "path": "src/greeting.ts",
+      "side": "unstaged",
+      "hunks": 2
+    },
+    {
       "type": "log",
       "text": "host true run object hydrated true"
     }
@@ -225,6 +251,8 @@
       "path": "src/cart.ts"
     },
     "scope": "base",
+    "side": "staged",
+    "sendReview": null,
     "run": "comment-lines"
   },
   "commands": [

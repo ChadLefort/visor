@@ -5,6 +5,7 @@ import type { DiffScope } from '@visor/shared/types';
 import { diffComposing, phoneCommentMethods, phoneThreads } from '@/web/code/phone-comments';
 import {
   type EditorMethod,
+  type GitFileMethod,
   PhoneInputs,
   type PhoneMessage,
   type PhoneMethods,
@@ -43,6 +44,7 @@ type DiffActions = {
   reveal: (id: string) => void;
   scope: (scope: DiffScope) => void;
   refresh: () => Promise<unknown>;
+  sendReview: () => void;
 };
 
 /**
@@ -57,6 +59,7 @@ export const phoneDiff = (
 ) => {
   const browser = held<Pick<DiffActions, 'showFile' | 'reveal'>>();
   const view = held<Pick<DiffActions, 'scope' | 'refresh'>>();
+  const review = held<Pick<DiffActions, 'sendReview'>>();
   let changes: Changes = {
     scope: DEFAULT_SCOPE,
     scopes: SCOPES.map((id) => ({ id, label: SCOPE_LABELS[id].full })),
@@ -75,13 +78,14 @@ export const phoneDiff = (
     handle: browser.handle,
   };
 
-  const served: Omit<PhoneMethods, 'run' | EditorMethod> = {
+  const served: Omit<PhoneMethods, 'run' | EditorMethod | GitFileMethod> = {
     ...phoneCommentMethods(client, ({ id }) => {
       if (id) browser.get()?.reveal(id);
     }),
     refresh: () => Promise.all([refreshDashboard(client), view.get()?.refresh()]),
     showFile: (input) => browser.get()?.showFile(PhoneInputs.showFile.parse(input).path),
     scope: (input) => view.get()?.scope(PhoneInputs.scope.parse(input)),
+    sendReview: () => review.get()?.sendReview(),
   };
 
   return {
@@ -100,6 +104,8 @@ export const phoneDiff = (
         }),
       }),
     handle: view.handle,
+    /** Sending the review, which the app's own button asks for in place of the page's footer. */
+    handleReview: review.handle,
     serve: () => host.serve(served),
   };
 };

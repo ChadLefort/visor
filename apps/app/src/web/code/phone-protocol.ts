@@ -8,6 +8,7 @@ import {
   SEARCH_CODE,
 } from '@visor/editor/tab-commands';
 import { CodeCommentSchema } from '@visor/shared/code/comments';
+import type { GIT_SIDES } from '@visor/shared/git';
 import { DiffScopeSchema, ResolvedCommentSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
@@ -53,6 +54,9 @@ const DiffSideFields = {
   oldSide: z.optional(DiffScopeSchema),
   scope: z.optional(DiffScopeSchema),
 };
+
+// Spelled out, so the page's first load doesn't bring every Git schema with it.
+const GitSideSchema = z.enum(['staged', 'unstaged'] as const satisfies typeof GIT_SIDES);
 
 /** A file the diff changed, for the app's tree of them. */
 const ChangedFileSchema = z.object({
@@ -114,6 +118,20 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     files: z.array(ChangedFileSchema),
     active: z.optional(z.string()),
   }),
+  /** A commit's id and the files it changed, with the one picked last. */
+  z.object({
+    type: z.literal('commit'),
+    id: z.string(),
+    files: z.array(ChangedFileSchema),
+    active: z.optional(z.string()),
+  }),
+  /** The changed file a Code folder's diff shows, which side of the index it's on and its hunks. */
+  z.object({
+    type: z.literal('gitFile'),
+    path: z.string(),
+    side: GitSideSchema,
+    hunks: z.int(),
+  }),
   /** The page's errors, which the app's debug builds post for tours to read. */
   z.object({ type: z.literal('log'), text: z.string() }),
 ]);
@@ -148,6 +166,10 @@ export const PhoneInputs = {
   showFile: TabInputSchema,
   /** Compares the diff another way. */
   scope: DiffScopeSchema,
+  /** Shows a changed file's staged or unstaged diff. */
+  side: GitSideSchema,
+  /** Sends the diff's comments and note as a review, as its own Send review button does. */
+  sendReview: z.unknown(),
   run: z.string(),
 };
 
@@ -155,8 +177,11 @@ export type PhoneMethod = keyof typeof PhoneInputs;
 
 export type PhoneMethods = Record<PhoneMethod, (input: unknown) => unknown>;
 
-/** What only a diff serves. */
-export type DiffMethod = 'showFile' | 'scope';
+/** What only a diff serves; a commit's serves `showFile` too. */
+export type DiffMethod = 'showFile' | 'scope' | 'sendReview';
+
+/** What only a changed file's diff serves. */
+export type GitFileMethod = 'side';
 
 /** What only the editor serves. */
 export type EditorMethod = 'openTab' | 'closeTab' | 'closeOtherTabs';

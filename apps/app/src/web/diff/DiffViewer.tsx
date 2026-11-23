@@ -19,6 +19,7 @@ import { DiffBrowser } from './DiffBrowser';
 import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
 import { DEFAULT_SCOPE, SCOPE_LABELS, SCOPES } from './scopes';
+import { usePhoneReview, useSendReview } from './send-review';
 import { useDiffThreads } from './useDiffThreads';
 import { useWorkspaceDiff } from './useWorkspaceDiff';
 
@@ -53,6 +54,12 @@ export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file, fullScreen, p
     comments,
     setScope,
     refetch: query.refetch,
+  });
+
+  const sendReview = useSendReview({ ticketKey, folder, summary });
+
+  usePhoneReview(phone, () => {
+    if (review.draft.comments.length && !sendReview.isPending) sendReview.mutate(review.draft);
   });
 
   // The same as from a file: this comment and whatever else is waiting, to this ticket.
