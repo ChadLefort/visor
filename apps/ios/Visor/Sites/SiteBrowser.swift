@@ -146,10 +146,15 @@ final class SiteBrowser {
   }
 
   @ObservationIgnored private static let nearby = NearbyBrowser()
+  @ObservationIgnored private static var askedForLocalNetwork = false
 
   /// iOS asks for Local Network the first time the app itself looks on the network, which reaching
-  /// Visor through another address may never have done. A web view's loads alone may not ask.
+  /// Visor through another address may never have done. A web view's loads alone may not ask. Once
+  /// a launch, beside the load, which never waits for it.
   private static func askForLocalNetwork() {
+    guard !askedForLocalNetwork else { return }
+
+    askedForLocalNetwork = true
     nearby.start()
     Task {
       try? await Task.sleep(for: .seconds(5))
