@@ -11,8 +11,8 @@ import VisorKit
 struct Snapshots {}
 
 /// Checks `view` against its reference image beside this file, drawn in One Dark and dark mode at
-/// the screen's scale. `bun run ios:snapshots` runs these on the one simulator it pins, with Reduce
-/// Motion on so nothing moves, and says so in `VISOR_SNAPSHOTS`; anywhere else they fail rather than
+/// the screen's scale with Reduce Motion on, so nothing moves. `bun run ios:snapshots` runs these on
+/// the one simulator it pins and says so in `VISOR_SNAPSHOTS`; anywhere else they fail rather than
 /// draw images that don't compare.
 @MainActor
 func assertLook(
@@ -23,7 +23,6 @@ func assertLook(
   try #require(
     ProcessInfo.processInfo.environment["VISOR_SNAPSHOTS"] == "1",
     "Run bun run ios:snapshots, which pins the simulator these images are drawn on.")
-  try #require(UIAccessibility.isReduceMotionEnabled, "Reduce Motion is off, so the screens wouldn't hold still.")
 
   let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
   let traits = UITraitCollection {
@@ -40,7 +39,9 @@ func assertLook(
   ThemeStore.shared.apply(.oneDark)
 
   assertSnapshot(
-    of: view.frame(width: screen ? nil : scene.screen.bounds.width).background(Palette.bg),
+    of: view.frame(width: screen ? nil : scene.screen.bounds.width).background(Palette.bg)
+      // SwiftUI's own setter, which reads as the system's Reduce Motion everywhere under it.
+      .environment(\._accessibilityReduceMotion, true),
     // Glass and materials draw only in a real window.
     as: .image(drawHierarchyInKeyWindow: true, perceptualPrecision: 0.98, layout: layout, traits: traits),
     named: name, fileID: fileID, file: filePath, testName: testName, line: line, column: column)

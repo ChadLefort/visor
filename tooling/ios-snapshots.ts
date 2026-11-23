@@ -1,7 +1,7 @@
 // The iPhone app's snapshot tests, `bun run ios:snapshots [--update]`: key screens drawn from VisorKit's
 // fixtures and compared with the reference images in apps/ios/VisorSnapshotTests/__Snapshots__. They
-// draw on one simulator, pinned here, which each run makes, sets to dark with Reduce Motion on, and
-// deletes after. `--update` draws the references again; check each changed image before committing.
+// draw on one simulator, pinned here, which each run makes, sets to dark, and deletes after.
+// `--update` draws the references again; check each changed image before committing.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -80,21 +80,7 @@ const xcodebuild = (action: string, device: string, derived: string, update: boo
   return { exitCode: ran.exitCode ?? 1, log: `${ran.stdout.toString()}\n${ran.stderr.toString()}` };
 };
 
-// Dark, and Reduce Motion on so the greeting shows whole and Sentinel's eye holds still. The
-// simulator reads Reduce Motion as it boots, so it boots again once it's written.
 const prepare = (device: string) => {
-  simctl(['boot', device]);
-  simctl([
-    'spawn',
-    device,
-    'defaults',
-    'write',
-    'com.apple.Accessibility',
-    'ReduceMotionEnabled',
-    '-bool',
-    'true',
-  ]);
-  simctl(['shutdown', device]);
   simctl(['boot', device]);
   simctl(['ui', device, 'appearance', 'dark']);
 };

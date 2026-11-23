@@ -11,6 +11,7 @@ extension EnvironmentValues {
 struct HomeView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.greetingDate) private var greetingDate
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var showsUsage = false
 
   var body: some View {
@@ -119,7 +120,7 @@ struct HomeView: View {
       // Sentinel reads its greeting as it types out, which is once a launch.
       TypedText(text: salutation, size: 32)
         .task(id: salutation) {
-          if !TypedText.typedOnce { await app.homeEye.readAlong(salutation.count) }
+          if !TypedText.typedOnce && !reduceMotion { await app.homeEye.readAlong(salutation.count) }
         }
 
       if let weather = app.homeSources.weather {
