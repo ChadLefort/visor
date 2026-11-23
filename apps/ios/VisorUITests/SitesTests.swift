@@ -109,16 +109,13 @@ final class SitesTests: DemoTestCase {
       app.swipeUp(velocity: .slow)
       shot("browser-glass-\(theme ?? "dark")-white-page")
 
-      app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address'")).firstMatch.tap()
-
-      let field = app.textFields["site-address"]
-
-      XCTAssertTrue(field.waitForExistence(timeout: 5))
-      shot("browser-glass-\(theme ?? "dark")-address")
-      field.typeText("\(Demo.server.replacingOccurrences(of: "http://", with: ""))/settings\n")
-      XCTAssertTrue(page.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 20))
-      app.swipeUp(velocity: .slow)
+      page.links["Observation deck"].tap()
+      XCTAssertTrue(page.staticTexts["The lights are dimmed for testing."].waitForExistence(timeout: 15))
       shot("browser-glass-\(theme ?? "dark")-dark-page")
+
+      app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address'")).firstMatch.tap()
+      XCTAssertTrue(app.textFields["site-address"].waitForExistence(timeout: 5))
+      shot("browser-glass-\(theme ?? "dark")-address")
     }
   }
 

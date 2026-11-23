@@ -46,7 +46,11 @@ const page = (title: string, body: string) =>
   );
 
 const LOGIN =
-  '<form method="post" action="/login"><h1>Log on</h1><label>Subject <input name="subject" value="chell"></label><button type="submit">Log on</button></form>';
+  '<form method="post" action="/login"><h1>Log on</h1><label>Subject <input name="subject" value="chell"></label><button type="submit">Log on</button></form><p><a href="/observation">Observation deck</a></p>';
+
+// A dark page anyone can see, for how the phone's bar reads over one.
+const OBSERVATION =
+  '<style>body{background:#0d1117;color:#e6edf3}header{background:#161b22;border-color:#30363d}a{color:#58a6ff}</style><h1>Observation deck</h1><p>The lights are dimmed for testing.</p>';
 
 const BOARD =
   '<h1>Chamber board</h1><div class="wide"><section><h2>Cookie</h2><code id="cookie"></code></section><section><h2>API</h2><p id="api">loading</p></section><section><h2>Width</h2><p id="width"></p></section><section><h2>Agent</h2><code id="agent"></code></section></div><script src="/assets/app.js"></script>';
@@ -79,6 +83,8 @@ const client = (api: () => string) => (request: Request) => {
   if (url.pathname === '/logout') return redirect('/login', `${SESSION}=; Path=/; Max-Age=0`);
 
   if (url.pathname === '/login') return page('Log on', LOGIN);
+
+  if (url.pathname === '/observation') return page('Observation deck', OBSERVATION);
 
   return signedIn(request) ? page('Chamber board', BOARD) : redirect('/login');
 };
