@@ -5,24 +5,33 @@ extension View {
   /// What a Git screen asks and tells the owner: an action's preview to confirm, an agent working in
   /// the checkout, a failure, the commit message, a new branch's name, the branch to delete, and the
   /// undo toast after an action that moved history.
-  func gitPrompts(_ git: GitModel, client: VisorClient?) -> some View {
-    modifier(GitPrompts(git: git, client: client))
+  /// A screen another pushes over leaves them to the one on top, by `isActive`.
+  func gitPrompts(_ git: GitModel, client: VisorClient?, isActive: Bool = true) -> some View {
+    modifier(GitPrompts(git: git, client: client, isActive: isActive))
   }
 }
 
 private struct GitPrompts: ViewModifier {
   @Bindable var git: GitModel
   let client: VisorClient?
+  let isActive: Bool
   @State private var branchName = ""
+
+  private func shown<Value>(_ value: Value?) -> Value? { isActive ? value : nil }
+
+  private func showing(_ flag: ReferenceWritableKeyPath<GitModel, Bool>) -> Binding<Bool> {
+    Binding(get: { isActive && git[keyPath: flag] }, set: { git[keyPath: flag] = $0 })
+  }
 
   func body(content: Content) -> some View {
     content
-      .sheet(item: Binding(get: { git.pending.flatMap(\.preview) }, set: { if $0 == nil { git.pending = nil } })) {
-        GitPreviewSheet(git: git, pending: $0, client: client)
-      }
+      .sheet(item: Binding(get: { shown(git.pending.flatMap(\.preview)) }, set: { if $0 == nil { git.pending = nil } }))
+    {
+      GitPreviewSheet(git: git, pending: $0, client: client)
+    }
       .alert(
         "Visor is working here",
-        isPresented: Binding(get: { git.pending?.isAgents == true }, set: { if !$0 { git.pending = nil } }),
+        isPresented: Binding(get: { shown(git.pending)?.isAgents == true }, set: { if !$0 { git.pending = nil } }),
         presenting: git.pending
       ) { pending in
         Button("Run anyway", role: .destructive) { Task { await git.confirm(pending, override: true, client) } }
@@ -32,14 +41,14 @@ private struct GitPrompts: ViewModifier {
       }
       .alert(
         "Git didn't do that",
-        isPresented: Binding(get: { git.failure != nil }, set: { if !$0 { git.failure = nil } })
+        isPresented: Binding(get: { shown(git.failure) != nil }, set: { if !$0 { git.failure = nil } })
       ) {
         Button("OK", role: .cancel) {}
       } message: {
         Text(git.failure ?? "")
       }
-      .sheet(isPresented: $git.composingCommit) { GitCommitSheet(git: git, client: client) }
-      .alert("New branch", isPresented: $git.namingBranch) {
+      .sheet(isPresented: showing(\.composingCommit)) { GitCommitSheet(git: git, client: client) }
+      .alert("New branch", isPresented: showing(\.namingBranch)) {
         TextField("Name", text: $branchName).autocorrectionDisabled().textInputAutocapitalization(.never)
         Button("Create") {
           let name = branchName.trimmingCharacters(in: .whitespaces)
@@ -52,9 +61,9 @@ private struct GitPrompts: ViewModifier {
       } message: {
         Text("It starts at this commit.")
       }
-      .sheet(isPresented: $git.deletingBranch) { GitBranchPicker(git: git, client: client) }
+      .sheet(isPresented: showing(\.deletingBranch)) { GitBranchPicker(git: git, client: client) }
       .overlay(alignment: .bottom) {
-        if let undo = git.undo {
+        if let undo = shown(git.undo) {
           GitUndoToast(undo: undo) { Task { await git.undo(client) } }
             .padding(.bottom, 84)
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -167,6 +176,7 @@ private struct GitPreviewSheet: View {
             Task { await git.confirm(pending.pending, client) }
           }
           .disabled(preview.refused != nil)
+          .accessibilityIdentifier("git-confirm")
         }
       }
     }

@@ -59,13 +59,17 @@ struct GitFileScreen: View {
         .padding(.bottom, 6)
       }
       .onChange(of: side) { page.showSide(side) }
-      .onChange(of: page.gitFile) { Task { await git.refresh(client) } }
+      .onChange(of: page.gitFile) {
+        if let reported = page.gitFile?.side { side = reported }
+        Task { await git.refresh(client) }
+      }
       .safeAreaInset(edge: .bottom) {
         GitActionBar {
           if !isStaged {
             Button("Discard", systemImage: "arrow.uturn.backward", role: .destructive) {
               Task { await git.ask(.discard([path]), client) }
             }
+            .accessibilityIdentifier("git-discard-file")
           }
 
           Button(isStaged ? "Unstage file" : "Stage file", systemImage: isStaged ? "minus.circle" : "plus.circle") {

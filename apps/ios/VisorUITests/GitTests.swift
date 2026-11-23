@@ -21,18 +21,23 @@ final class GitTests: DemoTestCase {
     button.tap()
   }
 
+  private func rows(_ side: String) -> XCUIElementQuery {
+    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "\(side):"))
+  }
+
   func testChanges() throws {
     openFolder()
     show("Changes")
 
     let branch = app.buttons["git-branch"]
-    let unstaged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'unstaged:'")).firstMatch
+    let unstaged = rows("unstaged").firstMatch
 
     XCTAssertTrue(branch.waitForExistence(timeout: 15), "No branch row")
     XCTAssertTrue(unstaged.waitForExistence(timeout: 10), "The demo's worktree lists no unstaged files")
     shot("git-ios-changes")
 
     branch.tap()
+
     let rebase = app.buttons["Rebase onto main"]
 
     XCTAssertTrue(rebase.waitForExistence(timeout: 5), "The branch menu has no Rebase onto main")
@@ -42,11 +47,25 @@ final class GitTests: DemoTestCase {
     shot("git-ios-preview")
     app.buttons["Cancel"].firstMatch.tap()
 
-    let path = String(unstaged.identifier.dropFirst("unstaged:".count))
-
     try requireWritableDemo()
 
-    unstaged.swipeRight()
+    // Discarding goes through its preview and the server's confirm token.
+    let discarded = unstaged.identifier
+
+    unstaged.swipeLeft()
+    app.buttons["Discard"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Discard changes"].waitForExistence(timeout: 10), "Discard didn't preview")
+    shot("git-ios-discard")
+    app.buttons["Throw away"].firstMatch.tap()
+    XCTAssertTrue(app.buttons[discarded].waitForNonExistence(timeout: 10), "Discarding left the file")
+
+    let next = rows("unstaged").firstMatch
+
+    XCTAssertTrue(next.waitForExistence(timeout: 5))
+
+    let path = String(next.identifier.dropFirst("unstaged:".count))
+
+    next.swipeRight()
     if app.buttons["Stage"].waitForExistence(timeout: 2) { app.buttons["Stage"].tap() }
     XCTAssertTrue(app.buttons["staged:\(path)"].waitForExistence(timeout: 10), "Swiping didn't stage the file")
     shot("git-ios-staged")
@@ -56,24 +75,68 @@ final class GitTests: DemoTestCase {
     app.typeText("TEST-431: Stage from the phone")
     shot("git-ios-commit")
     app.buttons["Commit"].firstMatch.tap()
-    XCTAssertTrue(
-      app.descendants(matching: .any)["git-undo"].buttons["Undo"].waitForExistence(timeout: 15),
-      "Committing showed no undo")
+
+    let undo = app.descendants(matching: .any)["git-undo"].buttons["Undo"]
+
+    XCTAssertTrue(undo.waitForExistence(timeout: 15), "Committing showed no undo")
     shot("git-ios-undo")
+    undo.tap()
+    XCTAssertTrue(app.buttons["staged:\(path)"].waitForExistence(timeout: 10), "Undo didn't bring the commit back")
+
+    // Push previews the commits it sends.
+    branch.tap()
+    app.buttons["Push"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Push to origin"].waitForExistence(timeout: 10), "Push didn't preview")
+    shot("git-ios-push")
+    app.buttons["git-confirm"].tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any)["git-undo"].waitForExistence(timeout: 15), "Pushing said nothing")
+  }
+
+  // Needs the demo's worktree stopped mid rebase first, which a test can't reach through the app.
+  func testConflict() throws {
+    try XCTSkipUnless(
+      ProcessInfo.processInfo.environment["VISOR_GIT_CONFLICT"] == "1", "Stop a rebase in the demo first.")
+    openFolder()
+    show("Changes")
+
+    let banner = app.descendants(matching: .any)["git-operation"]
+
+    XCTAssertTrue(banner.waitForExistence(timeout: 15), "A stopped rebase shows no banner")
+    shot("git-ios-conflict")
+
+    // The chat on the same worktree shows it too, and aborts from there.
+    visit("visor://chat/TEST-431")
+    app.buttons["Git"].firstMatch.tap()
+    XCTAssertTrue(banner.waitForExistence(timeout: 30), "The chat's Git shows no stopped rebase")
+    shot("git-ios-chat-conflict")
+    app.buttons["Abort"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Abort"].waitForExistence(timeout: 10))
+    app.buttons["git-confirm"].tap()
+    XCTAssertTrue(banner.waitForNonExistence(timeout: 15), "Abort left the rebase")
   }
 
   func testFileDiff() {
     openFolder()
     show("Changes")
 
-    let unstaged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'unstaged:'")).firstMatch
+    // Whichever side the earlier tests left it on.
+    let changed = app.buttons.matching(
+      NSPredicate(format: "identifier BEGINSWITH 'unstaged:' OR identifier BEGINSWITH 'staged:'")
+    ).firstMatch
 
-    XCTAssertTrue(unstaged.waitForExistence(timeout: 15))
-    unstaged.tap()
+    XCTAssertTrue(changed.waitForExistence(timeout: 15), "The demo's worktree lists no changed files")
+    changed.tap()
     XCTAssertTrue(
       app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The file's diff never said it's hosted")
-    XCTAssertTrue(app.buttons["Stage file"].exists)
+    sleep(2)
     shot("git-ios-file")
+
+    // The bar's Discard previews from the pushed screen, not the folder's under it.
+    app.segmentedControls.buttons["Unstaged"].firstMatch.tap()
+    app.buttons["git-discard-file"].tap()
+    XCTAssertTrue(app.navigationBars["Discard changes"].waitForExistence(timeout: 10), "Discard didn't preview")
+    app.buttons["Cancel"].firstMatch.tap()
   }
 
   func testHistory() {
@@ -118,5 +181,11 @@ final class GitTests: DemoTestCase {
       app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
         timeout: 15))
     shot("git-ios-chat-history")
+
+    // Asking Visor to commit messages this chat, so the chat comes back.
+    show("Changes")
+    app.buttons["Ask Visor to commit"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["Git"].waitForExistence(timeout: 15), "Asking Visor didn't go back to the chat")
+    shot("git-ios-chat-asked")
   }
 }

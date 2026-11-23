@@ -22,7 +22,6 @@ private struct GitCases: Decodable {
   let status: GitStatus
   let stoppedStatus: GitStatus
   let graph: GitGraphPage
-  let commit: GitCommit
   let refs: GitRefsPage
   let previews: Previews
   let results: Results
@@ -75,14 +74,6 @@ private func raw() throws -> JSONValue { try sharedFixture(fixturePath) }
   #expect(graph.rows.map(\.color) == rows.map { $0["color"]?.string })
   #expect(graph.rows.flatMap(\.segments).allSatisfy { $0.half != .unknown })
   #expect(graph.rows.map(\.hidden).max() == graph.hidden)
-}
-
-@Test func readsACommitAndItsFiles() throws {
-  let commit = try cases().commit
-
-  #expect(commit.short == "64fc199")
-  #expect(commit.pills.map(\.kind) == ["branch", "remote"])
-  #expect(commit.files.first?.path == "src/account/saved-carts.ts")
 }
 
 @Test func readsTheBranchesAndWhereTheyreCheckedOut() throws {

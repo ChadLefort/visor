@@ -165,10 +165,9 @@ struct GitOperationBanner: View {
 
   private var title: String {
     let step = operation.step.flatMap { step in operation.total.map { " (\(step) of \($0))" } } ?? ""
-    let onto = operation.onto.map { " \($0)" } ?? ""
-    let stopped =
-      operation.conflicts.isEmpty
-      ? "is waiting to continue" : "stopped on \(operation.conflicts.count) conflicts"
+    let onto = operation.onto.map { " onto \($0)" } ?? ""
+    let count = operation.conflicts.count
+    let stopped = count == 0 ? "is waiting to continue" : "stopped on \(count) \(count == 1 ? "conflict" : "conflicts")"
 
     return "\(operation.kind.capitalized)\(onto)\(step) \(stopped)"
   }

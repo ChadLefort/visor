@@ -78,7 +78,7 @@ struct FolderView: View {
     .toolbar {
       if mode != .files { ToolbarItem(placement: .topBarTrailing) { GitMenu(git: git, client: app.client) } }
     }
-    .gitPrompts(git, client: app.client)
+    .gitPrompts(git, client: app.client, isActive: git.opening == nil)
     .gitDestinations(git, client: app.client)
     .navigationDestination(item: Binding(get: { git.asked }, set: { git.asked = $0 })) { ConversationView(key: $0) }
     .task { await git.refresh(app.client) }

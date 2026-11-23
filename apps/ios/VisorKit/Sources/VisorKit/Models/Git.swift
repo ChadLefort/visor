@@ -119,7 +119,6 @@ public struct GitRef: Decodable, Sendable, Hashable, Identifiable {
   public let kind: String
   public let name: String
   public let current: Bool?
-  public let upstream: GitDistance?
   /// The worktree it's checked out in, other than this one.
   public let worktree: String?
 
@@ -129,18 +128,6 @@ public struct GitRef: Decodable, Sendable, Hashable, Identifiable {
 public struct GitRefsPage: Decodable, Sendable, Hashable {
   public let refs: [GitRef]
   public let cursor: String?
-}
-
-public struct GitCommit: Decodable, Sendable, Hashable {
-  public let id: String
-  public let short: String
-  public let subject: String
-  /// The message past its subject.
-  public let body: String
-  public let author: GitPerson
-  public let date: String
-  public let pills: [GitPill]
-  public let files: [GitFileChange]
 }
 
 /// Something the panel asks of a checkout, as the JSON the server reads, so an alternative a preview
@@ -255,7 +242,7 @@ public struct GitAsked: Decodable, Sendable, Hashable {
 /// The Git panel's routes, each with its method, from `GIT_ROUTES` in the contract.
 struct GitContract: Decodable, Sendable {
   struct Routes: Decodable, Sendable {
-    let status, graph, refs, commit, preview, action, undo, ask: Route
+    let status, graph, refs, preview, action, undo, ask: Route
   }
 
   struct Route: Decodable, Sendable {
@@ -294,10 +281,6 @@ extension VisorClient {
 
   public func gitBranches(_ target: GitTarget, cursor: String? = nil) async throws -> GitRefsPage {
     try await git(\.refs, target, [("kind", "branch")] + (cursor.map { [("cursor", $0)] } ?? []))
-  }
-
-  public func gitCommit(_ target: GitTarget, id: String) async throws -> GitCommit {
-    try await git(\.commit, target, [("id", id)])
   }
 
   public func gitPreview(_ target: GitTarget, _ action: GitAction) async throws -> GitPreview {

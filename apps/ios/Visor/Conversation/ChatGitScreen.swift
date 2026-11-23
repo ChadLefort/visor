@@ -81,7 +81,7 @@ struct ChatGitScreen: View {
       }
     }
     .commentSheets(diff)
-    .gitPrompts(git, client: model.client)
+    .gitPrompts(git, client: model.client, isActive: git.opening == nil)
     .gitDestinations(git, client: model.client)
     .task { await git.refresh(model.client) }
   }

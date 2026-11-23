@@ -40,7 +40,8 @@ extension View {
     navigationDestination(item: Binding(get: { git.opening }, set: { git.opening = $0 })) { opening in
       if let client {
         switch opening {
-        case .file(let path, let staged): GitFileScreen(git: git, client: client, path: path, staged: staged)
+        case .file(let path, let staged):
+          GitFileScreen(git: git, client: client, path: path, staged: staged).gitPrompts(git, client: client)
         case .commit(let row): GitCommitScreen(target: git.target, client: client, row: row)
         }
       }
