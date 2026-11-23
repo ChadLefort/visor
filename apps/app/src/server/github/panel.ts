@@ -147,7 +147,7 @@ const parseStack = (node: Raw): GithubStack | undefined => {
 
     return typeof entry.position === 'number' && typeof pull.number === 'number'
       ? [
-          {
+          withStage({
             number: pull.number,
             title: text(pull.title),
             branch: text(pull.headRefName),
@@ -155,7 +155,7 @@ const parseStack = (node: Raw): GithubStack | undefined => {
             draft: pull.isDraft === true,
             position: entry.position,
             status: MERGE_STATES[text(pull.mergeStateStatus)] ?? ('unknown' as const),
-          },
+          }),
         ]
       : [];
   });

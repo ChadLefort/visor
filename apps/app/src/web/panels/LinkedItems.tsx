@@ -1,6 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- The link resolver sits beside the panel. */
 import { chatTickets } from '@visor/shared/chats';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf, type Dashboard, ticketPulls } from '@visor/shared/dashboard';
 import type { Project, Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { Button, IconButton } from '@visor/ui/controls';
@@ -14,7 +14,6 @@ import * as z from 'zod/mini';
 import { ARCHIVED_KEY, useArchivedMatches } from '@/web/archive/archive';
 import { useStartNewChat } from '@/web/chats/hooks';
 import { chatLinkBody, type ChatLinkChange, relinked, withConversation } from '@/web/ci/chat-links';
-import { ticketPulls } from '@/web/ci/pulls';
 import { conversation, keyed } from '@/web/data/conversations';
 import { useDashboard } from '@/web/data/dashboard';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
@@ -66,16 +65,6 @@ export const linkedTicketKeys = (dashboard: Dashboard) => [
     conversationsOf(dashboard).flatMap((item) => [
       ...(item.source === 'jira' ? [item.key] : []),
       ...chatTickets(item).map(({ key }) => key),
-    ]),
-  ),
-];
-
-/** Every pull request a conversation points at or finished a part on, for GitHub's rows. */
-export const linkedPullUrls = (dashboard: Dashboard) => [
-  ...new Set(
-    conversationsOf(dashboard).flatMap((item) => [
-      ...item.results.flatMap((result) => result.part?.pullRequest?.url ?? []),
-      ...ticketPulls(item).map((pull) => pull.url),
     ]),
   ),
 ];

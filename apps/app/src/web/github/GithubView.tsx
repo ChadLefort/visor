@@ -15,11 +15,9 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { BookMarked, Link2, RefreshCw } from 'lucide-react';
 import { type FC, type ReactNode, useEffect } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
 import { useInstalledTools } from '@/web/data/installed-tools';
 import { DeploySkeleton } from '@/web/deploy/DeploySkeleton';
 import { DeployView } from '@/web/deploy/DeployView';
-import { linkedPullUrls } from '@/web/panels/LinkedItems';
 import { CountBone, TextBone } from '@/web/panels/PageSkeletons';
 import { PageTabs } from '@/web/panels/PageTabs';
 import { FilterChips, FilteredEmpty, FilterSelect } from '@/web/shared/filters/FilterChips';
@@ -42,7 +40,6 @@ import {
   type GithubSearch,
   HISTORY_FILTERS,
   isPullHistory,
-  needsAttention,
   REVIEW_FILTERS,
   RUN_FILTERS,
 } from './filters';
@@ -90,7 +87,7 @@ const RepositoryGroup: FC<{ repository: string; count: number; children: ReactNo
   </section>
 );
 
-const PullRowLink: FC<{ pull: GithubPull; linked: boolean }> = ({ pull, linked }) => {
+const PullRowLink: FC<{ pull: GithubPull }> = ({ pull }) => {
   const [owner = '', repo = ''] = pull.repository.split('/');
 
   return (
@@ -123,7 +120,7 @@ const PullRowLink: FC<{ pull: GithubPull; linked: boolean }> = ({ pull, linked }
         )}
       </span>
       <span className="page-row-side">
-        {linked && (
+        {pull.linked && (
           <span className="page-row-linked" title="Linked to a chat">
             <Link2 size={15} aria-label="Linked to a chat" />
           </span>
@@ -136,9 +133,9 @@ const PullRowLink: FC<{ pull: GithubPull; linked: boolean }> = ({ pull, linked }
   );
 };
 
-const PullRow: FC<{ pull: GithubPull; linked: boolean }> = (props) => (
+const PullRow: FC<{ pull: GithubPull }> = ({ pull }) => (
   <li>
-    <PullRowLink {...props} />
+    <PullRowLink pull={pull} />
   </li>
 );
 
@@ -297,11 +294,9 @@ type PullGroupsProps = {
   pulls: GithubPull[];
   loaded: boolean;
   filtered: boolean;
-  /** The pull requests a conversation points at. */
-  linked: ReadonlySet<string>;
 };
 
-const PullGroups: FC<PullGroupsProps> = ({ pulls, loaded, filtered, linked }) => (
+const PullGroups: FC<PullGroupsProps> = ({ pulls, loaded, filtered }) => (
   <>
     {loaded && pulls.length === 0 && filtered && <FilteredEmpty what="pull requests" />}
     {loaded && pulls.length === 0 && !filtered && (
@@ -312,15 +307,15 @@ const PullGroups: FC<PullGroupsProps> = ({ pulls, loaded, filtered, linked }) =>
         {stackEntries(items).map((entry) => {
           // A stack's parts hang on a timeline in order, which its heading folds away.
           return entry.kind === 'pull' ? (
-            <PullRow key={entry.pull.url} pull={entry.pull} linked={linked.has(entry.pull.url)} />
+            <PullRow key={entry.pull.url} pull={entry.pull} />
           ) : (
             <li key={entry.id} className="page-stack">
               <StackGroup
                 stack={entry}
                 rows={entry.pulls.map((pull) => (
-                  <PullRowLink key={pull.url} pull={pull} linked={linked.has(pull.url)} />
+                  <PullRowLink key={pull.url} pull={pull} />
                 ))}
-                defaultExpanded={entry.pulls.some(needsAttention)}
+                defaultExpanded={entry.attention}
               />
             </li>
           );
@@ -660,7 +655,7 @@ const pullShape = (pulls: GithubPull[]): EntryShape[][] =>
         ? rowShape(entry.pull)
         : {
             stack: entry.pulls.map(rowShape),
-            open: entry.pulls.some(needsAttention),
+            open: entry.attention,
             base: entry.pulls.at(-1)?.stack?.position === 1,
           },
     ),
@@ -679,7 +674,6 @@ type GithubListsProps = {
   tab: GithubTab;
   lists: ReturnType<typeof useGithubLists>;
   filtered: boolean;
-  linked: PullGroupsProps['linked'];
   /** The list as it last loaded here, which its skeleton takes the shape of. */
   shape?: ListShape;
   /** Deploys wait for the tools to say visor offers them. */
@@ -687,7 +681,7 @@ type GithubListsProps = {
 };
 
 // The open tab's list, or Deploy, which reads visor instead of GitHub.
-const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, linked, shape, deploys }) => {
+const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, shape, deploys }) => {
   const { query, history } = lists;
 
   if (tab === 'deploy') return deploys ? <DeployView /> : <DeploySkeleton />;
@@ -716,7 +710,6 @@ const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, linked, shape
           pulls={query.loaded ? lists.shownPulls : []}
           loaded={query.loaded}
           filtered={filtered}
-          linked={linked}
         />
       )}
     </>
@@ -766,7 +759,6 @@ export const GithubView: FC = () => {
   const search = useSearch({ from: '/_workspace/github/' });
   const navigate = useNavigate({ from: '/github/' });
   const { tab = 'mine' } = search;
-  const linked = new Set(useDashboardPart(linkedPullUrls).data);
   const remembered = useListShapes();
 
   const change = (changes: Partial<GithubSearch>) => {
@@ -823,14 +815,7 @@ export const GithubView: FC = () => {
           />
         )}
       </div>
-      <GithubLists
-        tab={shown}
-        lists={lists}
-        filtered={filtered}
-        linked={linked}
-        shape={shape}
-        deploys={deploys}
-      />
+      <GithubLists tab={shown} lists={lists} filtered={filtered} shape={shape} deploys={deploys} />
     </section>
   );
 };

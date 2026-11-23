@@ -1,0 +1,301 @@
+{
+  "cases": [
+    {
+      "name": "gathers a stack where its newest part is, top of the stack first, open while a part fails",
+      "pulls": [
+        {
+          "repository": "example/site",
+          "number": 12,
+          "title": "Change 12",
+          "url": "https://github.com/example/site/pull/12",
+          "author": "cjohnson",
+          "draft": false,
+          "state": "open",
+          "branch": "change-12",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "required",
+          "mergeable": "mergeable",
+          "checks": "passed",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stack": {
+            "number": 7,
+            "position": 2,
+            "size": 3
+          },
+          "stage": "review",
+          "statusLabel": "Review required"
+        },
+        {
+          "repository": "example/site",
+          "number": 5,
+          "title": "Change 5",
+          "url": "https://github.com/example/site/pull/5",
+          "author": "cjohnson",
+          "draft": false,
+          "state": "open",
+          "branch": "change-5",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "required",
+          "mergeable": "mergeable",
+          "checks": "passed",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stage": "review",
+          "statusLabel": "Review required"
+        },
+        {
+          "repository": "example/site",
+          "number": 11,
+          "title": "Change 11",
+          "url": "https://github.com/example/site/pull/11",
+          "author": "cjohnson",
+          "draft": false,
+          "state": "open",
+          "branch": "change-11",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "required",
+          "mergeable": "mergeable",
+          "checks": "failed",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stack": {
+            "number": 7,
+            "position": 1,
+            "size": 3
+          },
+          "stage": "review",
+          "statusLabel": "Review required"
+        },
+        {
+          "repository": "example/site",
+          "number": 13,
+          "title": "Change 13",
+          "url": "https://github.com/example/site/pull/13",
+          "author": "cjohnson",
+          "draft": false,
+          "state": "open",
+          "branch": "change-13",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "required",
+          "mergeable": "mergeable",
+          "checks": "running",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stack": {
+            "number": 7,
+            "position": 3,
+            "size": 3
+          },
+          "stage": "review",
+          "statusLabel": "Review required"
+        }
+      ],
+      "entries": [
+        {
+          "stack": 7,
+          "size": 3,
+          "pulls": [13, 12, 11],
+          "checks": "failed",
+          "attention": true
+        },
+        {
+          "pull": 5
+        }
+      ]
+    },
+    {
+      "name": "a stack waiting on nothing stays folded, and a part with no checks keeps it from passing",
+      "pulls": [
+        {
+          "repository": "example/site",
+          "number": 22,
+          "title": "Change 22",
+          "url": "https://github.com/example/site/pull/22",
+          "author": "cjohnson",
+          "draft": true,
+          "state": "open",
+          "branch": "change-22",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "required",
+          "mergeable": "mergeable",
+          "checks": "none",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stack": {
+            "number": 8,
+            "position": 2,
+            "size": 2
+          },
+          "stage": "new",
+          "statusLabel": "Draft"
+        },
+        {
+          "repository": "example/site",
+          "number": 21,
+          "title": "Change 21",
+          "url": "https://github.com/example/site/pull/21",
+          "author": "cjohnson",
+          "draft": false,
+          "state": "open",
+          "branch": "change-21",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "approved",
+          "mergeable": "mergeable",
+          "checks": "passed",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stack": {
+            "number": 8,
+            "position": 1,
+            "size": 2
+          },
+          "stage": "approved",
+          "statusLabel": "Approved"
+        }
+      ],
+      "entries": [
+        {
+          "stack": 8,
+          "size": 2,
+          "pulls": [22, 21],
+          "checks": "none",
+          "attention": false
+        }
+      ]
+    },
+    {
+      "name": "a stack with only one part in view is a plain row",
+      "pulls": [
+        {
+          "repository": "example/site",
+          "number": 11,
+          "title": "Change 11",
+          "url": "https://github.com/example/site/pull/11",
+          "author": "cjohnson",
+          "draft": false,
+          "state": "open",
+          "branch": "change-11",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "required",
+          "mergeable": "mergeable",
+          "checks": "passed",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stack": {
+            "number": 7,
+            "position": 1,
+            "size": 3
+          },
+          "stage": "review",
+          "statusLabel": "Review required"
+        },
+        {
+          "repository": "example/site",
+          "number": 5,
+          "title": "Change 5",
+          "url": "https://github.com/example/site/pull/5",
+          "author": "cjohnson",
+          "draft": false,
+          "state": "open",
+          "branch": "change-5",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "required",
+          "mergeable": "mergeable",
+          "checks": "passed",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stage": "review",
+          "statusLabel": "Review required"
+        }
+      ],
+      "entries": [
+        {
+          "pull": 11
+        },
+        {
+          "pull": 5
+        }
+      ]
+    },
+    {
+      "name": "stacks in different repositories stay apart",
+      "pulls": [
+        {
+          "repository": "example/site",
+          "number": 1,
+          "title": "Change 1",
+          "url": "https://github.com/example/site/pull/1",
+          "author": "cjohnson",
+          "draft": false,
+          "state": "open",
+          "branch": "change-1",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "required",
+          "mergeable": "mergeable",
+          "checks": "passed",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stack": {
+            "number": 7,
+            "position": 1,
+            "size": 3
+          },
+          "stage": "review",
+          "statusLabel": "Review required"
+        },
+        {
+          "repository": "example/other",
+          "number": 2,
+          "title": "Change 2",
+          "url": "https://github.com/example/other/pull/2",
+          "author": "cjohnson",
+          "draft": false,
+          "state": "open",
+          "branch": "change-2",
+          "base": "main",
+          "additions": 10,
+          "deletions": 2,
+          "review": "required",
+          "mergeable": "mergeable",
+          "checks": "passed",
+          "labels": [],
+          "updatedAt": "2030-04-15T12:00:00Z",
+          "stack": {
+            "number": 7,
+            "position": 2,
+            "size": 3
+          },
+          "stage": "review",
+          "statusLabel": "Review required"
+        }
+      ],
+      "entries": [
+        {
+          "pull": 1
+        },
+        {
+          "pull": 2
+        }
+      ]
+    }
+  ]
+}

@@ -12,7 +12,6 @@ import { SidebarFilters, SidebarSearch } from '@/web/shared/SidebarSearch';
 import { readHeadedSections, useListsShape, useRememberLists } from '@/web/shell/sidebar-shape';
 import { SidebarListSkeleton, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
 
-import { needsAttention } from './filters';
 import { PullStateIcon } from './parts';
 import { pullOptions, pullsOptions } from './queries';
 import { githubSidebar } from './sidebar';
@@ -123,7 +122,7 @@ const RepositoryPulls: FC<RepositoryPullsProps> = ({ group, repository, number, 
           key={entry.id}
           stack={entry}
           rows={entry.pulls.map(row)}
-          defaultExpanded={entry.pulls.some((pull) => selected(pull) || needsAttention(pull))}
+          defaultExpanded={entry.attention || entry.pulls.some(selected)}
           className="sidebar-stack"
         />
       );

@@ -1,8 +1,21 @@
-import type { GithubPull } from '@visor/shared/github';
+import { pullsCiState } from '@visor/shared/ci/checks';
+import type { GithubCheckState, GithubPull } from '@visor/shared/github';
+
+import { needsAttention } from './filters';
 
 export type PullEntry =
   | { kind: 'pull'; pull: GithubPull }
-  | { kind: 'stack'; id: string; number: number; size: number; pulls: GithubPull[] };
+  | {
+      kind: 'stack';
+      id: string;
+      number: number;
+      size: number;
+      pulls: GithubPull[];
+      /** How its checks stand together, so a failing part shows while it's folded. */
+      checks: GithubCheckState;
+      /** A part needs work, so it opens at first. */
+      attention: boolean;
+    };
 
 const stackId = (pull: GithubPull) =>
   pull.stack ? `${pull.repository}#${pull.stack.number}` : undefined;
@@ -40,6 +53,8 @@ export const stackEntries = (pulls: GithubPull[]): PullEntry[] => {
         number: pull.stack.number,
         size: pull.stack.size,
         pulls: stack.toSorted((a, b) => (b.stack?.position ?? 0) - (a.stack?.position ?? 0)),
+        checks: pullsCiState(stack.map((part) => part.checks)),
+        attention: stack.some(needsAttention),
       },
     ];
   });

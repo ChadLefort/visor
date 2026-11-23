@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats';
+import { ticketPulls } from '@visor/shared/dashboard';
 import { isChat, type Ticket } from '@visor/shared/types';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { Bone } from '@visor/ui/Skeleton';
@@ -18,7 +19,7 @@ import { type ChatLinkChanges, useChatLinkChanges } from './chat-links';
 import { AddChatLink, ChatPlanningChips, Removable } from './ChatLinks';
 import { ChecksButton } from './ChecksDialog';
 import { jiraKeyOf, pullOf } from './link-targets';
-import { pullLabel, ticketPulls } from './pulls';
+import { pullLabel } from './pulls';
 import { PullsMenu } from './PullsMenu';
 import { ticketLinksOptions } from './queries';
 import { ResourceLinks } from './ResourceLinks';

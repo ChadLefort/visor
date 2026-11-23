@@ -1,6 +1,6 @@
 import { relinkedTickets } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { type Dashboard, ticketPulls } from '@visor/shared/dashboard';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
@@ -10,8 +10,6 @@ import { conversation, keyed } from '@/web/data/conversations';
 import { DASHBOARD_KEY, snapshotKey } from '@/web/data/query-keys';
 import { refreshDashboard } from '@/web/data/update-dashboard';
 import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
-
-import { ticketPulls } from './pulls';
 
 /** A chat's Jira ticket or one of its pull requests, linked or taken off. */
 const ChatLinkChangeSchema = z.discriminatedUnion('kind', [

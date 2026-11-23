@@ -162,6 +162,35 @@ test('pull lists validate state before reading GitHub and default to open', asyn
   ).toBe(true);
 });
 
+test('pull lists mark the pull requests a conversation points at', async () => {
+  const pull = (number: number) => ({
+    number,
+    url: `https://github.com/example/site/pull/${number}`,
+  });
+
+  const app = {
+    panels: {
+      github: {
+        readPulls: async () => ({
+          login: 'owner',
+          authored: [pull(1), pull(2)],
+          reviewing: [pull(3)],
+        }),
+      },
+    },
+    linked: new Set([pull(2).url, pull(3).url]),
+  } as unknown as Parameters<typeof createPanelRoutes>[0];
+
+  const response = await mountRoutes('/api', createPanelRoutes(app)).request('/api/github/pulls');
+  const { authored, reviewing } = (await response.json()) as Record<string, { linked: boolean }[]>;
+
+  expect([...(authored ?? []), ...(reviewing ?? [])].map(({ linked }) => linked)).toEqual([
+    false,
+    true,
+    true,
+  ]);
+});
+
 test.each(['ready', 'draft', 'close', 'reopen'] as const)(
   '%s validates the pull identity and returns state and GitHub failures',
   async (action) => {

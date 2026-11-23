@@ -1,20 +1,10 @@
 import { expect, it } from 'bun:test';
 
-import { pullLabel, ticketPulls } from './pulls';
+import { pullLabel } from './pulls';
 
 const pull = (owner: string, repo: string, number: number) => ({
   number,
   url: `https://github.com/${owner}/${repo}/pull/${number}`,
-});
-
-it('lists a ticket’s pull requests, or just its current one when that’s all it has', () => {
-  const current = pull('example', 'site', 3);
-
-  expect(ticketPulls({ pullRequest: current })).toEqual([current]);
-  expect(ticketPulls({})).toEqual([]);
-  expect(
-    ticketPulls({ pullRequest: current, pullRequests: [pull('example', 'site', 1), current] }),
-  ).toHaveLength(2);
 });
 
 it('labels each by repository and number, naming the owner only when two repositories share a name', () => {

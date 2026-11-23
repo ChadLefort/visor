@@ -108,6 +108,8 @@ export const GithubPullSchema = z.object({
   /** The head commit, so a check that fails again on a new push is a new failure. */
   head: z.optional(z.string()),
   stack: z.optional(GithubStackPlaceSchema),
+  /** A conversation points at it or finished a part on it; only the GitHub lists' answer says. */
+  linked: z.optional(z.boolean()),
   /** Where it stands and that in words, as `pullStage` and `pullStatusLabel` read it. */
   stage: z.enum(WORK_STAGES),
   statusLabel: z.string(),
@@ -179,6 +181,8 @@ export const GithubStackSchema = z.object({
       draft: z.boolean(),
       position: z.number(),
       status: GithubMergeStatusSchema,
+      stage: z.enum(WORK_STAGES),
+      statusLabel: z.string(),
     }),
   ),
 });

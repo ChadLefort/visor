@@ -329,6 +329,8 @@ const stacked = (status: GithubMergeStatus) => {
         draft: false,
         position: 1,
         status: 'conflicting',
+        stage: 'merged',
+        statusLabel: 'Merged',
       },
       {
         number: 9,
@@ -338,6 +340,8 @@ const stacked = (status: GithubMergeStatus) => {
         draft: false,
         position: 2,
         status,
+        stage: 'review',
+        statusLabel: 'Open',
       },
       {
         number: 1,
@@ -347,6 +351,8 @@ const stacked = (status: GithubMergeStatus) => {
         draft: false,
         position: 3,
         status: 'clean',
+        stage: 'review',
+        statusLabel: 'Open',
       },
     ],
   };

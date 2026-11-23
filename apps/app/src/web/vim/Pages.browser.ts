@@ -49,6 +49,7 @@ const api = new Hono<ApiEnv>()
         pullReview: createPullReview(github, async () => []),
       },
       () => {},
+      async () => new Set(),
     ),
   );
 

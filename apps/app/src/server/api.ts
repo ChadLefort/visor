@@ -1,5 +1,6 @@
 import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser-extension-client';
 import { EDITOR_API_ROOT } from '@visor/shared/code/paths';
+import { linkedPullUrls } from '@visor/shared/dashboard';
 import { isLoopbackHost } from '@visor/shared/network';
 import { type Context, Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
@@ -267,7 +268,11 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createJiraImageRoutes(app.panels))
     .route(
       '/',
-      createGithubRoutes(app.panels, () => app.needs.forget('pulls')),
+      createGithubRoutes(
+        app.panels,
+        () => app.needs.forget('pulls'),
+        async () => linkedPullUrls(await app.dashboard()),
+      ),
     )
     .route(
       '/',

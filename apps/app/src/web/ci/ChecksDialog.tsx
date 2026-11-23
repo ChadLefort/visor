@@ -3,6 +3,7 @@ import { useBlocker, useLocation, useRouter } from '@tanstack/react-router';
 import { overallCiState, pullsCiState } from '@visor/shared/ci/checks';
 import type { ExternalLink } from '@visor/shared/ci/external-links';
 import type { CiIdentity, CiJob, CiRun, CiView } from '@visor/shared/ci/view';
+import { ticketPulls } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { GithubIcon } from '@visor/ui/BrandIcons';
@@ -30,7 +31,7 @@ import { StepLog } from '@/web/github/StepLog';
 
 import { MobileJobHeading } from './MobileJobHeading';
 import { checksPreferences } from './preferences';
-import { pullLabel, ticketPulls } from './pulls';
+import { pullLabel } from './pulls';
 import { ciJobsOptions, ciLogOptions, type CiTicketContext, ciViewOptions } from './queries';
 import '@/web/github/assets/checks.css';
 import './assets/ci.css';

@@ -1,4 +1,3 @@
-import { pullsCiState } from '@visor/shared/ci/checks';
 import { ChevronRight, GitBranch, Layers } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
@@ -36,8 +35,7 @@ export const StackGroup: FC<StackGroupProps> = ({
             ? stack.size
             : `${stack.pulls.length} of ${stack.size}`}
         </span>
-        {/* How the whole stack's checks stand, so a failing part shows while it's folded. */}
-        <CiStatusIcon state={pullsCiState(stack.pulls.map((pull) => pull.checks))} size={14} />
+        <CiStatusIcon state={stack.checks} size={14} />
       </Button>
     </Heading>
     <DisclosurePanel>

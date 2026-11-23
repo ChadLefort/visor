@@ -1,4 +1,5 @@
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
+import { ticketPulls } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/useCopy';
@@ -11,7 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-import { pullLabel, ticketPulls } from '@/web/ci/pulls';
+import { pullLabel } from '@/web/ci/pulls';
 
 type TicketMenu = {
   ticket: Ticket;

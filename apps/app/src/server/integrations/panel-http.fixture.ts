@@ -10,13 +10,24 @@ import type { Panels } from './panel-http';
  * The GitHub and Jira views. Both take the owner's comments; GitHub also reviews and re-runs jobs,
  * Jira assigns and moves.
  */
-export const createPanelRoutes = ({ panels }: { panels: Panels }) =>
+export const createPanelRoutes = ({
+  panels,
+  linked = new Set(),
+}: {
+  panels: Panels;
+  /** The pull requests conversations point at. */
+  linked?: ReadonlySet<string>;
+}) =>
   new Hono<ApiEnv>()
     .route('/', createGithubImageRoutes(panels))
     .route('/', createJiraImageRoutes(panels))
     .route(
       '/',
-      createGithubRoutes(panels, () => {}),
+      createGithubRoutes(
+        panels,
+        () => {},
+        async () => linked,
+      ),
     )
     .route(
       '/',

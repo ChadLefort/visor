@@ -1,5 +1,6 @@
 import type { GithubLabel, GithubPull, GithubStackPlace } from '@visor/shared/github';
 import {
+  PULL_REVIEWS,
   pullConflicts,
   pullIconStage,
   type PullLike,
@@ -71,11 +72,10 @@ export const StackPlace: FC<{ stack: GithubStackPlace }> = ({ stack }) => (
   </span>
 );
 
-const REVIEWS: Record<GithubPull['review'], { label: string; tone: string } | undefined> = {
-  approved: { label: 'Approved', tone: 'badge-accent' },
-  changes: { label: 'Changes requested', tone: 'badge-danger' },
-  required: { label: 'Review required', tone: 'badge-warning' },
-  none: undefined,
+const REVIEW_TONES: Record<keyof typeof PULL_REVIEWS, string> = {
+  approved: 'badge-accent',
+  changes: 'badge-danger',
+  required: 'badge-warning',
 };
 
 // The label's own color only tints its dot, so every label reads the same in any theme.
@@ -90,11 +90,10 @@ export const LabelPill: FC<{ label: GithubLabel }> = ({ label }) => (
   </span>
 );
 
-export const ReviewBadge: FC<{ review: GithubPull['review'] }> = ({ review }) => {
-  const badge = REVIEWS[review];
-
-  return badge ? <span className={`badge ${badge.tone}`}>{badge.label}</span> : null;
-};
+export const ReviewBadge: FC<{ review: GithubPull['review'] }> = ({ review }) =>
+  review === 'none' ? null : (
+    <span className={`badge ${REVIEW_TONES[review]}`}>{PULL_REVIEWS[review].label}</span>
+  );
 
 const block = (index: number, added: number, total: number) => {
   if (!total) return 'none';

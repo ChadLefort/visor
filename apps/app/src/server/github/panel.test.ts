@@ -761,6 +761,8 @@ test('a pull request detail orders the conversation and leaves out empty reviews
         draft: false,
         position: 1,
         status: 'unknown',
+        stage: 'merged',
+        statusLabel: 'Merged',
       },
       {
         number: 4,
@@ -770,6 +772,8 @@ test('a pull request detail orders the conversation and leaves out empty reviews
         draft: false,
         position: 2,
         status: 'blocked',
+        stage: 'review',
+        statusLabel: 'Open',
       },
     ],
   });

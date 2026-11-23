@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { ticketPulls } from '@visor/shared/dashboard';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 import type { PullRequest, Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
@@ -11,7 +12,7 @@ import { Menu, MenuItem, MenuSection, MenuTrigger, Separator, Text } from 'react
 import { PullStateIcon, PullStatus } from '@/web/github/parts';
 import { pullOptions } from '@/web/github/queries';
 
-import { pullLabel, ticketPulls } from './pulls';
+import { pullLabel } from './pulls';
 import './assets/ci.css';
 
 const PullItem: FC<{ pull: PullRequest; all: PullRequest[] }> = ({ pull, all }) => {

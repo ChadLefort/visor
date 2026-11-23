@@ -3,6 +3,9 @@ import {
   GithubDescriptionInputSchema,
   GithubLabelChangeSchema,
   GithubMergeInputSchema,
+  type GithubPull,
+  type GithubPulls,
+  type GithubPullsQuery,
   GithubPullsQuerySchema,
   GithubRerunInputSchema,
   GithubReviewerChangeSchema,
@@ -92,10 +95,25 @@ export const createGithubImageRoutes = (panels: Panels) =>
     )
     .get('/github/avatar', (c) => githubAvatar(c.req.raw, c.req.query('u') ?? ''));
 
-const createGithubReadRoutes = ({ github, pullReview }: Panels) =>
+/** The pull requests a conversation points at, which the lists mark. */
+type LinkedPulls = () => Promise<ReadonlySet<string>>;
+
+const listedPulls = async (
+  github: Panels['github'],
+  linkedPulls: LinkedPulls,
+  signal: AbortSignal,
+  state: GithubPullsQuery['state'],
+): Promise<GithubPulls> => {
+  const [pulls, linked] = await Promise.all([github.readPulls(signal, state), linkedPulls()]);
+  const mark = (pull: GithubPull) => ({ ...pull, linked: linked.has(pull.url) });
+
+  return { ...pulls, authored: pulls.authored.map(mark), reviewing: pulls.reviewing.map(mark) };
+};
+
+const createGithubReadRoutes = ({ github, pullReview }: Panels, linkedPulls: LinkedPulls) =>
   new Hono<ApiEnv>()
     .get('/github/pulls', queryOf(GithubPullsQuerySchema), async (c) =>
-      c.json(await github.readPulls(c.req.raw.signal, c.req.valid('query').state)),
+      c.json(await listedPulls(github, linkedPulls, c.req.raw.signal, c.req.valid('query').state)),
     )
     .get('/github/pulls/search', search, async (c) =>
       c.json(await github.searchPulls(c.req.valid('query').q, c.req.raw.signal)),
@@ -247,12 +265,15 @@ const createGithubCiRoutes = ({ github }: Panels) =>
       return c.json(ok);
     });
 
-/** `wrote` hears each write, which can change what Needs you reads of a pull request. */
-export const createGithubRoutes = (panels: Panels, wrote: () => void) =>
+/**
+ * `wrote` hears each write, which can change what Needs you reads of a pull request, and
+ * `linkedPulls` reads which ones conversations point at.
+ */
+export const createGithubRoutes = (panels: Panels, wrote: () => void, linkedPulls: LinkedPulls) =>
   new Hono<ApiEnv>()
     .onError(panelFailure(GITHUB_READ_FAILED))
     .use('/github/*', afterWrites(wrote))
-    .route('/', createGithubReadRoutes(panels))
+    .route('/', createGithubReadRoutes(panels, linkedPulls))
     .route('/', createGithubWriteRoutes(panels))
     .route('/', createGithubCiRoutes(panels));
 
