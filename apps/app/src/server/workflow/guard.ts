@@ -365,6 +365,28 @@ const toolEffect = (call: ToolHookCall) => {
 const explained = (block: string, refused: string | undefined) =>
   refused ? `${block} ${refused}` : block;
 
+// Why a stage task can't change files now: its stage waits on the owner, it has no repository, or
+// its stage doesn't allow changes.
+const stageMutationBlock = (
+  item: Pick<Ticket, 'kind' | 'stage' | 'status' | 'lane'>,
+  workflow: WorkflowConfig,
+  refused: string | undefined,
+) => {
+  // A pause holds even for a script that carries on after its stage_report.
+  if (needsOwnerDecision(item))
+    return explained(
+      `The ${item.stage} stage is waiting for the owner. Stop here until they answer.`,
+      refused,
+    );
+
+  if (!supportsRepository(item))
+    return explained('This task has no repository, so it is read-only.', refused);
+
+  const stageBlock = stageRefusal(item, 'mutate', workflow);
+
+  return stageBlock && explained(stageBlock, refused);
+};
+
 export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
   defineExtension({
     name: 'durable.guard',
@@ -426,25 +448,7 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
           // let start for, isn't held by the stage.
           if (!mutating || council) return undefined;
 
-          // A pause holds even for a script that carries on after its stage_report.
-          if (needsOwnerDecision(item))
-            return {
-              block: explained(
-                `The ${item.stage} stage is waiting for the owner. Stop here until they answer.`,
-                refused,
-              ),
-            };
-
-          if (!supportsRepository(item))
-            return {
-              block: explained('This task has no repository, so it is read-only.', refused),
-            };
-
-          const stageBlock = stageRefusal(item, 'mutate', workflow);
-
-          if (stageBlock) return { block: explained(stageBlock, refused) };
-
-          const block = outside(item.workspace);
+          const block = stageMutationBlock(item, workflow, refused) || outside(item.workspace);
 
           return block ? { block } : undefined;
         },

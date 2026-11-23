@@ -13,7 +13,7 @@ import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import { agentMentionNote, type SendNote } from '@visor/shared/send-notes';
 import type { SettingsValues } from '@visor/shared/settings';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
-import type { ChatOrigin } from '@visor/shared/types';
+import type { ChatOrigin, Ticket } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { HandOffs } from '@/server/chats/hand-offs';
@@ -250,6 +250,68 @@ const startingLinks = (links: ItemLinks) => {
   };
 };
 
+// What a new chat opens with: where it starts, what it links, its first message, and the workflow
+// and council that message names, which a chat from another surface or a literal one never does.
+const chatOpening = async (
+  options: ChatActionOptions,
+  { content, ...input }: Omit<StartingChat, 'planningSource'>,
+  origin: ChatOrigin | undefined,
+) => {
+  const linked = startingLinks(normalizedLinks(input.links ?? {}));
+  const place = await placeOf(options, input);
+
+  const message = options.literal
+    ? literalMessage(content, input)
+    : await firstMessage(options, content, { ...input, folder: place.sourceRepo });
+
+  const workflow =
+    origin || options.literal ? undefined : await namedWorkflow(options, content, place);
+
+  const council =
+    origin || options.literal
+      ? undefined
+      : await options.councilMention?.(
+          content,
+          place.plainFolder || !place.sourceRepo
+            ? {}
+            : {
+                sourceProject: place.sourceRepo,
+                ...(place.workspace ? { workspace: place.workspace } : {}),
+              },
+        );
+
+  return { linked, place, message, workflow, council };
+};
+
+// What follows once the chat exists: the stages its workflow starts, its council's proposal, and
+// its pull request's ticket.
+const followUp = async (
+  options: ChatActionOptions,
+  started: Ticket,
+  { linked, place, workflow, council }: Awaited<ReturnType<typeof chatOpening>>,
+) => {
+  const staged =
+    workflow?.workflow.outcome === 'started'
+      ? await startWorkflowStages(
+          options.engine(),
+          workflow.settings,
+          { ...started, sourceRepo: place.sourceRepo },
+          workflow.choice,
+        )
+      : started;
+
+  await council?.propose(started.key);
+
+  // A chat from a pull request links its ticket too, as the agent would, without waiting on
+  // GitHub; one it can't read just stays without.
+  if (linked.pullRequest && !linked.linkedTicket)
+    void options.linkPullTicket?.(started.key, linked.pullRequest.url).catch((error: unknown) => {
+      logger.debug("A chat's pull request ticket wasn't linked: {error}", { error });
+    });
+
+  return staged;
+};
+
 /** Starts a chat for the owner, an agent, Discord or a cron. */
 export const createChatStarter =
   (options: ChatActionOptions) =>
@@ -264,31 +326,8 @@ export const createChatStarter =
 
     const planning = planningLink(options, planningSource, owner, limits);
     const content = raw.trim();
-    const summary = chatTitle(content);
-    const linked = startingLinks(normalizedLinks(input.links ?? {}));
-
-    const place = await placeOf(options, input);
-
-    const withFiles = options.literal
-      ? literalMessage(content, input)
-      : await firstMessage(options, content, { ...input, folder: place.sourceRepo });
-
-    const workflow =
-      origin || options.literal ? undefined : await namedWorkflow(options, content, place);
-
-    const council =
-      origin || options.literal
-        ? undefined
-        : await options.councilMention?.(
-            content,
-            place.plainFolder || !place.sourceRepo
-              ? {}
-              : {
-                  sourceProject: place.sourceRepo,
-                  ...(place.workspace ? { workspace: place.workspace } : {}),
-                },
-          );
-
+    const opening = await chatOpening(options, { ...input, content }, origin);
+    const { linked, place, message, workflow, council } = opening;
     const { handOff } = input;
     const { handOffs } = options;
 
@@ -297,11 +336,11 @@ export const createChatStarter =
         key,
         source: 'local',
         kind: 'chat',
-        summary,
+        summary: chatTitle(content),
         // `/skill:name request` opens the chat with the skill's text, as it does in a reply.
-        description: withFiles.text,
+        description: message.text,
         sendNote: {
-          ...withFiles.note(),
+          ...message.note(),
           ...(workflow ? { workflow: workflow.workflow } : {}),
           ...council?.note,
         },
@@ -318,30 +357,11 @@ export const createChatStarter =
       planning,
       // Other instances start their chats only once this one exists to link back to.
       handOff && handOffs
-        ? async () => withFiles.note(await handOffs.handOff(key, key, handOff))
+        ? async () => message.note(await handOffs.handOff(key, key, handOff))
         : undefined,
     );
 
-    const staged =
-      workflow?.workflow.outcome === 'started'
-        ? await startWorkflowStages(
-            options.engine(),
-            workflow.settings,
-            { ...started, sourceRepo: place.sourceRepo },
-            workflow.choice,
-          )
-        : started;
-
-    await council?.propose(key);
-
-    // A chat from a pull request links its ticket too, as the agent would, without waiting on
-    // GitHub; one it can't read just stays without.
-    if (linked.pullRequest && !linked.linkedTicket)
-      void options.linkPullTicket?.(key, linked.pullRequest.url).catch((error: unknown) => {
-        logger.debug("A chat's pull request ticket wasn't linked: {error}", { error });
-      });
-
-    return staged;
+    return followUp(options, started, opening);
   };
 
 export type ChatStarter = ReturnType<typeof createChatStarter>;
