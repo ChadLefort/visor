@@ -113,6 +113,28 @@ for (const [width, isMobile] of [
       }
     });
 
+    test('a card whose first read is still going holds its place until it lands', async ({
+      page,
+      openFixture,
+    }) => {
+      const codex = Promise.withResolvers<void>();
+      const release = await openHeld(page, openFixture, { codexRead: codex.promise });
+
+      try {
+        const loading = await boxes(page);
+
+        release();
+        await expect(page.getByText('Anthropic', { exact: true })).toBeVisible();
+        expect(await boxes(page)).toEqual(loading);
+        codex.resolve();
+        await loaded(page);
+        expect(await boxes(page)).toEqual(loading);
+      } finally {
+        release();
+        codex.resolve();
+      }
+    });
+
     test('coming back, a Claude Code card keeps the room its Fable window took', async ({
       page,
       openFixture,

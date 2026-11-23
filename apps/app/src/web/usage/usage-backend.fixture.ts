@@ -63,14 +63,22 @@ const claudeCode = account('Claude Code', [
 /**
  * Anthropic's three windows and OpenAI's two, as the demo has them, with OpenAI's banked resets
  * when `banked`, Claude Code with its Fable window in Anthropic's place when `fable`, or no
- * account signed in at all when `none`. The read answers once `held` settles.
+ * account signed in at all when `none`. The read answers once `held` settles, with OpenAI's
+ * first read still going until `codexRead` does.
  */
 export const usageBackend = ({
   held,
   banked = false,
   fable = false,
   none = false,
-}: { held?: Promise<void>; banked?: boolean; fable?: boolean; none?: boolean } = {}) => {
+  codexRead,
+}: {
+  held?: Promise<void>;
+  banked?: boolean;
+  fable?: boolean;
+  none?: boolean;
+  codexRead?: Promise<void>;
+} = {}) => {
   const providers: ProviderUsageSnapshot[] = none
     ? [
         providerUsageSnapshot({
@@ -103,6 +111,23 @@ export const usageBackend = ({
         ),
       ];
 
+  const reading = providerUsageSnapshot({
+    state: 'loading',
+    providerId: 'openai-codex',
+    family: 'openai-codex',
+    label: 'Provider account limits',
+    account: null,
+    observedAt: null,
+    cacheAgeMs: null,
+    stale: false,
+  });
+
+  let codexDone = !codexRead;
+
+  void codexRead?.then(() => {
+    codexDone = true;
+  });
+
   return async (request: Request) => {
     const path = new URL(request.url).pathname;
 
@@ -110,6 +135,6 @@ export const usageBackend = ({
 
     await held;
 
-    return Response.json(providers);
+    return Response.json(codexDone ? providers : [providers[0], reading]);
   };
 };

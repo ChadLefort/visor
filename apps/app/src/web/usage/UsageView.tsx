@@ -28,10 +28,13 @@ import { refreshUsage, usageQuery } from '@/web/usage/usage-query';
 
 import './assets/usage.css';
 
+const signedIn = (usage: ProviderUsageSnapshot) => usage.reason !== 'account-not-configured';
+
+const firstRead = (usage: ProviderUsageSnapshot) => usage.state === 'loading' && !usage.account;
+
 // Providers without a signed-in account stay hidden, including while they refresh, and so do
 // first reads that have nothing to show yet.
-const shown = (usage: ProviderUsageSnapshot) =>
-  usage.reason !== 'account-not-configured' && !(usage.state === 'loading' && !usage.account);
+const shown = (usage: ProviderUsageSnapshot) => signedIn(usage) && !firstRead(usage);
 
 // A window's bones in the real window's classes, so a phone lays them out the same way: its name,
 // the track, the percent and when it resets.
@@ -102,7 +105,11 @@ const useRememberCards = (providers: ProviderUsageSnapshot[], reading: boolean) 
 type UsageCardSkeletonProps = CardShape & { index: number; height?: { blockSize: number } };
 
 const UsageCardSkeleton = ({ index, windows, banked, height }: UsageCardSkeletonProps) => (
-  <li className="usage-card limits-dialog" style={{ ...wave(index * 3), ...height }}>
+  <li
+    className="usage-card limits-dialog"
+    aria-hidden="true"
+    style={{ ...wave(index * 3), ...height }}
+  >
     <h2>
       <Bone width={18} height={18} className="bone-round" />
       <Bone width={index ? 70 : 90} />
@@ -124,6 +131,26 @@ const UsageCardSkeleton = ({ index, windows, banked, height }: UsageCardSkeleton
     </p>
   </li>
 );
+
+type CardBonesProps = { from: number; count: number };
+
+/** Bones for `count` cards from the `from`th, in the shapes and heights the cards last showed here. */
+const CardBones: FC<CardBonesProps> = ({ from, count }) => {
+  const cards = useStore(usageShape, (state) => state.cards);
+  // On a phone a card's lines can wrap, which these keep.
+  const heights = useRememberedHeights('usage:cards');
+
+  return cards
+    .slice(from, from + count)
+    .map((card, offset) => (
+      <UsageCardSkeleton
+        key={from + offset}
+        index={from + offset}
+        {...card}
+        height={heightOf(heights, from + offset)}
+      />
+    ));
+};
 
 const withSortedLimits = (usage: ProviderUsageSnapshot): ProviderUsageSnapshot => ({
   ...usage,
@@ -194,18 +221,19 @@ const useProviderUsage = () => {
     usage.isPending ||
     (!providers.length && Boolean(usage.data?.some((item) => item.state === 'loading')));
 
+  // Signed-in accounts whose first read is still going, each with a card to come.
+  const coming = usage.data?.filter((item) => signedIn(item) && firstRead(item)).length ?? 0;
+
   // From the limits in the provider's own order, which the ring rule reads, not the cards' order.
   const watched = limitToWatch(visible, successLimits);
 
-  return { usage, providers, watched, reading, refresh };
+  return { usage, providers, watched, reading, coming, refresh };
 };
 
 // The limit to watch, which nearly every signed-in account has, then the cards as
 // they last showed here.
 const UsageSkeleton: FC = () => {
-  const cards = useStore(usageShape, (state) => state.cards);
-  // On a phone a card's lines can wrap, which these keep.
-  const heights = useRememberedHeights('usage:cards');
+  const count = useStore(usageShape, (state) => state.cards.length);
 
   return (
     <>
@@ -225,27 +253,21 @@ const UsageSkeleton: FC = () => {
         </div>
       </section>
       <ul className="usage-cards" aria-hidden="true" data-skeleton="">
-        {cards.map((card, index) => (
-          <UsageCardSkeleton
-            key={index}
-            index={index}
-            {...card}
-            height={heightOf(heights, index)}
-          />
-        ))}
+        <CardBones from={0} count={count} />
       </ul>
     </>
   );
 };
 
 export const UsageView: FC = () => {
-  const { usage, providers, watched, reading, refresh } = useProviderUsage();
+  const { usage, providers, watched, reading, coming, refresh } = useProviderUsage();
+  // Until every card has come, what shows isn't all the cards there are.
+  const partial = reading || coming > 0;
 
   const [cards, setCards] = useState<HTMLUListElement | null>(null);
 
-  useRememberCards(providers, reading);
-  // Only once read: while it reads, the list is empty.
-  useRememberHeights('usage:cards', reading ? null : cards);
+  useRememberCards(providers, partial);
+  useRememberHeights('usage:cards', partial ? null : cards);
 
   return (
     <section className="usage-view" aria-labelledby="usage-title">
@@ -270,6 +292,7 @@ export const UsageView: FC = () => {
             <AccountLimitsContent usage={item} />
           </li>
         ))}
+        {!reading && <CardBones from={providers.length} count={coming} />}
       </ul>
     </section>
   );
