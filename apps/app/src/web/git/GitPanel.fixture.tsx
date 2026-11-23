@@ -13,6 +13,7 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
+import { ScopeChanges } from './ChangesTab';
 import { ChatGitPanel } from './ChatGitPanel';
 import { gitViewPath } from './git-views';
 import { GitPanel } from './GitPanel';
@@ -79,7 +80,26 @@ const ChatPanel = () => {
   );
 };
 
+// A comparison's files, only to read, as a chat shows them against main.
+const ScopePanel = () => (
+  <aside className="git-panel" aria-label="Git">
+    <ScopeChanges
+      compared="Against main"
+      files={[
+        { path: 'src/greeting.ts', change: 'modified', added: 1, removed: 1 },
+        { path: 'src/styles/banner.css', change: 'added', added: 3 },
+        { path: 'index.html', change: 'modified', added: 1 },
+      ]}
+      onOpen={(path) => opened.push(path)}
+    />
+  </aside>
+);
+
+const PANELS = { chat: ChatPanel, scope: ScopePanel };
+
 const Fixture = () => {
+  const Panel = PANELS[search.get('panel') as keyof typeof PANELS] ?? CodePanel;
+
   useVimNavigation();
 
   return (
@@ -90,7 +110,7 @@ const Fixture = () => {
         data-vim-scope={search.has('scope') || undefined}
         style={{ display: 'flex', flex: 1 }}
       >
-        {search.get('panel') === 'chat' ? <ChatPanel /> : <CodePanel />}
+        <Panel />
       </section>
     </main>
   );

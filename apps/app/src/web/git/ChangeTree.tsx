@@ -23,49 +23,62 @@ const TREE_STATUS: Record<GitFileChange['change'], TreeStatus> = {
 
 type Entry = { side: GitSide; change: GitFileChange };
 
-// Each side is a top folder of one tree, so both scroll together and take one set of keys.
-const entries = (
-  status: Pick<GitStatus, 'staged' | 'unstaged'>,
-  sections: Record<GitSide, string>,
-) => {
+// Each side is a top folder of one tree, so both scroll together and take one set of keys. A
+// comparison has one side, so its files start at the repository's own folders.
+const entries = (status: Pick<GitStatus, 'staged' | 'unstaged'>, compared: boolean) => {
   const all = new Map<string, Entry>();
 
   for (const side of ['staged', 'unstaged'] as const)
     for (const change of status[side])
-      all.set(`${sections[side]}/${change.path}`, { side, change });
+      all.set(compared ? change.path : `${SECTIONS[side]}/${change.path}`, { side, change });
 
   return all;
 };
 
 /** The side and paths a tree row stands for: a file, a folder, or a whole side. */
-const placeOf = (path: string, files: Map<string, Entry>) => {
+const placeOf = (path: string, files: Map<string, Entry>, compared: boolean) => {
   const file = files.get(path);
 
-  if (file) return { side: file.side, paths: [file.change.path], file: file.change.path };
+  if (file)
+    return {
+      side: file.side,
+      paths: [file.change.path],
+      file: file.change.path,
+      path: file.change.path,
+    };
 
-  const [section = '', ...rest] = path.replace(/\/$/, '').split('/');
-  const side = section === SECTIONS.staged ? 'staged' : 'unstaged';
-  const folder = rest.join('/');
+  const parts = path.replace(/\/$/, '').split('/');
+  const side = !compared && parts[0] === SECTIONS.staged ? 'staged' : 'unstaged';
+  const folder = (compared ? parts : parts.slice(1)).join('/');
 
   return {
     side,
+    path: folder || undefined,
     paths: folder
       ? [folder]
       : [...files.values()].filter((entry) => entry.side === side).map(({ change }) => change.path),
   } as const;
 };
 
+// A clicked row keeps the tree's focus without the keyboard's ring, as the app's other controls do.
+const FOCUS_CSS = `
+  [data-type='item'][data-item-focused='true']:not(:focus-visible)::before {
+    outline: none;
+  }
+`;
+
 type ChangeTreeProps = {
   status: Pick<GitStatus, 'staged' | 'unstaged'>;
-  /** Left out where the files only compare: no menu, and their one folder is `compared`. */
+  /** Left out where the files only compare, whose menu only opens and copies. */
   run?: (action: GitAction) => unknown;
   onOpen: (path: string, side: GitSide) => void;
+  /** What the files compare with, for a comparison's tree. */
   compared?: string;
 };
 
 // The tree keeps its own model, so ChangesTab remounts it by key when the files change.
 export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen, compared }) => {
-  const files = entries(status, compared ? { ...SECTIONS, unstaged: compared } : SECTIONS);
+  const files = entries(status, Boolean(compared));
   const openMenu = useContextMenu();
 
   const { model } = useFileTree({
@@ -76,15 +89,13 @@ export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen, compared 
     })),
     initialExpansion: 'open',
     flattenEmptyDirectories: true,
-    unsafeCSS: TREE_CSS,
+    unsafeCSS: TREE_CSS + FOCUS_CSS,
     composition: {
       contextMenu: {
-        enabled: Boolean(run),
+        enabled: true,
         triggerMode: 'both',
         buttonVisibility: 'when-needed',
         onOpen: (item, context) => {
-          if (!run) return;
-
           const { left, bottom } = context.anchorRect;
 
           context.close({ restoreFocus: false });
@@ -95,7 +106,7 @@ export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen, compared 
               target: context.anchorElement,
               preventDefault: () => {},
             },
-            changeMenu(placeOf(item.path, files), run, onOpen),
+            changeMenu(placeOf(item.path, files, Boolean(compared)), onOpen, run),
           );
         },
       },

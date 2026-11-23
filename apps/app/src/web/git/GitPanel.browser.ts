@@ -188,6 +188,42 @@ test("the tree's row menu stages a file, and a folder's menu its whole folder", 
   ]);
 });
 
+// The ⋯ a hovered row shows opens the same menu as a right-click, by the button.
+const rowMenu = async (page: Page, path: string) => {
+  await page.locator(`[data-item-path="${path}"]`).hover();
+  await page.locator('[data-type="context-menu-trigger"]').click();
+
+  const items = page.getByRole('menu', { name: 'Actions' }).getByRole('menuitem');
+
+  await expect(items.first()).toBeVisible();
+
+  const names = await items.allInnerTexts();
+
+  await page.keyboard.press('Escape');
+
+  return names.map((name) => name.trim());
+};
+
+test("a row's ⋯ opens its menu: stage actions in the working tree, only open and copy in a comparison", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture);
+  expect(await rowMenu(page, 'Unstaged/src/')).toEqual(['Copy path', 'Stage', 'Discard changes']);
+  expect(await rowMenu(page, 'Unstaged/index.html')).toEqual([
+    'Open diff',
+    'Copy path',
+    'Stage',
+    'Discard changes',
+  ]);
+
+  await open(page, openFixture, '?panel=scope');
+  // The comparison's files start at the repository's folders, not under its name.
+  await expect(page.locator('[data-item-path="src/"]')).toBeVisible();
+  expect(await rowMenu(page, 'src/')).toEqual(['Copy path']);
+  expect(await rowMenu(page, 'index.html')).toEqual(['Open diff', 'Copy path']);
+});
+
 test('a rebase that ran offers Undo, which asks the server to undo it', async ({
   page,
   openFixture,

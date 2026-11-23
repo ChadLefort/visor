@@ -88,12 +88,15 @@ export const ChangeList: FC<ChangeListProps> = ({ side, status, run, onOpen, lab
         <GridListItem
           textValue={change.path}
           className="git-change-row"
-          data-context-menu={run ? true : undefined}
+          data-context-menu
           onContextMenu={(event) =>
-            run &&
             openMenu?.(
               event,
-              changeMenu({ side, paths: [change.path], file: change.path }, run, onOpen),
+              changeMenu(
+                { side, paths: [change.path], file: change.path, path: change.path },
+                onOpen,
+                run,
+              ),
             )
           }
         >
