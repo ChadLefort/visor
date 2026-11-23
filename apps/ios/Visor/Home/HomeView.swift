@@ -1,9 +1,16 @@
 import SwiftUI
 import VisorKit
 
+extension EnvironmentValues {
+  /// The time Home greets the owner for: now, unless a screen that must hold still, like a snapshot
+  /// test's, fixes one.
+  @Entry var greetingDate: Date? = nil
+}
+
 /// Sentinel's greeting and the cards. A new chat starts from Sentinel's button beside the tabs.
 struct HomeView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.greetingDate) private var greetingDate
   @State private var showsUsage = false
 
   var body: some View {
@@ -136,7 +143,7 @@ struct HomeView: View {
   }
 
   private var salutation: String {
-    let part = Greeting.dayPart(Calendar.current.component(.hour, from: .now))
+    let part = Greeting.dayPart(Calendar.current.component(.hour, from: greetingDate ?? .now))
 
     return app.owner.map { "\(part), \($0.firstName)" } ?? "Good \(part.lowercased())"
   }

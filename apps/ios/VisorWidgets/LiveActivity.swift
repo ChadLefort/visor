@@ -24,7 +24,7 @@ struct VisorLiveActivity: Widget {
 
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          IslandMark(size: state.runs.count > 1 && !state.asksOwner ? 30 : 44)
+          IslandMark(size: state.islandMarkSize)
             .padding(.leading, 6)
         }
         DynamicIslandExpandedRegion(.trailing) {

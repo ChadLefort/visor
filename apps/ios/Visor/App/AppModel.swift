@@ -94,6 +94,13 @@ final class AppModel {
     }
   }
 
+  #if DEBUG
+    /// Shows `client`'s Visor and saves nothing, as the snapshot tests do with their fixture Visor.
+    init(showing client: VisorClient) {
+      connect(client)
+    }
+  #endif
+
   /// The tab bar's places: Home, then the owner's picks that are on and set up on the Visor shown.
   var tabs: [Place] { PlaceStore.shared.bar(reachable) }
 

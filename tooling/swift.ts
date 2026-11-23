@@ -8,7 +8,14 @@ import { join, relative } from 'node:path';
 import { SKIPPED } from './check-output';
 import { git, ROOT } from './repo';
 import { analyzeSwift, fetchSwiftLint, lintSwift } from './swiftlint';
-import { GHOSTTY_PACKAGE as GHOSTTY, IOS, IOS_SWIFT_FOLDERS, xcodeEnv } from './xcode';
+import {
+  appWarnings,
+  GHOSTTY_PACKAGE as GHOSTTY,
+  IOS,
+  IOS_SWIFT_FOLDERS,
+  swiftFiles,
+  xcodeEnv,
+} from './xcode';
 
 const env = xcodeEnv();
 
@@ -17,16 +24,6 @@ const xcrun = (args: string[]) =>
 
 const available = () =>
   process.platform === 'darwin' && xcrun(['--find', 'swift-format']).exitCode === 0;
-
-const swiftFiles = async (folders = IOS_SWIFT_FOLDERS) => {
-  const files: string[] = [];
-
-  for (const folder of folders)
-    for await (const file of new Bun.Glob('**/*.swift').scan({ cwd: `${ROOT}/${folder}` }))
-      if (!file.startsWith('.build/')) files.push(`${folder}/${file}`);
-
-  return files.sort();
-};
 
 const staged = () =>
   (git(ROOT, ['diff', '--cached', '--name-only', '--diff-filter=ACMR']) ?? '')
@@ -107,6 +104,15 @@ const testPackage = async (path: string) => {
       console.log(`${path} didn't build.`);
 
       return built.exitCode ?? 1;
+    }
+
+    const warnings = appWarnings(log);
+
+    if (warnings.length) {
+      console.log(warnings.join('\n'));
+      console.log(`${path} built with warnings, which count as errors.`);
+
+      return 1;
     }
 
     await Bun.write(`${scratch}/build.log`, log);

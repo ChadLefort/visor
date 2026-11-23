@@ -17,7 +17,6 @@ analyzer_rules:
 
 cyclomatic_complexity:
   warning: 35
-  ignores_case_statements: true
 
 function_body_length:
   warning: 80

@@ -80,7 +80,8 @@ export const lintSwift = (files: string[]) => swiftlint(['lint', ...files]);
 
 /**
  * Runs the analyzer rules, unused declarations and imports, over `files`. They need each file's
- * compiler arguments, which SwiftLint reads from `log`: a full, verbose build's output.
+ * compiler arguments, which SwiftLint reads from `log`: a full, verbose build's output. The log
+ * names files by absolute path, and SwiftLint skips any it can't match there without a word.
  */
 export const analyzeSwift = (files: string[], log: string) =>
-  swiftlint(['analyze', '--compiler-log-path', log, ...files]);
+  swiftlint(['analyze', '--compiler-log-path', log, ...files.map((file) => join(ROOT, file))]);
