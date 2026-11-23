@@ -76,7 +76,7 @@ Run a cron or Discord bot on only one instance. Two instances using the same bot
 
 ## Link instances
 
-Linking shares your name and photo, password, keys and Vim mode, theme, Mac window appearance and instance list. Chats, crons, projects, workflows, models and connectors stay on each instance. So does the [clone folder](/docs/using/orchestration/#the-clone-folder), which only that instance's owner sets. Another instance only ever makes Visor clone a repository into it, for a run it sends.
+Linking shares your name and photo, password, keys and Vim mode, theme, Mac window appearance and instance list. Each instance writes the theme and sidebar layout it receives into the `appearance` section of its own [`config.json`](/docs/install/data/#settings-in-your-dotfiles). Chats, crons, projects, workflows, models and connectors stay on each instance. So does the [clone folder](/docs/using/orchestration/#the-clone-folder), which only that instance's owner sets. Another instance only ever makes Visor clone a repository into it, for a run it sends.
 
 ### With a matching code
 

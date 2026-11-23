@@ -42,7 +42,7 @@ cd ~/dotfiles && stow visor
 
 - **Edits apply as you save.** An edit in your editor or a `git pull` reaches open pages, the wall frame and Home Assistant within a few seconds, with no restart. Settings marked as needing a restart still need one.
 - **Visor keeps your comments.** A change from the app, the CLI or the Mac menu rewrites only the values it changes, in place, through the link. Your comments and order stay, and the dotfiles repo shows the change as a diff.
-- **Linked instances write their theme here.** In a [linked group](/docs/settings/instances/#link-instances), a theme or sidebar layout another instance sends goes into this file the same way, comments kept. The rest of `config.json` stays on each instance.
+- **Linked instances write your appearance here.** In a [linked group](/docs/settings/instances/#link-instances), the `appearance` section, which holds your theme, custom themes, sidebar layout and message sides, is shared. When another instance sends a change, Visor writes it into this file the same way, comments kept, and a hand edit of that section goes out to the others like a change from the app. The newest change wins. The rest of `config.json` reaches other machines only through your dotfiles.
 - **A typo doesn't cost your settings.** While the file doesn't read, Visor keeps the last settings that did. Settings names the file, line and column of the problem, the log says the same, and Visor saves nothing over the file until you fix it. A machine-only setting, like `port`, in `config.json` is a problem too, since it belongs in `local.json`.
 
 The first start of this version splits the old `config.json` into the two files and keeps the original as `config.v1.json`.
