@@ -105,6 +105,8 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(hittable(settings))
     settings.tap()
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    // Home stays under Settings while the slide-out closes and Settings slides in; a swipe then scrolls Home.
+    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForNonExistence(timeout: 5))
 
     // Customize Home lives in Settings, on its Home row; the tab bar has a Home too.
     let home = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Home' AND label CONTAINS 'cards'"))
