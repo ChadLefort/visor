@@ -26,8 +26,8 @@ const ANSWERS: Record<string, string> = {
 };
 
 /**
- * mDNS for the demo, which runs nothing: browsing finds GLaDOS, every network name is free and no
- * stale advert is stopped, so the demo never looks at the real network or stops what's on it.
+ * The demo's mDNS for browsing and name checks, which runs nothing: it finds GLaDOS and every
+ * network name free. Turning sharing on in the demo still publishes it on the real network.
  */
 export const demoMdnsTools: MdnsTools = {
   platform: process.platform,

@@ -21,9 +21,19 @@ const NONE_NEARBY = 'No other Visors on this network';
 const NONE_NEARBY_HELP =
   'Turn on Share on this network on the other one. For a Visor somewhere else, use an invite code in Linked instances.';
 
-// The Visors as many as were listed last time, or the box saying there are none, while it looks.
+const ALL_LINKED = 'Every Visor on this network is linked.';
+
+// The Visors as many as were listed last time, or what it said when it listed none, while it looks.
 const NearbyBones: FC = () => {
   const count = useRememberedCount('nearby', USUAL_NEARBY);
+  const found = useRememberedCount('nearby:found', USUAL_NEARBY);
+
+  if (!count && found)
+    return (
+      <p className="settings-section-description" {...skeleton('Looking for Visors nearby')}>
+        <TextBones text={ALL_LINKED} />
+      </p>
+    );
 
   if (!count)
     return (
@@ -99,7 +109,9 @@ export const NearbySettings: FC = () => {
   const unlinked = nearby.data?.filter((instance) => !instance.linked);
   const allLinked = Boolean(nearby.data?.length) && unlinked?.length === 0;
 
-  useRememberCounts(unlinked && { nearby: unlinked.length });
+  useRememberCounts(
+    nearby.data && unlinked && { nearby: unlinked.length, 'nearby:found': nearby.data.length },
+  );
 
   return (
     <section
@@ -114,9 +126,7 @@ export const NearbySettings: FC = () => {
       </p>
       {nearby.isPending && <NearbyBones />}
       {nearby.error && <ErrorNotice>{errorText(nearby.error)}</ErrorNotice>}
-      {allLinked && (
-        <p className="settings-section-description">Every Visor on this network is linked.</p>
-      )}
+      {allLinked && <p className="settings-section-description">{ALL_LINKED}</p>}
       {nearby.data?.length === 0 && (
         <div className="settings-nearby-empty">
           <strong>{NONE_NEARBY}</strong>
