@@ -61,15 +61,18 @@ const placeOf = (path: string, files: Map<string, Entry>, compared: boolean) => 
 };
 
 // A clicked row keeps the tree's focus without the keyboard's ring, as the app's other controls do.
-// A narrow tree cuts the file's name before its line counts, which otherwise lose their start.
+// In a narrow tree, line counts that don't fit end in an ellipsis rather than lose their start.
 const ROW_CSS = `
   [data-type='item'][data-item-focused='true']:not(:focus-visible)::before {
     outline: none;
   }
 
-  [data-item-section='decoration'] {
-    flex: 0 0 auto;
-    margin-left: auto;
+  [data-item-section='decoration'] > span {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 `;
 
