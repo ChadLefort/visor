@@ -183,6 +183,9 @@ struct CommandPalette: View {
         app.openSentinel()
       },
     ]
+      // Only where Browser is there to open it in.
+      + (app.reachable(.sites)
+        ? [Entry(id: "new-page", label: "New page", detail: "Browser", symbol: "plus") { app.openNewPage() }] : [])
   }
 
   // Every place, then the ones the app keeps elsewhere. A place turned off on the web or not set up

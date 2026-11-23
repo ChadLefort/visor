@@ -41,7 +41,7 @@ struct SitesView: View {
     .navigationTitle("Browser")
     .toolbarTitleDisplayMode(.large)
     .overlay {
-      if app.sites.read.value?.isEmpty == true, app.sites.recents.isEmpty {
+      if app.sites.read.value?.sites.isEmpty == true, app.sites.recents.isEmpty {
         ContentUnavailableView(
           "No sites running", systemImage: "globe",
           description: Text(
@@ -53,6 +53,11 @@ struct SitesView: View {
     .task { await app.sites.load(app.client) }
     .refreshable { await app.sites.load(app.client) }
     .paletteButton()
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button("New page", systemImage: "plus") { app.openNewPage() }.tint(Palette.text)
+      }
+    }
   }
 
   private func openTyped() {
@@ -93,7 +98,7 @@ struct SiteRow: View {
       Circle().fill(running ? Palette.green : Palette.dim).frame(width: 8, height: 8)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(site.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(site.shownTitle).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
         Text(detail).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1)
       }
 

@@ -84,6 +84,19 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
 }
 
 extension Site {
+  /// What a row calls it: its page's title, or its host where it has none.
+  public var shownTitle: String {
+    guard title.isEmpty else { return title }
+
+    return URL(string: localUrl)?.host() ?? localUrl
+  }
+
+  /// The same site under the title its page gave, to remember it by.
+  public func titled(_ title: String) -> Site {
+    Site(
+      id: id, title: title, address: address, localUrl: localUrl, running: running, icon: icon, owner: owner)
+  }
+
   /// Where the phone opens `url` when it's on one of these sites, at the address the phone reaches it by
   /// or at its own address on Visor's computer: the site's address now, ticket and all, at `url`'s
   /// page. Nil for anything else, which opens as it is.
@@ -140,17 +153,31 @@ extension URL {
 /// What Visor answers for its sites, `SitesSchema` in `packages/shared/src/sites.ts`.
 public struct SiteList: Decodable, Sendable {
   public let sites: [Site]
+  /// The ids of the servers Visor knows as APIs, which no list shows. Empty from a Visor too old to
+  /// send them.
+  public let apis: Set<String>
   /// Each running server's mirror origin by its local ones, like `http://localhost:3000`, for a page's
   /// calls to another of them. Empty from a Visor too old to send it.
   public let origins: [String: String]
 
-  enum CodingKeys: String, CodingKey { case sites, origins }
+  enum CodingKeys: String, CodingKey { case sites, apis, origins }
 
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
 
     sites = try container.decode([Site].self, forKey: .sites)
+    apis = try container.decodeIfPresent(Set<String>.self, forKey: .apis) ?? []
     origins = try container.decodeIfPresent([String: String].self, forKey: .origins) ?? [:]
+  }
+
+  /// The sites opened lately and not running now, as Visor lists them now where it does, then the
+  /// stopped ones it lists for their conversations, leaving out any Visor now knows as an API.
+  public func stopped(recents: [Site]) -> [Site] {
+    let running = Set(sites.filter(\.running).map(\.id))
+    let recent = recents.filter { !running.contains($0.id) && !apis.contains($0.id) }
+      .map { site in sites.first { $0.id == site.id } ?? site }
+
+    return recent + sites.filter { !$0.running && !recent.map(\.id).contains($0.id) }
   }
 }
 
@@ -160,8 +187,6 @@ extension VisorClient {
   public func siteList() async throws -> SiteList {
     try await get("/api/sites", as: SiteList.self)
   }
-
-  public func sites() async throws -> [Site] { try await siteList().sites }
 }
 
 /// The sites this iPhone opened lately, newest first, each as it was last seen.

@@ -33,6 +33,8 @@ enum Route: Hashable {
   /// The sites Visor finds running and the ones opened lately, and one site in a layout.
   case sites
   case site(Site, SiteLayout)
+  /// A blank page with the address field up, as New opens one.
+  case newPage
   /// A Beszel system's charts, by its id and name.
   case server(String, String)
   /// A file in the web app's editor.
@@ -75,7 +77,7 @@ extension AppModel {
     Task {
       await sites.load(client)
 
-      if let (site, address) = Site.listed(url, in: sites.read.value ?? []) {
+      if let (site, address) = Site.listed(url, in: sites.listed) {
         path.append(.site(site.at(address), .phone))
       } else {
         await UIApplication.shared.open(url)

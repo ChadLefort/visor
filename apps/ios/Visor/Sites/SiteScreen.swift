@@ -5,22 +5,35 @@ import VisorKit
 /// open, and a menu with back, forward and reload, the Phone and Desktop layouts, New, copy and Safari.
 struct SiteScreen: View {
   @Environment(AppModel.self) private var app
-  let site: Site
+  /// None for a blank page, as New opens one from the list.
+  let site: Site?
   let layout: SiteLayout
 
   var body: some View {
-    if let client = app.client, let address = site.address {
-      SitePage(browser: SiteBrowser(site: site, start: address, layout: layout), client: client)
-        .task { app.sites.remember(site) }
-    } else if app.client == nil {
-      ContentUnavailableView("Not connected", systemImage: "network.slash")
+    if let client = app.client {
+      if let site {
+        if let address = site.address {
+          SitePage(browser: SiteBrowser(site: site, start: address, layout: layout), client: client)
+        } else {
+          ContentUnavailableView(
+            "\(site.title) stopped", systemImage: "globe", description: Text(site.localUrl))
+        }
+      } else {
+        SitePage(browser: SiteBrowser(site: nil, start: nil, layout: layout), client: client)
+      }
     } else {
-      ContentUnavailableView("\(site.title) stopped", systemImage: "globe", description: Text(site.localUrl))
+      ContentUnavailableView("Not connected", systemImage: "network.slash")
     }
   }
 }
 
+extension AppModel {
+  /// A blank page in Browser with the address field up, as New opens one in a page.
+  func openNewPage() { show([.sites, .newPage]) }
+}
+
 private struct SitePage: View {
+  @Environment(AppModel.self) private var app
   @State var browser: SiteBrowser
   let client: VisorClient
 
@@ -32,7 +45,7 @@ private struct SitePage: View {
       .overlay {
         if let problem = browser.problem {
           ContentUnavailableView {
-            Label("Can't open \(browser.site.title)", systemImage: "globe")
+            Label("Can't open \(browser.site?.title ?? "the page")", systemImage: "globe")
           } description: {
             Text(problem)
             #if DEBUG
@@ -80,6 +93,23 @@ private struct SitePage: View {
         ToolbarItem(placement: .principal) { SiteTitle(browser: browser) }
         ToolbarItem(placement: .topBarTrailing) { menu }
       }
+      // Opened lately, as the list shows it, by its page's title once it has one; a blank page isn't
+      // remembered until a site opens on it.
+      .onChange(of: browser.site, initial: true) { _, site in
+        if let site { app.sites.remember(site) }
+      }
+      .onChange(of: browser.title) { _, title in
+        guard let site = browser.site, let title, !title.isEmpty, onItsSite else { return }
+
+        app.sites.remember(site.titled(title))
+      }
+  }
+
+  // The page showing is on the site it opened, not one a link went on to.
+  private var onItsSite: Bool {
+    guard let address = browser.address, let start = browser.start ?? browser.site?.address else { return false }
+
+    return address.host() == start.host() && address.port == start.port
   }
 
   private var menu: some View {
@@ -99,13 +129,15 @@ private struct SitePage: View {
       Section {
         Button("New", systemImage: "plus") { browser.starting = true }
 
-        // The page at the site's own address, which a ticket the mirror spends once would only spoil.
-        Button("Copy address", systemImage: "doc.on.doc") {
-          UIPasteboard.general.url = browser.site.shareable(browser.address)
-        }
+        if let site = browser.site, let address = browser.address {
+          // The page at the site's own address, which a ticket the mirror spends once would only spoil.
+          Button("Copy address", systemImage: "doc.on.doc") {
+            UIPasteboard.general.url = site.shareable(address)
+          }
 
-        // Past the app's own link handling, which would open a site's address here again.
-        Button("Open in Safari", systemImage: "safari") { UIApplication.shared.open(browser.address) }
+          // Past the app's own link handling, which would open a site's address here again.
+          Button("Open in Safari", systemImage: "safari") { UIApplication.shared.open(address) }
+        }
       }
     }
   }
@@ -169,10 +201,10 @@ private struct SiteTitle: View {
 
   var body: some View {
     Button {
-      browser.typing = browser.address.absoluteString
+      browser.typing = browser.address?.absoluteString ?? ""
     } label: {
       VStack(spacing: 0) {
-        Text(browser.title.flatMap { $0.isEmpty ? nil : $0 } ?? browser.site.title)
+        Text(browser.title.flatMap { $0.isEmpty ? nil : $0 } ?? browser.site?.shownTitle ?? "New page")
           .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
         Text(shown).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
       }
@@ -188,7 +220,7 @@ private struct SiteTitle: View {
   }
 
   private var shown: String {
-    let address = browser.address
+    guard let address = browser.address else { return "" }
 
     return (address.host() ?? "") + (address.port.map { ":\($0)" } ?? "") + address.path()
   }
@@ -196,6 +228,7 @@ private struct SiteTitle: View {
 
 /// The address to open, under the bar while it's being typed.
 private struct AddressField: View {
+  @Environment(\.dismiss) private var dismiss
   let browser: SiteBrowser
   @State private var typed: String
   @FocusState private var focused: Bool
@@ -234,6 +267,9 @@ private struct AddressField: View {
         }
 
       Button("Cancel") {
+        // A blank page has nothing under the field to go back to, so Cancel leaves it.
+        guard !browser.blank else { return dismiss() }
+
         browser.typing = nil
         browser.starting = false
       }

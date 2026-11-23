@@ -11,12 +11,32 @@ import Testing
   #expect(list.sites.contains { !$0.running && $0.address == nil && $0.owner != nil })
   #expect(list.sites.contains { $0.owner?.service == "web" })
   #expect(list.origins["http://127.0.0.1:5173"] == "https://visor-studio.local:5173")
+  #expect(list.apis.contains("api.proj-12.shop.localhost"))
 }
 
-@Test func readsAnAnswerWithoutOriginsAsNone() throws {
+// An API opened before Visor knew it as one, saved as the list then had it: by its host, untitled.
+@Test func recentsLeaveOutWhatVisorNowKnowsAsAnAPI() throws {
+  let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
+  let api = Site(
+    id: "api.proj-12.shop.localhost", title: "", address: nil, localUrl: "http://api.proj-12.shop.localhost/",
+    running: false)
+  let docs = Site(
+    id: "localhost-4400", title: "", address: nil, localUrl: "http://localhost:4400/", running: false)
+
+  let stopped = list.stopped(recents: [api, docs])
+
+  #expect(!stopped.map(\.id).contains(api.id))
+  #expect(stopped.first?.id == docs.id)
+  // Untitled, a row names it by its host, as the page's title would.
+  #expect(docs.shownTitle == "localhost")
+  #expect(docs.titled("Aperture docs").shownTitle == "Aperture docs")
+}
+
+@Test func readsAnAnswerWithoutOriginsOrAPIsAsNone() throws {
   let list = try JSONDecoder().decode(SiteList.self, from: Data(#"{"sites":[]}"#.utf8))
 
   #expect(list.origins.isEmpty)
+  #expect(list.apis.isEmpty)
 }
 
 private let listed = [

@@ -122,6 +122,28 @@ final class SitesTests: DemoTestCase {
     }
   }
 
+  // The list's + opens a blank page with the address field up and focused, as New does in a page:
+  // typing goes straight in, with no tap on the field first.
+  func testNewPageFromTheListTakesAnAddressAtOnce() {
+    visit("visor://browser")
+
+    let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
+
+    XCTAssertTrue(site.waitForExistence(timeout: 20))
+
+    // The row's label ends with the site's own address, like `localhost:57369`.
+    let local = try? XCTUnwrap(site.label.components(separatedBy: ", ").last)
+
+    app.buttons["New page"].tap()
+
+    let field = app.textFields["site-address"]
+
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    shot("sites-new-page")
+    field.typeText("\(local ?? "")/login\n")
+    XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
+  }
+
   // The page writes what it read under a heading of its own.
   private func reading(_ heading: String) -> String {
     let labels = page.staticTexts.allElementsBoundByIndex.map { $0.label }

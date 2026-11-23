@@ -5,7 +5,7 @@ import VisorKit
 /// conversation's chips.
 @Observable
 final class SitesStore {
-  let read = Resource<[Site]>()
+  let read = Resource<SiteList>()
   private(set) var recents: [Site]
   @ObservationIgnored private let saved = SiteRecents(key: AppPreferences.siteRecents)
 
@@ -13,22 +13,17 @@ final class SitesStore {
     recents = saved.load()
   }
 
-  var running: [Site] { (read.value ?? []).filter { $0.running && $0.address != nil } }
+  var listed: [Site] { read.value?.sites ?? [] }
 
-  /// Opened lately and not running now, as Visor lists them now where it does, then the stopped ones
-  /// Visor lists for their conversations.
-  var stopped: [Site] {
-    let listed = read.value ?? []
-    let running = Set(running.map(\.id))
-    let recent = recents.filter { !running.contains($0.id) }.map { site in listed.first { $0.id == site.id } ?? site }
+  var running: [Site] { listed.filter { $0.running && $0.address != nil } }
 
-    return recent + listed.filter { !$0.running && !recent.map(\.id).contains($0.id) }
-  }
+  /// Opened lately and not running now, then the stopped ones Visor lists, without the APIs.
+  var stopped: [Site] { read.value?.stopped(recents: recents) ?? recents }
 
   /// The servers a conversation's worktree runs.
   func running(for key: String) -> [Site] { running.filter { $0.owner?.key == key } }
 
-  func load(_ client: VisorClient?) async { await read.load(client) { try await $0.sites() } }
+  func load(_ client: VisorClient?) async { await read.load(client) { try await $0.siteList() } }
 
   func remember(_ site: Site) { recents = saved.remember(site) }
 

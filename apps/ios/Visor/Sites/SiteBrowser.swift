@@ -40,8 +40,9 @@ enum SiteLayout: String, CaseIterable, Hashable {
 /// out, and why it didn't load.
 @Observable
 final class SiteBrowser {
-  let site: Site
-  let start: URL
+  /// The site it opened on; none for a blank page New opened from the list, until one opens there.
+  private(set) var site: Site?
+  let start: URL?
   var layout: SiteLayout {
     didSet {
       guard layout != oldValue else { return }
@@ -50,8 +51,8 @@ final class SiteBrowser {
     }
   }
   private(set) var title: String?
-  /// The page showing, as Copy address and Open in Safari give it.
-  private(set) var address: URL
+  /// The page showing, as Copy address and Open in Safari give it; none on a blank page.
+  private(set) var address: URL?
   private(set) var canGoBack = false
   private(set) var canGoForward = false
   private(set) var loading = false
@@ -81,12 +82,18 @@ final class SiteBrowser {
   /// Where Visor mirrors its sites' servers, as its site list last said, for the page's calls.
   @ObservationIgnored private var origins: [String: String] = [:]
 
-  init(site: Site, start: URL, layout: SiteLayout) {
+  init(site: Site?, start: URL?, layout: SiteLayout) {
     self.site = site
     self.start = start
     self.layout = layout
     address = start
+    // A blank page starts as New does: the sites to open, and the address field up.
+    starting = start == nil
+    typing = start == nil ? "" : nil
   }
+
+  /// A blank page, before anything opened on it.
+  var blank: Bool { site == nil }
 
   /// Shows the first page.
   func attach(_ web: WKWebView, client: VisorClient) {
@@ -107,14 +114,15 @@ final class SiteBrowser {
       },
     ]
     lay(web)
-    open()
+
+    if start != nil { open() }
   }
 
   /// Opens `target`, the site's first page unless it says another, at the address Visor lists for
   /// it now when it's one of Visor's sites. A mirrored site's address carries a ticket that signs this
   /// web view in there, good once and only for a minute, so an older one would be turned away.
   func open(_ target: URL? = nil) {
-    let page = target ?? start
+    guard let page = target ?? start else { return }
 
     problem = nil
     localNetwork = false
@@ -125,8 +133,9 @@ final class SiteBrowser {
     opening = Task { [weak self, site, client] in
       let list = try? await client?.siteList()
       let sites = list?.sites ?? []
-      let own = sites.first { $0.id == site.id }?.address.map { $0.page(of: page) }
-      let address = Site.listed(page, in: sites)?.address ?? (target == nil ? own : nil)
+      let own = sites.first { $0.id == site?.id }?.address.map { $0.page(of: page) }
+      let listed = Site.listed(page, in: sites)
+      let address = listed?.address ?? (target == nil ? own : nil)
 
       guard !Task.isCancelled else { return }
 
@@ -135,6 +144,9 @@ final class SiteBrowser {
       if SiteLoadFailure.isLocal(destination.host() ?? "") { Self.askForLocalNetwork() }
 
       guard let self, let web = self.web else { return }
+
+      // A blank page becomes the site it opened.
+      if self.site == nil { self.site = listed?.site ?? Site.typed(page.absoluteString) }
 
       origins = list?.origins ?? origins
       lay(web)

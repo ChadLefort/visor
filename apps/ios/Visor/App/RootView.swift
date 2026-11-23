@@ -599,6 +599,7 @@ struct RouteScreen: View {
     case .server(let id, let name): ServerDetailView(id: id, name: name)
     case .sites: SitesView()
     case .site(let site, let layout): SiteScreen(site: site, layout: layout)
+    case .newPage: SiteScreen(site: nil, layout: .phone)
     case .editor(let folder, let path): EditorScreen(folder: folder, path: path)
     case .terminal(let id): TerminalScreen.shell(id)
     case .terminals: TerminalsView()
