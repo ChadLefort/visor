@@ -4,7 +4,7 @@ import type { EditorHost } from '@visor/editor/host';
 import { preloadable } from '@visor/ui/preloadable';
 import { lazy } from 'react';
 
-import { gitTabLabel } from '@/web/git/git-views';
+import { gitTabLabel, hasFiles } from '@/web/git/git-views';
 
 import { askAgent, askTarget, runningIn, startChatWith } from './ask-agent';
 import { FolderComments } from './comment-threads';
@@ -91,8 +91,12 @@ export const editorHost: EditorHost = {
       import('@/web/git/CodeGit').then((module) => ({ default: module.CodeGitPanel })),
     ),
     View: lazy(() =>
-      import('@/web/git/CodeGit').then((module) => ({ default: module.CodeGitView })),
+      import('@/web/git/CodeGitFiles').then((module) => ({ default: module.CodeGitView })),
     ),
+    Files: lazy(() =>
+      import('@/web/git/CodeGitFiles').then((module) => ({ default: module.CodeGitFiles })),
+    ),
+    hasFiles,
     label: gitTabLabel,
   },
 };

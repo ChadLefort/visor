@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./browser/CodeBrowser": "./src/browser/CodeBrowser.tsx",
+    "./browser/code-tree": "./src/browser/code-tree.ts",
     "./browser/file-tree": "./src/browser/file-tree.ts",
     "./browser/memory": "./src/browser/memory.ts",
     "./browser/search": "./src/browser/search.ts",

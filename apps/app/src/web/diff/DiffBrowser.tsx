@@ -151,6 +151,39 @@ type DiffBrowserProps = {
   fullScreen?: boolean;
   /** An app that shows the comments, the files and the controls itself, in place of the page's. */
   surface?: DiffSurface;
+  /** A tree of the files outside the diff, like Code's sidebar, which Files shows and hides. */
+  outsideTree?: OutsideTree;
+};
+
+/** The files' tree where it lives outside the diff, and the file picked in it or here, either way. */
+export type OutsideTree = {
+  shown: boolean;
+  toggle: () => void;
+  picked?: string;
+  onPick: (name: string) => void;
+};
+
+// The file picked outside goes to it here, and the one this shows is picked there.
+const useOutsidePicks = (
+  tree: OutsideTree | undefined,
+  selected: string | undefined,
+  jumpTo: (name: string) => void,
+) => {
+  const picked = tree?.picked;
+
+  const go = useEffectEvent((name: string) => {
+    if (name !== selected) jumpTo(name);
+  });
+
+  const tell = useEffectEvent((name: string) => tree?.onPick(name));
+
+  useEffect(() => {
+    if (picked) go(picked);
+  }, [picked]);
+
+  useEffect(() => {
+    if (selected) tell(selected);
+  }, [selected]);
 };
 
 const countComments = (comments: CodeComment[], scope: DiffScope, threads: DiffThread[]) => {
@@ -337,6 +370,7 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
   sendNow,
   fullScreen = false,
   surface,
+  outsideTree,
 }) => {
   const [layout, setLayout] = useState<Layout>('unified');
   const tree = useDiffTree();
@@ -347,6 +381,7 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
   const { view, selected, jumpTo } = useFileJump(files, folding.fold, { firstFile, firstLine });
 
   useSurfacePicks(surface, threads, selected?.name, jumpTo);
+  useOutsidePicks(outsideTree, selected?.name, jumpTo);
 
   return (
     <div data-diff-browser style={{ display: 'contents' }}>
@@ -354,8 +389,8 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
         <DiffToolbar
           files={files}
           isViewed={folding.isViewed}
-          fileTreeVisible={tree.desktopVisible}
-          onToggleTree={tree.toggle}
+          fileTreeVisible={outsideTree ? outsideTree.shown : tree.desktopVisible}
+          onToggleTree={outsideTree ? outsideTree.toggle : tree.toggle}
           layout={layout}
           onLayout={setLayout}
           toolbar={toolbar}
@@ -379,7 +414,7 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
           selected={selected}
           lead={lead}
           grid={tree.grid}
-          fileTreeVisible={!surface && tree.visible}
+          fileTreeVisible={!surface && !outsideTree && tree.visible}
           treeDrawerOpen={tree.drawerOpen}
           onTreeDrawer={tree.setDrawerOpen}
           treeWidth={tree.width}

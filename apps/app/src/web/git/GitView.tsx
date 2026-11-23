@@ -1,6 +1,8 @@
 import type { GitTarget } from '@visor/shared/git';
 import type { FC } from 'react';
 
+import type { OutsideTree } from '@/web/diff/DiffBrowser';
+
 import { ChangeView } from './ChangeView';
 import { CommitView } from './CommitView';
 import { type GitView as View, gitViewPath, parseGitView } from './git-views';
@@ -12,10 +14,12 @@ type GitViewProps = {
   path: string;
   /** Opens another view, in place of this one or beside it as the host does. */
   onOpen: (path: string) => void;
+  /** Where a commit's files are listed outside it, as Code's sidebar does. */
+  outsideTree?: OutsideTree;
 };
 
 /** Git's Graph, a commit or a changed file, in a tab of its own. */
-export const GitView: FC<GitViewProps> = ({ target, path, onOpen }) => {
+export const GitView: FC<GitViewProps> = ({ target, path, onOpen, outsideTree }) => {
   const view = parseGitView(path);
   const open = (next: View) => onOpen(gitViewPath(next));
 
@@ -24,7 +28,8 @@ export const GitView: FC<GitViewProps> = ({ target, path, onOpen }) => {
       <GraphView target={target} onOpenCommit={(row) => open({ kind: 'commit', id: row.id })} />
     );
 
-  if (view?.kind === 'commit') return <CommitView target={target} id={view.id} />;
+  if (view?.kind === 'commit')
+    return <CommitView target={target} id={view.id} outsideTree={outsideTree} />;
 
   if (view?.kind === 'change')
     return (

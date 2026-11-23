@@ -783,3 +783,15 @@
 .git-pill[data-kind='more'] {
   color: var(--muted);
 }
+
+/* A view's files in Code's sidebar: what they belong to, with the way back to the project's. */
+.git-files-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

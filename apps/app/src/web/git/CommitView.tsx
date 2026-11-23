@@ -8,7 +8,7 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { type FC, useState } from 'react';
 
-import { DiffBrowser, type DiffSurface } from '@/web/diff/DiffBrowser';
+import { DiffBrowser, type DiffSurface, type OutsideTree } from '@/web/diff/DiffBrowser';
 import { parsePatch } from '@/web/diff/parse-patch';
 import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 import { useReviewDraft } from '@/web/shared/review/draft';
@@ -104,10 +104,19 @@ type CommitViewProps = {
   file?: string;
   /** An app hosting the page, which lists the files and shows the commit's id itself. */
   surface?: DiffSurface;
+  /** Code's sidebar, which lists the commit's files in place of a tree of its own. */
+  outsideTree?: OutsideTree;
 };
 
 /** A commit: who and why, then each file it changed, drawn as the diff window draws a diff. */
-export const CommitView: FC<CommitViewProps> = ({ target, id, fullScreen, file, surface }) => {
+export const CommitView: FC<CommitViewProps> = ({
+  target,
+  id,
+  fullScreen,
+  file,
+  surface,
+  outsideTree,
+}) => {
   const commit = useQuery(commitQuery(target, id));
   const review = useReviewDraft(`commit:${id}`);
 
@@ -129,6 +138,7 @@ export const CommitView: FC<CommitViewProps> = ({ target, id, fullScreen, file, 
         review={review}
         ready={ready}
         surface={surface}
+        outsideTree={outsideTree}
         lead={commit.data && <CommitHeader commit={commit.data} hosted={Boolean(surface)} />}
         notices={
           <>

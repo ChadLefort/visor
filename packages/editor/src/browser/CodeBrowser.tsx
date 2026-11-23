@@ -51,11 +51,13 @@ import { openTab, useFolderTabs } from '../tabs/code-tabs';
 import { EditorTabs } from '../tabs/EditorTabs';
 import { noteRecentFile } from '../tabs/file-history';
 import { RecentFiles } from '../tabs/RecentFiles';
+import { isViewTab } from '../tabs/view-tabs';
 import { FolderPicker } from '../tree/FolderPicker';
 import { FolderTree } from '../tree/FolderTree';
 import { NewFile } from '../tree/NewFile';
 import type { PaneName } from '../workspace/store';
 import { focusCodePane, useCodeSplit } from './code-split';
+import { CodeTreeContext } from './code-tree';
 import { CodePanes } from './CodePanes';
 import { CodeNavigationState, CodeNavigationToolbar, CodeSidebar } from './CodeSidebar';
 import { CodeContentSkeleton, FolderPickerBone } from './CodeSkeleton';
@@ -659,46 +661,73 @@ const CodeGitPanel: FC<CodeGitPanelProps> = ({ code, folder, tab }) => {
   );
 };
 
+// The sidebar follows the tab: a commit's or a change's files while its tab shows, the project's
+// otherwise, kept mounted so it comes back as it was.
+const useSidebarFiles = (file: string | undefined) => {
+  const { git } = useEditorHost();
+  const [projectFor, setProjectFor] = useState<string>();
+
+  const view =
+    file && isViewTab(file) && git?.hasFiles(file) && projectFor !== file ? file : undefined;
+
+  return { git, view, back: () => setProjectFor(file) };
+};
+
 const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane, codePane }) => {
   const { commitNavigation } = useEditorLayout();
   const { search, isMobile, showTree, treeWidth, setTreeWidth, file, open, inApp } = code;
+  const sidebar = useSidebarFiles(file);
 
   return (
-    <div
-      ref={codeGrid}
-      // With the tree hidden the file takes the whole width, as the diff's does.
-      className={`diff-content code-content${showTree ? '' : ' diff-tree-hidden'}`}
-      data-tree={showTree ? 'open' : 'closed'}
-      style={{ '--diff-tree-width': `${treeWidth}px` } as CSSProperties}
-    >
-      {showTree && (
-        <CodeSidebar ref={treePane}>
-          <FolderTree
-            key={`${folder}:${inApp}`}
-            folder={folder}
-            editable={inApp}
-            files={data.files}
-            folders={data.folders}
-            // On phones the README only opens when tapped, so it starts unselected.
-            selected={isMobile ? search.file : file}
-            onSelect={(path) => {
-              // Revealing the open file selects it too; only another file opens.
-              if (path !== file || isMobile) open(path);
-            }}
-            onOpen={open}
-            onClosed={(next) => code.panes.showFile(next)}
-            reveal={code.reveal}
-          />
-        </CodeSidebar>
-      )}
-      {showTree && (
-        <TreeResize width={treeWidth} onResize={setTreeWidth} onResizeEnd={commitNavigation} />
-      )}
-      <div className="code-main">
-        <CodeFilePane code={code} folder={folder} data={data} pane={pane} codePane={codePane} />
-        {code.symbolsOpen && <SymbolMap panel={code.symbolPanel} />}
-        {code.gitTab && <CodeGitPanel code={code} folder={folder} tab={code.gitTab} />}
+    <CodeTreeContext value={{ shown: showTree, toggle: () => code.toggleTree(!showTree) }}>
+      <div
+        ref={codeGrid}
+        // With the tree hidden the file takes the whole width, as the diff's does.
+        className={`diff-content code-content${showTree ? '' : ' diff-tree-hidden'}`}
+        data-tree={showTree ? 'open' : 'closed'}
+        style={{ '--diff-tree-width': `${treeWidth}px` } as CSSProperties}
+      >
+        {showTree && (
+          <CodeSidebar ref={treePane}>
+            {sidebar.view && sidebar.git && (
+              <Suspense fallback={null}>
+                <sidebar.git.Files
+                  folder={folder}
+                  path={sidebar.view}
+                  onOpen={open}
+                  onBack={sidebar.back}
+                />
+              </Suspense>
+            )}
+            <div className="code-project-tree" hidden={Boolean(sidebar.view)}>
+              <FolderTree
+                key={`${folder}:${inApp}`}
+                folder={folder}
+                editable={inApp}
+                files={data.files}
+                folders={data.folders}
+                // On phones the README only opens when tapped, so it starts unselected.
+                selected={isMobile ? search.file : file}
+                onSelect={(path) => {
+                  // Revealing the open file selects it too; only another file opens.
+                  if (path !== file || isMobile) open(path);
+                }}
+                onOpen={open}
+                onClosed={(next) => code.panes.showFile(next)}
+                reveal={code.reveal}
+              />
+            </div>
+          </CodeSidebar>
+        )}
+        {showTree && (
+          <TreeResize width={treeWidth} onResize={setTreeWidth} onResizeEnd={commitNavigation} />
+        )}
+        <div className="code-main">
+          <CodeFilePane code={code} folder={folder} data={data} pane={pane} codePane={codePane} />
+          {code.symbolsOpen && <SymbolMap panel={code.symbolPanel} />}
+          {code.gitTab && <CodeGitPanel code={code} folder={folder} tab={code.gitTab} />}
+        </div>
       </div>
-    </div>
+    </CodeTreeContext>
   );
 };

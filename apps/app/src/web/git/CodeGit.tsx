@@ -3,7 +3,6 @@ import type { EditorGit } from '@visor/editor/host';
 
 import { gitViewPath, parseGitView } from './git-views';
 import { GitPanel } from './GitPanel';
-import { GitView } from './GitView';
 
 /** Git in the Code view, for a folder: the panel beside the code, and its views in tabs. */
 export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, showing }) => {
@@ -23,7 +22,3 @@ export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, s
     />
   );
 };
-
-export const CodeGitView: EditorGit['View'] = ({ folder, path, onOpen }) => (
-  <GitView target={{ folder }} path={path} onOpen={onOpen} />
-);

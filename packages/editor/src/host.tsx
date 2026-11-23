@@ -95,10 +95,19 @@ type GitPanelProps = {
 
 type GitViewProps = { folder: string; path: string; onOpen: (path: string) => void };
 
+type GitFilesProps = GitViewProps & {
+  /** Shows the project's files again, while the view's tab stays open. */
+  onBack: () => void;
+};
+
 /** Git beside the code: its panel, and the views its tabs show, by paths that start with a slash. */
 export type EditorGit = {
   Panel: ComponentType<GitPanelProps>;
   View: ComponentType<GitViewProps>;
+  /** A view's changed files, which Code's sidebar shows in place of the project's while it's open. */
+  Files: ComponentType<GitFilesProps>;
+  /** Whether a view lists files of its own, like a commit or a change, unlike the graph. */
+  hasFiles: (path: string) => boolean;
   label: (path: string) => { name: string; title: string };
 };
 

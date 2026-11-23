@@ -612,3 +612,12 @@
   font-size: var(--text-xs);
   white-space: nowrap;
 }
+
+/* The project's tree, kept while a view's files show in its place, so it comes back as it was. */
+.code-project-tree {
+  display: contents;
+}
+
+.code-project-tree[hidden] {
+  display: none;
+}

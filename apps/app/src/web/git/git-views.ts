@@ -48,3 +48,10 @@ export const gitTabLabel = (path: string) => {
     title: `${view.path}, ${view.side}`,
   };
 };
+
+/** Whether a view lists files of its own for Code's sidebar: a commit or a change does, the graph doesn't. */
+export const hasFiles = (path: string) => {
+  const kind = parseGitView(path)?.kind;
+
+  return kind === 'commit' || kind === 'change';
+};
