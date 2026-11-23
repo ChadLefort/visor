@@ -1,156 +1,349 @@
 {
   "contractVersion": 2,
-  "sha": "bcf3b27bc6cf6f27c76a654cd4898968d6b6caff",
+  "sha": "cacd81416ef86d39da3e1086f195fe1dc4598501",
   "dirty": false,
-  "sourceFingerprint": "945eb71d42cc8f8214fe199be28c3f2a6454159baeee64a97cf03eeb3f8d92d9",
-  "date": "2026-11-13T08:33:20.895Z",
+  "sourceFingerprint": "3809af276126887e5fe2f0223652f3e64765e8717debd10b5fdd95fbef9fd69d",
+  "date": "2026-11-23T05:59:03.901Z",
   "machine": {
-    "host": "baseline-mac",
+    "host": "local",
     "platform": "darwin",
     "arch": "arm64",
     "cpu": "Apple M3 Pro",
     "cores": 12,
     "memoryGB": 18,
     "os": "darwin 27.2.0 arm64",
-    "bun": "1.4.4",
-    "load": 5.55078125
+    "bun": "1.4.6",
+    "load": 7.28173828125
   },
-  "durationMs": 223671,
+  "durationMs": 649740,
   "runs": 3,
   "metrics": [
     {
       "name": "micro: dashboard: ordered todos (60)",
       "kind": "micro",
-      "value": 719.5419999989099,
+      "value": 730.9170000007725,
       "unit": "µs"
     },
     {
       "name": "micro: code: empty folders in a 3,000-folder tree",
       "kind": "micro",
-      "value": 259187.47900000017,
+      "value": 273363.56250000064,
       "unit": "µs"
     },
     {
       "name": "micro: calendar: merge sources (month)",
       "kind": "micro",
-      "value": 3429.2084999979124,
+      "value": 3435.209000002942,
       "unit": "µs"
     },
     {
       "name": "micro: needs-you: items with calendar",
       "kind": "micro",
-      "value": 185.79099999988102,
+      "value": 181.79099999906612,
       "unit": "µs"
     },
     {
       "name": "micro: needs-you: calendar needs",
       "kind": "micro",
-      "value": 30.29200000310084,
+      "value": 30.083000001468463,
       "unit": "µs"
     },
     {
       "name": "micro: mentions: message intent",
       "kind": "micro",
-      "value": 3.0420000039157458,
+      "value": 3.5839999982272275,
       "unit": "µs"
     },
     {
       "name": "micro: snapshot-patch: split 5 KB tail",
       "kind": "micro",
-      "value": 2.4159999993571546,
+      "value": 2.3330000003625173,
       "unit": "µs"
     },
     {
       "name": "micro: snapshot-patch: apply",
       "kind": "micro",
-      "value": 0.4169999992882367,
+      "value": 0.41700000292621553,
       "unit": "µs"
+    },
+    {
+      "name": "endpoint: dashboard",
+      "kind": "endpoint",
+      "value": 1.511458500000117,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: dashboard after a change",
+      "kind": "endpoint",
+      "value": 1.6765829999997095,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: dashboard full reread",
+      "kind": "endpoint",
+      "value": 4.900458000000981,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: archived page (50 rows)",
+      "kind": "endpoint",
+      "value": 2.1119169999992664,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: conversation open (300 turns)",
+      "kind": "endpoint",
+      "value": 0.539957999998478,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: conversation open after a commit (300 turns)",
+      "kind": "endpoint",
+      "value": 1.0666874999997162,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: conversation settings (300 turns)",
+      "kind": "endpoint",
+      "value": 0.2726669999992737,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: send message (300 turns)",
+      "kind": "endpoint",
+      "value": 1.3561455000001388,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: rename chat",
+      "kind": "endpoint",
+      "value": 0.4068334999999479,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: pin",
+      "kind": "endpoint",
+      "value": 0.27127050000126474,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: archive",
+      "kind": "endpoint",
+      "value": 0.39027100000021164,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: snooze",
+      "kind": "endpoint",
+      "value": 0.4064169999994647,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: clear notice",
+      "kind": "endpoint",
+      "value": 1.4175000000000182,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: todo check off",
+      "kind": "endpoint",
+      "value": 0.4603335000001607,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: todo list (300)",
+      "kind": "endpoint",
+      "value": 0.7338125000005675,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: code folders",
+      "kind": "endpoint",
+      "value": 0.25262499999917054,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: code highlight (1,000 lines)",
+      "kind": "endpoint",
+      "value": 78.40589600000021,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: model list",
+      "kind": "endpoint",
+      "value": 0.16408299999966403,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: instances (one away)",
+      "kind": "endpoint",
+      "value": 0.14108349999878556,
+      "unit": "ms"
+    },
+    {
+      "name": "endpoint: settings",
+      "kind": "endpoint",
+      "value": 0.15795800000068994,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: first idle paint",
+      "kind": "frame paint",
+      "value": 149.29999999701977,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: first photo",
+      "kind": "frame paint",
+      "value": 121.70000000298023,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: tap to click",
+      "kind": "frame tap",
+      "value": 6.4000000059604645,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: tap to commit",
+      "kind": "frame tap",
+      "value": 12.699999988079071,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: tap to today",
+      "kind": "frame tap",
+      "value": 41.599999994039536,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: longest task on wake",
+      "kind": "frame task",
+      "value": 0,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: longest task switching tabs",
+      "kind": "frame task",
+      "value": 0,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: longest task on an update",
+      "kind": "frame task",
+      "value": 0,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: idle today update",
+      "kind": "frame idle",
+      "value": 11.473600000000001,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: idle home update",
+      "kind": "frame idle",
+      "value": 1.0825400000000005,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: idle minute tick",
+      "kind": "frame idle",
+      "value": 48.07700000000003,
+      "unit": "ms"
     },
     {
       "name": "bundle: /chat js",
       "kind": "bundle",
-      "value": 2051271,
+      "value": 2162858,
       "unit": "B"
     },
     {
       "name": "bundle: /chat css",
       "kind": "bundle",
-      "value": 213449,
+      "value": 239089,
       "unit": "B"
     },
     {
       "name": "bundle: /development/$key js",
       "kind": "bundle",
-      "value": 2051271,
+      "value": 2162858,
       "unit": "B"
     },
     {
       "name": "bundle: /development/$key css",
       "kind": "bundle",
-      "value": 213449,
+      "value": 239089,
       "unit": "B"
     },
     {
       "name": "bundle: /calendar js",
       "kind": "bundle",
-      "value": 2451875,
+      "value": 2350773,
       "unit": "B"
     },
     {
       "name": "bundle: /calendar css",
       "kind": "bundle",
-      "value": 291544,
+      "value": 294542,
       "unit": "B"
     },
     {
       "name": "bundle: /settings js",
       "kind": "bundle",
-      "value": 1462361,
+      "value": 1543109,
       "unit": "B"
     },
     {
       "name": "bundle: /settings css",
       "kind": "bundle",
-      "value": 120558,
+      "value": 142800,
       "unit": "B"
     },
     {
       "name": "bundle: /code js",
       "kind": "bundle",
-      "value": 2848399,
+      "value": 2958620,
       "unit": "B"
     },
     {
       "name": "bundle: /code css",
       "kind": "bundle",
-      "value": 219076,
+      "value": 244706,
       "unit": "B"
     },
     {
-      "name": "bundle: chunk diff-renderer",
+      "name": "bundle: chunk index",
       "kind": "bundle",
-      "value": 462997,
+      "value": 498358,
       "unit": "B",
       "optional": true
     },
     {
-      "name": "bundle: chunk tanstack",
+      "name": "bundle: chunk diff-renderer",
       "kind": "bundle",
-      "value": 437975,
+      "value": 462975,
       "unit": "B",
       "optional": true
     },
     {
       "name": "bundle: chunk codemirror",
       "kind": "bundle",
-      "value": 421698,
+      "value": 421518,
       "unit": "B",
       "optional": true
     },
     {
       "name": "bundle: chunk react-aria",
       "kind": "bundle",
-      "value": 327800,
+      "value": 327799,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk _workspace",
+      "kind": "bundle",
+      "value": 272625,
       "unit": "B",
       "optional": true
     },
@@ -164,21 +357,14 @@
     {
       "name": "bundle: chunk codemirror-languages",
       "kind": "bundle",
-      "value": 202939,
+      "value": 202922,
       "unit": "B",
       "optional": true
     },
     {
       "name": "bundle: chunk tree-css",
       "kind": "bundle",
-      "value": 200853,
-      "unit": "B",
-      "optional": true
-    },
-    {
-      "name": "bundle: chunk StageCanvas",
-      "kind": "bundle",
-      "value": 197806,
+      "value": 202616,
       "unit": "B",
       "optional": true
     },
@@ -199,229 +385,247 @@
     {
       "name": "bundle: total js",
       "kind": "bundle",
-      "value": 11537144,
+      "value": 12258452,
       "unit": "B"
     },
     {
       "name": "bundle: total css",
       "kind": "bundle",
-      "value": 462513,
+      "value": 573489,
       "unit": "B"
     },
     {
       "name": "visor: --version",
       "kind": "visor",
-      "value": 23.136334000002535,
+      "value": 22.09329199999047,
       "unit": "ms"
     },
     {
       "name": "visor: managed services",
       "kind": "visor",
-      "value": 23.527415999997174,
+      "value": 22.042625000001863,
+      "unit": "ms"
+    },
+    {
+      "name": "backend: first start",
+      "kind": "backend",
+      "value": 877.3923749999958,
+      "unit": "ms"
+    },
+    {
+      "name": "backend: start",
+      "kind": "backend",
+      "value": 557.6277499999997,
+      "unit": "ms"
+    },
+    {
+      "name": "backend: first page",
+      "kind": "backend",
+      "value": 118.46216699999059,
       "unit": "ms"
     },
     {
       "name": "server: demo rss after seeding",
       "kind": "rss",
-      "value": 251298992,
+      "value": 237373000,
       "unit": "B"
     },
     {
       "name": "server: /api/dashboard p50",
       "kind": "server",
-      "value": 1.1941664999976638,
+      "value": 1.2871660000018892,
       "unit": "ms"
     },
     {
       "name": "server: /api/dashboard p90",
       "kind": "server tail",
-      "value": 1.6682000000058907,
+      "value": 1.7872704999957931,
       "unit": "ms"
     },
     {
       "name": "server: /api/calendar/sources p50",
       "kind": "server",
-      "value": 0.625312500000291,
+      "value": 0.6896044999957667,
       "unit": "ms"
     },
     {
       "name": "server: /api/calendar/sources p90",
       "kind": "server tail",
-      "value": 0.757854200003203,
+      "value": 0.8151371999978437,
       "unit": "ms"
     },
     {
       "name": "server: conversation open p50",
       "kind": "server",
-      "value": 0.8970625000001746,
+      "value": 0.9251669999939622,
       "unit": "ms"
     },
     {
       "name": "server: conversation open p90",
       "kind": "server tail",
-      "value": 1.2079252999959866,
+      "value": 1.26470479999407,
       "unit": "ms"
     },
     {
       "name": "render: /chat first byte",
       "kind": "render",
-      "value": 1.7424789999931818,
+      "value": 1.56906249999156,
       "unit": "ms"
     },
     {
       "name": "render: /chat html",
       "kind": "render",
-      "value": 1.7433749999981956,
+      "value": 1.5701249999983702,
       "unit": "ms"
     },
     {
       "name": "render: /development/$key first byte",
       "kind": "render",
-      "value": 1.5992499999993015,
+      "value": 1.567208499996923,
       "unit": "ms"
     },
     {
       "name": "render: /development/$key html",
       "kind": "render",
-      "value": 1.6000205000018468,
+      "value": 1.5701669999980368,
       "unit": "ms"
     },
     {
       "name": "render: /calendar first byte",
       "kind": "render",
-      "value": 1.610729000007268,
+      "value": 1.4538955000025453,
       "unit": "ms"
     },
     {
       "name": "render: /calendar html",
       "kind": "render",
-      "value": 1.6115000000063446,
+      "value": 1.4550000000017462,
       "unit": "ms"
     },
     {
       "name": "render: /settings first byte",
       "kind": "render",
-      "value": 1.1526250000024447,
+      "value": 1.1210829999909038,
       "unit": "ms"
     },
     {
       "name": "render: /settings html",
       "kind": "render",
-      "value": 1.1572704999998678,
+      "value": 1.1228124999979627,
       "unit": "ms"
     },
     {
       "name": "render: /code first byte",
       "kind": "render",
-      "value": 1.5120000000024447,
+      "value": 1.3788544999988517,
       "unit": "ms"
     },
     {
       "name": "render: /code html",
       "kind": "render",
-      "value": 1.5128960000074585,
+      "value": 1.3832704999949783,
       "unit": "ms"
     },
     {
       "name": "load: /chat lcp",
       "kind": "lcp",
-      "value": 324,
+      "value": 268,
       "unit": "ms"
     },
     {
       "name": "load: /chat script",
       "kind": "script",
-      "value": 165.896,
+      "value": 169.213,
       "unit": "ms"
     },
     {
       "name": "load: /chat blocking time",
       "kind": "blocking",
-      "value": 20,
+      "value": 33,
       "unit": "ms"
     },
     {
       "name": "load: /chat dom nodes",
       "kind": "dom nodes",
-      "value": 1117,
+      "value": 1084,
       "unit": "count"
     },
     {
       "name": "load: /chat js heap",
       "kind": "heap",
-      "value": 16425396,
+      "value": 17103696,
       "unit": "B"
     },
     {
       "name": "load: /development/$key lcp",
       "kind": "lcp",
-      "value": 336,
+      "value": 332,
       "unit": "ms"
     },
     {
       "name": "load: /development/$key script",
       "kind": "script",
-      "value": 187.955,
+      "value": 200.458,
       "unit": "ms"
     },
     {
       "name": "load: /development/$key blocking time",
       "kind": "blocking",
-      "value": 34,
+      "value": 71,
       "unit": "ms"
     },
     {
       "name": "load: /development/$key dom nodes",
       "kind": "dom nodes",
-      "value": 2350,
+      "value": 2317,
       "unit": "count"
     },
     {
       "name": "load: /development/$key js heap",
       "kind": "heap",
-      "value": 18200904,
+      "value": 19098124,
       "unit": "B"
     },
     {
       "name": "load: /calendar lcp",
       "kind": "lcp",
-      "value": 272,
+      "value": 248,
       "unit": "ms"
     },
     {
       "name": "load: /calendar script",
       "kind": "script",
-      "value": 161.24099999999999,
+      "value": 170.446,
       "unit": "ms"
     },
     {
       "name": "load: /calendar blocking time",
       "kind": "blocking",
-      "value": 11,
+      "value": 33,
       "unit": "ms"
     },
     {
       "name": "load: /calendar dom nodes",
       "kind": "dom nodes",
-      "value": 1972,
+      "value": 1641,
       "unit": "count"
     },
     {
       "name": "load: /calendar js heap",
       "kind": "heap",
-      "value": 16761244,
+      "value": 17213848,
       "unit": "B"
     },
     {
       "name": "load: /settings lcp",
       "kind": "lcp",
-      "value": 160,
+      "value": 184,
       "unit": "ms"
     },
     {
       "name": "load: /settings script",
       "kind": "script",
-      "value": 83.208,
+      "value": 89.214,
       "unit": "ms"
     },
     {
@@ -433,49 +637,49 @@
     {
       "name": "load: /settings dom nodes",
       "kind": "dom nodes",
-      "value": 472,
+      "value": 498,
       "unit": "count"
     },
     {
       "name": "load: /settings js heap",
       "kind": "heap",
-      "value": 8211304,
+      "value": 8897096,
       "unit": "B"
     },
     {
       "name": "load: /code lcp",
       "kind": "lcp",
-      "value": 292,
+      "value": 312,
       "unit": "ms"
     },
     {
       "name": "load: /code script",
       "kind": "script",
-      "value": 170.319,
+      "value": 181.137,
       "unit": "ms"
     },
     {
       "name": "load: /code blocking time",
       "kind": "blocking",
-      "value": 3,
+      "value": 8,
       "unit": "ms"
     },
     {
       "name": "load: /code dom nodes",
       "kind": "dom nodes",
-      "value": 1970,
+      "value": 1921,
       "unit": "count"
     },
     {
       "name": "load: /code js heap",
       "kind": "heap",
-      "value": 17241664,
+      "value": 17976720,
       "unit": "B"
     },
     {
       "name": "load: js heap growth over 10 rounds",
       "kind": "heap",
-      "value": 5870804,
+      "value": 5926020,
       "unit": "B"
     },
     {
@@ -485,15 +689,3831 @@
       "unit": "count"
     },
     {
+      "name": "shift: new chat wide first visit",
+      "kind": "shift",
+      "value": 0.0002453808554855289,
+      "unit": "score"
+    },
+    {
+      "name": "shift: new chat wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: new chat laptop first visit",
+      "kind": "shift",
+      "value": 0.0012180120857981824,
+      "unit": "score"
+    },
+    {
+      "name": "shift: new chat laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: new chat phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: new chat phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 5,
+      "unit": "count"
+    },
+    {
+      "name": "shift: new chat wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: new chat wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: new chat laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: new chat laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: new chat phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: new chat phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: chat wide first visit",
+      "kind": "shift",
+      "value": 0.000009210950456626733,
+      "unit": "score"
+    },
+    {
+      "name": "shift: chat wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: chat laptop first visit",
+      "kind": "shift",
+      "value": 0.000046113843878600825,
+      "unit": "score"
+    },
+    {
+      "name": "shift: chat laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: chat phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: chat phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: chat wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: chat wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: chat laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: chat laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: chat phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: chat phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: ticket wide first visit",
+      "kind": "shift",
+      "value": 0.001992557925030684,
+      "unit": "score"
+    },
+    {
+      "name": "shift: ticket wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: ticket laptop first visit",
+      "kind": "shift",
+      "value": 0.004166172993559242,
+      "unit": "score"
+    },
+    {
+      "name": "shift: ticket laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: ticket phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: ticket phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: ticket wide return visit",
+      "kind": "shift",
+      "value": 0.001992557925030684,
+      "unit": "score"
+    },
+    {
+      "name": "shift: ticket wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: ticket laptop return visit",
+      "kind": "shift",
+      "value": 0.004274733555169753,
+      "unit": "score"
+    },
+    {
+      "name": "shift: ticket laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: ticket phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: ticket phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: development wide first visit",
+      "kind": "shift",
+      "value": 0.0004626107941427854,
+      "unit": "score"
+    },
+    {
+      "name": "shift: development wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 5,
+      "unit": "count"
+    },
+    {
+      "name": "shift: development laptop first visit",
+      "kind": "shift",
+      "value": 0.002316021787122771,
+      "unit": "score"
+    },
+    {
+      "name": "shift: development laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 5,
+      "unit": "count"
+    },
+    {
+      "name": "shift: development phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: development phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: development wide return visit",
+      "kind": "shift",
+      "value": 0.0003733461476472382,
+      "unit": "score"
+    },
+    {
+      "name": "shift: development wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: development laptop return visit",
+      "kind": "shift",
+      "value": 0.0018691258894890264,
+      "unit": "score"
+    },
+    {
+      "name": "shift: development laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: development phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: development phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira board wide first visit",
+      "kind": "shift",
+      "value": 0.00043630291428091314,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira board wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira board laptop first visit",
+      "kind": "shift",
+      "value": 0.002189844453285751,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira board laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira board phone first visit",
+      "kind": "shift",
+      "value": 0.000020560737974991923,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira board phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira board wide return visit",
+      "kind": "shift",
+      "value": 0.00043995497942319505,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira board wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira board laptop return visit",
+      "kind": "shift",
+      "value": 0.0022025973682377404,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira board laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira board phone return visit",
+      "kind": "shift",
+      "value": 0.000020560737974991923,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira board phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira search wide first visit",
+      "kind": "shift",
+      "value": 0.00006911734799237909,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira search wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira search laptop first visit",
+      "kind": "shift",
+      "value": 0.0003460301528742284,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira search laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira search phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira search phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira search wide return visit",
+      "kind": "shift",
+      "value": 0.00006911734799237909,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira search wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira search laptop return visit",
+      "kind": "shift",
+      "value": 0.0003460301528742284,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira search laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira search phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira search phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira issue wide first visit",
+      "kind": "shift",
+      "value": 0.00006911734799237909,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira issue wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira issue laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira issue laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira issue phone first visit",
+      "kind": "shift",
+      "value": 0.0015239040716308466,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira issue phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 5,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira issue wide return visit",
+      "kind": "shift",
+      "value": 0.00006911734799237909,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira issue wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira issue laptop return visit",
+      "kind": "shift",
+      "value": 0.0003460301528742284,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira issue laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: jira issue phone return visit",
+      "kind": "shift",
+      "value": 0.0015239040716308466,
+      "unit": "score"
+    },
+    {
+      "name": "shift: jira issue phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 5,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github review wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github review wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github review laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github review laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github review phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github review phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github review wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github review wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github review laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github review laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github review phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github review phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github all wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github all wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github all laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github all laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github all phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github all phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github all wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github all wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github all laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github all laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github all phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github all phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions laptop first visit",
+      "kind": "shift",
+      "value": 0.0037901009767634386,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github deploy wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github deploy wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github deploy laptop first visit",
+      "kind": "shift",
+      "value": 0.0038418942047244724,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github deploy laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github deploy phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github deploy phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github deploy wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github deploy wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github deploy laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github deploy laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github deploy phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github deploy phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github pull request wide first visit",
+      "kind": "shift",
+      "value": 0.0005081971562779889,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github pull request wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 5,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github pull request laptop first visit",
+      "kind": "shift",
+      "value": 0.002544246050883059,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github pull request laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 5,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github pull request phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github pull request phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 4,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github pull request wide return visit",
+      "kind": "shift",
+      "value": 0.0006986516677868914,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github pull request wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github pull request laptop return visit",
+      "kind": "shift",
+      "value": 0.0034977404433513375,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github pull request laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github pull request phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github pull request phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions run wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions run wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions run laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions run laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions run phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions run phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions run wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions run wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions run laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions run laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: github actions run phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: github actions run phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: projects wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: projects wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: projects laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: projects laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: projects phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: projects phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: projects wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: projects wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: projects laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: projects laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: projects phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: projects phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project edit wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project edit wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project edit laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project edit laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project edit phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project edit phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project edit wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project edit wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project edit laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project edit laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: project edit phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: project edit phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: code wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: code wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: code laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: code laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: code phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: code phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: code wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: code wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: code laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: code laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: code phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: code phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: to-dos wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: to-dos wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 9,
+      "unit": "count"
+    },
+    {
+      "name": "shift: to-dos laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: to-dos laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 9,
+      "unit": "count"
+    },
+    {
+      "name": "shift: to-dos phone first visit",
+      "kind": "shift",
+      "value": 0.002038665831998613,
+      "unit": "score"
+    },
+    {
+      "name": "shift: to-dos phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 7,
+      "unit": "count"
+    },
+    {
+      "name": "shift: to-dos wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: to-dos wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: to-dos laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: to-dos laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: to-dos phone return visit",
+      "kind": "shift",
+      "value": 0.002038665831998613,
+      "unit": "score"
+    },
+    {
+      "name": "shift: to-dos phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: calendar wide first visit",
+      "kind": "shift",
+      "value": 0.000979307338512139,
+      "unit": "score"
+    },
+    {
+      "name": "shift: calendar wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "shift: calendar laptop first visit",
+      "kind": "shift",
+      "value": 0.00015290396733539093,
+      "unit": "score"
+    },
+    {
+      "name": "shift: calendar laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "shift: calendar phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: calendar phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: calendar wide return visit",
+      "kind": "shift",
+      "value": 0.00009901347634398751,
+      "unit": "score"
+    },
+    {
+      "name": "shift: calendar wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: calendar laptop return visit",
+      "kind": "shift",
+      "value": 0.00008604359567901234,
+      "unit": "score"
+    },
+    {
+      "name": "shift: calendar laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: calendar phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: calendar phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: usage wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: usage wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 4,
+      "unit": "count"
+    },
+    {
+      "name": "shift: usage laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: usage laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 5,
+      "unit": "count"
+    },
+    {
+      "name": "shift: usage phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: usage phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "shift: usage wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: usage wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: usage laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: usage laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: usage phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: usage phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot crons wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot crons wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot crons laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot crons laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot crons phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot crons phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot crons wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot crons wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot crons laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot crons laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot crons phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot crons phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot heartbeat wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot heartbeat wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot heartbeat laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot heartbeat laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot heartbeat phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot heartbeat phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot heartbeat wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot heartbeat wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot heartbeat laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot heartbeat laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot heartbeat phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot heartbeat phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot persona wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot persona wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot persona laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot persona laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot persona phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot persona phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot persona wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot persona wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot persona laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot persona laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot persona phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot persona phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot connectors wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot connectors wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot connectors laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot connectors laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot connectors phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot connectors phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot connectors wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot connectors wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot connectors laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot connectors laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot connectors phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot connectors phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot voice wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot voice wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot voice laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot voice laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot voice phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot voice phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot voice wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot voice wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot voice laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot voice laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: bot voice phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: bot voice phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: servers wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: servers wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: servers laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: servers laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: servers phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: servers phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: servers wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: servers wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: servers laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: servers laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: servers phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: servers phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: server wide first visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: server wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: server laptop first visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: server laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: server phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: server phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: server wide return visit",
+      "kind": "shift",
+      "value": 7.104117924907762e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: server wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: server laptop return visit",
+      "kind": "shift",
+      "value": 0.000003556616512345679,
+      "unit": "score"
+    },
+    {
+      "name": "shift: server laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: server phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: server phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings account wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings account wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings account laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings account laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings account phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings account phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings account wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings account wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings account laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings account laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings account phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings account phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings appearance wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings appearance wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings appearance laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings appearance laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings appearance phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings appearance phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings appearance wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings appearance wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings appearance laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings appearance laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings appearance phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings appearance phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings sidebar wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings sidebar wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings sidebar laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings sidebar laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings sidebar phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings sidebar phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings sidebar wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings sidebar wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings sidebar laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings sidebar laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings sidebar phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings sidebar phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings keyboard wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings keyboard wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings keyboard laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings keyboard laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings keyboard phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings keyboard phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings keyboard wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings keyboard wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings keyboard laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings keyboard laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings keyboard phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings keyboard phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings notifications wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings notifications wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings notifications laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings notifications laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings notifications phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings notifications phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings notifications wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings notifications wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings notifications laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings notifications laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings notifications phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings notifications phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings devices wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings devices wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings devices laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings devices laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings devices phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings devices phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings devices wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings devices wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings devices laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings devices laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings devices phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings devices phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings frame wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings frame wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings frame laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings frame laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings frame phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings frame phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings frame wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings frame wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings frame laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings frame laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings frame phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings frame phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings models wide first visit",
+      "kind": "shift",
+      "value": 0.00007904836301189739,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings models wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings models laptop first visit",
+      "kind": "shift",
+      "value": 0.0003957489390432099,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings models laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings models phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings models phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings models wide return visit",
+      "kind": "shift",
+      "value": 0.00007904836301189739,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings models wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings models laptop return visit",
+      "kind": "shift",
+      "value": 0.0003957489390432099,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings models laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings models phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings models phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings image-generation wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings image-generation wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings image-generation laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings image-generation laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings image-generation phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings image-generation phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings image-generation wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings image-generation wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings image-generation laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings image-generation laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings image-generation phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings image-generation phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instructions wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instructions wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instructions laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instructions laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instructions phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instructions phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instructions wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instructions wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instructions laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instructions laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instructions phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instructions phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings memory wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings memory wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings memory laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings memory laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings memory phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings memory phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings memory wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings memory wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings memory laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings memory laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings memory phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings memory phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings tools wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings tools wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings tools laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings tools laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings tools phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings tools phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings tools wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings tools wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings tools laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings tools laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings tools phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings tools phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings workflow wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings workflow wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings workflow laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings workflow laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings workflow phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings workflow phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings workflow wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings workflow wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings workflow laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings workflow laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings workflow phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings workflow phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings stages wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings stages wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings stages laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings stages laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings stages phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings stages phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings stages wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings stages wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings stages laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings stages laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings stages phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings stages phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings projects wide first visit",
+      "kind": "shift",
+      "value": 9.421317971224191e-7,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings projects wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings projects laptop first visit",
+      "kind": "shift",
+      "value": 0.000006246851959019203,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings projects laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings projects phone first visit",
+      "kind": "shift",
+      "value": 0.049208724300517356,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings projects phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings projects wide return visit",
+      "kind": "shift",
+      "value": 0.0000012923875547007341,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings projects wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings projects laptop return visit",
+      "kind": "shift",
+      "value": 0.0000047167031035665295,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings projects laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings projects phone return visit",
+      "kind": "shift",
+      "value": 0.0000316852058867063,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings projects phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings editor wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings editor wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings editor laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings editor laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings editor phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings editor phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings editor wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings editor wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings editor laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings editor laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings editor phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings editor phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser-extension wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser-extension wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser-extension laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser-extension laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser-extension phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser-extension phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser-extension wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser-extension wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser-extension laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser-extension laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings browser-extension phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings browser-extension phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings jira wide first visit",
+      "kind": "shift",
+      "value": 0.00008336630207741956,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings jira wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings jira laptop first visit",
+      "kind": "shift",
+      "value": 0.0004173663355195473,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings jira laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings jira phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings jira phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings jira wide return visit",
+      "kind": "shift",
+      "value": 0.00008336630207741956,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings jira wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings jira laptop return visit",
+      "kind": "shift",
+      "value": 0.0004173663355195473,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings jira laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings jira phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings jira phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings github wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings github wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings github laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings github laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings github phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings github phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings github wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings github wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings github laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings github laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings github phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings github phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings calendars wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings calendars wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings calendars laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings calendars laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings calendars phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings calendars phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings calendars wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings calendars wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings calendars laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings calendars laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings calendars phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings calendars phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instances wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instances wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instances laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instances laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instances phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instances phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instances wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instances wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instances laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instances laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings instances phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings instances phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings advanced wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings advanced wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings advanced laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings advanced laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings advanced phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings advanced phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings advanced wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings advanced wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings advanced laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings advanced laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: settings advanced phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: settings advanced phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: frame screens wide first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: frame screens wide first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: frame screens laptop first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: frame screens laptop first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: frame screens phone first visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: frame screens phone first visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: frame screens wide return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: frame screens wide return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: frame screens laptop return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: frame screens laptop return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "shift: frame screens phone return visit",
+      "kind": "shift",
+      "value": 0,
+      "unit": "score"
+    },
+    {
+      "name": "shift: frame screens phone return visit parts moved",
+      "kind": "parts moved",
+      "value": 0,
+      "unit": "count"
+    },
+    {
       "name": "stream: dashboard size while replying",
       "kind": "stream bytes",
-      "value": 25102.5,
+      "value": 24307.5,
       "unit": "B"
     },
     {
       "name": "stream: long reply bytes",
       "kind": "stream bytes",
-      "value": 15358.5,
+      "value": 16456.5,
       "unit": "B"
     },
     {
@@ -505,19 +4525,19 @@
     {
       "name": "stream: long reply react commits",
       "kind": "commits",
-      "value": 54,
+      "value": 325,
       "unit": "count"
     },
     {
       "name": "stream: long reply react commits/s",
       "kind": "commit rate",
-      "value": 15.124784944329342,
+      "value": 92.33306925086987,
       "unit": "/s"
     },
     {
       "name": "stream: demo rss after streaming",
       "kind": "rss",
-      "value": 311101456,
+      "value": 342050664,
       "unit": "B"
     },
     {
@@ -529,74 +4549,8 @@
     {
       "name": "idle: conversation bytes/min",
       "kind": "stream bytes",
-      "value": 8553,
+      "value": 11733,
       "unit": "B"
-    },
-    {
-      "name": "frame: first idle paint",
-      "kind": "frame paint",
-      "value": 167.29999995231628,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: first photo",
-      "kind": "frame paint",
-      "value": 136.79999995231628,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: tap to click",
-      "kind": "frame tap",
-      "value": 8.100000143051147,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: tap to commit",
-      "kind": "frame tap",
-      "value": 14.800000190734863,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: tap to today",
-      "kind": "frame tap",
-      "value": 71,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: longest task on wake",
-      "kind": "frame task",
-      "value": 0,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: longest task switching tabs",
-      "kind": "frame task",
-      "value": 59,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: longest task on an update",
-      "kind": "frame task",
-      "value": 0,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: idle today update",
-      "kind": "frame idle",
-      "value": 12.785,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: idle home update",
-      "kind": "frame idle",
-      "value": 0.9041999999999998,
-      "unit": "ms"
-    },
-    {
-      "name": "frame: idle minute tick",
-      "kind": "frame idle",
-      "value": 48.891999999999996,
-      "unit": "ms"
     }
   ]
 }
