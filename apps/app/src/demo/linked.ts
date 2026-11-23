@@ -20,7 +20,8 @@ import { type LinkConfig, newKey } from '@/server/link/config';
 // whole round trip without a second instance.
 
 const SELF = 'https://chell.aperture.example';
-const PEER = { url: 'https://glados.aperture.example', name: 'GLaDOS' };
+/** GLaDOS, which the linked demo is linked to and every demo finds sharing nearby. */
+export const PEER = { url: 'https://glados.aperture.example', name: 'GLaDOS' };
 const SELF_KEY = newKey();
 const PEER_KEY = newKey();
 const REPORT_DELAY = 4_000;

@@ -745,6 +745,7 @@ const createSharingParts = (
     row: core.secrets('sharing'),
     certificates: core.secrets('sharing-tls'),
     control: core.options.sharing,
+    tools: core.options.mdnsTools,
     root: profilePaths(core.options.config.database).root,
     own: async () => {
       const settings = await core.readSettings();

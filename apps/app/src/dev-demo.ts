@@ -107,6 +107,7 @@ try {
     { createDemoModelLogin, demoToolRunner },
     { createDemoDevices },
     { answerAsGlados, demoLinkedSecrets },
+    { demoMdnsTools },
     { CHROME },
   ] = await Promise.all([
     import('vite'),
@@ -135,6 +136,7 @@ try {
     import('./demo/setup'),
     import('./demo/devices'),
     import('./demo/linked'),
+    import('./demo/nearby'),
     import('@visor/testing/chrome'),
   ]);
 
@@ -291,6 +293,7 @@ try {
       gws: demoGoogle.gws,
       devices: createDemoDevices(),
       devServers: async () => sites.servers,
+      mdnsTools: demoMdnsTools,
       ...(linked ? { secrets: demoLinkedSecrets(profile.store) } : {}),
       setup: {
         modelLogin: createDemoModelLogin(site.url.origin),

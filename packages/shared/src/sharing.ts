@@ -14,7 +14,7 @@ export const SHARING_STATES = ['off', 'starting', 'advertising', 'failed', 'clos
 
 /** LAN sharing as Settings shows it. Keys and certificates' private halves never leave the server. */
 export type SharingView = {
-  /** Whether this backend can share at all; development servers and the demo can't. */
+  /** Whether this backend can share at all; development servers can't. */
   available: boolean;
   /** Whether the owner turned sharing on. */
   enabled: boolean;

@@ -28,6 +28,7 @@ import type { Config } from '@/server/runtime/config';
 import { type SettingsRepository } from '@/server/settings/repository';
 import { type SetupOptions } from '@/server/setup/setup';
 import { type SharingControl } from '@/server/sharing/listener';
+import { type MdnsTools } from '@/server/sharing/mdns';
 import type { SignedIn, SiteHost } from '@/server/sites/mirror';
 import { type Speech } from '@/server/speech/speech';
 import type { ManagedCli } from '@/server/workspaces/managed-cli';
@@ -103,8 +104,10 @@ export type ApplicationOptions = {
   lanAddress?: () => LanAddress | undefined;
   /** Where a wall frame reaches Visor by IP while LAN sharing is on. */
   frameLan?: () => FrameLan | undefined;
-  /** The backend's LAN listener; development servers, tests and the demo have none. */
+  /** The backend's LAN listener, which the demo has too; development servers and tests have none. */
   sharing?: SharingControl;
+  /** Asks the network for other Visors and who holds a name; the demo passes a fixed list. */
+  mdnsTools?: MdnsTools;
   /** Whisper and Piper, speaking in the owner's chosen voice; tests pass one with fake tools. */
   speech?: (chosenVoice: () => Promise<VoiceId>) => Speech;
   /** Model sign-in and the tool check; the demo and tests pass fixtures. */
