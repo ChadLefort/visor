@@ -130,9 +130,10 @@ struct GitChangeCounts: View {
 
   var body: some View {
     HStack(spacing: 6) {
+      // As the web shows them: a side with no lines leaves its count out.
       if let counts = file.counts {
-        Text("+\(counts.added)").foregroundStyle(Palette.green)
-        Text("−\(counts.removed)").foregroundStyle(Palette.red)
+        if counts.added > 0 { Text("+\(counts.added)").foregroundStyle(Palette.green) }
+        if counts.removed > 0 { Text("−\(counts.removed)").foregroundStyle(Palette.red) }
       }
       Text(FileIcon.letter(file.change)).fontWeight(.bold).foregroundStyle(FileIcon.tint(file.change))
     }
