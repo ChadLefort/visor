@@ -1017,3 +1017,39 @@ button.summary-badge[data-pressed] {
     height: 26px;
   }
 }
+
+/* A panel's tabs, each an even share of its top edge, the open one underlined: Git's and the
+   conversation's panel's. */
+.panel-tabs {
+  display: grid;
+  flex-shrink: 0;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  min-height: var(--touch-target);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-tabs [role='tab'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  color: var(--muted);
+  font-weight: 500;
+  cursor: default;
+  outline: none;
+}
+
+.panel-tabs [role='tab'][data-selected] {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.panel-tabs [role='tab'][data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+.panel-tabs > .bone {
+  place-self: center;
+}

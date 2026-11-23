@@ -4,11 +4,11 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
 import { type Command, useCommands } from '@visor/ui/commands/registry';
 import { GitBranch, GitFork, Pencil } from 'lucide-react';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, use, useEffect, useRef, useState } from 'react';
 
 import { archiveMenuItem, useArchiveConversations } from '@/web/archive/archive';
 import { useOpenCode } from '@/web/code/hooks';
-import { toggleChatGit } from '@/web/git/chat-git';
+import { RunPanelContext } from '@/web/runs/run-panel';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 
 // The header's title on a wide screen, or the conversation's own heading in focus mode and on phones.
@@ -30,6 +30,7 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
   const editor = useEditorLaunch();
   const task = dashboard?.localTasks?.find((candidate) => candidate.id === ticket.key);
   const archive = useArchiveConversations();
+  const panel = use(RunPanelContext);
   // The dashboard's row, or for an archived conversation it doesn't list, the snapshot's ticket.
   const row = conversationsOf(dashboard).find((item) => item.key === ticket.key) ?? ticket;
   const archived = isArchived(row);
@@ -52,7 +53,13 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
 
   const commands: Command[] = coding
     ? [
-        { id: 'git', label: 'Git', icon: GitBranch, keys: 'app.diff', run: toggleChatGit },
+        {
+          id: 'git',
+          label: 'Git',
+          icon: GitBranch,
+          keys: 'app.diff',
+          run: () => panel.toggle('changes'),
+        },
         { id: 'fork', label: 'Fork to Pi', icon: GitFork, run: () => setForkOpen(true) },
       ]
     : [];

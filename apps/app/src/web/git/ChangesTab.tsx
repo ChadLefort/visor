@@ -1,7 +1,7 @@
-import type { GitAction, GitStatus } from '@visor/shared/git';
+import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git';
 import { Button, IconButton } from '@visor/ui/controls';
 import { GitCommitHorizontal, List, ListTree } from 'lucide-react';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { useStore } from 'zustand';
 
 import { ChangeList } from './ChangeList';
@@ -53,6 +53,55 @@ const SideHeading: FC<SideHeadingProps> = ({ side, count, run, paths }) => (
   </div>
 );
 
+type NoChangesProps = { children: ReactNode; onHistory?: () => void };
+
+/** A checkout, or a comparison, with nothing to show: a line saying so, and the way to its history. */
+const NoChanges: FC<NoChangesProps> = ({ children, onHistory }) => (
+  <div className="git-empty">
+    <GitCommitHorizontal size={16} aria-hidden="true" />
+    <div>
+      <h3>No changes</h3>
+      <p>{children}</p>
+      {onHistory && (
+        <Button className="text-button" onPress={onHistory}>
+          View history
+        </Button>
+      )}
+    </div>
+  </div>
+);
+
+type ScopeChangesProps = {
+  /** What the files are compared with, like "Against main". */
+  compared: string;
+  files: GitFileChange[];
+  onOpen: (path: string) => void;
+};
+
+/** A comparison's files, as the working tree's show, but only to read: nothing stages from here. */
+export const ScopeChanges: FC<ScopeChangesProps> = ({ compared, files, onOpen }) => {
+  const { layout } = useStore(changesLayout);
+  const status = { staged: [], unstaged: files };
+
+  if (!files.length) return <NoChanges>Nothing differs, {compared.toLowerCase()}.</NoChanges>;
+
+  return (
+    <div className="git-changes" data-layout={layout}>
+      <LayoutToggle layout={layout} />
+      {layout === 'tree' ? (
+        <ChangeTree
+          key={files.map((file) => file.path).join('\n')}
+          status={status}
+          compared={compared}
+          onOpen={onOpen}
+        />
+      ) : (
+        <ChangeList side="unstaged" status={status} label={compared} onOpen={onOpen} />
+      )}
+    </div>
+  );
+};
+
 type ChangesTabProps = {
   status: GitStatus;
   run: (action: GitAction) => unknown;
@@ -67,19 +116,10 @@ export const ChangesTab: FC<ChangesTabProps> = ({ status, run, onOpen, onHistory
 
   if (!status.staged.length && !status.unstaged.length)
     return (
-      <div className="git-empty">
-        <GitCommitHorizontal size={16} aria-hidden="true" />
-        <div>
-          <h3>No changes</h3>
-          <p>
-            This checkout matches its last commit
-            {status.head && <span className="mono"> {status.head.slice(0, 7)}</span>}.
-          </p>
-          <Button className="text-button" onPress={onHistory}>
-            View history
-          </Button>
-        </div>
-      </div>
+      <NoChanges onHistory={onHistory}>
+        This checkout matches its last commit
+        {status.head && <span className="mono"> {status.head.slice(0, 7)}</span>}.
+      </NoChanges>
     );
 
   return (

@@ -328,7 +328,14 @@ export const ConversationSkeleton = ({ label, chat, title }: ConversationSkeleto
       </div>
     </section>
     <div className="desktop-run-details">
-      <EvidenceSkeleton chat={chat} />
+      <div className="run-panel">
+        <div className="panel-tabs">
+          <Bone width={56} />
+        </div>
+        <div className="run-panel-body">
+          <EvidenceSkeleton chat={chat} />
+        </div>
+      </div>
     </div>
   </>
 );

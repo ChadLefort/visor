@@ -1,0 +1,31 @@
+/* The conversation's panel on the right: its tabs over the one that's open. */
+.run-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  background: var(--panel-dark);
+}
+
+.run-panel[data-focus-visible] {
+  outline: none;
+}
+
+.run-panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+
+/* The details scroll in the panel's height, as their skeleton does. */
+.run-panel-body > .evidence-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  border-left: 0;
+}

@@ -51,17 +51,17 @@ test('resizes both dividers by pointer and the live keymap', async ({ page, resi
   await drag('navigation', 40);
   await waitWidth(page, 'navigation', 360);
   await drag('details', -65);
-  await waitWidth(page, 'details', 400);
+  await waitWidth(page, 'details', 445);
   await page.keyboard.press('ArrowRight');
-  await waitWidth(page, 'details', 376);
+  await waitWidth(page, 'details', 421);
   await page.keyboard.press('Home');
-  await waitWidth(page, 'details', 260);
+  await waitWidth(page, 'details', 300);
   await page.keyboard.press('End');
-  await waitWidth(page, 'details', 520);
+  await waitWidth(page, 'details', 640);
   await drag('details', 2000);
-  await waitWidth(page, 'details', 260);
+  await waitWidth(page, 'details', 300);
   await drag('details', -2000);
-  await waitWidth(page, 'details', 520);
+  await waitWidth(page, 'details', 640);
   await focus(page, 'navigation');
   await page.keyboard.press('Home');
   await waitWidth(page, 'navigation', 220);
@@ -159,7 +159,7 @@ test('fits desktop details around the conversation and hides them when too narro
   await drag('navigation', -76);
   await waitWidth(page, 'navigation', 244);
   await drag('details', -185);
-  await waitWidth(page, 'details', 520);
+  await waitWidth(page, 'details', 565);
   await viewport(page, 1000);
   await waitWidth(page, 'details', 336);
   expect(await page.locator('main').evaluate((main) => main.clientWidth)).toBeGreaterThanOrEqual(
@@ -171,7 +171,7 @@ test('fits desktop details around the conversation and hides them when too narro
   await expect(page.locator('.run-workspace')).toHaveAttribute('data-details', 'hidden');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await viewport(page, 1440);
-  await waitWidth(page, 'details', 520);
+  await waitWidth(page, 'details', 540);
 });
 
 test('fits sheets to the viewport without persisting temporary limits', async ({
@@ -194,7 +194,7 @@ test('fits sheets to the viewport without persisting temporary limits', async ({
   await closeSheet(page, 'navigation');
   await openSheet(page, 'run details');
   await waitWidth(page, 'details', 380, true);
-  expect(await storedWidth(page, 'details')).toBe(520);
+  expect(await storedWidth(page, 'details')).toBe(540);
   await viewport(page, 390, true);
   await expect.poll(() => sheetWidth(page, '.side-sheet')).toBe(358);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -204,7 +204,7 @@ test('fits sheets to the viewport without persisting temporary limits', async ({
   await closeSheet(page, 'run details');
   await toggleZen(page);
   await waitWidth(page, 'navigation', 480);
-  await waitWidth(page, 'details', 520);
+  await waitWidth(page, 'details', 540);
 });
 
 test('prefers saved appearance, migrates local widths and accepts linked refreshes', async ({

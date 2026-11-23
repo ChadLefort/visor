@@ -20,7 +20,7 @@ import { PanelFooter } from './PanelFooter';
 import { useRowKeys } from './row-keys';
 import './assets/git.css';
 
-type GitPanelTab = 'changes' | 'history';
+export type GitPanelTab = 'changes' | 'history';
 
 type GitPanelProps = {
   target: GitTarget;
@@ -144,52 +144,68 @@ const statusPoll = (state: QueryState<GitStatus>) => {
   return state.data ? FAILING_POLL_MS : false;
 };
 
-/** A checkout's Git: its changes to stage and commit, and its history, beside the code or a chat. */
-export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, changesBar, ...props }) => {
-  const status = useQuery({
-    ...statusQuery(props.target),
-    refetchInterval: (query) => statusPoll(query.state),
-  });
+const useGitStatus = (target: GitTarget) =>
+  useQuery({ ...statusQuery(target), refetchInterval: (query) => statusPoll(query.state) });
 
+type GitTabProps = Omit<GitPanelProps, 'tab'> & { tab: GitPanelTab };
+
+/**
+ * One of Git's tabs for a checkout: where its branch stands, with any `changesBar` beside it on
+ * Changes, and the changes to stage and commit or the history. A panel's tab list hosts it.
+ */
+export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) => {
+  const status = useGitStatus(props.target);
   const actions = useGitActions(props.target);
-  const rowKeys = useRowKeys();
-  const count = status.data ? status.data.staged.length + status.data.unstaged.length : undefined;
 
   return (
-    <aside className="git-panel" aria-label="Git" onKeyDown={rowKeys}>
-      <Tabs
-        className="git-panel-frame"
-        selectedKey={tab}
-        onSelectionChange={(key) => onTab(key === 'history' ? 'history' : 'changes')}
-      >
-        <TabList aria-label="Git" className="git-panel-tabs">
-          <Tab id="changes">
-            Changes {count ? <span className="git-count">{count}</span> : null}
-          </Tab>
-          <Tab id="history">History</Tab>
-        </TabList>
-        {status.data && (
-          <div className="git-panel-head">
-            <BranchRow status={status.data} run={actions.run} />
-            {tab === 'changes' && changesBar}
-          </div>
-        )}
-        {status.isPending && <Loading label="Reading Git" />}
-        {status.error && !status.data && (
-          <ErrorNotice retry={() => void status.refetch()}>{errorText(status.error)}</ErrorNotice>
-        )}
-        {status.data && (
-          <>
-            <TabPanel id="changes" className="git-panel-body">
-              <ChangesBody {...props} status={status.data} actions={actions} onTab={onTab} />
-            </TabPanel>
-            <TabPanel id="history" className="git-panel-body">
-              <HistoryBody {...props} status={status.data} actions={actions} onTab={onTab} />
-            </TabPanel>
-          </>
-        )}
-      </Tabs>
+    <>
+      {status.data && (
+        <div className="git-panel-head">
+          <BranchRow status={status.data} run={actions.run} />
+          {tab === 'changes' && changesBar}
+        </div>
+      )}
+      {status.isPending && <Loading label="Reading Git" />}
+      {status.error && !status.data && (
+        <ErrorNotice retry={() => void status.refetch()}>{errorText(status.error)}</ErrorNotice>
+      )}
+      {status.data &&
+        (tab === 'changes' ? (
+          <ChangesBody {...props} status={status.data} actions={actions} onTab={onTab} />
+        ) : (
+          <HistoryBody {...props} status={status.data} actions={actions} onTab={onTab} />
+        ))}
       <GitDialogs {...actions.dialogs} />
-    </aside>
+    </>
   );
 };
+
+const ChangesCount: FC<{ target: GitTarget }> = ({ target }) => {
+  const { data } = useGitStatus(target);
+  const count = data ? data.staged.length + data.unstaged.length : 0;
+
+  return count ? <span className="git-count">{count}</span> : null;
+};
+
+/** A checkout's Git: its changes to stage and commit, and its history, beside the code or a chat. */
+export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => (
+  <aside className="git-panel" aria-label="Git" onKeyDown={useRowKeys()}>
+    <Tabs
+      className="git-panel-frame"
+      selectedKey={tab}
+      onSelectionChange={(key) => onTab(key === 'history' ? 'history' : 'changes')}
+    >
+      <TabList aria-label="Git" className="panel-tabs">
+        <Tab id="changes">
+          Changes <ChangesCount target={props.target} />
+        </Tab>
+        <Tab id="history">History</Tab>
+      </TabList>
+      {(['changes', 'history'] as const).map((id) => (
+        <TabPanel key={id} id={id} className="git-panel-body">
+          <GitTab {...props} tab={id} onTab={onTab} />
+        </TabPanel>
+      ))}
+    </Tabs>
+  </aside>
+);

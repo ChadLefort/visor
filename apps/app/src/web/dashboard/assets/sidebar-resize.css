@@ -58,12 +58,12 @@
   }
   .app-shell .active-run .run-workspace:not([data-side-panes], [data-details='hidden']) {
     grid-template-columns: minmax(0, 1fr) clamp(
-        260px,
-        var(--run-details-width, 335px),
-        min(520px, calc(100% - 420px))
+        300px,
+        var(--run-details-width, 380px),
+        min(640px, calc(100% - 420px))
       );
   }
-  .app-shell .desktop-run-details > .evidence-panel {
+  .app-shell .desktop-run-details .evidence-panel {
     display: block;
     border-top: 0;
   }

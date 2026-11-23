@@ -4,7 +4,8 @@ export type SidebarSide = 'navigation' | 'details';
 
 export const SIDEBAR_LIMITS = {
   navigation: { min: 220, max: 480, default: 320 },
-  details: { min: 260, max: 520, default: 335 },
+  // The conversation's panel, its details and its Git, which needs room for a branch and its picker.
+  details: { min: 300, max: 640, default: 380 },
 };
 
 export const clampSidebarWidth = (side: SidebarSide, width: number, available = Infinity) => {

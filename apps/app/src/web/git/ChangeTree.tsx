@@ -24,12 +24,15 @@ const TREE_STATUS: Record<GitFileChange['change'], TreeStatus> = {
 type Entry = { side: GitSide; change: GitFileChange };
 
 // Each side is a top folder of one tree, so both scroll together and take one set of keys.
-const entries = (status: Pick<GitStatus, 'staged' | 'unstaged'>) => {
+const entries = (
+  status: Pick<GitStatus, 'staged' | 'unstaged'>,
+  sections: Record<GitSide, string>,
+) => {
   const all = new Map<string, Entry>();
 
   for (const side of ['staged', 'unstaged'] as const)
     for (const change of status[side])
-      all.set(`${SECTIONS[side]}/${change.path}`, { side, change });
+      all.set(`${sections[side]}/${change.path}`, { side, change });
 
   return all;
 };
@@ -54,13 +57,15 @@ const placeOf = (path: string, files: Map<string, Entry>) => {
 
 type ChangeTreeProps = {
   status: Pick<GitStatus, 'staged' | 'unstaged'>;
-  run: (action: GitAction) => unknown;
+  /** Left out where the files only compare: no menu, and their one folder is `compared`. */
+  run?: (action: GitAction) => unknown;
   onOpen: (path: string, side: GitSide) => void;
+  compared?: string;
 };
 
 // The tree keeps its own model, so ChangesTab remounts it by key when the files change.
-export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen }) => {
-  const files = entries(status);
+export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen, compared }) => {
+  const files = entries(status, compared ? { ...SECTIONS, unstaged: compared } : SECTIONS);
   const openMenu = useContextMenu();
 
   const { model } = useFileTree({
@@ -74,10 +79,12 @@ export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen }) => {
     unsafeCSS: TREE_CSS,
     composition: {
       contextMenu: {
-        enabled: true,
+        enabled: Boolean(run),
         triggerMode: 'both',
         buttonVisibility: 'when-needed',
         onOpen: (item, context) => {
+          if (!run) return;
+
           const { left, bottom } = context.anchorRect;
 
           context.close({ restoreFocus: false });

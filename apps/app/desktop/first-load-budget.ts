@@ -26,8 +26,9 @@ export type BudgetChunk = {
  * load later.
  */
 export const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
-  '/chat': { code: 2_110_000, icons: 64_000 },
-  '/development/$key': { code: 2_110_000, icons: 64_000 },
+  // 2 kB more for the conversation's panel's tabs, Details beside Changes and History.
+  '/chat': { code: 2_112_000, icons: 64_000 },
+  '/development/$key': { code: 2_112_000, icons: 64_000 },
   '/calendar': { code: 2_299_000, icons: 71_000 },
   // 1.2 kB more for the hosted Git pages' route, which every page's route tree carries, and 1.8 kB
   // for the open section's title and Browser's own bones, which show before Settings loads.

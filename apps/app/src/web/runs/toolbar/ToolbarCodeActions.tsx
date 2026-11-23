@@ -1,20 +1,23 @@
 import { EditorIcon } from '@visor/editor/open-in/EditorIcon';
 import { IconButton } from '@visor/ui/controls';
 import { FolderCode, GitBranch, GitFork } from 'lucide-react';
-import type { FC } from 'react';
+import { type FC, use } from 'react';
 import { MenuItem, Text } from 'react-aria-components';
-import { useStore } from 'zustand';
 
-import { chatGit, toggleChatGit } from '@/web/git/chat-git';
+import { RunPanelContext } from '@/web/runs/run-panel';
 
 import type { ToolbarState } from './toolbar-state';
 
-// The chat's Git, beside the transcript, or the whole window where there's no room.
+// The conversation's panel on its Git tabs, beside the transcript or as a sheet where there's no room.
 const GitToggle = () => {
-  const open = useStore(chatGit, (state) => state.open);
+  const panel = use(RunPanelContext);
 
   return (
-    <IconButton label="Git" aria-pressed={open} onPress={toggleChatGit}>
+    <IconButton
+      label="Git"
+      aria-pressed={panel.open && panel.tab !== 'details'}
+      onPress={() => panel.toggle('changes')}
+    >
       <GitBranch size={18} />
     </IconButton>
   );
@@ -50,11 +53,12 @@ type CodeMenuItemsProps = { toolbar: ToolbarState; visible: boolean };
 
 export const CodeMenuItems: FC<CodeMenuItemsProps> = ({ toolbar, visible }) => {
   const { coding, folder, openCode } = toolbar;
+  const panel = use(RunPanelContext);
 
   return (
     <>
       {coding && !visible && (
-        <MenuItem id="git" textValue="Git" onAction={toggleChatGit}>
+        <MenuItem id="git" textValue="Git" onAction={() => panel.toggle('changes')}>
           <GitBranch size={16} aria-hidden="true" />
           <Text slot="label">Git</Text>
         </MenuItem>
