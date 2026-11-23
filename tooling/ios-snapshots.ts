@@ -15,6 +15,8 @@ const DEVICE = 'com.apple.CoreSimulator.SimDeviceType.iPhone-17';
 // iOS 27.2's first release. Another 27.2 build ships for newer phones, so the build decides.
 const RUNTIME_BUILD = '24B8117';
 const REFERENCES = `${IOS}/VisorSnapshotTests/__Snapshots__`;
+// Where a failed comparison leaves the image it drew, beside its reference, to look at.
+const FAILURES = `${ROOT}/test-results/ios-snapshots`;
 const env = xcodeEnv();
 
 const simctl = (args: string[]) => {
@@ -38,7 +40,7 @@ const pinnedRuntime = () =>
   );
 
 // The test results, failures and compiler errors, without the build's command lines around them.
-const worthShowing = /error:|warning:|failed|passed|recorded|Test run|\*\* .+ \*\*/i;
+const worthShowing = /error:|warning:|failed|passed|recorded|Test run|↳|\*\* .+ \*\*/i;
 
 const show = (log: string) =>
   console.log(
@@ -70,6 +72,7 @@ const xcodebuild = (action: string, device: string, derived: string, update: boo
       env: {
         ...env,
         TEST_RUNNER_VISOR_SNAPSHOTS: '1',
+        TEST_RUNNER_SNAPSHOT_ARTIFACTS: FAILURES,
         ...(update ? { TEST_RUNNER_SNAPSHOT_TESTING_RECORD: 'all' } : {}),
       },
       stdout: 'pipe',
@@ -102,9 +105,13 @@ const run = (device: string, derived: string, update: boolean) => {
     return 1;
   }
 
+  rmSync(FAILURES, { recursive: true, force: true });
+
   const tested = xcodebuild('test-without-building', device, derived, update);
 
   show(tested.log);
+
+  if (!update && tested.exitCode !== 0) console.log(`The images that differ are in ${FAILURES}.`);
 
   if (update)
     console.log(git(ROOT, ['status', '--short', '--', REFERENCES]) || 'No reference changed.');
