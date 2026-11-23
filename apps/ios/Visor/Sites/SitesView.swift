@@ -1,7 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// The Sites place: an address to open any site, the dev servers Visor finds running, each with the
+/// The Browser place: an address to open any site, the dev servers Visor finds running, each with the
 /// conversation it belongs to, then the ones opened lately that aren't running now.
 struct SitesView: View {
   @Environment(AppModel.self) private var app
@@ -38,7 +38,7 @@ struct SitesView: View {
       }
     }
     .listScreen()
-    .navigationTitle("Sites")
+    .navigationTitle("Browser")
     .toolbarTitleDisplayMode(.large)
     .overlay {
       if app.sites.read.value?.isEmpty == true, app.sites.recents.isEmpty {
@@ -75,14 +75,20 @@ private struct SiteLink: View {
 
   var body: some View {
     if site.address == nil {
-      row.opacity(0.6)
+      SiteRow(site: site, running: running).opacity(0.6)
     } else {
-      NavigationLink(value: Route.site(site, .phone)) { row }
+      NavigationLink(value: Route.site(site, .phone)) { SiteRow(site: site, running: running) }
         .contextMenu { SiteActions(site: site) }
     }
   }
+}
 
-  private var row: some View {
+/// A site as the lists show it: whether it runs, its title, and its conversation and own address.
+struct SiteRow: View {
+  let site: Site
+  let running: Bool
+
+  var body: some View {
     HStack(spacing: 10) {
       Circle().fill(running ? Palette.green : Palette.dim).frame(width: 8, height: 8)
 

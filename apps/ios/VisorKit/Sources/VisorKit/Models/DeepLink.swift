@@ -3,7 +3,7 @@ import Foundation
 /// A place in the app a `visor://` link names. Widgets, intents, notifications and the tours build
 /// links from it, and the app reads them back through it.
 public enum DeepLink: Sendable, Hashable {
-  case home, needs, chats, terminals, settings, todos, calendar, code, work, github, servers, sites, search, sentinel
+  case home, needs, chats, terminals, settings, todos, calendar, code, work, github, servers, browser, search, sentinel
   case chat(String)
   /// A conversation with its composer open, as a Live Activity's Reply opens it, since an intent
   /// there can't take text.
@@ -21,7 +21,7 @@ public enum DeepLink: Sendable, Hashable {
   private static let plain: [String: DeepLink] = [
     "home": .home, "needs": .needs, "chats": .chats, "terminals": .terminals, "settings": .settings,
     "todos": .todos, "calendar": .calendar, "code": .code, "work": .work, "servers": .servers, "search": .search,
-    "github": .github, "sites": .sites,
+    "github": .github, "browser": .browser,
     "sentinel": .sentinel,
   ]
 

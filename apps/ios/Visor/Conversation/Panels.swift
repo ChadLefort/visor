@@ -245,15 +245,21 @@ struct TicketDetailsView: View {
           Text(ticket.summary).font(.title.weight(.bold)).foregroundStyle(Palette.text)
           Text(subtitle).font(.mono(14)).foregroundStyle(Palette.muted)
 
-          if let external {
+          if external != nil || !sites.isEmpty {
             HStack(spacing: 8) {
-              if let url = external.jira.available {
+              if let url = external?.jira.available {
                 open("Jira", "square.stack.3d.up", url, page: ticket.shownKey.map(Route.jiraIssue), tint: Palette.blue)
               }
-              if let url = external.github.available {
+              if let url = external?.github.available {
                 open("GitHub", "arrow.triangle.pull", url, page: pullPage(url.absoluteString), tint: Palette.purple)
               }
-              if let url = external.repository.available, url != external.github.available {
+              ForEach(sites) { site in
+                if let address = site.address {
+                  open(
+                    site.owner?.service ?? site.title, "globe", address, page: .site(site, .phone), tint: Palette.teal)
+                }
+              }
+              if let url = external?.repository.available, url != external?.github.available {
                 open("Repository", "folder", url, tint: Palette.muted)
               }
             }
@@ -355,6 +361,7 @@ struct TicketDetailsView: View {
     .task {
       external = try? await model.client?.links(of: ticket.key)
     }
+    .task { if inApp { await app.sites.load(app.client) } }
     .listScreen()
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .tabBar)
@@ -370,6 +377,10 @@ struct TicketDetailsView: View {
 
   // Jira and GitHub pages open on this phone's Visor, so another instance's chat links out instead.
   private var inApp: Bool { model.instance == nil }
+
+  // The sites the ticket's worktree runs, as the Visor that runs them says; another instance's aren't
+  // on this one's list.
+  private var sites: [Site] { inApp ? app.sites.running(for: ticket.key) : [] }
 
   private func pullPage(_ url: String) -> Route? {
     guard inApp, let parts = PullRequestURL.parts(url) else { return nil }

@@ -18,7 +18,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: "Calendar"
     case .code: "Code"
     case .terminal: "Terminal"
-    case .sites: "Sites"
+    case .sites: "Browser"
     case .github: "GitHub"
     case .jira: "Jira"
     case .servers: "Servers"
@@ -70,7 +70,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .calendar: .calendar
     case .code: .code
     case .terminal: .terminals
-    case .sites: .sites
+    case .sites: .browser
     case .github: .github
     case .jira: .jira(nil)
     case .servers: .servers
@@ -96,7 +96,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
   }
 
   /// The rail's view this place shows, so one turned off in Visor's settings stays off here too. Terminal
-  /// and Sites are the phone's own entries in the rail.
+  /// and Browser are the phone's own entries in the rail.
   var view: String? {
     switch self {
     case .work: "conversation"

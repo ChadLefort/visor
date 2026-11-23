@@ -1,8 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// A site inside the app under its own bar: back and forward, the address through Visor, and the
-/// Phone and Desktop layouts, with reload, copy and Safari in the menu.
+/// A site inside the app under its own bar: back and forward, the address, which takes another to
+/// open, and the Phone and Desktop layouts, with New, reload, copy and Safari in the menu.
 struct SiteScreen: View {
   @Environment(AppModel.self) private var app
   let site: Site
@@ -21,7 +21,6 @@ struct SiteScreen: View {
 }
 
 private struct SitePage: View {
-  @Environment(\.openURL) private var openURL
   @State var browser: SiteBrowser
   let client: VisorClient
 
@@ -39,6 +38,9 @@ private struct SitePage: View {
           }
           .background(Palette.bg)
         }
+      }
+      .overlay {
+        if browser.starting { SiteStart(browser: browser) }
       }
       .safeAreaInset(edge: .top) {
         if let notice = browser.notice, browser.problem == nil {
@@ -68,6 +70,8 @@ private struct SitePage: View {
     Menu("More", systemImage: "ellipsis") {
       let other: SiteLayout = browser.layout == .phone ? .desktop : .phone
 
+      Button("New", systemImage: "plus") { browser.starting = true }
+
       Button("View as \(other.title)", systemImage: other == .desktop ? "desktopcomputer" : "iphone") {
         browser.layout = other
       }
@@ -76,7 +80,8 @@ private struct SitePage: View {
 
       Button("Copy address", systemImage: "doc.on.doc") { UIPasteboard.general.url = browser.address }
 
-      Button("Open in Safari", systemImage: "safari") { openURL(browser.address) }
+      // Past the app's own link handling, which would open a site's address here again.
+      Button("Open in Safari", systemImage: "safari") { UIApplication.shared.open(browser.address) }
     }
   }
 }
@@ -100,38 +105,129 @@ private struct NoticeBanner: View {
   }
 }
 
-/// Back and forward, where the page is, and the layout switch.
+/// New's start: the sites running and the ones opened lately, to open here instead of typing.
+private struct SiteStart: View {
+  @Environment(AppModel.self) private var app
+  let browser: SiteBrowser
+
+  var body: some View {
+    List {
+      if !app.sites.running.isEmpty {
+        Section("Running now") { rows(app.sites.running, running: true) }
+      }
+
+      if !app.sites.stopped.isEmpty {
+        Section("Recently open") { rows(app.sites.stopped, running: false) }
+      }
+    }
+    .listScreen()
+    .task { await app.sites.load(app.client) }
+  }
+
+  private func rows(_ sites: [Site], running: Bool) -> some View {
+    ForEach(sites) { site in
+      Button {
+        if let address = site.address { browser.open(address) }
+      } label: {
+        SiteRow(site: site, running: running)
+      }
+      .disabled(site.address == nil)
+      .listRowBackground(Palette.panel)
+    }
+  }
+}
+
+/// Back and forward, where the page is, which a tap turns into a field to type another, and the
+/// layout switch.
 private struct SiteBar: View {
   @Bindable var browser: SiteBrowser
+  @State private var typed = ""
+  @State private var editing = false
+  @FocusState private var focused: Bool
 
   var body: some View {
     HStack(spacing: 8) {
-      Button("Back", systemImage: "chevron.backward") { browser.back() }
-        .disabled(!browser.canGoBack)
+      if editing {
+        field
 
-      Button("Forward", systemImage: "chevron.forward") { browser.forward() }
-        .disabled(!browser.canGoForward)
+        Button("Cancel") { stopEditing() }.labelStyle(.titleOnly)
+      } else {
+        Button("Back", systemImage: "chevron.backward") { browser.back() }
+          .disabled(!browser.canGoBack)
 
-      HStack(spacing: 6) {
-        Circle().fill(browser.loading ? Palette.yellow : Palette.green).frame(width: 6, height: 6)
-        Text(shown).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
+        Button("Forward", systemImage: "chevron.forward") { browser.forward() }
+          .disabled(!browser.canGoForward)
+
+        Button {
+          edit(browser.address.absoluteString)
+        } label: {
+          HStack(spacing: 6) {
+            Circle().fill(browser.loading ? Palette.yellow : Palette.green).frame(width: 6, height: 6)
+            Text(shown).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
+          }
+          .padding(.horizontal, 10)
+          .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+          .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(Palette.glass.interactive(), in: .capsule)
+        .accessibilityLabel("Address \(shown)")
+        .accessibilityHint("Type another address")
+
+        Picker("Layout", selection: $browser.layout) {
+          ForEach(SiteLayout.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
       }
-      .padding(.horizontal, 10)
-      .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-      .glassEffect(Palette.glass, in: .capsule)
-      .accessibilityElement(children: .combine)
-      .accessibilityLabel("Address \(shown)")
-
-      Picker("Layout", selection: $browser.layout) {
-        ForEach(SiteLayout.allCases, id: \.self) { Text($0.title).tag($0) }
-      }
-      .pickerStyle(.segmented)
-      .fixedSize()
     }
     .labelStyle(.iconOnly)
     .buttonStyle(.glass)
     .padding(.horizontal, 12)
     .padding(.bottom, 6)
+    .onChange(of: browser.starting, initial: true) { _, starting in
+      if starting { edit("") }
+    }
+  }
+
+  private var field: some View {
+    TextField("Address", text: $typed)
+      .keyboardType(.URL)
+      .textContentType(.URL)
+      .textInputAutocapitalization(.never)
+      .autocorrectionDisabled()
+      .submitLabel(.go)
+      .focused($focused)
+      .font(.mono(13))
+      .padding(.horizontal, 12)
+      .frame(maxWidth: .infinity, minHeight: 34)
+      .glassEffect(Palette.glass, in: .capsule)
+      .accessibilityIdentifier("site-address")
+      .onSubmit {
+        if browser.go(typed) {
+          editing = false
+        } else {
+          browser.notice = "That isn't a web address."
+        }
+      }
+      // Typing replaces the address shown, as a browser's address bar does.
+      .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) {
+        guard let field = $0.object as? UITextField else { return }
+
+        Task { field.selectAll(nil) }
+      }
+  }
+
+  private func edit(_ address: String) {
+    typed = address
+    editing = true
+    focused = true
+  }
+
+  private func stopEditing() {
+    editing = false
+    focused = false
+    browser.starting = false
   }
 
   private var shown: String {

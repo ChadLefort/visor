@@ -57,7 +57,7 @@ Keep Xcode's derived data outside the checkout while the demo runs, or its dev s
 ## Web pages inside the app
 
 - **The editor and a conversation's changes are the web's own pages** in a web view, opened with `?phone=true` so they skip their own toolbar from the first paint. The app runs their commands through `apps/app/src/web/commands/phone-host.ts`. The pages report open files (`code/phone-tabs.ts`), comment threads (`code/phone-comments.ts`) and diff threads (`diff/phone-diff.ts`), and the app draws those as native menus and sheets. The page writes each message as the web would and the app posts it.
-- **Sites** open the `address` the server sends. The app sets Visor's session cookie only for Visor's own host, which mirrored ports need. WebKit's desktop mode on an iPhone only changes the user agent, so Desktop also holds the viewport at 1280.
+- **Browser** opens the `address` the server sends, asked for afresh at each open, since a mirrored site's address carries a one-time ticket that's good for a minute. `Site.listed` in VisorKit decides which links, typed addresses and chips are listed sites. WebKit's desktop mode on an iPhone only changes the user agent, so Desktop also holds the viewport at 1280.
 
 ## Share extension
 

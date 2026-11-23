@@ -87,7 +87,7 @@ const VIEW_LIST = [
     panel: true,
   },
   { id: 'terminal', title: 'Terminal', note: 'Shells and Rex', phone: true },
-  { id: 'sites', title: 'Sites', note: 'Dev servers and web pages', phone: true },
+  { id: 'sites', title: 'Browser', note: 'Dev servers and web pages', phone: true },
   {
     id: 'github',
     path: '/github',

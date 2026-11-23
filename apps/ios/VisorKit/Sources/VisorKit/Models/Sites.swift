@@ -27,10 +27,18 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
     self.owner = owner
   }
 
-  /// The conversation whose worktree runs it, and how its row names that.
+  /// The conversation whose worktree runs it, how its row names that, and the worktree's service it
+  /// is, like `web`, which the conversation's header names it by.
   public struct Owner: Codable, Sendable, Hashable {
     public let key: String
     public let label: String
+    public let service: String?
+  }
+
+  /// This site opened at `address`, one of its pages.
+  public func at(_ address: URL) -> Site {
+    Site(
+      id: id, title: title, address: address, localUrl: localUrl, running: running, icon: icon, owner: owner)
   }
 
   /// An address the owner typed or pasted, opened as it is. One without a scheme is taken as https.
@@ -46,6 +54,56 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
     else { return nil }
 
     return Site(id: url.absoluteString, title: host, address: url, localUrl: url.absoluteString, running: false)
+  }
+}
+
+extension Site {
+  /// Where the phone opens `url` when it's on one of these sites, at the address the phone reaches it by
+  /// or at its own address on Visor's computer: the site's address now, ticket and all, at `url`'s
+  /// page. Nil for anything else, which opens as it is.
+  public static func listed(_ url: URL, in sites: [Site]) -> (site: Site, address: URL)? {
+    for site in sites where site.running {
+      guard let address = site.address else { continue }
+
+      if [address, URL(string: site.localUrl)].contains(where: { $0.map { sameServer($0, url) } ?? false }) {
+        return (site, address.page(of: url))
+      }
+    }
+
+    return nil
+  }
+
+  private static let loopback: Set<String> = ["localhost", "127.0.0.1", "::1", "[::1]"]
+
+  // A typed address may leave out its scheme and so its port, and loopback has several names.
+  private static func sameServer(_ one: URL, _ other: URL) -> Bool {
+    func host(_ url: URL) -> String? {
+      url.host().map { loopback.contains($0.lowercased()) ? "localhost" : $0.lowercased() }
+    }
+
+    func port(_ url: URL) -> Int { url.port ?? (url.scheme == "https" ? 443 : 80) }
+
+    guard let left = host(one), left == host(other) else { return false }
+
+    return (one.port == nil && other.port == nil) || port(one) == port(other)
+  }
+}
+
+extension URL {
+  /// This address at another one's page: its path, query and fragment, with this one's query first.
+  public func page(of url: URL) -> URL {
+    guard
+      var parts = URLComponents(url: self, resolvingAgainstBaseURL: false),
+      let page = URLComponents(url: url, resolvingAgainstBaseURL: false)
+    else { return self }
+
+    let items = (parts.queryItems ?? []) + (page.queryItems ?? [])
+
+    parts.percentEncodedPath = page.percentEncodedPath.isEmpty ? "/" : page.percentEncodedPath
+    parts.queryItems = items.isEmpty ? nil : items
+    parts.fragment = page.fragment
+
+    return parts.url ?? self
   }
 }
 

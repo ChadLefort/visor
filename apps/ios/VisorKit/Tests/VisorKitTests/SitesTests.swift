@@ -8,6 +8,40 @@ import Testing
 
   #expect(list.sites.contains { $0.running && $0.address != nil })
   #expect(list.sites.contains { !$0.running && $0.address == nil && $0.owner != nil })
+  #expect(list.sites.contains { $0.owner?.service == "web" })
+}
+
+private let listed = [
+  Site(
+    id: "localhost-5173", title: "Bookshop", address: URL(string: "https://visor-mac.local:5173/?ticket=fresh"),
+    localUrl: "http://localhost:5173/", running: true),
+  Site(
+    id: "web.proj-12.shop.localhost", title: "Shop", address: URL(string: "https://visor-mac.local:50412/?ticket=t"),
+    localUrl: "http://web.proj-12.shop.localhost/", running: true),
+  Site(
+    id: "api.proj-12.shop.localhost", title: "API", address: nil, localUrl: "http://api.proj-12.shop.localhost/",
+    running: false),
+]
+
+@Test(arguments: [
+  ("http://localhost:5173/orders?page=2#top", "https://visor-mac.local:5173/orders?ticket=fresh&page=2#top"),
+  ("http://127.0.0.1:5173/", "https://visor-mac.local:5173/?ticket=fresh"),
+  ("https://localhost:5173/cart", "https://visor-mac.local:5173/cart?ticket=fresh"),
+  ("https://visor-mac.local:50412/board?ticket=stale", "https://visor-mac.local:50412/board?ticket=t&ticket=stale"),
+  ("http://web.proj-12.shop.localhost/login", "https://visor-mac.local:50412/login?ticket=t"),
+])
+func aLinkToAListedSiteOpensAtItsAddressOnThatPage(_ link: String, _ opened: String) throws {
+  let url = try #require(URL(string: link))
+
+  #expect(Site.listed(url, in: listed)?.address.absoluteString == opened)
+}
+
+@Test(arguments: [
+  "http://localhost:5174/", "https://example.com/", "http://api.proj-12.shop.localhost/",
+  "https://visor-mac.local:3141/", "https://visor-mac.local/",
+])
+func aLinkToAnythingElseIsNotASite(_ link: String) throws {
+  #expect(Site.listed(try #require(URL(string: link)), in: listed) == nil)
 }
 
 @Test func aTypedAddressWithoutASchemeOpensOverHTTPS() throws {

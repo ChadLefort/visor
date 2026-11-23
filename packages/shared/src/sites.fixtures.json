@@ -10,7 +10,8 @@
       "localIcon": "http://web.proj-12.shop.localhost/favicon.svg",
       "owner": {
         "key": "PROJ-12",
-        "label": "PROJ-12 · Checkout keeps the cart"
+        "label": "PROJ-12 · Checkout keeps the cart",
+        "service": "web"
       }
     },
     {
@@ -28,7 +29,8 @@
       "running": true,
       "owner": {
         "key": "PROJ-12",
-        "label": "PROJ-12 · Checkout keeps the cart"
+        "label": "PROJ-12 · Checkout keeps the cart",
+        "service": "web"
       }
     },
     {

@@ -44,9 +44,9 @@ test('a running server says which conversation started it, by its proxy name or 
     mirrored,
   );
 
-  expect(sites.map(({ id, owner }) => [id, owner?.key])).toEqual([
-    ['web.proj-12.shop.localhost', 'PROJ-12'],
-    ['localhost-3000', undefined],
+  expect(sites.map(({ id, owner }) => [id, owner?.key, owner?.service])).toEqual([
+    ['web.proj-12.shop.localhost', 'PROJ-12', 'web'],
+    ['localhost-3000', undefined, undefined],
   ]);
   expect(sites[0]?.address).toBe(mirrored('web.proj-12.shop.localhost'));
 });
@@ -77,7 +77,7 @@ test('a phone mode client opens at the address the phone reaches itself', () => 
   const [site] = listSites([server('http://localhost:4300/', 4300)], [item({ phone })], mirrored);
 
   expect(site?.address).toBe('http://192.168.1.20:4300');
-  expect(site?.owner?.key).toBe('PROJ-12');
+  expect(site?.owner).toMatchObject({ key: 'PROJ-12', service: 'web' });
 });
 
 test('a running site Visor has nowhere to mirror has no address to open', () => {

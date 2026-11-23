@@ -10,7 +10,7 @@ final class SitesTests: DemoTestCase {
   }
 
   func testSignsInAndSwitchesToTheDesktopLayout() {
-    visit("visor://sites")
+    visit("visor://browser")
 
     let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
 
@@ -29,6 +29,48 @@ final class SitesTests: DemoTestCase {
     app.buttons["Desktop"].tap()
     XCTAssertTrue(waitUntil(timeout: 15) { (Int(self.reading("Width")) ?? 0) >= 1000 })
     shot("sites-desktop")
+  }
+
+  // The address field and the pill take an address the demo's Visor lists, without its scheme, and
+  // open it through the site's own address; New opens a running site from its list.
+  func testTypesAnAddressThenEditsItFromThePill() throws {
+    visit("visor://browser")
+
+    let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
+
+    XCTAssertTrue(site.waitForExistence(timeout: 20))
+
+    let local = try XCTUnwrap(site.label.firstMatch(of: /localhost:\d+/)).output
+    let field = app.textFields["Address"]
+
+    field.tap()
+    field.typeText("\(local)/login\n")
+
+    let logOn = page.buttons["Log on"]
+
+    XCTAssertTrue(logOn.waitForExistence(timeout: 15))
+    logOn.tap()
+    XCTAssertTrue(text("Chamber board").waitForExistence(timeout: 15))
+
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address'")).firstMatch.tap()
+
+    let pill = app.textFields["site-address"]
+
+    XCTAssertTrue(pill.waitForExistence(timeout: 5))
+    pill.typeText("\(local)/logout\n")
+    XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
+    shot("sites-typed")
+
+    app.buttons["More"].tap()
+    app.buttons["New"].tap()
+    XCTAssertTrue(app.textFields["site-address"].waitForExistence(timeout: 5))
+
+    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
+
+    XCTAssertTrue(row.waitForExistence(timeout: 10))
+    shot("sites-new")
+    row.tap()
+    XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
   }
 
   // The page writes what it read under a heading of its own.

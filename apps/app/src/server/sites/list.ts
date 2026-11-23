@@ -21,12 +21,9 @@ export const siteId = (address: string) => {
 const portOf = (address: string) => Number(URL.parse(address)?.port);
 
 // A service is the server at its proxy name, or the one on its port beside it.
-const runs = (item: Ticket, id: string, port: number) =>
-  Boolean(
-    item.services?.some(({ origin, local }) =>
-      [origin, local].some((at) => at && siteId(at) === id),
-    ) || item.phone?.some(({ urls }) => urls.some((url) => portOf(url) === port)),
-  );
+const serviceRun = (item: Ticket, id: string, port: number) =>
+  item.services?.find(({ origin, local }) => [origin, local].some((at) => at && siteId(at) === id))
+    ?.service ?? item.phone?.find(({ urls }) => urls.some((url) => portOf(url) === port))?.service;
 
 // The owner never opens an API in a browser. A server nothing names as one, like a port Visor
 // found on its own, can't be told apart reliably, so it stays.
@@ -42,8 +39,9 @@ const isApi = (id: string, items: Ticket[]) =>
 export const shownServers = (servers: DevServer[], items: Ticket[]) =>
   servers.filter((server) => !isApi(siteId(server.url) ?? server.url, items));
 
-const ownerOf = (item: Ticket | undefined) =>
-  item ? { owner: { key: item.key, label: `${item.key} · ${item.summary}` } } : {};
+const ownerOf = (item: Ticket, service: string) => ({
+  owner: { key: item.key, label: `${item.key} · ${item.summary}`, service },
+});
 
 // A client a provider's phone mode serves on the network, which the phone reaches itself.
 const phoneAddress = (port: number, items: Ticket[]) =>
@@ -54,6 +52,16 @@ const phoneAddress = (port: number, items: Ticket[]) =>
 
 /** Where a phone opens a running site, by its id, when Visor has somewhere for it. */
 type Addresses = (id: string) => string | undefined;
+
+const owned = (id: string, port: number, items: Ticket[]) => {
+  for (const item of items) {
+    const service = serviceRun(item, id, port);
+
+    if (service) return ownerOf(item, service);
+  }
+
+  return {};
+};
 
 const runningSite = (server: DevServer, items: Ticket[], addressOf: Addresses): Site => {
   const id = siteId(server.url) ?? server.url;
@@ -68,7 +76,7 @@ const runningSite = (server: DevServer, items: Ticket[], addressOf: Addresses): 
     ...(server.icon
       ? { icon: `/api/sites/${encodeURIComponent(id)}/icon`, localIcon: server.icon }
       : {}),
-    ...ownerOf(items.find((item) => runs(item, id, server.port))),
+    ...owned(id, server.port, items),
   };
 };
 
@@ -81,7 +89,7 @@ const stoppedSites = (items: Ticket[], running: Set<string>) =>
       if (!id || kind === 'api' || running.has(id) || (local && running.has(siteId(local) ?? '')))
         return [];
 
-      return [{ id, title: service, localUrl: origin, running: false, ...ownerOf(item) }];
+      return [{ id, title: service, localUrl: origin, running: false, ...ownerOf(item, service) }];
     }),
   );
 

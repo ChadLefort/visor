@@ -14,8 +14,13 @@ export const SiteSchema = z.object({
   running: z.boolean(),
   icon: z.optional(z.string()),
   localIcon: z.optional(z.string()),
-  /** The conversation whose worktree runs it, as its key and a label to show. */
-  owner: z.optional(z.object({ key: z.string(), label: z.string() })),
+  /**
+   * The conversation whose worktree runs it, as its key and a label to show, and the worktree's
+   * service it is, like `web`, which the conversation's header names it by.
+   */
+  owner: z.optional(
+    z.object({ key: z.string(), label: z.string(), service: z.optional(z.string()) }),
+  ),
 });
 
 export type Site = z.infer<typeof SiteSchema>;

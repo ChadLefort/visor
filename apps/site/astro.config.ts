@@ -114,7 +114,7 @@ export default defineConfig({
             'docs/using/councils',
             'docs/using/browser-extension',
             'docs/using/devices',
-            'docs/using/sites-on-iphone',
+            'docs/using/browser-on-iphone',
             'docs/using/voice',
             'docs/using/dev-containers',
           ],

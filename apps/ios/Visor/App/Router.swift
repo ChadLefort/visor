@@ -56,7 +56,7 @@ extension DeepLink {
     case .code: [.code]
     case .work: [.work]
     case .servers: [.servers]
-    case .sites: [.sites]
+    case .browser: [.sites]
     case .jira(let key): [.jira] + (key.map { [.jiraIssue($0)] } ?? [])
     case .github: [.github]
     case .pull(let repository, let number): [.github, .pull(repository, number)]
@@ -67,6 +67,24 @@ extension DeepLink {
 }
 
 extension AppModel {
+  /// Opens a link the app shows, like a chat's or a ticket's: in Browser when it's on one of the sites
+  /// Visor lists, through the address Visor gives it now, and as iOS would otherwise.
+  func openLink(_ url: URL) -> OpenURLAction.Result {
+    guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let client else { return .systemAction }
+
+    Task {
+      await sites.load(client)
+
+      if let (site, address) = Site.listed(url, in: sites.read.value ?? []) {
+        path.append(.site(site.at(address), .phone))
+      } else {
+        await UIApplication.shared.open(url)
+      }
+    }
+
+    return .handled
+  }
+
   /// Opens what a `visor://` link names. Widgets, notifications, intents and the Action button open
   /// the app through these. What they show is this phone's own Visor's, so a screen they name opens
   /// there; Sentinel, Go to and the editor stay with the Visor shown.

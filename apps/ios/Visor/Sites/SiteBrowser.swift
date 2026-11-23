@@ -78,6 +78,8 @@ final class SiteBrowser {
   var problem: String?
   /// Whether the site's last page was its mirror turning away a device not signed in there.
   @ObservationIgnored var refused = false
+  /// Set while the screen shows its start, an address to type above the sites to open, as New does.
+  var starting = false
   /// What's wrong with the page showing: the error status it came with, or in debug builds its latest
   /// uncaught script error, either of which can leave it blank.
   var notice: String?
@@ -115,19 +117,34 @@ final class SiteBrowser {
     open()
   }
 
-  /// Opens the site at the address Visor lists for it now. A mirrored site's address carries a
-  /// ticket that signs this web view in there, good once and only for a minute, so an older one
-  /// would be turned away.
-  func open() {
+  /// Opens `target`, the site's first page unless it says another, at the address Visor lists for
+  /// it now when it's one of Visor's sites. A mirrored site's address carries a ticket that signs this
+  /// web view in there, good once and only for a minute, so an older one would be turned away.
+  func open(_ target: URL? = nil) {
+    let page = target ?? start
+
     problem = nil
+    notice = nil
+    starting = false
     opening?.cancel()
-    opening = Task { [weak self, site, start, client] in
-      let fresh = try? await client?.sites().first { $0.id == site.id }?.address
+    opening = Task { [weak self, site, client] in
+      let sites = (try? await client?.sites()) ?? []
+      let own = sites.first { $0.id == site.id }?.address.map { $0.page(of: page) }
+      let address = Site.listed(page, in: sites)?.address ?? (target == nil ? own : nil)
 
       guard !Task.isCancelled else { return }
 
-      self?.web?.load(URLRequest(url: fresh ?? start))
+      self?.web?.load(URLRequest(url: address ?? page))
     }
+  }
+
+  /// Opens an address the owner typed, as `Site.typed` reads it; false when it isn't one.
+  func go(_ text: String) -> Bool {
+    guard let address = Site.typed(text)?.address else { return false }
+
+    open(address)
+
+    return true
   }
 
   func back() { web?.goBack() }
@@ -142,7 +159,7 @@ final class SiteBrowser {
     problem = nil
     notice = nil
 
-    if web.url == nil || refused { open() } else { web.reload() }
+    if web.url == nil || refused { open(web.url) } else { web.reload() }
   }
 
   private func lay(_ web: WKWebView) {
