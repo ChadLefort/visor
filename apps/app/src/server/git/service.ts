@@ -8,6 +8,8 @@ import type {
   GitTarget,
 } from '@visor/shared/git';
 
+import type { OwnerPrincipal } from '@/server/auth/principal';
+
 import { confirms, confirmToken } from './confirm';
 import { readCommit, readCommitFile, readFileDiff } from './diffs';
 import { readGraph } from './graph';
@@ -31,8 +33,11 @@ export type GitDependencies = {
   checkoutOf: (target: GitTarget) => Promise<GitCheckout>;
   /** Conversations whose agent is working in the checkout now. */
   agentsIn: (checkout: string) => Promise<string[]>;
-  /** Sends the conversation the prompt, or starts a chat in the checkout when it has none, and gives its key. */
-  ask: (checkout: GitCheckout, prompt: string) => Promise<string>;
+  /**
+   * Sends the conversation the prompt, or starts the owner a chat in the checkout when it has none,
+   * and gives its key.
+   */
+  ask: (checkout: GitCheckout, prompt: string, owner: OwnerPrincipal) => Promise<string>;
   /** The profile folder of the owner's push passes. */
   passes: string;
 };
@@ -218,10 +223,12 @@ export const createGit = (dependencies: GitDependencies) => ({
   action: (target: GitTarget, request: GitActionRequest) => act(dependencies, target, request),
   undo: (target: GitTarget, request: { id: string; override: boolean }) =>
     undo(dependencies, target, request),
-  ask: async (target: GitTarget, intent: keyof typeof PROMPTS) => {
+  ask: async (target: GitTarget, intent: keyof typeof PROMPTS, owner: OwnerPrincipal) => {
     const { checkout, context } = await contextOf(dependencies, target);
 
-    return { key: await dependencies.ask(checkout, PROMPTS[intent](context.status.operation)) };
+    return {
+      key: await dependencies.ask(checkout, PROMPTS[intent](context.status.operation), owner),
+    };
   },
 });
 

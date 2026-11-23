@@ -53,5 +53,7 @@ export const createGitRoutes = (git: GitService) =>
       c.json(await git.undo(targetOf(c.req.query()), c.req.valid('json'))),
     )
     .post(at(ask), jsonBody(ask.body), async (c) =>
-      c.json(await git.ask(targetOf(c.req.query()), c.req.valid('json').intent)),
+      c.json(
+        await git.ask(targetOf(c.req.query()), c.req.valid('json').intent, c.var.session.owner),
+      ),
     );

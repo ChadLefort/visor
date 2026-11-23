@@ -47,8 +47,9 @@ const historyStream = ({ commits, lines, branches, tags, mergeEvery }: HistorySh
     const line = Math.floor(next() * (lines + 1)) - 1;
 
     if (line < 0 || mark % mergeEvery === 0) {
-      const merged = tips.findIndex((tip) => tip !== undefined);
-      const from = merged >= 0 && mark % mergeEvery === 0 ? tips[merged] : undefined;
+      // Lines take turns merging, so each stays open across the others' merges, as busy teams do.
+      const merged = Math.floor(mark / mergeEvery) % lines;
+      const from = mark % mergeEvery === 0 ? tips[merged] : undefined;
 
       parts.push(
         commitBlock('refs/heads/main', mark, mark, `Main ${mark}`, from ? [main, from] : [main]),

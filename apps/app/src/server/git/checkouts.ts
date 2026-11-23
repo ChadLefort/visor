@@ -5,6 +5,7 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { GitTarget } from '@visor/shared/git';
 import { WorkflowControlError } from '@visor/shared/responses';
 
+import type { OwnerPrincipal } from '@/server/auth/principal';
 import { workCheckout } from '@/server/workspaces/diff';
 
 import type { GitDependencies } from './service';
@@ -21,7 +22,7 @@ type GitSources = {
       requestId: string,
     ) => Promise<unknown>;
   };
-  chats: { createChat: (input: NewChatInput) => Promise<{ key: string }> };
+  chats: { createChat: (input: NewChatInput, owner: OwnerPrincipal) => Promise<{ key: string }> };
   dashboard: () => Promise<Dashboard>;
 };
 
@@ -64,14 +65,16 @@ export const gitDependencies = (sources: GitSources, passes: string): GitDepende
 
     return keys;
   },
-  ask: async ({ path, key }, prompt) => {
+  ask: async ({ path, key }, prompt, owner) => {
     if (key) {
       await sources.conversations.message(key, prompt, 'followUp', crypto.randomUUID());
 
       return key;
     }
 
-    return (await sources.chats.createChat({ content: prompt, folder: path, mode: 'folder' })).key;
+    return (
+      await sources.chats.createChat({ content: prompt, folder: path, mode: 'folder' }, owner)
+    ).key;
   },
   passes,
 });

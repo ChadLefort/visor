@@ -186,7 +186,7 @@ export const captureGitFixtures = async () => {
       refs,
       previews,
       results: { done: changes.done, refused: changes.refused, stopped, failed: changes.failed },
-      ask: await git.ask(target, 'resolve'),
+      ask: await git.ask(target, 'resolve', { id: 'owner', username: 'owner', name: 'Owner' }),
     });
   } finally {
     await rm(root, { recursive: true, force: true });
