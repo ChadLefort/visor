@@ -2,11 +2,13 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import type { GitCommit, GitFileDiff, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
-import { CopyButton } from '@visor/ui/controls';
+import { Button, CopyButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import type { FC } from 'react';
+import { useIsMobile } from '@visor/ui/useIsMobile';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { type FC, useState } from 'react';
 
-import { DiffBrowser } from '@/web/diff/DiffBrowser';
+import { DiffBrowser, type DiffSurface } from '@/web/diff/DiffBrowser';
 import { parsePatch } from '@/web/diff/parse-patch';
 import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 import { useReviewDraft } from '@/web/shared/review/draft';
@@ -28,39 +30,68 @@ const drawable = (diff: GitFileDiff) => {
 
 const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-type CommitHeaderProps = { commit: GitCommit };
+// The author, when, the message past its subject, and where the commit sits.
+const CommitDetails: FC<{ commit: GitCommit }> = ({ commit }) => (
+  <div className="git-commit-who">
+    <span>
+      <strong>{commit.author.name}</strong> ·{' '}
+      <time dateTime={commit.date}>{WHEN.format(new Date(commit.date))}</time> ·{' '}
+      <span className="mono">{commit.author.email}</span>
+    </span>
+    {commit.body && <p className="git-commit-body">{commit.body}</p>}
+    <span className="git-commit-meta">
+      {commit.pills.map((pill) => (
+        <Pill key={`${pill.kind}:${pill.name}`} pill={pill} />
+      ))}
+      {commit.parents.map((parent) => (
+        <span key={parent} className="mono">
+          Parent {parent.slice(0, 7)}
+        </span>
+      ))}
+    </span>
+  </div>
+);
 
-const CommitHeader: FC<CommitHeaderProps> = ({ commit }) => {
+type CommitHeaderProps = {
+  commit: GitCommit;
+  /** Hosted by an app whose own bar already shows the commit's id and line counts. */
+  hosted: boolean;
+};
+
+/**
+ * Who and why, as one line that opens to the whole message. It starts open only with room to spare,
+ * and scrolls away with the files either way.
+ */
+const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted }) => {
+  const narrow = useIsMobile();
+  const [open, setOpen] = useState(!hosted && !narrow);
   const added = commit.files.reduce((sum, file) => sum + (file.added ?? 0), 0);
   const removed = commit.files.reduce((sum, file) => sum + (file.removed ?? 0), 0);
 
   return (
-    <header className="git-commit-header">
-      <PhotoAvatar name={commit.author.name} size={36} />
-      <div className="git-commit-who">
-        <strong>{commit.author.name}</strong>
-        <span>
-          <time dateTime={commit.date}>{WHEN.format(new Date(commit.date))}</time> ·{' '}
-          <span className="mono">{commit.author.email}</span>
-        </span>
-        <h2>{commit.subject}</h2>
-        {commit.body && <p className="git-commit-body">{commit.body}</p>}
-        <span className="git-commit-meta">
-          {commit.pills.map((pill) => (
-            <Pill key={`${pill.kind}:${pill.name}`} pill={pill} />
-          ))}
-          {commit.parents.map((parent) => (
-            <span key={parent} className="mono">
-              Parent {parent.slice(0, 7)}
-            </span>
-          ))}
-          <span className="git-lines" aria-label={`${added} lines added, ${removed} removed`}>
-            <span className="git-added">+{added}</span>{' '}
-            <span className="git-removed">−{removed}</span>
-          </span>
-        </span>
+    <header className="git-commit-header" data-open={open || undefined}>
+      <div className="git-commit-line">
+        <h2>
+          <Button className="git-commit-toggle" aria-expanded={open} onPress={() => setOpen(!open)}>
+            <PhotoAvatar name={commit.author.name} size={open ? 32 : 22} />
+            <span className="git-commit-subject">{commit.subject}</span>
+            {!hosted && !open && <span className="mono git-commit-short">{commit.short}</span>}
+            {!hosted && (
+              <span className="git-lines" aria-label={`${added} lines added, ${removed} removed`}>
+                <span className="git-added">+{added}</span>{' '}
+                <span className="git-removed">−{removed}</span>
+              </span>
+            )}
+            {open ? (
+              <ChevronUp size={16} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={16} aria-hidden="true" />
+            )}
+          </Button>
+        </h2>
+        {!hosted && <CopyButton label="Copy SHA" value={commit.id} />}
       </div>
-      <CopyButton label="Copy SHA" value={commit.id} />
+      {open && <CommitDetails commit={commit} />}
     </header>
   );
 };
@@ -71,10 +102,12 @@ type CommitViewProps = {
   fullScreen?: boolean;
   /** The file to go to once it's loaded. */
   file?: string;
+  /** An app hosting the page, which lists the files and shows the commit's id itself. */
+  surface?: DiffSurface;
 };
 
 /** A commit: who and why, then each file it changed, drawn as the diff window draws a diff. */
-export const CommitView: FC<CommitViewProps> = ({ target, id, fullScreen, file }) => {
+export const CommitView: FC<CommitViewProps> = ({ target, id, fullScreen, file, surface }) => {
   const commit = useQuery(commitQuery(target, id));
   const review = useReviewDraft(`commit:${id}`);
 
@@ -95,9 +128,10 @@ export const CommitView: FC<CommitViewProps> = ({ target, id, fullScreen, file }
         scope="branch"
         review={review}
         ready={ready}
+        surface={surface}
+        lead={commit.data && <CommitHeader commit={commit.data} hosted={Boolean(surface)} />}
         notices={
           <>
-            {commit.data && <CommitHeader commit={commit.data} />}
             {!ready && !commit.error && <DiffSkeleton label="Reading the commit" />}
             {commit.error && (
               <ErrorNotice retry={() => void commit.refetch()}>

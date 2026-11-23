@@ -130,6 +130,8 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(
       app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The file's diff never said it's hosted")
     sleep(2)
+    XCTAssertFalse(app.webViews.radioGroups["Side"].exists, "The page still shows its own side switch")
+    XCTAssertFalse(app.webViews.buttons["Stage file"].exists, "The page still shows its own Stage file")
     shot("git-ios-file")
 
     // The bar's Discard previews from the pushed screen, not the folder's under it.
@@ -154,6 +156,8 @@ final class GitTests: DemoTestCase {
     first.tap()
     XCTAssertTrue(app.navigationBars[short].waitForExistence(timeout: 10))
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The commit never said it's hosted")
+    // The app's Files sheet is the only file list.
+    XCTAssertFalse(app.webViews.buttons["Show file tree"].exists, "The page still shows its own file tree toggle")
     shot("git-ios-commit-open")
 
     app.buttons["Files"].firstMatch.tap()

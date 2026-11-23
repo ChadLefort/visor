@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import type { GitTarget } from '@visor/shared/git';
-import { type FC, useEffect, useEffectEvent, useState } from 'react';
+import { type FC, useEffect, useEffectEvent, useMemo, useState } from 'react';
 
 import { useServedInPhone } from '@/web/commands/phone-host';
+import type { DiffSurface } from '@/web/diff/DiffBrowser';
 import { useThemeSync } from '@/web/themes/apply';
 
 import { ChangeView } from './ChangeView';
@@ -41,7 +42,7 @@ export const PhoneGitFile: FC<PhoneGitFileProps> = ({ target, path, side, onSide
 
   return (
     <main className="phone-changes">
-      <ChangeView target={target} path={path} side={side} onSide={onSide} />
+      <ChangeView target={target} path={path} side={side} onSide={onSide} hosted />
     </main>
   );
 };
@@ -51,24 +52,31 @@ type PhoneGitCommitProps = { target: GitTarget; id: string };
 /** A commit and its files, for the iPhone app, whose Files sheet picks the file to show. */
 export const PhoneGitCommit: FC<PhoneGitCommitProps> = ({ target, id }) => {
   const [hosted] = useState(() => phoneGit());
-  const [file, setFile] = useState<string>();
+  const [active, setActive] = useState<string>();
   const commit = useQuery(commitQuery(target, id));
   const files = commit.data?.files;
 
   useServedInPhone(hosted);
   useThemeSync();
 
-  const refresh = useEffectEvent(() => commit.refetch());
+  const { refetch } = commit;
 
-  useEffect(() => hosted.handle({ refresh: () => refresh(), showFile: setFile }), [hosted]);
+  // The app's Files sheet is the only file list: it picks the file, and hears which one shows.
+  const surface = useMemo<DiffSurface>(
+    () => ({
+      pick: setActive,
+      handle: ({ showFile }) => hosted.handle({ refresh: () => refetch(), showFile }),
+    }),
+    [hosted, refetch],
+  );
 
   useEffect(() => {
-    if (files) hosted.report({ type: 'commit', id, files: files.map(phoneFile), active: file });
-  }, [hosted, id, files, file]);
+    if (files) hosted.report({ type: 'commit', id, files: files.map(phoneFile), active });
+  }, [hosted, id, files, active]);
 
   return (
     <main className="phone-changes">
-      <CommitView key={file} target={target} id={id} file={file} />
+      <CommitView target={target} id={id} surface={surface} />
     </main>
   );
 };

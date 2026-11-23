@@ -115,10 +115,12 @@ type ChangeViewProps = {
   path: string;
   side: GitSide;
   onSide: (side: GitSide) => void;
+  /** Hosted by an app whose own bar names the file, picks its side and stages it. */
+  hosted?: boolean;
 };
 
 /** One changed file's staged or unstaged diff, a hunk at a time, each staged, unstaged or discarded. */
-export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide }) => {
+export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, hosted }) => {
   const diff = useQuery(fileDiffQuery(target, path, side));
   const actions = useGitActions(target);
   const [layout, setLayout] = useState<Layout>('unified');
@@ -135,14 +137,16 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide }) 
 
   return (
     <section className="git-change-view" aria-label={`${path}, ${side}`}>
-      <ChangeBar
-        path={path}
-        side={side}
-        onSide={onSide}
-        layout={layout}
-        onLayout={setLayout}
-        run={actions.run}
-      />
+      {!hosted && (
+        <ChangeBar
+          path={path}
+          side={side}
+          onSide={onSide}
+          layout={layout}
+          onLayout={setLayout}
+          run={actions.run}
+        />
+      )}
       <div className="git-change-hunks" tabIndex={-1} {...{ [VIM.pane]: true, [VIM.scroll]: true }}>
         {diff.isPending && <DiffSkeleton label="Reading the diff" />}
         {diff.error && (

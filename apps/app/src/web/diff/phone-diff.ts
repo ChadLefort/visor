@@ -71,12 +71,12 @@ export const phoneDiff = (
     host.report({ type: 'changes', ...changes });
   };
 
-  const surface: DiffSurface = {
+  const surface = {
     compose: (folder, comment) => host.tell(diffComposing(client, key, folder, comment)),
     open: (ids) => host.tell({ type: 'open', ids: [...ids] }),
     pick: (active) => showChanges({ active }),
     handle: browser.handle,
-  };
+  } satisfies DiffSurface;
 
   const served: Omit<PhoneMethods, 'run' | EditorMethod | GitFileMethod> = {
     ...phoneCommentMethods(client, ({ id }) => {

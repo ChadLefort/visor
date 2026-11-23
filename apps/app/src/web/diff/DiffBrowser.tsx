@@ -103,10 +103,10 @@ export type DiffThread = {
  * The diff then marks the lines threads are on, and hands writing and reading them to the app.
  */
 export type DiffSurface = {
-  /** Lines picked for a comment, for the app's own box. */
-  compose: (folder: string, comment: CodeComment) => void;
-  /** A marker was tapped: the threads on its line. */
-  open: (ids: readonly string[]) => void;
+  /** Lines picked for a comment, for the app's own box, when it writes comments itself. */
+  compose?: (folder: string, comment: CodeComment) => void;
+  /** A marker was tapped: the threads on its line, when the app reads them itself. */
+  open?: (ids: readonly string[]) => void;
   /** The file picked last, each time it changes. */
   pick: (name: string | undefined) => void;
   /** What the app's picks do while the diff is up. What it returns lets go of them. */
@@ -139,6 +139,8 @@ type DiffBrowserProps = {
   trailing?: ReactNode;
   /** Errors, loading and context between the toolbar and the files. */
   notices?: ReactNode;
+  /** Context before the first file that scrolls away with the files, like a commit's message. */
+  lead?: ReactNode;
   /** Shown instead of the files once loaded, when there are none. */
   empty?: ReactNode;
   ready: boolean;
@@ -328,6 +330,7 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
   toolbar,
   trailing,
   notices,
+  lead,
   empty,
   ready,
   threads = [],
@@ -374,6 +377,7 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
           threads={threads}
           sendNow={sendNow}
           selected={selected}
+          lead={lead}
           grid={tree.grid}
           fileTreeVisible={!surface && tree.visible}
           treeDrawerOpen={tree.drawerOpen}
@@ -450,7 +454,16 @@ const DiffToolbar: FC<DiffToolbarProps> = ({
 
 type DiffContentProps = Pick<
   DiffFilesProps,
-  'view' | 'files' | 'folder' | 'surface' | 'layout' | 'scope' | 'review' | 'threads' | 'sendNow'
+  | 'view'
+  | 'files'
+  | 'folder'
+  | 'surface'
+  | 'layout'
+  | 'scope'
+  | 'review'
+  | 'threads'
+  | 'sendNow'
+  | 'lead'
 > & {
   selected: FileDiffMetadata;
   grid: RefObject<HTMLDivElement | null>;
@@ -535,6 +548,7 @@ type DiffFilesProps = {
   review: ReviewDraftState;
   threads: DiffThread[];
   sendNow?: DiffSendNow;
+  lead?: ReactNode;
   folding: FileFolding;
   /** { and } step to the previous or next file. */
   onStep: (step: 1 | -1) => void;
@@ -669,7 +683,10 @@ const useLineComments = (
     }
 
     setRangeError('');
-    (surface && folder ? (comment: CodeComment) => surface.compose(folder, comment) : setEditing)({
+
+    const compose = surface?.compose;
+
+    (compose && folder ? (comment: CodeComment) => compose(folder, comment) : setEditing)({
       id: crypto.randomUUID(),
       scope,
       path: name,
@@ -740,6 +757,7 @@ const DiffFiles: FC<DiffFilesProps> = ({
   review,
   threads,
   sendNow,
+  lead,
   folding,
   onStep,
 }) => {
@@ -779,6 +797,7 @@ const DiffFiles: FC<DiffFilesProps> = ({
           options={options}
           selectedLines={selectedLines}
           onSelectedLinesChange={setSelection}
+          renderCodeViewHeader={lead ? () => lead : undefined}
           renderHeaderPrefix={(item) => renderFold(fileOf(item.id), folding)}
           renderHeaderMetadata={(item) => renderViewed(fileOf(item.id), folding)}
           renderAnnotation={({ metadata }, _file, item) => (
@@ -876,7 +895,7 @@ const LineThread: FC<LineThreadProps> = ({ threads, surface, ...drafts }) => {
 
   return (
     <div className="review-line-thread">
-      {surface ? (
+      {surface?.open ? (
         <ThreadMarker ids={here.map((thread) => thread.id)} onOpen={surface.open} />
       ) : (
         here.map((thread) => (
