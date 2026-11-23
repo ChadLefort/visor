@@ -61,13 +61,29 @@ const stow = async (path: string, text: string) => {
   return target;
 };
 
-const changed = (repository: SettingsRepository) =>
-  new Promise<void>((resolve) => {
-    const stop = repository.watch(() => {
-      stop();
+// macOS drops file events that land just after a watch starts, so the edit is written again until
+// the watcher hears one; what's checked is that it then applies with no read asked for.
+const editUntilHeard = async (repository: SettingsRepository, write: () => Promise<void>) => {
+  let heard = false;
+
+  const stop = repository.watch(() => {
+    heard = true;
+  });
+
+  const settled = new Promise<void>((resolve) => {
+    const done = repository.watch(() => {
+      done();
       resolve();
     });
   });
+
+  while (!heard) {
+    await write();
+    await Promise.race([settled, new Promise((resolve) => setTimeout(resolve, 250))]);
+  }
+
+  stop();
+};
 
 const firstTheme = BUILT_IN_THEMES[1]?.id ?? 'one-dark';
 
@@ -121,6 +137,8 @@ test('a save through a stow link patches only what changed, keeps comments and l
 
   const text = await readFile(target, 'utf8');
 
+  expect(text).toStartWith('{\n  // My Visor, kept in dotfiles.\n  "version": 2,');
+  expect(text).toContain('"projectChatRetentionDays": 7, // a week is plenty');
   expect((await lstat(f.path)).isSymbolicLink()).toBe(true);
   expect((await lstat(target)).mode & 0o777).toBe(0o644);
   expect(text).toContain('// My Visor, kept in dotfiles.');
@@ -133,10 +151,10 @@ test('an edit made outside Visor applies live and moves the revision', async () 
   const f = await fixture();
   const repository = await f.open();
   const before = await repository.read();
-  const heard = changed(repository);
 
-  await writeFile(f.path, JSON.stringify({ version: 2, settings: { botChatRetentionDays: 9 } }));
-  await heard;
+  await editUntilHeard(repository, () =>
+    writeFile(f.path, JSON.stringify({ version: 2, settings: { botChatRetentionDays: 9 } })),
+  );
 
   expect(await repository.read()).toMatchObject({
     revision: before.revision + 1,

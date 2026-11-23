@@ -108,10 +108,18 @@ export const parseConfig = (text: string): ConfigContents => {
   return { ...(typeof version === 'number' ? { version } : {}), settings, appearance };
 };
 
-// New keys go first: jsonc-parser puts one added last before the comment that ends the line above.
-const FORMAT = {
-  formattingOptions: { insertSpaces: true, tabSize: 2, eol: '\n' },
-  getInsertionIndex: () => 0,
+const FORMATTING = { insertSpaces: true, tabSize: 2, eol: '\n' };
+
+// A new key goes first in its section: jsonc-parser puts one added last before the comment that
+// ends the line above. A new section goes last, after whatever the owner wrote.
+const editsFor = (text: string, path: JSONPath, value: unknown) => {
+  const tree = parseTree(text);
+  const nested = tree !== undefined && findNodeAtLocation(tree, path.slice(0, -1)) !== undefined;
+
+  return modify(text, path, value, {
+    formattingOptions: FORMATTING,
+    ...(nested ? { getInsertionIndex: () => 0 } : {}),
+  });
 };
 
 /**
@@ -127,7 +135,7 @@ export const patchConfig = (
   [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter((key) => !Bun.deepEquals(before[key], after[key]))
     .reduce(
-      (current, key) => applyEdits(current, modify(current, [section, key], after[key], FORMAT)),
+      (current, key) => applyEdits(current, editsFor(current, [section, key], after[key])),
       text.trim() ? text : EMPTY_CONFIG,
     );
 
