@@ -60,3 +60,21 @@ test('an address past loopback or without its own port is no answer', async () =
     }
   });
 });
+
+// The first launch after an update opens before the backend splits the old settings file.
+test("before the backend first splits a profile's settings, the window opens at the address the old file names", async () => {
+  await withProfile(async (root) => {
+    await writeFile(
+      join(root, 'config.json'),
+      JSON.stringify({
+        version: 1,
+        settings: { origin: 'http://127.0.0.1:4100', instanceName: 'Desk' },
+      }),
+    );
+
+    const setup = await prepareDesktopWindow(root, none);
+
+    expect(setup.origin).toBe('http://127.0.0.1:4100');
+    expect(setup.name).toBe('Desk');
+  });
+});

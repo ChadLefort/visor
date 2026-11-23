@@ -140,24 +140,23 @@ const savedValues = (value: string) => {
   }
 };
 
-export const describe = (path: string, problem: ConfigFileError): SettingsFile => ({
-  path,
+export const describe = (config: string, problem: ConfigFileError): SettingsFile => ({
+  path: problem.file ?? config,
   problem: {
     message: problem.message,
     ...(problem.line ? { line: problem.line, column: problem.column ?? 1 } : {}),
   },
 });
 
+// The last values that read, with this machine's own from local.json when that still reads.
 const lastGood = (
-  { store }: SettingsPlace,
-  previous: Loaded | undefined,
-  local: Record<string, unknown>,
+  saved: { settings?: unknown; appearance?: unknown } | undefined,
+  local: Record<string, unknown> | undefined,
 ): Values => {
-  const saved = previous ?? savedValues(rowOf(store).value);
-  const portable = isObject(saved?.settings) ? splitSettings(saved.settings).portable : {};
+  const settled = isObject(saved?.settings) ? saved.settings : {};
 
   return {
-    settings: readStoredSettings({ ...portable, ...local }),
+    settings: readStoredSettings({ ...settled, ...local }),
     appearance: parseAppearance(saved?.appearance) ?? DEFAULT_APPEARANCE,
   };
 };
@@ -225,12 +224,26 @@ const report = (
 
 type Read = Omit<Loaded, 'stamp' | 'revision'> | 'split';
 
+const asProblem = (error: unknown) =>
+  error instanceof ConfigFileError
+    ? error
+    : new ConfigFileError(error instanceof Error ? error.message : String(error));
+
 const readFiles = async (place: SettingsPlace, previous: Loaded | undefined): Promise<Read> => {
   const { root, config, uid } = place;
-  let local = await readLocalFile(root, uid);
+  const saved = previous ?? savedValues(rowOf(place.store).value);
+  let local: Record<string, unknown> | undefined;
 
   try {
+    local = await readLocalFile(root, uid);
+
     const file = await readConfigFile(config, uid);
+
+    // Gone for a moment while it's moved and stowed, so the last values stay until it's back. Only
+    // a new profile, with none yet, starts from an empty one.
+    if (!file && saved)
+      throw new ConfigFileError("It's missing. Visor keeps the last settings until it's back.");
+
     const text = file?.text ?? '';
     const contents = parseConfig(text);
 
@@ -251,14 +264,11 @@ const readFiles = async (place: SettingsPlace, previous: Loaded | undefined): Pr
       projectsFolder: retiredProjectsFolder(contents.settings),
     };
   } catch (error) {
-    const problem =
-      error instanceof ConfigFileError
-        ? error
-        : new ConfigFileError(error instanceof Error ? error.message : String(error));
+    const problem = asProblem(error);
 
     report(config, previous?.problem, problem);
 
-    return { ...lastGood(place, previous, local ?? {}), problem };
+    return { ...lastGood(saved, local), problem };
   }
 };
 

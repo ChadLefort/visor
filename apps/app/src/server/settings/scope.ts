@@ -14,7 +14,8 @@ const SCOPES = {
   host: 'local',
   port: 'local',
   origin: 'local',
-  jiraProjects: 'portable',
+  // Absolute folders, which differ between machines.
+  jiraProjects: 'local',
   jiraWorkflows: 'portable',
   skillsRoot: 'local',
   cloneFolder: 'local',

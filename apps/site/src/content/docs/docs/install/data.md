@@ -28,7 +28,7 @@ Ordinary conversations run without a sandbox, so an agent can read your files li
 
 `~/.config/visor/config.json` holds the settings that follow you: your theme and custom themes, the sidebar layout, workflows, models, how long chats are kept, Jira, notifications and the rest of what Settings saves. It holds no secrets, which stay in `state.sqlite`. Visor writes only the settings you've changed from its defaults, so a new profile's file is nearly empty.
 
-What only makes sense on one machine stays in `local.json`, which dotfiles leave alone: the listen address, port and browser address, the managed port range, whether setup has finished, the Chrome endpoint, the clone folder, the skills and agents folders, this instance's name and badge, and its linked instances. The Mac window's look and backup settings have their own files and stay on the machine too.
+What only makes sense on one machine stays in `local.json`, which dotfiles leave alone: the listen address, port and browser address, the managed port range, whether setup has finished, the Chrome endpoint, the clone folder, the skills and agents folders, the folders each Jira project's tickets start in, this instance's name and badge, and its linked instances. The Mac window's look and backup settings have their own files and stay on the machine too.
 
 The file is JSON with comments. Edit it by hand, or keep it in a dotfiles repo and stow it into place:
 
@@ -43,7 +43,7 @@ cd ~/dotfiles && stow visor
 - **Edits apply as you save.** An edit in your editor or a `git pull` reaches open pages, the wall frame and Home Assistant within a few seconds, with no restart. Settings marked as needing a restart still need one.
 - **Visor keeps your comments.** A change from the app, the CLI or the Mac menu rewrites only the values it changes, in place, through the link. Your comments and order stay, and the dotfiles repo shows the change as a diff.
 - **Linked instances write your appearance here.** In a [linked group](/docs/settings/instances/#link-instances), the `appearance` section, which holds your theme, custom themes, sidebar layout and message sides, is shared. When another instance sends a change, Visor writes it into this file the same way, comments kept, and a hand edit of that section goes out to the others like a change from the app. The newest change wins. The rest of `config.json` reaches other machines only through your dotfiles.
-- **A typo doesn't cost your settings.** While the file doesn't read, Visor keeps the last settings that did. Settings names the file, line and column of the problem, the log says the same, and Visor saves nothing over the file until you fix it. A machine-only setting, like `port`, in `config.json` is a problem too, since it belongs in `local.json`.
+- **A typo doesn't cost your settings.** While the file doesn't read, Visor keeps the last settings that did. Settings names the file, line and column of the problem, the log says the same, and Visor saves nothing over the file until you fix it. A machine-only setting, like `port`, in `config.json` is a problem too, since it belongs in `local.json`. The same goes for a `local.json` that doesn't read, and for a `config.json` that's gone for a moment while you move and stow it. In each case Visor keeps what it had and picks the file up when it's back.
 
 The first start of this version splits the old `config.json` into the two files and keeps the original as `config.v1.json`.
 

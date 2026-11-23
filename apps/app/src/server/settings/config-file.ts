@@ -25,12 +25,16 @@ const SECTIONS = new Set(['version', 'settings', 'appearance']);
 
 const EMPTY_CONFIG = `{\n  "version": ${VERSION}\n}\n`;
 
-/** A problem with config.json, at the line and column it starts when it has one. It never holds the file's text. */
+/**
+ * A problem with a settings file, at the line and column it starts when it has one. `file` is set
+ * when it isn't config.json. It never holds the file's text.
+ */
 export class ConfigFileError extends Error {
   constructor(
     message: string,
     readonly line?: number,
     readonly column?: number,
+    readonly file?: string,
   ) {
     super(message);
   }
@@ -65,6 +69,17 @@ const syntaxProblem = (text: string, { error, offset }: ParseError) => {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** A settings file's JSON, or the problem at the line where it stops reading. */
+export const parseSettingsJson = (text: string): unknown => {
+  const errors: ParseError[] = [];
+  const value: unknown = parse(text, errors, { allowTrailingComma: true });
+  const [first] = errors;
+
+  if (first) throw syntaxProblem(text, first);
+
+  return value;
+};
+
 export type ConfigContents = {
   version?: number;
   settings: Record<string, unknown>;
@@ -75,11 +90,7 @@ export type ConfigContents = {
 export const parseConfig = (text: string): ConfigContents => {
   if (!text.trim()) return { settings: {} };
 
-  const errors: ParseError[] = [];
-  const value: unknown = parse(text, errors, { allowTrailingComma: true });
-  const [first] = errors;
-
-  if (first) throw syntaxProblem(text, first);
+  const value = parseSettingsJson(text);
 
   if (!isObject(value)) throw problemAt(text, [], 'The file must hold one object.');
 

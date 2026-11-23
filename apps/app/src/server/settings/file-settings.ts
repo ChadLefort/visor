@@ -56,7 +56,7 @@ const readable = ({ config }: SettingsPlace, current: Loaded) => {
   if (current.problem || !current.file)
     throw new RequestError(
       'settings-file-invalid',
-      `Settings can't be saved until config.json reads. ${settingsFileProblem(
+      `Settings can't be saved until their files read. ${settingsFileProblem(
         describe(config, current.problem ?? new ConfigFileError("It doesn't read.")),
       )}`,
     );

@@ -55,7 +55,7 @@ const stow = async (path: string, text: string) => {
   cleanups.push(() => rm(dotfiles, { recursive: true, force: true }));
   await writeFile(target, text, { mode: 0o644 });
   await chmod(target, 0o644);
-  await unlink(path);
+  await rm(path, { force: true });
   await symlink(target, path);
 
   return target;
@@ -247,6 +247,7 @@ test("a profile's settings file from before the split is backed up and split, on
     origin: 'http://127.0.0.1:4391',
     instanceName: 'Desk',
     botChatRetentionDays: 8,
+    jiraProjects: { PROJ: ['/fixture/development/proj'] },
     projectsFolder: '/fixture/development',
   };
 
@@ -264,7 +265,11 @@ test("a profile's settings file from before the split is backed up and split, on
     version: 2,
     settings: { botChatRetentionDays: 8, projectsFolder },
   });
-  expect((await f.json('local.json')).settings).toMatchObject({ port: 4391, instanceName: 'Desk' });
+  expect((await f.json('local.json')).settings).toMatchObject({
+    port: 4391,
+    instanceName: 'Desk',
+    jiraProjects: { PROJ: ['/fixture/development/proj'] },
+  });
 
   const split = await f.contents();
 
@@ -297,4 +302,61 @@ test('watchers hear appearance changes, and a settings save is not an appearance
   expect(await f.json('config.json')).toMatchObject({ appearance: { sidebarDensity: 'compact' } });
 
   stop();
+});
+
+test("a local.json that doesn't read keeps this machine's last settings and names the file, rather than stopping Visor", async () => {
+  const f = await fixture();
+  const repository = await f.open();
+  const saved = await repository.read();
+
+  const good = await repository.update({
+    revision: saved.revision,
+    settings: { ...saved.settings, port: 4377 },
+  });
+
+  const local = join(await realpath(f.root), 'local.json');
+
+  await writeFile(join(f.root, 'local.json'), '{\n  "version": 1,\n  "settings": {\n}', {
+    mode: 0o600,
+  });
+
+  expect(await repository.read()).toEqual(good);
+  expect(await repository.file()).toEqual({
+    path: local,
+    problem: { message: 'Close brace expected.', line: 4, column: 2 },
+  });
+  await expect(
+    repository.update({ revision: good.revision, settings: good.settings }),
+  ).rejects.toThrow(`${local} line 4`);
+});
+
+test('a config.json gone for a moment, as while it is stowed, keeps the last settings and writes nothing', async () => {
+  const f = await fixture();
+  const repository = await f.open();
+  const saved = await repository.read();
+
+  await repository.appearance.update((current) => ({ ...current, theme: firstTheme }));
+
+  const good = await repository.update({
+    revision: saved.revision,
+    settings: { ...saved.settings, botChatRetentionDays: 5 },
+  });
+
+  const text = await f.contents();
+
+  await unlink(f.path);
+
+  expect(await repository.read()).toEqual(good);
+  expect(await repository.appearance.read()).toMatchObject({ theme: firstTheme });
+  expect((await repository.file()).problem?.message).toContain('missing');
+  await expect(
+    repository.update({ revision: good.revision, settings: good.settings }),
+  ).rejects.toMatchObject({ code: 'settings-file-invalid' });
+  expect(await lstat(f.path).catch(() => undefined)).toBeUndefined();
+
+  const target = await stow(f.path, text);
+
+  expect(await readFile(target, 'utf8')).toBe(text);
+  expect(await repository.read()).toEqual(good);
+  expect((await repository.file()).problem).toBeUndefined();
 });
