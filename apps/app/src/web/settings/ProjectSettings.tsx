@@ -74,17 +74,26 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...
 
 const repositories = hc<RepositoriesApp>('/api');
 
-// While visor is asked, a bone holds the badge's room, so a row whose path wraps around it doesn't
-// shrink and grow back as it lands.
+// Room for the names of visor's providers. While visor is asked, a bone holds it, and a shorter name
+// keeps all of it, so a row whose path wraps around the badge keeps its lines as the name lands.
+const PROVIDER_CHARS = 8;
+
 const ProviderBadge: FC<{ provider?: { id: string }; pending: boolean }> = ({
   provider,
   pending,
 }) => {
-  if (provider) return <span className="badge">{provider.id}</span>;
+  if (provider)
+    return (
+      <span className="badge">
+        <span className="provider-name" style={{ minWidth: `${PROVIDER_CHARS}ch` }}>
+          {provider.id}
+        </span>
+      </span>
+    );
 
   return pending ? (
     <span className="badge" aria-hidden="true">
-      <InlineBone chars={8} />
+      <InlineBone chars={PROVIDER_CHARS} />
     </span>
   ) : null;
 };

@@ -416,7 +416,7 @@ const BUDGETS: Record<string, Record<Visit, Sized>> = {
   'settings tools': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'settings workflow': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'settings stages': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings projects': { first: [0.015, 0.015, 0.095], return: [0.015, 0.015, 0.015] },
+  'settings projects': { first: [0.015, 0.015, 0.077], return: [0.015, 0.015, 0.015] },
   'settings editor': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'settings browser': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'settings browser-extension': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },

@@ -107,6 +107,35 @@ test('the stages keep the canvas above their form from the first frame, while it
   ]);
 });
 
+test("a project's provider lands in its bone's room, so a path wrapping beside it keeps its lines", async ({
+  page,
+  openFixture,
+}) => {
+  const { promise: asked, resolve: answer } = Promise.withResolvers<void>();
+
+  const release = await openHeldSection(
+    page,
+    openFixture,
+    'projects',
+    async (request) => {
+      if (new URL(request.url).pathname !== '/api/repositories/providers') return undefined;
+
+      await asked;
+
+      return Response.json([{ path: '/workspace/pi', provider: { id: 'github', generic: false } }]);
+    },
+    { width: 390 },
+  );
+
+  const badge = page.locator('.repository-list li:not(.cli-row) .badge');
+
+  release();
+  await expect(page.locator('.bone')).toHaveCount(1);
+  await expect(badge.locator('.bone')).toBeAttached();
+  await expectSectionStill(page, answer, ['.repository-list li:not(.cli-row) .repository-name']);
+  await expect(badge).toHaveText('github');
+});
+
 const SCREENS = ['.se-bar', '.se-strip', '.se-center .frame-stage-frame'];
 
 for (const [width, height, more] of [

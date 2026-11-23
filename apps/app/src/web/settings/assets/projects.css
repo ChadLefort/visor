@@ -33,6 +33,10 @@
   white-space: nowrap;
 }
 
+.provider-name {
+  text-align: center;
+}
+
 /* A phone can't fit a path on one line, and cutting it would hide the folder's own name. */
 @media (--phone) {
   .repository-detail {
