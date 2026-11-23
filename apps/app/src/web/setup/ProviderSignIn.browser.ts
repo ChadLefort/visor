@@ -128,6 +128,7 @@ test.describe('on a phone', () => {
   test('every provider is a row with buttons a finger can hit', async ({ page, openFixture }) => {
     await openModels(page, openFixture);
     await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.provider-tile').first()).toBeVisible();
 
     for (const button of await page.locator('.provider-tile .button').all()) {
       const size = await button.boundingBox();
