@@ -7,6 +7,7 @@ import { Label, Text, TextField } from 'react-aria-components';
 import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 
 import type { SettingsGroupProps } from '../draft';
+import { useRememberedCount } from '../remembered-counts';
 import type { SectionProps } from '../sections';
 import { InstanceBadgePicker } from './InstanceBadgePicker';
 import { useLink } from './link-hooks';
@@ -141,7 +142,10 @@ const OtherInstances: FC<OtherInstancesProps> = ({ value, onChange, disabled, on
 };
 
 export const InstanceSettings: FC<SectionProps> = (props) => {
-  const linked = useLink().data?.linked === true;
+  const link = useLink();
+  const wasLinked = useRememberedCount('link:members', 0) > 0;
+  // Until the group answers, as it was last time, so a linked instance's list doesn't come and go.
+  const linked = link.data ? link.data.linked : wasLinked;
   const restart = useDesktopRestart();
 
   return (

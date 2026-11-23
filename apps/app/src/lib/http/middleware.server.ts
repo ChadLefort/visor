@@ -41,18 +41,28 @@ export const apiHeaders = createMiddleware(async (c, next) => {
 
 /**
  * Expected route errors return their public status and message. An unexpected one answers a fixed
- * message and logs its own, with its stack, since a native failure like a spawn has no frame in
- * Visor's code to point at.
+ * message and logs its kind and where it came from, never its message, which can hold a query's
+ * parameters. A native failure, like a spawn's, names itself by its code and call instead.
  */
 export const failure: ErrorHandler = (error, c) => {
   const { status, ...response } = publicFailure(error);
 
-  if (status === 500)
-    logger.error('{method} {route} failed: {stack}', {
+  if (status === 500) {
+    const { code, syscall } = error as { code?: unknown; syscall?: unknown };
+
+    const frames = (error.stack ?? '')
+      .split('\n')
+      .filter((line) => /^\s+at |^[\w$.<>]*@/.test(line))
+      .slice(0, 12)
+      .join('\n');
+
+    logger.error('{method} {route} failed with {kind}: {frames}', {
       method: c.req.method,
       route: c.req.routePath,
-      stack: error.stack ?? `${error.name}: ${error.message}`,
+      kind: [error.name, code, syscall].filter((part) => typeof part === 'string').join(' '),
+      frames,
     });
+  }
 
   return json(status, response);
 };

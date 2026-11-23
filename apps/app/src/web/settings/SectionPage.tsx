@@ -1,13 +1,12 @@
-import { Link, useParams, useSearch } from '@tanstack/react-router';
+import { useParams, useSearch } from '@tanstack/react-router';
 import { Empty } from '@visor/ui/ui';
-import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { ArrowLeft } from 'lucide-react';
 import { type FC, type RefObject, use, useEffect, useRef } from 'react';
 import { Form } from 'react-aria-components';
 
 import { SettingsDraftContext } from './draft-context';
 import { focusSetting } from './focus-setting';
 import { SECTION_PAGES } from './section-pages';
+import { SectionFrame } from './SectionFrame';
 import { useVisibleSections } from './useVisibleSections';
 
 const useFocusSetting = (
@@ -53,31 +52,14 @@ export const SectionPage: FC = () => {
   const Settings = SECTION_PAGES[section.id];
 
   return (
-    <article
-      ref={root}
-      className="settings-section-page"
-      data-section={section.id}
-      aria-labelledby="settings-page-title"
-    >
-      <header
-        className="settings-page-header"
-        data-named-by-card={section.heading ? undefined : true}
-        {...{ [VIM.pane]: true, [VIM.controls]: true }}
-      >
-        <Link to="/settings" className="settings-page-back" aria-label="Back to Settings">
-          <ArrowLeft size={20} aria-hidden="true" />
-        </Link>
-        <h1 id="settings-page-title">{section.title}</h1>
-      </header>
-      <div className="settings-page-body" {...{ [VIM.pane]: true }}>
-        {section.ownForms ? (
+    <SectionFrame ref={root} section={section}>
+      {section.ownForms ? (
+        <Settings {...draft.props} />
+      ) : (
+        <Form className="settings-form" onSubmit={draft.submit}>
           <Settings {...draft.props} />
-        ) : (
-          <Form className="settings-form" onSubmit={draft.submit}>
-            <Settings {...draft.props} />
-          </Form>
-        )}
-      </div>
-    </article>
+        </Form>
+      )}
+    </SectionFrame>
   );
 };

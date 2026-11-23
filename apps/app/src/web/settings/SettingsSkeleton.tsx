@@ -1,32 +1,45 @@
 import { Bone, lineWidth, skeleton, wave } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
 
-export const SettingsSkeleton: FC = () => (
-  <div className="settings-form" {...skeleton('Loading settings')}>
-    {[0, 1].map((index) => (
-      <section key={index} className="settings-section" style={wave(index * 4)}>
-        <h2 className="settings-skeleton-title">
-          <Bone width={lineWidth(index)} />
-        </h2>
-        <p className="settings-section-description">
-          <Bone width={lineWidth(index + 2)} />
-        </p>
-        <div className="settings-model-controls">
-          {[0, 1].map((field) => (
-            <div key={field} className="field" data-setting-field>
-              <Bone width={field ? 70 : 110} />
-              <Bone height={40} className="bone-field" />
-            </div>
-          ))}
-        </div>
-        <div className="settings-skeleton-switch">
-          <span className="settings-switch-label" data-setting-label>
-            <Bone width={140} />
-            <Bone width="78%" />
-          </span>
-          <Bone width={44} height={24} />
-        </div>
-      </section>
-    ))}
-  </div>
-);
+import { BrowserBones } from './BrowserBones';
+import { SectionFrame } from './SectionFrame';
+import type { Section } from './sections';
+import { FieldBone } from './SettingsBones';
+
+// A section without bones of its own takes two plain ones.
+const PlainBones: FC = () =>
+  [0, 1].map((index) => (
+    <fieldset key={index} className="settings-section" style={wave(index * 4)}>
+      <legend>
+        <Bone width={lineWidth(index)} className="settings-inline-bone" />
+      </legend>
+      <p className="settings-section-description">
+        <Bone width={lineWidth(index + 2)} className="settings-inline-bone" />
+      </p>
+      <FieldBone label={110} />
+      <FieldBone label={70} />
+    </fieldset>
+  ));
+
+// Sections whose words don't wait on Settings, drawn as they'll be.
+const BONES: Partial<Record<Section['id'], FC>> = { browser: BrowserBones };
+
+const SkeletonBody: FC<{ section?: Section }> = ({ section }) => {
+  const Bones = (section && BONES[section.id]) ?? PlainBones;
+
+  return (
+    <div className="settings-form" {...skeleton('Loading settings')}>
+      <Bones />
+    </div>
+  );
+};
+
+/** Settings while they load, in the open section's own frame, so its title is in place already. */
+export const SettingsSkeleton: FC<{ section?: Section }> = ({ section }) =>
+  section ? (
+    <SectionFrame section={section}>
+      <SkeletonBody section={section} />
+    </SectionFrame>
+  ) : (
+    <SkeletonBody />
+  );

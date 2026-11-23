@@ -15,7 +15,9 @@ import { Check, ChevronRight, CircleCheck, Copy, ShieldAlert, Smartphone } from 
 import { type FC, useId, useState } from 'react';
 import { Label, Switch, Text, TextField } from 'react-aria-components';
 
+import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { AddPhoneDialog } from './AddPhoneDialog';
+import { SharedBones } from './LinkSkeleton';
 import { type NameStatus, useNetworkName } from './network-name';
 import { useSetOwnAddress, useSetSharing, useSharing, useTrustOnThisMac } from './sharing-hooks';
 import { TrustMacDialog } from './TrustMacDialog';
@@ -292,6 +294,22 @@ const TrustNotice: FC = () => {
   );
 };
 
+/** Whether sharing is on, and how it looked last time, for its bones while it loads. */
+const useSharedShape = (view: SharingView | undefined) => {
+  const shared = Boolean(view?.available && view.enabled);
+  const wasShared = useRememberedCount('sharing:shared', 0) > 0;
+  const hadPhones = useRememberedCount('sharing:phones', 0) > 0;
+
+  useRememberCounts(
+    view && {
+      'sharing:shared': Number(shared),
+      'sharing:phones': Number(view.certificate === 'visor' && view.state === 'advertising'),
+    },
+  );
+
+  return { shared, wasShared, hadPhones };
+};
+
 /**
  * Sharing on the home network, inside Instances. Saves as it goes, like Linked instances, since
  * the listener lives in the backend rather than in the settings draft.
@@ -304,6 +322,7 @@ export const SharingSettings: FC = () => {
   const [explaining, setExplaining] = useState(false);
   const view = sharing.data;
   const askMac = view?.macTrust === 'untrusted' && onThisMachine();
+  const { shared, wasShared, hadPhones } = useSharedShape(view);
 
   const turnOn = (trusting: boolean) => {
     setExplaining(false);
@@ -349,7 +368,8 @@ export const SharingSettings: FC = () => {
       </p>
       {sharing.error && <ErrorNotice>{errorText(sharing.error)}</ErrorNotice>}
       {view?.enabled && askMac && !trust.isPending && <TrustNotice />}
-      {view?.available && view.enabled && <Shared view={view} />}
+      {view && shared && <Shared view={view} />}
+      {!view && !sharing.error && wasShared && <SharedBones phones={hadPhones} />}
       <TrustMacDialog
         isOpen={explaining}
         onNotNow={() => turnOn(false)}

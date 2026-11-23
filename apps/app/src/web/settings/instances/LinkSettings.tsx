@@ -11,6 +11,7 @@ import { Label, Switch, Text, TextField } from 'react-aria-components';
 
 import { CopyCode } from '@/web/shared/CopyCode';
 
+import { useRememberCounts } from '../remembered-counts';
 import {
   useInviteLink,
   useJoinLink,
@@ -21,6 +22,7 @@ import {
   useRestartLinkedBackends,
   useSetLinkMaster,
 } from './link-hooks';
+import { SYNC_NOTE, SYNC_SWITCHES } from './link-sync';
 import { LinkBones } from './LinkSkeleton';
 import { useSharing } from './sharing-hooks';
 
@@ -253,22 +255,6 @@ const backendNote = (
   return backend.available ? 'Connected' : 'Restart unavailable: update Visor or restart locally';
 };
 
-const SYNC_SWITCHES = [
-  {
-    key: 'todos',
-    id: 'instances.syncTodos',
-    label: 'Sync todos',
-    description: 'Every linked instance keeps the same todos.',
-  },
-  {
-    key: 'calendar',
-    id: 'instances.syncCalendar',
-    label: 'Sync the calendar',
-    description:
-      'Every linked instance keeps the same Visor events. Google Calendar needs nothing.',
-  },
-] as const;
-
 // Group-wide, so each switch saves straight away like the rest of the group's choices.
 const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
   const { sync, set } = useLinkSync(reported);
@@ -291,10 +277,7 @@ const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
           <span className="switch-track" aria-hidden="true" />
         </Switch>
       ))}
-      <p className="settings-section-description">
-        Turning one on combines every instance&apos;s list. Nothing is deleted, so anything made on
-        two instances shows twice until you remove one. Only the leader sends their reminders.
-      </p>
+      <p className="settings-section-description">{SYNC_NOTE}</p>
     </>
   );
 };
@@ -385,6 +368,8 @@ export const LinkSettings: FC = () => {
   const title = useId();
   const link = useLink();
   const view = link.data;
+
+  useRememberCounts(view && { 'link:members': view.linked ? view.members.length : 0 });
 
   return (
     <section

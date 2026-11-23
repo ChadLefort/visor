@@ -78,14 +78,18 @@ it('stays quiet at the default level', async () => {
   expect(lines).toEqual([]);
 });
 
-it('logs what an unexpected failure said and where, by its route', async () => {
+it("logs an unexpected failure's kind and where it came from, by its route, never its message", async () => {
   const failing = new Hono().onError(failure).get('/api/git/:part', () => {
-    throw new Error("ENOENT: no such file or directory, posix_spawn 'git'");
+    throw Object.assign(new Error("posix_spawn 'git' params: fixture-secret-token"), {
+      code: 'ENOENT',
+      syscall: 'posix_spawn',
+    });
   });
 
   const response = await failing.request('http://127.0.0.1/api/git/status');
 
   expect(response.status).toBe(500);
-  expect(lines[0]).toContain('GET /api/git/:part failed: Error: ENOENT');
+  expect(lines[0]).toContain('GET /api/git/:part failed with Error ENOENT posix_spawn');
   expect(lines[0]).toContain('request-log.server.test.ts');
+  expect(lines[0]).not.toContain('fixture-secret-token');
 });

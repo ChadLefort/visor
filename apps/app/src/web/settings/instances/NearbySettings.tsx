@@ -4,11 +4,12 @@ import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
-import { Bone, range, skeleton } from '@visor/ui/Skeleton';
+import { skeleton } from '@visor/ui/Skeleton';
 import { type FC, useId, useState } from 'react';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { TextBones } from '../SettingsBones';
+import { MemberBones } from './LinkSkeleton';
 import { usePairing, useStartPairing } from './pairing-hooks';
 import { PairingDialog } from './PairingDialog';
 import { useNearby } from './sharing-hooks';
@@ -47,26 +48,7 @@ const NearbyBones: FC = () => {
       </div>
     );
 
-  return (
-    <ul className="settings-members" {...skeleton('Looking for Visors nearby')}>
-      {range(count).map((index) => (
-        <li key={index} className="settings-member">
-          <Bone width={20} height={20} className="bone-icon" />
-          <span className="settings-member-name">
-            <strong>
-              <Bone width="30%" />
-            </strong>
-            <span>
-              <Bone width="45%" />
-            </span>
-          </span>
-          <div className="settings-member-actions">
-            <Bone width={60} height="var(--control-height)" className="bone-box" />
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
+  return <MemberBones count={count} label="Looking for Visors nearby" />;
 };
 
 type LinkingProps = {

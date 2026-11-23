@@ -1,8 +1,15 @@
+import type { Page } from '@playwright/test';
 import { IMAGE_LOGIN, type ModelLoginStatus } from '@visor/shared/setup';
 import { expect, test } from '@visor/testing/browser.fixture';
 
+import { settingsFixture } from './fixtures.test-utils';
 import { frameBackend } from './frame/frame-settings-backend.fixture';
-import { expectSectionStill, openHeldSection, openSettings } from './settings-layout.fixture';
+import {
+  expectSectionStill,
+  openHeldSection,
+  openSettings,
+  rememberCounts,
+} from './settings-layout.fixture';
 
 // The frame around every section: the list of sections, a section that waits on a read, the
 // stages' canvas and the screens editor, each in its place from the first paint.
@@ -172,8 +179,12 @@ const MODELS = ['anthropic', 'openai', 'github-copilot'].map((provider) => ({
 // Each section that waits on a read of its own, what that read answers, and what shows once it has.
 const SECTIONS: {
   section: string;
+  /** Tells the cases of one section apart. */
+  name?: string;
   answers: Record<string, unknown>;
   loaded: string;
+  /** What its lists held when they last loaded, which their bones remember. */
+  counts?: Record<string, number>;
   /** Where its fixture's rows wrap as the demo's don't, only the bench checks a phone. */
   widths?: readonly number[];
 }[] = [
@@ -207,6 +218,45 @@ const SECTIONS: {
       ],
     },
     loaded: 'Or start a group here',
+    widths: [1440],
+  },
+  {
+    section: 'instances',
+    name: 'a linked instance sharing on its network',
+    answers: {
+      '/api/link': {
+        linked: true,
+        self: 'https://visor-annex.local:3141',
+        master: 'https://visor-annex.local:3141',
+        members: [
+          { name: 'Annex', url: 'https://visor-annex.local:3141' },
+          { name: 'Lab', url: 'https://visor-lab.local:3141' },
+        ],
+        sync: { todos: true, calendar: false },
+      },
+      '/api/link/backends': [],
+      '/api/sharing': {
+        available: true,
+        enabled: true,
+        state: 'advertising',
+        name: 'annex',
+        hostname: 'visor-annex.local',
+        url: 'https://visor-annex.local:3141',
+        certificate: 'visor',
+        phones: 1,
+        publishing: 'bonjour',
+        macTrust: 'unavailable',
+      },
+      '/api/sharing/nearby': [],
+    },
+    counts: {
+      nearby: 0,
+      'nearby:found': 0,
+      'link:members': 2,
+      'sharing:shared': 1,
+      'sharing:phones': 1,
+    },
+    loaded: 'Sync the calendar',
     widths: [1440],
   },
   {
@@ -264,12 +314,14 @@ const SECTIONS: {
   },
 ];
 
-for (const { section, answers, loaded, widths = [1440, 390] } of SECTIONS)
+for (const { section, name, answers, loaded, counts, widths = [1440, 390] } of SECTIONS)
   for (const width of widths)
-    test(`${section} loads into its bones without a shift at ${width}px`, async ({
+    test(`${name ?? section} loads into its bones without a shift at ${width}px`, async ({
       page,
       openFixture,
     }) => {
+      if (counts) await rememberCounts(page, counts);
+
       const release = await openHeldSection(
         page,
         openFixture,
@@ -286,3 +338,63 @@ for (const { section, answers, loaded, widths = [1440, 390] } of SECTIONS)
       await expectSectionStill(page, release, ['.settings-section', '.field', '.switch']);
       await expect(page.getByText(loaded).first()).toBeVisible();
     });
+
+const pageTitle = (page: Page) =>
+  page.evaluate(() =>
+    ['.settings-page-header', '.settings-page-header h1'].map((selector) => {
+      const { left, top, width, height } =
+        document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+
+      return [left, top, width, height].map(Math.round);
+    }),
+  );
+
+// Settings itself loading, with every other read held: the section's own bones come after.
+const openWhileSettingsLoad = async (
+  page: Page,
+  openFixture: Parameters<typeof openSettings>[1],
+  section: string,
+  width: number,
+) => {
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+  await page.setViewportSize({ width, height: 900 });
+  await openSettings(page, openFixture, `/settings/${section}`, async (request) => {
+    if (new URL(request.url).pathname !== '/api/settings') return new Promise<undefined>(() => {});
+
+    await held;
+
+    return Response.json({ ...settingsFixture, restartRequired: false });
+  });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  return { release, title: await pageTitle(page) };
+};
+
+for (const width of [1440, 390]) {
+  test(`Browser draws itself while Settings loads, its new switch and all, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const { release } = await openWhileSettingsLoad(page, openFixture, 'browser', width);
+
+    await expectSectionStill(page, release, ['.settings-section', '.field', '.switch']);
+    await expect(page.getByText('Chrome debugging address (optional)')).toBeVisible();
+  });
+
+  for (const section of ['instances', 'account', 'tools'])
+    test(`${section} keeps its title in place while Settings loads at ${width}px`, async ({
+      page,
+      openFixture,
+    }) => {
+      const { release, title } = await openWhileSettingsLoad(page, openFixture, section, width);
+
+      release();
+      await expect(
+        page
+          .locator('.settings-section-page .settings-form, .settings-section-page fieldset')
+          .first(),
+      ).toBeVisible();
+      await expect.poll(() => pageTitle(page)).toEqual(title);
+    });
+}

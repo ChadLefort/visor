@@ -57,7 +57,9 @@ const SettingsWorkspace: FC<SettingsWorkspaceProps> = ({ session }) => {
             {errorText(settings.error)}
           </ErrorNotice>
         )}
-        {settings.isPending && <SettingsSkeleton />}
+        {settings.isPending && (
+          <SettingsSkeleton section={sections.find((section) => section.id === open)} />
+        )}
         {settings.data && (
           <SettingsDraft
             key={session.owner?.id}

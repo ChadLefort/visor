@@ -398,23 +398,6 @@ body:has(.settings-page),
   font-weight: 600;
 }
 
-/* A skeleton's section title and switch row, set like the real legend and switch. */
-.settings-skeleton-title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
-.settings-skeleton-switch {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.settings-skeleton-switch .settings-switch-label {
-  flex: 1;
-}
-
 .settings-section > legend:has(+ .settings-section-description, + .settings-action-row) {
   margin-bottom: var(--space-2);
 }
