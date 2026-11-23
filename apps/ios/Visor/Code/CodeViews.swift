@@ -41,41 +41,70 @@ struct CodeView: View {
   }
 }
 
-/// A folder's files: what changed first, then the tree as the web draws it, its folders opening and
-/// closing in place, each left as it was for the next visit.
+/// A folder's files as the web's tree draws them, its folders opening and closing in place, each left
+/// as it was for the next visit, beside its Git changes and history.
 struct FolderView: View {
+  @Environment(AppModel.self) private var app
+  let folder: CodeFolder
+  @State private var mode = GitMode.files
+  @State private var git: GitModel
+
+  init(folder: CodeFolder) {
+    self.folder = folder
+    _git = State(initialValue: GitModel(target: .folder(folder.path)))
+  }
+
+  var body: some View {
+    Group {
+      switch mode {
+      case .files: FolderFiles(folder: folder)
+      case .changes: GitChangesList(git: git, client: app.client) { git.opening = .file($0.path, staged: $1) }
+      case .history: GitHistoryList(git: git, client: app.client) { git.opening = .commit($0) }
+      }
+    }
+    .navigationTitle(folder.name)
+    .navigationSubtitle(folder.detail ?? "")
+    .navigationBarTitleDisplayMode(.inline)
+    .safeAreaInset(edge: .top) { GitModePicker(mode: $mode, modes: GitMode.allCases, git: git) }
+    .safeAreaInset(edge: .bottom) {
+      if mode == .changes {
+        GitActionBar {
+          Button("Ask Visor to commit", systemImage: "sparkles") { Task { await git.askVisor(.commit, app.client) } }
+            .buttonStyle(.glassProminent)
+            .disabled(git.status.value.map { $0.staged.isEmpty && $0.unstaged.isEmpty } ?? true)
+        }
+      }
+    }
+    .toolbar {
+      if mode != .files { ToolbarItem(placement: .topBarTrailing) { GitMenu(git: git, client: app.client) } }
+    }
+    .gitPrompts(git, client: app.client)
+    .gitDestinations(git, client: app.client)
+    .navigationDestination(item: Binding(get: { git.asked }, set: { git.asked = $0 })) { ConversationView(key: $0) }
+    .task { await git.refresh(app.client) }
+  }
+}
+
+/// A folder's files: the tree, searchable, with Collapse all.
+private struct FolderFiles: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
   @State private var tree = Resource<CodeTree>()
   @State private var layout: FileTree?
   @State private var browsing = FileTree.Browsing()
-  private var columns = TreeColumns()
 
   var body: some View {
-    let search = FileTree.normalize(browsing.query)
     let rows = layout?.rows(browsing) ?? []
-    let changed = (tree.value?.files ?? []).filter {
-      $0.status != nil && (search.isEmpty || $0.path.lowercased().contains(search))
-    }
 
     List {
-      if !changed.isEmpty {
-        Section("Changes") {
-          ForEach(changed) { changeRow($0) }
-        }
-        .listRowBackground(Palette.panel)
-      }
-
       if !rows.isEmpty {
-        Section("Files") {
+        Section {
           FileTreeRows(rows: rows, browsing: $browsing) { fileRow($0) }
         }
         .listRowBackground(Palette.panel)
       }
     }
     .listScreen()
-    .navigationTitle(folder.name)
-    .navigationBarTitleDisplayMode(.inline)
     .searchable(text: $browsing.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Files")
     .onChange(of: browsing.open) { OpenFolders.keep(browsing.open, for: folder.path) }
     .toolbar {
@@ -85,7 +114,7 @@ struct FolderView: View {
       }
     }
     .overlay {
-      if layout != nil, browsing.searching, rows.isEmpty, changed.isEmpty {
+      if layout != nil, browsing.searching, rows.isEmpty {
         ContentUnavailableView.search(text: browsing.query)
       } else {
         ResourceStatus(resource: tree, failure: "Can't read \(folder.name)")
@@ -107,27 +136,6 @@ struct FolderView: View {
       }
     }
     .accessibilityIdentifier("file:\(row.path)")
-  }
-
-  private func changeRow(_ entry: CodeTree.Entry) -> some View {
-    NavigationLink(value: Route.editor(folder, entry.path)) {
-      HStack(spacing: 10) {
-        FileTypeIcon(path: entry.name).frame(width: columns.icon)
-
-        VStack(alignment: .leading, spacing: 1) {
-          Text(entry.name).font(.mono(14)).foregroundStyle(FileIcon.tint(entry.status, base: Palette.text)).lineLimit(1)
-          if !entry.directory.isEmpty {
-            Text(entry.directory).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
-          }
-        }
-
-        Spacer(minLength: 8)
-
-        if let status = entry.status {
-          Text(FileIcon.letter(status)).font(.mono(12, weight: .bold)).foregroundStyle(FileIcon.tint(status))
-        }
-      }
-    }
   }
 
   private func load() async {

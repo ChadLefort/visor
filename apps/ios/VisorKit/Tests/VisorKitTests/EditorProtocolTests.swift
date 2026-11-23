@@ -40,6 +40,14 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
     #expect(report.files.map(\.path) == each(raw, "files", "path"))
     #expect(report.files.map(\.change) == each(raw, "files", "change"))
     #expect(report.files.map(\.from) == raw["files"]?.array?.map { $0["from"]?.string })
+  case .commit(let report):
+    #expect(report.id == raw["id"]?.string)
+    #expect(report.files.map(\.path) == each(raw, "files", "path"))
+    #expect(report.active == raw["active"]?.string)
+  case .gitFile(let report):
+    #expect(report.path == raw["path"]?.string)
+    #expect(report.side == raw["side"]?.string)
+    #expect(Double(report.hunks) == raw["hunks"]?.number)
   case .log(let text): #expect(text == raw["text"]?.string)
   }
 }

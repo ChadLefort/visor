@@ -11,6 +11,10 @@ public enum EditorMessage: Decodable, Sendable {
   case open([String])
   case tabs(EditorTabsReport)
   case changes(DiffChangesReport)
+  /// A commit page's files.
+  case commit(GitCommitReport)
+  /// A file's diff page: its side and how many hunks it shows.
+  case gitFile(GitFileReport)
   /// The page's errors, which debug builds post for tours to read.
   case log(String)
 
@@ -27,6 +31,8 @@ public enum EditorMessage: Decodable, Sendable {
     case "open": self = .open(try container.decode([String].self, forKey: .ids))
     case "tabs": self = .tabs(try EditorTabsReport(from: decoder))
     case "changes": self = .changes(try DiffChangesReport(from: decoder))
+    case "commit": self = .commit(try GitCommitReport(from: decoder))
+    case "gitFile": self = .gitFile(try GitFileReport(from: decoder))
     case "log": self = .log(try container.decode(String.self, forKey: .text))
     case let type:
       throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "No message \(type)")
@@ -44,9 +50,10 @@ public enum EditorMessage: Decodable, Sendable {
 }
 
 /// What the app calls on the page's `window.visorPhone`, each with an input the page checks. The editor
-/// serves the tabs', a diff `showFile` and `scope`.
+/// serves the tabs', a diff `showFile`, `scope` and `sendReview`, and a file's diff `side`.
 public enum EditorMethod: String, CaseIterable, Sendable {
-  case message, sent, dismiss, refresh, reveal, openTab, closeTab, closeOtherTabs, showFile, scope, run
+  case message, sent, dismiss, refresh, reveal, openTab, closeTab, closeOtherTabs, showFile, scope, run, side
+  case sendReview
 }
 
 /// The page's commands the app offers in its bar and edit menu, by their ids in

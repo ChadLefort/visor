@@ -1,0 +1,163 @@
+import SwiftUI
+import VisorKit
+
+/// The branch's history, newest first, a page at a time as it scrolls: each commit beside the graph
+/// the server laid out, with its labels, author and age. A commit opens full screen.
+struct GitHistoryList: View {
+  let git: GitModel
+  let client: VisorClient?
+  let open: (GitGraphRow) -> Void
+
+  var body: some View {
+    List {
+      if let status = git.status.value {
+        GitBranchRow(git: git, status: status, client: client).listRowBackground(Palette.panel)
+      }
+
+      Section {
+        ForEach(git.history) { row in
+          Button {
+            open(row)
+          } label: {
+            GitHistoryRow(row: row, lanes: git.lanes, overflow: git.overflow)
+          }
+          .buttonStyle(.plain)
+          .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 16))
+          .onAppear { if row == git.history.last { Task { await git.readHistory(client) } } }
+          .accessibilityIdentifier("commit:\(row.short)")
+        }
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .listScreen()
+    .overlay {
+      if git.history.isEmpty {
+        if let problem = git.historyProblem {
+          ContentUnavailableView(
+            "Can't read the history", systemImage: "exclamationmark.triangle", description: Text(problem))
+        } else if git.historyEnded {
+          ContentUnavailableView("No commits yet", systemImage: "point.3.connected.trianglepath.dotted")
+        } else {
+          ProgressView()
+        }
+      }
+    }
+    .task { if git.history.isEmpty { await git.readHistory(client) } }
+    .refreshable { await git.reloadHistory(client) }
+  }
+}
+
+/// A commit's row: its slice of the graph, its subject, labels, author and age.
+struct GitHistoryRow: View {
+  let row: GitGraphRow
+  let lanes: Int
+  let overflow: Int?
+
+  var body: some View {
+    HStack(spacing: 10) {
+      GitGraphGutter(row: row, lanes: lanes, overflow: overflow)
+
+      VStack(alignment: .leading, spacing: 4) {
+        Text(row.subject).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
+
+        HStack(spacing: 6) {
+          ForEach(row.pills, id: \.self) { GitPillView(pill: $0) }
+          Text(byline).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+        }
+      }
+      .padding(.vertical, 9)
+
+      Spacer(minLength: 0)
+    }
+    .contentShape(.rect)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      [row.subject, row.pills.map(\.name).joined(separator: ", "), byline].filter { !$0.isEmpty }.joined(
+        separator: ", ")
+    )
+    .accessibilityAddTraits(.isButton)
+  }
+
+  private var byline: String {
+    let first = row.author.name.split(separator: " ").first.map(String.init) ?? row.author.name
+    let date = (try? Date(row.date, strategy: .iso8601)).map {
+      $0.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
+    }
+
+    return [first, date].compactMap { $0 }.joined(separator: " · ")
+  }
+}
+
+/// A label on a commit: HEAD, a branch, a remote branch or a tag.
+struct GitPillView: View {
+  let pill: GitPill
+
+  var body: some View {
+    Text(pill.name)
+      .font(.mono(10, weight: pill.current == true ? .bold : .regular))
+      .foregroundStyle(tint)
+      .lineLimit(1)
+      .truncationMode(.middle)
+      .frame(maxWidth: 120)
+      .padding(.horizontal, 6)
+      .frame(height: 18)
+      .overlay(Capsule().strokeBorder(tint.opacity(0.5)))
+  }
+
+  private var tint: Color {
+    switch pill.kind {
+    case "head": Palette.accent
+    case "tag": Palette.yellow
+    case "remote": Palette.dim
+    default: Palette.muted
+    }
+  }
+}
+
+/// One row's slice of the graph as the server laid it out: its lines between lanes in their colours,
+/// the commit's node, hollow for a merge, and "+N" where lines fold into the overflow lane.
+struct GitGraphGutter: View {
+  let row: GitGraphRow
+  let lanes: Int
+  let overflow: Int?
+  private let lane: CGFloat = 14
+
+  var body: some View {
+    Canvas { context, size in
+      let middle = size.height / 2
+      let x = { (column: Int) in CGFloat(column) * lane + lane / 2 }
+
+      for segment in row.segments {
+        let (top, bottom): (CGFloat, CGFloat) = segment.half == .bottom ? (middle, size.height) : (0, middle)
+        var path = Path()
+
+        path.move(to: CGPoint(x: x(segment.from), y: top))
+        path.addLine(to: CGPoint(x: x(segment.to), y: bottom))
+        context.stroke(path, with: .color(Palette.named(segment.color)), lineWidth: 2)
+      }
+
+      let node = CGRect(x: x(row.lane) - 4.5, y: middle - 4.5, width: 9, height: 9)
+      let color = Palette.named(row.color)
+
+      if row.parents.count > 1 {
+        context.fill(Path(ellipseIn: node), with: .color(Palette.panel))
+        context.stroke(Path(ellipseIn: node), with: .color(color), lineWidth: 2)
+      } else {
+        context.fill(Path(ellipseIn: node), with: .color(color))
+      }
+
+      if row.pills.contains(where: { $0.kind == "head" }) {
+        context.stroke(Path(ellipseIn: node.insetBy(dx: -3, dy: -3)), with: .color(color), lineWidth: 1.5)
+      }
+
+      if row.hidden > 0, let overflow {
+        context.draw(
+          Text("+\(row.hidden)").font(.mono(8, weight: .bold)).foregroundStyle(Palette.dim),
+          at: CGPoint(x: x(overflow), y: size.height - 6))
+      }
+    }
+    .frame(width: CGFloat(max(lanes, 1)) * lane)
+    .frame(maxHeight: .infinity)
+    .accessibilityHidden(true)
+  }
+}

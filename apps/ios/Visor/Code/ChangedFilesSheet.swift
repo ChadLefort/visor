@@ -55,8 +55,10 @@ struct ChangedFilesSheet<File: ChangedFile>: View {
     } label: {
       FileTreeLabel(row: row, detail: file.from.map { "from \($0)" }) {
         HStack(spacing: 6) {
-          Text("+\(file.added)").foregroundStyle(Palette.green)
-          Text("−\(file.removed)").foregroundStyle(Palette.red)
+          if let counts = file.counts {
+            Text("+\(counts.added)").foregroundStyle(Palette.green)
+            Text("−\(counts.removed)").foregroundStyle(Palette.red)
+          }
           Text(FileIcon.letter(file.change)).fontWeight(.bold).foregroundStyle(FileIcon.tint(file.change))
           if showing { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
         }
@@ -66,8 +68,11 @@ struct ChangedFilesSheet<File: ChangedFile>: View {
     .buttonStyle(.plain)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
-      [row.name, file.change, file.from.map { "from \($0)" }, "\(file.added) added", "\(file.removed) removed"]
-        .compactMap { $0 }.joined(separator: ", ")
+      [
+        row.name, file.change, file.from.map { "from \($0)" }, file.counts.map { "\($0.added) added" },
+        file.counts.map { "\($0.removed) removed" },
+      ]
+      .compactMap { $0 }.joined(separator: ", ")
     )
     .accessibilityAddTraits(showing ? [.isButton, .isSelected] : .isButton)
     .accessibilityIdentifier("file:\(row.path)")

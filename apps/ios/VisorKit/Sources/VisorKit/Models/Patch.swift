@@ -24,6 +24,7 @@ public struct PatchFile: Sendable, Hashable, ChangedFile {
   public var id: String { path }
   public var added: Int { hunks.reduce(0) { $0 + $1.lines.filter { $0.kind == .added }.count } }
   public var removed: Int { hunks.reduce(0) { $0 + $1.lines.filter { $0.kind == .removed }.count } }
+  public var counts: (added: Int, removed: Int)? { (added, removed) }
 
   /// The files of a `git diff` patch, in its order.
   public static func parse(_ patch: String) -> [PatchFile] {

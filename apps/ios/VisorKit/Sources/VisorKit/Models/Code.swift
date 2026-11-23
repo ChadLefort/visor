@@ -24,11 +24,6 @@ public struct CodeTree: Decodable, Sendable, Hashable {
 
     public var id: String { path }
     public var name: String { path.split(separator: "/").last.map(String.init) ?? path }
-    public var directory: String {
-      let parts = path.split(separator: "/")
-
-      return parts.count > 1 ? parts.dropLast().joined(separator: "/") : ""
-    }
   }
 
   public let files: [Entry]

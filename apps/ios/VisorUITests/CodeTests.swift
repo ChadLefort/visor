@@ -42,10 +42,10 @@ final class CodeTests: DemoTestCase {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
     app.launch()
 
-    let changes = app.buttons["Changes"].firstMatch
+    let git = app.buttons["Git"].firstMatch
 
-    XCTAssertTrue(changes.waitForExistence(timeout: 15))
-    changes.tap()
+    XCTAssertTrue(git.waitForExistence(timeout: 15))
+    git.tap()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The diff never said it's hosted")
     shot("changes-diff")
 

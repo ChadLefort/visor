@@ -27,6 +27,9 @@ final class EditorBridge {
   var active: String?
   /// A diff's comparison and changed files.
   var changes: DiffChangesReport?
+  /// A commit page's files, and a file's diff page's side and hunks.
+  var commit: GitCommitReport?
+  var gitFile: GitFileReport?
   #if DEBUG
     var logs: [String] = []
   #endif
@@ -66,6 +69,8 @@ final class EditorBridge {
       tabs = report.tabs
       active = report.active
     case .changes(let report): changes = report
+    case .commit(let report): commit = report
+    case .gitFile(let report): gitFile = report
     case .log(let text):
       #if DEBUG
         logs.append(text)
@@ -100,6 +105,16 @@ final class EditorBridge {
   /// Compares a diff another way.
   func compare(_ scope: String) {
     Task { _ = try? await call(.scope, scope) }
+  }
+
+  /// Shows a file's staged or unstaged diff.
+  func showSide(_ side: String) {
+    Task { _ = try? await call(.side, side) }
+  }
+
+  /// Sends the diff's review comments, as the page's own Send review does.
+  func sendReview() async throws {
+    try await call(.sendReview)
   }
 
   /// Reads the page's comments, and a diff, again.

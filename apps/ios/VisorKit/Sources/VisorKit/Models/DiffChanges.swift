@@ -7,8 +7,8 @@ public protocol ChangedFile: Identifiable, Sendable {
   var from: String? { get }
   /// added, deleted, renamed or modified.
   var change: String { get }
-  var added: Int { get }
-  var removed: Int { get }
+  /// Lines added and removed, which Git doesn't count for binary and untracked files.
+  var counts: (added: Int, removed: Int)? { get }
 }
 
 /// A conversation's diff as its page reports it (`diff/phone-diff.ts`): the comparison showing, the
@@ -28,6 +28,7 @@ public struct DiffChangesReport: Decodable, Sendable, Hashable {
     public let removed: Int
 
     public var id: String { path }
+    public var counts: (added: Int, removed: Int)? { (added, removed) }
   }
 
   public let scope: String
@@ -35,4 +36,19 @@ public struct DiffChangesReport: Decodable, Sendable, Hashable {
   public let files: [File]
   /// The file picked last.
   public let active: String?
+}
+
+/// A commit's page as it reports itself (`code/phone-protocol.ts`): the files the commit changed and
+/// the one in view.
+public struct GitCommitReport: Decodable, Sendable, Hashable {
+  public let id: String
+  public let files: [DiffChangesReport.File]
+  public let active: String?
+}
+
+/// A file's diff page: which side it shows, staged or unstaged, and how many hunks are left on it.
+public struct GitFileReport: Decodable, Sendable, Hashable {
+  public let path: String
+  public let side: String
+  public let hunks: Int
 }

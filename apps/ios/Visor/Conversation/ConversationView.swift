@@ -8,7 +8,7 @@ struct ConversationView: View {
   @State private var draft = ""
   @State private var showsProgress = false
   @State private var showsDetails = false
-  @State private var showsChanges = false
+  @State private var showsGit = false
   @State private var sideChat: String?
   @FocusState private var composing: Bool
   @State private var composerOpen = false
@@ -138,7 +138,7 @@ struct ConversationView: View {
       }
       if model.ticket?.workspace != nil || model.ticket?.repository != nil {
         ToolbarItem(placement: .topBarTrailing) {
-          Button("Changes", systemImage: "plus.forwardslash.minus") { showsChanges = true }
+          Button("Git", systemImage: "arrow.triangle.branch") { showsGit = true }
         }
       }
       ToolbarItem(placement: .topBarTrailing) {
@@ -152,9 +152,9 @@ struct ConversationView: View {
           .transition(.move(edge: .top).combined(with: .opacity))
       }
     }
-    .navigationDestination(isPresented: $showsChanges) {
+    .navigationDestination(isPresented: $showsGit) {
       if let folder = model.ticket?.workspace ?? model.ticket?.repository {
-        DiffScreen(folder: folder).environment(model)
+        ChatGitScreen(key: model.key, folder: folder).environment(model)
       }
     }
     .navigationDestination(isPresented: $showsDetails) {
