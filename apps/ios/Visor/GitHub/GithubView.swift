@@ -312,7 +312,9 @@ struct PullRow: View {
       VStack(alignment: .leading, spacing: 4) {
         Text(pull.title).fontWeight(.medium).foregroundStyle(Palette.text).lineLimit(2)
 
-        (Text(pull.number.issueReference) + Text(" · \(pull.author) · ") + Text(pull.branch).font(.mono(11)))
+        let branch = Text(pull.branch).font(.mono(11))
+
+        Text("\(pull.number.issueReference) · \(pull.author) · \(branch)")
           .font(.caption)
           .foregroundStyle(Palette.muted)
           .lineLimit(1)

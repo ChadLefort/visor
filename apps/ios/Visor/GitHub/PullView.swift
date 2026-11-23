@@ -126,7 +126,9 @@ struct PullView: View {
             PullIcon(part: part).padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
               Text(part.title).foregroundStyle(current ? Palette.accent : Palette.text).lineLimit(2)
-              (Text(part.number.issueReference) + Text(" · ") + Text(part.branch).font(.mono(11)))
+              let branch = Text(part.branch).font(.mono(11))
+
+              Text("\(part.number.issueReference) · \(branch)")
                 .font(.caption).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
             }
           }
