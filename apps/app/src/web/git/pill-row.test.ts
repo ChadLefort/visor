@@ -15,10 +15,12 @@ test('HEAD comes first, then local branches before remote ones, then tags, two a
 });
 
 test('a long name keeps its start and its end, at the length asked for', () => {
-  const cut = middleOut('origin/TEST-431-add-greeting-banner', 20);
+  const name = 'origin/TEST-431-add-greeting-banner';
+  const cut = middleOut(name, 20);
+  const [start = '', end = ''] = cut.split('…');
 
   expect(cut).toHaveLength(20);
-  expect(cut.startsWith('origin/TEST')).toBe(true);
-  expect(cut.endsWith('banner')).toBe(true);
+  expect([start, end]).toEqual(['origin/TES', 'ng-banner']);
+  expect(name.startsWith(start) && name.endsWith(end)).toBe(true);
   expect(middleOut('main')).toBe('main');
 });

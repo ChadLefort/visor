@@ -1,12 +1,11 @@
-import { persistedStore } from '@visor/ui/state/persisted';
+import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
 import { createStore } from 'zustand';
 
 /** Whether a chat shows its Git beside the transcript, on this device. */
 export const chatGit = persistedStore<{ open: boolean }>({
   key: 'visor:git:chat',
   defaults: { open: false },
-  accept: (value): value is { open: boolean } =>
-    typeof (value as { open?: unknown } | null)?.open === 'boolean',
+  accept: (value): value is { open: boolean } => hasFields(value, { open: isBoolean }),
 });
 
 /**
