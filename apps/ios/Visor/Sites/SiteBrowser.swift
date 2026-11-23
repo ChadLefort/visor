@@ -66,6 +66,8 @@ final class SiteBrowser {
   @ObservationIgnored var refused = false
   /// Set while the screen shows its start, an address to type above the sites to open, as New does.
   var starting = false
+  /// The address being typed, from the title or New, until it opens or is cancelled.
+  var typing: String?
   /// What's wrong with the page showing: the error status it came with, or in debug builds its latest
   /// uncaught script error, either of which can leave it blank.
   var notice: String?
@@ -116,6 +118,7 @@ final class SiteBrowser {
     localNetwork = false
     notice = nil
     starting = false
+    typing = nil
     opening?.cancel()
     opening = Task { [weak self, site, client] in
       let sites = (try? await client?.sites()) ?? []

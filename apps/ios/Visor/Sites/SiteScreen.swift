@@ -54,6 +54,9 @@ private struct SitePage: View {
       .overlay {
         if browser.starting { SiteStart(browser: browser) }
       }
+      .safeAreaInset(edge: .top, spacing: 0) {
+        if let typing = browser.typing { AddressField(browser: browser, typed: typing) }
+      }
       .overlay(alignment: .top) {
         VStack(spacing: 8) {
           if browser.loading {
@@ -157,89 +160,85 @@ private struct SiteStart: View {
   }
 }
 
-/// The page's title with its host beneath, in the bar; a tap, or New, turns it into a field to type
-/// another address.
+/// The page's title with its host beneath, in the bar; a tap, or New, opens the field to type another
+/// address.
 private struct SiteTitle: View {
-  @Bindable var browser: SiteBrowser
-  @State private var typed = ""
-  @State private var editing = false
-  @FocusState private var focused: Bool
+  let browser: SiteBrowser
 
   var body: some View {
-    Group {
-      if editing {
-        HStack(spacing: 8) {
-          field
-
-          Button("Cancel") { stopEditing() }.font(.subheadline)
-        }
-      } else {
-        Button {
-          edit(browser.address.absoluteString)
-        } label: {
-          VStack(spacing: 0) {
-            Text(browser.title.flatMap { $0.isEmpty ? nil : $0 } ?? browser.site.title)
-              .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
-            Text(shown).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
-          }
-          .padding(.horizontal, 12)
-          .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Address \(shown)")
-        .accessibilityHint("Type another address")
+    Button {
+      browser.typing = browser.address.absoluteString
+    } label: {
+      VStack(spacing: 0) {
+        Text(browser.title.flatMap { $0.isEmpty ? nil : $0 } ?? browser.site.title)
+          .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(shown).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
       }
-    }
-    .onChange(of: browser.starting, initial: true) { _, starting in
-      if starting { edit("") }
-    }
-  }
-
-  private var field: some View {
-    TextField("Address", text: $typed)
-      .keyboardType(.URL)
-      .textContentType(.URL)
-      .textInputAutocapitalization(.never)
-      .autocorrectionDisabled()
-      .submitLabel(.go)
-      .focused($focused)
-      .font(.mono(13))
       .padding(.horizontal, 12)
-      .frame(maxWidth: .infinity, minHeight: 34)
-      .glassEffect(Palette.glass, in: .capsule)
-      .accessibilityIdentifier("site-address")
-      // The bar puts the field in after the tap, so it takes the focus once it's there.
-      .onAppear { focused = true }
-      .onSubmit {
-        if browser.go(typed) {
-          editing = false
-        } else {
-          browser.notice = "That isn't a web address."
-        }
-      }
-      // Typing replaces the address shown, as a browser's address bar does.
-      .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) {
-        guard let field = $0.object as? UITextField else { return }
-
-        Task { field.selectAll(nil) }
-      }
-  }
-
-  private func edit(_ address: String) {
-    typed = address
-    editing = true
-    focused = true
-  }
-
-  private func stopEditing() {
-    editing = false
-    focused = false
-    browser.starting = false
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Address \(shown)")
+    .accessibilityHint("Type another address")
+    .onChange(of: browser.starting, initial: true) { _, starting in
+      if starting { browser.typing = "" }
+    }
   }
 
   private var shown: String {
     let address = browser.address
 
     return (address.host() ?? "") + (address.port.map { ":\($0)" } ?? "") + address.path()
+  }
+}
+
+/// The address to open, under the bar while it's being typed.
+private struct AddressField: View {
+  let browser: SiteBrowser
+  @State private var typed: String
+  @FocusState private var focused: Bool
+
+  init(browser: SiteBrowser, typed: String) {
+    self.browser = browser
+    _typed = State(initialValue: typed)
+  }
+
+  var body: some View {
+    HStack(spacing: 8) {
+      TextField("Address", text: $typed)
+        .keyboardType(.URL)
+        .textContentType(.URL)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .submitLabel(.go)
+        .focused($focused)
+        .font(.mono(13))
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, minHeight: 36)
+        .glassEffect(Palette.glass, in: .capsule)
+        .accessibilityIdentifier("site-address")
+        .onSubmit {
+          if browser.go(typed) {
+            browser.typing = nil
+          } else {
+            browser.notice = "That isn't a web address."
+          }
+        }
+        // Typing replaces the address shown, as a browser's address bar does.
+        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) {
+          guard let field = $0.object as? UITextField else { return }
+
+          Task { field.selectAll(nil) }
+        }
+
+      Button("Cancel") {
+        browser.typing = nil
+        browser.starting = false
+      }
+      .buttonStyle(.glass)
+    }
+    .padding(.horizontal, 12)
+    .padding(.vertical, 6)
+    .onAppear { focused = true }
   }
 }
