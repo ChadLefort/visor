@@ -35,6 +35,32 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
     public let service: String?
   }
 
+  /// What a conversation calls it: its worktree's service, like `web`, or else the page's title.
+  public var name: String { owner?.service ?? title }
+
+  /// The query item a mirrored site's address signs a device in with, once; `TICKET` in
+  /// apps/app/src/server/sites/mirror.ts.
+  static let ticket = "visor-site-ticket"
+
+  /// Where `page`, one of this site's pages, is for anyone to open: its own address on Visor's
+  /// computer when the phone reached it through Visor's mirror, and never with a sign-in ticket.
+  public func shareable(_ page: URL) -> URL {
+    var clean = page
+
+    if var parts = URLComponents(url: page, resolvingAgainstBaseURL: false) {
+      let kept = (parts.percentEncodedQueryItems ?? []).filter { $0.name != Self.ticket }
+
+      parts.percentEncodedQueryItems = kept.isEmpty ? nil : kept
+      clean = parts.url ?? page
+    }
+
+    let mirrored = address.map { $0.host() == page.host() && $0.port == page.port } ?? false
+
+    guard mirrored, let local = URL(string: localUrl) else { return clean }
+
+    return local.page(of: clean)
+  }
+
   /// This site opened at `address`, one of its pages.
   public func at(_ address: URL) -> Site {
     Site(

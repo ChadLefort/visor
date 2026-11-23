@@ -57,6 +57,7 @@ const CodePanel = () => {
         onOpenFile={(path, side) => open(gitViewPath({ kind: 'change', side, path }))}
         onOpenCommit={(row) => open(gitViewPath({ kind: 'commit', id: row.id }))}
         onOpenGraph={() => open(gitViewPath({ kind: 'graph' }))}
+        onAsked={(key) => opened.push(`chat:${key}`)}
       />
     </>
   );

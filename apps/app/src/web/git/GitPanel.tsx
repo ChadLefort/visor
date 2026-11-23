@@ -35,18 +35,24 @@ type GitPanelProps = {
   changes?: ReactNode;
   /** Above the changes, like a conversation's choice of comparison. */
   changesBar?: ReactNode;
+  /** Opens the conversation Visor was asked in, for a panel with none of its own, like a Code folder's. */
+  onAsked?: (key: string) => void;
 };
 
-const useAsk = (target: GitTarget) => async (intent: 'commit' | 'resolve') => {
-  try {
-    await gitCalls(target).ask(intent);
-    toast.success(
-      intent === 'commit' ? 'Asked Visor to commit' : 'Asked Visor to resolve the conflicts',
-    );
-  } catch (error) {
-    toast.error("Couldn't ask Visor", { error });
-  }
-};
+const useAsk =
+  (target: GitTarget, onAsked?: (key: string) => void) => async (intent: 'commit' | 'resolve') => {
+    try {
+      const { key } = await gitCalls(target).ask(intent);
+
+      if (onAsked) return onAsked(key);
+
+      toast.success(
+        intent === 'commit' ? 'Asked Visor to commit' : 'Asked Visor to resolve the conflicts',
+      );
+    } catch (error) {
+      toast.error("Couldn't ask Visor", { error });
+    }
+  };
 
 type PanelBodyProps = Omit<GitPanelProps, 'tab' | 'onTab'> & {
   status: GitStatus;
@@ -62,8 +68,9 @@ const ChangesBody: FC<PanelBodyProps> = ({
   onTab,
   changes,
   changesBar,
+  onAsked,
 }) => {
-  const ask = useAsk(target);
+  const ask = useAsk(target, onAsked);
 
   return (
     <>

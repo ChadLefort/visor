@@ -168,6 +168,20 @@ final class GitTests: DemoTestCase {
     shot("git-ios-commit-files")
   }
 
+  // Asking Visor from a Code folder starts a chat there, which opens.
+  func testAskFromAFolder() throws {
+    try requireWritableDemo()
+    openFolder()
+    show("Changes")
+
+    let ask = app.buttons["Ask Visor to commit"].firstMatch
+
+    XCTAssertTrue(ask.waitForExistence(timeout: 15))
+    ask.tap()
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 20), "The chat Visor started didn't open")
+    shot("git-ios-folder-asked")
+  }
+
   func testChatGit() {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
     app.launch()

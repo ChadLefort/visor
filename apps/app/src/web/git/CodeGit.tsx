@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router';
 import type { EditorGit } from '@visor/editor/host';
 
 import { gitViewPath, parseGitView } from './git-views';
@@ -7,6 +8,7 @@ import { GitView } from './GitView';
 /** Git in the Code view, for a folder: the panel beside the code, and its views in tabs. */
 export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, showing }) => {
   const view = showing ? parseGitView(showing) : undefined;
+  const navigate = useNavigate();
 
   return (
     <GitPanel
@@ -17,6 +19,7 @@ export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, s
       onOpenCommit={(row) => onOpen(gitViewPath({ kind: 'commit', id: row.id }))}
       onOpenGraph={() => onOpen(gitViewPath({ kind: 'graph' }))}
       selectedCommit={view?.kind === 'commit' ? view.id : undefined}
+      onAsked={(key) => void navigate({ to: '/chat/$key', params: { key } })}
     />
   );
 };

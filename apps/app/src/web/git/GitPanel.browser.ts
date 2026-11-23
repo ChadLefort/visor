@@ -218,6 +218,10 @@ test('a merge stopped on conflicts waits for them, and Visor can be asked to res
   await expect
     .poll(() => backend.requests.find(({ path }) => path === '/api/git/ask')?.body)
     .toEqual({ intent: 'resolve' });
+  // A Code folder has no conversation of its own, so the one Visor was asked in opens.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
+    .toBe('chat:TEST-431');
 });
 
 test('a commit dropped on a branch previews cherry-picking it, and a branch on a remote branch a push', async ({

@@ -82,6 +82,30 @@ func aLinkToAnythingElseIsNotASite(_ link: String) throws {
   #expect(try none.verified() == nil)
 }
 
+@Test(arguments: [
+  (
+    "https://visor-mac.local:50412/board?visor-site-ticket=t&tab=2#top",
+    "http://web.proj-12.shop.localhost/board?tab=2#top"
+  ),
+  ("https://visor-mac.local:50412/?visor-site-ticket=t", "http://web.proj-12.shop.localhost/"),
+  ("https://qa.example.com/login?visor-site-ticket=t&next=%2F", "https://qa.example.com/login?next=%2F"),
+])
+func aCopiedAddressIsTheSitesOwnWithoutItsTicket(_ page: String, _ copied: String) throws {
+  let site = Site(
+    id: "web.proj-12.shop.localhost", title: "Shop",
+    address: URL(string: "https://visor-mac.local:50412/?visor-site-ticket=fresh"),
+    localUrl: "http://web.proj-12.shop.localhost/", running: true)
+
+  #expect(site.shareable(try #require(URL(string: page))).absoluteString == copied)
+}
+
+@Test func aSiteGoesByItsServiceBeforeItsTitle() {
+  let owner = Site.Owner(key: "PROJ-12", label: "PROJ-12 · Checkout", service: "web")
+
+  #expect(Site(id: "a", title: "Shop", address: nil, localUrl: "", running: true, owner: owner).name == "web")
+  #expect(Site(id: "a", title: "Shop", address: nil, localUrl: "", running: true).name == "Shop")
+}
+
 @Test func aTypedAddressWithoutASchemeOpensOverHTTPS() throws {
   let site = try #require(Site.typed("  qa.example.com/login?next=%2F \n"))
 

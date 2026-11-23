@@ -256,7 +256,7 @@ struct TicketDetailsView: View {
               ForEach(sites) { site in
                 if let address = site.address {
                   open(
-                    site.owner?.service ?? site.title, "globe", address, page: .site(site, .phone), tint: Palette.teal)
+                    site.name, "globe", address, page: .site(site, .phone), tint: Palette.teal)
                 }
               }
               if let url = external?.repository.available, url != external?.github.available {

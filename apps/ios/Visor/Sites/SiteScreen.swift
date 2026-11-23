@@ -90,7 +90,10 @@ private struct SitePage: View {
 
       Button("Reload", systemImage: "arrow.clockwise") { browser.reload() }
 
-      Button("Copy address", systemImage: "doc.on.doc") { UIPasteboard.general.url = browser.address }
+      // The page at the site's own address, which a ticket the mirror spends once would only spoil.
+      Button("Copy address", systemImage: "doc.on.doc") {
+        UIPasteboard.general.url = browser.site.shareable(browser.address)
+      }
 
       // Past the app's own link handling, which would open a site's address here again.
       Button("Open in Safari", systemImage: "safari") { UIApplication.shared.open(browser.address) }
