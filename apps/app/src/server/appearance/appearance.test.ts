@@ -99,8 +99,8 @@ test('sidebar layout choices that don’t fit are refused', () => {
     { navigation: '378', details: 412 },
     { navigation: 219, details: 412 },
     { navigation: 481, details: 412 },
-    { navigation: 378, details: 259 },
-    { navigation: 378, details: 521 },
+    { navigation: 378, details: 299 },
+    { navigation: 378, details: 641 },
     { navigation: 378.5, details: 412 },
   ]) {
     expect(() => parseAppearanceInput({ ...appearance, sidebarWidths })).toThrow();

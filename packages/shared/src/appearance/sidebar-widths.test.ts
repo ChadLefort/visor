@@ -8,6 +8,6 @@ it('bounds stored widths and reserves room for the conversation', () => {
   expect(clampSidebarWidth('navigation', -100)).toBe(220);
   expect(clampSidebarWidth('navigation', 900)).toBe(480);
   expect(clampSidebarWidth('details', 900, 302)).toBe(302);
-  expect(clampSidebarWidth('details', 450, 200)).toBe(260);
+  expect(clampSidebarWidth('details', 450, 200)).toBe(300);
   expect(clampSidebarWidth('details', 300.6)).toBe(301);
 });
