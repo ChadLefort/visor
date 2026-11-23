@@ -223,14 +223,25 @@ struct PullIcon: View {
 /// A pull request's row, opening its page, with GitHub a swipe away.
 private struct PullLink: View {
   let pull: GithubPull
+  /// Its place on the stack it's listed under.
+  var step: Int?
 
   var body: some View {
-    NavigationLink(value: Route.pull(pull.repository, pull.number)) { PullRow(pull: pull) }
-      .swipeActions {
-        if let link = URL(string: pull.url) {
-          Link(destination: link) { Label("GitHub", systemImage: "safari") }.tint(Palette.blue)
+    NavigationLink(value: Route.pull(pull.repository, pull.number)) {
+      HStack(alignment: .top, spacing: 8) {
+        if let step {
+          StackStep { Text("\(step)").font(.mono(11, weight: .bold)) }
+            .accessibilityLabel("Part \(step) of \(pull.stack?.size ?? step)")
         }
+
+        PullRow(pull: pull)
       }
+    }
+    .swipeActions {
+      if let link = URL(string: pull.url) {
+        Link(destination: link) { Label("GitHub", systemImage: "safari") }.tint(Palette.blue)
+      }
+    }
   }
 }
 
@@ -247,16 +258,7 @@ private struct StackRows: View {
 
   var body: some View {
     DisclosureGroup(isExpanded: $expanded.animation(.snappy)) {
-      ForEach(stack.pulls) { pull in
-        HStack(alignment: .top, spacing: 8) {
-          if let position = pull.stack?.position {
-            StackStep { Text("\(position)").font(.mono(11, weight: .bold)) }
-              .accessibilityLabel("Part \(position) of \(stack.size)")
-          }
-
-          PullLink(pull: pull)
-        }
-      }
+      ForEach(stack.pulls) { PullLink(pull: $0, step: $0.stack?.position) }
 
       if stack.pulls.last?.stack?.position == 1, let base = stack.pulls.last?.base {
         HStack(spacing: 8) {
@@ -311,15 +313,17 @@ struct PullRow: View {
           .font(.caption)
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
-          .truncationMode(.middle)
 
         HStack(spacing: 8) {
           Text("updated \(pull.updated.ago)")
 
           if let stack = pull.stack {
-            Label("Stack \(stack.position) of \(stack.size)", systemImage: "square.stack.3d.up")
-              .labelStyle(.titleAndIcon)
-              .accessibilityLabel("\(stack.position) of \(stack.size) in stack \(stack.number.issueReference)")
+            HStack(spacing: 3) {
+              Image(systemName: "square.stack.3d.up")
+              Text("Stack \(stack.position) of \(stack.size)")
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(stack.position) of \(stack.size) in stack \(stack.number.issueReference)")
           }
         }
         .font(.caption)

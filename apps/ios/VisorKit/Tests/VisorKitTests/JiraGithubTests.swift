@@ -184,6 +184,9 @@ private struct StackEntriesCase: Decodable {
 
 @Test func writesPullNumbersAsGitHubDoesNotAsCounts() {
   #expect(1387.issueReference == "#1387")
+}
+
+@Test func badgesOnlyAReviewThatWasAskedFor() {
   #expect(PullReview.approved.badge?.label == "Approved")
   #expect(PullReview.none.badge == nil)
 }
