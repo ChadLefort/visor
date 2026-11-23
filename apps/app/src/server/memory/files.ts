@@ -78,25 +78,31 @@ const writeMemoryFile = async ({ path, limit, name }: Place, text: string) => {
   await writeFileAtomic(path, text.trim() ? `${text.trim()}\n` : '');
 };
 
+// The memory files read as their entries. Chats can change this folder, so a link is never
+// followed: one to a secret would put it in every prompt.
+const readMemoryText = async (folder: string, file: string) => {
+  try {
+    const handle = await open(
+      placeOf(folder, file).path,
+      constants.O_RDONLY | constants.O_NOFOLLOW,
+    );
+
+    const text = (await handle.readFile('utf8').finally(() => handle.close())).trim();
+
+    return file === 'soul' ? text : joinEntries(entriesOf(text));
+  } catch (error) {
+    // A missing file or a link that isn't followed holds nothing; any other failure means the
+    // file has entries this can't see.
+    if (isMissing(error) || (error as NodeJS.ErrnoException).code === 'ELOOP') return '';
+
+    throw error;
+  }
+};
+
 export const createMemoryFiles = (folder: string) => {
   const place = (id: string) => placeOf(folder, id);
 
-  // The memory files read as their entries. Chats can change this folder, so a link is never
-  // followed: one to a secret would put it in every prompt.
-  const readText = async (file: string) => {
-    try {
-      const handle = await open(place(file).path, constants.O_RDONLY | constants.O_NOFOLLOW);
-      const text = (await handle.readFile('utf8').finally(() => handle.close())).trim();
-
-      return file === 'soul' ? text : joinEntries(entriesOf(text));
-    } catch (error) {
-      // A missing file or a link that isn't followed holds nothing; any other failure means the
-      // file has entries this can't see.
-      if (isMissing(error) || (error as NodeJS.ErrnoException).code === 'ELOOP') return '';
-
-      throw error;
-    }
-  };
+  const readText = (file: string) => readMemoryText(folder, file);
 
   // Unreadable memory is omitted from the agent's context.
   const read = (file: string) => readText(file).catch(() => '');

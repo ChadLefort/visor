@@ -43,6 +43,16 @@ const resolveAgentDefaults = async (
   return { ...settings, fast: settings.fast ?? (await readSettings()).fastMode === true };
 };
 
+// General chats live beside the database, away from every repository. Local tasks without a
+// project research there too.
+const chatWorkspace = (config: Config) => async () => {
+  const folder = profilePaths(config.database).chats;
+
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+
+  return folder;
+};
+
 // The engine and workspaces reach the Harness, and each other, once the application has opened.
 export const createWorkflow = ({
   config,
@@ -72,16 +82,6 @@ export const createWorkflow = ({
   scopes: ChatScopes;
   stageCouncil: StageCouncil;
 }) => {
-  // General chats live beside the database, away from every repository. Local tasks without a
-  // project research there too.
-  const chatFolder = profilePaths(config.database).chats;
-
-  const chatWorkspace = async () => {
-    await mkdir(chatFolder, { recursive: true, mode: 0o700 });
-
-    return chatFolder;
-  };
-
   const workspaces = createWorkspaces({
     config,
     settings: readSettings,
@@ -97,7 +97,7 @@ export const createWorkflow = ({
       resolveAgentDefaults(modelState, modelAvailability, readSettings, requested),
     defaultMode: async () => (await readSettings()).workflowDefaultMode ?? 'manual',
     workflows: async () => workflowLookup(await readSettings()),
-    chatWorkspace,
+    chatWorkspace: chatWorkspace(config),
     scopes,
     stageCouncil,
     ...(releaseRemote ? { releaseRemote } : {}),

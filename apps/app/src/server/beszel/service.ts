@@ -350,6 +350,30 @@ const settingsView = async (
  * The Beszel connector: its settings, and its systems read every minute for the Servers page, the
  * frame and Needs you. The token stays on the server; pages get numbers only.
  */
+// Every system Beszel last read, each with its CPU over the range, and the busiest containers.
+const serversOverview = async (
+  poller: Poller,
+  ranges: ReturnType<typeof createRangeReads>,
+  range: ServerRange,
+): Promise<ServersOverview> => {
+  const found = await poller.current();
+  const error = poller.error();
+
+  if (!found) return { connected: false, ...(error ? { error } : {}), range, systems: [] };
+
+  const cpu = await ranges.spark(range, found);
+
+  return {
+    connected: !error,
+    url: found.url,
+    readAt: new Date(found.readAt).toISOString(),
+    ...(error ? { error } : {}),
+    range,
+    systems: found.systems.map((system) => ({ ...system, spark: cpu(system.id) })),
+    containers: busiest(found),
+  };
+};
+
 export const openBeszel = ({
   row,
   fetch,
@@ -378,24 +402,7 @@ export const openBeszel = ({
 
       return settingsView(config, client, poller);
     },
-    overview: async (range: ServerRange): Promise<ServersOverview> => {
-      const found = await poller.current();
-      const error = poller.error();
-
-      if (!found) return { connected: false, ...(error ? { error } : {}), range, systems: [] };
-
-      const cpu = await ranges.spark(range, found);
-
-      return {
-        connected: !error,
-        url: found.url,
-        readAt: new Date(found.readAt).toISOString(),
-        ...(error ? { error } : {}),
-        range,
-        systems: found.systems.map((system) => ({ ...system, spark: cpu(system.id) })),
-        containers: busiest(found),
-      };
-    },
+    overview: (range: ServerRange) => serversOverview(poller, ranges, range),
     detail: async (id: string, range: ServerRange): Promise<ServerDetail> => {
       const found = await poller.current();
       const system = found?.systems.find((item) => item.id === id);

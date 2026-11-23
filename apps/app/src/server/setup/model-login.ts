@@ -292,6 +292,22 @@ type ModelLoginOptions = {
   signedIn?: (provider: ModelLoginProvider) => void;
 };
 
+// Providers Visor can read usage for, and the image sign-in, of those this build allows. Another one
+// shows only while the owner is signed in to it, so they can sign out.
+const offeredProviders = (
+  models: LoginRuntime,
+  allowed: ReadonlySet<string> | undefined,
+  stored: ReadonlySet<string> = new Set(),
+) =>
+  models
+    .getProviders()
+    // A custom provider from the owner's models.json can have any id; setup offers the ones its
+    // routes accept, and the rest stay in Settings, Models.
+    .filter((provider) => z.validate(ProviderIdSchema, provider.id))
+    .filter((provider) => !allowed || allowed.has(provider.id))
+    .filter((provider) => methods(provider).oauth || methods(provider).apiKey)
+    .filter((provider) => SUPPORTED.has(provider.id) || stored.has(provider.id));
+
 export const createModelLogin = ({
   runtime = freshRuntime,
   allowed,
@@ -302,23 +318,16 @@ export const createModelLogin = ({
   const session: Session = {};
   const offeredIds = allowed && new Set(allowed);
 
-  // Providers Visor can read usage for, and the image sign-in. Another one shows only while the
-  // owner is signed in to it, so they can sign out.
-  const offered = (models: LoginRuntime, stored: ReadonlySet<string> = new Set()) =>
-    models
-      .getProviders()
-      // A custom provider from the owner's models.json can have any id; setup offers the ones its
-      // routes accept, and the rest stay in Settings, Models.
-      .filter((provider) => z.validate(ProviderIdSchema, provider.id))
-      .filter((provider) => !offeredIds || offeredIds.has(provider.id))
-      .filter((provider) => methods(provider).oauth || methods(provider).apiKey)
-      .filter((provider) => SUPPORTED.has(provider.id) || stored.has(provider.id));
-
   return {
     status: async () => {
       const models = await runtime();
 
-      return loginStatus(models, (stored) => offered(models, stored), defaults, session);
+      return loginStatus(
+        models,
+        (stored) => offeredProviders(models, offeredIds, stored),
+        defaults,
+        session,
+      );
     },
     start: async (provider, method) => {
       // The last sign-in stops before anything waits, so two quick starts never share the panel.
@@ -329,7 +338,7 @@ export const createModelLogin = ({
       session.controller = controller;
 
       const models = await runtime();
-      const found = offered(models).find((item) => item.id === provider);
+      const found = offeredProviders(models, offeredIds).find((item) => item.id === provider);
 
       if (!found) throw new Error('This build of Visor signs in elsewhere.');
 

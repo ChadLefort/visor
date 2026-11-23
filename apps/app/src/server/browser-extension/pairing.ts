@@ -60,6 +60,25 @@ type State = z.infer<typeof StateSchema>;
 const unavailable = () =>
   new WorkflowControlError('unavailable', 'Extension pairing is unavailable.');
 
+const decodedCode = (code: string) => {
+  try {
+    return decodeExtensionCode(code);
+  } catch {
+    return undefined;
+  }
+};
+
+// A new pairing past the limit takes a revoked one's place; with none revoked, there's no room.
+const makeRoom = (pairings: State['pairings']) => {
+  if (pairings.length < EXTENSION_LIMITS.pairings) return;
+
+  const revokedIndex = pairings.findIndex((pairing) => pairing.revokedAt !== null);
+
+  if (revokedIndex < 0) throw unavailable();
+
+  pairings.splice(revokedIndex, 1);
+};
+
 const createRedemption = ({
   origin,
   now,
@@ -88,13 +107,7 @@ const createRedemption = ({
     if (!z.safeParse(ExtensionClientOriginSchema, extensionOrigin).success || code.length > 8192)
       return invalidCode();
 
-    const decoded = (() => {
-      try {
-        return decodeExtensionCode(code);
-      } catch {
-        return undefined;
-      }
-    })();
+    const decoded = decodedCode(code);
 
     if (!decoded || decoded.origin !== origin) return invalidCode();
 
@@ -104,13 +117,7 @@ const createRedemption = ({
 
     if (!codes) return invalidCode();
 
-    if (state.pairings.length >= EXTENSION_LIMITS.pairings) {
-      const revokedIndex = state.pairings.findIndex((pairing) => pairing.revokedAt !== null);
-
-      if (revokedIndex < 0) throw unavailable();
-
-      state.pairings.splice(revokedIndex, 1);
-    }
+    makeRoom(state.pairings);
 
     const id = randomUUID();
     const token = randomBytes(32).toString('base64url');

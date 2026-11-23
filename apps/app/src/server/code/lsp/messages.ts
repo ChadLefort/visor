@@ -190,6 +190,27 @@ const fileMessageAllowed = async (
   return path !== undefined && listed(path);
 };
 
+// Copilot's identity and folder come from the backend, never from page-supplied options.
+const copilotInitialize = (message: Message, folder: string) => {
+  const { params } = message;
+
+  return JSON.stringify({
+    ...message,
+    params: {
+      ...params,
+      initializationOptions: {
+        editorInfo: { name: 'Visor', version: packageJson.version },
+        editorPluginInfo: { name: 'visor', version: packageJson.version },
+      },
+      workspaceFolders: [{ uri: params?.rootUri, name: basename(folder) }],
+      capabilities: {
+        ...params?.capabilities,
+        workspace: { ...params?.capabilities?.workspace, workspaceFolders: true },
+      },
+    },
+  });
+};
+
 export const createMessageAdapter = (provider: LspProvider, folder: string) => {
   const settings = new Set(
     providerSettings(provider, [{ section: 'js/ts' }, { section: 'css' }, {}]).map((value) =>
@@ -218,22 +239,7 @@ export const createMessageAdapter = (provider: LspProvider, folder: string) => {
 
       if (provider !== 'copilot') return text;
 
-      // Copilot's identity and folder come from the backend, never from page-supplied options.
-      return JSON.stringify({
-        ...message,
-        params: {
-          ...params,
-          initializationOptions: {
-            editorInfo: { name: 'Visor', version: packageJson.version },
-            editorPluginInfo: { name: 'visor', version: packageJson.version },
-          },
-          workspaceFolders: [{ uri: params?.rootUri, name: basename(folder) }],
-          capabilities: {
-            ...params?.capabilities,
-            workspace: { ...params?.capabilities?.workspace, workspaceFolders: true },
-          },
-        },
-      });
+      return copilotInitialize(message, folder);
     }
 
     if (typeof method !== 'string') return undefined;

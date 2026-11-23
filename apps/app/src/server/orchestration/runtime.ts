@@ -180,6 +180,29 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
  * Stop and moves, the watcher that brings each run's reports back, and the runs other instances
  * start here.
  */
+// What the owner does to a split, each change answered with the split as it is now.
+const splitActions = (dependencies: SplitDependencies, moving: MoveDependencies) => ({
+  readSplit: (key: string) => readSplit(dependencies, key),
+  editSplit: (key: string, input: EditSplit) => editSplit(dependencies, key, input),
+  startSplit: (key: string, lines?: readonly SplitLine[]) => startSplit(dependencies, key, lines),
+  stopRun: async (key: string, run: string) => {
+    await stopRun(dependencies, key, run);
+
+    return readSplit(dependencies, key);
+  },
+  carryOnRun: async (key: string, run: string, stage: string) => {
+    await carryOnRun(dependencies, key, run, stage);
+
+    return readSplit(dependencies, key);
+  },
+  combineRuns: (key: string, input: CombineRuns) => combineRuns(dependencies, key, input),
+  moveRun: async (key: string, run: string, instance: string) => {
+    await moveRun(moving, key, run, instance);
+
+    return readSplit(dependencies, key);
+  },
+});
+
 export const createOrchestration = (options: OrchestrationOptions) => {
   const { late, modelState, readSettings, startChat } = options;
 
@@ -217,29 +240,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     cloneTask: peerRuns.cloneTask,
     tools: createOrchestrationTools(moving),
     peerRuns,
-    actions: {
-      readSplit: (key: string) => readSplit(dependencies, key),
-      editSplit: (key: string, input: EditSplit) => editSplit(dependencies, key, input),
-      startSplit: (key: string, lines?: readonly SplitLine[]) =>
-        startSplit(dependencies, key, lines),
-      stopRun: async (key: string, run: string) => {
-        await stopRun(dependencies, key, run);
-
-        return readSplit(dependencies, key);
-      },
-      carryOnRun: async (key: string, run: string, stage: string) => {
-        await carryOnRun(dependencies, key, run, stage);
-
-        return readSplit(dependencies, key);
-      },
-      combineRuns: (key: string, input: CombineRuns) => combineRuns(dependencies, key, input),
-      moveRun: async (key: string, run: string, instance: string) => {
-        await moveRun(moving, key, run, instance);
-
-        return readSplit(dependencies, key);
-      },
-      runInstances: instances.answer,
-    },
+    actions: { ...splitActions(dependencies, moving), runInstances: instances.answer },
   };
 };
 

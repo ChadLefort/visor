@@ -403,6 +403,14 @@ const DELEGATE_PARAMETERS = obj({
   ),
 });
 
+// A delegate only reads while its item's stage holds changes back.
+const stageReadOnly = async (item: StoredItem | undefined, sources: AgentSources) =>
+  Boolean(
+    item &&
+    hasStages(item) &&
+    stageRefusal(item, 'mutate', itemWorkflow(workflowLookup(await sources.settings()), item)),
+  );
+
 export const createDelegateTool = (sources: AgentSources) =>
   defineTool({
     ...toolRegistration('delegate'),
@@ -427,15 +435,7 @@ export const createDelegateTool = (sources: AgentSources) =>
 
       const spec = {
         args,
-        readOnly: Boolean(
-          item &&
-          hasStages(item) &&
-          stageRefusal(
-            item,
-            'mutate',
-            itemWorkflow(workflowLookup(await sources.settings()), item),
-          ),
-        ),
+        readOnly: await stageReadOnly(item, sources),
         owner,
         item,
         definition,

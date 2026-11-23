@@ -362,6 +362,24 @@ const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context
     item.workspaceRuntime = runtime;
   }, context);
 
+// The item works in the prepared worktree from now on, its agent too.
+const recordWorkspace = async (
+  tx: Tx,
+  id: ConversationId,
+  prepared: Pick<Awaited<ReturnType<Workspaces['prepare']>>, 'workspace' | 'branch' | 'mode'>,
+) => {
+  const current = await requireItem(tx, id);
+
+  current.workspace = prepared.workspace;
+  current.branch = prepared.branch;
+  current.workspaceRuntime = prepared.mode;
+
+  if (isChat(current)) current.workspaceMode = 'worktree';
+
+  current.updatedAt = new Date().toISOString();
+  await configure(tx, id, { cwd: prepared.workspace });
+};
+
 const prepareWorkspaceTool = (
   workspaces: () => Workspaces,
   readWorkflows: ReadWorkflows,
@@ -408,18 +426,7 @@ const prepareWorkspaceTool = (
         context,
       );
 
-      await api.commit(async (tx) => {
-        const current = await requireItem(tx, api.conversationId);
-
-        current.workspace = prepared.workspace;
-        current.branch = prepared.branch;
-        current.workspaceRuntime = prepared.mode;
-
-        if (isChat(current)) current.workspaceMode = 'worktree';
-
-        current.updatedAt = new Date().toISOString();
-        await configure(tx, api.conversationId, { cwd: prepared.workspace });
-      }, context);
+      await api.commit((tx) => recordWorkspace(tx, api.conversationId, prepared), context);
 
       return {
         output: [

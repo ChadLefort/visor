@@ -47,6 +47,23 @@ export const idleSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
  * What the home's voice satellites are doing, from Home Assistant's `assist_satellite` states, with
  * the words Visor's voice route last heard and spoke. A new listen clears them.
  */
+// What the frame shows: the active satellite's phase and the words of the latest exchange.
+const voiceSnapshot = (
+  live: HomeAssistantLive,
+  exchange: VoiceExchange | undefined,
+  at: number,
+): FrameVoice => {
+  const active = activeSatellite(live);
+
+  return {
+    phase: active?.phase ?? 'idle',
+    ...(active ? { satellite: active.name } : {}),
+    ...(exchange ? { heard: exchange.heard.slice(0, HEARD_LIMIT) } : {}),
+    ...(exchange?.reply ? { reply: exchange.reply.slice(0, REPLY_LIMIT) } : {}),
+    at: new Date(at).toISOString(),
+  };
+};
+
 export const createFrameVoice = ({
   live,
   now = Date.now,
@@ -58,17 +75,7 @@ export const createFrameVoice = ({
   let exchange: VoiceExchange | undefined;
   let at = now();
 
-  const snapshot = (): FrameVoice => {
-    const active = activeSatellite(live);
-
-    return {
-      phase: active?.phase ?? 'idle',
-      ...(active ? { satellite: active.name } : {}),
-      ...(exchange ? { heard: exchange.heard.slice(0, HEARD_LIMIT) } : {}),
-      ...(exchange?.reply ? { reply: exchange.reply.slice(0, REPLY_LIMIT) } : {}),
-      at: new Date(at).toISOString(),
-    };
-  };
+  const snapshot = () => voiceSnapshot(live, exchange, at);
 
   // When the phase or words last changed is part of what's sent, so it isn't compared.
   const announce = () => {

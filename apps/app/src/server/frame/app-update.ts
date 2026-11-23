@@ -12,6 +12,14 @@ import type { FrameAppFile } from './app-file';
 import type { FramePresence } from './presence';
 import { createFrameUpdates } from './updates';
 
+const pushOf = (app: FrameApp, reinstall: boolean): FrameUpdatePush => ({
+  versionCode: app.versionCode,
+  versionName: app.versionName,
+  size: app.size,
+  sha256: app.sha256,
+  reinstall,
+});
+
 /**
  * Sending the frame's app to paired frames: the APK Visor holds, the update event to one frame's
  * streams, the download only that frame may make, and what it reports back. Without a profile
@@ -25,14 +33,6 @@ export const createFrameAppUpdates = (
   const updates = createFrameUpdates(now);
 
   const held = async () => (await file?.held()) ?? undefined;
-
-  const pushOf = (app: FrameApp, reinstall: boolean): FrameUpdatePush => ({
-    versionCode: app.versionCode,
-    versionName: app.versionName,
-    size: app.size,
-    sha256: app.sha256,
-    reinstall,
-  });
 
   return {
     updates,

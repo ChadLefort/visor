@@ -117,6 +117,19 @@ const SWIPE_STEPS = 12;
 // A finger moves over time, so a swipe's points go a frame apart rather than all at once.
 const SWIPE_STEP_MS = 16;
 
+// The points a finger passes on its way from one to the other, its first touch not among them.
+const swipeMoves = (from: ScreenPoint, to: ScreenPoint): DeviceInput[] =>
+  Array.from({ length: SWIPE_STEPS }, (_, index) => {
+    const part = (index + 1) / SWIPE_STEPS;
+
+    return {
+      type: 'touch',
+      phase: 'move',
+      x: from.x * (1 - part) + to.x * part,
+      y: from.y * (1 - part) + to.y * part,
+    };
+  });
+
 const buttonInput = (button: DeviceButton, { platform }: Device): DeviceInput[] => {
   switch (button) {
     case 'rotate':
@@ -178,18 +191,9 @@ export const createDeviceScreens = (devices: DeviceService) => {
 
       await devices.input(id, [{ type: 'touch', phase: 'begin', ...from }]);
 
-      for (let step = 1; step <= SWIPE_STEPS; step++) {
-        const part = step / SWIPE_STEPS;
-
+      for (const move of swipeMoves(from, to)) {
         await Bun.sleep(SWIPE_STEP_MS);
-        await devices.input(id, [
-          {
-            type: 'touch',
-            phase: 'move',
-            x: from.x * (1 - part) + to.x * part,
-            y: from.y * (1 - part) + to.y * part,
-          },
-        ]);
+        await devices.input(id, [move]);
       }
 
       await devices.input(id, [{ type: 'touch', phase: 'end', ...to }]);

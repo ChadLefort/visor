@@ -8,7 +8,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { Message } from '@visor/shared/types';
 
 import { generatedImagesFolder } from '@/server/images/folder';
-import { SplitDoc } from '@/server/orchestration/documents';
+import { SplitDoc, type StoredRun } from '@/server/orchestration/documents';
 import type { Config } from '@/server/runtime/config';
 import { snapshotMessages } from '@/server/runtime/snapshot/snapshot-messages';
 import { removeMessageUploads, type Uploads } from '@/server/uploads/uploads';
@@ -94,6 +94,21 @@ export const createRemovableRuns =
 const sameKeys = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((key) => b.includes(key));
 
+// Only runs that go need to be the ones the owner saw; left behind, they're only released.
+const refuseChangedRuns = (seen: readonly string[] | undefined, going: readonly StoredRun[]) => {
+  if (
+    seen &&
+    !sameKeys(
+      seen,
+      going.map((run) => run.key),
+    )
+  )
+    throw new WorkflowControlError(
+      'stale',
+      'Its runs changed since you looked. Look again, then press Remove.',
+    );
+};
+
 /**
  * Removes a chat or task's conversation, with the files its messages carried and the images it
  * made, and with `runs` each run it split into, here and on other instances. Says which runs stayed
@@ -118,19 +133,7 @@ export const createChatRemoval = ({
     const going =
       runs && conversation ? await runsToRemove({ harness, engine }, conversation.id) : [];
 
-    // Only runs that go need to be the ones the owner saw; left behind, they're only released.
-    if (
-      runs &&
-      seen &&
-      !sameKeys(
-        seen,
-        going.map((run) => run.key),
-      )
-    )
-      throw new WorkflowControlError(
-        'stale',
-        'Its runs changed since you looked. Look again, then press Remove.',
-      );
+    if (runs) refuseChangedRuns(seen, going);
 
     await stopBrowser(key).catch(() => {
       logger.warning('Chat removal could not stop its browser.');

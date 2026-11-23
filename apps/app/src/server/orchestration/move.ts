@@ -85,6 +85,30 @@ const refuseMoving = (run: StoredRun) => {
     );
 };
 
+type SplitRuns = { runs: StoredRun[]; used: string[] };
+
+// Starts a run's move on its split, the line its new run takes included.
+const recordMove = (split: SplitRuns, key: string, move: NonNullable<StoredRun['move']>) => {
+  const stored = split.runs.find((each) => each.key === key);
+
+  if (!stored) return;
+
+  // Checked again here, so two moves asked at once can't both begin.
+  refuseMoving(stored);
+
+  stored.move = move;
+  split.used.push(move.line);
+};
+
+// Calls off a move that never began, giving back the line it took.
+const forgetMove = (split: SplitRuns, key: string, line: string) => {
+  const stored = split.runs.find((each) => each.key === key);
+
+  if (stored?.move?.line === line) delete stored.move;
+
+  split.used = split.used.filter((each) => each !== line);
+};
+
 const WRAP_UP = (to: string, token: string) =>
   `The owner is moving your part to ${to}, where a new run carries it on. Stop where you are: commit everything on your branch, then say where you got to: what is done, what is left, and anything you decided or ruled out. Don't start anything new.\n\n${moveLine(token)}`;
 
@@ -125,36 +149,20 @@ export const moveRun = async (
   // Names the wrap-up message, so no other message can finish the move or hold it up.
   const token = randomUUID();
 
-  await conversation.commit(async (tx) => {
-    const split = await tx.doc(SplitDoc, conversation.id);
-    const stored = split.runs.find((each) => each.key === run.key);
+  const move = { url: target.url, name: target.name, line, token, ...(note ? { note } : {}) };
 
-    if (!stored) return;
-
-    // Checked again here, so two moves asked at once can't both begin.
-    refuseMoving(stored);
-
-    stored.move = {
-      url: target.url,
-      name: target.name,
-      line,
-      token,
-      ...(note ? { note } : {}),
-    };
-    split.used.push(line);
-  }, dependencies.context);
+  await conversation.commit(
+    async (tx) => recordMove(await tx.doc(SplitDoc, conversation.id), run.key, move),
+    dependencies.context,
+  );
 
   // A run whose instance doesn't take the message isn't moving: nothing changes.
   await sendToRun(dependencies, key, conversation, run, WRAP_UP(target.name, token)).catch(
     async (error: unknown) => {
-      await conversation.commit(async (tx) => {
-        const split = await tx.doc(SplitDoc, conversation.id);
-        const stored = split.runs.find((each) => each.key === run.key);
-
-        if (stored?.move?.line === line) delete stored.move;
-
-        split.used = split.used.filter((each) => each !== line);
-      }, dependencies.context);
+      await conversation.commit(
+        async (tx) => forgetMove(await tx.doc(SplitDoc, conversation.id), run.key, line),
+        dependencies.context,
+      );
 
       throw error;
     },
