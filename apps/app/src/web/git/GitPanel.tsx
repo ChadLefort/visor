@@ -10,7 +10,7 @@ import type { FC, ReactNode } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { BranchRow } from './BranchRow';
-import { ChangesTab } from './ChangesTab';
+import { ChangesBar, ChangesTab } from './ChangesTab';
 import { ConflictBanner } from './ConflictBanner';
 import { type GitActions, useGitActions } from './git-actions';
 import { gitCalls, type GitSide, statusQuery } from './git-api';
@@ -33,7 +33,7 @@ type GitPanelProps = {
   selectedCommit?: string;
   /** In place of the working tree's changes, like a conversation's diff against main. */
   changes?: ReactNode;
-  /** Beside the branch on the Changes tab, like a conversation's choice of comparison. */
+  /** Above the changes, beside how they show, like a conversation's choice of comparison. */
   changesBar?: ReactNode;
   /** Opens the conversation Visor was asked in, for a panel with none of its own, like a Code folder's. */
   onAsked?: (key: string) => void;
@@ -162,9 +162,9 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) =>
       {status.data && (
         <div className="git-panel-head">
           <BranchRow status={status.data} run={actions.run} />
-          {tab === 'changes' && changesBar}
         </div>
       )}
+      {status.data && tab === 'changes' && <ChangesBar leading={changesBar} />}
       {status.isPending && <Loading label="Reading Git" />}
       {status.error && !status.data && (
         <ErrorNotice retry={() => void status.refetch()}>{errorText(status.error)}</ErrorNotice>

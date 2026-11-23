@@ -30,6 +30,18 @@ const LayoutToggle: FC<LayoutToggleProps> = ({ layout }) => (
   </span>
 );
 
+/** Whether changes show as a tree or a list, with `leading` before it, like a chat's comparison. */
+export const ChangesBar: FC<{ leading?: ReactNode }> = ({ leading }) => {
+  const { layout } = useStore(changesLayout);
+
+  return (
+    <div className="git-changes-bar">
+      {leading}
+      <LayoutToggle layout={layout} />
+    </div>
+  );
+};
+
 type SideHeadingProps = {
   side: GitSide;
   count: number;
@@ -87,7 +99,6 @@ export const ScopeChanges: FC<ScopeChangesProps> = ({ compared, files, onOpen })
 
   return (
     <div className="git-changes" data-layout={layout}>
-      <LayoutToggle layout={layout} />
       {layout === 'tree' ? (
         <ChangeTree
           key={files.map((file) => file.path).join('\n')}
@@ -124,7 +135,6 @@ export const ChangesTab: FC<ChangesTabProps> = ({ status, run, onOpen, onHistory
 
   return (
     <div className="git-changes" data-layout={layout}>
-      <LayoutToggle layout={layout} />
       {layout === 'tree' ? (
         <ChangeTree
           key={[...paths('staged'), '|', ...paths('unstaged')].join('\n')}

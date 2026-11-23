@@ -341,10 +341,17 @@
   min-height: 0;
 }
 
+/* How changes show, and in a chat what they're compared with, in one row over them. */
+.git-changes-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) 0;
+}
+
 .git-layout-toggle {
   display: flex;
-  justify-content: flex-end;
-  padding: var(--space-1) var(--space-3) 0;
+  margin-left: auto;
 }
 
 .git-layout-toggle [aria-pressed='true'] {
