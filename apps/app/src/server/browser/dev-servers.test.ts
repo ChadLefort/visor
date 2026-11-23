@@ -4,6 +4,7 @@ import {
   iconAddress,
   listeningPorts,
   pageTitle,
+  probePort,
   probeRoute,
   proxyDashboard,
   proxyRoutes,
@@ -167,4 +168,32 @@ test('leaves out a proxied name whose server is stopped', async () => {
 
   request.mockRejectedValueOnce(new TypeError('Unable to connect'));
   expect(await probeRoute(route, signal, request)).toBeUndefined();
+});
+
+// Another Visor, like an agent's demo, answers its page titled Visor and Visor's own app manifest.
+const visorAnswers = (manifest: Response) =>
+  mock(async (url: string, _init: RequestInit) =>
+    url.endsWith('/manifest.webmanifest')
+      ? manifest
+      : new Response('<title>Visor</title>', { headers: { 'content-type': 'text/html' } }),
+  );
+
+test('leaves out another Visor on a port or behind the proxy, by its manifest, not its title alone', async () => {
+  const signal = new AbortController().signal;
+  // Nothing listens here, so the page's icon doesn't load.
+  const port = { port: 45_999, command: 'bun', host: '127.0.0.1' };
+  const manifest = () => Response.json({ name: 'Visor', short_name: 'Visor', start_url: '/' });
+
+  expect(await probePort(port, signal, visorAnswers(manifest()))).toBeUndefined();
+  expect(
+    await probeRoute({ host: 'visor.aperture.localhost' }, signal, visorAnswers(manifest())),
+  ).toBeUndefined();
+
+  // A site that only shares the name stays.
+  const namesake = visorAnswers(new Response('Not found', { status: 404 }));
+
+  expect(await probePort(port, signal, namesake)).toMatchObject({ port: 45_999, title: 'Visor' });
+  expect(
+    await probePort(port, signal, visorAnswers(Response.json({ name: 'Aperture Science' }))),
+  ).toMatchObject({ title: 'Visor' });
 });

@@ -142,24 +142,60 @@ const describePage = async (response: Response, url: string, signal: AbortSignal
   return { url, title: pageTitle(html), ...(loads ? { icon } : {}) };
 };
 
-// A page to open counts; an API, a database or a socket that doesn't speak HTTP drops out.
-const probe = async ({ port, command, host }: Listening, signal: AbortSignal) => {
+const VisorManifestSchema = z.object({ name: z.literal('Visor'), short_name: z.literal('Visor') });
+
+/**
+ * Another Visor on this machine, like an agent's demo or a backend built from another checkout,
+ * which isn't a site of the owner's: its page is titled Visor, and it answers with Visor's app
+ * manifest, which every Visor serves before anyone signs in. The title alone could be anyone's.
+ */
+const isVisor = async (title: string, ask: (path: string) => Promise<Response>) => {
+  if (title !== 'Visor') return false;
+
   try {
-    const response = await fetch(`http://${host}:${port}/`, {
+    const response = await ask('/manifest.webmanifest');
+
+    if (!response.ok) {
+      await response.body?.cancel();
+
+      return false;
+    }
+
+    return VisorManifestSchema.safeParse(await response.json()).success;
+  } catch {
+    // One that won't say is treated as anyone's.
+
+    return false;
+  }
+};
+
+/**
+ * A local port's server when it serves a page to open; an API, a database, a socket that doesn't
+ * speak HTTP, or another Visor drops out.
+ */
+export const probePort = async (
+  { port, command, host }: Listening,
+  signal: AbortSignal,
+  request: Request = fetch,
+): Promise<DevServer | undefined> => {
+  const ask = (path: string) =>
+    request(`http://${host}:${port}${path}`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]),
       redirect: 'manual',
       headers: { accept: 'text/html' },
     });
 
+  try {
+    const response = await ask('/');
     const redirect = response.status >= 300 && response.status < 400;
 
     if (!redirect && !servesPage(response)) return undefined;
 
-    return {
-      port,
-      command,
-      ...(await describePage(response, `http://localhost:${port}/`, signal)),
-    };
+    const page = await describePage(response, `http://localhost:${port}/`, signal);
+
+    if (await isVisor(page.title, ask)) return undefined;
+
+    return { port, command, ...page };
   } catch {
     // Only responding local web servers belong in discovery results.
 
@@ -315,12 +351,12 @@ export const probeRoute = async (
       return undefined;
     }
 
-    return {
-      port: 80,
-      command: 'traefik',
-      ...(service ? { service } : {}),
-      ...(await describePage(response, `http://${host}/`, signal)),
-    };
+    const page = await describePage(response, `http://${host}/`, signal);
+
+    if (await isVisor(page.title, (path) => askProxy(host, path, signal, request)))
+      return undefined;
+
+    return { port: 80, command: 'traefik', ...(service ? { service } : {}), ...page };
   } catch {
     // A proxy that stopped since it listed the route has nothing to offer for it.
 
@@ -367,7 +403,7 @@ export const listDevServers = async (signal: AbortSignal): Promise<DevServer[]> 
   const [dashboard, proxied, direct] = await Promise.all([
     proxyDashboard(signal),
     Promise.all(routes.map((route) => probeRoute(route, signal))),
-    Promise.all(ports.map((port) => probe(port, signal))),
+    Promise.all(ports.map((port) => probePort(port, signal))),
   ]);
 
   // A server the proxy reaches is listed under its proxy name, not again under its port.
