@@ -35,7 +35,7 @@ struct NewChatComposer: View {
           chips: chips, send: send
         )
         .disabled(sending)
-        .environment(\.composerCaret) { app.newChatCaret = CaretSpot(across: $0) }
+        .environment(\.composerCaret) { app.homeEye.follow($0) }
         // The tab bar's edges, measured on an iPhone 17.
         .padding(.horizontal, SentinelButton.inset)
         .padding(.bottom, 8)

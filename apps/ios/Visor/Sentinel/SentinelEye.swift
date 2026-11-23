@@ -12,7 +12,9 @@ final class SentinelEye {
   @ObservationIgnored private var resting: Task<Void, Never>?
 
   /// How far the pupil looks, in mark pixels, keeping it inside the lens.
-  static var reach: CGFloat { CGFloat(TypingPace.reach) }
+  static let reach: CGFloat = 3
+  /// How far it looks reading, down and either side, a pixel short of the scan's reach on the web.
+  private static var readReach: CGFloat { CGFloat(TypingPace.reach) }
   private static let step = Duration.milliseconds(50)
 
   var still: Bool { UIAccessibility.isReduceMotionEnabled }
@@ -47,7 +49,7 @@ final class SentinelEye {
     guard !still, letters > 0 else { return }
 
     for letter in 0..<letters {
-      look(CGFloat(TypingPace.column(across: Double(letter) / Double(max(1, letters - 1)))), Self.reach)
+      look(CGFloat(TypingPace.column(across: Double(letter) / Double(max(1, letters - 1)))), Self.readReach)
       try? await Task.sleep(for: TypingPace.letter)
 
       // The owner's typing takes the eye from the greeting.
@@ -62,7 +64,7 @@ final class SentinelEye {
   /// Looks down at the owner's caret `across` the line they type, from 0 at its start to 1 at its end,
   /// and back up once they pause, as the web's `watchTyping` does.
   func follow(_ across: Double) {
-    look(CGFloat(TypingPace.column(across: across)), Self.reach)
+    look(CGFloat(TypingPace.column(across: across)), Self.readReach)
     resting?.cancel()
     resting = Task { @MainActor [weak self] in
       do {

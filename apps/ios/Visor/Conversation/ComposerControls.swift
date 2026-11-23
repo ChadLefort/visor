@@ -139,14 +139,8 @@ struct ComposerCard<Chips: View>: View {
   private func reportCaret() {
     guard let caretMoved, focused.wrappedValue, case .selection(let range) = selection?.indices else { return }
 
-    // The UIKit faces of the field's `.body` and `.mono(16)`, which scale with the text size alike.
-    let font =
-      mono
-      ? UIFontMetrics(forTextStyle: .body).scaledFont(
-        for: UIFont(name: Fonts.monoFace, size: 16) ?? .monospacedSystemFont(ofSize: 16, weight: .regular))
-      : .preferredFont(forTextStyle: .body)
-
-    caretMoved(ComposerCaret.across(text, caret: range.upperBound, font: font, width: fieldWidth))
+    caretMoved(
+      ComposerCaret.across(text, caret: range.upperBound, font: .preferredFont(forTextStyle: .body), width: fieldWidth))
   }
 
   private func icon(_ glyph: ComposerGlyph, _ label: String, tint: Color, _ action: @escaping () -> Void) -> some View {

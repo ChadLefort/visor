@@ -4,7 +4,8 @@ import { eyeOf, readAlong } from '@/web/shared/sentinel-eye';
 
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
-// The pupil's column for where the caret sits across the composer. The editor keeps the page's selection on its caret, so the selection's box is the caret's.
+// The pupil's column for where the caret sits across the composer. The editor keeps the page's
+// selection on its caret, so the selection's box is the caret's.
 const caretColumn = (content: Element) => {
   const selection = getSelection();
   const caret = selection?.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : undefined;

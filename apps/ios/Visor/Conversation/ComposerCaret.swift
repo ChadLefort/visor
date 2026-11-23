@@ -2,16 +2,9 @@ import SwiftUI
 import UIKit
 
 extension EnvironmentValues {
-  /// Hears where a composer's caret sits across its line as the owner types or moves it, from 0 at
-  /// the line's start to 1 at its end.
+  /// Hears where a message composer's caret sits across its line as the owner types or moves it, from 0
+  /// at the line's start to 1 at its end.
   @Entry var composerCaret: ((Double) -> Void)?
-}
-
-/// Where the owner's caret last sat across the new chat composer's line, for Home's Sentinel to
-/// follow. Each move is its own, so the same spot twice still counts as typing.
-struct CaretSpot: Equatable {
-  let across: Double
-  let moved = UUID()
 }
 
 enum ComposerCaret {
