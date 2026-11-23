@@ -61,7 +61,8 @@ struct GitHistoryRow: View {
         Text(row.subject).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
 
         HStack(spacing: 6) {
-          ForEach(row.pills, id: \.self) { GitPillView(pill: $0) }
+          ForEach(row.pills.prefix(2), id: \.self) { GitPillView(pill: $0) }
+          if row.pills.count > 2 { Text("+\(row.pills.count - 2)").font(.mono(10)).foregroundStyle(Palette.dim) }
           Text(byline).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
         }
       }

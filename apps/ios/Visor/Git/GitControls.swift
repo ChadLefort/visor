@@ -14,11 +14,19 @@ struct GitBranchRow: View {
     } label: {
       HStack(spacing: 10) {
         Image(systemName: "arrow.triangle.branch").foregroundStyle(Palette.accent)
-        Text(status.branch ?? status.head.map { "Detached at \(String($0.prefix(7)))" } ?? "No commits yet")
-          .font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.middle)
-        Spacer(minLength: 8)
-        if let upstream = status.upstream { GitDistanceBadge(distance: upstream, label: nil) }
-        if let main = status.main { GitDistanceBadge(distance: main, label: main.name) }
+
+        VStack(alignment: .leading, spacing: 4) {
+          Text(status.branch ?? status.head.map { "Detached at \(String($0.prefix(7)))" } ?? "No commits yet")
+            .font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.middle)
+
+          HStack(spacing: 6) {
+            if let upstream = status.upstream { GitDistanceBadge(distance: upstream, label: upstream.name) }
+            if let main = status.main { GitDistanceBadge(distance: main, label: main.name) }
+          }
+        }
+
+        Spacer(minLength: 0)
+        Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Palette.dim)
       }
       .contentShape(.rect)
     }
@@ -38,11 +46,11 @@ struct GitBranchRow: View {
 /// Commits a branch has that another hasn't, and the other way round.
 struct GitDistanceBadge: View {
   let distance: GitDistance
-  let label: String?
+  let label: String
 
   var body: some View {
     HStack(spacing: 4) {
-      if let label { Text(label).foregroundStyle(Palette.dim) }
+      Text(label).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
       Text("↑\(distance.ahead)")
       Text("↓\(distance.behind)")
     }

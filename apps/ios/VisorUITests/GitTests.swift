@@ -42,15 +42,10 @@ final class GitTests: DemoTestCase {
 
     let path = String(unstaged.identifier.dropFirst("unstaged:".count))
 
-    unstaged.tap()
-    XCTAssertTrue(
-      app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The file's diff never said it's hosted")
-    shot("git-ios-file")
-    app.navigationBars.buttons.element(boundBy: 0).tap()
-
     try requireWritableDemo()
 
     unstaged.swipeRight()
+    if app.buttons["Stage"].waitForExistence(timeout: 2) { app.buttons["Stage"].tap() }
     XCTAssertTrue(app.buttons["staged:\(path)"].waitForExistence(timeout: 10), "Swiping didn't stage the file")
     shot("git-ios-staged")
 
@@ -59,8 +54,24 @@ final class GitTests: DemoTestCase {
     app.typeText("TEST-431: Stage from the phone")
     shot("git-ios-commit")
     app.buttons["Commit"].firstMatch.tap()
-    XCTAssertTrue(app.otherElements["git-undo"].waitForExistence(timeout: 15), "Committing showed no undo")
+    XCTAssertTrue(
+      app.descendants(matching: .any)["git-undo"].buttons["Undo"].waitForExistence(timeout: 15),
+      "Committing showed no undo")
     shot("git-ios-undo")
+  }
+
+  func testFileDiff() {
+    openFolder()
+    show("Changes")
+
+    let unstaged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'unstaged:'")).firstMatch
+
+    XCTAssertTrue(unstaged.waitForExistence(timeout: 15))
+    unstaged.tap()
+    XCTAssertTrue(
+      app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The file's diff never said it's hosted")
+    XCTAssertTrue(app.buttons["Stage file"].exists)
+    shot("git-ios-file")
   }
 
   func testHistory() {
