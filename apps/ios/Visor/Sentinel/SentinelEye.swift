@@ -11,9 +11,7 @@ final class SentinelEye {
   /// Waits for the owner's typing to pause, then looks back up.
   @ObservationIgnored private var resting: Task<Void, Never>?
 
-  /// How far the pupil looks, in mark pixels, keeping it inside the lens.
-  static let reach: CGFloat = 3
-  /// How far it looks reading, down and either side, a pixel short of the scan's reach on the web.
+  private static var reach: Int { SentinelLook.reach }
   private static var readReach: CGFloat { CGFloat(TypingPace.reach) }
   private static let step = Duration.milliseconds(50)
 
@@ -84,7 +82,7 @@ final class SentinelEye {
       await Self.scan { look($0, 0) }
     } else {
       while !Task.isCancelled {
-        look(CGFloat(Int.random(in: -3...3)), CGFloat(Int.random(in: -2...2)))
+        look(CGFloat(Int.random(in: -Self.reach...Self.reach)), CGFloat(Int.random(in: -2...2)))
         try? await Task.sleep(for: .milliseconds(Int.random(in: 500...1300)))
       }
     }
@@ -98,7 +96,7 @@ final class SentinelEye {
     var side: CGFloat = -1
 
     while !Task.isCancelled {
-      look(side * reach)
+      look(side * CGFloat(reach))
       side = -side
       try? await Task.sleep(for: .milliseconds(700))
     }

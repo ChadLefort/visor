@@ -62,7 +62,7 @@
         ).id
       else { return }
 
-      let reach = Int(SentinelEye.reach)
+      let reach = SentinelLook.reach
 
       // Found by its id where it's used, since an activity can't be sent between threads.
       Task.detached {

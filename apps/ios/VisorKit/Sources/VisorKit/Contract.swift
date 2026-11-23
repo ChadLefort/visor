@@ -32,6 +32,7 @@ struct Contract: Decodable, Sendable {
   let snooze: SnoozeRules
   let greetingHours: GreetingHours
   let typing: TypingPace
+  let look: SentinelLook
   let liveActivity: LiveActivityRules
   let badgeInk: BadgeInk
   let burdenTones: [String: String]
@@ -118,6 +119,15 @@ public struct TypingPace: Decodable, Sendable {
 
     return Int((-reach + 2 * reach * min(1, max(0, across)) + 0.5).rounded(.down))
   }
+}
+
+/// How far Sentinel's pupil looks either side as it scans and glances around, as the web's loader and
+/// the site's Sentinel do.
+public struct SentinelLook: Decodable, Sendable {
+  let reach: Int
+
+  /// In mark pixels.
+  public static var reach: Int { Contract.shared.look.reach }
 }
 
 /// One tone of the Sentinel mark: its colour, or none for the eye, which glows in the accent,

@@ -1,5 +1,4 @@
-/** How far the pupil may move from centre, in the mark's own pixels. */
-const REACH = 3;
+import { SENTINEL_REACH } from '@visor/brand/intro';
 
 export type Look = { x: number; y: number };
 
@@ -11,7 +10,7 @@ export const lookToward = (from: Look, to: Look): Look => {
 
   if (distance < 24) return { x: 0, y: 0 };
 
-  const reach = Math.min(REACH, distance / 120);
+  const reach = Math.min(SENTINEL_REACH, distance / 120);
 
   return { x: Math.round((dx / distance) * reach), y: Math.round((dy / distance) * reach) };
 };

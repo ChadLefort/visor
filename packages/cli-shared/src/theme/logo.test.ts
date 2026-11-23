@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { INTRO_MS } from '@visor/brand/intro';
+import { INTRO_MS, SCAN_MS } from '@visor/brand/intro';
 
 import { currentColors } from '~/theme/colors';
 import { halfBlocks, introPixels, markPixels, scanEye } from '~/theme/logo';
@@ -55,19 +55,19 @@ it('moves only the eye, a whole pixel at a time', () => {
   expect(shell(left)).toEqual(shell(centre));
 });
 
-it("scans like the app's loader: left, right, then back to centre over 2.4 seconds", () => {
-  const path = Array.from({ length: 24 }, (_, step) => scanEye(step * 100, 16));
+it("scans like the app's loader: left, right, then back to centre", () => {
+  const path = Array.from({ length: SCAN_MS / 100 }, (_, step) => scanEye(step * 100, 16));
 
   expect(path[0]).toBe(0);
   expect(Math.min(...path)).toBe(-3);
   expect(Math.max(...path)).toBe(3);
   expect(path.indexOf(-3)).toBeLessThan(path.indexOf(3));
   expect(path.at(-1)).toBe(0);
-  expect(scanEye(2400, 16)).toBe(0);
+  expect(scanEye(SCAN_MS, 16)).toBe(0);
   // Even the pane loader's smallest size looks both ways.
-  expect(new Set(Array.from({ length: 24 }, (_, step) => scanEye(step * 100, 8)))).toEqual(
-    new Set([-1, 0, 1]),
-  );
+  expect(
+    new Set(Array.from({ length: SCAN_MS / 100 }, (_, step) => scanEye(step * 100, 8))),
+  ).toEqual(new Set([-1, 0, 1]));
 });
 
 it('shows the mark whole, lights the eye with a flicker, then looks around once', () => {

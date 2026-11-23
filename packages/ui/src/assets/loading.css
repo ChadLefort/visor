@@ -95,58 +95,46 @@
  * where the launch image draws it.
  */
 .scanning .sentinel-pupil {
-  animation: sentinel-scan 2.4s step-end infinite;
+  animation: sentinel-scan 2s step-end infinite;
 }
 @keyframes sentinel-scan {
   0% {
     translate: 0;
   }
-  4.167% {
+  5% {
     translate: -1px;
   }
-  8.333% {
+  10% {
     translate: -2px;
   }
-  12.5% {
+  15% {
     translate: -3px;
-  }
-  16.667% {
-    translate: -4px;
   }
   25% {
-    translate: -3px;
-  }
-  29.167% {
     translate: -2px;
   }
-  33.333% {
+  30% {
     translate: -1px;
   }
-  37.5% {
+  35% {
     translate: 0;
   }
-  41.667% {
+  40% {
     translate: 1px;
   }
-  45.833% {
+  45% {
     translate: 2px;
   }
   50% {
     translate: 3px;
   }
-  54.167% {
-    translate: 4px;
-  }
-  62.5% {
-    translate: 3px;
-  }
-  66.667% {
+  60% {
     translate: 2px;
   }
-  70.833% {
+  65% {
     translate: 1px;
   }
-  75% {
+  70% {
     translate: 0;
   }
 }

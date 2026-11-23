@@ -2,7 +2,7 @@
 // web, and copies the app's fonts from the design system: `bun tooling/ios-contract.ts`.
 import { join } from 'node:path';
 
-import { IDLE_MS, LETTER_MS, READ_REACH } from '@visor/brand/intro';
+import { IDLE_MS, LETTER_MS, READ_REACH, SENTINEL_REACH } from '@visor/brand/intro';
 import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
 import {
   BADGE_INK,
@@ -220,6 +220,7 @@ export const iosContract = () =>
       snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
       greetingHours: GREETING_HOURS,
       typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
+      look: { reach: SENTINEL_REACH },
       liveActivity: {
         dismissS: LIVE_ACTIVITY_DISMISS_S,
         limits: LIVE_ACTIVITY_LIMITS,
