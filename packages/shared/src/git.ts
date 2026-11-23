@@ -2,20 +2,9 @@
 // action loses, whether it conflicts and what undo restores. Clients only draw what these carry.
 import * as z from 'zod/mini';
 
-export const GIT_API_ROOT = '/api/git';
+import type { PaletteKey } from './appearance/themes';
 
-export const GIT_API_PATHS = {
-  status: '/status',
-  file: '/file',
-  graph: '/graph',
-  refs: '/refs',
-  commit: '/commit',
-  commitFile: '/commit/file',
-  preview: '/preview',
-  action: '/action',
-  undo: '/undo',
-  resolve: '/resolve',
-} as const;
+export const GIT_API_ROOT = '/api/git';
 
 /**
  * Which checkout a request means: a conversation's, by its key, or a folder the Code view lists, by
@@ -151,6 +140,24 @@ export const GitCommitSummarySchema = z.object({
 
 export type GitCommitSummary = z.infer<typeof GitCommitSummarySchema>;
 
+/** The graph's lane palette, in the order lines take it; each is a theme palette colour. */
+export const GIT_LANE_COLORS = [
+  'blue',
+  'green',
+  'orange',
+  'purple',
+  'teal',
+  'yellow',
+  'red',
+  'cyan',
+] as const satisfies readonly PaletteKey[];
+
+export type GitLaneColor = (typeof GIT_LANE_COLORS)[number];
+
+/** The most lanes a graph page draws, and how many it draws when a client doesn't say. */
+export const GIT_MAX_LANES = 50;
+export const GIT_DEFAULT_LANES = 12;
+
 /**
  * A line in a graph row between two lanes: the top half runs from the row's top edge to its middle,
  * the bottom half from its middle to its bottom edge. `color` stays with a line of history from row
@@ -160,7 +167,7 @@ export const GitSegmentSchema = z.object({
   from: z.number(),
   to: z.number(),
   half: z.enum(['top', 'bottom']),
-  color: z.number(),
+  color: z.enum(GIT_LANE_COLORS),
 });
 
 export type GitSegment = z.infer<typeof GitSegmentSchema>;
@@ -172,7 +179,7 @@ export type GitSegment = z.infer<typeof GitSegmentSchema>;
 export const GitGraphRowSchema = z.object({
   ...GitCommitSummarySchema.shape,
   lane: z.number(),
-  color: z.number(),
+  color: z.enum(GIT_LANE_COLORS),
   segments: z.array(GitSegmentSchema),
   hidden: z.number(),
 });
@@ -182,8 +189,13 @@ export type GitGraphRow = z.infer<typeof GitGraphRowSchema>;
 /** This branch with its upstream and the default branch, or every branch, remote and tag. */
 export const GIT_GRAPH_SCOPES = ['branch', 'all'] as const;
 
+/** `lanes` caps the columns, the overflow column included; a page asked for by cursor keeps its first page's. */
 export const GitGraphQuerySchema = z.object({
   scope: z._default(z.enum(GIT_GRAPH_SCOPES), 'branch'),
+  lanes: z._default(
+    z.coerce.number().check(z.int(), z.minimum(2), z.maximum(GIT_MAX_LANES)),
+    GIT_DEFAULT_LANES,
+  ),
   cursor: z.optional(z.string().check(z.maxLength(200))),
 });
 
@@ -322,7 +334,8 @@ export const GitPreviewSchema = z.object({
   conflicts: z.optional(z.array(z.string())),
   undoable: z.boolean(),
   confirm: z.optional(z.string()),
-  alternatives: z.array(GitActionSchema),
+  /** Each with a short label for a menu, like "Rebase onto upstream". */
+  alternatives: z.array(z.object({ label: z.string(), action: GitActionSchema })),
 });
 
 export type GitPreview = z.infer<typeof GitPreviewSchema>;
@@ -387,5 +400,39 @@ export const GitUndoRequestSchema = z.object({
   override: z._default(z.boolean(), false),
 });
 
-/** The conversation asked to resolve the conflicts: the panel's own, or a chat started for them. */
-export const GitResolveResultSchema = z.object({ key: z.string() });
+export const GIT_ASK_INTENTS = ['commit', 'resolve'] as const;
+
+/** Asks Visor to commit the changes, or to resolve the conflicts, in the target's checkout. */
+export const GitAskSchema = z.object({ intent: z.enum(GIT_ASK_INTENTS) });
+
+/** The conversation asked: a chat's own, or for a Code folder, a chat started in it. */
+export const GitAskResultSchema = z.object({ key: z.string() });
+
+const route = <Method extends 'GET' | 'POST'>(method: Method, path: string) =>
+  ({ method, path: `${GIT_API_ROOT}${path}` }) as const;
+
+/**
+ * Every route, its method, and what it reads and answers. Each also takes a GitTarget in its query.
+ * `409` from graph means its cursor is gone or its refs moved, so the graph starts again.
+ */
+export const GIT_ROUTES = {
+  status: { ...route('GET', '/status'), answer: GitStatusSchema },
+  file: { ...route('GET', '/file'), query: GitFileQuerySchema, answer: GitFileDiffSchema },
+  graph: { ...route('GET', '/graph'), query: GitGraphQuerySchema, answer: GitGraphPageSchema },
+  refs: { ...route('GET', '/refs'), query: GitRefsQuerySchema, answer: GitRefsPageSchema },
+  commit: { ...route('GET', '/commit'), query: GitCommitQuerySchema, answer: GitCommitSchema },
+  commitFile: {
+    ...route('GET', '/commit/file'),
+    query: GitCommitFileQuerySchema,
+    answer: GitFileDiffSchema,
+  },
+  preview: { ...route('POST', '/preview'), body: GitActionSchema, answer: GitPreviewSchema },
+  action: {
+    ...route('POST', '/action'),
+    body: GitActionRequestSchema,
+    answer: GitActionResultSchema,
+  },
+  undoList: { ...route('GET', '/undo'), answer: GitUndoListSchema },
+  undo: { ...route('POST', '/undo'), body: GitUndoRequestSchema, answer: GitActionResultSchema },
+  ask: { ...route('POST', '/ask'), body: GitAskSchema, answer: GitAskResultSchema },
+} as const;

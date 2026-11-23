@@ -5818,6 +5818,64 @@
     "done": "green",
     "stopped": "red"
   },
+  "git": {
+    "laneColors": [
+      "blue",
+      "green",
+      "orange",
+      "purple",
+      "teal",
+      "yellow",
+      "red",
+      "cyan"
+    ],
+    "routes": {
+      "status": {
+        "method": "GET",
+        "path": "/api/git/status"
+      },
+      "file": {
+        "method": "GET",
+        "path": "/api/git/file"
+      },
+      "graph": {
+        "method": "GET",
+        "path": "/api/git/graph"
+      },
+      "refs": {
+        "method": "GET",
+        "path": "/api/git/refs"
+      },
+      "commit": {
+        "method": "GET",
+        "path": "/api/git/commit"
+      },
+      "commitFile": {
+        "method": "GET",
+        "path": "/api/git/commit/file"
+      },
+      "preview": {
+        "method": "POST",
+        "path": "/api/git/preview"
+      },
+      "action": {
+        "method": "POST",
+        "path": "/api/git/action"
+      },
+      "undoList": {
+        "method": "GET",
+        "path": "/api/git/undo"
+      },
+      "undo": {
+        "method": "POST",
+        "path": "/api/git/undo"
+      },
+      "ask": {
+        "method": "POST",
+        "path": "/api/git/ask"
+      }
+    }
+  },
   "runs": {
     "labels": {
       "working": "Working",

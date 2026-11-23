@@ -17,6 +17,7 @@ import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
+import { GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
 import { GREETING_HOURS } from '@visor/shared/greeting';
@@ -127,6 +128,14 @@ const jiraInterval = () => {
   return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
 };
 
+// The Git panel's lane palette, and each route's method and path.
+const git = () => ({
+  laneColors: GIT_LANE_COLORS,
+  routes: Object.fromEntries(
+    Object.entries(GIT_ROUTES).map(([name, { method, path }]) => [name, { method, path }]),
+  ),
+});
+
 // How the link picker and file mentions search as the owner types.
 const search = () => ({
   waitMs: SEARCH_WAIT,
@@ -234,6 +243,7 @@ export const iosContract = () =>
       badgeInk: BADGE_INK,
       burdenTones: BURDEN_TONES,
       stageColors: STAGE_COLORS,
+      git: git(),
       runs: { labels: RUN_STATE_LABELS, waiting: RUN_WAITING_WORDS },
       serverStatuses: ServerStatusSchema.options,
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
