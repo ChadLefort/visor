@@ -111,8 +111,7 @@ test("dragging the branch's pill onto another branch offers what it can do, then
 }) => {
   const backend = await open(page, openFixture, '?tab=history');
 
-  const pill = (name: string) =>
-    panel(page).locator('.git-pill', { hasText: new RegExp(`^${name}$`) });
+  const pill = (name: string) => panel(page).locator(`.git-pill[title="${name}"]`);
 
   await drag(page, pill('TEST-431-add-greeting-banner'), pill('TEST-433-sign-in-copy'));
   await page.getByRole('button', { name: 'Rebase onto TEST-433-sign-in-copy' }).click();
@@ -227,8 +226,7 @@ test('a commit dropped on a branch previews cherry-picking it, and a branch on a
 }) => {
   const backend = await open(page, openFixture, '?tab=history');
 
-  const pill = (name: string) =>
-    panel(page).locator('.git-pill', { hasText: new RegExp(`^${name}$`) });
+  const pill = (name: string) => panel(page).locator(`.git-pill[title="${name}"]`);
 
   await drag(
     page,
@@ -251,4 +249,35 @@ test('a commit dropped on a branch previews cherry-picking it, and a branch on a
     },
     { kind: 'push', branch: 'TEST-431-add-greeting-banner', remote: 'origin', force: false },
   ]);
+});
+
+test('rows keep to their width: two labels at most, the subject always showing', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?view=/git/graph&tab=history');
+  await expect(page.locator('.git-graph-view .git-graph-row').first()).toBeVisible();
+
+  const overflows = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>('.git-graph-row')).flatMap((row) => {
+      const edge = row.getBoundingClientRect().right;
+      const title = row.querySelector<HTMLElement>('.git-graph-title');
+
+      const parts = Array.from(
+        row.querySelectorAll<HTMLElement>('.git-graph-meta > *, .git-graph-author'),
+      );
+
+      const shown = row.querySelectorAll('.git-pill:not([data-kind="more"])').length;
+
+      return [
+        ...parts
+          .filter((part) => part.getBoundingClientRect().right > edge + 1)
+          .map(() => 'past the edge'),
+        ...(title && title.getBoundingClientRect().width < 60 ? ['subject squeezed'] : []),
+        ...(shown > 2 ? ['more than two labels'] : []),
+      ];
+    }),
+  );
+
+  expect(overflows).toEqual([]);
 });

@@ -4,6 +4,7 @@ import { type DragEvent, type FC, use, useRef } from 'react';
 import { type DropItem, isTextDropItem, useDrag, useDrop } from 'react-aria-components';
 
 import { BRANCH_TYPE, COMMIT_TYPE, type Dragged, GraphDropsContext, pillDrop } from './graph-drops';
+import { middleOut, rowPills } from './pill-row';
 
 const ICONS = { branch: GitBranch, remote: Cloud, tag: Tag } as const;
 
@@ -88,7 +89,32 @@ export const Pill: FC<PillProps> = ({ pill }) => {
       title={pill.name}
     >
       <Icon size={11} aria-hidden="true" />
-      {pill.name}
+      <span className="git-pill-name">{middleOut(pill.name)}</span>
     </span>
+  );
+};
+
+type RowPillsProps = { pills: readonly GitPill[] };
+
+/** A row's first two labels, and how many more it has, named in the tooltip. */
+export const RowPills: FC<RowPillsProps> = ({ pills }) => {
+  const { shown, rest } = rowPills(pills);
+
+  return (
+    <>
+      {shown.map((pill) => (
+        <Pill key={`${pill.kind}:${pill.name}`} pill={pill} />
+      ))}
+      {rest.length > 0 && (
+        <span
+          className="git-pill"
+          data-kind="more"
+          title={rest.map(({ name }) => name).join('\n')}
+          aria-label={`${rest.length} more: ${rest.map(({ name }) => name).join(', ')}`}
+        >
+          +{rest.length}
+        </span>
+      )}
+    </>
   );
 };

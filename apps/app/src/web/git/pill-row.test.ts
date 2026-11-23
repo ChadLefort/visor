@@ -1,0 +1,24 @@
+import { expect, test } from 'bun:test';
+
+import { middleOut, rowPills } from './pill-row';
+
+test('HEAD comes first, then local branches before remote ones, then tags, two at most', () => {
+  const { shown, rest } = rowPills([
+    { kind: 'tag', name: 'v2.4.0' },
+    { kind: 'remote', name: 'origin/main' },
+    { kind: 'branch', name: 'main' },
+    { kind: 'head', name: 'HEAD' },
+  ]);
+
+  expect(shown.map(({ name }) => name)).toEqual(['HEAD', 'main']);
+  expect(rest.map(({ name }) => name)).toEqual(['origin/main', 'v2.4.0']);
+});
+
+test('a long name keeps its start and its end, at the length asked for', () => {
+  const cut = middleOut('origin/TEST-431-add-greeting-banner', 20);
+
+  expect(cut).toHaveLength(20);
+  expect(cut.startsWith('origin/TEST')).toBe(true);
+  expect(cut.endsWith('banner')).toBe(true);
+  expect(middleOut('main')).toBe('main');
+});

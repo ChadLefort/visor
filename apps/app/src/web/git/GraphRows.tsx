@@ -23,7 +23,7 @@ import { type GraphFilters, graphQuery, graphStartsOver } from './git-api';
 import { LANE_WIDTH } from './graph-cell';
 import { COMMIT_TYPE, GraphDropsContext, joinCommit, reorderCommit } from './graph-drops';
 import { GraphCell } from './GraphCell';
-import { Pill } from './Pill';
+import { RowPills } from './Pill';
 
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
@@ -131,13 +131,13 @@ const PanelRow: FC<GraphRowProps> = ({ row, lanes }) => (
   <>
     <GraphCell row={row} lanes={lanes} height={ROW_HEIGHT.panel} />
     <div className="git-graph-text">
-      <span className="git-graph-subject">{row.subject}</span>
+      <span className="git-graph-subject">
+        <span className="git-graph-title">{row.subject}</span>
+      </span>
       <span className="git-graph-meta">
-        {row.pills.map((pill) => (
-          <Pill key={`${pill.kind}:${pill.name}`} pill={pill} />
-        ))}
+        <RowPills pills={row.pills} />
         <PhotoAvatar name={row.author.name} size={16} />
-        <span>{row.author.name}</span>
+        <span className="git-graph-name">{row.author.name}</span>
         <span>·</span>
         <time dateTime={row.date}>{relativeTime(row.date)}</time>
         <span>·</span>
@@ -151,14 +151,12 @@ const TableRow: FC<GraphRowProps> = ({ row, lanes }) => (
   <>
     <GraphCell row={row} lanes={lanes} height={ROW_HEIGHT.table} />
     <span className="git-graph-subject">
-      {row.pills.map((pill) => (
-        <Pill key={`${pill.kind}:${pill.name}`} pill={pill} />
-      ))}
-      {row.subject}
+      <RowPills pills={row.pills} />
+      <span className="git-graph-title">{row.subject}</span>
     </span>
     <span className="git-graph-author">
       <PhotoAvatar name={row.author.name} size={16} />
-      {row.author.name}
+      <span className="git-graph-name">{row.author.name}</span>
     </span>
     <time dateTime={row.date}>{DAY.format(new Date(row.date))}</time>
     <span className="mono">{row.short}</span>

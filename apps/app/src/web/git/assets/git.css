@@ -653,7 +653,7 @@
   width: 380px;
 }
 
-.git-drag {
+.git-graph-row .git-drag {
   position: absolute;
   top: 2px;
   left: 0;
@@ -664,6 +664,45 @@
   opacity: 0;
 }
 
-.git-drag[data-focus-visible] {
+.git-graph-row .git-drag[data-focus-visible] {
   opacity: 1;
+}
+
+.git-graph-title {
+  flex: 1 1 auto;
+  min-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.git-graph-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The author's name gives way first; the avatar's initials still say who. */
+.git-graph-meta > .git-graph-name {
+  flex: 0 100 auto;
+}
+
+.git-graph-meta > :is(time, .mono, span:not([class])) {
+  flex-shrink: 0;
+}
+
+/* In the narrow panel, labels give way before the author and date do. */
+.git-graph-meta > .git-pill:not([data-kind='head'], [data-kind='more']) {
+  flex-shrink: 1;
+  min-width: 2.5rem;
+}
+
+.git-pill-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.git-pill[data-kind='more'] {
+  color: var(--muted);
 }
