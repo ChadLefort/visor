@@ -101,7 +101,8 @@ final class SitesTests: DemoTestCase {
     // Light first, so the app ends on its usual theme and icon for the tests after.
     for theme in ["github-light", nil] {
       visit("visor://browser", theme.map { ["-themeOverride", $0] } ?? [])
-      dismissIconNote()
+      // The note follows the page's first load, well after launch.
+      dismissIconNote(timeout: 15)
 
       let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
 

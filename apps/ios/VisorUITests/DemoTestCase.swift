@@ -87,10 +87,10 @@ class DemoTestCase: XCTestCase {
 
   /// The system's note that the icon followed a change of theme hides the app from a query until
   /// it's gone, and nothing but a tap on the app runs the interruption monitor.
-  func dismissIconNote() {
+  func dismissIconNote(timeout: TimeInterval = 3) {
     let changed = springboard.alerts.buttons["OK"].firstMatch
 
-    if changed.waitForExistence(timeout: 3) { changed.tap() }
+    if changed.waitForExistence(timeout: timeout) { changed.tap() }
   }
 
   /// Swipes up until `element` can be tapped, for a row a lazy list draws only once it's near.
