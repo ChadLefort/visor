@@ -466,7 +466,7 @@ final class AppModel {
 
   /// Opens a linked instance's own row, like its pull request, on that instance, as the web does:
   /// that instance reads its own GitHub and Jira.
-  private func openThere(_ routes: [Route], on instance: LinkMember) {
+  func openThere(_ routes: [Route], on instance: LinkMember) {
     if ownVisor != nil, instance.url == ownURL {
       switchHome()
       path = routes

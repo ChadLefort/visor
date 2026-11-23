@@ -148,6 +148,52 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(waitUntil(title, "label CONTAINS 'tab 3'", timeout: 15))
   }
 
+  /// An agent from the terminal list's + runs where it's asked to: a new window in a Rex session, on a
+  /// demo whose `REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`). It starts a session first when
+  /// there's none, and doesn't type to the agent.
+  func testAgentInRexWindow() throws {
+    guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
+      throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
+    }
+
+    visit("visor://terminals")
+
+    let new = app.buttons["New"].firstMatch
+    let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
+
+    XCTAssertTrue(new.waitForExistence(timeout: 10))
+
+    if app.staticTexts["No Rex sessions yet. New starts one."].waitForExistence(timeout: 5) {
+      new.tap()
+      app.buttons["New Rex session"].firstMatch.tap()
+      XCTAssertTrue(waitUntil(title, "label CONTAINS 'tab 1'", timeout: 15))
+      visit("visor://terminals")
+    }
+
+    let agent = app.buttons.matching(
+      NSPredicate(
+        format:
+          "label BEGINSWITH 'New ' AND NOT label BEGINSWITH 'New window' AND NOT label BEGINSWITH 'New Rex' AND NOT label BEGINSWITH 'New Visor'"
+      )
+    ).firstMatch
+
+    new.tap()
+    guard agent.waitForExistence(timeout: 5) else { throw XCTSkip("The Visor has no agent CLIs to start.") }
+
+    agent.tap()
+    app.buttons["Home"].firstMatch.tap()
+
+    let window = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New window in'")).firstMatch
+
+    XCTAssertTrue(window.waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Visor shell"].exists)
+    XCTAssertTrue(app.buttons["New Rex session"].exists)
+    shot("agent-where")
+    window.tap()
+    XCTAssertTrue(waitUntil(title, "NOT label CONTAINS 'tab 1'", timeout: 15))
+    shot("agent-in-rex-window")
+  }
+
   /// New agent terminals: the Agents group's tiles and the terminal list's +. It starts the first agent
   /// at home, without typing to it, and ends that shell after its screenshot.
   func testAgents() throws {

@@ -115,12 +115,49 @@ test('a new agent tab runs an installed agent in one of the owner’s projects, 
   expect((await post({ agent: 'pi', place: { kind: 'project', path: '/etc' } })).status).toBe(400);
 });
 
+const startSession = (socket: string, body: object = {}) =>
+  routes(socket).request('/api/rex/sessions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
 test('starts a session and says which pane to show, or that Rex didn’t answer', async () => {
   await using rex = await rexFixture();
-  const start = (socket: string) => routes(socket).request('/api/rex/sessions', { method: 'POST' });
 
-  expect(await (await start(rex.socket)).json()).toEqual({
+  expect(await (await startSession(rex.socket)).json()).toEqual({
     focus: { session: rex.newSession, block: rex.created },
   });
-  expect((await start('/nonexistent/rex.sock')).status).toBe(502);
+  expect(rex.written).toEqual([]);
+  expect((await startSession('/nonexistent/rex.sock')).status).toBe(502);
+});
+
+test('a new session can start an installed agent in one of the owner’s projects', async () => {
+  await using rex = await rexFixture();
+
+  const started = await startSession(rex.socket, {
+    agent: { agent: 'pi', place: { kind: 'project', path: '/work/visor' } },
+  });
+
+  expect(await started.json()).toEqual({ focus: { session: rex.newSession, block: rex.created } });
+  expect(rex.called('session.create')).toEqual([
+    {
+      initial_windows: [
+        {
+          layout: {
+            block: { flavor: 'com.superlogical.terminal.shell', options: { cwd: '/work/visor' } },
+          },
+        },
+      ],
+    },
+  ]);
+  expect(rex.written).toEqual(['pi\r']);
+  expect(
+    (
+      await startSession(rex.socket, {
+        agent: { agent: 'pi', place: { kind: 'project', path: '/etc' } },
+      })
+    ).status,
+  ).toBe(400);
+  expect(rex.called('session.create')).toHaveLength(1);
 });

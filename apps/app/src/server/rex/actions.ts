@@ -279,19 +279,25 @@ const run = <N extends RexActionName>(
 ) => (REX_ACTIONS[action.action] as Entry<N>).run(context, action, launch);
 
 /**
- * A new session with one window holding a shell. Rex doesn't attach the connection that creates a
- * session, and a view needs it attached.
+ * A new session with one window holding a shell, which starts the agent when there's one. Rex
+ * doesn't attach the connection that creates a session, and a view needs it attached.
  */
-export const createSession = async (control: RexControl) => {
+export const createSession = async (control: RexControl, launch?: AgentLaunch) => {
   const { session_id, initial_windows } = await control.call(
     'session.create',
-    { initial_windows: [{ layout: shell() }] },
+    { initial_windows: [{ layout: shell(launch?.folder) }] },
     SessionCreatedSchema,
   );
 
+  const context = { control, session: session_id };
+
   await control.attach(session_id);
 
-  return created({ control, session: session_id }, initial_windows?.[0]?.block_ids?.[0]);
+  const shown = await created(context, initial_windows?.[0]?.block_ids?.[0]);
+
+  if (launch && shown.focus) await typeInto(context, shown.focus.block, launch.line);
+
+  return shown;
 };
 
 /** Does what one of the owner's Rex keys does, on the phone's pane, and says which pane to show. */

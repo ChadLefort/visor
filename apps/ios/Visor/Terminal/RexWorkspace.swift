@@ -99,10 +99,11 @@ final class RexWorkspace {
 
   /// A new session with one shell, shown here.
   func startSession() {
-    perform(nil, RexConnection.startSession)
+    perform(nil) { try await RexConnection.startSession($0) }
   }
 
-  private func perform(
+  /// Runs a call that makes a pane, and shows the pane it gives.
+  func perform(
     _ action: RexAction?, _ call: @escaping (VisorClient) async throws -> (session: String, block: String)?
   ) {
     acting = action

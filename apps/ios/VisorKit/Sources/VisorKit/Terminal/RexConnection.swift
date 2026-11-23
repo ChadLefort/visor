@@ -270,9 +270,19 @@ public struct RexConnection: TerminalTransport {
     return shown.pane
   }
 
-  /// Starts a Rex session with one window holding a shell, and gives its pane.
-  public static func startSession(_ client: VisorClient) async throws -> (session: String, block: String)? {
-    let shown: Shown = try await client.post("/api/rex/sessions")
+  /// Starts a Rex session with one window holding a shell, running the agent when one is given,
+  /// and gives its pane.
+  public static func startSession(
+    _ client: VisorClient, agent: (id: String, place: AgentPlace)? = nil
+  ) async throws -> (session: String, block: String)? {
+    nonisolated struct Agent: Encodable {
+      let agent: String
+      let place: AgentPlace
+    }
+    nonisolated struct Request: Encodable { let agent: Agent? }
+
+    let shown: Shown = try await client.post(
+      "/api/rex/sessions", Request(agent: agent.map { Agent(agent: $0.id, place: $0.place) }))
 
     return shown.pane
   }

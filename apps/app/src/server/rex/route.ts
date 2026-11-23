@@ -3,6 +3,8 @@ import {
   type RexAction,
   RexActionSchema,
   RexBlockIdSchema,
+  type RexNewSession,
+  RexNewSessionSchema,
   RexSessionIdSchema,
 } from '@visor/shared/rex';
 import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
@@ -68,29 +70,33 @@ const rexEvents = (
 const rexFailed = (c: Context<ApiEnv>, error: unknown) =>
   c.json({ error: rexFailure(error).message }, 502);
 
-/** Runs an action, a new agent's tab with its agent found first. */
-const act = async (
+type Uses = { rex: RexBridge; agents: AgentLauncher };
+
+/**
+ * Runs what Rex is asked to do, with the agent it starts found first, so the agent's line and
+ * folder come from the same launcher as a Visor shell's.
+ */
+const withAgent = async (
   c: Context<ApiEnv>,
-  { rex, agents }: { rex: RexBridge; agents: AgentLauncher },
-  session: string,
-  action: RexAction,
+  { agents }: Uses,
+  agent: RexNewSession['agent'],
+  run: (launch?: AgentLaunch) => Promise<unknown>,
 ) => {
-  let launch: AgentLaunch | undefined;
+  const read = agent ? await agents.launch(agent.agent, agent.place) : undefined;
 
-  if (action.action === 'new-agent') {
-    const read = await agents.launch(action.agent, action.place);
-
-    if ('error' in read) return c.json({ error: read.error }, 400);
-
-    launch = read.launch;
-  }
+  if (read && 'error' in read) return c.json({ error: read.error }, 400);
 
   try {
-    return c.json(await rex.act(session, action, launch));
+    return c.json(await run(read?.launch));
   } catch (error) {
     return rexFailed(c, error);
   }
 };
+
+const act = (c: Context<ApiEnv>, uses: Uses, session: string, action: RexAction) =>
+  withAgent(c, uses, action.action === 'new-agent' ? action : undefined, (launch) =>
+    uses.rex.act(session, action, launch),
+  );
 
 /** The Rex sessions on this machine and their terminals, for the phone. */
 export const createRexRoutes = (
@@ -116,13 +122,11 @@ export const createRexRoutes = (
       await next();
     })
     .get('/sessions', async (c) => c.json(await rex.sessions()))
-    .post('/sessions', async (c) => {
-      try {
-        return c.json(await rex.create());
-      } catch (error) {
-        return rexFailed(c, error);
-      }
-    })
+    .post(
+      '/sessions',
+      jsonBody(RexNewSessionSchema, { message: "That isn't a new Rex session." }),
+      (c) => withAgent(c, { rex, agents }, c.req.valid('json').agent, rex.create),
+    )
     .post(
       '/sessions/:session/actions',
       jsonBody(RexActionSchema, { message: "That isn't a Rex action." }),

@@ -90,6 +90,13 @@ export const RexActionSchema = z.discriminatedUnion('action', [
 
 export type RexAction = z.infer<typeof RexActionSchema>;
 
+/** A new session, with the agent its first shell starts when one is asked for. */
+export const RexNewSessionSchema = z.object({
+  agent: z.optional(z.object({ agent: AgentIdSchema, place: AgentPlaceSchema })),
+});
+
+export type RexNewSession = z.infer<typeof RexNewSessionSchema>;
+
 export type RexActionName = RexAction['action'];
 
 /** The pane to show once the action ran, or none when nothing is left to show. */

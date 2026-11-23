@@ -254,8 +254,9 @@ export const createRexBridge = (socket: string | undefined) => {
     /** Sizes a terminal to the phone reading it, the newest stream of it. */
     fit: (session: string, block: string, size: TerminalSize) =>
       following.get(`${session} ${block}`)?.at(-1)?.fit(size),
-    /** Starts a session with one shell, and says which pane to show. */
-    create: (): Promise<RexActionResult> => withControl(createSession),
+    /** Starts a session with one shell, running the agent when there's one, and says which pane to show. */
+    create: (launch?: AgentLaunch): Promise<RexActionResult> =>
+      withControl((control) => createSession(control, launch)),
     /** Does what one of the owner's Rex keys does, and says which pane to show after. */
     act: (session: string, action: RexAction, launch?: AgentLaunch): Promise<RexActionResult> =>
       withControl((control) => runAction(control, session, action, launch), session),
