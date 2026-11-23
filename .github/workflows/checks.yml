@@ -101,6 +101,9 @@ jobs:
       - name: Fallow
         run: bun run fallow:gate
 
+      - name: Changed code
+        run: bun run fallow:affected
+
       - name: React Compiler
         run: bun run check:compiler
 

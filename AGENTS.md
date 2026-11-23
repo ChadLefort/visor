@@ -36,7 +36,7 @@ Visor is your local development agent, a TanStack Start app on Bun built on Pi D
 
 ## Validation
 
-- `bun run check` runs what the tooling enforces: types, formatting, lint, health and dead code, the React Compiler, size budgets and the commands the docs name. The commit hook runs it too. Fix what it reports instead of suppressing it. Split a function when its parts do separate jobs, not to fit the length limit.
+- `bun run check` runs what the tooling enforces: types, formatting, lint, health and dead code, a Fallow audit of the changed files, the React Compiler, size budgets and the commands the docs name. The commit hook runs it too. Fix what it reports instead of suppressing it. Split a function when its parts do separate jobs, not to fit the length limit.
 - Test with `bun run test:affected` and `bun run test:browser:affected`, which run only what the change reaches. Run the whole suite only when the owner asks or a release is being prepared.
 - Prove performance changes with `bun run bench --compare`, and build changes with `bun run build`. See [testing guidance](docs/internal/testing.md).
 - Review the final diff and report checks and blockers. Don't commit unless asked.

@@ -11,6 +11,7 @@ export const STAGES = [
   { script: 'check:generated', name: 'generated files' },
   { script: 'lint', name: 'lint' },
   { script: 'fallow:gate', name: 'health and dead code' },
+  { script: 'fallow:affected', name: 'changed code' },
   { script: 'check:compiler', name: 'React Compiler' },
   { script: 'check:budgets', name: 'size budgets' },
   { script: 'check:docs', name: 'docs commands' },
