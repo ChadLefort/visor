@@ -79,6 +79,21 @@ const WorktreeSelectItemLabel = ({
   );
 };
 
+const worktreeItem = (worktree: Worktree, index: number, pull: PullStatus) => ({
+  // The state is part of what the filter matches, so "merged" finds the ones safe to remove.
+  label: `${worktree.name} ${worktree.branch} ${worktree.path} ${pull && pull !== 'none' ? mergeWord(pull) : ''}`,
+  value: String(index),
+  renderLabel: (isFocused: boolean) => (
+    <WorktreeSelectItemLabel
+      name={worktree.name}
+      branch={worktree.branch}
+      path={worktree.path}
+      pull={pull}
+      isFocused={isFocused}
+    />
+  ),
+});
+
 type WorktreeListStepProps = {
   worktrees: Worktree[];
   worktreesRoot: string;
@@ -114,24 +129,9 @@ export const WorktreeListStep = ({
   const pullOf = (branch: string): PullStatus =>
     pulls.data ? (pulls.data[branch] ?? 'none') : undefined;
 
-  const items = worktrees.map((worktree, index) => {
-    const pull = pullOf(worktree.branch);
-
-    return {
-      // The state is part of what the filter matches, so "merged" finds the ones safe to remove.
-      label: `${worktree.name} ${worktree.branch} ${worktree.path} ${pull && pull !== 'none' ? mergeWord(pull) : ''}`,
-      value: String(index),
-      renderLabel: (isFocused: boolean) => (
-        <WorktreeSelectItemLabel
-          name={worktree.name}
-          branch={worktree.branch}
-          path={worktree.path}
-          pull={pull}
-          isFocused={isFocused}
-        />
-      ),
-    };
-  });
+  const items = worktrees.map((worktree, index) =>
+    worktreeItem(worktree, index, pullOf(worktree.branch)),
+  );
 
   return (
     <box flexDirection="column" gap={1} flexGrow={1}>

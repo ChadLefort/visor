@@ -13,6 +13,7 @@ import { acquireWorkspaceMaintenance } from '@visor/cli-shared/managed/workspace
 import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { Result } from '@visor/cli-shared/types/result';
+import { errorMessage } from '@visor/cli-shared/utils/error-message';
 import { runCapture, runShell } from '@visor/cli-shared/utils/shell';
 
 const cleanupTasks = [
@@ -181,11 +182,7 @@ export const freshWorkspace = async (
   } catch (error) {
     return {
       ok: false,
-      error: signal?.aborted
-        ? 'Fresh install cancelled.'
-        : error instanceof Error
-          ? error.message
-          : String(error),
+      error: signal?.aborted ? 'Fresh install cancelled.' : errorMessage(error),
     };
   } finally {
     await lock.data();

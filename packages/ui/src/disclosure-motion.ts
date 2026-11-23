@@ -314,6 +314,31 @@ export const slideSideColumn = (grid: Element | null, hide: boolean, apply: () =
   });
 };
 
+const foldedColumns = (widths: number[]) =>
+  [
+    ...widths.slice(0, -1).map(() => '0px'),
+    `${widths.reduce((sum, width) => sum + width, 0)}px`,
+  ].join(' ');
+
+const openedColumns = (widths: number[]) => widths.map((width) => `${width}px`).join(' ');
+
+const holdFirstPane = (grid: HTMLElement, widths: number[]) => {
+  const pane = grid.firstElementChild;
+  const inner = pane?.firstElementChild;
+
+  if (!(pane instanceof HTMLElement) || !(inner instanceof HTMLElement)) return () => undefined;
+
+  const overflow = pane.style.overflow;
+  const release = holdWidth(inner, widths[0] ?? 0);
+
+  pane.style.overflow = 'hidden';
+
+  return () => {
+    pane.style.overflow = overflow;
+    release();
+  };
+};
+
 /**
  * Shows or hides a grid's first column, like a file tree, with `apply`, sliding it in or out from
  * the left edge while the rest gives it room. The column's contents keep their width meanwhile,
@@ -334,35 +359,10 @@ export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () 
     return;
   }
 
-  const folded = (widths: number[]) =>
-    [
-      ...widths.slice(0, -1).map(() => '0px'),
-      `${widths.reduce((sum, width) => sum + width, 0)}px`,
-    ].join(' ');
-
-  const opened = (widths: number[]) => widths.map((width) => `${width}px`).join(' ');
-
-  const hold = (widths: number[]) => {
-    const pane = grid.firstElementChild;
-    const inner = pane?.firstElementChild;
-
-    if (!(pane instanceof HTMLElement) || !(inner instanceof HTMLElement)) return () => undefined;
-
-    const overflow = pane.style.overflow;
-    const release = holdWidth(inner, widths[0] ?? 0);
-
-    pane.style.overflow = 'hidden';
-
-    return () => {
-      pane.style.overflow = overflow;
-      release();
-    };
-  };
-
   if (hide) {
-    const release = hold(open);
+    const release = holdFirstPane(grid, open);
 
-    resize(grid, 'gridTemplateColumns', opened(open), folded(open), () => {
+    resize(grid, 'gridTemplateColumns', openedColumns(open), foldedColumns(open), () => {
       apply();
       release();
     });
@@ -376,9 +376,9 @@ export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () 
 
   if (shown.length < 2) return;
 
-  const release = hold(shown);
+  const release = holdFirstPane(grid, shown);
 
-  resize(grid, 'gridTemplateColumns', folded(shown), opened(shown), release);
+  resize(grid, 'gridTemplateColumns', foldedColumns(shown), openedColumns(shown), release);
 };
 
 /**
