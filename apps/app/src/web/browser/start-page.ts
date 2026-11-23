@@ -1,7 +1,6 @@
 /** A local web server the start page offers, with the ticket it belongs to when Visor started it. */
 export type StartServer = {
   url: string;
-  port: number;
   title: string;
   owner?: string;
   icon?: string;
@@ -73,7 +72,7 @@ const STYLE = [
   '.owner{color:var(--dim);font-size:.8rem}',
 ].join('');
 
-const address = ({ url, port }: StartServer) => URL.parse(url)?.host ?? `localhost:${port}`;
+const address = ({ url }: StartServer) => URL.parse(url)?.host ?? url;
 
 // A server with no title goes by its name, or by its port when localhost is all the name it has.
 const initial = (server: StartServer) =>

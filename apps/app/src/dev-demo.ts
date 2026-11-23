@@ -29,7 +29,7 @@ if (options.help) {
 // reads the owner's profile or credentials and never calls a real model, Jira or GitHub.
 const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-demo-')));
 let stopChrome: (() => Promise<void>) | undefined;
-let stopSite: (() => Promise<void>) | undefined;
+let stopSite: (() => Promise<unknown>) | undefined;
 let stopRuntime: (() => Promise<void>) | undefined;
 let cleaning: Promise<void> | undefined;
 
@@ -102,6 +102,7 @@ try {
     { createDemoResponder, demoScenarios },
     { createDemoBundledSkills, createDemoSkills },
     { startDemoSite },
+    { startDemoSites },
     { createDemoRepository, demoManagedCli, demoRepositoryProvider, shareChamberMockup },
     { createDemoModelLogin, demoToolRunner },
     { createDemoDevices },
@@ -129,6 +130,7 @@ try {
     import('./demo/script'),
     import('./demo/skills'),
     import('./demo/site'),
+    import('./demo/sites'),
     import('./demo/workspace'),
     import('./demo/setup'),
     import('./demo/devices'),
@@ -191,10 +193,9 @@ try {
   };
 
   const site = startDemoSite();
+  const sites = startDemoSites();
 
-  stopSite = async () => {
-    await site.stop(true);
-  };
+  stopSite = () => Promise.all([site.stop(true), sites.stop()]);
 
   const chrome = desktop || !options.chrome ? undefined : await startChrome();
   // The repository sits in the demo HOME, as the owner's would, outside its hidden folders, where
@@ -289,6 +290,7 @@ try {
       beszelFetch: demoBeszel.fetch,
       gws: demoGoogle.gws,
       devices: createDemoDevices(),
+      devServers: async () => sites.servers,
       ...(linked ? { secrets: demoLinkedSecrets(profile.store) } : {}),
       setup: {
         modelLogin: createDemoModelLogin(site.url.origin),

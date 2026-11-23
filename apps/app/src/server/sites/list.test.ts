@@ -1,0 +1,90 @@
+import { expect, test } from 'bun:test';
+
+import type { Ticket } from '@visor/shared/types';
+
+import type { DevServer } from '@/server/browser/dev-servers';
+
+import { listSites, siteId } from './list';
+
+const server = (url: string, port: number, title = ''): DevServer => ({
+  port,
+  url,
+  title,
+  command: 'node',
+});
+
+const item = (fields: Partial<Ticket>) =>
+  ({ key: 'PROJ-12', summary: 'Checkout keeps the cart', ...fields }) as Ticket;
+
+test('a site goes by its proxy name, or by its port on any loopback address', () => {
+  expect(siteId('http://web.proj-12.shop.localhost/')).toBe('web.proj-12.shop.localhost');
+  expect(siteId('http://127.0.0.1:5173')).toBe('localhost-5173');
+  expect(siteId('http://[::1]:5173/')).toBe(siteId('http://localhost:5173/'));
+});
+
+test('a running server says which conversation started it, by its proxy name or its port', () => {
+  const owner = item({
+    services: [
+      {
+        service: 'web',
+        origin: 'http://web.proj-12.shop.localhost',
+        local: 'http://localhost:4100',
+      },
+    ],
+  });
+
+  const sites = listSites(
+    [
+      server('http://web.proj-12.shop.localhost/', 80, 'Shop'),
+      server('http://localhost:3000/', 3000),
+    ],
+    [owner],
+  );
+
+  expect(sites.map(({ id, owner }) => [id, owner?.key])).toEqual([
+    ['web.proj-12.shop.localhost', 'PROJ-12'],
+    ['localhost-3000', undefined],
+  ]);
+  expect(sites[0]?.open).toEqual({
+    kind: 'proxied',
+    path: '/api/sites/web.proj-12.shop.localhost/proxy',
+  });
+});
+
+test('what a conversation started and no longer answers is listed once, stopped', () => {
+  const services = [{ service: 'api', origin: 'http://api.proj-12.shop.localhost' }];
+
+  const sites = listSites([], [item({ services }), item({ key: 'PROJ-13', services })]);
+
+  expect(sites).toHaveLength(1);
+  expect(sites[0]).toMatchObject({ id: 'api.proj-12.shop.localhost', running: false });
+});
+
+test('a proxied service still answering on its own port is not stopped', () => {
+  const services = [
+    { service: 'web', origin: 'http://web.proj-12.shop.localhost', local: 'http://localhost:4100' },
+  ];
+
+  const sites = listSites([server('http://localhost:4100/', 4100)], [item({ services })]);
+
+  expect(sites.map(({ running }) => running)).toEqual([true]);
+});
+
+test('a phone mode client opens at the address the phone reaches itself', () => {
+  const phone = [{ service: 'web', urls: ['http://192.168.1.20:4300'] }];
+
+  const [site] = listSites([server('http://localhost:4300/', 4300)], [item({ phone })]);
+
+  expect(site?.open).toEqual({ kind: 'direct', url: 'http://192.168.1.20:4300' });
+  expect(site?.owner?.key).toBe('PROJ-12');
+});
+
+test('an icon loads through Visor for the phone, and at its own address on this computer', () => {
+  const [site] = listSites(
+    [{ ...server('http://localhost:5173/', 5173), icon: 'http://localhost:5173/favicon.svg' }],
+    [],
+  );
+
+  expect(site?.icon).toBe('/api/sites/localhost-5173/icon');
+  expect(site?.localIcon).toBe('http://localhost:5173/favicon.svg');
+});

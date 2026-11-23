@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { sValidator } from '@hono/standard-validator';
 import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
+import { SITE_REQUEST_HEADER } from '@visor/shared/sites';
 import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type * as z from 'zod';
@@ -27,9 +28,14 @@ export const requestLog = createMiddleware(logRequest);
 /** The context a route's work runs in, cancelled when its request is. */
 export const requestContext = (c: Context) => withAbortSignal(c.req.raw.signal, BACKGROUND_CONTEXT);
 
-/** The app's security headers on every answer, and nothing stored, unless the route set its own. */
+/**
+ * The app's security headers on every answer, and nothing stored, unless the route set its own. A
+ * site's page the iPhone app opens through Visor keeps the site's own.
+ */
 export const apiHeaders = createMiddleware(async (c, next) => {
   await next();
+
+  if (c.req.raw.headers.has(SITE_REQUEST_HEADER)) return;
 
   const { headers } = c.res;
 

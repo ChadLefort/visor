@@ -1,26 +1,33 @@
 import * as z from 'zod/mini';
 
-type ViewDefinition = {
+type PlaceDefinition = {
   id: string;
-  path: `/${string}`;
   /** The top bar's and the Go menu's name for it. */
   title: string;
   /** The rail's name for it, where that differs. */
   railLabel?: string;
   /** What it holds, as Settings, Sidebar describes it. */
   note: string;
+  /** Always on: Settings, Sidebar can move it but not turn it off. */
+  locked?: boolean;
+  /** Only offered where the GitHub CLI or a Jira token is there to read it. */
+  needs?: 'gh' | 'jira';
+  /** Only the iPhone app has it, so the web leaves it out. */
+  phone?: true;
+};
+
+type ViewDefinition = PlaceDefinition & {
+  path: `/${string}`;
   /** Its Go menu item in the Mac app, and that item's default keys. */
   action: `mac.go-${string}`;
   keys: readonly string[];
-  /** Always on: Settings, Sidebar can move it but not turn it off. */
-  locked?: boolean;
   /** A page of its own, shown where the conversation would be. */
   panel?: boolean;
   /** Left out of the palette's Go to, like Chat, which New chat already opens. */
   paletteless?: boolean;
-  /** Only offered where the GitHub CLI or a Jira token is there to read it. */
-  needs?: 'gh' | 'jira';
 };
+
+type PhonePlaceDefinition = PlaceDefinition & { phone: true };
 
 // The Go menu and the palette list them in this order; the rail follows the owner's.
 const VIEW_LIST = [
@@ -79,6 +86,8 @@ const VIEW_LIST = [
     keys: ['Mod+5'],
     panel: true,
   },
+  { id: 'terminal', title: 'Terminal', note: 'Shells and Rex', phone: true },
+  { id: 'sites', title: 'Sites', note: 'Dev servers and web pages', phone: true },
   {
     id: 'github',
     path: '/github',
@@ -126,9 +135,19 @@ const VIEW_LIST = [
     keys: ['Mod+9'],
     panel: true,
   },
-] as const satisfies readonly ViewDefinition[];
+] as const satisfies readonly (ViewDefinition | PhonePlaceDefinition)[];
 
-type ViewEntry = (typeof VIEW_LIST)[number];
+type PlaceEntry = (typeof VIEW_LIST)[number];
+
+type ViewEntry = Exclude<PlaceEntry, { phone: true }>;
+
+export type PlaceId = PlaceEntry['id'];
+
+/** A rail entry on any client: a workspace view, or a place only the iPhone app has. */
+export type Place = Omit<PlaceDefinition, 'id'> & { id: PlaceId };
+
+/** Every rail entry in menu order, the iPhone app's own places among them. */
+export const PLACES: readonly Place[] = VIEW_LIST;
 
 export type ViewId = ViewEntry['id'];
 
@@ -141,14 +160,16 @@ export type View = Omit<ViewDefinition, 'id' | 'path' | 'action'> & {
 };
 
 /** Every workspace view. The rail, palette, Mac menu, its keys and Settings, Sidebar read this. */
-export const VIEWS: readonly View[] = VIEW_LIST;
+export const VIEWS: readonly View[] = VIEW_LIST.filter(
+  (entry): entry is ViewEntry => !('phone' in entry),
+);
 
 export const DIVIDER = 'divider';
 
 export type RailEntry = ViewId | typeof DIVIDER;
 
-export const ViewIdSchema = z.enum(VIEW_LIST.map(({ id }) => id));
-export const RailEntrySchema = z.enum([...VIEW_LIST.map(({ id }) => id), DIVIDER]);
+export const ViewIdSchema = z.enum(VIEWS.map(({ id }) => id));
+export const RailEntrySchema = z.enum([...VIEWS.map(({ id }) => id), DIVIDER]);
 
 /** The rail as it came, before the owner arranged it. */
 export const DEFAULT_RAIL: readonly RailEntry[] = [
@@ -188,18 +209,39 @@ export const sidebarLayout = (value?: {
   off: value?.off?.filter(isViewId) ?? [],
 });
 
-/** The owner's rail order, each view once, with any it doesn't list, like a new one, at the end. */
-export const railOrder = (order: readonly RailEntry[] = DEFAULT_RAIL): RailEntry[] => {
-  const listed = order.filter(
-    (entry, index) => entry === DIVIDER || order.indexOf(entry) === index,
+/**
+ * The owner's order, each entry once, with any it doesn't list, like a new one, right after the
+ * nearest one before it in menu order, or first when none is.
+ */
+const arrange = <I extends string>(order: readonly string[], ids: readonly I[]) => {
+  const arranged = order.filter(
+    (entry, index): entry is I | typeof DIVIDER =>
+      entry === DIVIDER || (ids.some((id) => id === entry) && order.indexOf(entry) === index),
   );
 
-  return [...listed, ...VIEWS.flatMap(({ id }) => (listed.includes(id) ? [] : [id]))];
+  ids.forEach((id, index) => {
+    if (arranged.includes(id)) return;
+
+    const before = ids.slice(0, index).findLast((earlier) => arranged.includes(earlier));
+
+    arranged.splice(before === undefined ? 0 : arranged.indexOf(before) + 1, 0, id);
+  });
+
+  return arranged;
 };
 
+/** The owner's rail order of the web's views. */
+export const railOrder = (order: readonly RailEntry[] = DEFAULT_RAIL): RailEntry[] =>
+  arrange(
+    order,
+    VIEWS.map(({ id }) => id),
+  );
+
+const isOn = (place: Place, off: readonly string[]) =>
+  Boolean(place.locked) || !off.includes(place.id);
+
 /** Whether the owner left a view on in Settings, Sidebar. Development and Chats always are. */
-export const viewOn = (id: ViewId, off: readonly ViewId[] = []) =>
-  Boolean(viewById(id).locked) || !off.includes(id);
+export const viewOn = (id: ViewId, off: readonly ViewId[] = []) => isOn(viewById(id), off);
 
 /** The Go menu keys no menu offers, which leave with the views turned off. */
 export const offActions = (off: readonly ViewId[]): ReadonlySet<string> =>
@@ -211,21 +253,30 @@ export const offeredViews = (): ViewId[] => VIEWS.map(({ id }) => id);
 export type ViewAvailability = { off?: readonly ViewId[]; gh: boolean; jira: boolean };
 
 /** Whether a view is offered: on, with what it reads there. */
-export const viewShown = (view: View, { off, gh, jira }: ViewAvailability) =>
-  viewOn(view.id, off) && (view.needs !== 'gh' || gh) && (view.needs !== 'jira' || jira);
+export const viewShown = (view: Place, { off = [], gh, jira }: ViewAvailability) =>
+  isOn(view, off) && (view.needs !== 'gh' || gh) && (view.needs !== 'jira' || jira);
 
-/** The rail's groups between dividers, without the views left out or a group left empty. */
-export const railGroups = (
-  order: readonly RailEntry[] | undefined,
-  shown: (view: View) => boolean,
+/**
+ * The rail's groups between dividers, without the places left out or a group left empty: the web
+ * passes `VIEWS`, and the iPhone app's port of this reads `PLACES`.
+ */
+export const railGroups = <P extends Place>(
+  order: readonly string[] | undefined,
+  shown: (place: P) => boolean,
+  places: readonly P[],
 ) => {
-  const groups: View[][] = [[]];
+  const groups: P[][] = [[]];
 
-  for (const entry of railOrder(order)) {
-    const view = entry === DIVIDER ? undefined : viewById(entry);
+  const arranged = arrange(
+    order ?? DEFAULT_RAIL,
+    places.map(({ id }) => id),
+  );
 
-    if (!view) groups.push([]);
-    else if (shown(view)) groups.at(-1)?.push(view);
+  for (const entry of arranged) {
+    const place = places.find(({ id }) => id === entry);
+
+    if (!place) groups.push([]);
+    else if (shown(place)) groups.at(-1)?.push(place);
   }
 
   return groups.filter((group) => group.length > 0);

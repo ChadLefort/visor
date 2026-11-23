@@ -1,0 +1,58 @@
+{
+  "sites": [
+    {
+      "id": "web.proj-12.shop.localhost",
+      "title": "Shop",
+      "url": "http://web.proj-12.shop.localhost/",
+      "open": {
+        "kind": "proxied",
+        "path": "/api/sites/web.proj-12.shop.localhost/proxy"
+      },
+      "running": true,
+      "icon": "/api/sites/web.proj-12.shop.localhost/icon",
+      "localIcon": "http://web.proj-12.shop.localhost/favicon.svg",
+      "owner": {
+        "key": "PROJ-12",
+        "label": "PROJ-12 · Checkout keeps the cart"
+      }
+    },
+    {
+      "id": "localhost-5173",
+      "title": "Bookshop",
+      "url": "http://localhost:5173/",
+      "open": {
+        "kind": "proxied",
+        "path": "/api/sites/localhost-5173/proxy"
+      },
+      "running": true
+    },
+    {
+      "id": "localhost-4300",
+      "title": "Shop on the phone",
+      "url": "http://localhost:4300/",
+      "open": {
+        "kind": "direct",
+        "url": "http://192.168.1.20:4300"
+      },
+      "running": true,
+      "owner": {
+        "key": "PROJ-12",
+        "label": "PROJ-12 · Checkout keeps the cart"
+      }
+    },
+    {
+      "id": "api.proj-9.shop.localhost",
+      "title": "api",
+      "url": "http://api.proj-9.shop.localhost",
+      "open": {
+        "kind": "proxied",
+        "path": "/api/sites/api.proj-9.shop.localhost/proxy"
+      },
+      "running": false,
+      "owner": {
+        "key": "chat-3f2a",
+        "label": "chat-3f2a · Tidy the order emails"
+      }
+    }
+  ]
+}

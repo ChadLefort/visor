@@ -7,6 +7,8 @@ import {
   DIVIDER,
   offActions,
   paletteViews,
+  type Place,
+  PLACES,
   railGroups,
   railOrder,
   sidebarLayout,
@@ -16,27 +18,24 @@ import {
   viewShown,
 } from './views';
 
-const ids = (groups: View[][]) => groups.map((group) => group.map(({ id }) => id));
+const ids = (groups: Place[][]): string[][] => groups.map((group) => group.map(({ id }) => id));
 
 test('the default rail places every view', () => {
   expect(railOrder()).toEqual([...DEFAULT_RAIL]);
 });
 
-test('the owner’s order puts views where they said, and adds ones it never listed at the end', () => {
+test('the owner’s order puts views where they said, and ones it never listed after their neighbour', () => {
   const order = railOrder(['usage', DIVIDER, 'chat', 'chat', 'conversation']);
 
-  expect(order.slice(0, 4)).toEqual(['usage', DIVIDER, 'chat', 'conversation']);
+  expect(order.slice(0, 5)).toEqual(['usage', DIVIDER, 'chat', 'projects', 'conversation']);
   expect(order.filter((entry) => entry !== DIVIDER)).toHaveLength(VIEWS.length);
 });
 
-test('views turned off leave the rail, and dividers around nothing collapse', () => {
-  const off = ['bot', 'usage', 'jira'] as const;
-  const shown = (view: View) => viewShown(view, { off, gh: true, jira: true });
+test('the web leaves out the places only the iPhone app has', () => {
+  const web = new Set<string>(VIEWS.map(({ id }) => id));
 
-  expect(ids(railGroups([DIVIDER, 'chat', DIVIDER, DIVIDER, 'bot', DIVIDER], shown))).toEqual([
-    ['chat'],
-    ['projects', 'conversation', 'todos', 'calendar', 'code', 'github', 'servers'],
-  ]);
+  expect(PLACES.filter(({ id }) => !web.has(id)).every(({ phone }) => phone)).toBe(true);
+  expect(railOrder()).not.toContain('terminal');
 });
 
 test('Development and Chats stay on, and GitHub and Jira need what they read', () => {
@@ -88,12 +87,11 @@ test('the dashboard’s layout drops what this build doesn’t know rather than 
   expect(sidebarLayout(undefined)).toEqual({ order: undefined, off: [] });
 });
 
-// The iPhone app's slide-out groups the rail with the same cases, in RailTests.swift.
-test.each(fixtures)('$name', ({ order, off, gh, jira, groups }) => {
+// The iPhone app's slide-out groups its places, `phone`, with the same cases, in RailTests.swift.
+test.each(fixtures)('$name', ({ order, off, gh, jira, groups, phone }) => {
   const layout = sidebarLayout({ order, off });
-  const shown = (view: View) => viewShown(view, { off: layout.off, gh, jira });
+  const shown = (place: Place) => viewShown(place, { off: layout.off, gh, jira });
 
-  const actual: string[][] = ids(railGroups(layout.order, shown));
-
-  expect(actual).toEqual(groups);
+  expect(ids(railGroups(layout.order, shown, VIEWS))).toEqual(groups);
+  expect(ids(railGroups(layout.order, shown, PLACES))).toEqual(phone);
 });

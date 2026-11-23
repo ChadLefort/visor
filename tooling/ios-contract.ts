@@ -67,6 +67,7 @@ import {
   SUGGESTED,
 } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
+import { SITE_REQUEST_HEADER } from '@visor/shared/sites';
 import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/snooze';
 import { VOICE_MARKER } from '@visor/shared/speech';
@@ -77,7 +78,7 @@ import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import { SSE_EVENTS } from '@visor/shared/transport';
 import { WorkspaceRuntimeSchema } from '@visor/shared/types';
 import { MAX_UPLOAD_BYTES, MAX_UPLOADS } from '@visor/shared/uploads';
-import { DEFAULT_RAIL, DIVIDER, VIEWS } from '@visor/shared/views';
+import { DEFAULT_RAIL, DIVIDER, PLACES } from '@visor/shared/views';
 import { WORKING_SHIMMER } from '@visor/shared/working-shimmer';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
 import * as z from 'zod/mini';
@@ -154,6 +155,10 @@ const limits = () => ({
   },
 });
 
+// The rail's entries as the iPhone app arranges them, its own places among them.
+const railPlaces = () =>
+  PLACES.map(({ id, locked = false, needs, phone = false }) => ({ id, locked, needs, phone }));
+
 // What Settings, Heartbeat offers and how its checks read.
 const heartbeat = () => ({
   every: HEARTBEAT_EVERY,
@@ -211,11 +216,12 @@ export const iosContract = () =>
       checkStates: CHECK_STATE,
       voiceMarker: pattern(VOICE_MARKER),
       rail: {
-        views: VIEWS.map(({ id, locked, needs }) => ({ id, locked: locked ?? false, needs })),
+        views: railPlaces(),
         defaultOrder: DEFAULT_RAIL,
         divider: DIVIDER,
       },
       weatherWords: WEATHER_WORDS,
+      sites: { requestHeader: SITE_REQUEST_HEADER },
       search: search(),
       snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
       greetingHours: GREETING_HOURS,

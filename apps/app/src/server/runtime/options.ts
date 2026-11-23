@@ -3,6 +3,7 @@ import type { VoiceId } from '@visor/shared/speech';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { type DesktopBrowsers } from '@/server/browser/desktop';
+import type { DevServer } from '@/server/browser/dev-servers';
 import { type CliCapabilitiesReader } from '@/server/cli/capabilities';
 import { type CliInUse } from '@/server/cli/executable';
 import { type CodeFinderOptions } from '@/server/code/search/finders';
@@ -109,4 +110,6 @@ export type ApplicationOptions = {
   setup?: SetupOptions;
   /** Simulators and emulators; tests pass one with fixture tools. */
   devices?: Devices;
+  /** The web servers on this computer; the demo passes its fixture sites. */
+  devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
 };

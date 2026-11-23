@@ -26,6 +26,7 @@ type BrowserActionsOptions = {
   harness: Harness;
   engine: Engine;
   tools: { desktopBrowsers: DesktopBrowsers; panes: ChatPanes };
+  listDevServers?: typeof listDevServers;
 };
 
 /**
@@ -65,7 +66,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
   };
 
   return {
-    devServers: sharedDevServers(),
+    devServers: sharedDevServers(options.listDevServers),
     favicon: desktopBrowsers.favicon,
     connectWindow: panes.connect,
     openBrowser: async (key: string) => panes.open(await idOf(key)),

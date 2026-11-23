@@ -1,12 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import type { DevServer } from '@visor/shared/dev-servers';
-import type { Ticket } from '@visor/shared/types';
+import type { Site } from '@visor/shared/sites';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
 
-import type { BrowserApp } from '@/server/browser/route';
+import type { SitesApp } from '@/server/sites/route';
 import { useGoneConversations } from '@/web/archive/archive';
 import { desktopBridge, onAnotherInstance } from '@/web/shared/desktop-bridge';
 
@@ -15,29 +14,19 @@ import type { StartServer } from './start-page';
 import { viewHandlers } from './tabs';
 import { desktopBrowserSupport, syncDesktopBrowsers } from './views';
 
-const browser = hc<BrowserApp>('/api');
-
-// A service is the server at its proxy name, or the one on its port when it has no proxy name.
-const serves = (origin: string, server: DevServer) => {
-  try {
-    const { host, port } = new URL(origin);
-
-    return host === new URL(server.url).host || (port !== '' && Number(port) === server.port);
-  } catch {
-    return false;
-  }
-};
+const sites = hc<SitesApp>('/api');
 
 // A server a ticket's workspace started says which ticket, so the card reads as more than an
 // address: every worktree's client has the same title.
-const withOwners = (servers: DevServer[], items: Ticket[]): StartServer[] =>
-  servers.map((server) => {
-    const owner = items.find((item) =>
-      item.services?.some((service) => serves(service.origin, server)),
-    );
-
-    return { ...server, ...(owner ? { owner: `${owner.key} · ${owner.summary}` } : {}) };
-  });
+const startServers = (found: Site[]): StartServer[] =>
+  found
+    .filter(({ running }) => running)
+    .map(({ url, title, owner, localIcon }) => ({
+      url,
+      title,
+      ...(owner ? { owner: owner.label } : {}),
+      ...(localIcon ? { icon: localIcon } : {}),
+    }));
 
 // Where this computer is in the link, or null when it doesn't lend the pane or can't say.
 const askPaneHost = async () => (await desktopBridge()?.paneHost?.()) ?? null;
@@ -70,8 +59,8 @@ export const useDesktopBrowserSync = (
   const browsing = items.some((item) => item.browser);
 
   const servers = useQuery({
-    queryKey: ['dev-servers'],
-    queryFn: ({ signal }) => call(browser['dev-servers'].$get(undefined, { init: { signal } })),
+    queryKey: ['sites'],
+    queryFn: ({ signal }) => call(sites.sites.$get(undefined, { init: { signal } })),
     enabled: desktop && browsing,
     refetchInterval: 15_000,
   });
@@ -88,7 +77,7 @@ export const useDesktopBrowserSync = (
 
     syncDesktopBrowsers(
       all,
-      withOwners(servers.data ?? [], all),
+      startServers(servers.data?.sites ?? []),
       viewHandlers(client),
       // A refused project keeps its sign-ins until the owner removes it.
       [...(dashboard.projects ?? []), ...(dashboard.refusedProjects ?? [])].map(({ path }) => path),

@@ -5638,49 +5638,70 @@
     "views": [
       {
         "id": "chat",
-        "locked": true
+        "locked": true,
+        "phone": false
       },
       {
         "id": "projects",
-        "locked": false
+        "locked": false,
+        "phone": false
       },
       {
         "id": "conversation",
-        "locked": true
+        "locked": true,
+        "phone": false
       },
       {
         "id": "todos",
-        "locked": false
+        "locked": false,
+        "phone": false
       },
       {
         "id": "calendar",
-        "locked": false
+        "locked": false,
+        "phone": false
       },
       {
         "id": "code",
-        "locked": false
+        "locked": false,
+        "phone": false
+      },
+      {
+        "id": "terminal",
+        "locked": false,
+        "phone": true
+      },
+      {
+        "id": "sites",
+        "locked": false,
+        "phone": true
       },
       {
         "id": "github",
         "locked": false,
-        "needs": "gh"
+        "needs": "gh",
+        "phone": false
       },
       {
         "id": "jira",
         "locked": false,
-        "needs": "jira"
+        "needs": "jira",
+        "phone": false
       },
       {
         "id": "bot",
-        "locked": false
+        "locked": false,
+        "phone": false
       },
       {
         "id": "servers",
-        "locked": false
+        "locked": false,
+        "phone": false
       },
       {
         "id": "usage",
-        "locked": false
+        "locked": false,
+        "phone": false
       }
     ],
     "defaultOrder": [
@@ -5717,6 +5738,9 @@
     "windy": "windy",
     "windy-variant": "windy",
     "exceptional": "unusual weather"
+  },
+  "sites": {
+    "requestHeader": "x-visor-site"
   },
   "search": {
     "waitMs": 300,

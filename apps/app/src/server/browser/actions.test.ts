@@ -1,7 +1,6 @@
 import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import type { Harness } from '@earendil-works/pi-durable';
-import type { DevServer } from '@visor/shared/dev-servers';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { PaneRefusedError } from '@/server/link/pane';
@@ -9,6 +8,7 @@ import type { Engine } from '@/server/workflow/engine';
 
 import { createBrowserActions, sharedDevServers } from './actions';
 import type { DesktopBrowsers } from './desktop';
+import type { DevServer } from './dev-servers';
 import { createChatPanes } from './panes';
 import { MAC, paneBrowser, type PaneCall, relayedPanesFixture } from './relay/link.fixture';
 

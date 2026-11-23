@@ -14,6 +14,7 @@ import { atHost, isApiPath, isOfflineProbe, requestOrigin } from '@/server/auth/
 import { privateStat, readPrivateFile } from '@/server/files/private-files';
 import { isFramePagePath } from '@/server/frame/page';
 import { KEYED_PATHS } from '@/server/keyed-paths';
+import { isSiteProxyPath } from '@/server/sites/list';
 
 import { bonjourPublisher } from './mdns';
 import { isLanAddress, LOCAL_HOSTNAME } from './rules';
@@ -230,6 +231,23 @@ const rejectedRequest = (request: Request, url: URL, publicOrigin: string) => {
   );
 };
 
+const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'te', 'trailer'];
+
+// A site the phone opens through Visor gets what its own pages send, like the user agent that picks
+// its desktop or phone layout and its own authorization, but never a client name it was sent.
+const siteHeaders = (request: Request) =>
+  [...request.headers.keys()].filter(
+    (name) => !HOP_BY_HOP.includes(name) && name !== SHARING_CLIENT_HEADER,
+  );
+
+const forwardedNames = (request: Request, url: URL) => {
+  if (isSiteProxyPath(url.pathname)) return siteHeaders(request);
+
+  return url.pathname.startsWith(`${FRAME_API_PATH}/`)
+    ? [...requestHeaders, ...frameHeaders]
+    : requestHeaders;
+};
+
 const upstreamHeaders = (
   request: Request,
   url: URL,
@@ -238,9 +256,8 @@ const upstreamHeaders = (
 ) => {
   const headers = new Headers();
   const keyed = isKeyed(request, url);
-  const frame = url.pathname.startsWith(`${FRAME_API_PATH}/`);
 
-  for (const name of frame ? [...requestHeaders, ...frameHeaders] : requestHeaders) {
+  for (const name of forwardedNames(request, url)) {
     const value = request.headers.get(name);
 
     if (value !== null) {

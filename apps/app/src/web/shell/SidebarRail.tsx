@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { FILE_TREE_ID, toggleFileTree, useFileTreeOpen } from '@visor/editor/browser/file-tree';
-import { railGroups } from '@visor/shared/views';
+import { railGroups, VIEWS } from '@visor/shared/views';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -33,7 +33,7 @@ const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) =>
 
   return (
     <nav className="workspace-views" aria-label="Workspace views">
-      {railGroups(order, shown).map((group, index) => (
+      {railGroups(order, shown, VIEWS).map((group, index) => (
         <Fragment key={group[0]?.id}>
           {index > 0 && <hr className="workspace-divider" />}
           {group.map(({ id, title, railLabel = title }) => {

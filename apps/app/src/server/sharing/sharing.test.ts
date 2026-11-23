@@ -634,6 +634,31 @@ it('opens pages linked from other sites but keeps their other requests out', asy
   ]);
 });
 
+it("passes a site's own headers through to its pages, and only there", async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const site = {
+    'user-agent': 'Desktop Safari',
+    authorization: 'Bearer site-token',
+    'x-csrf-token': 'site-csrf',
+    'x-visor-client': 'forged 10.0.0.9',
+  };
+
+  await f.request('/api/sites/localhost-5173/proxy/orders', { headers: site });
+  await f.request('/api/dashboard', { headers: site });
+
+  const [page, dashboard] = f.requests;
+
+  expect(page?.headers.get('user-agent')).toBe('Desktop Safari');
+  expect(page?.headers.get('authorization')).toBe('Bearer site-token');
+  expect(page?.headers.get('x-csrf-token')).toBe('site-csrf');
+  expect(page?.headers.get('x-visor-client')).not.toBe('forged 10.0.0.9');
+  expect(dashboard?.headers.get('user-agent')).toBeNull();
+  expect(dashboard?.headers.get('authorization')).toBeNull();
+});
+
 it("passes Home Assistant's voice key through only on its originless voice route", async () => {
   const f = await fixture();
 

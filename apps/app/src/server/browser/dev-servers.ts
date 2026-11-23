@@ -2,7 +2,6 @@
 // project's dev server, found from the owner's listening ports and the managed proxy's routes, and
 // checked over HTTP.
 
-import type { DevServer } from '@visor/shared/dev-servers';
 import { PROXY_DASHBOARD_HOST } from '@visor/shared/managed-services';
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import * as z from 'zod/mini';
@@ -10,9 +9,25 @@ import * as z from 'zod/mini';
 import { BACKEND_PORT, DEMO_PORT } from '@/lib/ports.server';
 import { fetchImage } from '@/server/images/remote-image';
 import { capture } from '@/server/processes/capture';
+import { BOOTSTRAP_PORT } from '@/server/sharing/bootstrap';
 
-/** Visor's own ports: the backend, the demo, and the desktop app's browser debugging. */
-const SKIPPED = new Set([BACKEND_PORT, DEMO_PORT, 9222, 9433]);
+/**
+ * A web server listening on this machine, like a project's dev server. `icon` is the page's favicon
+ * when it loads.
+ */
+export type DevServer = {
+  port: number;
+  url: string;
+  title: string;
+  command: string;
+  icon?: string;
+};
+
+/**
+ * Visor's own ports: the backend, the demo, the phone's first plain HTTP page, and the desktop app's
+ * browser debugging.
+ */
+const SKIPPED = new Set([BACKEND_PORT, DEMO_PORT, BOOTSTRAP_PORT, 9222, 9433]);
 
 /** Apps pick random ports from here; dev servers use fixed ones below it. */
 const EPHEMERAL = 49_152;

@@ -32,6 +32,18 @@ export const readImageResponse = async (
   return bytes && { bytes: bytes.buffer, type };
 };
 
+/** An outside image as the app serves it, or a 404 without one. */
+export const remoteImageResponse = (image: RemoteImage | undefined) =>
+  image
+    ? new Response(image.bytes, {
+        headers: {
+          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+          'Content-Type': image.type,
+          'Cache-Control': 'private, max-age=86400',
+        },
+      })
+    : new Response(null, { status: 404 });
+
 /** The image at an address, when it answers quickly with a reasonably small one. */
 export const fetchImage = async (
   url: string,

@@ -13,7 +13,7 @@ import { Hono } from 'hono';
 import * as z from 'zod';
 
 import { afterWrites, type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
-import { fetchImage } from '@/server/images/remote-image';
+import { fetchImage, remoteImageResponse } from '@/server/images/remote-image';
 import { ok, panelFailure, type Panels, search, ticket } from '@/server/integrations/panel-http';
 
 import { GITHUB_READ_FAILED } from './failures';
@@ -55,15 +55,7 @@ const githubAvatar = async (request: Request, url: string) => {
       ? await fetchImage(target.href, request.signal)
       : undefined;
 
-  if (!image) return new Response(null, { status: 404 });
-
-  return new Response(image.bytes, {
-    headers: {
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
-      'Content-Type': image.type,
-      'Cache-Control': 'private, max-age=86400',
-    },
-  });
+  return remoteImageResponse(image);
 };
 
 const githubImage = async (

@@ -137,6 +137,7 @@ import { createSettingsFeature, openSettings } from '@/server/settings/runtime';
 import { createCapabilitiesReader } from '@/server/setup/capabilities';
 import { createSetup } from '@/server/setup/setup';
 import { createSharingService, type SharingService } from '@/server/sharing/service';
+import { createSites } from '@/server/sites/sites';
 import { setSkillSlashOnly } from '@/server/skills/catalog';
 import { createSpeechActions } from '@/server/speech/actions';
 import { readVoice } from '@/server/speech/chosen-voice';
@@ -687,7 +688,12 @@ const openApplicationCore = async (
 
   opened.runtime = runtime;
 
-  const browser = createBrowserActions({ ...runtime, tools: services.tools });
+  const browser = createBrowserActions({
+    ...runtime,
+    tools: services.tools,
+    listDevServers: options.devServers,
+  });
+
   const uploads = createUploads(profilePaths(config.database).uploads);
 
   const removeChat = createChatRemoval({
@@ -954,6 +960,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     browserExtension,
     lentPanes,
     homepage,
+    sites: createSites(core.browser.devServers, dashboard, core.config.origin),
   };
 };
 
@@ -1205,6 +1212,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
       ...createFlowActions(core, projects),
     },
     browser,
+    sites: parts.sites,
     devices: parts.devices,
     setup: {
       ...createSetup(

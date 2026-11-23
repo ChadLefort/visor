@@ -86,6 +86,7 @@ import { createSettingsRoutes } from '@/server/settings/route';
 import { createCapabilityRoutes, createSetupRoutes } from '@/server/setup/route';
 import { createSharingRoutes } from '@/server/sharing/route';
 import { sharingClient } from '@/server/sharing/sharing';
+import { createSiteRoutes } from '@/server/sites/route';
 import { createSpeechRoutes } from '@/server/speech/route';
 import { createTerminalRoutes } from '@/server/terminals/route';
 import { createTodoRoutes } from '@/server/todos/route';
@@ -248,6 +249,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
   new Hono<ApiEnv>()
     .route('/', createExtensionOwnerRoutes(app.browserExtension))
     .route('/', createBrowserRoutes(app.browser))
+    .route('/', createSiteRoutes(app.sites))
     .route('/', createDeviceRoutes(app.devices, hooks))
     .route('/', createSpeechRoutes(app.speech, app.context))
     .route('/', createCopilotServerRoutes(app.copilot))

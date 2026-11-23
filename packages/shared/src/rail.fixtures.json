@@ -9,6 +9,12 @@
       ["conversation", "todos", "calendar", "jira"],
       ["projects", "code", "github"],
       ["servers", "usage"]
+    ],
+    "phone": [
+      ["chat", "bot"],
+      ["conversation", "todos", "calendar", "jira"],
+      ["projects", "code", "terminal", "sites", "github"],
+      ["servers", "usage"]
     ]
   },
   {
@@ -21,6 +27,12 @@
       ["conversation", "todos", "calendar"],
       ["projects", "code"],
       ["servers", "usage"]
+    ],
+    "phone": [
+      ["chat", "bot"],
+      ["conversation", "todos", "calendar"],
+      ["projects", "code", "terminal", "sites"],
+      ["servers", "usage"]
     ]
   },
   {
@@ -30,29 +42,48 @@
     "gh": true,
     "jira": true,
     "groups": [
-      ["chat"],
-      ["projects", "conversation", "todos", "calendar", "code", "github", "servers"]
+      ["chat", "projects", "conversation", "todos", "calendar", "code", "github"],
+      ["servers"]
+    ],
+    "phone": [
+      [
+        "chat",
+        "projects",
+        "conversation",
+        "todos",
+        "calendar",
+        "code",
+        "terminal",
+        "sites",
+        "github"
+      ],
+      ["servers"]
     ]
   },
   {
-    "name": "views it never listed go at the end, each view once, unknown ones dropped",
+    "name": "views it never listed follow the nearest view before them, each view once, unknown ones dropped",
     "order": ["servers", "divider", "todos", "todos", "ghost", "chat"],
     "off": [],
     "gh": true,
     "jira": true,
     "groups": [
-      ["servers"],
+      ["servers", "usage"],
+      ["todos", "calendar", "code", "github", "jira", "bot", "chat", "projects", "conversation"]
+    ],
+    "phone": [
+      ["servers", "usage"],
       [
         "todos",
-        "chat",
-        "projects",
-        "conversation",
         "calendar",
         "code",
+        "terminal",
+        "sites",
         "github",
         "jira",
         "bot",
-        "usage"
+        "chat",
+        "projects",
+        "conversation"
       ]
     ]
   },
@@ -62,6 +93,32 @@
     "off": ["chat", "conversation", "calendar"],
     "gh": false,
     "jira": false,
-    "groups": [["chat"], ["conversation"], ["projects", "todos", "code", "bot", "servers", "usage"]]
+    "groups": [
+      ["chat", "projects"],
+      ["conversation", "todos"],
+      ["code", "bot", "servers", "usage"]
+    ],
+    "phone": [
+      ["chat", "projects"],
+      ["conversation", "todos"],
+      ["code", "terminal", "sites", "bot", "servers", "usage"]
+    ]
+  },
+  {
+    "name": "a view the owner never placed lands after the one before it in the menu",
+    "order": ["chat", "divider", "code", "divider", "usage"],
+    "off": [],
+    "gh": true,
+    "jira": true,
+    "groups": [
+      ["chat", "projects", "conversation", "todos", "calendar"],
+      ["code", "github", "jira", "bot", "servers"],
+      ["usage"]
+    ],
+    "phone": [
+      ["chat", "projects", "conversation", "todos", "calendar"],
+      ["code", "terminal", "sites", "github", "jira", "bot", "servers"],
+      ["usage"]
+    ]
   }
 ]

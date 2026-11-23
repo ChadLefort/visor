@@ -1,0 +1,107 @@
+// Two fixture sites for the iPhone app's site browser: a signed-in web client and the API it
+// calls on a second origin, as a real dev server's client calls its API at its own localhost port.
+import type { DevServer } from '@/server/browser/dev-servers';
+
+const SESSION = 'chamber-session';
+
+const STYLE = `*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1f2328;background:#f4f5f7}
+header{display:flex;justify-content:space-between;padding:14px 24px;background:#fff;border-bottom:1px solid #e1e4e8}
+main{padding:24px}
+.wide{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;min-width:1100px}
+.wide section{padding:16px;background:#fff;border:1px solid #e1e4e8;border-radius:12px}
+@media (max-width:720px){.wide{grid-template-columns:1fr;min-width:0}}
+code{word-break:break-all}`;
+
+// Reads the page's cookies, calls the API's origin and shows the layout width the phone gave it.
+const SCRIPT = (
+  api: string,
+) => `const show = (id, text) => { document.getElementById(id).textContent = text; };
+show('cookie', document.cookie || '(none)');
+show('width', String(window.innerWidth));
+show('agent', navigator.userAgent);
+fetch('${api}/chambers').then((response) => response.json()).then(
+  (body) => show('api', body.chambers.join(', ')),
+  (error) => show('api', 'failed: ' + error),
+);`;
+
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#2f6feb"/></svg>';
+
+const page = (title: string, body: string) =>
+  new Response(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/assets/app.css"></head><body><header><strong>Enrichment Center</strong><a href="/logout">Log out</a></header><main>${body}</main></body></html>`,
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+  );
+
+const LOGIN =
+  '<form method="post" action="/login"><h1>Log on</h1><label>Subject <input name="subject" value="chell"></label><button type="submit">Log on</button></form>';
+
+const BOARD =
+  '<h1>Chamber board</h1><div class="wide"><section><h2>Cookie</h2><code id="cookie"></code></section><section><h2>API</h2><p id="api">loading</p></section><section><h2>Width</h2><p id="width"></p></section><section><h2>Agent</h2><code id="agent"></code></section></div><script src="/assets/app.js"></script>';
+
+const signedIn = (request: Request) =>
+  (request.headers.get('cookie') ?? '').split(/;\s*/).includes(`${SESSION}=chell`);
+
+const redirect = (location: string, cookie?: string) =>
+  new Response(null, {
+    status: 303,
+    headers: { Location: location, ...(cookie ? { 'Set-Cookie': cookie } : {}) },
+  });
+
+// The client signs in with a cookie and redirects to its own absolute address, as many servers do.
+const client = (api: () => string) => (request: Request) => {
+  const url = new URL(request.url);
+
+  if (url.pathname === '/favicon.svg')
+    return new Response(ICON, { headers: { 'Content-Type': 'image/svg+xml' } });
+
+  if (url.pathname === '/assets/app.css')
+    return new Response(STYLE, { headers: { 'Content-Type': 'text/css' } });
+
+  if (url.pathname === '/assets/app.js')
+    return new Response(SCRIPT(api()), { headers: { 'Content-Type': 'text/javascript' } });
+
+  if (url.pathname === '/login' && request.method === 'POST')
+    return redirect(`${url.origin}/`, `${SESSION}=chell; Path=/; SameSite=Lax`);
+
+  if (url.pathname === '/logout') return redirect('/login', `${SESSION}=; Path=/; Max-Age=0`);
+
+  if (url.pathname === '/login') return page('Log on', LOGIN);
+
+  return signedIn(request) ? page('Chamber board', BOARD) : redirect('/login');
+};
+
+const apiServer = () =>
+  Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: () =>
+      Response.json(
+        { chambers: ['Chamber 01', 'Chamber 04', 'Chamber 07'] },
+        { headers: { 'Access-Control-Allow-Origin': '*' } },
+      ),
+  });
+
+/** The fixture client and its API, as the dev servers the demo's Visor finds. */
+export const startDemoSites = () => {
+  const api = apiServer();
+  const apiUrl = `http://localhost:${api.port}`;
+  const app = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: client(() => apiUrl) });
+
+  const servers: DevServer[] = [
+    {
+      port: app.port ?? 0,
+      url: `http://localhost:${app.port}/`,
+      title: 'Enrichment Center',
+      command: 'bun',
+      icon: `http://localhost:${app.port}/favicon.svg`,
+    },
+    { port: api.port ?? 0, url: `${apiUrl}/`, title: 'Chamber API', command: 'bun' },
+  ];
+
+  return {
+    servers,
+    stop: () => Promise.all([app.stop(true), api.stop(true)]),
+  };
+};

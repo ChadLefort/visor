@@ -8,11 +8,10 @@ test('a blank tab carries its marker and lists local servers with their titles e
     [
       {
         url: 'http://localhost:5173/',
-        port: 5173,
         title: '<script>x</script> Store',
         owner: 'PROJ-1 · Fix it',
       },
-      { url: 'http://localhost:3000/', port: 3000, title: '' },
+      { url: 'http://localhost:3000/', title: '' },
     ],
     '',
   );
@@ -29,7 +28,7 @@ test('a blank tab carries its marker and lists local servers with their titles e
 test('a server off localhost shows its own address', () => {
   const html = startPage(
     'tab-1',
-    [{ url: 'http://proxy.visor.localhost/dashboard/', port: 80, title: 'Proxy dashboard' }],
+    [{ url: 'http://proxy.visor.localhost/dashboard/', title: 'Proxy dashboard' }],
     '',
   );
 
@@ -44,11 +43,10 @@ test('a server shows its icon, or the first letter of its name without one', () 
     [
       {
         url: 'http://localhost:5173/',
-        port: 5173,
         title: 'Store',
         icon: 'http://localhost:5173/a.svg',
       },
-      { url: 'http://localhost:3000/', port: 3000, title: 'bookshop' },
+      { url: 'http://localhost:3000/', title: 'bookshop' },
     ],
     '',
   );
@@ -61,8 +59,8 @@ test('a server with no title or icon takes its letter from its name, or its port
   const html = startPage(
     'tab-1',
     [
-      { url: 'http://proj-1.api.shop.localhost/', port: 80, title: '' },
-      { url: 'http://localhost:3000/', port: 3000, title: '' },
+      { url: 'http://proj-1.api.shop.localhost/', title: '' },
+      { url: 'http://localhost:3000/', title: '' },
     ],
     '',
   );
@@ -88,8 +86,8 @@ test('the page takes the theme on now, and only plain color values from it', () 
 });
 
 test('proxied servers and localhost ones sit on tabs, the proxied first', () => {
-  const proxied = { url: 'http://proj-1.app.shop.localhost/', port: 80, title: 'Shop' };
-  const local = { url: 'http://localhost:5173/', port: 5173, title: 'Store' };
+  const proxied = { url: 'http://proj-1.app.shop.localhost/', title: 'Shop' };
+  const local = { url: 'http://localhost:5173/', title: 'Store' };
   const html = startPage('tab-1', [local, proxied], '');
 
   expect(html).toContain('<input type="radio" name="group" id="proxied" checked>');

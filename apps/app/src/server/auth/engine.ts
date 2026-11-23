@@ -27,6 +27,9 @@ type EngineInput = {
   redeemLinked?: (claim: string) => boolean;
 };
 
+/** What Visor's own cookie names start with, after any `__Secure-` prefix and before a dot. */
+export const AUTH_COOKIE_PREFIX = 'visor';
+
 const bootstrapEndpoint = (input: EngineInput) =>
   createAuthEndpoint('/durable-local-bootstrap', { method: 'POST' }, async (ctx) => {
     if (!input.bootstrap || input.store.db.select().from(schema.user).limit(1).get())
@@ -178,7 +181,7 @@ export const createAuthEngine = (input: EngineInput) => {
     advanced: {
       ipAddress: { disableIpTracking: true },
       useSecureCookies: input.origin.startsWith('https:'),
-      cookiePrefix: 'visor',
+      cookiePrefix: AUTH_COOKIE_PREFIX,
       defaultCookieAttributes: { httpOnly: true, sameSite: 'strict', path: '/' },
     },
     plugins: [username({ immutableUsername: true }), localOwner],
