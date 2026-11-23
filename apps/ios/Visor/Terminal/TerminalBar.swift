@@ -48,11 +48,6 @@ struct TerminalBar: View {
   @Binding var showsPanes: Bool
   @AppStorage(TerminalSettings.keyBar) private var order = ""
 
-  /// The bar's room at the foot of the screen, with the gap under it.
-  static let height: CGFloat = 54
-  /// How far the bar's glass reaches over the terminal's last rows.
-  static let overlap: CGFloat = 14
-
   var body: some View {
     let items = KeyBarItem.arranged(order).filter { $0 != .panes || host.paneCount > 1 }
     let keyboard = host.keyboard
@@ -80,7 +75,6 @@ struct TerminalBar: View {
     .glassEffect(Palette.glass, in: .capsule)
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
-    .frame(height: Self.height, alignment: .bottom)
   }
 
   @ViewBuilder

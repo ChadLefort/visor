@@ -56,6 +56,8 @@ private struct TerminalContent: View {
   @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
   @AppStorage(TerminalSettings.pad) private var showsPad = false
   @AppStorage(TerminalSettings.panes) private var showsPanes = true
+  /// The key bar's height as laid out, which the terminal's rows end above.
+  @State private var barHeight: CGFloat = 0
 
   var body: some View {
     @Bindable var keyboard = host.keyboard
@@ -63,10 +65,9 @@ private struct TerminalContent: View {
 
     TerminalSurface(host: host, fontSize: $fontSize)
       .padding(.horizontal, 6)
-      // The bar floats over the terminal's foot, which stays the terminal's own colour under its glass,
-      // and rides up with the keyboard. The colour runs on under the keyboard, whose rounded corners
-      // show what's behind them.
-      .padding(.bottom, TerminalBar.height - TerminalBar.overlap)
+      // The bar floats at the terminal's foot, over the terminal's own colour, and rides up with the
+      // keyboard. The colour runs on under the keyboard, whose rounded corners show what's behind them.
+      .padding(.bottom, barHeight)
       .background { Color(uiColor: session.palette.background.uiColor).ignoresSafeArea() }
       .overlay(alignment: .bottom) {
         VStack(spacing: 8) {
@@ -80,6 +81,11 @@ private struct TerminalContent: View {
               .transition(.move(edge: .bottom).combined(with: .opacity))
           } else {
             TerminalBar(host: host, showsPad: $showsPad, showsPanes: $showsPanes)
+              .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+              } action: {
+                barHeight = $0
+              }
           }
         }
       }
