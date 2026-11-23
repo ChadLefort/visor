@@ -45,7 +45,7 @@ struct TodosView: View {
           "No todos", systemImage: "checkmark.circle", description: Text("Add one below, or ask Visor to."))
       }
     }
-    .pinnedBar(.bottom, capsule: false) { captureField.padding(.horizontal, 12).padding(.bottom, 6) }
+    .pinnedBar(.bottom, inset: false) { captureField.padding(.horizontal, 12).padding(.bottom, 6) }
     .sheet(item: $editing) { TodoEditor(todo: $0).failureAlert() }
   }
 

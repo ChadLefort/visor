@@ -61,7 +61,7 @@ struct GitFileScreen: View {
         if let reported = page.gitFile?.side { side = reported }
         Task { await git.refresh(client) }
       }
-      .pinnedBar(.bottom, capsule: false) {
+      .pinnedBar(.bottom, inset: false) {
         GitActionBar {
           if !isStaged {
             Button("Discard", systemImage: "arrow.uturn.backward", role: .destructive) {
@@ -124,7 +124,7 @@ struct GitCommitScreen: View {
     .sheet(isPresented: $picking) {
       ChangedFilesSheet(files: files, current: page.commit?.active, pick: page.showFile)
     }
-    .pinnedBar(.bottom, capsule: false) {
+    .pinnedBar(.bottom, inset: false) {
       if !files.isEmpty {
         GitActionBar {
           Button("Previous file", systemImage: "chevron.up") { step(files, by: -1) }

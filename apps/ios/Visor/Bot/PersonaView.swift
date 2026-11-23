@@ -90,7 +90,7 @@ struct MemoryFileEditor: View {
       .navigationTitle(file.title)
       .navigationBarTitleDisplayMode(.inline)
       .disabled(saving)
-      .pinnedBar(.bottom, capsule: false) { footer }
+      .pinnedBar(.bottom, inset: false) { footer }
   }
 
   private var saved: String { files.value?.text(file) ?? "" }

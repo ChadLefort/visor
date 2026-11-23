@@ -37,7 +37,16 @@ final class PinnedBarsTests: DemoTestCase {
     XCTAssertTrue(git.waitForExistence(timeout: 15))
     git.tap()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
-    scrolledUnder(app.segmentedControls["conversation-panel-tab"], "chat-git")
+    let tabs = app.segmentedControls["conversation-panel-tab"]
+
+    scrolledUnder(tabs, "chat-git")
+
+    // The history, a long list, scrolled well under the switch.
+    tabs.buttons["History"].tap()
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
+        timeout: 15))
+    scrolledUnder(tabs, "chat-history")
   }
 
   func testBrowserBar() {
@@ -54,6 +63,11 @@ final class PinnedBarsTests: DemoTestCase {
   func testWork() {
     visit("visor://work")
     scrolledUnder(app.segmentedControls.firstMatch, "work")
+  }
+
+  func testServers() {
+    visit("visor://servers")
+    scrolledUnder(app.segmentedControls.firstMatch, "servers")
   }
 
   func testGitHub() {

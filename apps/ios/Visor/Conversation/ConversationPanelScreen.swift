@@ -68,7 +68,7 @@ struct ConversationPanelScreen: View {
         .accessibilityIdentifier("conversation-panel-tab")
       }
     }
-    .pinnedBar(.top, capsule: false) {
+    .pinnedBar(.top, inset: false) {
       VStack(spacing: 0) {
         if let operation = git.status.value?.operation {
           GitOperationBanner(git: git, operation: operation, client: model.client)
@@ -145,7 +145,7 @@ struct ConversationPanelScreen: View {
       }
     }
     .bridgeProbes(diff)
-    .pinnedBar(.bottom, capsule: false) {
+    .pinnedBar(.bottom, inset: false) {
       if diff.ready {
         GitActionBar {
           Button("Ask Visor to commit", systemImage: "sparkles") {

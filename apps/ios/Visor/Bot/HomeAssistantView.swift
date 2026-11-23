@@ -26,7 +26,7 @@ struct HomeAssistantView: View {
     .navigationTitle("Home Assistant")
     .overlay { ResourceStatus(resource: read, failure: "Couldn't load", ghosted: true) }
     .disabled(busy)
-    .pinnedBar(.bottom, capsule: false) {
+    .pinnedBar(.bottom, inset: false) {
       if dirty {
         SaveBar(
           count: (url != (saved?.url ?? "") ? 1 : 0) + (token.isEmpty ? 0 : 1), canSave: tokenValid && !busy,

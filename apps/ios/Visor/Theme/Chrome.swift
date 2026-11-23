@@ -88,21 +88,17 @@ extension View {
   /// A bar pinned to a scrolling screen's edge, like a switch between what it lists or a row of
   /// actions: what scrolls under it fades behind the system's scroll-edge blur, as under the
   /// navigation bar, so nothing shows through its controls or runs into them.
-  /// A control like a segmented switch floats on a capsule of the theme's glass, inset from the
-  /// screen's edges, so what scrolls under it is only a blurred tint; a bar that draws its own glass
-  /// passes `capsule: false`.
-  func pinnedBar<Bar: View>(_ edge: VerticalEdge, capsule: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
+  /// A control like a segmented switch sits plainly on the bar, as the system draws it, inset from
+  /// the screen's edges, with no glass of its own to stack on the blur; a bar that lays itself out
+  /// passes `inset: false`.
+  func pinnedBar<Bar: View>(_ edge: VerticalEdge, inset: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
     let content = bar()
 
     return safeAreaBar(edge: edge) {
-      if capsule {
-        GlassEffectContainer {
-          content
-            .padding(4)
-            .glassEffect(Palette.glass, in: .capsule)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+      if inset {
+        content
+          .padding(.horizontal, 16)
+          .padding(.vertical, 6)
       } else {
         content
       }
