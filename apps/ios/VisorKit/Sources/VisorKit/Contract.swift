@@ -102,11 +102,22 @@ struct TerminalContract: Decodable, Sendable {
 public struct TypingPace: Decodable, Sendable {
   let letterMs: Int
   let idleMs: Int
+  let reach: Int
 
   /// How long each letter takes.
   public static var letter: Duration { .milliseconds(Contract.shared.typing.letterMs) }
   /// How long the pupil keeps looking down after the last letter.
   public static var idle: Duration { .milliseconds(Contract.shared.typing.idleMs) }
+  /// How far the pupil looks either side as it reads, in mark pixels.
+  public static var reach: Int { Contract.shared.typing.reach }
+
+  /// Where the pupil looks to read a point `across` a line, from 0 at its start to 1 at its end, as the
+  /// web's `readingColumn` does. Halves round up, as JavaScript's `Math.round` rounds them.
+  public static func column(across: Double) -> Int {
+    let reach = Double(Self.reach)
+
+    return Int((-reach + 2 * reach * min(1, max(0, across)) + 0.5).rounded(.down))
+  }
 }
 
 /// One tone of the Sentinel mark: its colour, or none for the eye, which glows in the accent,

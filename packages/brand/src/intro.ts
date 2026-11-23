@@ -22,6 +22,16 @@ export const SPHERE = sphere();
 /** How many mark pixels the pupil looks to either side when it scans. */
 export const SENTINEL_REACH = 4;
 
+/**
+ * How far the pupil looks either side as it reads typing. Reading looks down as well as across, so
+ * it stops a pixel short of the scan's reach to keep the pupil in the lens.
+ */
+export const READ_REACH = SENTINEL_REACH - 1;
+
+/** Where the pupil looks to read a point `across` a line, from 0 at its start to 1 at its end. */
+export const readingColumn = (across: number) =>
+  Math.round(-READ_REACH + 2 * READ_REACH * Math.min(1, Math.max(0, across)));
+
 /** How long typed text takes per letter, which the pupil reads along with. */
 export const LETTER_MS = 110;
 

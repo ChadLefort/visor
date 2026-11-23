@@ -5757,7 +5757,8 @@
   },
   "typing": {
     "letterMs": 110,
-    "idleMs": 1000
+    "idleMs": 1000,
+    "reach": 3
   },
   "liveActivity": {
     "dismissS": 900,

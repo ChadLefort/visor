@@ -1,8 +1,6 @@
-import { IDLE_MS, LETTER_MS, SENTINEL_REACH } from '@visor/brand/intro';
+import { IDLE_MS, LETTER_MS, READ_REACH, readingColumn } from '@visor/brand/intro';
 
-// How far the pupil looks, in mark pixels, and how long each pixel of the way takes. Reading looks
-// down as well as across, so it stops a pixel short of the scan's reach to keep the pupil in the lens.
-export const REACH = SENTINEL_REACH - 1;
+// How long each mark pixel of the way takes.
 const STEP_MS = 50;
 
 const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,7 +54,7 @@ export const readAlong = (eye: Eye, letters: number) => {
   const timers = [
     ...Array.from({ length: letters }, (_, letter) =>
       setTimeout(
-        () => eye.look(Math.round(-REACH + (2 * REACH * letter) / Math.max(1, letters - 1)), REACH),
+        () => eye.look(readingColumn(letter / Math.max(1, letters - 1)), READ_REACH),
         letter * LETTER_MS,
       ),
     ),

@@ -1,11 +1,10 @@
-import { IDLE_MS } from '@visor/brand/intro';
+import { IDLE_MS, READ_REACH, readingColumn } from '@visor/brand/intro';
 
-import { eyeOf, REACH, readAlong } from '@/web/shared/sentinel-eye';
+import { eyeOf, readAlong } from '@/web/shared/sentinel-eye';
 
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
-// Where the caret sits across the composer, as a whole number of mark pixels either side of centre.
-// The editor keeps the page's selection on its caret, so the selection's box is the caret's.
+// The pupil's column for where the caret sits across the composer. The editor keeps the page's selection on its caret, so the selection's box is the caret's.
 const caretColumn = (content: Element) => {
   const selection = getSelection();
   const caret = selection?.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : undefined;
@@ -13,24 +12,22 @@ const caretColumn = (content: Element) => {
 
   if (!caret || !box.width || (!caret.left && !caret.top)) return;
 
-  const across = Math.min(1, Math.max(0, (caret.left - box.left) / box.width));
-
-  return Math.round(-REACH + 2 * REACH * across);
+  return readingColumn((caret.left - box.left) / box.width);
 };
 
 /**
- * The greeting's Sentinel watches typing: first its own greeting as it types out, then the owner's
- * in the composer, following the caret from left to right and looking back up a second after the
- * typing stops.
+ * The greeting's Sentinel watches typing: its own greeting as it types out, when it `readsGreeting`,
+ * and the owner's in the composer, following the caret from left to right and looking back up a
+ * second after the typing stops.
  */
-export const watchTyping = (section: HTMLElement | null) => {
+export const watchTyping = (readsGreeting: boolean) => (section: HTMLElement | null) => {
   if (!section) return;
 
   const eye = eyeOf(() => section.querySelector('.new-chat-mark .sentinel-pupil'));
 
   const stopReading = readAlong(
     eye,
-    section.querySelector('#new-chat-title')?.textContent?.length ?? 0,
+    readsGreeting ? (section.querySelector('#new-chat-title')?.textContent?.length ?? 0) : 0,
   );
 
   let idle: ReturnType<typeof setTimeout> | undefined;
@@ -48,7 +45,9 @@ export const watchTyping = (section: HTMLElement | null) => {
 
     // CodeMirror applies the edit before the next frame, so the caret is measured then.
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => eye.look(caretColumn(content) ?? eye.looking(), REACH));
+    frame = requestAnimationFrame(() =>
+      eye.look(caretColumn(content) ?? eye.looking(), READ_REACH),
+    );
     clearTimeout(idle);
     idle = setTimeout(() => eye.look(0, 0), IDLE_MS);
   };

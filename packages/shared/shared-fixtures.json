@@ -7,6 +7,7 @@
   "apps/app/src/web/conversation/presentation.fixtures.json",
   "apps/app/src/web/conversation/tools/tool-batches.fixtures.json",
   "apps/app/src/web/link-picker/link-picker.fixtures.json",
+  "packages/brand/src/reading.fixtures.json",
   "packages/editor/src/tree/file-tree.fixtures.json",
   "packages/shared/src/appearance/ink.fixtures.json",
   "packages/shared/src/ci/checks-by-workflow.fixtures.json",

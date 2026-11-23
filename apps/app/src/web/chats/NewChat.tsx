@@ -24,6 +24,7 @@ import { ModelPickerOpener, useModelPickerOpener } from '@/web/runs/model/model-
 import { capabilitiesOptions } from '@/web/settings/data';
 import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
 
+import { useGreetingPlays } from './greeting';
 import { useCreateChat } from './hooks';
 import { NewChatLinks, NewChatLinkSheet } from './links/NewChatLinks';
 import { useFolderChoice } from './links/useFolderChoice';
@@ -201,6 +202,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const placeholder = useNewChatPlaceholder(project?.name);
   const folder = useFolderChoice(chat.links.choosePlace);
   const where = { project, place: chat.links.place, onChange: chat.links.choosePlace, folder };
+  const greets = useGreetingPlays();
 
   // It stays after the chat is made, until the chat it opens takes its place.
   const started =
@@ -220,7 +222,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
   });
 
   return (
-    <section ref={watchTyping} className="new-chat" aria-labelledby="new-chat-title">
+    <section ref={watchTyping(greets)} className="new-chat" aria-labelledby="new-chat-title">
       {!project && !started && <CustomizeHomeLink />}
       {started ? (
         <NewChatStarting
@@ -229,7 +231,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
           since={chat.create.submittedAt}
         />
       ) : (
-        <NewChatSplash project={project} hello={draft.hello} />
+        <NewChatSplash project={project} hello={draft.hello} still={!greets} />
       )}
       <ModelPickerOpener value={chat.opener}>
         <ComposerForm

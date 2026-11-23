@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { SENTINEL_REACH } from './intro';
+import { READ_REACH, SENTINEL_REACH } from './intro';
 import { SENTINEL_PARTS, sentinelGrid, type SentinelTone, toneColor } from './sentinel';
 
 const LENS = new Set<SentinelTone | undefined>(['void', 'glowdim', 'glow', 'spec']);
@@ -8,14 +8,11 @@ const LENS = new Set<SentinelTone | undefined>(['void', 'glowdim', 'glow', 'spec
 it('keeps the pupil inside the lens and leaves the body where it is when it looks around', () => {
   const centred = sentinelGrid();
 
-  // The scan looks its reach either way, and the greeting a pixel less down and across.
-  const read = SENTINEL_REACH - 1;
-
   for (const [x, y] of [
     [-SENTINEL_REACH, 0],
     [SENTINEL_REACH, 0],
-    [-read, read],
-    [read, read],
+    [-READ_REACH, READ_REACH],
+    [READ_REACH, READ_REACH],
   ] as const) {
     const looking = sentinelGrid(x, y);
 
