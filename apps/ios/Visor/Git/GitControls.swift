@@ -51,11 +51,11 @@ struct GitDistanceBadge: View {
   var body: some View {
     HStack(spacing: 4) {
       Text(label).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
-      Text("↑\(distance.ahead)")
-      Text("↓\(distance.behind)")
+      // As lazygit colours them: commits to push green, commits to pull yellow, none muted.
+      Text("↑\(distance.ahead)").foregroundStyle(distance.ahead > 0 ? Palette.green : Palette.muted)
+      Text("↓\(distance.behind)").foregroundStyle(distance.behind > 0 ? Palette.yellow : Palette.muted)
     }
     .font(.mono(11))
-    .foregroundStyle(Palette.muted)
     .padding(.horizontal, 7)
     .frame(height: 20)
     .overlay(Capsule().strokeBorder(Palette.border))

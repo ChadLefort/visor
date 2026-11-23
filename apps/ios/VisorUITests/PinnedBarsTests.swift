@@ -67,6 +67,12 @@ final class PinnedBarsTests: DemoTestCase {
 
   func testServers() {
     visit("visor://servers")
+
+    // A server's page, whose switch picks the range its charts cover.
+    let server = app.collectionViews.cells.firstMatch
+
+    XCTAssertTrue(server.waitForExistence(timeout: 20))
+    server.tap()
     scrolledUnder(app.segmentedControls.firstMatch, "servers")
   }
 

@@ -103,7 +103,7 @@ extension View {
         content
       }
     }
-    .scrollEdgeEffectStyle(.soft, for: edge == .top ? .top : .bottom)
+    .scrollEdgeEffectStyle(.hard, for: edge == .top ? .top : .bottom)
   }
 
   /// A screen's background, run on under the keyboard, whose rounded corners show what's behind them.

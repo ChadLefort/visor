@@ -11,10 +11,18 @@ const Distance: FC<DistanceProps> = ({ distance }) => (
     className="git-distance mono"
     aria-label={`${distance.ahead} ahead, ${distance.behind} behind`}
   >
-    <ArrowUp size={12} aria-hidden="true" />
-    {distance.ahead}
-    <ArrowDown size={12} aria-hidden="true" />
-    {distance.behind}
+    <span className="git-distance-count" data-way="ahead" data-none={!distance.ahead || undefined}>
+      <ArrowUp size={12} aria-hidden="true" />
+      {distance.ahead}
+    </span>
+    <span
+      className="git-distance-count"
+      data-way="behind"
+      data-none={!distance.behind || undefined}
+    >
+      <ArrowDown size={12} aria-hidden="true" />
+      {distance.behind}
+    </span>
   </span>
 );
 

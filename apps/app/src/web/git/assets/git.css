@@ -300,9 +300,28 @@
 .git-distance {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   color: var(--muted);
   font-size: var(--text-xs);
+}
+
+/* As lazygit colours them: commits to push green, commits to pull the warning colour, none muted. */
+.git-distance-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.git-distance-count[data-way='ahead'] {
+  color: var(--green);
+}
+
+.git-distance-count[data-way='behind'] {
+  color: var(--warning);
+}
+
+.git-distance-count[data-none] {
+  color: var(--muted);
 }
 
 .git-branch-popover {
