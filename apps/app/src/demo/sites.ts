@@ -1,6 +1,7 @@
 // Two fixture sites for the iPhone app's site browser: a signed-in web client and the API it calls
 // at its own address on the computer, a `.localhost` name a phone can't reach, as a client behind a
-// dev proxy does. The API lets in only the client's own origin, with credentials.
+// dev proxy does. The API lets in only the client's own origin, with credentials, and signs the page
+// in with a JSON post and a cookie of its own, which takes a preflight.
 import type { DevServer } from '@/server/browser/dev-servers';
 
 const SESSION = 'chamber-session';
@@ -21,10 +22,19 @@ const SCRIPT = (
 show('cookie', document.cookie || '(none)');
 show('width', String(window.innerWidth));
 show('agent', navigator.userAgent);
-fetch('${api}/chambers', { credentials: 'include' }).then((response) => response.json()).then(
-  (body) => show('api', body.chambers.join(', ')),
-  (error) => show('api', 'failed: ' + error),
-);`;
+const login = new XMLHttpRequest();
+login.open('POST', '${api}/login');
+login.withCredentials = true;
+login.setRequestHeader('Content-Type', 'application/json');
+login.onload = () =>
+  fetch('${api}/chambers', { credentials: 'include' })
+    .then((response) => response.json())
+    .then(
+      (body) => show('api', body.chambers.join(', ')),
+      (error) => show('api', 'failed: ' + error),
+    );
+login.onerror = () => show('api', 'login failed');
+login.send(JSON.stringify({ subject: 'chell' }));`;
 
 const ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#2f6feb"/></svg>';
@@ -73,24 +83,48 @@ const client = (api: () => string) => (request: Request) => {
   return signedIn(request) ? page('Chamber board', BOARD) : redirect('/login');
 };
 
+const API_SESSION = 'chamber-api-session';
+
 const apiServer = (client: () => string) =>
   Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
-    fetch: (request) =>
-      Response.json(
-        { chambers: ['Chamber 01', 'Chamber 04', 'Chamber 07'] },
-        {
-          headers:
-            request.headers.get('origin') === client()
-              ? {
-                  'Access-Control-Allow-Origin': client(),
-                  'Access-Control-Allow-Credentials': 'true',
-                  Vary: 'Origin',
-                }
-              : { Vary: 'Origin' },
-        },
-      ),
+    fetch: async (request) => {
+      const headers: Record<string, string> =
+        request.headers.get('origin') === client()
+          ? {
+              'Access-Control-Allow-Origin': client(),
+              'Access-Control-Allow-Credentials': 'true',
+              Vary: 'Origin',
+            }
+          : { Vary: 'Origin' };
+
+      if (request.method === 'OPTIONS')
+        return new Response(null, {
+          status: 204,
+          headers: {
+            ...headers,
+            'Access-Control-Allow-Methods': 'GET, POST',
+            'Access-Control-Allow-Headers': 'content-type',
+          },
+        });
+
+      if (new URL(request.url).pathname === '/login') {
+        const { subject } = (await request.json()) as { subject?: string };
+
+        return new Response(null, {
+          status: 204,
+          headers: {
+            ...headers,
+            'Set-Cookie': `${API_SESSION}=${subject}; Path=/; HttpOnly; SameSite=Lax`,
+          },
+        });
+      }
+
+      return (request.headers.get('cookie') ?? '').split(/;\s*/).includes(`${API_SESSION}=chell`)
+        ? Response.json({ chambers: ['Chamber 01', 'Chamber 04', 'Chamber 07'] }, { headers })
+        : Response.json({ error: 'Log on first.' }, { status: 401, headers });
+    },
   });
 
 /** The fixture client and its API, as the dev servers the demo's Visor finds. */

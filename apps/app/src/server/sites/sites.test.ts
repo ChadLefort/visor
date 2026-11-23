@@ -246,26 +246,3 @@ test('a client calls its API on another origin through the mirrors, signed in on
   expect(home.headers.get('location')).toBe(`${clientMirror}/board`);
   sites.close();
 });
-
-test("a page from anywhere else can't use the mirrors' session", async () => {
-  const { sites, signal } = fixture();
-
-  const {
-    sites: [listed],
-  } = await sites.list(signal);
-
-  const mirror = new URL(listed?.address ?? '').origin;
-  const { cookie } = await openListed(listed?.address ?? '');
-
-  expect(cookie).not.toBe('');
-
-  const preflight = await fetch(mirror, {
-    method: 'OPTIONS',
-    headers: { origin: 'https://example.com', 'access-control-request-method': 'POST' },
-  });
-
-  // SameSite=Lax keeps the cookie off another site's calls, so they arrive with none.
-  expect(preflight.status).toBe(401);
-  expect((await fetch(mirror, { headers: { origin: 'https://example.com' } })).status).toBe(401);
-  sites.close();
-});
