@@ -22,9 +22,12 @@ import {
 import { createSettingsFile, openFileSettings } from './file-settings';
 import { defaultSettings, parseSettings } from './settings';
 
+/** The settings as the profile holds them, without what this backend adds about itself. */
+export type SavedSnapshot = Omit<SettingsSnapshot, 'sharing'>;
+
 export type SettingsRepository = {
-  read: () => Promise<SettingsSnapshot>;
-  update: (input: SettingsUpdate) => Promise<SettingsSnapshot>;
+  read: () => Promise<SavedSnapshot>;
+  update: (input: SettingsUpdate) => Promise<SavedSnapshot>;
   favorites: FavoriteRepository;
   chosenModels: ChosenModelRepository;
   /** The Projects folder the file still holds from before projects, until settings are saved. */
@@ -38,7 +41,7 @@ type SavedSettings = { revision: number; settings: SettingsValues };
 const settingsSnapshot = async (
   read: () => Promise<SavedSettings>,
   active: SavedSettings,
-): Promise<SettingsSnapshot> => {
+): Promise<SavedSnapshot> => {
   const { revision, settings: values } = await read();
   const saved = { revision, settings: values };
   const savedRuntime = restartSettings(saved.settings);

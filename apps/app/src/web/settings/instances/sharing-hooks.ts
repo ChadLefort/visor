@@ -58,11 +58,10 @@ export const useSetOwnAddress = () =>
 export const useTrustOnThisMac = () =>
   useSharingChange(() => call(sharing.trust.$post()), "Couldn't trust Visor on this Mac");
 
-export const useNearby = (enabled: boolean) =>
+export const useNearby = () =>
   useQuery({
     queryKey: [...SHARING_KEY, 'nearby'],
     queryFn: ({ signal }) => call(sharing.nearby.$get(undefined, { init: { signal } })),
-    enabled,
     refetchInterval: 15_000,
     retry: false,
   });

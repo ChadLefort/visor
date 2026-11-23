@@ -7,6 +7,7 @@ export const settingsFixture: SettingsSnapshot = {
   revision: 4,
   activeRevision: 3,
   restartRequired: true,
+  sharing: true,
   settings: {
     workflowDefaultMode: 'manual',
     workflow: DEFAULT_WORKFLOW,

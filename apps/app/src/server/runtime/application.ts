@@ -1043,7 +1043,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   const code = createCodeView(core, parts.projects, parts.commits.counts);
 
   const settings = createSettingsFeature(
-    core,
+    { ...core, sharing: parts.sharing.available },
     code.forget,
     checkProjectSettings(readProjectFolders(core.late)),
   );

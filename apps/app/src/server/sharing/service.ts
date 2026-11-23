@@ -91,6 +91,8 @@ const createParts = (options: SharingServiceOptions) => {
 
   return {
     platform: tools?.platform ?? process.platform,
+    /** Whether this backend has a LAN listener to share with, for as long as it runs. */
+    available: Boolean(options.control),
     mdns,
     own: options.own,
     advertiser: createAdvertiser(mdns, options.spawn),
@@ -149,7 +151,7 @@ const trustedAuthority = async (parts: Parts) => {
   return issuing ? publicAuthority(issuing) : parts.certificates.existing();
 };
 
-const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<SharingView> => {
+const viewOf = async (parts: Parts): Promise<SharingView> => {
   const saved = await parts.prefs.read();
   const status = parts.listener.status();
   const name = await parts.shortName(saved);
@@ -166,7 +168,7 @@ const viewOf = async (options: SharingServiceOptions, parts: Parts): Promise<Sha
         : 'untrusted';
 
   return {
-    available: Boolean(options.control),
+    available: parts.available,
     enabled: status.state !== 'off' && status.state !== 'closed',
     state: status.state,
     ...(url ? { url } : {}),
@@ -385,7 +387,7 @@ const lockedByGroup = (parts: Parts, what: string) => {
 /** What the owner changes in Settings: sharing on or off, the keychain, the name and the address. */
 const createSettings = (options: SharingServiceOptions, parts: Parts) => {
   const { prefs, serial, listener } = parts;
-  const view = () => viewOf(options, parts);
+  const view = () => viewOf(parts);
   const mac = createMacTrust(parts, options.security ?? runSecurity);
 
   return {
@@ -434,8 +436,8 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
 };
 
 /** How this instance shares, in a few words, for another instance checking on it. */
-const describeSharing = async (options: SharingServiceOptions, parts: Parts) => {
-  const view = await viewOf(options, parts);
+const describeSharing = async (parts: Parts) => {
+  const view = await viewOf(parts);
 
   if (!view.enabled) return 'off';
 
@@ -499,8 +501,9 @@ export const createSharingService = (options: SharingServiceOptions) => {
   let watch: ReturnType<typeof setInterval> | undefined;
 
   return {
-    view: () => viewOf(options, parts),
-    describe: () => describeSharing(options, parts),
+    available: parts.available,
+    view: () => viewOf(parts),
+    describe: () => describeSharing(parts),
     checkName: parts.checkName,
     ...createNearby(parts, options.members),
     ...createSettings(options, parts),

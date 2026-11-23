@@ -7,6 +7,7 @@ import { Label, Text, TextField } from 'react-aria-components';
 import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 
 import type { SettingsGroupProps } from '../draft';
+import type { SectionProps } from '../sections';
 import { InstanceBadgePicker } from './InstanceBadgePicker';
 import { useLink } from './link-hooks';
 import { LinkSettings } from './LinkSettings';
@@ -139,7 +140,7 @@ const OtherInstances: FC<OtherInstancesProps> = ({ value, onChange, disabled, on
   );
 };
 
-export const InstanceSettings: FC<SettingsGroupProps> = (props) => {
+export const InstanceSettings: FC<SectionProps> = (props) => {
   const linked = useLink().data?.linked === true;
   const restart = useDesktopRestart();
 
@@ -153,7 +154,8 @@ export const InstanceSettings: FC<SettingsGroupProps> = (props) => {
       {/* Linked instances keep the list themselves. */}
       {!linked && <OtherInstances {...props} onRestart={restart && (() => restart())} />}
       <SharingSettings />
-      <NearbySettings />
+      {/* Only a backend that can share looks for others; a development server shows nothing. */}
+      {props.snapshot.sharing && <NearbySettings />}
       <LinkSettings />
     </fieldset>
   );

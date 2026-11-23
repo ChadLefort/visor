@@ -1,4 +1,4 @@
-import type { SettingsUpdate, SettingsValues } from '@visor/shared/settings';
+import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/shared/settings';
 
 import { createApplicationModelState } from '@/server/models/application-models';
 import { type ApplicationOptions } from '@/server/runtime/options';
@@ -25,19 +25,22 @@ export const createSettingsFeature = (
     tools,
     promptCache,
     readSettings,
+    sharing,
   }: {
     settings: SettingsRepository;
     tools: { applySettings: Applies['apply'] };
     promptCache: Applies;
     readSettings: ReadSettings;
+    /** Whether this backend can share on the home network. */
+    sharing: boolean;
   },
   changed: () => void,
   /** Checks the values a save changes, and gives what to save. */
   check: (next: SettingsValues, current: SettingsValues) => Promise<SettingsValues>,
 ) => ({
   read: readSettings,
-  snapshot: settings.read,
-  update: async (input: SettingsUpdate) => {
+  snapshot: async (): Promise<SettingsSnapshot> => ({ ...(await settings.read()), sharing }),
+  update: async (input: SettingsUpdate): Promise<SettingsSnapshot> => {
     const saved = await settings.update({
       ...input,
       settings: await check(input.settings, await readSettings()),
@@ -47,6 +50,6 @@ export const createSettingsFeature = (
     promptCache.apply(saved.settings);
     changed();
 
-    return saved;
+    return { ...saved, sharing };
   },
 });

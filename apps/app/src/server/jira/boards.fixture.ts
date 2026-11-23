@@ -11,6 +11,7 @@ export const memorySettings = (settings: SettingsValues) => {
     revision: 1,
     activeRevision: 1,
     restartRequired: false,
+    sharing: false,
     settings,
   };
 

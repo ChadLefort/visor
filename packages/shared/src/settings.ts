@@ -301,6 +301,8 @@ export const SettingsSnapshotSchema = z
     revision: RevisionSchema,
     activeRevision: RevisionSchema,
     restartRequired: z.boolean(),
+    /** Whether this backend can share on the home network, so Settings lists the Visors nearby. */
+    sharing: z.boolean(),
   })
   .check(z.refine(({ revision, activeRevision }) => activeRevision <= revision));
 

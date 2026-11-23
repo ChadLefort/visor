@@ -158,7 +158,7 @@ const SECTIONS: {
     answers: {
       '/api/link': { linked: false },
       '/api/sharing': {
-        available: false,
+        available: true,
         enabled: false,
         state: 'off',
         name: 'tower',
@@ -168,6 +168,14 @@ const SECTIONS: {
         publishing: 'bonjour',
         macTrust: 'unavailable',
       },
+      '/api/sharing/nearby': [
+        {
+          id: 'aaaaaaaaaaaaaaaa',
+          name: 'Annex',
+          url: 'https://visor-annex.local:3141',
+          linked: false,
+        },
+      ],
     },
     loaded: 'Or start a group here',
     widths: [1440],

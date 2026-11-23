@@ -5,8 +5,9 @@ import { Hono } from 'hono';
 import { type ApiEnv, failure } from '@/lib/http/middleware.server';
 import { createLocalFixture } from '@/server/auth/local.fixture';
 
-import { createSettingsRepository } from './repository';
+import { createSettingsRepository, type SettingsRepository } from './repository';
 import { createSettingsRoutes } from './route';
+import { createSettingsFeature } from './runtime';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -16,6 +17,21 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
+// The settings feature over a repository, applying nothing and checking nothing, as on a backend
+// that can't share.
+const actionsOver = (settings: SettingsRepository, sharing = false) =>
+  createSettingsFeature(
+    {
+      settings,
+      tools: { applySettings: () => {} },
+      promptCache: { apply: () => {} },
+      readSettings: async () => (await settings.read()).settings,
+      sharing,
+    },
+    () => {},
+    async (next) => next,
+  );
+
 it('saves a partial settings request with defaults and keeps new input validation strict', async () => {
   const f = await createLocalFixture();
 
@@ -23,17 +39,9 @@ it('saves a partial settings request with defaults and keeps new input validatio
 
   const repository = await createSettingsRepository(f.store);
 
-  const app = new Hono<ApiEnv>().onError(failure).route(
-    '/api',
-    createSettingsRoutes({
-      auth: f.auth,
-      actions: {
-        read: async () => (await repository.read()).settings,
-        snapshot: repository.read,
-        update: repository.update,
-      },
-    }),
-  );
+  const app = new Hono<ApiEnv>()
+    .onError(failure)
+    .route('/api', createSettingsRoutes({ auth: f.auth, actions: actionsOver(repository) }));
 
   const send = (settings: unknown, revision = 1) =>
     app.request('/api/settings', {
@@ -74,17 +82,9 @@ it('clears existing optional overrides through empty strings in settings request
     },
   });
 
-  const app = new Hono<ApiEnv>().onError(failure).route(
-    '/api',
-    createSettingsRoutes({
-      auth: f.auth,
-      actions: {
-        read: async () => (await repository.read()).settings,
-        snapshot: repository.read,
-        update: repository.update,
-      },
-    }),
-  );
+  const app = new Hono<ApiEnv>()
+    .onError(failure)
+    .route('/api', createSettingsRoutes({ auth: f.auth, actions: actionsOver(repository) }));
 
   for (const key of ['instanceName'] as const) {
     expect(saved.settings[key]).toBeTruthy();
@@ -121,7 +121,7 @@ it('requires a password for a network binding and preserves metadata failures as
     '/api',
     createSettingsRoutes({
       auth: f.auth,
-      actions: { read: async () => saved.settings, snapshot: repository.read, update },
+      actions: actionsOver({ ...repository, update }),
     }),
   );
 
@@ -147,4 +147,28 @@ it('requires a password for a network binding and preserves metadata failures as
   expect(await unavailable.text()).not.toContain('password');
   expect(update).not.toHaveBeenCalled();
   expect((await repository.read()).revision).toBe(saved.revision);
+});
+
+it('says on every snapshot, read or saved, whether this backend can share on the network', async () => {
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const repository = await createSettingsRepository(f.store);
+
+  const app = new Hono<ApiEnv>()
+    .onError(failure)
+    .route('/api', createSettingsRoutes({ auth: f.auth, actions: actionsOver(repository, true) }));
+
+  const read = await (await app.request('/api/settings')).json();
+
+  expect(read).toMatchObject({ revision: 1, sharing: true });
+
+  const saved = await app.request('/api/settings', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ revision: 1, settings: { ...read.settings, instanceName: 'Lab' } }),
+  });
+
+  expect(await saved.json()).toMatchObject({ revision: 2, sharing: true });
 });
