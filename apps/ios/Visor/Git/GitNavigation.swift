@@ -40,7 +40,7 @@ extension View {
         switch opening {
         case .file(let path, let staged):
           GitFileScreen(git: git, client: client, path: path, staged: staged).gitPrompts(git, client: client)
-        case .commit(let row): GitCommitScreen(target: git.target, client: client, row: row)
+        case .commit(let row): GitCommitScreen(git: git, client: client, commit: row.ref)
         }
       }
     }

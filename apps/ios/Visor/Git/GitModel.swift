@@ -246,12 +246,13 @@ final class GitModel {
     await moved(client)
   }
 
-  /// Asks Visor to commit or to resolve the conflicts, and opens the conversation it asked.
-  func askVisor(_ intent: GitAskIntent, _ client: VisorClient?) async {
+  /// Asks Visor to commit, to resolve the conflicts or to explain `commit`, and opens the
+  /// conversation it asked.
+  func askVisor(_ intent: GitAskIntent, commit: String? = nil, _ client: VisorClient?) async {
     guard let client else { return }
 
     do {
-      asked = try await client.gitAsk(target, intent).key
+      asked = try await client.gitAsk(target, intent, commit: commit).key
     } catch {
       failure = VisorError.reaching(client.host, failed: error)?.message
     }

@@ -98,17 +98,17 @@ struct GitFileScreen: View {
 /// A commit full screen: its message and every file's diff in the web app's page, the Files sheet to
 /// jump to one, and the files before and after the one in view.
 struct GitCommitScreen: View {
-  let target: GitTarget
+  let git: GitModel
   let client: VisorClient
-  let row: GitGraphRow
+  let commit: GitCommitRef
   @State private var page: EditorBridge
   @State private var picking = false
 
-  init(target: GitTarget, client: VisorClient, row: GitGraphRow) {
-    self.target = target
+  init(git: GitModel, client: VisorClient, commit: GitCommitRef) {
+    self.git = git
     self.client = client
-    self.row = row
-    _page = State(initialValue: EditorBridge(folder: target.folder, menu: []))
+    self.commit = commit
+    _page = State(initialValue: EditorBridge(folder: git.target.folder, menu: []))
   }
 
   var body: some View {
@@ -116,11 +116,11 @@ struct GitCommitScreen: View {
 
     HostedGitPage(
       page: page, client: client,
-      url: target.page("/git/commit", on: client, [URLQueryItem(name: "id", value: row.id)]),
+      url: git.target.page("/git/commit", on: client, [URLQueryItem(name: "id", value: commit.id)]),
       failure: "Can't show the commit"
     )
-    .navigationTitle(row.short)
-    .navigationSubtitle(files.isEmpty ? row.subject : GitCommitScreen.counts(files))
+    .navigationTitle(commit.short)
+    .navigationSubtitle(files.isEmpty ? commit.subject : GitCommitScreen.counts(files))
     .sheet(isPresented: $picking) {
       ChangedFilesSheet(files: files, current: page.commit?.active, pick: page.showFile)
     }
@@ -138,7 +138,11 @@ struct GitCommitScreen: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Menu("Commit options", systemImage: "ellipsis") {
-          Button("Copy commit ID", systemImage: "doc.on.doc") { UIPasteboard.general.string = row.id }
+          // In a chat, Visor answers there; from a Code folder, in a chat it starts in the folder.
+          Button("Ask Visor about this commit", systemImage: "sparkles") {
+            Task { await git.askVisor(.explain, commit: commit.id, client) }
+          }
+          Button("Copy commit ID", systemImage: "doc.on.doc") { UIPasteboard.general.string = commit.id }
           Button("Refresh", systemImage: "arrow.clockwise") { Task { await page.refresh() } }
         }
       }

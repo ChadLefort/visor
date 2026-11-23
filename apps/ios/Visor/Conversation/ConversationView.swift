@@ -14,9 +14,19 @@ struct ConversationView: View {
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
+  @State private var commitLinks: CommitLinks
+  @State private var openedCommit: GitCommitRef?
 
   init(key: String, instance: LinkMember? = nil) {
     _model = State(initialValue: ConversationModel(key: key, instance: instance))
+    _commitLinks = State(initialValue: CommitLinks(key: key))
+  }
+
+  // A ticket has a checkout once Visor made its worktree, a chat with a repository at once.
+  private var hasCheckout: Bool {
+    guard let ticket = model.ticket else { return false }
+
+    return ticket.workspace != nil || (ticket.kind == .chat && ticket.repository != nil)
   }
 
   /// Opens the conversation's panel on a tab; Git's button keeps whichever of its tabs was open.
@@ -159,6 +169,35 @@ struct ConversationView: View {
           .padding(.horizontal, 12)
           .transition(.move(edge: .top).combined(with: .opacity))
       }
+    }
+    // A commit id in a message opens its commit; asking Visor about it comes back to the chat.
+    .environment(\.commitLinks, commitLinks.ids)
+    .environment(
+      \.openURL,
+      OpenURLAction { url in
+        guard let commit = commitLinks.commit(url) else { return .systemAction }
+
+        openedCommit = commit
+
+        return .handled
+      }
+    )
+    .task(id: [String(model.snapshot?.messages.count ?? 0), model.snapshot?.messages.last?.id ?? ""]) {
+      if hasCheckout {
+        await commitLinks.resolve(
+          (model.snapshot?.messages ?? []).filter { $0.toolName == nil }.map(\.text), model.client)
+      }
+    }
+    .navigationDestination(item: $openedCommit) { commit in
+      if let client = model.client {
+        GitCommitScreen(git: commitLinks.git, client: client, commit: commit)
+      }
+    }
+    .onChange(of: commitLinks.git.asked) {
+      guard commitLinks.git.asked != nil else { return }
+
+      commitLinks.git.asked = nil
+      openedCommit = nil
     }
     .navigationDestination(isPresented: $showsPanel) {
       ConversationPanelScreen(key: model.key, folder: model.ticket?.workspace ?? model.ticket?.repository)

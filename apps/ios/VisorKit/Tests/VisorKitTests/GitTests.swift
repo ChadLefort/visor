@@ -34,6 +34,14 @@ private struct GitCases: Decodable {
   let previews: Previews
   let results: Results
   let ask: GitAsked
+  let resolve: Resolve
+}
+
+private struct Resolve: Decodable {
+  struct Request: Decodable { let hashes: [String] }
+
+  let request: Request
+  let answer: GitResolved
 }
 
 private let fixturePath = "packages/shared/src/git.fixtures.json"
@@ -178,4 +186,29 @@ private func raw() throws -> JSONValue { try sharedFixture(fixturePath) }
 
 @Test func readsTheConversationAsked() throws {
   #expect(try cases().ask.key == "TEST-431")
+}
+
+@Test func readsWhichOfAMessagesIdsNameACommit() throws {
+  let resolve = try cases().resolve
+  let hashes = resolve.request.hashes
+  let (short, whole, unknown) = (hashes[0], hashes[1], hashes[2])
+
+  #expect(resolve.answer.commits[short]?.commit?.short == short)
+  #expect(resolve.answer.commits[whole]?.commit?.id == whole)
+  #expect(resolve.answer.commits[unknown]?.state == "missing")
+  #expect(resolve.answer.commits[unknown]?.commit == nil)
+}
+
+@Test func asksVisorToExplainACommitAsTheServerReadsIt() throws {
+  let explain = try #require(try raw()["explain"]?["request"])
+  let commit = try #require(explain["commit"]?.string)
+  let sent = try JSONDecoder().decode(
+    JSONValue.self, from: JSONEncoder().encode(GitAskBody(intent: .explain, commit: commit)))
+
+  #expect(sent == explain)
+}
+
+@Test func findsTheIdsAMessageMayNameCommitsBy() {
+  #expect(
+    CommitMentions.candidates("Fixed in 81458c8 and `81458c8`, not in 2026112 or deadbee.") == ["81458c8"])
 }

@@ -14,6 +14,8 @@ struct MarkdownText: View {
   var images = ImagePolicy.none
   /// Sized to the text rather than the row, for a bubble as wide as what's in it.
   var hugs = false
+  /// Commit ids its conversation's checkout says name a commit, each with the commit's whole id.
+  @Environment(\.commitLinks) private var commits
 
   var body: some View {
     let blocks = MarkdownBlocks.read(text)
@@ -94,17 +96,17 @@ struct MarkdownText: View {
   }
 
   private func words(_ line: String, style: UIFont.TextStyle = .body) -> Text {
-    Self.words(line, cursor: cursor, em: Self.em(style))
+    Self.words(line, cursor: cursor, em: Self.em(style), commits: commits)
   }
 
   static func em(_ style: UIFont.TextStyle) -> CGFloat { UIFont.preferredFont(forTextStyle: style).pointSize }
 
   /// A line's inline Markdown, with the block cursor where it has the cursor's mark.
-  static func words(_ line: String, cursor: Bool?, em: CGFloat) -> Text {
-    guard let mark = line.range(of: TypingUnits.cursorMark) else { return Text(inline(line)) }
+  static func words(_ line: String, cursor: Bool?, em: CGFloat, commits: [String: String] = [:]) -> Text {
+    guard let mark = line.range(of: TypingUnits.cursorMark) else { return Text(inline(line, commits: commits)) }
 
-    let before = Text(inline(String(line[..<mark.lowerBound])))
-    let after = Text(inline(String(line[mark.upperBound...])))
+    let before = Text(inline(String(line[..<mark.lowerBound]), commits: commits))
+    let after = Text(inline(String(line[mark.upperBound...]), commits: commits))
 
     guard let cursor else { return Text("\(before)\(after)") }
 
@@ -124,8 +126,35 @@ struct MarkdownText: View {
     return Text("\u{2060}\(Text(image).baselineOffset(-em * 0.1))")
   }
 
+  /// Each id that names a commit, as a whole word, links to it as a mono chip, as the web's do.
+  private static func linkCommits(_ text: inout AttributedString, _ commits: [String: String]) {
+    let word = { (character: Character?) in
+      character.map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" } ?? false
+    }
+
+    for hash in CommitMentions.candidates(String(text.characters)) {
+      guard let id = commits[hash], let url = URL(string: "\(CommitLinks.scheme):\(id)") else { continue }
+
+      var from = text.startIndex
+
+      while let range = text[from...].range(of: hash) {
+        let before =
+          range.lowerBound > text.startIndex ? text.characters[text.index(beforeCharacter: range.lowerBound)] : nil
+        let after = range.upperBound < text.endIndex ? text.characters[range.upperBound] : nil
+
+        if !word(before), !word(after) {
+          text[range].link = url
+          text[range].font = .mono(15)
+          text[range].backgroundColor = Palette.panelLight
+        }
+
+        from = range.upperBound
+      }
+    }
+  }
+
   /// Inline Markdown with code in Visor's string colour on a chip and links in the accent.
-  static func inline(_ line: String) -> AttributedString {
+  static func inline(_ line: String, commits: [String: String] = [:]) -> AttributedString {
     var text =
       (try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
       ?? AttributedString(line)
@@ -135,6 +164,8 @@ struct MarkdownText: View {
       text[run.range].foregroundColor = Palette.string
       text[run.range].backgroundColor = Palette.panelLight
     }
+
+    if !commits.isEmpty { linkCommits(&text, commits) }
 
     for run in text.runs where run.link != nil {
       text[run.range].foregroundColor = Palette.accent

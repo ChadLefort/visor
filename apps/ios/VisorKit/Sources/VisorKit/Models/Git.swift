@@ -283,15 +283,64 @@ public enum GitActionResult: Decodable, Sendable, Hashable {
   }
 }
 
-/// The conversation asked to commit or resolve: a chat's own, or one started in a Code folder.
+/// The conversation asked to commit, resolve or explain: a chat's own, or one started in a Code folder.
 public struct GitAsked: Decodable, Sendable, Hashable {
   public let key: String
+}
+
+/// A commit as a screen names it: its whole id, its short one and its subject.
+public struct GitCommitRef: Hashable, Sendable {
+  public let id: String
+  public let short: String
+  public let subject: String
+
+  public init(id: String, short: String, subject: String) {
+    self.id = id
+    self.short = short
+    self.subject = subject
+  }
+}
+
+extension GitGraphRow {
+  public var ref: GitCommitRef { GitCommitRef(id: id, short: short, subject: subject) }
+}
+
+/// What a written commit id names in a checkout: one commit, none, or several it can't tell apart.
+public struct GitResolvedCommit: Decodable, Sendable, Hashable {
+  public let state: String
+  public let id: String?
+  public let short: String?
+  public let subject: String?
+
+  /// The commit, when the id names exactly one.
+  public var commit: GitCommitRef? {
+    guard state == "found", let id, let short, let subject else { return nil }
+
+    return GitCommitRef(id: id, short: short, subject: subject)
+  }
+}
+
+/// Each id asked about, as it was asked, with what it names.
+public struct GitResolved: Decodable, Sendable {
+  public let commits: [String: GitResolvedCommit]
+}
+
+/// The words a message may name commits by, once each and in order, found as the web finds them.
+public enum CommitMentions {
+  private static let pattern = try? NSRegularExpression(pattern: Contract.shared.git.commitInText)
+
+  public static func candidates(_ text: String) -> [String] {
+    let found = pattern?.matches(in: text, range: NSRange(text.startIndex..., in: text)) ?? []
+    var seen = Set<String>()
+
+    return found.compactMap { Range($0.range, in: text).map { String(text[$0]) } }.filter { seen.insert($0).inserted }
+  }
 }
 
 /// The Git panel's routes, each with its method, from `GIT_ROUTES` in the contract.
 struct GitContract: Decodable, Sendable {
   struct Routes: Decodable, Sendable {
-    let status, graph, refs, authors, preview, action, undo, ask: Route
+    let status, graph, refs, authors, preview, action, undo, ask, resolve: Route
   }
 
   struct Route: Decodable, Sendable {
@@ -300,6 +349,8 @@ struct GitContract: Decodable, Sendable {
   }
 
   let routes: Routes
+  /// Where a message may name a commit, as the web finds them.
+  let commitInText: String
 }
 
 extension VisorClient {
@@ -359,14 +410,26 @@ extension VisorClient {
     return try await git(\.undo, target, body: Body(id: entry, override: override))
   }
 
-  /// Asks Visor to commit the changes or resolve the conflicts, answering the conversation asked.
-  public func gitAsk(_ target: GitTarget, _ intent: GitAskIntent) async throws -> GitAsked {
-    nonisolated struct Body: Encodable { let intent: GitAskIntent }
+  /// Asks Visor to commit the changes, resolve the conflicts or explain `commit`, answering the
+  /// conversation asked.
+  public func gitAsk(_ target: GitTarget, _ intent: GitAskIntent, commit: String? = nil) async throws -> GitAsked {
+    try await git(\.ask, target, body: GitAskBody(intent: intent, commit: commit))
+  }
 
-    return try await git(\.ask, target, body: Body(intent: intent))
+  /// Which of a message's ids name a commit in the target's checkout, up to 50 at once.
+  public func gitResolve(_ target: GitTarget, _ hashes: [String]) async throws -> GitResolved {
+    nonisolated struct Body: Encodable { let hashes: [String] }
+
+    return try await git(\.resolve, target, body: Body(hashes: hashes))
   }
 }
 
 public enum GitAskIntent: String, Encodable, Sendable {
-  case commit, resolve
+  case commit, resolve, explain
+}
+
+/// What Ask Visor sends: the intent, and for `explain` the commit's whole id.
+public struct GitAskBody: Encodable, Sendable, Equatable {
+  public let intent: GitAskIntent
+  public let commit: String?
 }

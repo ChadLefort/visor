@@ -243,6 +243,26 @@ final class GitTests: DemoTestCase {
     shot("git-ios-folder-asked")
   }
 
+  // Asking about a commit from a Code folder's history starts a chat in the folder, which opens.
+  func testVisorAskedAboutACommitOpensItsChat() throws {
+    try requireWritableDemo()
+    openFolder()
+    show("History")
+
+    let commit = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch
+
+    XCTAssertTrue(commit.waitForExistence(timeout: 15), "History lists no commits")
+    commit.tap()
+    app.buttons["Commit options"].firstMatch.tap()
+
+    let ask = app.buttons["Ask Visor about this commit"].firstMatch
+
+    XCTAssertTrue(ask.waitForExistence(timeout: 5), "The commit's menu has no Ask Visor")
+    shot("git-ios-commit-ask")
+    ask.tap()
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 20), "The chat Visor started didn't open")
+  }
+
   func testChatGit() {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
     app.launch()
