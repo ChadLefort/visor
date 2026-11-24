@@ -1,6 +1,6 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import type { GitAuthor, GitTarget } from '@visor/shared/git';
+import type { GitAuthorPerson, GitTarget } from '@visor/shared/git';
 import { Check } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { ListBox, ListBoxItem, ListBoxLoadMoreItem, Text } from 'react-aria-components';
@@ -10,7 +10,7 @@ import { authorsQuery } from './git-api';
 import { GraphPicker } from './GraphPicker';
 
 /** An author picked to filter by, by the email the server matches. */
-export type PickedAuthor = Pick<GitAuthor, 'name' | 'email' | 'avatar' | 'tone'>;
+export type PickedAuthor = GitAuthorPerson;
 
 type AuthorPickerProps = {
   target: GitTarget;
@@ -18,7 +18,7 @@ type AuthorPickerProps = {
   onChange: (authors: PickedAuthor[]) => void;
 };
 
-/** Everyone who authored commits here, most first, searched and paged by the server. */
+/** Everyone who authored commits here, latest first, searched and paged by the server. */
 export const AuthorPicker: FC<AuthorPickerProps> = ({ target, selected, onChange }) => {
   const [search, setSearch] = useState('');
   const [term] = useDebouncedValue(search.trim(), { wait: 200 });
@@ -51,9 +51,7 @@ export const AuthorPicker: FC<AuthorPickerProps> = ({ target, selected, onChange
 
           onChange([
             ...selected.filter(({ email }) => !listed.has(email)),
-            ...shown
-              .filter(({ email }) => picked.has(email))
-              .map(({ name, email, avatar, tone }) => ({ name, email, avatar, tone })),
+            ...shown.filter(({ email }) => picked.has(email)),
           ]);
         }}
         renderEmptyState={() => (
@@ -74,7 +72,6 @@ export const AuthorPicker: FC<AuthorPickerProps> = ({ target, selected, onChange
                 <AuthorAvatar author={author} size={20} />
                 <Text slot="label">{author.name}</Text>
                 <Text slot="description">{author.email}</Text>
-                <span className="filter-chip-count">{author.commits}</span>
                 <span className="filter-option-check" aria-hidden="true">
                   {isSelected && <Check size={16} />}
                 </span>

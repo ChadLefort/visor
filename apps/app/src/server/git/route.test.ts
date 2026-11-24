@@ -232,10 +232,7 @@ it("carries each author's picture on the graph, the commit and the author list, 
 
   const authors = await (await request(`${GIT_ROUTES.authors.path}?${folder}`)).json();
 
-  expect(authors.authors).toMatchObject([
-    { ...owner, commits: 2 },
-    { ...doug, commits: 1 },
-  ]);
+  expect(authors.authors).toMatchObject([doug, owner]);
 
   const picture = await request(doug.avatar);
 

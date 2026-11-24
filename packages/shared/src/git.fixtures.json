@@ -2338,22 +2338,19 @@
         "name": "Chell Johnson",
         "email": "chell.johnson@aperture.example",
         "avatar": "/api/git/avatar/u5001",
-        "tone": "green",
-        "commits": 9
+        "tone": "green"
       },
       {
         "name": "Doug Rattmann",
         "email": "doug.rattmann@aperture.example",
         "avatar": "/api/git/avatar/u5002",
-        "tone": "red",
-        "commits": 5
+        "tone": "red"
       },
       {
         "name": "Cave Johnson",
         "email": "cave.johnson@aperture.example",
         "avatar": null,
-        "tone": "yellow",
-        "commits": 1
+        "tone": "yellow"
       }
     ],
     "cursor": null

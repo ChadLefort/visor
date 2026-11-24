@@ -318,13 +318,9 @@ export const GitRefsPageSchema = z.object({
 
 export type GitRefsPage = z.infer<typeof GitRefsPageSchema>;
 
-/** Someone who authored commits on any branch, remote branch or tag, most commits first. */
-export const GitAuthorSchema = z.object({ ...GitAuthorPersonSchema.shape, commits: z.number() });
-
-export type GitAuthor = z.infer<typeof GitAuthorSchema>;
-
+/** Everyone who authored commits on any branch, remote branch or tag, latest commit first. */
 export const GitAuthorsPageSchema = z.object({
-  authors: z.array(GitAuthorSchema),
+  authors: z.array(GitAuthorPersonSchema),
   cursor: z.nullable(z.string()),
 });
 

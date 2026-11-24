@@ -361,6 +361,23 @@ test('an author picked shows as a chip that asks the server for their commits, a
   await expect.poll(() => graphQueries(backend).at(-1)?.has('author')).toBe(false);
 });
 
+test("the author list shows each author's picture, name and email on one line, without counts", async ({
+  page,
+  openFixture,
+}) => {
+  const { graph } = await openGraph(page, openFixture);
+
+  await graph.getByRole('button', { name: 'All authors' }).click();
+
+  const chell = page.getByRole('option', { name: /Chell Johnson/ });
+
+  await expect(chell.locator('img')).toHaveAttribute('src', '/api/git/avatar/u5001');
+  await expect(page.getByRole('option')).toHaveCount(3);
+  await expect(page.locator('.filter-chip-count')).toHaveCount(0);
+  await expect(chell.locator('[slot="description"]')).toHaveCSS('text-overflow', 'ellipsis');
+  await expect(chell.locator('[slot="description"]')).toHaveCSS('white-space', 'nowrap');
+});
+
 test("a branch's menu focuses the graph on it, and Unfocus lets go", async ({
   page,
   openFixture,

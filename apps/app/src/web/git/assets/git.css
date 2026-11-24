@@ -791,7 +791,7 @@ button.git-pill[data-drop-target] {
 }
 
 .run-actions-menu.git-picker-list .git-author-option {
-  grid-template-columns: 20px minmax(0, 1fr) auto 16px;
+  grid-template-columns: 20px minmax(0, 1fr) 16px;
 }
 
 /* A commit takes two lines: its message, then who, when and its id, so a long list scans by message
@@ -859,16 +859,13 @@ button.git-pill[data-drop-target] {
   grid-area: 2 / 2;
 }
 
-.git-author-option > .filter-chip-count {
-  grid-area: 1 / 3 / span 2;
-}
-
 .git-author-option > .filter-option-check {
-  grid-area: 1 / 4 / span 2;
+  grid-area: 1 / 3 / span 2;
 }
 
 .git-ref-option [slot='label'],
 .git-author-option [slot='label'],
+.git-author-option [slot='description'],
 .git-filter-chip > .mono {
   min-width: 0;
   max-width: 16rem;

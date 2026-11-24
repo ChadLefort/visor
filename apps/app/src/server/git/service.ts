@@ -162,10 +162,7 @@ const createReads = (dependencies: GitDependencies) => {
       const page = await authorsPage(git, await readRefs(git), query);
       const picture = await dependencies.avatars.pictures(git, page.authors);
 
-      return {
-        ...page,
-        authors: page.authors.map(({ commits, ...author }) => ({ ...picture(author), commits })),
-      };
+      return { ...page, authors: page.authors.map(picture) };
     },
     commit: async (target: GitTarget, id: string) => {
       const { git } = await open(target);
