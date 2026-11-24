@@ -12,7 +12,7 @@
     "output": "Socket <link> closed"
   },
   {
-    "input": "GET /api/tickets/AP-1/events failed",
+    "input": "GET /api/tickets/XYZ-1/events failed",
     "output": "GET <path> failed"
   },
   {

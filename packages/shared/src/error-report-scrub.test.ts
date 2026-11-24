@@ -31,7 +31,7 @@ const event = (): ReportEvent => ({
   request: { url: 'http://x/api?q=hello', headers: { cookie: 'session=1' } },
   user: { ip_address: '10.0.0.2' },
   server_name: 'a-macbook',
-  transaction: '/chat/AP-123',
+  transaction: '/chat/XYZ-123',
   breadcrumbs: [{ message: 'user typed hello' }],
   extra: { chat: 'private words' },
 });
@@ -55,7 +55,7 @@ test('a report keeps the error and the system, and loses where the owner is and 
     'cookie',
     '10.0.0.2',
     'hello',
-    'AP-123',
+    'XYZ-123',
     'private words',
     "A person's Mac",
   ])
