@@ -7,6 +7,7 @@ import { createErrorReportsRoutes } from './route';
 test('the route says what the server decided, in the shape clients read', async () => {
   const routes = createErrorReportsRoutes({
     status: async () => ({ state: 'blocked', variable: 'DO_NOT_TRACK' }),
+    origin: undefined,
     close: async () => {},
   });
 

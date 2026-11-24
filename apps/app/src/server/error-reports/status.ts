@@ -17,14 +17,13 @@ type Build = {
 };
 
 /**
- * Whether reports are sent: the one place that decides. Read from the environment each time, so
- * a variable set in the owner's shell counts from the backend's next start. `status` is what
- * clients are told, and `server` is the address only this backend reports to.
+ * Whether reports are sent: the one place that decides, from the environment it's given. `status`
+ * is what clients are told, and `server` is the address only this backend reports to.
  */
 export const errorReportsState = (
   enabled: boolean | undefined,
   build: Build,
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv,
 ): {
   status: ErrorReportsStatus;
   server?: { dsn: string; release: string; environment: string };
@@ -52,7 +51,7 @@ export const errorReportsState = (
  * The one origin the web's reports go to, which a page's connect-src names whenever reports could
  * be turned on, so turning them on needs no page reload.
  */
-export const sentryOrigin = (release: boolean, env: NodeJS.ProcessEnv = process.env) => {
+export const sentryOrigin = (release: boolean, env: NodeJS.ProcessEnv) => {
   const { web } = sentryAddresses(env, release);
 
   return web && !blockedBy(env) ? URL.parse(web)?.origin : undefined;

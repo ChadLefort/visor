@@ -130,6 +130,17 @@ test('turning reports on loads Sentry once, errors only, and turning them off st
   expect(sentry.sent).toHaveLength(3);
 });
 
+test('the daemon and the server bundle share one reporter, so the log sink reaches the one that runs', async () => {
+  // Another query makes the module load again, as the daemon's and the bundle's copies are.
+  const copy = (name: string): Promise<typeof import('./reporter')> =>
+    import(`./reporter.ts?${name}`);
+
+  const [daemon, bundle] = await Promise.all([copy('daemon'), copy('bundle')]);
+
+  expect(daemon.createErrorReporter).not.toBe(bundle.createErrorReporter);
+  expect(daemon.errorReporter).toBe(bundle.errorReporter);
+});
+
 test('what Sentry would send is scrubbed first', async () => {
   const sentry = fakeSentry();
 
@@ -141,7 +152,7 @@ test('what Sentry would send is scrubbed first', async () => {
     breadcrumbs: [{ message: 'typed words' }],
   });
 
-  expect(JSON.stringify(sent)).toBe('{"exception":{"values":[{"value":"open \'~\'"}]}}');
+  expect(JSON.stringify(sent)).toBe('{"exception":{"values":[{"value":"open <text>"}]}}');
 });
 
 test('a Sentry that fails to load leaves reports off without throwing', async () => {

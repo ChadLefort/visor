@@ -103,5 +103,11 @@ export const createErrorReporter = () => {
 
 export type ErrorReporter = ReturnType<typeof createErrorReporter>;
 
+declare global {
+  // Run from source, the daemon and the server bundle each load this module, so the process keeps one
+  // reporter, or the log sink the daemon sets up would feed one that nothing ever turns on.
+  var __visorErrorReporter: ErrorReporter | undefined;
+}
+
 /** The process's reporter, which the log sink reaches before any profile or setting is read. */
-export const errorReporter = createErrorReporter();
+export const errorReporter = (globalThis.__visorErrorReporter ??= createErrorReporter());
