@@ -23,7 +23,12 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     /// The pane it shows.
     public var shown: String? { focused ?? panes.first?.id }
 
-    public func name(_ number: Int) -> String { label.isEmpty ? "Tab \(number)" : "\(number) · \(label)" }
+    /// Its title as Rex shows it: the tab's own name, else the title of the pane it shows.
+    public func name(_ number: Int) -> String {
+      let pane = panes.first { $0.id == shown }?.label ?? ""
+
+      return [label, pane].first { !$0.isEmpty } ?? "Tab \(number)"
+    }
 
     public var paneCount: String { panes.count == 1 ? "1 pane" : "\(panes.count) panes" }
   }

@@ -41,6 +41,7 @@ import Testing
   #expect(rex.focused(in: "session:1") == "block:c")
   #expect(rex.keys["split-right"] == ["ctrl+b", "shift+5"])
   #expect(rex.popups == ["lazygit"])
+  #expect(rex.sessions[0].windows.map { $0.name(1) } == ["code", "shell"])
 }
 
 @Test func writesTheOwnersKeysInWords() {
