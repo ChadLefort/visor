@@ -42,7 +42,6 @@ const chunk = (type: string, data: Uint8Array) => {
   return out;
 };
 
-// A head and shoulders on a plain background, as an 8-bit RGB PNG.
 const facePng = (account: number) => {
   const background = BACKGROUNDS[account % BACKGROUNDS.length] ?? BACKGROUNDS[0];
   const face = background.map(lighten);

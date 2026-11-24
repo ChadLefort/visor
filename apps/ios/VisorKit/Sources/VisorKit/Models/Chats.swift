@@ -133,13 +133,11 @@ private struct OutgoingMessage: Encodable {
   let requestId = UUID().uuidString
 }
 
-/// A message taken back before the agent read it, for the composer.
 public struct WithdrawnMessage: Decodable, Sendable {
   public let content: String
   public let images: [ImageAttachment]
 }
 
-/// A subagent an `@` can name.
 public struct AgentDefinition: Decodable, Sendable, Hashable {
   public let name: String
   public let description: String
@@ -155,7 +153,6 @@ extension VisorClient {
 
   public func dashboard() async throws -> Dashboard { try await get("/api/dashboard") }
 
-  /// Needs you, its times in this phone's zone.
   public func needs() async throws -> Needs {
     try await get(Self.path("/api/needs", ["timeZone": TimeZone.current.identifier]))
   }
@@ -165,14 +162,12 @@ extension VisorClient {
     LiveStream(client: self, path: Self.path("/api/needs/events", ["timeZone": TimeZone.current.identifier]))
   }
 
-  /// Whether the GitHub CLI is installed where Visor runs.
   public func githubInstalled() async throws -> Bool {
     nonisolated struct Tools: Decodable { let gh: Bool }
 
     return try await get("/api/tools", as: Tools.self).gh
   }
 
-  /// The owner's profile photo, which answers 404 until one's set.
   public func profilePhoto() async throws -> Data { try await download("/api/profile/photo") }
 
   public func usage() async throws -> [ProviderUsage] { try await get("/api/usage") }
@@ -186,12 +181,10 @@ extension VisorClient {
     try await post("/api/chats", chat)
   }
 
-  /// Sends the owner's message, or answers the question it waits on.
   public func sendMessage(_ text: String, images: [ImageAttachment]? = nil, to key: String) async throws {
     try await send(Self.conversationPath(key, "messages"), OutgoingMessage(content: text, images: images))
   }
 
-  /// Older messages than the transcript shows, `pages` pages back, and whether there are more still.
   public func earlierMessages(_ key: String, pages: Int) async throws -> (messages: [Message], more: Bool) {
     nonisolated struct Page: Decodable {
       let messages: [Message]
@@ -215,22 +208,18 @@ extension VisorClient {
     try await get(Self.conversationPath(key, "context-burden"))
   }
 
-  /// Resolves or dismisses an agent's code comment, by `action`.
   public func changeCodeComment(_ id: String, _ action: String, in key: String) async throws {
     try await send(Self.conversationPath(key, "code-comment"), ["action": action, "id": id])
   }
 
-  /// Marks a conversation's finished reply read.
   public func markSeen(_ key: String, completion: String) async throws {
     try await send("/api/conversations/seen", ["key": key, "completion": completion])
   }
 
-  /// Sends a queued message to the agent now instead of after its turn.
   public func sendNow(_ id: String, in key: String) async throws {
     try await send(Self.conversationPath(key, "send-now"), ["id": id])
   }
 
-  /// Takes back a message the agent hasn't read yet, answering its text and images.
   public func withdraw(_ id: String, from key: String) async throws -> WithdrawnMessage {
     try await post(Self.conversationPath(key, "withdraw"), ["id": id])
   }
@@ -243,7 +232,6 @@ extension VisorClient {
     try await send(Self.conversationPath(key, "todos"), ["subject": subject])
   }
 
-  /// Runs a command in the conversation's folder, which the agent sees with its output.
   public func runShell(_ command: String, in key: String) async throws {
     nonisolated struct Input: Encodable {
       let command: String
@@ -261,17 +249,14 @@ extension VisorClient {
       Self.conversationPath(key, "agents/\(Self.escape(id))/messages"), OutgoingMessage(content: text, images: nil))
   }
 
-  /// What a conversation links outside Visor, like web pages and packages.
   public func links(of key: String) async throws -> TicketLinks { try await get(Self.conversationPath(key, "links")) }
 
-  /// A conversation's todos and events.
   public func planning(_ key: String) async throws -> LinkedPlanning {
     try await get("/api/planning/\(Self.escape(key))")
   }
 
   public func agentDefinitions() async throws -> [AgentDefinition] { try await get("/api/agent-definitions") }
 
-  /// Starts the stage a conversation waits on.
   public func approve(_ key: String) async throws { try await send(Self.conversationPath(key, "approve")) }
 
   public func stop(_ key: String) async throws { try await send(Self.conversationPath(key, "stop")) }
@@ -280,14 +265,12 @@ extension VisorClient {
     try await send(Self.conversationPath(key, "title"), ["title": title])
   }
 
-  /// Stops a conversation and takes it out of the lists, as the web's Remove chat does.
   public func remove(_ key: String) async throws { try await send(Self.conversationPath(key, "remove")) }
 
   public func link(_ key: String, _ change: ChatLinkChange) async throws {
     try await send(Self.conversationPath(key, "links"), change)
   }
 
-  /// Snoozes a conversation until a time, or wakes it now with nil.
   public func snooze(_ key: String, until: Date?) async throws {
     try await send(
       "/api/conversations/snooze",
@@ -304,7 +287,6 @@ extension VisorClient {
       "/api/pins", ["pin": JSONValue.object(["kind": .string("item"), "key": .string(key)]), "pinned": .bool(pinned)])
   }
 
-  /// Archived conversations, the ones matching `query` once something's typed.
   public func archived(matching query: String? = nil) async throws -> [Ticket] {
     nonisolated struct Page: Decodable { let items: [Ticket] }
 
@@ -313,7 +295,6 @@ extension VisorClient {
     return try await get(path, as: Page.self).items
   }
 
-  /// Takes a row out of Needs you, as its dismiss action describes it.
   public func dismissNeed(_ dismissal: JSONValue) async throws {
     try await send("/api/needs/dismissals", ["add": JSONValue.array([dismissal])])
   }

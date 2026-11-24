@@ -36,7 +36,6 @@ const useTabDrag = (path: string, onDrop: (dragged: string) => void) => {
 type EditorTabProps = {
   path: string;
   name?: string;
-  /** The tooltip, when the path isn't what it should say. */
   title?: string;
   folder?: string;
   active: boolean;

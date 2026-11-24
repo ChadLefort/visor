@@ -155,7 +155,6 @@ export const NewChatSchema = z
     planningSource: z.optional(PlanningSourceSchema),
     /** Background Visor reads with the first message and the page doesn't show. */
     context: z.optional(ContentSchema),
-    /** The conversation a side chat is asked from, whose latest messages it reads as background. */
     sideOf: z.optional(z.string().check(z.maxLength(200), z.refine(isTaskKey))),
   })
   .check(

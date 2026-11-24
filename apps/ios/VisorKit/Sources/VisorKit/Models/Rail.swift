@@ -41,8 +41,6 @@ public enum Rail {
     return groups.filter { !$0.isEmpty }
   }
 
-  /// The owner's order without what this build doesn't know, each view once, and any it never listed
-  /// right after the nearest one before it in menu order, or first when none is.
   static func arranged(_ order: [String]?) -> [String] {
     var arranged: [String] = []
 
@@ -60,7 +58,6 @@ public enum Rail {
   }
 }
 
-/// The rail's views and the owner's default arrangement, from the contract.
 struct RailContract: Decodable, Sendable {
   let views: [Rail.View]
   let defaultOrder: [String]

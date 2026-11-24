@@ -105,7 +105,6 @@ export const parsedBody = <T extends object>(
     await next();
   });
 
-/** Calls `wrote` once a POST is answered, whether it worked or not, before the response goes. */
 export const afterWrites =
   (wrote: () => void): MiddlewareHandler<ApiEnv> =>
   async (c, next) => {

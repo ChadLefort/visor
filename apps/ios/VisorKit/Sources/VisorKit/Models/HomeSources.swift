@@ -127,12 +127,10 @@ public struct ServerDetail: Decodable, Sendable, Hashable {
 }
 
 extension VisorClient {
-  /// Beszel's systems, each with its CPU over the shortest range.
   public func servers() async throws -> ServersOverview {
     try await get(Self.path("/api/servers", ["range": ServerRanges.all.first ?? "1h"]))
   }
 
-  /// One of Beszel's systems over a range, like `1h`.
   public func server(_ id: String, range: String) async throws -> ServerDetail {
     try await get(Self.path("/api/servers/\(Self.escape(id))", ["range": range]))
   }

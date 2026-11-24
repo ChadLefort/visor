@@ -1,7 +1,5 @@
 import Foundation
 
-/// A snooze a conversation's menu offers, as the web's `SNOOZE_PRESETS` and `snoozeTime` have them:
-/// hours from now, or the morning of the next workday or Monday.
 public struct SnoozePreset: Decodable, Sendable, Identifiable {
   public let id: String
   public let label: String
@@ -10,7 +8,6 @@ public struct SnoozePreset: Decodable, Sendable, Identifiable {
 
   public static var all: [SnoozePreset] { Contract.shared.snooze.presets }
 
-  /// When it ends, from `now` in `calendar`'s time zone.
   public func until(from now: Date = .now, calendar: Calendar = .current) -> Date {
     if let hours { return now.addingTimeInterval(hours * 3600) }
 

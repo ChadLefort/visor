@@ -38,7 +38,6 @@ public enum TicketKind: String, OpenEnum, Sendable {
   public init(unknown: String) { self = .general }
 }
 
-/// Where a ticket's workspace runs: on this machine, or in its dev container.
 public enum WorkspaceRuntime: String, Sendable, CaseIterable {
   case host, container
 }
@@ -124,7 +123,6 @@ public struct TicketLinks: Decodable, Sendable, Hashable {
   public let jira: Link
   public let github: Link
   public let repository: Link
-  /// A chat's Jira tickets' pages, by key.
   public let linkedJira: [String: Link]?
 }
 
@@ -211,7 +209,6 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   /// The pull requests of its finished stacked parts, which are its history and can't be unlinked.
   public var partPulls: [String] { results.compactMap { $0.part?.pullRequest?.url } }
 
-  /// Whether it's the run Jira started for this issue, which stays linked to it.
   public func isRun(of jiraKey: String) -> Bool { source == "jira" && key == jiraKey }
 
   public var snoozed: Date? {
@@ -237,13 +234,11 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
     }
   }
 
-  /// A run's key and stage, under its title wherever it shows as running; a chat has neither.
   public var runningDetail: String {
     [shownKey, isChat ? nil : stageName].compactMap { $0 }.joined(separator: " · ")
   }
 }
 
 extension Sequence<Ticket> {
-  /// The most recently updated first, as every list of conversations orders them.
   public var newestFirst: [Ticket] { sorted { $0.updated > $1.updated } }
 }

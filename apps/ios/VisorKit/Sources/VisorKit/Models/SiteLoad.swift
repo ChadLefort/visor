@@ -1,13 +1,10 @@
 import Foundation
 
-/// Why a site's page didn't load, said for the owner: what failed, Foundation's domain and code for
-/// it, and the host it was going to.
 public struct SiteLoadFailure: Equatable, Sendable {
   public let message: String
   /// Whether iOS may be keeping Visor off the local network, which Settings turns back on.
   public let localNetwork: Bool
 
-  /// How long a page may take to answer before the browser says it couldn't reach it.
   public static let timeout: Duration = .seconds(15)
 
   public init(_ error: NSError, url: URL?) {

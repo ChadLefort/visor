@@ -25,7 +25,6 @@ import * as z from 'zod/mini';
 
 import { IOS } from './xcode';
 
-/** The responses VisorKit's tests decode, as `bun run dev:demo` answers them. */
 export const FIXTURES = join(IOS, 'VisorKit/Tests/VisorKitTests/Fixtures');
 
 type Capture = {
@@ -38,7 +37,6 @@ type Capture = {
 
 const issues = z.array(JiraIssueSchema);
 
-/** Each fixture by its file name, with the schema the server's answer keeps to. */
 export const CAPTURES: Record<string, Capture> = {
   'dashboard.json': { path: '/api/dashboard', schema: DashboardSchema },
   'needs.json': { path: '/api/needs', schema: NeedsSchema },
@@ -83,7 +81,6 @@ export const CAPTURES: Record<string, Capture> = {
   'code-highlight.json': { schema: CodeHighlightSchema },
 };
 
-/** Each stream fixture by its file name, with the schema each of its events' data keeps to. */
 export const STREAMS: Record<string, Record<string, z.ZodMiniType>> = {
   'conversation.sse': {
     snapshot: z.object({
@@ -95,7 +92,6 @@ export const STREAMS: Record<string, Record<string, z.ZodMiniType>> = {
   'needs.sse': { [NEEDS_EVENT]: NeedsSchema },
 };
 
-/** The answer at `path` from the demo at `origin`, once it keeps to its schema. */
 const captured = async (origin: string, { path = '', schema, trim }: Capture) => {
   const reply = await fetch(new URL(path, origin));
 

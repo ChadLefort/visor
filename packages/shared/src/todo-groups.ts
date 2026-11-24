@@ -3,17 +3,12 @@ import { getLocalTimeZone, parseAbsolute, toCalendarDate } from '@internationali
 type Groupable = { dueAt?: string; completedAt?: string };
 
 export type TodoGroups<T> = {
-  /** Due today or earlier, overdue ones included. */
   today: T[];
-  /** Due later, a group per day in date order. */
   upcoming: { date: string; todos: T[] }[];
-  /** No due date. */
   someday: T[];
-  /** Done, the latest first. */
   completed: T[];
 };
 
-/** A todo list's groups, by the owner's day. Within a group, todos keep the order given. */
 export const groupTodos = <T extends Groupable>(
   todos: readonly T[],
   timeZone = getLocalTimeZone(),

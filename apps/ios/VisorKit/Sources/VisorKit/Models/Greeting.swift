@@ -7,7 +7,6 @@ struct GreetingHours: Decodable, Sendable {
 }
 
 public enum Greeting {
-  /// The part of the day a greeting names at a local hour, as the web's `dayPart`.
   public static func dayPart(_ hour: Int) -> String {
     let hours = Contract.shared.greetingHours
 

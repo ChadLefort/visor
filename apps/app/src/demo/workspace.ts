@@ -244,8 +244,6 @@ const commitOn = async (path: string, change: Change) => {
 
 const turrets = (line: string) => `export const turretLine = () => '${line}';\n`;
 
-// main with a release tag, TEST-412 merged into it, TEST-440 still open, and TEST-431's branch
-// two commits on, one of them pushed: lanes, a merge, tags and remote branches to draw.
 const HISTORY: (
   | Change
   | { branch: string; from: string }

@@ -173,6 +173,5 @@ export const desktopMenuDelivery = (action: DesktopMenuAction) =>
 export const desktopLookDelivery = (look: WindowLook) =>
   `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify({ kind: 'look', look })}); })();`;
 
-// Reaches the page only while the window still shows `origin`.
 export const desktopInteractionDelivery = (origin: string, message: unknown) =>
   `(() => { if (window === window.top && location.origin === ${JSON.stringify(origin)}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;

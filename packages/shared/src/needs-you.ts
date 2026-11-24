@@ -106,7 +106,6 @@ export const NeedsYouItemSchema = z.object({
   reason: z.string(),
   /** A calendar row's time, calendar and reminder in one line, for its tooltip. */
   detail: z.optional(z.string()),
-  /** A todo due on an earlier day. */
   overdue: z.optional(z.literal(true)),
   target: NeedsYouTargetSchema,
   /** The pull requests the row speaks for, by `pullId`, so other lists can leave them to it. */

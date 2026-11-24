@@ -48,7 +48,6 @@ public struct SnippetStore {
     self.key = key
   }
 
-  /// What a new phone starts with.
   public static let starters =
     [
       TerminalSnippet(name: "status", text: "git status"),
@@ -68,7 +67,6 @@ public struct SnippetStore {
     TerminalSnippet(name: name, text: "", enter: false, group: .agents, keys: keys)
   }
 
-  /// Where a list this build can't read is kept.
   var unreadKey: String { key + ".unread" }
 
   public func load() -> [TerminalSnippet] {

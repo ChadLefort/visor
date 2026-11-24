@@ -54,9 +54,7 @@ export type AgentCard = { comment: AgentComment; conversation: Ticket; thread: C
  */
 export type NativeComments = {
   compose: (draft: CommentDraft) => void;
-  /** A marker was tapped: the threads that start on its line. */
   open: (ids: readonly string[]) => void;
-  /** The threads on this file, each time they change. */
   show: (folder: string, path: string, cards: { sent: SentCard[]; agent: AgentCard[] }) => void;
 };
 
@@ -72,7 +70,6 @@ export type TabActions = {
   closeOthers: (path: string) => void;
 };
 
-/** The open files, for an app that lists them itself in place of the tab row. */
 export type NativeTabs = {
   /** The folder's open files in order and the one showing, each time they change. */
   show: (folder: string, tabs: NativeTab[], active: string | undefined) => void;
@@ -87,16 +84,13 @@ type GitPanelProps = {
   folder: string;
   tab: 'changes' | 'history';
   onTab: (tab: 'changes' | 'history') => void;
-  /** Opens one of its views in a tab. */
   onOpen: (path: string) => void;
-  /** The view showing, so the panel can mark it. */
   showing?: string;
 };
 
 type GitViewProps = { folder: string; path: string; onOpen: (path: string) => void };
 
 type GitFilesProps = GitViewProps & {
-  /** Shows the project's files again, while the view's tab stays open. */
   onBack: () => void;
 };
 
@@ -104,9 +98,7 @@ type GitFilesProps = GitViewProps & {
 export type EditorGit = {
   Panel: ComponentType<GitPanelProps>;
   View: ComponentType<GitViewProps>;
-  /** A view's changed files, which Code's sidebar shows in place of the project's while it's open. */
   Files: ComponentType<GitFilesProps>;
-  /** Whether a view lists files of its own, like a commit or a change, unlike the graph. */
   hasFiles: (path: string) => boolean;
   label: (path: string) => { name: string; title: string };
 };
@@ -150,7 +142,6 @@ export type EditorHost = {
   /** Reopens the folder's side chats beside the code, and shows nothing while it has none. */
   SideChats: ComponentType<{ folder: string }>;
   git?: EditorGit;
-  /** An app that shows comments and the open files itself, like the iPhone app's sheets and title menu. */
   surface?: EditorSurface;
 };
 

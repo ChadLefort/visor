@@ -16,7 +16,6 @@ export const AttemptSchema = z.string().check(z.regex(/^[a-z0-9-]{1,40}$/));
 const InstantSchema = z.iso.datetime({ offset: true }).check(z.maxLength(40));
 const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedule.kind !== 'once'));
 
-/** A linked instance by its address. */
 const InstanceUrlSchema = z.url({ protocol: /^https$/ }).check(z.maxLength(300));
 
 /** A conversation Start made here: its key, when, and the press from another instance it answered. */
@@ -130,7 +129,6 @@ export const isGoing = (
 ): work is Extract<TodoWork, { state: 'in-progress' | 'needs-you' }> =>
   work?.state === 'in-progress' || work?.state === 'needs-you';
 
-/** Where a todo's work stands from this instance's own answer and the other instances'. */
 export const preferredWork = (
   here: TodoWork | undefined,
   there: TodoWork | undefined,
@@ -167,10 +165,6 @@ export const linkedTodo = <T extends Pick<Todo, 'id' | 'series' | 'completedAt'>
   return todos.find((todo) => !todo.completedAt && todoSeries(todo) === series) ?? named;
 };
 
-/**
- * The todos an event can still link: one per series, its open occurrence, leaving out a series
- * already linked through any of its occurrences.
- */
 export const linkableTodos = <T extends Pick<Todo, 'id' | 'series' | 'completedAt'>>(
   todos: readonly T[],
   linkedIds: readonly string[],

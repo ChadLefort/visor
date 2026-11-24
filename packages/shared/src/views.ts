@@ -143,10 +143,8 @@ type ViewEntry = Exclude<PlaceEntry, { phone: true }>;
 
 export type PlaceId = PlaceEntry['id'];
 
-/** A rail entry on any client: a workspace view, or a place only the iPhone app has. */
 export type Place = Omit<PlaceDefinition, 'id'> & { id: PlaceId };
 
-/** Every rail entry in menu order, the iPhone app's own places among them. */
 export const PLACES: readonly Place[] = VIEW_LIST;
 
 export type ViewId = ViewEntry['id'];
@@ -209,10 +207,6 @@ export const sidebarLayout = (value?: {
   off: value?.off?.filter(isViewId) ?? [],
 });
 
-/**
- * The owner's order, each entry once, with any it doesn't list, like a new one, right after the
- * nearest one before it in menu order, or first when none is.
- */
 const arrange = <I extends string>(order: readonly string[], ids: readonly I[]) => {
   const arranged = order.filter(
     (entry, index): entry is I | typeof DIVIDER =>
@@ -230,7 +224,6 @@ const arrange = <I extends string>(order: readonly string[], ids: readonly I[]) 
   return arranged;
 };
 
-/** The owner's rail order of the web's views. */
 export const railOrder = (order: readonly RailEntry[] = DEFAULT_RAIL): RailEntry[] =>
   arrange(
     order,
@@ -256,10 +249,6 @@ export type ViewAvailability = { off?: readonly ViewId[]; gh: boolean; jira: boo
 export const viewShown = (view: Place, { off = [], gh, jira }: ViewAvailability) =>
   isOn(view, off) && (view.needs !== 'gh' || gh) && (view.needs !== 'jira' || jira);
 
-/**
- * The rail's groups between dividers, without the places left out or a group left empty: the web
- * passes `VIEWS`, and the iPhone app's port of this reads `PLACES`.
- */
 export const railGroups = <P extends Place>(
   order: readonly string[] | undefined,
   shown: (place: P) => boolean,

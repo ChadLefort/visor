@@ -3,7 +3,6 @@ import type { ProviderUsageBanked, ProviderUsageLimitKind } from './provider-usa
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-/** A window's name without "limit", like `5-hour`. */
 export const windowLabel = (label: string) => label.replace(/ (limit|window)$/i, '');
 
 /** A reset label, like `11-07 5:00 AM`, as `Nov 7, 5:00 AM`, or nothing for one it can't read. */
@@ -40,7 +39,6 @@ export const limitResetText = (
   return limit.kind === 'extra' ? `↻ ${MONTHS[(now.getMonth() + 1) % 12]} 1` : undefined;
 };
 
-/** Rate limit resets banked for later, and when the next one expires. */
 export const bankedLabel = ({ count, expiresLabel }: ProviderUsageBanked) => {
   const expires = usageResetDate(expiresLabel);
 

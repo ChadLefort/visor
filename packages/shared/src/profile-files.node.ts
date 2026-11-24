@@ -12,7 +12,6 @@ export const checkPlainPath = (path: string) => {
     throw new Error(`${path} isn't a plain absolute path.`);
 };
 
-/** Refuses anything but a plain absolute path inside `home`, never `home` itself. */
 export const checkInside = (home: string, path: string) => {
   checkPlainPath(path);
 
@@ -38,7 +37,6 @@ export const moveEntry = async (from: string, to: string) => {
     throw new Error(`Moving ${from} to ${to} didn't happen cleanly.`);
 };
 
-/** A new folder only this user can read, refusing one that's already there. */
 export const makePrivateFolder = async (path: string) => {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
 
@@ -52,7 +50,6 @@ export const makePrivateFolder = async (path: string) => {
 const cloneCommand = (platform: Platform, from: string, to: string) =>
   platform === 'darwin' ? ['/bin/cp', '-cpR', from, to] : ['cp', '--reflink=auto', '-a', from, to];
 
-/** Copies `from` to `to`, both inside `home`, refusing to land on anything. */
 export const cloneCopy = async (home: string, platform: Platform, from: string, to: string) => {
   checkInside(home, from);
   checkInside(home, to);

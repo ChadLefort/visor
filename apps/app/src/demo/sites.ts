@@ -133,7 +133,6 @@ const apiServer = (client: () => string) =>
     },
   });
 
-/** The fixture client and its API, as the dev servers the demo's Visor finds. */
 export const startDemoSites = () => {
   const app = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: client(() => apiUrl) });
   const api = apiServer(() => `http://localhost:${app.port}`);

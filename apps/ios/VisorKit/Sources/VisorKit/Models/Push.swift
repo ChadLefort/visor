@@ -1,18 +1,14 @@
 import Foundation
 
-/// Where pushes reach this phone: its APNs device token and its Live Activity's tokens, each sent with
-/// the APNs environment the build uses.
 extension VisorClient {
   public func registerPush(_ token: String, environment: String) async throws {
     try await send("/api/push/apns/register", ["token": token, "environment": environment])
   }
 
-  /// The update token of the phone's one Live Activity.
   public func registerActivity(_ token: String, device: String, environment: String) async throws {
     try await send("/api/push/apns/activity", ["token": token, "device": device, "environment": environment])
   }
 
-  /// The token that lets the server start a Live Activity.
   public func registerActivityStart(_ token: String, device: String, environment: String) async throws {
     try await send("/api/push/apns/activity-start", ["token": token, "device": device, "environment": environment])
   }

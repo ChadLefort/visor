@@ -42,7 +42,6 @@ public struct FileTree: Sendable {
     self.init(files: tree.files.map { ($0.path, $0.status) }, folders: tree.folders ?? [])
   }
 
-  /// A diff's changed files, each with how it changed as its status.
   public init(changed files: [some ChangedFile]) {
     self.init(files: files.map { ($0.path, $0.change) }, folders: [])
   }
@@ -78,9 +77,6 @@ public struct FileTree: Sendable {
     return paths
   }
 
-  /// The rows to show as the owner left them: the open folders open, or for a search only what
-  /// matches and the folders it sits in, open but for those closed during it. A search that matches
-  /// nothing shows nothing.
   public func rows(_ browsing: Browsing) -> [Row] {
     let search = Self.normalize(browsing.query)
 
@@ -188,8 +184,6 @@ public struct FileTree: Sendable {
 }
 
 extension FileTree {
-  /// How the owner left a tree: the folders open, what's typed in its search, and the folders closed
-  /// during that search, which open again once the search changes.
   public struct Browsing: Sendable {
     public var open: Set<String>
     public var query = "" {
@@ -204,7 +198,6 @@ extension FileTree {
 
     public var searching: Bool { !FileTree.normalize(query).isEmpty }
 
-    /// Opens or closes a folder, during a search only until the search changes.
     public mutating func toggle(_ folder: String) {
       if searching {
         closedInSearch.formSymmetricDifference([folder])

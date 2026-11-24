@@ -11,9 +11,6 @@ public struct AttachmentLimits: Decodable, Sendable {
   public static var server: AttachmentLimits { Contract.shared.limits.attachments }
 }
 
-/// How long a todo's text, a linked ticket's summary, a coloured file and a GitHub picture's address
-/// may be, how many links one todo or event keeps, how short a Home Assistant token may be, and what
-/// a message carries, as the server takes them.
 public struct ServerLimits: Decodable, Sendable {
   public let todoTitle: Int
   public let todoNotes: Int
@@ -29,8 +26,6 @@ public struct ServerLimits: Decodable, Sendable {
   public static var server: ServerLimits { Contract.shared.limits }
 }
 
-/// How often the heartbeat may check, how long it may stay quiet, and how much it's told, with what it
-/// watches and how each check's outcome reads, as Settings words them.
 public struct HeartbeatLimits: Decodable, Sendable {
   public struct Source: Decodable, Sendable {
     public let id: String
@@ -63,7 +58,6 @@ public struct JiraInterval: Decodable, Sendable {
 
   public static var server: JiraInterval { Contract.shared.jiraInterval }
 
-  /// The whole minutes a stepper offers within that range.
   public var minutes: ClosedRange<Int> { max(1, minMs / 60_000)...(maxMs / 60_000) }
 }
 
@@ -81,7 +75,6 @@ struct Levels: Decodable, Sendable {
   let context: FullnessLevels
 }
 
-/// The buttons on each kind of notification the server sends, by the id the app gives each.
 public struct NotificationButtons: Decodable, Sendable {
   public struct Actions: Decodable, Sendable {
     public let approve: String
@@ -90,7 +83,6 @@ public struct NotificationButtons: Decodable, Sendable {
   }
 
   public let actions: Actions
-  /// Each category's buttons in order, by their names in `actions`.
   public let categories: [String: [String]]
 
   public static var server: NotificationButtons { Contract.shared.notifications }

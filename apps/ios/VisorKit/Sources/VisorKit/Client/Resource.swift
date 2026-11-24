@@ -35,8 +35,6 @@ public final class Resource<Value> {
     await load(client, read)
   }
 
-  /// Reads unless there's something to show already, then again every `interval` while `keepGoing`
-  /// says so, until the task is cancelled.
   public func poll(
     _ client: VisorClient?, every interval: Duration, while keepGoing: @autoclosure () -> Bool = true,
     _ read: (VisorClient) async throws -> Value
@@ -50,7 +48,6 @@ public final class Resource<Value> {
     }
   }
 
-  /// What the screen changed itself, like a file it saved.
   public func set(_ value: Value) {
     self.value = value
     problem = nil

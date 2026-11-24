@@ -118,7 +118,6 @@ test('a failed report leaves the nonce burned', async () => {
   ]);
 });
 
-// Sightings from one view until the host drops one, as its caps make it sooner or later.
 const floodUntilDropped = async (
   panes: ReturnType<typeof fixture>['panes'],
   reports: PaneSeen[],
@@ -174,7 +173,6 @@ test('too many reports in flight drop the sighting and quiet the host', async ()
 
   expect(kept).toBeLessThan(sent);
 
-  // Quiet even once the reports in flight have finished.
   waiting.resolve();
   await Bun.sleep(0);
   panes.navigating(4, check(nonce(sent + 1)));

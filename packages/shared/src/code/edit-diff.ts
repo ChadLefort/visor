@@ -19,5 +19,4 @@ export const EditDiffInputSchema = z.object({
 
 export type EditDiffInput = z.infer<typeof EditDiffInputSchema>;
 
-/** Each diff's HTML in the order they're drawn, or none when the edit is too long to color here. */
 export const EditDiffSchema = z.object({ html: z.optional(z.array(z.string())) });

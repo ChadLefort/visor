@@ -55,7 +55,6 @@ export const RecordingSchema = z.object({ data: z.string() });
 /** A reply for Visor's voice to read aloud, in the chosen voice unless it names another. */
 export const SpokenSchema = z.object({ text: z.string(), voice: z.optional(VoiceIdSchema) });
 
-/** The marker after a voice message's words, which names its clip. */
 export const VOICE_MARKER = /\s*<!-- voice:([a-f0-9]{32}) -->\s*$/;
 
 /** A voice message as chat text: what was said, then a marker the app plays it from. */

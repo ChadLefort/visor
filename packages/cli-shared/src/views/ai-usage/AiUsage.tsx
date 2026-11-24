@@ -82,7 +82,6 @@ type LimitToWatchProps = {
   width: number;
 };
 
-/** The fullest of the providers' ring limits, as the app's Usage page leads with. */
 const LimitToWatch = ({ result, limit, width }: LimitToWatchProps) => {
   const hex = useHex();
 

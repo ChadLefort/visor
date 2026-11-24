@@ -19,7 +19,6 @@ afterAll(() => {
   for (const name of Object.keys(IDENTITY)) delete process.env[name];
 });
 
-// The web's and the iPhone app's tests draw from this file, so it has to be what the server says.
 test("the shared Git fixtures are the Git panel's answers on the demo repository", async () => {
   expect(await captureGitFixtures()).toEqual(await Bun.file(GIT_FIXTURES).json());
 }, 60_000);

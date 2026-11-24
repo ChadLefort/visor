@@ -1,13 +1,10 @@
 import SwiftUI
 import VisorKit
 
-/// Which of a surface's colours a status draws in.
 enum ColorRole {
   case text, muted, accent, attention, danger, complete
 }
 
-/// The colours one surface draws statuses with: the theme's in the app, on the Lock Screen and in
-/// the widgets, or those that read on the black of the Dynamic Island and StandBy.
 struct SurfaceColors {
   let text: Color
   let muted: Color
@@ -18,9 +15,7 @@ struct SurfaceColors {
   let teal: Color
   /// The empty part of a ring or a stage bar.
   let track: Color
-  /// A quiet button's ground.
   let button: Color
-  /// Text on an accent ground.
   let onAccent: Color
 
   static var theme: SurfaceColors {
@@ -57,7 +52,6 @@ struct SurfaceColors {
   }
 }
 
-/// How a run or a need looks wherever it shows: the app, the Lock Screen, the island and the widgets.
 extension ActivityStatus {
   var symbol: String {
     switch self {
@@ -93,7 +87,6 @@ extension ActivityStatus {
   }
 }
 
-/// Sentinel's bars and phase, in the app, on the Lock Screen and in the island.
 extension VoiceActivityAttributes.Phase {
   var role: ColorRole {
     switch self {

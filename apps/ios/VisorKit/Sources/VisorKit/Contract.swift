@@ -101,18 +101,13 @@ struct TerminalContract: Decodable, Sendable {
   }
 }
 
-/// How fast typed text types and the pupil reads along with it, as the web's `TypedText` and
-/// `sentinel-eye` pace them.
 public struct TypingPace: Decodable, Sendable {
   let letterMs: Int
   let idleMs: Int
   let reach: Int
 
-  /// How long each letter takes.
   public static var letter: Duration { .milliseconds(Contract.shared.typing.letterMs) }
-  /// How long the pupil keeps looking down after the last letter.
   public static var idle: Duration { .milliseconds(Contract.shared.typing.idleMs) }
-  /// How far the pupil looks either side as it reads, in mark pixels.
   public static var reach: Int { Contract.shared.typing.reach }
 
   /// Where the pupil looks to read a point `across` a line, from 0 at its start to 1 at its end, as the
@@ -124,12 +119,9 @@ public struct TypingPace: Decodable, Sendable {
   }
 }
 
-/// How far Sentinel's pupil looks either side as it scans and glances around, as the web's loader and
-/// the site's Sentinel do.
 public struct SentinelLook: Decodable, Sendable {
   let reach: Int
 
-  /// In mark pixels.
   public static var reach: Int { Contract.shared.look.reach }
 }
 
@@ -181,14 +173,11 @@ public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// The text on a badge, dark on a light badge and white on a dark one whatever the theme, as the
-/// web's `badgeInk` picks it.
 public struct BadgeInk: Decodable, Sendable {
   let lightest: Double
   let dark: String
   let light: String
 
-  /// The ink for a badge of `#rrggbb` `hex`.
   public static func on(_ hex: String) -> String {
     let ink = Contract.shared.badgeInk
 
@@ -198,7 +187,6 @@ public struct BadgeInk: Decodable, Sendable {
 
 /// The palette colour each kind of work stage, context part and the like takes, by its palette key.
 public enum PaletteKeys {
-  /// A work stage's, shared by Jira's lanes and pull requests.
   public static func stage(_ stage: String) -> String { Contract.shared.stageColors[stage] ?? "dim" }
 
   /// A part of a conversation's context, by the label the server gives it.

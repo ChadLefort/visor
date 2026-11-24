@@ -13,8 +13,6 @@ public enum GitTarget: Sendable, Hashable {
   }
 }
 
-/// One file's change, from the Git panel's answers (`packages/shared/src/git.ts`). Line counts are
-/// missing for binary and untracked files.
 public struct GitFileChange: Decodable, Sendable, Hashable, ChangedFile {
   public let path: String
   public let oldPath: String?
@@ -46,24 +44,19 @@ public struct GitOperation: Decodable, Sendable, Hashable {
 }
 
 public struct GitStatus: Decodable, Sendable, Hashable {
-  /// Nil when HEAD is detached.
   public let branch: String?
   public let head: String?
   public let defaultBranch: String?
   public let upstream: GitDistance?
   /// Against the default branch; nil on it.
   public let main: GitDistance?
-  /// The remotes a branch can be pushed to.
   public let remotes: [String]
   public let operation: GitOperation?
   public let staged: [GitFileChange]
   public let unstaged: [GitFileChange]
-  /// Conversations whose agent is working in this checkout now.
   public let agents: [String]
 }
 
-/// A commit's author as the server draws them: the path of their picture on this Visor, once it has
-/// found one, and the theme colour of their monogram until it loads or without one.
 public struct GitPerson: Decodable, Sendable, Hashable, Identifiable {
   public let name: String
   public let email: String
@@ -80,7 +73,6 @@ public struct GitPill: Decodable, Sendable, Hashable {
   public let current: Bool?
 }
 
-/// A line in a graph row between two lanes, in its top or bottom half.
 public struct GitSegment: Decodable, Sendable, Hashable {
   public enum Half: String, OpenEnum, Sendable {
     case top, bottom, unknown
@@ -95,8 +87,6 @@ public struct GitSegment: Decodable, Sendable, Hashable {
   public let color: String
 }
 
-/// A commit as the server lays it out in the graph: its node's lane and colour, the lines through its
-/// row, and how many lines the overflow lane folds in here.
 public struct GitGraphRow: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let short: String
@@ -127,7 +117,6 @@ public struct GitGraphSearch: Decodable, Sendable, Hashable {
 /// One page of the graph, newest first, and the cursor for the next.
 public struct GitGraphPage: Decodable, Sendable, Hashable {
   public let rows: [GitGraphRow]
-  /// What the query found, on the first page only.
   public let search: GitGraphSearch?
   public let lanes: Int
   public let overflow: Int?
@@ -135,12 +124,10 @@ public struct GitGraphPage: Decodable, Sendable, Hashable {
   public let cursor: String?
 }
 
-/// A branch, remote branch or tag.
 public struct GitRef: Decodable, Sendable, Hashable, Identifiable {
   public let kind: String
   public let name: String
   public let current: Bool?
-  /// The worktree it's checked out in, other than this one.
   public let worktree: String?
 
   public var id: String { "\(kind):\(name)" }
@@ -157,8 +144,6 @@ public struct GitAuthorsPage: Decodable, Sendable, Hashable {
   public let cursor: String?
 }
 
-/// What the history searches for and narrows to, as the server reads it: a search by SHA, message or
-/// author, authors by email, and branches to focus on, with the rest faded or left out.
 public struct GitHistoryFilters: Sendable, Hashable {
   public var query = ""
   public var authors: [String] = []
@@ -177,8 +162,6 @@ public struct GitHistoryFilters: Sendable, Hashable {
   }
 }
 
-/// Something the panel asks of a checkout, as the JSON the server reads, so an alternative a preview
-/// offers goes back exactly as it came.
 public struct GitAction: Codable, Sendable, Hashable {
   public let json: JSONValue
 
@@ -192,7 +175,6 @@ public struct GitAction: Codable, Sendable, Hashable {
 
   public var kind: String { json["kind"]?.string ?? "" }
 
-  /// Files and folders by path.
   public static func stage(_ paths: [String]) -> Self { Self("stage", selection(paths)) }
   public static func unstage(_ paths: [String]) -> Self { Self("unstage", selection(paths)) }
   public static func discard(_ paths: [String]) -> Self { Self("discard", selection(paths)) }
@@ -217,17 +199,14 @@ public struct GitAction: Codable, Sendable, Hashable {
 /// What an action would do, said for the owner. One that loses anything runs only with `confirm`.
 public struct GitPreview: Decodable, Sendable, Hashable {
   public let summary: String
-  /// Why it can't run now.
   public let refused: String?
   public let lost: [String]
-  /// The lines it carries, like each commit a push sends up.
   public let details: [String]?
   public let conflicts: [String]?
   public let undoable: Bool
   public let confirm: String?
   public let alternatives: [Alternative]
 
-  /// An action to offer instead, with its label for a menu.
   public struct Alternative: Decodable, Sendable, Hashable {
     public let label: String
     public let action: GitAction
@@ -237,7 +216,6 @@ public struct GitPreview: Decodable, Sendable, Hashable {
 public struct GitActionRequest: Encodable, Sendable {
   public let action: GitAction
   public let confirm: String?
-  /// Runs it while an agent works in the checkout.
   public let override: Bool
 
   public init(action: GitAction, confirm: String? = nil, override: Bool = false) {
@@ -247,13 +225,11 @@ public struct GitActionRequest: Encodable, Sendable {
   }
 }
 
-/// How an action went.
 public enum GitActionResult: Decodable, Sendable, Hashable {
   /// `undo` names the entry it made, when it moved history.
   case done(message: String, undo: String?)
   /// It changed nothing: agent-running, confirm, changed or not-allowed.
   case refused(reason: String, message: String)
-  /// It left an operation waiting on conflicts.
   case stopped(message: String, operation: GitOperation)
   /// Git's own words, like a hook's.
   case failed(message: String, output: String)
@@ -286,7 +262,6 @@ public struct GitAsked: Decodable, Sendable, Hashable {
   public let key: String
 }
 
-/// A commit as a screen names it: its whole id, its short one and its subject.
 public struct GitCommitRef: Hashable, Sendable {
   public let id: String
   public let short: String
@@ -310,7 +285,6 @@ public struct GitResolvedCommit: Decodable, Sendable, Hashable {
   public let short: String?
   public let subject: String?
 
-  /// The commit, when the id names exactly one.
   public var commit: GitCommitRef? {
     guard state == "found", let id, let short, let subject else { return nil }
 
@@ -318,7 +292,6 @@ public struct GitResolvedCommit: Decodable, Sendable, Hashable {
   }
 }
 
-/// Each id asked about, as it was asked, with what it names.
 public struct GitResolved: Decodable, Sendable {
   public let commits: [String: GitResolvedCommit]
 }
@@ -381,7 +354,6 @@ extension VisorClient {
         + (cursor.map { [("cursor", $0)] } ?? []))
   }
 
-  /// A page of the authors whose name or email holds `query`, latest commit first.
   public func gitAuthors(_ target: GitTarget, query: String = "", cursor: String? = nil) async throws -> GitAuthorsPage
   {
     try await git(\.authors, target, [("query", query)] + (cursor.map { [("cursor", $0)] } ?? []))
@@ -408,13 +380,10 @@ extension VisorClient {
     return try await git(\.undo, target, body: Body(id: entry, override: override))
   }
 
-  /// Asks Visor to commit the changes, resolve the conflicts or explain `commit`, answering the
-  /// conversation asked.
   public func gitAsk(_ target: GitTarget, _ intent: GitAskIntent, commit: String? = nil) async throws -> GitAsked {
     try await git(\.ask, target, body: GitAskBody(intent: intent, commit: commit))
   }
 
-  /// Which of a message's ids name a commit in the target's checkout, up to 50 at once.
   public func gitResolve(_ target: GitTarget, _ hashes: [String]) async throws -> GitResolved {
     nonisolated struct Body: Encodable { let hashes: [String] }
 
@@ -426,7 +395,6 @@ public enum GitAskIntent: String, Encodable, Sendable {
   case commit, resolve, explain
 }
 
-/// What Ask Visor sends: the intent, and for `explain` the commit's whole id.
 public struct GitAskBody: Encodable, Sendable, Equatable {
   public let intent: GitAskIntent
   public let commit: String?

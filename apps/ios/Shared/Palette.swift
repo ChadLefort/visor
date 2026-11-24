@@ -53,7 +53,6 @@ enum Palette {
   static var purple: Color { store.color("purple") }
   static var string: Color { store.color("string") }
 
-  /// The colour a palette key names, like one the contract gives a stage.
   static func named(_ key: String) -> Color { store.color(key) }
 
   static var active: Color { panel.mix(with: text, by: 0.08) }
@@ -61,7 +60,6 @@ enum Palette {
 
   static var onAccent: Color { Color(hexString: store.theme.onAccent) ?? .white }
 
-  /// Glass tinted with the theme's panel colour, so chrome keeps the theme's identity through it.
   static var glass: Glass { .regular.tint(panel.opacity(0.45)) }
 
   /// The model provider's mark, Anthropic's clay, in every theme.

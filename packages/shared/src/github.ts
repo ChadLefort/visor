@@ -108,9 +108,7 @@ export const GithubPullSchema = z.object({
   /** The head commit, so a check that fails again on a new push is a new failure. */
   head: z.optional(z.string()),
   stack: z.optional(GithubStackPlaceSchema),
-  /** A conversation points at it or finished a part on it; only the GitHub lists' answer says. */
   linked: z.optional(z.boolean()),
-  /** Where it stands and that in words, as `pullStage` and `pullStatusLabel` read it. */
   stage: z.enum(WORK_STAGES),
   statusLabel: z.string(),
 });
@@ -218,7 +216,6 @@ export const GithubCommentSchema = z.object({
   review: z.optional(z.enum(['approved', 'changes', 'commented'])),
   /** Whether GitHub says the author owns, belongs to or collaborates on the repository. */
   collaborator: z.optional(z.boolean()),
-  /** A workflow's report, like coverage or a preview, which pages show folded until it's opened. */
   collapsed: z.optional(z.boolean()),
 });
 
@@ -350,7 +347,6 @@ export const GithubRunDetailSchema = z.object({
 
 export type GithubRunDetail = z.infer<typeof GithubRunDetailSchema>;
 
-/** A job's log, whole and by step; `truncated` when only its end fit. */
 export const GithubJobLogSchema = z.object({
   text: z.string(),
   truncated: z.boolean(),

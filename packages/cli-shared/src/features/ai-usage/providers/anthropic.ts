@@ -232,7 +232,6 @@ const anthropicGet = (token: string, path: string, options: UsageRequestOptions)
     headers: { Authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20' },
   });
 
-/** An account's windows, with what its extra usage has cost. */
 export const fetchAnthropicUsage = async (
   token: string,
   options: UsageRequestOptions = {},

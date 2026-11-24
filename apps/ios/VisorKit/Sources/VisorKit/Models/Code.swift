@@ -130,7 +130,6 @@ extension VisorClient {
     try await get(Self.path("/api/code/head", ["folder": folder, "path": path]))
   }
 
-  /// The paths of the files in a folder whose names match `query`.
   public func searchCode(_ query: String, in folder: String) async throws -> [String] {
     nonisolated struct Found: Decodable {
       struct File: Decodable { let path: String }

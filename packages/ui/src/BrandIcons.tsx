@@ -255,9 +255,7 @@ export const ClaudeCodeIcon = brandIcon(
 
 type ProviderMark = {
   match: RegExp;
-  /** The mark's name, as apps that draw their own copies name it. */
   name: string;
-  /** A provider the rule matches, to draw the mark from. */
   sample: string;
   Icon: ComponentType<BrandIconProps>;
 };
@@ -284,8 +282,6 @@ const PROVIDER_ICONS: ProviderMark[] = [
 ];
 
 /**
- * Each provider rule and the mark it draws, by the mark's name and a provider to draw it from, for
- * apps that draw the same marks from their own copies, like the iPhone app's.
  */
 export const PROVIDER_MARKS = PROVIDER_ICONS.map(({ match, name, sample }) => ({
   pattern: match.source,

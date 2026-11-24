@@ -6,8 +6,6 @@ public enum GithubCheckState: String, OpenEnum, Sendable, CaseIterable {
 
   public init(unknown: String) { self = .neutral }
 
-  /// How a state reads as a check's and as a run's or job's, and where it sorts, as `CHECK_STATE`
-  /// gives them.
   struct Words: Decodable, Sendable {
     let label: String
     let runLabel: String
@@ -44,7 +42,6 @@ public enum PullReview: String, OpenEnum, Sendable {
     public let stage: String
   }
 
-  /// The lists' badge for it; an unreviewed pull request has none.
   public var badge: Badge? { Contract.shared.pullReviews[rawValue] }
 }
 
@@ -94,7 +91,6 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
     state == .open && !draft && (review == .changes || checks == .failed || conflicts)
   }
 
-  /// Its stage in Visor's colours and what that says, as the server reads them.
   public let stage: String
   public let statusLabel: String
 }
@@ -134,21 +130,16 @@ public enum PullEntry: Sendable, Hashable, Identifiable {
   }
 }
 
-/// A stack's pull requests in view, top of the stack first.
 public struct PullStackGroup: Sendable, Hashable {
   public let id: String
   public let number: Int
   public let size: Int
   public let pulls: [GithubPull]
-  /// How its checks stand together, so a failing part shows while it's folded.
   public let checks: GithubCheckState
-  /// A part needs work, so it opens at first.
   public let attention: Bool
 }
 
 extension GithubPulls {
-  /// The list with each stack's pull requests gathered where its most recent one would be, top of the
-  /// stack first, as the web's `stackEntries` does; a stack with only one part in view stays a row.
   public static func entries(_ pulls: [GithubPull]) -> [PullEntry] {
     let stackId = { (pull: GithubPull) in pull.stack.map { "\(pull.repository)#\($0.number)" } }
     let members = Dictionary(grouping: pulls.filter { stackId($0) != nil }) { stackId($0) ?? "" }
@@ -171,8 +162,6 @@ extension GithubPulls {
 }
 
 extension GithubCheckState {
-  /// Several pull requests at once, as the web's `pullsCiState`: a failure or a run still going shows
-  /// first, and one with no runs means the rest can't be called passed.
   public static func together(_ states: [GithubCheckState]) -> GithubCheckState {
     let seen = states.filter { $0 != .none }.min { $0.order < $1.order } ?? .none
 
@@ -221,9 +210,7 @@ public struct GithubComment: Decodable, Sendable, Hashable {
   public let avatar: String?
   public let body: String
   public let createdAt: String
-  /// What the review said, when the comment is a review's.
   public let review: ReviewerState?
-  /// A workflow's report, which starts folded as the web shows it.
   public let collapsed: Bool?
 }
 
@@ -238,8 +225,6 @@ public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let comments: [GithubComment]
 }
 
-/// Where someone's review stands: owed while `requested`, else what they said; anything a newer
-/// server adds reads as a comment.
 public enum ReviewerState: String, OpenEnum, Sendable, CaseIterable {
   case requested, approved, changes, commented
 
@@ -327,8 +312,6 @@ public struct GithubRunDetail: Decodable, Sendable, Hashable {
   public var failed: Bool { run.state == .failed || jobs.contains { $0.state == .failed } }
 }
 
-/// A job's log, from `/api/github/jobs/:owner/:name/:id/log`, whole and by step as the server splits
-/// it; `truncated` when only its end fit.
 public struct GithubJobLog: Decodable, Sendable, Hashable {
   public struct Section: Decodable, Sendable, Hashable {
     public let step: String
@@ -354,7 +337,6 @@ extension VisorClient {
     try await get(Self.repositoryPath("pulls", repository, "/\(number)"))
   }
 
-  /// A pull request's diff, file by file.
   public func pullDiff(_ repository: String, _ number: Int) async throws -> [PatchFile] {
     nonisolated struct Diff: Decodable { let patch: String }
 
@@ -370,7 +352,6 @@ extension VisorClient {
     try await get(Self.repositoryPath("jobs", repository, "/\(job)/log"))
   }
 
-  /// Starts a run again: only its failed jobs, or all of them.
   public func rerun(_ repository: String, run id: Int, failedOnly: Bool) async throws {
     try await send(Self.repositoryPath("runs", repository, "/\(id)/rerun"), ["mode": failedOnly ? "failed" : "all"])
   }

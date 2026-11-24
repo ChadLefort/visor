@@ -297,7 +297,6 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
     public let label: String?
     public let status: String
     public let limits: [Limit]?
-    /// Balances, spend and the like, apart from the limits.
     public let readings: [Reading]?
   }
 
@@ -318,7 +317,6 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
     public let valueLabel: String
   }
 
-  /// A window as the ring shows it.
   public struct Meter: Decodable, Sendable, Hashable {
     public let label: String
     public let percentage: Double
@@ -327,8 +325,6 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   public let state: String
   public let providerId: String?
   public let account: Account?
-  /// The window the ring shows, as the server picks it: the fullest one, or extra usage on an
-  /// account billed by it. None from a Visor too old to say.
   public let primary: Meter?
 
   /// Whether Visor can read this provider's usage at all.

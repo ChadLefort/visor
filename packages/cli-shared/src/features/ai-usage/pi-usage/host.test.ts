@@ -99,7 +99,6 @@ beforeAll(async () => {
   );
 });
 
-// Each test starts the session for itself.
 afterEach(async () => {
   const { closeUsageHost } = await import('./host');
 

@@ -87,16 +87,11 @@ export type DesktopBrowserBridge = {
    * cancel. The backend still checks it. Only this Mac's pages have it.
    */
   chooseFolder?: () => Promise<string | undefined>;
-  /**
-   * Where this Mac is in the link, for the browser pane of the instance the window shows; nothing
-   * when this Mac doesn't lend it. Only other instances' pages have it.
-   */
   paneHost?: () => Promise<string | undefined>;
 };
 
 export const FolderRequestSchema = z.object({ id: z.int().check(z.positive()) });
 
-/** The page names its own origin, and only a page still at that origin hears the answer. */
 export const PaneHostRequestSchema = z.object({
   id: z.int().check(z.positive()),
   origin: z.string().check(z.maxLength(2048)),

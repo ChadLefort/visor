@@ -124,7 +124,6 @@ const fileIconTable = async () => {
   return { names, extensions, colors };
 };
 
-/** file-icons.json as the script writes it. */
 export const fileIconsJson = async () => json(await fileIconTable());
 
 const fileTypeSymbols = () => {
@@ -155,7 +154,6 @@ const ONE_DARK = BUILT_IN_THEMES[0]?.palette;
 
 const INSTANCE_ICONS = Object.keys(INSTANCE_ICON_LABELS) as (keyof typeof INSTANCE_ICON_LABELS)[];
 
-/** Each colour set's folder and contents, in One Dark. */
 export const colorSets = () => {
   if (!ONE_DARK) throw new Error('No built-in themes.');
 
@@ -167,7 +165,6 @@ export const colorSets = () => {
   };
 };
 
-/** Every icon and image set the script draws into the app's catalog. */
 export const drawnSets = () => [
   ...BUILT_IN_THEMES.map(({ id }) => `${iconName(id)}.appiconset`),
   'LaunchMark.imageset',

@@ -26,13 +26,9 @@ export type BudgetChunk = {
  * load later.
  */
 export const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
-  // 3 kB more for the conversation's panel's tabs, Details beside Changes and History, and for
-  // Code's sidebar knowing which Git tabs list files of their own.
   '/chat': { code: 2_113_000, icons: 64_000 },
   '/development/$key': { code: 2_113_000, icons: 64_000 },
   '/calendar': { code: 2_299_000, icons: 71_000 },
-  // 1.2 kB more for the hosted Git pages' route, which every page's route tree carries, and 1.8 kB
-  // for the open section's title and Browser's own bones, which show before Settings loads.
   '/settings': { code: 1_537_000, icons: 19_000 },
   '/code': { code: 2_918_000, icons: 71_000 },
 } satisfies Record<keyof typeof PAGES, { code: number; icons: number }>;
@@ -176,12 +172,10 @@ export const firstLoadOverages = (chunks: BudgetChunk[]) => {
     : pages;
 };
 
-/** The most any one JavaScript file the client ships may weigh, loaded first or later. */
 export const FILE_BUDGET = 500_000;
 
 type BuiltFile = { fileName: string; bytes: number };
 
-/** A message for each JavaScript file over the one-file budget, a chunk or an emitted script. */
 export const fileOverages = (files: BuiltFile[]) =>
   files
     .filter(({ fileName, bytes }) => fileName.endsWith('.js') && bytes > FILE_BUDGET)
@@ -200,10 +194,6 @@ const largestFile = (files: BuiltFile[]) => {
     : [];
 };
 
-/**
- * Fails a client build with a page over its budget, or one file over the budget for any file, as
- * staging the desktop app does.
- */
 export const firstLoadBudget = (): Plugin => ({
   name: 'visor-desktop-first-load-budget',
   enforce: 'post',

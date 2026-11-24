@@ -12,7 +12,6 @@ export const commentLocation = (comment: CodeComment) => {
   return start === end ? `${side} line ${start}` : `${side} lines ${start}–${end}`;
 };
 
-/** Where a snippet came from, as `src/app.ts:4` or `src/app.ts:4-6`. */
 export const snippetLocation = (
   comment: Pick<CodeComment, 'path' | 'line' | 'endLine' | 'text' | 'whole'>,
 ) => {

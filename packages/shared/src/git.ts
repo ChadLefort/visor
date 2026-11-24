@@ -7,10 +7,6 @@ import { COMMIT_RESOLVE_PATH, GitResolvedSchema, GitResolveSchema } from './comm
 
 export const GIT_API_ROOT = '/api/git';
 
-/**
- * Which checkout a request means: a conversation's, by its key, or a folder the Code view lists, by
- * its path. Every route takes one of the two in its query.
- */
 export const GitTargetSchema = z.union([
   z.object({ key: z.string().check(z.minLength(1), z.maxLength(200)) }),
   z.object({ folder: z.string().check(z.minLength(1), z.maxLength(4096)) }),
@@ -33,10 +29,8 @@ export const GIT_CHANGES = [
   'conflicted',
 ] as const;
 
-/** One file's change. Line counts are missing for binary and untracked files. */
 export const GitFileChangeSchema = z.object({
   path: z.string(),
-  /** Where a renamed or copied file came from. */
   oldPath: z.optional(z.string()),
   change: z.enum(GIT_CHANGES),
   added: z.optional(z.number()),
@@ -45,7 +39,6 @@ export const GitFileChangeSchema = z.object({
 
 export type GitFileChange = z.infer<typeof GitFileChangeSchema>;
 
-/** How far a branch is from another: commits only it has, and commits only the other has. */
 export const GitDistanceSchema = z.object({
   name: z.string(),
   ahead: z.number(),
@@ -56,10 +49,8 @@ export type GitDistance = z.infer<typeof GitDistanceSchema>;
 
 export const GIT_OPERATIONS = ['rebase', 'merge', 'cherry-pick', 'revert'] as const;
 
-/** A rebase, merge or cherry-pick that stopped, waiting on conflicts or Continue. */
 export const GitOperationSchema = z.object({
   kind: z.enum(GIT_OPERATIONS),
-  /** What it applies onto or merges in, by name when Git recorded one. */
   onto: z.optional(z.string()),
   conflicts: z.array(z.string()),
   /** A rebase's step, counting from one, of `total`. */
@@ -70,9 +61,7 @@ export const GitOperationSchema = z.object({
 export type GitOperation = z.infer<typeof GitOperationSchema>;
 
 export const GitStatusSchema = z.object({
-  /** The checked-out branch, or null when HEAD is detached. */
   branch: z.nullable(z.string()),
-  /** HEAD's commit, or null before the first commit. */
   head: z.nullable(z.string()),
   /** The repository's default branch: origin's, else a local main or master. */
   defaultBranch: z.nullable(z.string()),
@@ -81,7 +70,6 @@ export const GitStatusSchema = z.object({
   main: z.nullable(GitDistanceSchema),
   /** Where the branch left the default branch, the base of a rewrite of its own commits. */
   forkPoint: z.nullable(z.string()),
-  /** The remotes a branch can be pushed to. */
   remotes: z.array(z.string()),
   operation: z.nullable(GitOperationSchema),
   staged: z.array(GitFileChangeSchema),
@@ -108,7 +96,6 @@ export const GitHunkSchema = z.object({
 
 export type GitHunk = z.infer<typeof GitHunkSchema>;
 
-/** A file's diff as unified patch text, with its hunks in the patch's order. */
 export const GitFileDiffSchema = z.object({
   path: z.string(),
   patch: z.string(),
@@ -148,7 +135,6 @@ export type GitAuthorPerson = z.infer<typeof GitAuthorPersonSchema>;
 
 export const GIT_PILLS = ['head', 'branch', 'remote', 'tag'] as const;
 
-/** A label on a commit. `current` marks the checked-out branch. */
 export const GitPillSchema = z.object({
   kind: z.enum(GIT_PILLS),
   name: z.string(),
@@ -159,12 +145,10 @@ export type GitPill = z.infer<typeof GitPillSchema>;
 
 export const GitCommitSummarySchema = z.object({
   id: z.string(),
-  /** The id as short as Git abbreviates it in this repository. */
   short: z.string(),
   parents: z.array(z.string()),
   subject: z.string(),
   author: GitAuthorPersonSchema,
-  /** When it was authored, as an ISO date. */
   date: z.string(),
   pills: z.array(GitPillSchema),
 });
@@ -251,13 +235,8 @@ export const GitGraphQuerySchema = z.object({
 
 export type GitGraphQuery = z.output<typeof GitGraphQuerySchema>;
 
-/** The most matches a search lists; `total` counts them all. */
 export const GIT_SEARCH_MATCHES = 1000;
 
-/**
- * The commits a query found, in graph order, each with its row counting from the first page's
- * first, so a client loads pages until that row has come.
- */
 export const GitGraphSearchSchema = z.object({
   total: z.number(),
   matches: z.array(z.object({ id: z.string(), row: z.number() })),
@@ -285,7 +264,6 @@ export type GitGraphPage = z.infer<typeof GitGraphPageSchema>;
 
 export const GIT_REF_KINDS = ['branch', 'remote', 'tag'] as const;
 
-/** A searched list the server pages: what to look for, and where the last page ended. */
 export const GitAuthorsQuerySchema = z.object({
   query: z._default(z.string().check(z.maxLength(200)), ''),
   cursor: z.optional(z.string().check(z.maxLength(200))),
@@ -296,12 +274,10 @@ export const GitRefsQuerySchema = z.object({
   ...GitAuthorsQuerySchema.shape,
 });
 
-/** A branch, remote branch or tag, newest commit first. */
 export const GitRefSchema = z.object({
   kind: z.enum(GIT_REF_KINDS),
   name: z.string(),
   target: z.string(),
-  /** When its commit was made, as an ISO date. */
   date: z.string(),
   current: z.optional(z.boolean()),
   upstream: z.optional(GitDistanceSchema),
@@ -318,7 +294,6 @@ export const GitRefsPageSchema = z.object({
 
 export type GitRefsPage = z.infer<typeof GitRefsPageSchema>;
 
-/** Everyone who authored commits on any branch, remote branch or tag, latest commit first. */
 export const GitAuthorsPageSchema = z.object({
   authors: z.array(GitAuthorPersonSchema),
   cursor: z.nullable(z.string()),
@@ -332,7 +307,6 @@ export const GitCommitFileQuerySchema = z.object({ id: commitId, path });
 
 export const GitCommitSchema = z.object({
   ...GitCommitSummarySchema.shape,
-  /** The message past its subject. */
   body: z.string(),
   committer: GitPersonSchema,
   /** Against the first parent; a root commit against nothing. */
@@ -341,7 +315,6 @@ export const GitCommitSchema = z.object({
 
 export type GitCommit = z.infer<typeof GitCommitSchema>;
 
-/** Files and folders by path, or one hunk of one file's diff. */
 export const GitSelectionSchema = z.union([
   z.object({ paths: z.array(path).check(z.minLength(1), z.maxLength(1000)) }),
   z.object({ path, hunk: z.string().check(z.minLength(1), z.maxLength(100)) }),
@@ -353,10 +326,6 @@ export const REWRITE_STEPS = ['pick', 'squash', 'fixup'] as const;
 
 export const GIT_RESET_MODES = ['soft', 'mixed', 'hard'] as const;
 
-/**
- * Everything the panel can ask of a checkout. Rebase, rewrite, pull and commit work on the checked-out
- * branch; merge, fast-forward and cherry-pick can land on a branch no worktree has checked out.
- */
 export const GitActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('stage'), selection: GitSelectionSchema }),
   z.object({ kind: z.literal('unstage'), selection: GitSelectionSchema }),
@@ -383,10 +352,6 @@ export const GitActionSchema = z.discriminatedUnion('kind', [
     commits: z.array(commitId).check(z.minLength(1), z.maxLength(100)),
     onto: ref,
   }),
-  /**
-   * The checked-out branch's commits after `base`, oldest first, in their new order. A squash or
-   * fixup joins the commit before it.
-   */
   z.object({
     kind: z.literal('rewrite'),
     base: commitId,
@@ -427,7 +392,6 @@ export const GitPreviewSchema = z.object({
   conflicts: z.optional(z.array(z.string())),
   undoable: z.boolean(),
   confirm: z.optional(z.string()),
-  /** Each with a short label for a menu, like "Rebase onto upstream". */
   alternatives: z.array(z.object({ label: z.string(), action: GitActionSchema })),
 });
 
@@ -453,7 +417,6 @@ export const GitActionResultSchema = z.discriminatedUnion('outcome', [
   z.object({
     outcome: z.literal('done'),
     message: z.string(),
-    /** The undo entry it made, when it moved history. */
     undo: z.optional(z.string()),
   }),
   z.object({
@@ -467,14 +430,12 @@ export const GitActionResultSchema = z.discriminatedUnion('outcome', [
 
 export type GitActionResult = z.infer<typeof GitActionResultSchema>;
 
-/** A ref an action moved, made or deleted; a missing side means it didn't exist then. */
 export const GitRefMoveSchema = z.object({
   ref: z.string(),
   before: z.optional(z.string()),
   after: z.optional(z.string()),
 });
 
-/** One history change Visor made here, newest first, read back from the reflog. */
 export const GitUndoEntrySchema = z.object({
   id: z.string(),
   summary: z.string(),
@@ -495,10 +456,6 @@ export const GitUndoRequestSchema = z.object({
 
 export const GIT_ASK_INTENTS = ['commit', 'resolve', 'explain'] as const;
 
-/**
- * Asks Visor to commit the changes, resolve the conflicts, or explain a commit, in the target's
- * checkout.
- */
 export const GitAskSchema = z.discriminatedUnion('intent', [
   z.object({ intent: z.enum(['commit', 'resolve']) }),
   z.object({ intent: z.literal('explain'), commit: commitId }),
@@ -506,7 +463,6 @@ export const GitAskSchema = z.discriminatedUnion('intent', [
 
 export type GitAsk = z.infer<typeof GitAskSchema>;
 
-/** The conversation asked: a chat's own, or for a Code folder, a chat started in it. */
 export const GitAskResultSchema = z.object({ key: z.string() });
 
 const route = <Method extends 'GET' | 'POST'>(method: Method, path: string) =>

@@ -12,7 +12,6 @@ import { codeGrid } from './file-tree';
 import './assets/code.css';
 import '../tree/assets/folder-picker.css';
 
-/** The tab bar with the one tab a folder opens on, at the tab bar's height. */
 const TabsSkeleton: FC = () => (
   <div className="code-tabs" aria-hidden="true">
     <ul>

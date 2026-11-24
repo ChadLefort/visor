@@ -32,7 +32,6 @@ const recentLines = (messages: Message[]) => {
   return lines;
 };
 
-/** The background a side chat starts with: the conversation it was asked from and its latest messages. */
 export const sideChatContext = ({
   ticket,
   messages,

@@ -13,9 +13,7 @@ nonisolated struct WidgetSnapshot: Codable, Hashable {
     var id: String { key }
   }
 
-  /// The most needs the large Needs you widget lists.
   static let maxNeeds = 6
-  /// The most runs the Working widget lists.
   static let maxRunning = 3
 
   var needs: [Item]

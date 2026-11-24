@@ -11,7 +11,6 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-// The theme each read of the file asked for, if any.
 const watchReads = () => {
   const themes: (string | null)[] = [];
 

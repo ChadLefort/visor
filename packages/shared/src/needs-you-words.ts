@@ -19,12 +19,6 @@ const lastResult = (ticket: Ticket) => {
 // An approval waits on what its last stage came to, or on the approval itself.
 const approvalWords = (ticket?: Ticket) => (ticket && lastResult(ticket)) || 'Waiting for approval';
 
-/**
- * What a conversation waiting on the owner waits for, in the words Needs you rows, the web's lists
- * and push notifications all use: who it waits on elsewhere, its runs, the blocker, the question,
- * the last result or the approval it waits for, or that it finished or replied. A linked
- * instance's item carries no blocker or results.
- */
 export const waitingWords = (item: Ticket | RemoteItem) => {
   const ticket = 'results' in item ? item : undefined;
 

@@ -34,10 +34,6 @@ const SETTINGS_PATH = /^\/settings(\/[a-z][a-z-]{0,63})?$/;
 // Like the `data-setting-id` values, as `linkedBrowserPane` or `instances.name`.
 const SETTING_ID = /^[a-z][\w.]{0,199}$/i;
 
-/**
- * Settings, or one of its sections, with only the setting it scrolls to, like
- * `/settings/browser?setting=linkedBrowserPane`; nothing for any other page.
- */
 export const settingsPage = (page: string) => {
   const mark = page.indexOf('?');
   const path = mark === -1 ? page : page.slice(0, mark);

@@ -17,7 +17,6 @@ export const CodeCommentSchema = z.object({
 
 export type CodeComment = z.infer<typeof CodeCommentSchema>;
 
-/** The line a comment starts on. One on the whole file sits above its first line. */
 export const commentLine = ({ first, whole }: { first: number; whole?: true | undefined }) =>
   whole ? 0 : first;
 

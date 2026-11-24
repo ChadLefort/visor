@@ -28,7 +28,6 @@ export const xcodeEnv = () => ({
   ...(!process.env.DEVELOPER_DIR && existsSync(XCODE) ? { DEVELOPER_DIR: XCODE } : {}),
 });
 
-/** The Swift files in `folders`, from the root, leaving out SwiftPM's build folders. */
 export const swiftFiles = async (folders: readonly string[] = IOS_SWIFT_FOLDERS) => {
   const files: string[] = [];
 

@@ -13,7 +13,6 @@ public enum MediaKind: String, Sendable, CaseIterable {
 }
 
 extension MediaKind {
-  /// A clip's length as a player writes it: "0:07", "12:30" or "1:02:03".
   public static func clock(_ seconds: Double) -> String {
     let total = seconds.isFinite ? max(0, Int(seconds.rounded())) : 0
     let (hours, minutes, rest) = (total / 3600, total % 3600 / 60, total % 60)
@@ -94,7 +93,6 @@ public struct VoiceClip: Decodable, Sendable, Hashable {
 
 }
 
-/// A voice Visor can speak in, from `GET /api/speech`.
 public struct SpeechVoice: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
@@ -107,7 +105,6 @@ public enum AvatarSource: String, Sendable {
 }
 
 extension VisorClient {
-  /// Visor's spoken answer to what the owner said.
   public func askVoice(_ text: String) async throws -> String {
     nonisolated struct Answer: Decodable { let speech: String }
 
@@ -118,12 +115,10 @@ extension VisorClient {
     try await get("/api/speech/clips/\(Self.escape(id))")
   }
 
-  /// A voice clip's sound.
   public func voiceClipAudio(_ id: String) async throws -> Data {
     try await download("/api/speech/clips/\(Self.escape(id))/audio")
   }
 
-  /// Has Visor's voice say `text`, answering the clip, whose sound is at `voiceClipAudio`.
   public func speak(_ text: String) async throws -> VoiceClip { try await post("/api/speech/speak", ["text": text]) }
 
   public func voices() async throws -> [SpeechVoice] {
@@ -134,7 +129,6 @@ extension VisorClient {
 
   public func chooseVoice(_ id: String) async throws { try await send("/api/speech/voice", ["voice": id]) }
 
-  /// Where the server serves a person's photo from Jira or GitHub, through the signed-in session.
   public static func avatarPath(_ source: AvatarSource, _ photo: String) -> String {
     source == .git ? photo : path("/api/\(source.rawValue)/avatar", ["u": photo])
   }

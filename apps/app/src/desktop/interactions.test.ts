@@ -288,7 +288,6 @@ test('another instance gets the bridge to switch back, but no notifications', as
   bridge?.switchInstance(origin);
   expect(messages).toEqual([{ token: tokens.switching, kind: 'switch', payload: origin }]);
 
-  // The lend-pane toast's link to this Mac's switch goes along for the host to check.
   bridge?.switchInstance(origin, '/settings/browser?setting=linkedBrowserPane');
   expect(messages.at(-1)).toEqual({
     token: tokens.switching,
@@ -841,7 +840,6 @@ test("this Mac's place in the link reaches only the instance page that asked for
   const answers: (string | undefined)[] = ['https://mac.example.com:3443', undefined];
   const window: Record<string, unknown> & { visorDesktop?: DesktopBrowserBridge } = {};
   const location = { origin: tower };
-  // The page's 5 second fallback, fired by hand.
   const fallbacks: (() => void)[] = [];
 
   const page = createContext({
@@ -884,19 +882,16 @@ test("this Mac's place in the link reaches only the instance page that asked for
   expect(await bridge?.paneHost?.()).toBe('https://mac.example.com:3443');
   expect(await bridge?.paneHost?.()).toBeUndefined();
 
-  // A page that names another origin, or this Mac's, is never asked about.
   host.receive({ token: tokens.switching, kind: 'pane-host', payload: { id: 9, origin } });
   host.receive({
     token: tokens.switching,
     kind: 'pane-host',
     payload: { id: 9, origin: 'https://evil.invalid' },
   });
-  // Nor is a message without the window's token.
   host.receive({ token: 'forged', kind: 'pane-host', payload: { id: 9, origin: tower } });
   await Bun.sleep(0);
   expect(asked).toHaveLength(2);
 
-  // Gone to another page before the answer, the page hears nothing, and gives up waiting.
   answers.push('https://mac.example.com:3443');
 
   const pending = bridge?.paneHost?.();

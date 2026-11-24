@@ -19,20 +19,16 @@ const sphere = () => {
 /** The sphere's box in the mark's grid, without its empty margin, so a small render fills with it. */
 export const SPHERE = sphere();
 
-/** How many mark pixels the pupil looks to either side when it scans or glances around. */
 export const SENTINEL_REACH = 3;
 
 /** How far the pupil looks either side, and down, as it reads typing, still inside the lens. */
 export const READ_REACH = 3;
 
-/** Where the pupil looks to read a point `across` a line, from 0 at its start to 1 at its end. */
 export const readingColumn = (across: number) =>
   Math.round(-READ_REACH + 2 * READ_REACH * Math.min(1, Math.max(0, across)));
 
-/** How long typed text takes per letter, which the pupil reads along with. */
 export const LETTER_MS = 110;
 
-/** How long the eye keeps looking down after the last letter before it looks back up. */
 export const IDLE_MS = 1000;
 
 const swing = (side: -1 | 1) =>

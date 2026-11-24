@@ -20,10 +20,8 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let focused: String?
     public let panes: [Pane]
 
-    /// The pane it shows.
     public var shown: String? { focused ?? panes.first?.id }
 
-    /// Its title as Rex shows it: the tab's own name, else the title of the pane it shows.
     public func name(_ number: Int) -> String {
       let pane = panes.first { $0.id == shown }?.label ?? ""
 
@@ -37,7 +35,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
   public struct Pane: Decodable, Sendable, Equatable, Identifiable {
     public let id: String
     public let label: String
-    /// The program in front, like "claude" or "zsh", when Rex says.
     public let program: String?
     /// x, y, width and height, each from 0 to 1.
     public let rect: [Double]
@@ -47,7 +44,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public func name(_ number: Int) -> String { label.isEmpty ? "Pane \(number)" : label }
   }
 
-  /// Where a pane is: its session, its tab, and its place among the tab's panes.
   public struct Spot: Sendable, Equatable {
     public let session: Session
     public let window: Window
@@ -55,10 +51,8 @@ public struct RexSessions: Decodable, Sendable, Equatable {
 
     public var pane: Pane { window.panes[index] }
 
-    /// The tab's number from 1, as Rex numbers them.
     public var tabNumber: Int? { session.windows.firstIndex { $0.id == window.id }.map { $0 + 1 } }
 
-    /// Where it is, in words: the session, the tab and the pane's label.
     public var title: String {
       [session.name, tabNumber.map { "tab \($0)" }, pane.label.isEmpty ? nil : pane.label]
         .compactMap { $0 }.joined(separator: " · ")
@@ -144,20 +138,16 @@ public enum RexAction: Sendable, Equatable {
   case popup(String)
   /// The agent a new tab runs, and where it starts.
   case newAgent(agent: String, place: AgentPlace)
-  /// The session goes, with every window in it.
   case closeSession
   /// A new name for the session; an empty one gives back the name Rex chose.
   case renameSession(String)
-  /// A window goes, by its id, with every pane in it.
   case closeWindow(String)
-  /// A new name for a window, by its id.
   case renameWindow(String, label: String)
   /// A pane moves into a split beside another, on the side of it the pane was dropped on.
   case movePane(String, onto: String, side: RexDropSide)
   /// A pane leaves its tab's split for a tab of its own.
   case breakOut(String)
 
-  /// Its name on the wire.
   public var name: String {
     switch self {
     case .command(let command): command.rawValue
@@ -216,8 +206,6 @@ public enum RexAction: Sendable, Equatable {
 public enum RexDropSide: String, Encodable, Sendable, CaseIterable {
   case left, right, top, bottom
 
-  /// The edge of a row of `size` nearest `point` in it, measured as fractions so a wide row still has
-  /// a top half.
   public init(nearest point: CGPoint, in size: CGSize) {
     let x = size.width > 0 ? point.x / size.width : 0.5
     let y = size.height > 0 ? point.y / size.height : 0.5
@@ -296,7 +284,6 @@ public struct RexConnection: TerminalTransport {
     try await client.get("/api/rex/sessions")
   }
 
-  /// The pane to show once Rex did what was asked, if any.
   private nonisolated struct Shown: Decodable {
     struct Focus: Decodable {
       let session: String
@@ -308,8 +295,6 @@ public struct RexConnection: TerminalTransport {
     var pane: (session: String, block: String)? { focus.map { ($0.session, $0.block) } }
   }
 
-  /// Does what one of the owner's Rex keys does, and gives the pane to show after, if any. With no
-  /// `block`, as from the terminal list, a new window or pane starts in Rex's default folder.
   public static func act(
     _ client: VisorClient, session: String, block: String?, _ action: RexAction
   ) async throws -> (session: String, block: String)? {
@@ -319,8 +304,6 @@ public struct RexConnection: TerminalTransport {
     return shown.pane
   }
 
-  /// Starts a Rex session with one window holding a shell, running the agent when one is given,
-  /// and gives its pane.
   public static func startSession(
     _ client: VisorClient, agent: (id: String, place: AgentPlace)? = nil
   ) async throws -> (session: String, block: String)? {

@@ -20,7 +20,6 @@ const FETCH_SWIFTLINT = 'bun run swift:lint:fetch';
 const unzip = (zip: string, into: string) =>
   Bun.spawnSync(['unzip', '-q', zip, 'swiftlint', '-d', into], { stdout: 'pipe', stderr: 'pipe' });
 
-/** The pinned SwiftLint's path, fetched and checked first when this checkout doesn't have it. */
 export const fetchSwiftLint = async () => {
   if (existsSync(BINARY)) return BINARY;
 
@@ -78,7 +77,6 @@ const swiftlint = async (args: string[], output: 'inherit' | 'pipe' = 'inherit')
   });
 };
 
-/** Lints `files` with the rules in apps/ios/.swiftlint.yml. */
 export const lintSwift = async (files: string[]) =>
   (await swiftlint(['lint', ...files]))?.exitCode ?? 1;
 
@@ -99,7 +97,6 @@ const Findings = z.array(
   }),
 );
 
-/** One module's Swift files, by absolute path, and a log of the compiler call that built them. */
 export type AnalyzedModule = { files: string[]; log: string };
 
 /**

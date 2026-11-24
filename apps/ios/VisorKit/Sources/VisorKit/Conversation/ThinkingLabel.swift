@@ -22,15 +22,12 @@ public enum ThinkingLabel {
 
   private static var pass: Shimmer { Contract.shared.shimmer }
 
-  /// One shimmer's pass in seconds, which each letter starts `stagger` after the one before.
   public static var period: Double { pass.periodMs / 1000 }
   public static var stagger: Double { pass.staggerMs / 1000 }
-  /// The most the text colour shows over a letter, a `rise` share of the way through a pass.
   public static var peak: Double { pass.peak }
   static var rise: Double { pass.rise }
   static var fall: Double { pass.fall }
 
-  /// How much of the text colour shows over letter `index` `seconds` after the shimmer started.
   public static func shimmer(letter index: Int, at seconds: Double) -> Double {
     let started = seconds - Double(index) * stagger
 

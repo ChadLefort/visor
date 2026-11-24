@@ -69,7 +69,6 @@ extension VisorClient {
 
   public func linkedNow() async throws -> [LinkedNow] { try await get("/api/link/now") }
 
-  /// A one-time sign-in link to a linked instance, which that instance redeems for a session there.
   public func linkSignIn(to instance: LinkMember) async throws -> URL? {
     nonisolated struct Claim: Decodable { let url: String }
 

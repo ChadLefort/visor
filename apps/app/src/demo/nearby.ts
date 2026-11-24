@@ -25,10 +25,6 @@ const ANSWERS: Record<string, string> = {
   '-rpt': `=;demo;IPv4;${PEER.name};${VISOR_SERVICE};local;${HOST};192.0.2.1;443;${TXT.map((pair) => `"${pair}"`).join(' ')}`,
 };
 
-/**
- * The demo's mDNS for browsing and name checks, which runs nothing: it finds GLaDOS and every
- * network name free. Turning sharing on in the demo still publishes it on the real network.
- */
 export const demoMdnsTools: MdnsTools = {
   platform: process.platform,
   which: (name) => (name === 'avahi-browse' ? name : undefined),

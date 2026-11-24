@@ -22,7 +22,6 @@ public enum ISO8601 {
     precise.date(from: text) ?? whole.date(from: text) ?? zoneless.date(from: text)
   }
 
-  /// A local day, `YYYY-MM-DD`, at its start in the phone's calendar.
   public static func day(_ text: String) -> Date? {
     let parts = text.split(separator: "-").compactMap { Int($0) }
 
@@ -31,7 +30,6 @@ public enum ISO8601 {
     return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
   }
 
-  /// A day as the server writes one, like 2026-11-21.
   public static func day(_ date: Date) -> String {
     let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
 

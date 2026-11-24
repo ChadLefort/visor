@@ -82,7 +82,6 @@ const lint = async () => {
 
 const compilerOutput = /: (error|warning|note):/;
 
-/** A failed build's compiler errors, or the end of its log for a failure outside the compiler. */
 const showBuildFailure = (log: string, what: string) => {
   const lines = log.split('\n');
   // The compiler colours its words even into a pipe.
@@ -135,7 +134,6 @@ const testPackage = async (path: string) => {
   }
 };
 
-// SwiftPM builds and analyzes these with their tests; the app's modules are the rest of the Swift.
 const PACKAGES = [`${IOS}/VisorKit`, GHOSTTY];
 
 const isAppSwift = (file: string) =>
@@ -252,7 +250,6 @@ const appModules = async (log: string, scratch: string) => {
   return modules;
 };
 
-// VisorKit's and the terminal's tests run on this Mac, then the app builds for a simulator.
 const test = async () => {
   const kit = await testPackage(`${IOS}/VisorKit`);
 

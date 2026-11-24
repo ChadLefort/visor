@@ -92,7 +92,6 @@ public struct HomeAssistantUpdate: Encodable, Sendable {
 extension VisorClient {
   public func memory() async throws -> MemoryFiles { try await get("/api/memory") }
 
-  /// Saves one file on its own, so the others keep what Visor wrote since.
   public func save(_ file: MemoryFiles.File, _ text: String) async throws -> MemoryFiles {
     try await post("/api/memory", [file.rawValue: text])
   }
@@ -111,7 +110,6 @@ extension VisorClient {
     try await post("/api/home-assistant", update)
   }
 
-  /// Makes a new voice key and answers its setup code, which Visor gives only this once.
   public func makeVoiceKey() async throws -> String {
     try await post("/api/home-assistant/voice-key", as: VoiceSetup.self).setupCode
   }

@@ -310,11 +310,8 @@ extension VisorClient {
     "/api/jira/issues/\(escape(key))\(rest)"
   }
 
-  /// The boards saved in Settings.
   public func jiraBoards() async throws -> JiraBoards { try JiraBoards(await settings()) }
 
-  /// A board's issues and the sub-tasks that left their parents' columns; the default board reads
-  /// without naming it, as the web asks for it.
   public func boardIssues(
     _ board: JiraBoard, of boards: JiraBoards, subtasks: Bool = false
   ) async throws
@@ -345,17 +342,14 @@ extension VisorClient {
     try await send(Self.issuePath(key, "/comments"), ["body": body])
   }
 
-  /// Who an issue can be assigned to, by what's typed.
   public func assignees(of key: String, matching query: String) async throws -> [JiraPerson] {
     try await get(Self.path(Self.issuePath(key, "/users"), ["q": query]))
   }
 
-  /// Assigns an issue to someone, or nobody with nil.
   public func assign(_ key: String, to account: String?) async throws {
     try await send(Self.issuePath(key, "/assignee"), ["accountId": account.map(JSONValue.string) ?? .null])
   }
 
-  /// Starts Visor's staged workflow on an issue, and answers the run's key.
   public func startWork(on key: String, runtime: WorkspaceRuntime) async throws -> String {
     nonisolated struct Started: Decodable { let key: String }
 

@@ -1,6 +1,5 @@
 import Foundation
 
-/// A block of Markdown as the phone draws it: the web's `.markdown-body` blocks.
 public enum MarkdownBlock: Hashable, Sendable {
   case paragraph(String)
   case heading(Int, String)

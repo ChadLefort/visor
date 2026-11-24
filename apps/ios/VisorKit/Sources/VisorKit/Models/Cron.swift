@@ -6,7 +6,6 @@ public struct Cron: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String?
   public let enabled: Bool?
-  /// When it runs, in the server's words.
   public let summary: String?
   public let nextRunAt: String?
 

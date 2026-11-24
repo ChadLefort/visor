@@ -93,8 +93,6 @@ type Start = Awaited<ReturnType<typeof start>>;
 const fastest = (starts: Start[], key: keyof Start) => Math.min(...starts.map((each) => each[key]));
 
 /**
- * Starts in a throwaway home, which a first start creates its profile in, as a new install does,
- * and each start after it opens, as every later launch does.
  */
 const startsInNewHome = async (port: number, later: number) => {
   // A short path, since the profile's control socket must fit the system's limit.

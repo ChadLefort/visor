@@ -13,8 +13,6 @@ public enum DayHeading {
   }
 }
 
-/// When an event happens, as a row or its page says it: an all-day one's day or days, a timed one's
-/// start and, where it's given, its end.
 public enum EventWhen {
   /// `end` is exclusive for an all-day event, as the server keeps it.
   public static func text(start: Date, end: Date?, allDay: Bool, calendar: Calendar = .current) -> String {

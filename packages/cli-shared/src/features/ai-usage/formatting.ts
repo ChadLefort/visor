@@ -27,7 +27,6 @@ export const usageWindowLabel = (minutes: number) => {
   return `${Math.round(minutes / 1440)}-day limit`;
 };
 
-/** A reset time as visor prints it, such as `03-14 9:30 PM`, from an ISO date or milliseconds. */
 export const formatResetDate = (raw: string | number | null): string | null => {
   if (raw === null) return null;
 

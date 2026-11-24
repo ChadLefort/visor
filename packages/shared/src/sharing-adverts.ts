@@ -8,7 +8,6 @@ import {
 } from './instances';
 import { isOwnAddress } from './sharing';
 
-/** Another Visor sharing on this network, as its advertisement describes it. Nothing here is trusted. */
 export type Found = {
   id: string;
   name: string;
@@ -33,7 +32,6 @@ const TxtSchema = z.object({
     .catch(undefined),
 });
 
-/** One advertisement's TXT pairs, checked, with its service name as the fallback name. */
 export const foundFrom = (service: string, pairs: string[]): Found | undefined => {
   const txt = Object.fromEntries(
     pairs.flatMap((pair) => {

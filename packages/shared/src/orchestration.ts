@@ -141,7 +141,6 @@ export const RUN_WAITING_WORDS = {
   failure: 'hit an error',
 } as const;
 
-/** How each state of a run reads, wherever a run shows: the panel, a report, a row, the phone. */
 export const RUN_STATE_LABELS = {
   working: 'Working',
   waiting: 'Waiting for you',
@@ -154,13 +153,8 @@ export const RUN_STATE_LABELS = {
 /** Why a run waits on the owner, after its title, like "asks a question". */
 export const runWaitingWords = (kind: keyof typeof RUN_WAITING_WORDS) => RUN_WAITING_WORDS[kind];
 
-/** Where a run is when it's on another instance, after its title, like "on Studio". */
 export const onInstance = (instance?: { name: string }) => (instance ? ` on ${instance.name}` : '');
 
-/**
- * Why an orchestrator needs the owner for its runs, after the first that waits, like "Update the
- * loader tests asks a question and 1 more".
- */
 export const runsWaitingReason = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) => {
   const [first, ...rest] = runsWaiting ?? [];
 

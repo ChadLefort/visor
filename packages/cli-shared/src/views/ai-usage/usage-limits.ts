@@ -14,7 +14,6 @@ export const getVisibleUsageLimits = (result: ProviderResult, showMore: boolean)
 export const hasHiddenUsageLimits = (results: ProviderResult[]): boolean =>
   results.some((result) => result.limits.some((limit) => isCodexModelLimit(result, limit)));
 
-/** When a window resets, as the app shows it, or empty when unknown. */
 export const resetLabel = (limit: UsageLimit, now = new Date()) =>
   limitResetText({ kind: limit.kind, resetLabel: limit.resetAt }, now) ?? '';
 
@@ -23,7 +22,6 @@ type UsageNote = {
   text: string;
 };
 
-/** What a provider adds to its windows: banked resets, or why its reading is old. */
 export const usageNote = (result: ProviderResult): UsageNote | undefined => {
   const detail = result.status === 'success' ? result.detail : undefined;
   const banked = result.status === 'success' ? result.banked : undefined;

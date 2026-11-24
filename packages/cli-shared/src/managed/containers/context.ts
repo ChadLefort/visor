@@ -61,7 +61,6 @@ export const findContext = async (docker: Docker = look, env = process.env) => {
 
 let chosen: { at: number; context: Promise<string | undefined> } | undefined;
 
-/** The environment that points a docker command at visor's context, as `findContext` picks it. */
 export const contextEnv = async (): Promise<Record<string, string>> => {
   if (!chosen || Date.now() - chosen.at > REUSE_MS)
     chosen = { at: Date.now(), context: findContext().catch(() => undefined) };

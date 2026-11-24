@@ -51,7 +51,6 @@ export const NEED_ACTIONS = {
 /** The event `GET /api/needs/events` sends the whole of Needs you in, each time it changes. */
 export const NEEDS_EVENT = 'needs';
 
-/** How long a row's Snooze puts its conversation aside. */
 export const NEED_SNOOZE_SECONDS = 60 * 60;
 
 export const NeedActionSchema = z.object({
@@ -91,9 +90,7 @@ export const NeedRowSchema = z.object({
   page: z.optional(z.string()),
   /** The linked instance it waits on, or that listed it. */
   instance: z.optional(LinkMemberSchema),
-  /** A linked instance's conversation it's about, by its key there. */
   linkedKey: z.optional(z.string()),
-  /** A todo due on an earlier day, as its words also say. */
   overdue: z.optional(z.literal(true)),
   actions: z.array(NeedActionSchema),
   source: NeedSourceSchema,

@@ -120,11 +120,9 @@ export const conversationsOf = <T>(
   dashboard: { tickets: readonly T[]; chats?: readonly T[] } | undefined,
 ): T[] => [...(dashboard?.tickets ?? []), ...(dashboard?.chats ?? [])];
 
-/** A conversation's pull requests, in order; an older ticket with only its current one lists that. */
 export const ticketPulls = (ticket: Pick<Ticket, 'pullRequest' | 'pullRequests'>): PullRequest[] =>
   ticket.pullRequests ?? (ticket.pullRequest ? [ticket.pullRequest] : []);
 
-/** Every pull request a conversation points at or finished a part on. */
 export const linkedPullUrls = (dashboard: Dashboard) =>
   new Set(
     conversationsOf(dashboard).flatMap((item) => [

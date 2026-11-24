@@ -1,12 +1,8 @@
 import Foundation
 
-/// A web server Visor lists for the phone, `SiteSchema` in `packages/shared/src/sites.ts`: where the
-/// phone opens it while it runs, the computer's own address for it, and the conversation whose
-/// worktree runs it.
 public struct Site: Codable, Sendable, Hashable, Identifiable {
   public let id: String
   public let title: String
-  /// Where the phone opens it; nil once it stopped.
   public let address: URL?
   /// Its address on Visor's computer, like `http://localhost:5173`, which the phone shows but can't reach.
   public let localUrl: String
@@ -27,23 +23,18 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
     self.owner = owner
   }
 
-  /// The conversation whose worktree runs it, how its row names that, and the worktree's service it
-  /// is, like `web`, which the conversation's header names it by.
   public struct Owner: Codable, Sendable, Hashable {
     public let key: String
     public let label: String
     public let service: String?
   }
 
-  /// What a conversation calls it: its worktree's service, like `web`, or else the page's title.
   public var name: String { owner?.service ?? title }
 
   /// The query item a mirrored site's address signs a device in with, once; `TICKET` in
   /// apps/app/src/server/sites/mirror.ts.
   static let ticket = "visor-site-ticket"
 
-  /// Where `page`, one of this site's pages, is for anyone to open: its own address on Visor's
-  /// computer when the phone reached it through Visor's mirror, and never with a sign-in ticket.
   public func shareable(_ page: URL) -> URL {
     var clean = page
 
@@ -61,7 +52,6 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
     return local.page(of: clean)
   }
 
-  /// This site opened at `address`, one of its pages.
   public func at(_ address: URL) -> Site {
     Site(
       id: id, title: title, address: address, localUrl: localUrl, running: running, icon: icon, owner: owner)
@@ -123,14 +113,12 @@ extension Site {
       || (numbers[0] == 192 && numbers[1] == 168) || (numbers[0] == 169 && numbers[1] == 254)
   }
 
-  /// What a row calls it: its page's title, or its host where it has none.
   public var shownTitle: String {
     guard title.isEmpty else { return title }
 
     return URL(string: localUrl)?.host() ?? localUrl
   }
 
-  /// The same site under the title its page gave, to remember it by.
   public func titled(_ title: String) -> Site {
     Site(
       id: id, title: title, address: address, localUrl: localUrl, running: running, icon: icon, owner: owner)
@@ -212,8 +200,6 @@ public struct SiteList: Decodable, Sendable {
     origins = try container.decodeIfPresent([String: String].self, forKey: .origins) ?? [:]
   }
 
-  /// The sites opened lately and not running now, as Visor lists them now where it does, then the
-  /// stopped ones it lists for their conversations, leaving out any Visor now knows as an API.
   public func stopped(recents: [Site]) -> [Site] {
     let running = Set(sites.filter(\.running).map(\.id))
     let recent = recents.filter { !running.contains($0.id) && !apis.contains($0.id) }
@@ -224,8 +210,6 @@ public struct SiteList: Decodable, Sendable {
 }
 
 extension VisorClient {
-  /// The sites Visor finds on its computer, each with where the phone opens it, and where their
-  /// servers are mirrored.
   public func siteList() async throws -> SiteList {
     try await get("/api/sites", as: SiteList.self)
   }
@@ -235,8 +219,6 @@ extension VisorClient {
 public enum SiteKind: String, Codable, Sendable {
   case app, api, visor
 
-  /// What `site` is by Visor's answer. Without one only another Visor is known, by its page, and a
-  /// site off this computer's network, which can't be one of its APIs.
   public static func of(_ site: Site, in list: SiteList?) -> SiteKind? {
     if site.isVisor { return .visor }
 
@@ -283,8 +265,6 @@ public struct RecentSite: Codable, Sendable, Hashable, Identifiable {
 }
 
 extension [RecentSite] {
-  /// The ones to list: never one known as an API or another Visor. One not known yet lists until an
-  /// answer says, unless its page is another Visor's.
   public var apps: [Site] { filter { $0.kind == .app || ($0.kind == nil && !$0.site.isVisor) }.map(\.site) }
 }
 

@@ -59,5 +59,4 @@ export const StartAgentSchema = z.object({
 
 export type StartAgent = z.infer<typeof StartAgentSchema>;
 
-/** A Visor shell started for an agent, which the phone opens like any other once it's started. */
 export const AGENT_TERMINAL = /^agent-[0-9a-f]{16}$/;

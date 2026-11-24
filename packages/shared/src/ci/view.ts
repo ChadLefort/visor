@@ -168,7 +168,6 @@ export const TicketExternalLinksSchema = z.strictObject({
   github: ExternalLinkSchema,
   repository: ExternalLinkSchema,
   ci: z.optional(z.array(ExternalLinkSchema).check(z.maxLength(100))),
-  /** A chat's Jira tickets' pages, by key. */
   linkedJira: z.optional(z.record(z.string(), ExternalLinkSchema)),
 });
 

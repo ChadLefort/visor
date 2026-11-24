@@ -24,7 +24,6 @@ export const ContextBurdenSchema = z.object({
 
 export type ContextBurden = z.infer<typeof ContextBurdenSchema>;
 
-/** Each part's colour in the bar and beside its name, by the label the server gives it. */
 export const BURDEN_TONES: Record<string, PaletteKey> = {
   Instructions: 'blue',
   Tools: 'purple',

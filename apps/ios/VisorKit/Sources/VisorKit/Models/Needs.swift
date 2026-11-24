@@ -8,10 +8,8 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
     public static var snooze: String { Contract.shared.needActions.ids.snooze }
     public static var done: String { Contract.shared.needActions.ids.done }
     public static var dismiss: String { Contract.shared.needActions.ids.dismiss }
-    /// How long Snooze puts a conversation aside.
     public static var snoozeLength: TimeInterval { TimeInterval(Contract.shared.needActions.snoozeSeconds) }
 
-    /// One of the ids above, or a reply's.
     public let id: String
     public let label: String
     public let primary: Bool?
@@ -35,15 +33,12 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public let page: String?
   /// The linked instance it waits on, or that listed it.
   public let instance: LinkMember?
-  /// A linked instance's conversation it's about, by its key there.
   public let linkedKey: String?
-  /// A todo due on an earlier day.
   public let overdue: Bool?
   public let actions: [Action]
 
   public var primary: Action? { actions.first { $0.primary == true } }
 
-  /// The ticket or label it leads with, then what it needs.
   public var subtitle: String { [ref, detail].compactMap { $0 }.joined(separator: " · ") }
 
   /// The action that starts the stage its conversation waits on, which says the stage.

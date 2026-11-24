@@ -86,8 +86,6 @@ const conflictingBranch = async (repository: string, worktree: string) => {
 
 type Panel = ReturnType<typeof createGit>;
 
-// Uncommitted work in TEST-431's worktree, and a commit of it refused while an agent works, stopped
-// by a hook, then made.
 const changesAndCommits = async (git: Panel, busy: Panel, repository: string, worktree: string) => {
   const target = { key: 'TEST-431' };
 
@@ -128,8 +126,6 @@ const changesAndCommits = async (git: Panel, busy: Panel, repository: string, wo
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 
-// Ask Visor about a commit, and which of a message's ids name one: a short id, a whole one, and one
-// that names nothing here.
 const askAndResolve = async (git: ReturnType<typeof createGit>, commit: string, short: string) => {
   const target = { key: 'TEST-431' };
   const explain = { intent: 'explain', commit } as const;
@@ -141,7 +137,6 @@ const askAndResolve = async (git: ReturnType<typeof createGit>, commit: string, 
   };
 };
 
-// TEST-431's ticket, working in the worktree, as a chat's diff reads it.
 const demoTicket = (workspace: string): TicketState => ({
   key: 'TEST-431',
   source: 'jira',
@@ -158,7 +153,6 @@ const demoTicket = (workspace: string): TicketState => ({
   updatedAt: '2026-11-22T16:00:00.000Z',
 });
 
-// The diff from a commit in its history to the working tree, and from one the checkout lacks.
 const compareWith = async (worktree: string, short: string) => {
   const scope = commitScope(short);
   const missing = commitScope('0123456789abc');
@@ -170,7 +164,6 @@ const compareWith = async (worktree: string, short: string) => {
   };
 };
 
-// The Git panel on the worktree, with these agents working in it, noting what it asks Visor.
 const panelAt = (root: string, worktree: string, agents: string[], prompts: string[]) =>
   createGit({
     checkoutOf: async (target: GitTarget) => ({
@@ -195,7 +188,6 @@ const panelAt = (root: string, worktree: string, agents: string[], prompts: stri
     },
   });
 
-/** Runs the Git panel on a fresh demo repository and gives each answer the fixtures hold. */
 export const captureGitFixtures = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-git-fixtures-'));
 

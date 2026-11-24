@@ -1,5 +1,3 @@
-/// How long a dropped connection waits before it tries again, as the web app's streams do: a second,
-/// then twice as long each time up to half a minute, starting over once one works.
 struct Backoff: Sendable {
   static let first: Duration = .seconds(1)
   static let longest: Duration = .seconds(30)

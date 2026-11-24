@@ -9,5 +9,4 @@ const ChangesRoute = () => {
   return <PhoneChanges key={key} ticketKey={key} />;
 };
 
-// A conversation's diff alone, which the iPhone app's Changes opens with `?phone=true`.
 export const Route = createFileRoute('/changes/$key')({ ...clientPage, component: ChangesRoute });

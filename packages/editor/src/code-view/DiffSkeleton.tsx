@@ -19,9 +19,7 @@ const FileSkeleton: FC<{ index: number; lines: number }> = ({ index, lines }) =>
 
 type DiffSkeletonProps = {
   label: string;
-  /** The changed-file tree beside the files, unless the page lists them somewhere else. */
   tree?: boolean;
-  /** What the loaded diff shows above its files, like a commit's header. */
   lead?: ReactNode;
 };
 

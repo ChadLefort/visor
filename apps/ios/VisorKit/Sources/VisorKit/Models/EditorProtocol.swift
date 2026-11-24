@@ -7,15 +7,11 @@ public enum EditorMessage: Decodable, Sendable {
   case selection(Bool)
   case comments(CodeCommentReport)
   case compose(CodeCommentRequest)
-  /// A marker was tapped: the threads that start on its line.
   case open([String])
   case tabs(EditorTabsReport)
   case changes(DiffChangesReport)
-  /// A commit page's files.
   case commit(GitCommitReport)
-  /// A file's diff page: its side and how many hunks it shows.
   case gitFile(GitFileReport)
-  /// How many review comments a diff holds unsent.
   case review(drafts: Int)
   /// The page's errors, which debug builds post for tours to read.
   case log(String)
@@ -42,7 +38,6 @@ public enum EditorMessage: Decodable, Sendable {
     }
   }
 
-  /// A message as WebKit hands it over.
   public init(body: Any) throws {
     guard JSONSerialization.isValidJSONObject(body) else {
       throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Not a JSON object"))
@@ -52,15 +47,11 @@ public enum EditorMessage: Decodable, Sendable {
   }
 }
 
-/// What the app calls on the page's `window.visorPhone`, each with an input the page checks. The editor
-/// serves the tabs', a diff `showFile`, `scope` and `sendReview`, and a file's diff `side`.
 public enum EditorMethod: String, CaseIterable, Sendable {
   case message, sent, dismiss, refresh, reveal, openTab, closeTab, closeOtherTabs, showFile, scope, run, side
   case sendReview
 }
 
-/// The page's commands the app offers in its bar and edit menu, by their ids in
-/// `packages/editor/src/tab-commands.ts`.
 public enum EditorCommand: String, CaseIterable, Sendable {
   case comment = "comment-lines"
   case explain = "explain-this"

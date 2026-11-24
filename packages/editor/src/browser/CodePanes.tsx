@@ -17,7 +17,6 @@ const MAX_SIZE = 80;
 
 type CodeFileViewProps = {
   folder: string;
-  /** Opens a tab, as one of Git's views does for another. */
   onOpen: (path: string) => void;
   truncated?: boolean;
   file?: string;

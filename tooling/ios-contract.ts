@@ -123,14 +123,12 @@ const pattern = (regex: RegExp) => `${regex.flags.includes('i') ? '(?i)' : ''}${
 // Only how a call shows: what a conversation may use stays the server's business.
 const SHOWN = ['label', 'kind', 'icon', 'batch', 'role', 'standalone', 'hidden', 'attachment'];
 
-// How often Settings may have Visor check Jira, and how often it does until the owner says.
 const jiraInterval = () => {
   const { minimum, maximum } = z.toJSONSchema(SETTINGS.jiraIntervalMs.schema);
 
   return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
 };
 
-// The Git panel's lane palette, where a message may name a commit, and each route's method and path.
 const git = () => ({
   laneColors: GIT_LANE_COLORS,
   commitInText: pattern(COMMIT_IN_TEXT),
@@ -139,7 +137,6 @@ const git = () => ({
   ),
 });
 
-// How the link picker and file mentions search as the owner types.
 const search = () => ({
   waitMs: SEARCH_WAIT,
   min: SEARCH_MIN,
@@ -149,7 +146,6 @@ const search = () => ({
   mentionWaitMs: MENTION_SEARCH_WAIT,
 });
 
-// Every limit the server checks that the app checks first.
 const limits = () => ({
   todoTitle: MAX_TODO_TITLE,
   todoNotes: MAX_TODO_NOTES,
@@ -167,11 +163,9 @@ const limits = () => ({
   },
 });
 
-// The rail's entries as the iPhone app arranges them, its own places among them.
 const railPlaces = () =>
   PLACES.map(({ id, locked = false, needs, phone = false }) => ({ id, locked, needs, phone }));
 
-// What Settings, Heartbeat offers and how its checks read.
 const heartbeat = () => ({
   every: HEARTBEAT_EVERY,
   quiet: HEARTBEAT_QUIET,
@@ -182,7 +176,6 @@ const heartbeat = () => ({
   defaults: HEARTBEAT_DEFAULTS,
 });
 
-// Each tool's catalogue entry, with only what the app shows.
 const tools = () =>
   Object.fromEntries(
     Object.entries(TOOL_CATALOG).map(([name, info]) => [
@@ -219,7 +212,6 @@ export const iosContract = () =>
       jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
       limits: limits(),
       heartbeat: heartbeat(),
-      // The usage and context rings' colour thresholds.
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
       visorService: VISOR_SERVICE,
       visorTitle: VISOR_TITLE,

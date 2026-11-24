@@ -42,8 +42,6 @@ extension VisorTheme {
   /// A palette key's `#rrggbb` colour, or One Dark's for a key a theme the owner made leaves out.
   public func hex(_ key: String) -> String? { palette[key] ?? Self.oneDark.palette[key] }
 
-  /// Text on the accent: whichever of the background, the text colour and white reads best on it,
-  /// as the web's `onAccent` picks it.
   public var onAccent: String {
     guard let accent = hex("accent").flatMap(RGB.init(hex:)) else { return "#ffffff" }
 

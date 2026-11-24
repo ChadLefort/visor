@@ -50,14 +50,12 @@ export const PushPresenceSchema = z.strictObject({
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
-/** A notification's buttons on the iPhone, by the id the app gives each. */
 export const APNS_ACTIONS = {
   approve: 'VISOR_APPROVE',
   reply: 'VISOR_REPLY',
   stop: 'VISOR_STOP',
 } as const;
 
-/** The notification categories the iPhone app defines, each with its buttons in order. */
 export const APNS_CATEGORIES = {
   VISOR_APPROVAL: ['approve', 'reply', 'stop'],
   VISOR_QUESTION: ['reply'],
@@ -141,7 +139,6 @@ export const ApnsKeySchema = z.strictObject({
 
 export type ApnsKey = z.infer<typeof ApnsKeySchema>;
 
-/** How long an ended Live Activity stays on the Lock Screen, in seconds. */
 export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;
 
 /**

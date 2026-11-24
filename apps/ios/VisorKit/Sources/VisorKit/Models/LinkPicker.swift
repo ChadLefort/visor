@@ -69,7 +69,6 @@ public struct LinkChat: Decodable, Sendable, Hashable {
     updatedAt = ""
   }
 
-  /// Where it works.
   public var place: String { repository.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "General chat" }
 }
 

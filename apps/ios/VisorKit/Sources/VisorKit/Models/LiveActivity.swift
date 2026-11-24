@@ -12,7 +12,6 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
 
   public init(_ item: LinkedItem) { self.init(item.status, asking: item.question != nil) }
 
-  /// A conversation in `status`, `asking` when it has a question for the owner.
   public init(_ status: TicketStatus, asking: Bool) {
     switch status {
     case .running: self = .running
@@ -51,7 +50,6 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
     }
   }
 
-  /// It waits on the owner.
   public var needsOwner: Bool { self == .approval || self == .blocked || self == .question }
 
   var finished: Bool { self == .completed || self == .done }
@@ -111,7 +109,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     self.detail = detail
   }
 
-  /// How long an ended one stays on the Lock Screen, as the server ends it.
   public static var dismissAfter: TimeInterval { TimeInterval(Contract.shared.liveActivity.dismissS) }
 
   /// The rows the island and the Lock Screen have room for.
@@ -121,7 +118,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   /// The runs it has no row for: `running` and `needs` count every run, `runs` only those that fit.
   public var more: Int { max(running + needs - runs.count, 0) }
 
-  /// The run the island turns to.
   public var lead: Run? { runs.first { $0.status.needsOwner } ?? runs.first }
 
   /// How far the runs are through their stages together, for the one ring the island shows.
@@ -230,8 +226,6 @@ extension Ticket {
   var activityLine: String { unreadReply ? "New reply" : statusLine }
 }
 
-/// How long an ended activity stays, what it has room for, and the chat origins it never shows, as
-/// the server's `activities.ts` builds it.
 struct LiveActivityRules: Decodable, Sendable {
   struct Limits: Decodable, Sendable {
     let runs: Int

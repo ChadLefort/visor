@@ -69,7 +69,6 @@ type InteractionContext = {
   /** What each notification still on screen opens. */
   tickets: Map<string, DesktopNavigationTarget>;
   deliver: (message: unknown) => void;
-  /** Answers the page at `origin`, if the window still shows it. */
   deliverTo: (origin: string, message: unknown) => void;
   /** Tells the page the window shows, whichever instance it is, how see-through to draw. */
   deliverLook: (look: WindowLook) => void;
@@ -85,8 +84,6 @@ const SwitchSchema = z.union([
 ]);
 
 // Opens one of the owner's instances in the window; anything else the page names is ignored.
-// Only linked sign-ins, chats' and tickets' pages and Settings go along; anything else opens the
-// front page.
 const switchInstance = (
   { adapter, instances, view }: Pick<InteractionContext, 'adapter' | 'instances' | 'view'>,
   payload: unknown,

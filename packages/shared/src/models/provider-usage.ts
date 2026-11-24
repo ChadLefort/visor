@@ -107,8 +107,6 @@ export const PROVIDER_USAGE_LABELS = {
 export const PROVIDER_USAGE_MAX_LIMITS = 32;
 
 /**
- * Where visor found an account's login: Pi's Anthropic sign-in, Claude Code's own, Pi's
- * credentials as pi-usage resolves them, or the GitHub CLI's for an organization's Copilot pool.
  */
 export const PROVIDER_USAGE_CREDENTIAL_SOURCES = [
   'pi-oauth',
@@ -133,7 +131,6 @@ export type ProviderUsageBanked = z.infer<typeof ProviderUsageBankedSchema>;
 
 const MAX_TEXT = 80;
 
-// One short line a provider wrote, such as a limit's or a balance's name.
 const TextSchema = z
   .string()
   .check(z.minLength(1), z.maxLength(MAX_TEXT), z.regex(/^[^\p{Cc}\p{Cf}]+$/u));
@@ -146,7 +143,6 @@ export const usageText = (text: string) =>
     .trim()
     .slice(0, MAX_TEXT);
 
-/** A share to one decimal, as limits report it. */
 export const usageShare = (value: number) => Math.round(value * 10) / 10;
 
 const AmountSchema = z.number().check(z.refine(Number.isFinite));
@@ -158,7 +154,6 @@ const CURRENCY = /^[A-Z]{3}$/;
 
 const CurrencySchema = z.string().check(z.regex(CURRENCY));
 
-/** Whether a provider's currency is an ISO code, the only kind a reading carries. */
 export const isUsageCurrency = (currency: unknown): currency is string =>
   typeof currency === 'string' && CURRENCY.test(currency);
 
@@ -174,7 +169,6 @@ const LimitAmountSchema = z.object({
   currency: z.optional(CurrencySchema),
 });
 
-/** How long a window runs, when the provider says. */
 const WindowMinutesSchema = z.number().check(z.gt(0), z.refine(Number.isFinite));
 
 const LimitSchema = z.object({
@@ -396,11 +390,9 @@ const ProviderUsageStateSchema = z.object({
       'account-not-configured',
       'no-limits-reported',
       'closed',
-      // The visor that reads usage is older than this Visor.
       'cli-outdated',
     ]),
   ),
-  /** The visor that's too old to read usage, for a `cli-outdated` reason. */
   cliPath: z.optional(z.string().check(z.maxLength(4096))),
   providerId: z.nullable(z.string().check(z.regex(/^[a-zA-Z0-9_-]{1,100}$/))),
   family: z.nullable(z.enum(PROVIDER_USAGE_FAMILIES)),
@@ -411,7 +403,6 @@ const ProviderUsageStateSchema = z.object({
   stale: z.boolean(),
 });
 
-/** A provider's usage as Visor keeps it, before the meters are worked out from its account. */
 export const ProviderUsageReadSchema = ProviderUsageStateSchema.check(z.refine(consistent));
 
 export type ProviderUsageRead = z.infer<typeof ProviderUsageReadSchema>;
@@ -425,18 +416,14 @@ const MeterSchema = z.object({
 
 export type ProviderUsageMeter = z.infer<typeof MeterSchema>;
 
-/** The most windows a status line shows for one account. */
 const MAX_METERS = 3;
 
 const ShownLimitSchema = z.extend(LimitSchema, {
-  /** Its amounts as the usage views show them, like `$6.00 of $10.00 used`, when it has any. */
   amountLabel: z.optional(z.string()),
-  /** When it resets as the usage views show it, like `↻ Nov 7, 5:00 AM`, when that's known. */
   resetText: z.optional(z.string()),
 });
 
 const ShownReadingSchema = z.extend(ReadingSchema, {
-  /** Its value as the usage views show it, like `$12.50`. */
   valueLabel: z.string(),
 });
 
@@ -450,23 +437,18 @@ export type ProviderUsageShownAccount = z.infer<typeof ShownAccountSchema>;
 export const ProviderUsageSnapshotSchema = z
   .extend(ProviderUsageStateSchema, {
     account: z.nullable(ShownAccountSchema),
-    /** The windows a status line shows, a model's own left for the details. */
     meters: z.array(MeterSchema).check(z.maxLength(MAX_METERS)),
-    /** The one a usage ring shows: the fullest meter, or extra usage on an account billed by it. */
     primary: z.nullable(MeterSchema),
   })
   .check(z.refine(consistent));
 
 export type ProviderUsageSnapshot = z.infer<typeof ProviderUsageSnapshotSchema>;
 
-/** Limits most used first, those without a share last, as the usage views list them. */
 export const mostUsedFirst = (a: { percentage: number | null }, b: { percentage: number | null }) =>
   (b.percentage ?? -1) - (a.percentage ?? -1);
 
-/** Usage past this share warns in yellow, and past the near one in red. */
 export const USAGE_LEVELS = { warn: 50, near: 75 } as const;
 
-/** Usage close enough to a limit to warn about. */
 export const nearUsageLimit = (percent: number | null) =>
   percent !== null && percent > USAGE_LEVELS.near;
 
@@ -484,7 +466,6 @@ type SharedLimit<L extends RingLimit> = L & { percentage: number };
 const hasShare = <L extends RingLimit>(limit: L): limit is SharedLimit<L> =>
   limit.percentage !== null;
 
-// The windows a status line shows, in the order the provider gave them.
 const metered = <L extends RingLimit>(limits: readonly L[]) =>
   limits
     .filter(hasShare)
@@ -507,7 +488,6 @@ export const primaryLimit = <L extends RingLimit>(limits: readonly L[]) => {
   return meters.find(({ percentage }) => percentage === peak);
 };
 
-/** The limit to watch across accounts: the fullest of their primary limits, with its account. */
 export const limitToWatch = <A, L extends RingLimit>(
   accounts: readonly A[],
   limitsOf: (account: A) => readonly L[],
@@ -556,10 +536,6 @@ const shownAccount = (account: ProviderUsageAccount): ProviderUsageShownAccount 
   };
 };
 
-/**
- * A usage read with what every client shows worked out once: the meters a status line shows, the
- * one a ring follows, and each amount and reset as words.
- */
 export const providerUsageSnapshot = (read: ProviderUsageRead): ProviderUsageSnapshot => {
   const limits = read.account?.status === 'success' ? read.account.limits : [];
   const primary = primaryLimit(limits);

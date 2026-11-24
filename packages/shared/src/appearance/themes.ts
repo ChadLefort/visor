@@ -504,7 +504,6 @@ export const contrast = (a: string, b: string) => {
 /** A badge's text: `dark` on a badge lighter than `lightest`, `light` on a darker one, whatever the theme. */
 export const BADGE_INK = { lightest: 0.18, dark: ONE_DARK.bg, light: '#ffffff' };
 
-/** The text on a badge of `hex`. */
 export const badgeInk = (hex: string) =>
   luminance(hex) > BADGE_INK.lightest ? BADGE_INK.dark : BADGE_INK.light;
 

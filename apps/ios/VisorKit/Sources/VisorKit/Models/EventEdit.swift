@@ -98,7 +98,6 @@ extension VisorClient {
     }
   }
 
-  /// The events a todo is linked to.
   public func events(linkedTo todo: OwnerTodo) async throws -> [VisorEvent] {
     try await get("/api/calendar/todos/\(Self.escape(todo.id))")
   }

@@ -1,8 +1,5 @@
 import Foundation
 
-/// How long a search waits after the last key, the fewest letters it searches for, how many of a
-/// kind the link picker suggests, the days of events it offers around today, and how long an `@`
-/// mention waits.
 public struct SearchRules: Decodable, Sendable {
   let waitMs: Int
   let min: Int
@@ -11,7 +8,6 @@ public struct SearchRules: Decodable, Sendable {
   let eventsAfter: Int
   let mentionWaitMs: Int
 
-  /// How long a mention's search waits after the last key, as the web composer's does.
   public static var mentionPause: Duration { .milliseconds(Contract.shared.search.mentionWaitMs) }
 }
 

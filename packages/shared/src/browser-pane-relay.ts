@@ -10,7 +10,6 @@ const ScreenSchema = z.string().check(z.regex(/^[A-Za-z0-9_-]{1,200}$/));
 
 const NodeSchema = z.string().check(z.regex(/^e[0-9]{1,18}$/));
 
-/** The longest address a screen tool takes. */
 export const PANE_ADDRESS_CHARS = 8192;
 
 const WebAddressSchema = z.string().check(z.minLength(1), z.maxLength(PANE_ADDRESS_CHARS));
@@ -29,10 +28,8 @@ const TextSchema = z.object({ text: z.string() });
 
 const KIB = 1024;
 
-/** How many chats one state call asks about. */
 export const PANE_STATE_BATCH = 50;
 
-/** The longest snapshot text a pane sends. */
 export const PANE_SNAPSHOT_CHARS = 512 * KIB;
 
 /** The longest base64 screenshot a pane sends, leaving room under its reply limit for the JSON. */
@@ -40,7 +37,6 @@ export const PANE_IMAGE_CHARS = 1_280_000;
 
 export const SCREENSHOT_TYPES = ['image/png', 'image/jpeg'] as const;
 
-/** The longest text screen_type types. */
 export const PANE_TYPE_CHARS = 4096;
 
 const IMAGE_STARTS = { 'image/png': 'iVBORw0KGgo', 'image/jpeg': '/9j/' } as const;
@@ -50,7 +46,6 @@ const operation = <
   S extends z.core.$ZodType<object>,
   R extends z.core.$ZodType,
 >(entry: {
-  /** A pane operation shows or changes the chat's pane; a page operation is a screen tool's step. */
   kind: K;
   suffix: string;
   request: S;

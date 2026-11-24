@@ -24,7 +24,6 @@ export const HomeWeatherSchema = z.object({
 
 export type HomeWeather = z.infer<typeof HomeWeatherSchema>;
 
-/** Home Assistant's weather conditions, in words for "62° and partly cloudy". */
 export const WEATHER_WORDS = {
   sunny: 'sunny',
   'clear-night': 'clear',
@@ -48,7 +47,6 @@ export type WeatherCondition = keyof typeof WEATHER_WORDS;
 export const isWeatherCondition = (condition: string): condition is WeatherCondition =>
   Object.hasOwn(WEATHER_WORDS, condition);
 
-/** A condition in words, or one Home Assistant added since read as it's spelled. */
 export const weatherWords = (condition: string) =>
   isWeatherCondition(condition) ? WEATHER_WORDS[condition] : condition.replaceAll('-', ' ');
 
@@ -92,7 +90,6 @@ export const VoiceSetupSchema = z.object({ setupCode: z.string() });
 
 export type VoiceSetup = z.infer<typeof VoiceSetupSchema>;
 
-/** The fewest characters a Home Assistant token has, so a paste cut short is turned down. */
 export const MIN_HOME_ASSISTANT_TOKEN = 20;
 
 /**

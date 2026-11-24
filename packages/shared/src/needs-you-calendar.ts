@@ -46,7 +46,6 @@ export type CalendarNeed = {
   at: string;
   /** Whether Visor sends a notification for it; all-day events without a reminder only show. */
   notify: boolean;
-  /** A todo due on an earlier day. */
   overdue?: true;
 };
 
@@ -60,7 +59,6 @@ export type CalendarNeedsInput = {
   off?: readonly ViewId[];
 };
 
-/** Whether a row is about an event or a todo, which come and go with the clock and lead Needs you. */
 export const isTimely = ({ kind }: { kind: string }) => kind === 'event' || kind === 'todo';
 
 type CalendarParts = {
@@ -69,7 +67,6 @@ type CalendarParts = {
   sidebar?: Parameters<typeof sidebarLayout>[0];
 };
 
-/** What starting events and due todos are read from: the dashboard's parts, in the owner's time zone. */
 export const calendarInput = (
   { upcoming, todos, sidebar }: CalendarParts,
   { now, timeZone }: { now: number; timeZone: string },

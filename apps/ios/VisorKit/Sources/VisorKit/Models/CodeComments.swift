@@ -71,7 +71,6 @@ extension [CodeThread] {
 /// What the editor's page says about comments on the open file, or a diff's about those on its lines.
 public struct CodeCommentReport: Decodable, Sendable {
   public let folder: String
-  /// The open file, in the editor.
   public let path: String?
   public let threads: [CodeThread]
 }
@@ -80,7 +79,6 @@ public struct CodeCommentReport: Decodable, Sendable {
 /// to, the one to ask first leading.
 public struct CodeCommentRequest: Decodable, Sendable, Hashable, Identifiable {
   public let draft: CodeCommentDraft
-  /// The lines, as the web names them.
   public let label: String
   public let conversations: [CodeConversation]
 

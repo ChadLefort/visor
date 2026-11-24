@@ -4,7 +4,6 @@ import { ticketNoticeId } from './notices';
 import { needsOwnerDecision, type TicketState } from './types';
 import { isIsoInstant } from './wire';
 
-/** The snoozes a conversation's menu offers: hours from now, or the morning of the next workday or Monday. */
 export const SNOOZE_PRESETS = [
   { id: 'hour', label: 'In 1 hour', hours: 1 },
   { id: 'four-hours', label: 'In 4 hours', hours: 4 },
@@ -14,10 +13,8 @@ export const SNOOZE_PRESETS = [
 
 export type SnoozePreset = (typeof SNOOZE_PRESETS)[number]['id'];
 
-/** The local hour a snooze to another day wakes at. */
 export const SNOOZE_MORNING_HOUR = 9;
 
-/** When a preset snooze ends, from `now` in local time. */
 export const snoozeTime = (option: SnoozePreset, now = new Date()) => {
   const preset = SNOOZE_PRESETS.find(({ id }) => id === option);
 

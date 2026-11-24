@@ -1,20 +1,13 @@
-/**
- * Where Visor keeps its profile, backups and fresh-user trials, each as a path from home, and how
- * what it makes there is named. The server, Settings and `bun run profile` all read these.
- */
 export const VISOR_PROFILE = '.config/visor';
 
 export const PI_FOLDER = '.pi';
 
-/** Pi's agent folder, as a backup keeps it, wherever Pi keeps it. */
 export const PI_AGENT = `${PI_FOLDER}/agent`;
 
 export const BACKUPS_FOLDER = '.visor-backups';
 
-/** What a restore moves aside, kept beside the backups as `replaced-<stamp>`. */
 export const REPLACED = 'replaced-';
 
-/** Where a fresh-user trial sets the owner's files aside, and keeps what the trial made. */
 export const FRESH_FOLDER = '.visor-fresh-user';
 
 export const STASH = 'stash-';

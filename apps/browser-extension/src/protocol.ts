@@ -5,7 +5,6 @@ import {
 } from '@visor/shared/browser-extension';
 import * as z from 'zod/mini';
 
-/** Errors and names the popup shows, cut to a title's length. */
 export const MessageSchema = z.string().check(z.maxLength(EXTENSION_LIMITS.title));
 
 /** A conversation's title as the popup and badge show it. */

@@ -269,9 +269,7 @@ export const TicketSchema = z.object({
       active: z.optional(z.string()),
       /** The pane's profile, set only for a pane on another computer, which made its name. */
       partition: z.optional(BrowserPartitionSchema),
-      /** The computer the pane is on, when it isn't this one. */
       host: z.optional(z.object({ name: z.string() })),
-      /** When the chat's agent last drove a pane on another computer, by this instance's clock. */
       driven: z.optional(z.number()),
     }),
   ),
@@ -687,7 +685,6 @@ export type RefusedProject = z.infer<typeof RefusedProjectSchema>;
 /** The comparisons a diff offers by name: `branch` against main, `base` against the branch this one builds on. */
 export type NamedDiffScope = 'working' | 'branch' | 'base';
 
-/** A named comparison, or `commit:<id>`: from that commit to the working tree. */
 export type DiffScope = NamedDiffScope | `commit:${string}`;
 
 export const DIFF_SCOPE = /^(working|branch|base|commit:[0-9a-f]{7,40})$/;

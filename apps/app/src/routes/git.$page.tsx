@@ -38,8 +38,6 @@ const GitPage = () => {
   );
 };
 
-// A changed file's diff (`/git/file`) or a commit (`/git/commit`) alone, which the iPhone app's Git
-// screens open with `?phone=true`.
 export const Route = createFileRoute('/git/$page')({
   ...clientPage,
   validateSearch: GitPageSearchSchema,

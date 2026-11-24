@@ -5,7 +5,6 @@ extension RunsActivity {
   /// Whether the island turns to a run waiting on the owner, as it does until they answer.
   var asksOwner: Bool { lead?.status.needsOwner == true }
 
-  /// Sentinel's side in the expanded island, smaller beside several runs' rows.
   var islandMarkSize: CGFloat { runs.count > 1 && !asksOwner ? 30 : 44 }
 
   var needsLine: String { "\(needs) need\(needs == 1 ? "s" : "") you" }

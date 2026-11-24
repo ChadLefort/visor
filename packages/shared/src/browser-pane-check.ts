@@ -18,7 +18,6 @@ export type PaneSeen = z.output<typeof PaneSeenSchema>;
 export const paneCheckUrl = (origin: string, nonce: string) =>
   `${origin}${PANE_CHECK_PATH}/${nonce}`;
 
-/** The nonce a check address's path names, or nothing for any other path. */
 export const paneCheckPathNonce = (path: string) => {
   const prefix = `${PANE_CHECK_PATH}/`;
   const nonce = PaneNonceSchema.safeParse(path.startsWith(prefix) ? path.slice(prefix.length) : '');
@@ -26,7 +25,6 @@ export const paneCheckPathNonce = (path: string) => {
   return nonce.success ? nonce.data : undefined;
 };
 
-/** The nonce of a check address under `origin`, or nothing for any other address. */
 export const paneCheckNonce = (url: string, origin: string) => {
   const parsed = URL.parse(url);
 

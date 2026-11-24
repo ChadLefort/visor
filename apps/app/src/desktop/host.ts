@@ -19,9 +19,7 @@ export type DesktopApplication = DesktopLifetime & {
   stopBackend?: () => Promise<void>;
   /** Hands the launcher's times to the backend's log, since the launcher has none of its own. */
   reportLaunch?: (timing: LaunchTiming) => Promise<void>;
-  /** This instance's address in the link while linked instances may use its browser pane. */
   paneHost?: () => Promise<string | undefined>;
-  /** Tells the backend which view tried a check address. */
   paneSeen?: (seen: PaneSeen) => Promise<void>;
 };
 

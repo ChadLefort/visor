@@ -27,7 +27,6 @@ export const setSyntaxTheme = (next: Syntax) => {
   syntax.setState(next, true);
 };
 
-/** The syntax theme now, for a request made outside React. */
 export const currentSyntaxTheme = () => syntax.getState().theme;
 
 /** The syntax theme and whether it's light or dark, as Pierre's views and Shiki take them. */

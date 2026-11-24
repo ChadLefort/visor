@@ -146,12 +146,10 @@ export const benchChrome = () => (launched ??= benchBrowser());
 // How far the bench's pages move their clock, which is the bench demo's once one has started.
 let pageClock = 0;
 
-/** Moves the clock of the pages the bench opens from now on `offset` ms from the real one. */
 export const movePageClock = (offset: number) => {
   pageClock = offset;
 };
 
-/** A context of `browser` whose pages run on the bench's clock. */
 export const benchContext = async (browser: Browser, options: BrowserContextOptions) => {
   const context = await browser.newContext(options);
 

@@ -19,10 +19,6 @@ export type SharingView = {
   /** Whether the owner turned sharing on. */
   enabled: boolean;
   state: (typeof SHARING_STATES)[number];
-  /**
-   * Where phones and other instances reach this one: the owner's own address when set, else the
-   * address the linked group knows it by, else its network name's.
-   */
   url?: string;
   /** The short network name, and the `.local` name it makes. */
   name: string;

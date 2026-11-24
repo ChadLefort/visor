@@ -1,9 +1,5 @@
 import type { AgentSettings, ModelOption, ThinkingLevel } from '../types';
 
-/**
- * What a chat runs on with a model: the thinking level asked for while the model offers it, or else
- * its first, and nothing for a model that offers none.
- */
 export const settingsForModel = (
   model: ModelOption,
   currentThinking: ThinkingLevel,
